@@ -55,6 +55,15 @@ extern "C" char g_145ef78[];
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/cBaseCOMFactory.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Variant.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/EditorAccessors.h"
+#include "Simulator/Serialization.h"
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
+namespace eastl { int Compare(char const *, char const *, unsigned int); }
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
@@ -531,7 +540,6 @@ struct ClsKV {
     ~ClsKV() { if (val) val->Release(); }
 };
 struct ClsNode : RBNode_s00b2_1e60 { int key; IRefCount* val; };
-RBNode_s00b2_1e60* RBTreeDecrement_009215c0(const RBNode_s00b2_1e60* node);  // 0x009215c0
 extern void __cdecl RBTreeInsert(RBNode_s00b2_1e60* node, RBNode_s00b2_1e60* parent, RBNode_s00b2_1e60* anchor, int bLeft);
 struct ClassMapValue {                 // pair<const int, AutoRefCount<T>>
     int first;
@@ -585,7 +593,7 @@ struct ClsMap {
         if (valueLessThanNode) {
             if (lowerBound == anchor.left)
                 return ClassMapInsertResult(DoInsertValueImpl(lowerBound, value, false), true);
-            lowerBound = RBTreeDecrement_009215c0(lowerBound);
+            lowerBound = (RBNode_s00b2_1e60 *)(eastl::RBTreeDecrement((const eastl::rbtree_node_base *)lowerBound));
         }
         if (static_cast<ClassMapNode*>(lowerBound)->mValue.first < value.first)
             return ClassMapInsertResult(DoInsertValueImpl(nodeParent, value, false), true);
@@ -915,15 +923,6 @@ struct PInfo { int pad; unsigned f4; char pad8[0x68]; char data[1]; };  // data 
 struct PNode { PNode* next; PNode* prev; IRefCount* value; };
 struct UIMessage : SlotMessage {
 };
-struct MsgServer {
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-    virtual void Post(unsigned type, SlotMessage* m, int flag);   // 5 (+0x14)
-};
-extern MsgServer* __cdecl GetMessageServer();   // 0x0067dcc0
 struct cGNM2 {
     char pad[0x80];
     NounVec mTempNouns;     // +0x80
@@ -1916,7 +1915,6 @@ uint32_t g_classRegistryGuard = 0;          // 0x0167c3c0 (one bit per lazily bu
 extern "C" unsigned __int64 __rdtsc(void);
 #pragma intrinsic(__rdtsc)
 int   __cdecl FUN_011e07ef(void (__cdecl* pfn)(void));           // 0x011e07ef lib_crt::atexit
-void* __cdecl EA_Messaging_GetServer();                          // 0x00883860
 class cGameData_s00b2_5c30;
 struct tGameDataVector {
     uint32_t    mPad00;                 // +0x00
@@ -3150,14 +3148,13 @@ struct NameMap {
     Iterator find(const String& key) const;
 };
 // Its body is here, as in the original template: cl then knows that the lookup does not change the key.
-extern "C" int __cdecl CompareChars(const char* a, const char* b, unsigned n);      // 0x005f7870
 template <class T>
 static __forceinline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
 static __forceinline int Compare(const String& a, const String& b)
 {
     const int nLengthA = a.mpEnd - a.mpBegin;
     const int nLengthB = b.mpEnd - b.mpBegin;
-    const int nResult = CompareChars(a.mpBegin, b.mpBegin, (unsigned)Min(nLengthA, nLengthB));
+    const int nResult = eastl::Compare(a.mpBegin, b.mpBegin, (unsigned)Min(nLengthA, nLengthB));
     return nResult ? nResult : nLengthA < nLengthB ? -1 : nLengthA > nLengthB;
 }
 __declspec(noinline) bool __cdecl operator<(const String& a, const String& b) { return Compare(a, b) < 0; }
@@ -3251,12 +3248,8 @@ struct il2c_vc12 { virtual void s0(); virtual int s1(); };
 
 extern "C" unsigned char g_0145ed5c[];
 extern "C" unsigned char g_0164dc58[];
-extern "C" int __cdecl FUN_00401090(...);
-struct C_0041ea00 { int FUN_0041ea00(); };
-extern "C" int __cdecl FUN_0067de30(...);
 struct C_006a1c40 { int FUN_006a1c40(); };
 extern "C" void __cdecl FUN_0093c570(...);
-struct C_0093db80 { void FUN_0093db80(unsigned int); };
 struct C_0093dd80 { void FUN_0093dd80(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
 struct C_00a21bf0 { void FUN_00a21bf0(); };
 struct C_00b18490 { void FUN_00b18490(unsigned int, unsigned int, unsigned int); };
@@ -3412,7 +3405,7 @@ int __fastcall FUN_00b215a0(char* self, int edx_unused)
     int t1257;
     int il2c_f1;
     t1005 = (int)((int)(self));
-    t1006 = (int)FUN_0067de30();
+    t1006 = (int)SP::PropertyManager();
     t1010 = (int)(t1005 + (int)32);
     t1009 = (int)(*(int*)((char*)(t1010) + 4));
     t1011 = (int)(t1006);
@@ -3427,7 +3420,7 @@ int __fastcall FUN_00b215a0(char* self, int edx_unused)
     (*(int*)&v_l44[0]) = (int)(t1017);
     (*(int*)&v_l44[1]) = (int)(t1017);
     (*(int*)&v_l44[2]) = (int)(t1017);
-    t1018 = (int)FUN_0067de30();
+    t1018 = (int)SP::PropertyManager();
     t1023 = (int)((int)&v_l44);
     t1024 = (int)(t1018);
     ((il2c_vc0*)(t1024))->s18((int)((int)48874534), (int)(t1023));
@@ -3535,7 +3528,7 @@ int __fastcall FUN_00b215a0(char* self, int edx_unused)
                             if ((unsigned char)(t1087) != (unsigned char)0) {
                                 t1090 = (int)(v_l88);
                                 if ((unsigned short)*(unsigned short*)((char*)(t1090) + 18) == (unsigned short)10) {
-                                    t1091 = (int)((C_0041ea00*)(t1090))->FUN_0041ea00();
+                                    t1091 = (int)((EA::Variant*)(t1090))->GetUint32();
                                     t1094 = (int)(*(int*)((char*)(t1091)));
                                     (*(int*)&v_l60[2]) = (int)(t1094);
                                 }
@@ -3586,7 +3579,7 @@ int __fastcall FUN_00b215a0(char* self, int edx_unused)
             FUN_00f47380((unsigned int)(t1028));
         }
     }
-    t1123 = (int)FUN_00401090();
+    t1123 = (int)SP::GetSpeciesManagerInstance();
     t1128 = (int)(t1123 + (int)176);
     t1126 = (int)(*(int*)((char*)(t1128) + 4));
     t1127 = (int)(*(int*)((char*)(t1126)));
@@ -3644,7 +3637,7 @@ int __fastcall FUN_00b215a0(char* self, int edx_unused)
             t80 = (unsigned char)((unsigned char)((*(int*)&v_l16[2])) & (unsigned char)4);
             if (t80 != (unsigned char)0) {
                 t1169 = (int)((int)&v_l24);
-                ((C_0093db80*)(t1169))->FUN_0093db80((unsigned int)((int)0));
+                ((EA::Variant*)(t1169))->Destruct((unsigned int)((int)0));
             }
             t1173 = (int)((int)0);
             t1174 = (int)((int)10);
@@ -3659,7 +3652,7 @@ int __fastcall FUN_00b215a0(char* self, int edx_unused)
             t87 = (unsigned char)((unsigned char)((*(int*)&v_l16[2])) & (unsigned char)4);
             if (t87 != (unsigned char)0) {
                 t1183 = (int)((int)&v_l24);
-                ((C_0093db80*)(t1183))->FUN_0093db80((unsigned int)((int)0));
+                ((EA::Variant*)(t1183))->Destruct((unsigned int)((int)0));
             }
             t1187 = (int)((*(int*)&v_l112[1]));
             t1188 = (int)((int)0);
@@ -3673,7 +3666,7 @@ int __fastcall FUN_00b215a0(char* self, int edx_unused)
             t94 = (unsigned char)((unsigned char)((*(int*)&v_l16[2])) & (unsigned char)4);
             if (t94 != (unsigned char)0) {
                 t1197 = (int)((int)&v_l24);
-                ((C_0093db80*)(t1197))->FUN_0093db80((unsigned int)((int)0));
+                ((EA::Variant*)(t1197))->Destruct((unsigned int)((int)0));
             }
             t1201 = (int)((*(int*)&v_l112[0]));
             t1202 = (int)((int)&v_l44);
@@ -3689,7 +3682,7 @@ int __fastcall FUN_00b215a0(char* self, int edx_unused)
             t107 = (unsigned char)((unsigned char)((*(int*)&v_l16[2])) & (unsigned char)4);
             if (t107 != (unsigned char)0) {
                 t1216 = (int)((int)&v_l24);
-                ((C_0093db80*)(t1216))->FUN_0093db80((unsigned int)((int)0));
+                ((EA::Variant*)(t1216))->Destruct((unsigned int)((int)0));
             }
             t1220 = (int)((*(int*)&v_l112[0]));
             t1221 = (int)((*(int*)&v_l112[1]));
@@ -4106,7 +4099,7 @@ void SP::cGameNounManager::OnIdle()
         msg.body[0x0c] = 0;
         msg.body[0] = 3;
         msg.body[2] = (uint32_t)obj;
-        GetMessageServer()->Post(0x1a0219e, &msg, 0);
+        SP::MessageServer()->MessageSend(0x1a0219e, &msg, 0);
         msg.Destruct();
         node = next;
     }
@@ -4778,14 +4771,13 @@ struct String {
         *mpEnd = 0;
     }
 };
-extern "C" int __cdecl CompareChars(const char* a, const char* b, unsigned n);      // 0x005f7870
 template <class T>
 static __forceinline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
 static __forceinline int Compare(const String& a, const String& b)
 {
     const int nLengthA = a.mpEnd - a.mpBegin;
     const int nLengthB = b.mpEnd - b.mpBegin;
-    const int nResult = CompareChars(a.mpBegin, b.mpBegin, (unsigned)Min(nLengthA, nLengthB));
+    const int nResult = eastl::Compare(a.mpBegin, b.mpBegin, (unsigned)Min(nLengthA, nLengthB));
     return nResult ? nResult : nLengthA < nLengthB ? -1 : nLengthA > nLengthB;
 }
 __declspec(noinline) bool __cdecl operator<(const String& a, const String& b) { return Compare(a, b) < 0; }
@@ -4795,7 +4787,6 @@ struct Node {
     Node* mpNodeParent;     // +0x08
     char  mColor;           // +0x0c
 };
-Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
 void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
 
 struct InsertTag { bool mbUnique; };
@@ -4846,7 +4837,7 @@ struct Map {
         if (bLess) {
             if (pLowerBound == mAnchor.mpNodeLeft)
                 return InsertResult(DoInsert(pParent, value), true);
-            pLowerBound = RBTreeDecrement(pLowerBound);
+            pLowerBound = (port_00b23c60::Node *)(eastl::RBTreeDecrement((const eastl::rbtree_node_base *)pLowerBound));
         }
         if (IsLess(Key(pLowerBound), value.first))
             return InsertResult(DoInsert(pParent, value), true);
@@ -4928,14 +4919,13 @@ struct String {
         *mpEnd = 0;
     }
 };
-extern "C" int __cdecl CompareChars(const char* a, const char* b, unsigned n);      // 0x005f7870
 template <class T>
 static __forceinline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
 static __forceinline int Compare(const String& a, const String& b)
 {
     const int nLengthA = a.mpEnd - a.mpBegin;
     const int nLengthB = b.mpEnd - b.mpBegin;
-    const int nResult = CompareChars(a.mpBegin, b.mpBegin, (unsigned)Min(nLengthA, nLengthB));
+    const int nResult = eastl::Compare(a.mpBegin, b.mpBegin, (unsigned)Min(nLengthA, nLengthB));
     return nResult ? nResult : nLengthA < nLengthB ? -1 : nLengthA > nLengthB;
 }
 __declspec(noinline) bool __cdecl operator<(const String& a, const String& b) { return Compare(a, b) < 0; }
@@ -4945,7 +4935,6 @@ struct Node {
     Node* mpNodeParent;     // +0x08
     char  mColor;           // +0x0c
 };
-Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
 void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
 
 struct InsertTag { bool mbUnique; };
@@ -4996,7 +4985,7 @@ struct Map {
         if (bLess) {
             if (pLowerBound == mAnchor.mpNodeLeft)
                 return InsertResult(DoInsert(pParent, value), true);
-            pLowerBound = RBTreeDecrement(pLowerBound);
+            pLowerBound = (port_00b23e60::Node *)(eastl::RBTreeDecrement((const eastl::rbtree_node_base *)pLowerBound));
         }
         if (IsLess(Key(pLowerBound), value.first))
             return InsertResult(DoInsert(pParent, value), true);
@@ -5322,7 +5311,7 @@ extern "C" void __fastcall FUN_00b25e80(char* self, int edx_unused)
     ((C_00b25cd0_s00b25e80*)(t1006))->FUN_00b25cd0();
     t1010 = (int)(t1004);
     ((C_00b215a0_s00b25e80*)(t1010))->FUN_00b215a0();
-    t1016 = (int)EA_Messaging_GetServer();
+    t1016 = (int)EA::Messaging::GetServer();
     t1017 = (int)(t1016);
     *(int*)((char*)(t1003) + 60) = (int)(t1017);
     *(int*)((char*)(t1003) + 64) = (int)(t1004);
@@ -5348,7 +5337,7 @@ void cNounManagerMessaging::FUN_00b25e80()
 {
     FUN_00b25cd0();
     Owner()->FUN_00b215a0();
-    mpMessageServer = EA_Messaging_GetServer();
+    mpMessageServer = EA::Messaging::GetServer();
     mpOwner = Owner();
     mpEventNames = g_timelineEvents;
     mEventCount = 3;
@@ -5529,11 +5518,10 @@ typedef eastl::string8 str8_s0131_8c70;
 namespace Simulator {
 
 class ISerializerReadStream;
-class ISerializerWriteStream;
 struct Attribute;
 
 typedef bool  (*ReadFunction_t)(ISerializerReadStream*, void*);
-typedef bool  (*WriteFunction_t)(ISerializerWriteStream*, void*);
+typedef bool  (*WriteFunction_t)(ISerializer*, void*);
 typedef void  (*ReadTextFunction_t)(const str8_s0131_8c70&, void*);
 typedef void  (*WriteTextFunction_t)(char*, void*);
 typedef bool  (*ValidateFunction_t)();
@@ -5608,7 +5596,7 @@ struct Attribute
 
 // Per-type template instances (folded by the linker to one address each).
 template<typename T> bool Read4(ISerializerReadStream* pStream, void* pData);     // 0x00572810
-template<typename T> bool Write4(ISerializerWriteStream* pStream, void* pData);   // 0x00572840
+template<typename T> bool Write4(ISerializer* pStream, void* pData);   // 0x00572840
 template<typename T> void ReadTextInt(const str8_s0131_8c70& text, void* pData);          // 0x00693090
 template<typename T> bool AlwaysValid();                                          // 0x00b1fbf0
 
@@ -5617,7 +5605,7 @@ template<typename T> bool AlwaysValid();                                        
 // record instead of caching it in a callee-saved register, so each occurrence is given its
 // own symbol (the addresses are identical in the original and are masked on both sides).
 template<int N> bool Read4i(ISerializerReadStream* pStream, void* pData);
-template<int N> bool Write4i(ISerializerWriteStream* pStream, void* pData);
+template<int N> bool Write4i(ISerializer* pStream, void* pData);
 template<int N> void ReadTexti(const str8_s0131_8c70& text, void* pData);
 template<int N> void WriteTexti(char* pBuffer, void* pData);
 template<int N> bool AlwaysValidi();
@@ -5643,17 +5631,17 @@ bool Read_00ae3430(ISerializerReadStream* pStream, void* pData);
 bool Read_00bab620(ISerializerReadStream* pStream, void* pData);
 
 // Write callbacks.
-bool Write_00b02570(ISerializerWriteStream* pStream, void* pData);
-bool Write_00b02630(ISerializerWriteStream* pStream, void* pData);
-bool Write_00b035b0(ISerializerWriteStream* pStream, void* pData);
-bool Write_00b26990(ISerializerWriteStream* pStream, void* pData);
-bool Write_00b1fbf0(ISerializerWriteStream* pStream, void* pData);
-bool Write_00aca730(ISerializerWriteStream* pStream, void* pData);
-bool Write_00ba7590(ISerializerWriteStream* pStream, void* pData);
-bool Write_00ba94e0(ISerializerWriteStream* pStream, void* pData);
-bool Write_00bca960(ISerializerWriteStream* pStream, void* pData);
-bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);
-bool Write_00ae3450(ISerializerWriteStream* pStream, void* pData);
+bool Write_00b02570(ISerializer* pStream, void* pData);
+bool Write_00b02630(ISerializer* pStream, void* pData);
+bool Write_00b035b0(ISerializer* pStream, void* pData);
+bool Write_00b26990(ISerializer* pStream, void* pData);
+bool Write_00b1fbf0(ISerializer* pStream, void* pData);
+bool Write_00aca730(ISerializer* pStream, void* pData);
+bool Write_00ba7590(ISerializer* pStream, void* pData);
+bool Write_00ba94e0(ISerializer* pStream, void* pData);
+bool Write_00bca960(ISerializer* pStream, void* pData);
+bool Write_00ac8780(ISerializer* pStream, void* pData);
+bool Write_00ae3450(ISerializer* pStream, void* pData);
 
 // ReadText callbacks.
 void ReadText_00692ff0(const str8_s0131_8c70& text, void* pData);
@@ -5677,10 +5665,7 @@ bool Validate_00ba7450();
 bool Validate_00d011e0();
 
 // ToXml callbacks.
-bool ToXml_0057cde0(void* pData, const char* pName, int depth);
 bool ToXml_0057ce00(void* pData, const char* pName, int depth);
-bool ToXml_00675ca0(void* pData, const char* pName, int depth);
-bool ToXml_00ac8050(void* pData, const char* pName, int depth);
 bool ToXml_00ae5720(void* pData, const char* pName, int depth);
 bool ToXml_00c6c390(void* pData, const char* pName, int depth);
 bool ToXml_00d022e0(void* pData, const char* pName, int depth);
@@ -5703,26 +5688,26 @@ extern AttrSlot GameSnapshot_sAttributes[7];           // 0x01568b08
 // Class static registered by the cGameNounManager table.
 int GameData_sInstanceIDGenerator = 0;              // 0x0167be28
 
-#define INT_ATTR      Read4<int>, Write4<int>, ReadText_00692ff0, WriteText_00694ee0, AlwaysValid<int>, ToXml_0057cde0
-#define SHORT_ATTR    Read4<short>, Write4<short>, ReadTextInt<short>, WriteText_00694f00, AlwaysValid<short>, ToXml_00675ca0
+#define INT_ATTR      Read4<int>, Write4<int>, ReadText_00692ff0, WriteText_00694ee0, AlwaysValid<int>, Simulator::ToXmlInt32
+#define SHORT_ATTR    Read4<short>, Write4<short>, ReadTextInt<short>, WriteText_00694f00, AlwaysValid<short>, Simulator::ToXmlUint32
 #define BOOL_ATTR     Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXml_0057ce00
 #define STATIC_INT_ATTR  Read4<int>, Write4<int>, ReadTextInt<int>, WriteText_00694f00, AlwaysValid<int>
 
-#define FLAGS_ATTR    Read_00b00430, Write_00b02570, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<int>, ToXml_00ac8050
+#define FLAGS_ATTR    Read_00b00430, Write_00b02570, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<int>, Simulator::ToXmlObjectPtr
 #define TREE_OBJ_ATTR Read_00b05de0, Write_00aca730, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f860, ToXml_00c6c390
 #define TREE_OBJ2_ATTR Read_00b05ec0, Write_00aca730, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f860, ToXml_00c6c390
 #define MULTIMAP_ATTR Read_00b05fa0, Write_00b035b0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b004e0, ToXml_00d022e0
 #define CLUMP_ATTR    Read_00b0c730, Write_00b02630, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b00520, ToXml_00b04120
-#define OWNER_ATTR    Read_00aca060, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050
-#define AVATAR_ATTR   Read_00b20510, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050
-#define AVATARHERD_ATTR Read_00b20540, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050
-#define PTRIBE_ATTR   Read_00aca090, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050
-#define PPLAYER_ATTR  Read_00b20570, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, ToXml_00ac8050
+#define OWNER_ATTR    Read_00aca060, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, Simulator::ToXmlObjectPtr
+#define AVATAR_ATTR   Read_00b20510, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, Simulator::ToXmlObjectPtr
+#define AVATARHERD_ATTR Read_00b20540, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, Simulator::ToXmlObjectPtr
+#define PTRIBE_ATTR   Read_00aca090, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, Simulator::ToXmlObjectPtr
+#define PPLAYER_ATTR  Read_00b20570, Write_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f550, Simulator::ToXmlObjectPtr
 #define POSSE_ATTR    Read_00acdf10, Write_00aca730, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b6f860, ToXml_00c6c390
 #define POLMAP_ATTR   Read_00b21e60, Write_00ba94e0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00ba7450, ToXml_00baa2b0
-#define NOUNS_ATTR    Read_00b1fbf0, Write_00b1fbf0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b20230, ToXml_00ac8050
+#define NOUNS_ATTR    Read_00b1fbf0, Write_00b1fbf0, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b20230, Simulator::ToXmlObjectPtr
 #define OBJCOUNT_ATTR Read_00bab620, Write_00ba7590, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00d011e0, ToXml_00fe4be0
-#define TIMESTAMP_ATTR Read_00b26970, Write_00b26990, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<int>, ToXml_00ac8050
+#define TIMESTAMP_ATTR Read_00b26970, Write_00b26990, ReadText_00c2e4e0, WriteText_00692fb0, AlwaysValid<int>, Simulator::ToXmlObjectPtr
 #define PLANETKEY_ATTR Read_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, AlwaysValid<int>, ToXml_00ae5720
 
 #define ADD_FRUIT(IDX, ...)    { Attribute a(__VA_ARGS__); *(Attribute*)&FruitMgr_sAttributes[IDX] = a; }

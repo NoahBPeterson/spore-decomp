@@ -19,11 +19,13 @@
 #include "eastl/vector_map.h"
 #include <string.h>
 #include <wchar.h>
+#include "SP/EditorUtils/ExportContainers.h"
+void XmlGetParsingStatus(char *, int *);
+int XmlSetParsingState(char *, char);
 struct Obj42 {  // defined in SPEditors/SPURL.cpp
     unsigned int* FUN_00546930(unsigned int*);  // 0x00546930
 };
 void operator delete[](void*);  // 0x00f47380
-void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
@@ -36,7 +38,6 @@ extern const wchar_t* gAttrRel;                                                 
 extern const wchar_t* gAttrTerm;                                                 // 0x013f3970  L"term"
 extern "C" __declspec(dllimport) long wcstol(const wchar_t* s, wchar_t** end, int base);
 extern "C" __declspec(dllimport) unsigned long wcstoul(const wchar_t* s, wchar_t** end, int base);
-extern "C" void XML_StopParser(XML_ParserStruct* p, unsigned char resumable);
 #pragma intrinsic(wcscmp)
 
 typedef unsigned int size_type;
@@ -651,14 +652,12 @@ extern "C" {
 XML_Parser XML_ParserCreate_MM(const char* encoding, const XML_Memory_Handling_Suite_s00545220* ms, const char* sep);
 void XML_ParserFree(XML_Parser p);
 int XML_Parse(XML_Parser p, const char* s, int len, int isFinal);
-void XML_GetParsingStatus(XML_Parser p, XML_ParsingStatus_s00545220* status);
 unsigned char XML_ParserReset(XML_Parser p, const char* encoding);
 void XML_SetUserData(XML_Parser p, void* userData);
 void XML_SetElementHandler(XML_Parser p, void (*start)(void*, const wchar_t*, const wchar_t**),
                            void (*end)(void*, const wchar_t*));
 void XML_SetCharacterDataHandler(XML_Parser p, void (*h)(void*, const wchar_t*, int));
 int XML_GetErrorCode(XML_Parser p);
-void XML_StopParser(XML_Parser p, unsigned char resumable);
 }
 extern XML_Memory_Handling_Suite_s00545220 gXMLMemorySuite;
 
@@ -1130,7 +1129,7 @@ bool HandshakeParser_s00545220::ResetParser() {
     bool result = false;
     if (mpXMLParser) {
         XML_ParsingStatus_s00545220 status;
-        XML_GetParsingStatus(mpXMLParser, &status);
+        XmlGetParsingStatus((char *)mpXMLParser, (int *)&status);
         if (status.parsing) {
             XML_ParserReset(mpXMLParser, 0);
             XML_SetUserData(mpXMLParser, this);
@@ -1261,7 +1260,7 @@ void HandshakeParserRetail::StartDoc()
         mCurListID = 0;
         mbInDoc = true;
     } else {
-        XML_StopParser(mpXMLParser, false);
+        XmlSetParsingState((char *)mpXMLParser, false);
     }
     (void)dead_0_15; (void)dead_2_66; (void)dead_1_12; (void)dead_3_16; (void)dead_4;
 }
@@ -1761,7 +1760,6 @@ namespace s00546f80 {
 
 typedef int ptrdiff_t_s00546f80;
 template<int N> inline void ScratchSlots() { unsigned int s[N]; }
-void* EASTL_Allocate(void* pAllocator, unsigned int n, unsigned int alignment, unsigned int offset);  // 0x0042dee0
 
 namespace eastl {
 
@@ -1977,7 +1975,6 @@ namespace s00547e90 {
 typedef unsigned int size_t_s00547e90;
 
 void  operator_delete__(void*); // 0x00f47380
-void* FUN_0042dee0(void* alloc, int size, int align, int flags); // @ 0x42dee0
 struct WStrElem_s00547e90 { void AllocateSelf(int first, int last); }; // 0x00423820
 void* DoInsertBool(void* vec, void* pos, int n);   // @ 0x11e0744
 void  WStringAssign(void* self, const wchar_t* s); // 0x00549e40
@@ -2092,7 +2089,7 @@ void WStrVec_547e90::DoInsertValue(WStr_547e90* position, const WStr_547e90& val
     } else {
         const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
         const unsigned int nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        WStr_547e90* const pNewData = nNewSize ? (WStr_547e90*)FUN_0042dee0(&mAllocator, nNewSize * sizeof(WStr_547e90), 4, 0) : 0;
+        WStr_547e90* const pNewData = nNewSize ? (WStr_547e90*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(WStr_547e90), 4, 0) : 0;
         WStr_547e90* pNewEnd = CopyWStrs_549e40(mpBegin, position, pNewData);
         ::new ((void*)pNewEnd) WStr_547e90(value);
         ++pNewEnd;
@@ -2175,7 +2172,7 @@ void IntVec_5481d0::DoInsertValue(int* position, const int& value)
     } else {
         const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
         const unsigned int nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        int* const pNewData = nNewSize ? (int*)FUN_0042dee0(&mAllocator, nNewSize * sizeof(int), 4, 0) : 0;
+        int* const pNewData = nNewSize ? (int*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(int), 4, 0) : 0;
         int* pNewEnd = iv_5481d0::UninitCopyTrivial(mpBegin, position, pNewData);
         ::new ((void*)pNewEnd) int(value);
         ++pNewEnd;
@@ -2268,7 +2265,7 @@ void EntryVec_548450::DoInsertValue(Entry118_548450* position, const Entry118_54
     } else {
         const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
         const unsigned int nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        Entry118_548450* const pNewData = nNewSize ? (Entry118_548450*)FUN_0042dee0(&mAllocator, nNewSize * sizeof(Entry118_548450), 8, 0) : 0;
+        Entry118_548450* const pNewData = nNewSize ? (Entry118_548450*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(Entry118_548450), 8, 0) : 0;
         Entry118_548450* pNewEnd = CopyEntries_549ec0(mpBegin, position, pNewData);
         ::new ((void*)pNewEnd) Entry118_548450(value);
         ++pNewEnd;

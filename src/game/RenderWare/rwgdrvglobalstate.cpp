@@ -162,8 +162,6 @@ extern "C" __m128 g_16fa4f0[4];  // GlobalState::transformLocalCopy
 extern "C" void* g_16fa55c;  // vertexDescriptorActive
 
 // Functions elsewhere in the module, by address.
-extern "C" void __cdecl FUN_011f13c0(void);   // rw::graphics::GlobalState::D3D9InitializeBitShiftTable
-extern "C" void __cdecl FUN_011f2480(void);   // rw::graphics::GlobalState::D3D9Initialize
 extern "C" void __cdecl FUN_011f2bf0(void);   // D3D9ClearActiveVertexDescriptor
 extern "C" void __cdecl FUN_011f9560(void);
 extern "C" u32 __cdecl FUN_011f8400(u32 capsFlags);   // rw::graphics::Device::D3D9GetMaxSamplerStage
@@ -1135,8 +1133,8 @@ struct VertexDescriptor_s011f2bc0 {
 // @ 0x011f2bb0
 int GlobalState_D3D9Start(void)
 {
-    FUN_011f13c0();
-    FUN_011f2480();
+    rw::graphics::GlobalState::D3D9InitializeBitShiftTable();
+    rw::graphics::GlobalState::D3D9Initialize();
     return 1;
 }
 

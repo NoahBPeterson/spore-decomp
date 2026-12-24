@@ -16,6 +16,7 @@ using SP::cStar;
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "sse_helpers.h"
+int GetSetting1();
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSPSimulatorSpaceGame;
 struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
@@ -266,7 +267,6 @@ struct KeyMap {
     Triple* Get(uint key);                   // 0x00bf9700  find-or-insert, returns &value
     void    Set(uint key, const Triple& v);  // 0x00bf4a60
 };
-void*          ConfigManager();                        // 0x00401010
 struct cAppPropertyList {
 };
 extern cAppPropertyList* gAppProperties;               // 0x015fd918
@@ -421,14 +421,14 @@ void cSlotPool_s0102_f0d0::f0102f340()
         for (int i = 0; i < 0x1c; i += 4) {
             Triple* t = set.Get(g_ProtoKeys[i / 4]);
             e->a = t->a; e->b = t->b; e->c = t->c;
-            if (!((VtableCfg*)ConfigManager())->c1c(e, 0)) {
+            if (!((VtableCfg*)GetSetting1())->c1c(e, 0)) {
                 mTaken5[idx] |= (int)bit;
-                if (desc && !((VtableCfg*)ConfigManager())->c3c(e)) {
+                if (desc && !((VtableCfg*)GetSetting1())->c3c(e)) {
                     struct { uint id; unsigned short a, b; } tag;
                     tag.id = 0x12375893;
                     tag.a = 0;
                     tag.b = 7;
-                    ((VtableCfg*)ConfigManager())->c4c(e, &tag);
+                    ((VtableCfg*)GetSetting1())->c4c(e, &tag);
                 }
             }
             ++e;
@@ -458,14 +458,14 @@ void cSlotPool_s0102_f0d0::f0102f4a0()
         Triple* e = &mSlots[idx];
         mTaken[idx] = 0;
         ApplyFilterConstraints(e, 0);
-        if (!((VtableCfg*)ConfigManager())->c1c(e, 0)) {
+        if (!((VtableCfg*)GetSetting1())->c1c(e, 0)) {
             mTaken[idx] = 1;
-            if (desc && !((VtableCfg*)ConfigManager())->c3c(e)) {
+            if (desc && !((VtableCfg*)GetSetting1())->c3c(e)) {
                 struct { uint id; unsigned short a, b; } tag;
                 tag.id = 0x12375893;
                 tag.a = 0;
                 tag.b = 6;
-                ((VtableCfg*)ConfigManager())->c4c(e, &tag);
+                ((VtableCfg*)GetSetting1())->c4c(e, &tag);
             }
         }
         mCacheMask |= (int)want;

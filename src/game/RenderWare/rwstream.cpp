@@ -13,6 +13,13 @@
 // Flags: /vc71 /O2 /MD /Gy /EHsc /TP
 #include <string.h>
 #include "types.h"
+unsigned int StreamImpl_validateSize(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int *);
+void opencallback(void *);
+void openstream(void *);
+char * StringCopy(char *, char const *);
+int StringCompare(char const *, char const *);
+unsigned __int64 RwMemcpy(void *, void const *, unsigned int);
+void restartstream(void *, unsigned int);
 
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -37,11 +44,7 @@ extern u32   g_strmTag;                    // 0x015d0350  "STRM"
 // ---- callees (no recovered mangled names; named by address) ----------------
 u32*  getfreerequest(void* self);                 // 0x011e6660
 void  queuerequest(void* self, void* request);    // 0x011e66d0
-void* FUN_011e67a0(void);                                    // 0x011e67a0
-void* FUN_011e6840(void);                                    // 0x011e6840
 void  StringnCopy(void* dst, const void* src, u32 n);        // 0x011eba20
-void  FUN_011e8b20(void* dst, const void* src);              // 0x011e8b20
-int   FUN_011e8b90(const void* a, const void* b);            // 0x011e8b90
 void  FUN_011e89e0(void* a, void* cb, void* b, void* c);     // 0x011e89e0
 void  FUN_011e8a40(void* a, void* b, void* cb, void* c, void* d); // 0x011e8a40
 u32   AsyncOp_GetResultSize(void* op);                       // 0x011e87a0
@@ -52,8 +55,6 @@ void  Mutex_ctor0(void* m, int a, int b);                    // 0x011ec260
 void  AsyncOp_ctor(void* op);                                // 0x011e84f0
 void  AsyncOp_begin(void* op, void* a, void* cb, void* b, void* c,
                     void* d, void* e, void* f, void* g);      // 0x011e8820
-void  FUN_011ea910(void* dst, void* src, void* n);            // 0x011ea910
-void  FUN_011e65e0(void);                                    // 0x011e65e0
 void  FUN_011ea8f0(void* dst, int n);                         // 0x011ea8f0
 
 void  startnextrequest(void* s, u32 arg);                    // 0x011e6870
@@ -541,12 +542,12 @@ void startnextrequest(void* s, u32 arg)
     } else {
         stream->m_position[0] = request->m_offset[0];
         stream->m_position[1] = request->m_offset[1];
-        if (FUN_011e8b90(request->m_path, stream->m_path) != 0) {
-            FUN_011e8b20(stream->m_path, request->m_path);
+        if (StringCompare(request->m_path, stream->m_path) != 0) {
+            StringCopy(stream->m_path, request->m_path);
             if (stream->m_file == 0)
-                stream->m_operation.Open(stream->m_path, 0, (void*)&FUN_011e67a0, stream, arg);
+                stream->m_operation.Open(stream->m_path, 0, (void*)&opencallback, stream, arg);
             else
-                stream->m_operation.Reopen(stream->m_file, (void*)&FUN_011e6840, stream, arg);
+                stream->m_operation.Reopen(stream->m_file, (void*)&openstream, stream, arg);
             return;
         }
     }
@@ -1106,7 +1107,7 @@ void restartstream(void* s, u32 arg)
                     st32(s, 0x60, ld32(s, 0x5c) - (u32)rem + 0x10);
                 else
                     st32(s, 0x60, ld32(s, 0x5c));
-                FUN_011ea910((void*)(size_t)ld32(s, 0x60), (void*)(size_t)ld32(s, 0x84), (void*)(size_t)used);
+                RwMemcpy((void*)(size_t)ld32(s, 0x60), (void*)(size_t)ld32(s, 0x84), (unsigned int)((void*)(size_t)used));
                 u32 base = ld32(s, 0x60);
                 st32(s, 0x84, base);
                 st32(s, 0x88, base + used);
@@ -1131,7 +1132,7 @@ void restartstream(void* s, u32 arg)
             st32(s, 0x1f8, (u32)want);
             st32(s, 0x1fc, (u32)(want >> 31));
         }
-        FUN_011ea910((void*)(size_t)ld32(s, 0x88), (void*)(size_t)ld32(op, 0x114), (void*)(size_t)ld32(s, 0x1f8));
+        RwMemcpy((void*)(size_t)ld32(s, 0x88), (void*)(size_t)ld32(op, 0x114), (unsigned int)((void*)(size_t)ld32(s, 0x1f8)));
         st32(op, 0x114, ld32(op, 0x114) + ld32(s, 0x1f8));
         readcallback(s);
     } else {
@@ -1167,7 +1168,7 @@ StreamState::StreamState(int numRequests, char* buffer, int size, int minimumRea
     m_current = 0;
     m_lastRequest = 0;
     m_freeRequests = m_requests;
-    m_sync = sync != 0 ? sync : (void*)&FUN_011e65e0;
+    m_sync = sync != 0 ? sync : (void*)&StreamImpl_validateSize;
     m_syncParam = syncParam;
     FUN_011ea8f0(m_path, sizeof(m_path));
     m_file = 0;
@@ -1232,7 +1233,6 @@ struct Stream {
 };
 void  DecBufferUsage(void* impl, u32 n);                                              // 0x011e6600, impl in esi
 void  DecBufferUsage(u32 n);                                                          // 0x011e6600
-void  RestartStream(void* impl, u32 arg);                                             // 0x011e7100
 void* GetFsManager();                                                                 // 0x011e58f0
 void  ThreadSleep(void* name);                                                        // 0x011ec7e0
 void  NoOpCallback(void* op);                                                         // 0x011fb220
@@ -1640,9 +1640,9 @@ void __fastcall Stream_ReleaseChunk(void* self, int, char* chunk)
     if (st == 2)
     {
         if (*(char*)(impl + 0x78))
-            RestartStream(impl, *(u32*)(impl + 0x70));
+            restartstream(impl, *(u32*)(impl + 0x70));
         else
-            RestartStream(impl, *(u32*)(impl + 0x6c));
+            restartstream(impl, *(u32*)(impl + 0x6c));
     }
 }
 

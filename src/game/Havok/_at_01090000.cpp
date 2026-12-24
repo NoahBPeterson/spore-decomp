@@ -14,6 +14,7 @@ extern "C" char g_14a1c08[];
 #include <intrin.h>
 #include <stddef.h>
 #include <string.h>
+#include "hkThreadMemory.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern int vtbl_014a1aa8;
@@ -192,12 +193,6 @@ public:
 	hkBool_s0109_2e10() {}
 	hkBool_s0109_2e10(bool b) : m_bool(b ? 1 : 0) {}
 	unsigned char m_bool;
-};
-class hkThreadMemory
-{
-public:
-	void* allocateChunk(int numBytes, int memClass);                // 0x0107daa0
-	void deallocateChunk(void* data, int numBytes, int alignment);   // 0x0107db10
 };
 template <class T> class hkArray
 {

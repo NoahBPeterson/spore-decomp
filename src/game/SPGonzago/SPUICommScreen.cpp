@@ -38,6 +38,9 @@ extern "C" char g_1667bae[];
 #include "SP/GonzagoAccessor.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include "EA/Messaging/Server.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 // Reinterpret one object pointer as another without a cast at the use site (the real accessors return their own class).
 template <class To, class From> static inline To RenCastPtr(From p) { union { From a; To b; } u; u.a = p; return u.b; }
@@ -339,10 +342,6 @@ class cSPUIGlobalUI {
 };
 }
 namespace SP {
-class cUIHints {
- public:
-    int   SetFlag(int a, int b);                             // 0x0067c420
-};
 }
 namespace SP {
 class cDatabasePackedFile {
@@ -708,15 +707,6 @@ public:
 };
 
 // ---- message dispatch used by SendSlotMessage (slice s00dd30d0) ----
-class cMsgServer_s00dd_30d0 {
-public:
-    virtual void v00();                                          // +0x00
-    virtual void v04();                                          // +0x04
-    virtual void v08();                                          // +0x08
-    virtual void v0c();                                          // +0x0c
-    virtual void v10();                                          // +0x10
-    virtual void vf14(unsigned int id, const void* msg, int flags);   // +0x14
-};
 
 class IMessageRC_s00dd_30d0 {
 public:
@@ -743,7 +733,6 @@ public:
     void Destruct();                                         // 0x00421cf0
 };
 
-cMsgServer_s00dd_30d0* GetMessagingServer();                 // 0x00883860
 
 class ITracerBase {
 public:
@@ -1015,7 +1004,6 @@ struct CommTarget {
 struct Simulator {
 };
 Simulator* GetUFOSimulator_s00dd_3ed0();                               // 0x00ffbe50
-SP::cGameNounManager* GetNounManager();                         // 0x00b3d300
 void FUN_00cd7d10();                                        // 0x00cd7d10
 void FUN_00d3d420();                                        // 0x00d3d420
 void FUN_00b1e500();                                        // 0x00b1e500
@@ -1922,7 +1910,7 @@ void cSPUICommScreen::Show()
 {
     if (mbShown_40 != 0) return;
 
-    ((cUIHints*)FUN_0067cac0())->SetFlag(0, 1);
+    ((cUIHints*)FUN_0067cac0())->SetEnabled(0, 1);
     EA::UTFWin::IWindow* commWindow = mLayout_0c->FindWindowByID(0x1c3bb0c, true);
     if (commWindow == 0) return;
 
@@ -2224,7 +2212,7 @@ __forceinline void cSPUICommScreen_s00dd_30d0::SendSlotMessage(unsigned int id, 
     msg.mData[0].mValue = (unsigned int)value;
     msg.mRCFlags = 0;
     msg.mData[1].mValue = 0xffffffff;
-    GetMessagingServer()->vf14(msg.mId, &msg, 0);
+    EA::Messaging::GetServer()->MessageSend(msg.mId, &msg, 0);
     msg.Destruct();
 }
 
@@ -2273,14 +2261,14 @@ void cSPUICommScreen_s00dd_30d0::SetSourceAndTarget(cUIWindow* source, cCity* ta
         message.mData[10] = 0x58b8f28;
         message.mData[0] = (unsigned int)civilization;
         message.mData[2] = 0xffffffff;
-        ((MessageServer_00dd3a00*)GetMessagingServer())->Post(message.mData[10], &message, 0);
+        ((MessageServer_00dd3a00*)EA::Messaging::GetServer())->Post(message.mData[10], &message, 0);
     } else if (city) {
         SetCityInfoForWindow(city);
         SlotMessage_00dd3a00 message;
         message.mData[10] = 0x58b8189;
         message.mData[0] = (unsigned int)city;
         message.mData[2] = 0xffffffff;
-        ((MessageServer_00dd3a00*)GetMessagingServer())->Post(message.mData[10], &message, 0);
+        ((MessageServer_00dd3a00*)EA::Messaging::GetServer())->Post(message.mData[10], &message, 0);
     }
 
     if (target && (!city || target != city) && (!civilization || target->GetCivilization() != civilization)) {
@@ -2288,7 +2276,7 @@ void cSPUICommScreen_s00dd_30d0::SetSourceAndTarget(cUIWindow* source, cCity* ta
         message.mData[10] = 0x58b817b;
         message.mData[0] = (unsigned int)target;
         message.mData[2] = 0xffffffff;
-        ((MessageServer_00dd3a00*)GetMessagingServer())->Post(message.mData[10], &message, 0);
+        ((MessageServer_00dd3a00*)EA::Messaging::GetServer())->Post(message.mData[10], &message, 0);
     }
 }
 
@@ -2734,7 +2722,7 @@ bool cSPUICommScreen_s00dd_3ed0::GetResponseText(void* pTarget, uint32_t* pOutTe
     if (pInv->mF540 != SubFloat(&pInv->mpSubVtbl))
         return true;
 
-    GameDataVector* v = (GameDataVector*)GetNounManager()->GetGameDataVector(
+    GameDataVector* v = (GameDataVector*)SP::NounManager()->GetGameDataVector(
         (SP::cGameNounManager::tGameDataVector* (__cdecl*)())FUN_00cd7d10, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))FUN_00d3d420, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))FUN_00ad48b0,
         (bool (__cdecl*)(SP::cGameData*, unsigned int))FUN_00b1e500, 0x018ebadc);
     int count = (int)(v->mpEnd - v->mpBegin);

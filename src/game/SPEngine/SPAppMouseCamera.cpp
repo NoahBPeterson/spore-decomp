@@ -17,10 +17,8 @@ namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetNearClip(float);  // 0x007c4ba0
     void SetFarClip(float);  // 0x007c4bc0
-}; }
-struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetBasisPtr(void*);  // 0x007c4d00
-};
+}; }
 using SP::cPropertyList;
 
 // ---- items of slice s007d85b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -574,7 +572,7 @@ void SP::cMouseCameraController_s007d_a2d0::Update(int a, void* ed)
     ((rw::math::fpu::Matrix33Template<float, 0>*)&t.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(g_identity3)));
 
     BuildTransform(&t);
-    ((cViewerOps*)ed)->SetBasisPtr(&t);
+    ((SP::cViewer*)ed)->SetBasisPtr(&t);
 
     float lo = -kPi;
     float range = kPi - lo;

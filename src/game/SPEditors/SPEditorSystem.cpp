@@ -15,6 +15,7 @@
 #include "hkBool.h"
 #include "hkOstream.h"
 #include "hkReferencedObject.h"
+#include "hkThreadMemory.h"
 struct cEditorPlayModeMgr_s0060_ceb0 {  // defined in SPEditors/MoreSmallFunctions.cpp
     void Update();  // 0x0060ceb0
 };
@@ -747,13 +748,6 @@ virtual void v3();
     static hkMemory* s_instance;   // 0x016E4178
     static hkMemory& getInstance() { return *s_instance; }
 };
-class hkThreadMemory { public:
-    void deallocateChunk(void* p, int nbytes, int cl);   // 0x0107DB10
-    static unsigned long s_threadMemoryTls;   // 0x016E4174
-    static hkThreadMemory& getInstance();
-    public: void removeReference();  // 0x0107d790
-};
-inline hkThreadMemory& hkThreadMemory::getInstance() { return *(hkThreadMemory*)TlsGetValue(s_threadMemoryTls); }
 struct hkBaseObject_s005d_61b0 {
     virtual ~hkBaseObject_s005d_61b0() {}
 };
@@ -787,6 +781,7 @@ template <class T> class hkSingleton : public hkReferencedObject_s005d_61b0 { pu
         s_instance = p;
     }
 };
+inline hkThreadMemory& hkThreadMemory::getInstance() { return *(hkThreadMemory*)TlsGetValue(s_threadMemoryTls); }
 template <class T> class hkArray { public:
     T* m_data;
     int m_size;

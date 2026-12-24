@@ -173,7 +173,6 @@ public:
     bool IsBlocking();                           // 0x00ac80f0
 };
 cTriggerManager* __cdecl GetTriggerMgr();        // 0x00b3d4d0
-uint32_t __cdecl GetCurrentGameModeId();         // 0x00b5b800
 class cSPUILoyaltyMeter : public cSPUIMeter {
 public:
     cSPUILoyaltyMeter* AsInterface(uint32_t nIID);              // 0x00e066a0
@@ -739,9 +738,9 @@ void cSPUILoyaltyMeter::Update(int32_t nDelta, void* pMessage)
                     || MissionPanel()->ShouldShow(0)
                     || ((cWindowManager*)SP::WindowManager())->IsModalOpen()
                     || GetTriggerMgr()->IsBlocking()
-                    || GetCurrentGameModeId() == kModeCivA;
+                    || SP::GetCurrentGameMode() == kModeCivA;
                 if (!bBlocked) {
-                    bBlocked = GetCurrentGameModeId() == kModeCivB
+                    bBlocked = SP::GetCurrentGameMode() == kModeCivB
                         && cCivModeStrategy::Get() != nullptr
                         && cCivModeStrategy::Get()->GetState() != nullptr
                         && cCivModeStrategy::Get()->GetState()->m_pCity != nullptr

@@ -22,6 +22,7 @@
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cSPIdentity.h"
 namespace SP { void* GetCommManager(); }  // 0x00b3d4a0
 namespace civroll {
 struct cStringVec {  // defined in SPGonzago/SPUIRolloverCivCity.cpp
@@ -709,9 +710,6 @@ void* __cdecl FUN_00b6f0c0(void* arg);                                          
 struct StarMgr {
     int FUN_00885c90();
 };
-struct CivPart {
-    uint32_t FUN_00b6f310();
-};
 struct Civilization {
     VtblTable* mpVtbl;
 };
@@ -845,7 +843,7 @@ void __cdecl FUN_01041d50(MinimapSource* src, MinimapWin* win)
         uint32_t b = (uint32_t)(int)(g_channelB * g_byteScale) & 0xff;
         data.mColor = (r << 8 | g) << 8 | b;
     } else {
-        data.mColor = ((CivPart*)((uint8_t*)src->GetCivilization() + 0x3c))->FUN_00b6f310();
+        data.mColor = ((SP::cSPIdentity*)((uint8_t*)src->GetCivilization() + 0x3c))->GetIDColorAsPackARGB();
     }
 
     AssignIconRef(data, src);

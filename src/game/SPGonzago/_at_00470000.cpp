@@ -1137,7 +1137,6 @@ I4_s00476dd0* CopyDestruct4(I4_s00476dd0* first, I4_s00476dd0* last, I4_s00476dd
 
 // ---- 0x00476dd0: lifted ref-reallocation ----
 #pragma optimize("y", push, off)
-extern "C" int __cdecl FUN_0042dee0(...);
 extern "C" void __cdecl FUN_0042e860(...);
 struct D_00476dd0 { int FUN_00476dd0(int a4, int a8, int a12); };
 // @ 0x00476dd0
@@ -1154,7 +1153,7 @@ int D_00476dd0::FUN_00476dd0(int a4, int a8, int a12)
     int v_l56_b;
     int v_l52;
     int dead_1[5];
-    v_l8 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 << 2), (unsigned int)4, (unsigned int)0) : 0);
+    v_l8 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)(a4 << 2), (unsigned int)4, (unsigned int)0) : 0);
     v_l60_k = v_l8;
     v_l56_b = a12;
     v_l52 = a8;

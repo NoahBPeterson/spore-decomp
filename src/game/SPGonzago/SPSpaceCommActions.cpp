@@ -22,6 +22,8 @@ extern "C" char gCommSpeakerText[];  // 0x013fa1d4
 #include "SP/cTerrainEditor.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "cSPVector3.h"
+#include "SP/EditorAccessors.h"
+int GetSetting1();
 struct WStr {                                              // eastl::basic_string<wchar_t>
     const wchar_t* mpBegin;
     const wchar_t* mpEnd;
@@ -601,7 +603,6 @@ void  __cdecl StrCopy(void* dst, const void* src, uint n);                     /
 RelTuning*    Fn_010407c0();                   // 0x010407c0 GetSpaceRelationshipTuning
 extern "C" Obj_s0102_cd90*          Pollinator_0067cb30() throw(...);                   // 0x0067cb30 manager getter
 char          IsWorldLayoutFlagSet(int flag);  // 0x00685520
-Obj_s0102_cd90*          Fn_00401090();                   // 0x00401090
 Obj_s0102_cd90*          Fn_00b3d320();                              // 0x00b3d320
 extern Obj_s0102_cd90**  g_attackRequestPlanets;          // 0x016decac (vector begin)
 Obj_s0102_cd90** g_attackRequestPlanetsEnd = 0;       // 0x016decb0 (vector end)
@@ -1159,7 +1160,7 @@ void Shutdown(void)
         LaunchData* const launch = memory ? new (memory) LaunchData : 0;
         if (launch)
             launch->AddRef();
-        launch->mModelKey = *(const LaunchKey*)((S_004df400*)Fn_00401090())->f();
+        launch->mModelKey = *(const LaunchKey*)((S_004df400*)SP::GetSpeciesManagerInstance())->f();
         launch->mConfig = 0xa56567f7;
         launch->mCallerData.Clear();
         launch->mValidationLevel[0] = g_15da7c4;
@@ -1818,7 +1819,6 @@ virtual void d3c();
     virtual void d40(uint id);
 };
 
-void*          ConfigManager();
 
 // @ 0x0102f220
 void cSlotPool_s0102_f0d0::Reset()
@@ -1842,7 +1842,7 @@ void cSlotPool_s0102_f0d0::Reset()
         ++slot;
         entry += 7;
     }
-    ((VtableCfg2*)ConfigManager())->d40(0x12375893);
+    ((VtableCfg2*)GetSetting1())->d40(0x12375893);
     int h = mHandler;
     if (h != 0) {
         mHandler = 0;

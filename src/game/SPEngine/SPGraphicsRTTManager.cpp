@@ -385,10 +385,7 @@ struct SnapshotWrap {
     void Effects_PrepareRender(int idx, void* a, PrepOut* out, char flag);  // 0x0076da50
 };
 
-struct OwnedSub {
-    void Cleanup();  // 0x007c4000
-};
-struct Holder { void* m00[3]; OwnedSub* mSub; };
+struct Holder { void* m00[3]; SP::cViewer* mSub; };
 
 struct SomeObj3 {
     void* mVtbl[6];
@@ -550,12 +547,12 @@ bool __stdcall OnCaptureMessage(int msgId, void* payload)
 {
     if (msgId == 0x3d037f1) {
         Holder* h = (Holder*)*(void**)((char*)payload + 8);
-        OwnedSub* sub = h->mSub;
+        SP::cViewer* sub = h->mSub;
         if (sub != 0) {
             ((SP::cViewer*)sub)->Shutdown();
             sub = h->mSub;
             if (sub != 0) {
-                sub->Cleanup();
+                sub->~cViewer();
                 operator delete[](sub);
             }
         }

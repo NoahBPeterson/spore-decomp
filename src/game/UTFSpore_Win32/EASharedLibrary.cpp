@@ -740,7 +740,6 @@ struct il2c_vc0 { virtual void s0(); virtual void s1(); };
 struct il2c_vc1 { virtual void s0(); virtual void s1(); virtual void s2(); };
 extern "C" unsigned char g_0143e98c[]; // 0x0143e98c, same object as gpRegistryMutexName
 struct C_009221b0 { void FUN_009221b0(unsigned int); };
-struct C_00922270 { void FUN_00922270(); };
 
 // @ 0x00936820
 extern "C" int __fastcall FUN_00936820(char* self, int edx_unused, int a4, int a8)
@@ -780,7 +779,7 @@ extern "C" int __fastcall FUN_00936820(char* self, int edx_unused, int a4, int a
         t1011 = (int)(t1010 - (int)*(int*)((char*)(t1004) + 8));
         t1012 = (int)(t1005);
         t1013 = (int)(t1011 >> (int)2);
-        ((C_00922270*)(t1012))->FUN_00922270();
+        ((EA::Thread::Mutex*)(t1012))->Unlock();
         t1018 = (int)(t1013);
         return (int)(t1018);
     }
@@ -822,7 +821,7 @@ extern "C" int __fastcall FUN_00936820(char* self, int edx_unused, int a4, int a
         t1030 = (int)(v_l4);
     }
     t1049 = (int)(t1022);
-    ((C_00922270*)(t1049))->FUN_00922270();
+    ((EA::Thread::Mutex*)(t1049))->Unlock();
     t1054 = (int)(t1030);
     return (int)(t1054);
 }

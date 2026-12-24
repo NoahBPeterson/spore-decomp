@@ -23,6 +23,8 @@
 #include "EA/Random/RandomLinearCongruential.h"
 #include "cSPVector3.h"
 #include "sse_helpers.h"
+#include "SP/cIModelManager.h"
+namespace SP { void * TerrainEditor(); }
 class cProperty;
 struct cWatcherBase {  // defined in SPGonzago/SPGalaxyGameEntry.cpp
     bool FUN_00dea730();  // 0x00dea730
@@ -215,7 +217,6 @@ struct ImageModifier : cIMap, EA::RefCountTemplate<int> {
 namespace SP {
 class cTerrainEditor;
 class cTerrainStateMgr;
-cTerrainEditor* TerrainEditor();                                     // 0x00f48a70
 bool __fastcall IsCapturingImpostor(cTerrainEditor* editor);         // 0x00f678a0
 float __fastcall GetStateTemperature(cTerrainStateMgr* mgr);         // 0x00fb8a00
 float __fastcall GetStateAtmoScore(cTerrainStateMgr* mgr);           // 0x00fb7b90
@@ -350,18 +351,7 @@ public:
     virtual void vf10();
 };
 
-class cModelManager_s00fc6640 {
-public:
-    virtual void vf00(); virtual void vf04(); virtual void vf08(); virtual void vf0c();
-    virtual void vf10(); virtual void vf14(); virtual void vf18(); virtual void vf1c();
-    virtual void vf20(); virtual void vf24();
-    virtual uint32_t vf28(uint32_t id, int arg);
-};
 
-class cViewer_s00fc6640 {
-public:
-    void GetCameraLocationInfo(void* out, void* a, void* b, void* c);   // 0x007c3d30
-};
 
 struct cModelMask_s00fc6640 {
     uint32_t mWords[5];
@@ -398,7 +388,6 @@ struct cMotionRecord_s00fc6640 {
     cMatrix33_s00fc6640 mBasis;
 };
 
-cModelManager_s00fc6640* ModelManager();      // 0x0067dd80
 cRefObj_s00fc6640*       EffectsRenderer();   // 0x0067de00
 
 class cPropTpl_s00fc6640 {
@@ -466,7 +455,7 @@ public:
     uint32_t mD0;
     cRefObj_s00fc6640* mD4;
     cRefObj_s00fc6640* mD8;
-    cViewer_s00fc6640* mDC;
+    SP::cViewer* mDC;
     uint32_t mE0, mE4, mE8;
     float    mEC, mF0, mF4, mF8, mFC;
     float    m100, m104, m108, m10C, m110, m114, m118, m11C, m120;
@@ -489,7 +478,6 @@ public:
     int32_t  m19C;
 };
 
-extern "C" void* fn_0067dcc0();
 
 class cMsgServer_s00fc6640 {
 public:
@@ -1328,11 +1316,6 @@ void cWeatherManager_s00fc_4cd0::GetTerrainVector4(Vector4_s00fc_4cd0& out, cons
 
 // ---- items of slice s00fc4eb0 begin (lifted helper shapes) ----
 struct il2c_S3 { int m[3]; };
-struct il2c_bi_fff {
-    float m0; float m1; float m2;
-    __forceinline il2c_bi_fff(float p0, float p1, float p2) { m0 = p0; m1 = p1; m2 = p2; }
-    il2c_bi_fff(const il2c_bi_fff&);
-};
 extern "C" unsigned char g_01491578[];
 extern "C" unsigned char g_016d714c[];
 extern "C" unsigned char g_016d7150[];
@@ -1341,7 +1324,7 @@ extern "C" int __cdecl FUN_00a79500(unsigned int, unsigned int, float, unsigned 
 struct C_00aa88c0_s00fc4eb0 { int FUN_00aa88c0(unsigned int, unsigned int); };
 struct C_00aa9050_s00fc4eb0 { int FUN_00aa9050(unsigned int, float); };
 struct C_00f87b30_s00fc4eb0 { void FUN_00f87b30(unsigned int, float); };
-struct C_00f87bd0_s00fc4eb0 { void FUN_00f87bd0(unsigned int, il2c_bi_fff); };
+struct C_00f87bd0_s00fc4eb0 { void FUN_00f87bd0(unsigned int, cSPVector3); };
 // ---- items of slice s00fc4eb0 end
 
 // @ 0x00fc4eb0
@@ -1705,7 +1688,7 @@ extern "C" bool __cdecl FUN_00fc4eb0(int a4, float a8, int a12, int a16)
                 *(int*)&v_l24[1] = (int)(t1123);
             }
             t1126 = (int)((int)(*(int*)g_016d714c));
-            ((C_00f87bd0_s00fc4eb0*)(t1126))->FUN_00f87bd0((unsigned int)(((int)((int)&v_l24))), (il2c_bi_fff((float)(*(float*)((char*)((int)(a4)) + 28)), (float)(*(float*)((char*)((int)(a4)) + 32)), (float)(*(float*)((char*)((int)(a4)) + 36)))));
+            ((C_00f87bd0_s00fc4eb0*)(t1126))->FUN_00f87bd0((unsigned int)(((int)((int)&v_l24))), (cSPVector3((float)(*(float*)((char*)((int)(a4)) + 28)), (float)(*(float*)((char*)((int)(a4)) + 32)), (float)(*(float*)((char*)((int)(a4)) + 36)))));
             t1084 = (float)(v_l4);
             t1085 = (float)(v_l8);
             t1086 = (float)(v_l12);
@@ -1915,15 +1898,10 @@ void cWeatherManager_s00fc_4cd0::Reset()
 
 // ---- stand-ins migrated from slice s00fc5900/weather.cpp (0x00fc5900) ----
 extern "C" void FUN_00fc5480();                                 // 0x00fc5480 (coriolis cloud callback)
-extern void* App();                                             // 0x0067dd10
-extern void* EffectsManager();                                  // 0x0067ddd0
-extern void* CheatManager();                                    // 0x0067de20
 extern void SetKeywordName(int idx, const char* name);          // 0x00aa2fd0
 extern void RegKeywordFunc(int idx, void* fn);                  // 0x00aa7fa0
 extern void SetCloudKeyword(int idx, const char* name);         // 0x00f52b70
-extern void* PropertyManager();                                 // 0x0067de30
 extern void* AllocMap(int size, const char* name, int a, int b, int c, int d);  // 0x00f473a0
-extern void* MessageServer();                                   // 0x0067dcc0
 extern void* s_pAppProperties;                                  // 0x015fd918
 extern float s_fMapLo;                                          // 0x01440738
 extern float s_fMapHi;                                          // 0x013ec5b4
@@ -1989,7 +1967,6 @@ struct CWMSphere_s00fc5900 {
     virtual CWMHelper_s00fc5900* h10();
 };
 struct PropListObj_s00fc5900 { bool GetDescription(uint32_t id); };   // 0x006a25a0
-struct WeatherUpd_s00fc5900 { void UpdateProperties(); };            // 0x00fc31f0
 struct WeatherFinish_s00fc5900 { void UpdateTerraformState(); };     // 0x00fc3f30
 struct MapInitObj_s00fc5900 { void Init(); };                        // 0x00f8eed0
 struct MidResRef_s00fc5900 { void Apply(int a); };                   // 0x00f92280
@@ -2056,7 +2033,7 @@ bool cWeatherManager_s00fc5900::Init(void* terrainSphere)
         return false;
     mbAd = 1;
 
-    TerrainMapSet_s00fc5900* pNew = (TerrainMapSet_s00fc5900*)EffectsManager();
+    TerrainMapSet_s00fc5900* pNew = (TerrainMapSet_s00fc5900*)SP::EffectsManager();
     TerrainMapSet_s00fc5900* pOld = (TerrainMapSet_s00fc5900*)mpTerrainMapSet;
     if (pNew != pOld) {
         if (pNew != 0) pNew->AddRef();
@@ -2064,11 +2041,11 @@ bool cWeatherManager_s00fc5900::Init(void* terrainSphere)
         if (pOld != 0) pOld->Release();
     }
 
-    mTemperature = ((AppObj_s00fc5900*)App())->a58();
+    mTemperature = ((AppObj_s00fc5900*)SP::App())->a58();
     m148 = 0x599ec0ab;
     m14c = 0;
 
-    CheatManager();
+    SP::CheatManager();
     if (!((PropListObj_s00fc5900*)s_pAppProperties)->GetDescription(0xd8349603)) {
         SetKeywordName(6, "writeForce");
         RegKeywordFunc(6, (void*)FUN_00fc4eb0);
@@ -2083,7 +2060,7 @@ bool cWeatherManager_s00fc5900::Init(void* terrainSphere)
     mpEffectsHelper0 = sphere->h10();
     mEffectsHelper1 = sphere->h0c();
 
-    ModelMgr_s00fc5900* mm = (ModelMgr_s00fc5900*)ModelManager();
+    ModelMgr_s00fc5900* mm = (ModelMgr_s00fc5900*)SP::ModelManager();
     IRef_s00fc5900* pState = (IRef_s00fc5900*)mm->m1c(0x611c912);
     if (pState != (IRef_s00fc5900*)mpStateMgr) {
         if (pState != 0) pState->AddRef();
@@ -2091,7 +2068,7 @@ bool cWeatherManager_s00fc5900::Init(void* terrainSphere)
         if (pState != 0) pState->Release();
     }
     if (mpStateMgr == 0) {
-        mm = (ModelMgr_s00fc5900*)ModelManager();
+        mm = (ModelMgr_s00fc5900*)SP::ModelManager();
         pState = (IRef_s00fc5900*)mm->m14(0x611c912, 0, 0);
         if (pState != (IRef_s00fc5900*)mpStateMgr) {
             if (pState != 0) pState->AddRef();
@@ -2101,14 +2078,14 @@ bool cWeatherManager_s00fc5900::Init(void* terrainSphere)
     }
     ((void(*)(int))((void**)*(void**)mpStateMgr)[0x134 / 4])(1);
 
-    PropMgr_s00fc5900* pm = (PropMgr_s00fc5900*)PropertyManager();
+    PropMgr_s00fc5900* pm = (PropMgr_s00fc5900*)SP::PropertyManager();
     IRef_s00fc5900* pLoop = (IRef_s00fc5900*)mpLoopBoxAmbientEffect;
     if (pLoop != 0) {
         mpLoopBoxAmbientEffect = 0;
         pLoop->Release();
     }
     if (pm->p2c(0x12e95823, 0x243ad2b, &mpLoopBoxAmbientEffect))
-        ((WeatherUpd_s00fc5900*)this)->UpdateProperties();
+        ((SP::cWeatherManager*)this)->UpdateProperties();
 
     MapObject_s00fc5900* pMap = (MapObject_s00fc5900*)AllocMap(0x38, "Terrain/WeatherManager/cJetStreamMap", 0, 0, 0, 0);
     if (pMap != 0) {
@@ -2170,7 +2147,7 @@ bool cWeatherManager_s00fc5900::Init(void* terrainSphere)
 
     ((MidResRef_s00fc5900*)mpJetStreamMidRes)->Apply(0x40);
     m68 = 0x39faa0f;
-    ((MsgServer_s00fc5900*)MessageServer())->s20(&m08, 0xf62def);
+    ((MsgServer_s00fc5900*)SP::MessageServer())->s20(&m08, 0xf62def);
     ((WeatherFinish_s00fc5900*)this)->UpdateTerraformState();
 
     return true;
@@ -2579,10 +2556,10 @@ void cWeatherManager_s00fc6640::UpdateStormPhase(int32_t dt)
         }
     }
 
-    uint32_t model = ModelManager()->vf28(0x60dfad7, 0);
+    uint32_t model = SP::ModelManager()->GetModelGroup(0x60dfad7, 0);
 
     cCameraInfo_s00fc6640 camInfo;
-    mDC->GetCameraLocationInfo(&camInfo, 0, 0, 0);
+    mDC->GetCameraLocationInfo((cSPVector3 *)&camInfo, 0, 0, 0);
 
     cModelMask_s00fc6640 mask;
     mask.mWords[0] = 0;
@@ -2666,7 +2643,7 @@ void cWeatherManager_s00fc6640::UpdateStormPhase(int32_t dt)
         mStormTimer += dt;
 
     if (doSend) {
-        ((cMsgServer_s00fc6640*)fn_0067dcc0())->vf14(msg.mType, &msg, 0);
+        ((cMsgServer_s00fc6640*)SP::MessageServer())->vf14(msg.mType, &msg, 0);
         msg.Destroy();
     }
 
@@ -2720,7 +2697,7 @@ void cWeatherManager_s00fc6640::ResetEffects()
     msg.mType = 0x553fe73;
     msg.mF08 = 0.0f;
 
-    cMsgServer_s00fc6640* server = (cMsgServer_s00fc6640*)fn_0067dcc0();
+    cMsgServer_s00fc6640* server = (cMsgServer_s00fc6640*)SP::MessageServer();
     server->vf14(msg.mType, &msg, 0);
     msg.Destroy();
 }
@@ -2983,7 +2960,7 @@ void cWeatherManager::Update(unsigned int arg)
     ((cWatcherBase*)propOn)->FUN_00dea730();
     if (mStateMgr != 0 && mIsInitialized && propOn->mValue != 0) {
         if (reinterpret_cast<WFnI0>(WVT(mSphere)[0x20 / 4])(mSphere) != 4) {
-            cTerrainEditor* terrain = TerrainEditor();
+            cTerrainEditor* terrain = (SP::cTerrainEditor *)SP::TerrainEditor();
             if (!IsCapturingImpostor(terrain)) {
                 if (flag) {
                     KillEffects();

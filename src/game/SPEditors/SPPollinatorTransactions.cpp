@@ -61,6 +61,14 @@ extern void* kVtbl13fc52c[];
 using SP::Pollen::cAssetMetadata;
 #include "SP/Feed/FeedDescription.h"
 #include "EA/Variant.h"
+#include "EA/Messaging/Server.h"
+#include "EA/Hash/HashString.h"
+#include "EA/IO/StreamAdapter.h"
+namespace EA { namespace ResourceMan { class Manager; }}
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
+int Vsnprintf8(char *, unsigned int, char const *, char *);
 using SP::Feed::FeedDescription;
 namespace EA { namespace COM { class IUnknown32_s005c_b060; } }
 namespace EA { namespace ResourceMan { class Key; } }
@@ -368,47 +376,7 @@ public:
 };
 }
 }
-struct IResourceManager {
-    virtual ~IResourceManager();
-    virtual bool Initialize();
-    virtual bool Dispose();
-    virtual bool GetResource();
-    virtual bool GetResourceAsync();
-    virtual bool GetLoadedResource();
-    virtual bool ReloadResource();
-    virtual bool GetPrivateResource();
-    virtual bool WriteResource(void* res, void* data, void* db, void* factory, void* name);   // 0x20
-    virtual void SetTypeMapping();
-    virtual int GetRecordTypesFromResourceType();
-    virtual int GetTypeMapping();
-    virtual int FindRecord();
-    virtual int GetResourceKeyList();
-    virtual int GetRecordKeyList();
-    virtual int GetRecordKeyList2();
-    virtual bool RegisterChangeNotification();
-    virtual bool RegisterFactory();
-    virtual int FindFactory();
-    virtual int GetFactoryList();
-    virtual bool RegisterDatabase();
-    virtual bool IsDatabaseRegistered();
-    virtual void* FindDatabase(const ResourceKey* name);                  // 0x58
-    virtual int GetDatabaseList();
-    virtual void DoDatabaseChanged();
-    virtual bool RegisterCache();
-    virtual int FindCache();
-    virtual bool CacheResource(void* res, bool flag);                     // 0x6c
-};
-IResourceManager* GetManager();    // 0x0067dcd0
-IResourceManager* GetManager2();   // 0x008de1a0
-struct IMessageServer {
-virtual int slot00();
-virtual int slot04();
-virtual int slot08();
-virtual int slot0c();
-    virtual int slot10();
-    virtual bool PostMessage(uint32_t id, void* data, int flag);   // 0x14
-};
-IMessageServer* GetMessageServer();   // EA::Messaging::GetServer 0x00883860
+EA::ResourceMan::Manager* GetManager();    // 0x0067dcd0
 struct IFactory { virtual void slot0(); virtual int AddRef(); virtual int Release(); };
 template <typename T> struct RefPtr {
     T* p;
@@ -601,7 +569,6 @@ struct IResourceManager_s0061_6360 {
     virtual bool Dispose();
     virtual bool GetResource(const ResourceKey_s0061_6360* key, void* dst, void* a, void* b, void* c, void* d);   // 0x0c
 };
-IMessageServer* GetMessageServer2();     // 0x00883860 (EA::Messaging::GetServer)
 struct IWorkerObj { virtual int s0(); virtual int s1(); virtual int s2(); virtual int s3(); virtual int s4(); virtual int s5(); virtual int s6(); virtual int s7(); virtual int s8(); virtual int s9(); virtual int s10(); virtual int s11(); virtual int s12(); virtual int s13(); virtual int s14(); virtual int s15(); virtual void Fn40(int v); };
 struct IWorker {
 virtual int s0();
@@ -952,7 +919,7 @@ static __forceinline void UnsubscribeAsset(const ResourceKey_s0061_7130& src, co
             FUN_006ad010((char*)p.mp);
             CreateDownloadJob((IObj*)p.mp, area, 0);
             msg->key = orig;
-            GetMessageServer2()->PostMessage(0x64e331c, msg, 0);
+            EA::Messaging::GetServer()->MessageSend(0x64e331c, msg, 0);
         }
     }
     if (p.mp) p.mp->Release4();
@@ -1445,15 +1412,10 @@ struct HeaderMap {
 }
 namespace SP {
 namespace Pollen {
-struct IMessageServer_s0061_8150 {
-  PVS(0) PVS(1) PVS(2) PVS(3) PVS(4)
-  virtual void PostMSG(uint32_t id, void* p1, void* p2);  // +0x14
-};
 }
 }
 namespace SP {
 namespace Pollen {
-IMessageServer_s0061_8150* GetMessageServer_s0061_8150();  // 0x0067dcc0
 }
 }
 namespace SP {
@@ -1471,7 +1433,6 @@ class cUploadTransactionRetail {
 };
 }
 }
-int Vsnprintf8(char* dst, unsigned int cap, const char* fmt, void* args);  // 0x00938400
 namespace eastl {
 template <typename T>
 inline const T& max_alt(const T& a, const T& b) { return a < b ? b : a; }  // namespace eastl
@@ -2212,7 +2173,6 @@ class IResourceManager_s0061_96c0 {
 };
 namespace EA {
 namespace ResourceMan {
- IResourceManager_s0061_96c0* GetManager_s0061_96c0();   // 0x0067dcd0
 }
 }
 namespace Graphics {
@@ -3004,16 +2964,6 @@ class IHandler_s0061_c350 {
 }
 }
 namespace EA {
-class IMessageServer_s0061_c350 {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4)
-  virtual void PostMSG(uint32_t messageID, void* p1, void* p2);  // +0x14
-  PV(6) PV(7)
-  virtual void RegisterHandler(Messaging::IHandler_s0061_c350* pHandler, uint32_t messageID);  // +0x20
-  virtual void AddListener(Messaging::IHandler_s0061_c350* pHandler, uint32_t messageID);  // +0x24
-  PV(10)
-  virtual void RemoveListener(Messaging::IHandler_s0061_c350* pHandler, uint32_t messageID, int priority);  // +0x2c
-};
 }
 namespace SP {
 namespace Pollen {
@@ -3140,13 +3090,10 @@ extern "C" cPollenMgr* Pollinator_0067cb30() throw(...);                        
 }
 namespace SP {
 namespace Pollen {
-struct IMessageServer_s0061_c350 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-                        virtual void Post(unsigned id, void* data, int flag); };   // +0x14
 }
 }
 namespace SP {
 namespace Pollen {
-IMessageServer_s0061_c350* GetMessageServer_s0061_c350();                           // 0x67dcc0 / EA::Messaging::GetServer 0x883860
 }
 }
 namespace SP {
@@ -3348,7 +3295,6 @@ struct RefObject {
 }
 namespace SP {
 namespace Pollen {
-int SubHelper(int a, int b, int c, int d);  // 0x0093abd0
 }
 }
 namespace SP {
@@ -3475,8 +3421,8 @@ void cModelUploadTransaction_s0061_4f20::OnFailure()
 {    mpAssetMetadata->Fn551240(&mKey, mpAssetMetadata->Fn414e10(mpAssetMetadata->Fn5508c0(0, mpAssetMetadata->Fn5507e0(0))));
     cAssetMetadata_s0061_4f20* m = mpAssetMetadata;
     cAssetMetadata_s0061_4f20* x = m ? (cAssetMetadata_s0061_4f20*)m->Cast(0x2269ed1) : 0;
-    void* db = GetManager2()->FindDatabase((ResourceKey*)((char*)x + 8));
-    GetManager2()->WriteResource(x, 0, db, 0, 0);
+    void* db = EA::ResourceMan::GetManager()->FindDatabase(*(const EA::ResourceMan::Key*)((ResourceKey*)((char*)x + 8)));
+    EA::ResourceMan::GetManager()->WriteResource((EA::ResourceMan::Resource *)x, 0, (EA::ResourceMan::Database *)db, 0, 0);
     FUN_006ac0a0(10, (CacheHolder*)x);
     FUN_006ad010((char*)x);
     ((cImportExportView*)GetImportExport())->UpdateExportThumb(((ResourceKey*)((S_005507c0*)mpAssetMetadata)->f()));
@@ -3517,8 +3463,8 @@ bool cModelUploadTransaction_s0061_4f20::HandleResult(int err, cHttpResult* r, c
             if (code != 0) {
                 if (mnRetries < 3) {
                     mpAssetMetadata->SetServerID(mnNextLo, mnNextHi);
-                    GetManager()->WriteResource(mpAssetMetadata, 0, 0, 0, 0);
-                    GetManager()->CacheResource(mpAssetMetadata, result);
+                    GetManager()->WriteResource((EA::ResourceMan::Resource *)mpAssetMetadata, 0, 0, 0, 0);
+                    GetManager()->CacheResource((EA::ResourceMan::Resource *)mpAssetMetadata, result);
                     ((cImportExportView*)GetImportExport())->UpdateExportThumb(&mKey);
                     mnNextLo = 0xffffffffu;
                     mnNextHi = 0xffffffffu;
@@ -3535,7 +3481,7 @@ bool cModelUploadTransaction_s0061_4f20::HandleResult(int err, cHttpResult* r, c
                 sUploadMsg m;
                 m.ok = result;
                 m.key = mKey;
-                GetMessageServer()->PostMessage(0x68cd252, &m, 0);
+                EA::Messaging::GetServer()->MessageSend(0x68cd252, &m, 0);
             }
         }
     }
@@ -3550,15 +3496,15 @@ bool cModelUploadTransaction_s0061_4f20::HandleResult(int err, cHttpResult* r, c
     mpAssetMetadata->SetServerID((uint32_t)-1, (uint32_t)-1);
     {
         cAssetMetadata_s0061_4f20* x = mpAssetMetadata ? (cAssetMetadata_s0061_4f20*)mpAssetMetadata->Cast(0x2269ed1) : 0;
-        void* db = GetManager2()->FindDatabase((ResourceKey*)((char*)x + 8));
-        GetManager2()->WriteResource(x, 0, db, 0, 0);
+        void* db = EA::ResourceMan::GetManager()->FindDatabase(*(const EA::ResourceMan::Key*)((ResourceKey*)((char*)x + 8)));
+        EA::ResourceMan::GetManager()->WriteResource((EA::ResourceMan::Resource *)x, 0, (EA::ResourceMan::Database *)db, 0, 0);
         FUN_006ac0a0(10, (CacheHolder*)x);
         FUN_006ad010((char*)x);
         ((cImportExportView*)GetImportExport())->UpdateExportThumb(((ResourceKey*)((S_005507c0*)mpAssetMetadata)->f()));
         sUploadMsg m;
         m.ok = false;
         m.key = mKey;
-        GetMessageServer()->PostMessage(0x68cd252, &m, 0);
+        EA::Messaging::GetServer()->MessageSend(0x68cd252, &m, 0);
     }
     return result;
 }
@@ -3824,7 +3770,7 @@ bool cTxK::HandleResult(int err, cHttpResult2* r, void* unused)
         v = mpC;
     else if (r && r->mnStatus == 0x23f)
         v = mpC;
-    GetMessageServer()->PostMessage(0x60ba744, (void*)v, 0);
+    EA::Messaging::GetServer()->MessageSend(0x60ba744, (void*)v, 0);
     if (r) {
         IRel2* p = r->mpResponse;
         if (p) {
@@ -4000,7 +3946,7 @@ bool cTxUpload::HandleResult(int err, cHttpResult_s0061_6360* r, cTransactionQue
         sUploadMsg_s0061_6360 m;
         m.ok = true;
         m.key = mKey;
-        GetMessageServer2()->PostMessage(0x68cd252, &m, 0);
+        EA::Messaging::GetServer()->MessageSend(0x68cd252, &m, 0);
     }
     return result;
 }
@@ -4183,14 +4129,14 @@ bool cFeedAssetTx::HandleResult(int err, void* a, void* b)
         }
       }
     }
-    if (((IMgr2_s0061_7130*)GetManager2())->Fn14(&mKey, 0)) {
+    if (((IMgr2_s0061_7130*)EA::ResourceMan::GetManager())->Fn14(&mKey, 0)) {
       void* const metadata = mp20 ? mp20->Cast(0x2269ed1) : 0;
       void* const area = SP_GetSaveArea(0x11ac19d);
       FUN_006ac0a0(10, (CacheHolder*)metadata);
       FUN_006ad010((char*)metadata);
       Fn6b4b60_s0061_7130(metadata, area, 0, 0);
       CloseStream();
-      GetMessageServer2()->PostMessage(0x1a7f758, &mKey, 0);
+      EA::Messaging::GetServer()->MessageSend(0x1a7f758, &mKey, 0);
       if (mb9) {
         const uint64_t entryTime = (uint64_t)mpFeed->mpTable[mnIndex].mTime;
         if (directory->Fn54e8f0(mpFeed->mId) < entryTime)
@@ -4315,7 +4261,7 @@ void __cdecl RemoveFeedFromAll(AssetIDSet& assets, const string8_s0061_7130& fee
             FUN_006ad010((char*)resource.mpObject);
             CreateDownloadJob((IObj*)resource.mpObject, area, 0);
             message.key = assetKey;
-            GetMessageServer2()->PostMessage(0x64e331c, &message, 0);
+            EA::Messaging::GetServer()->MessageSend(0x64e331c, &message, 0);
           }
         }
       }
@@ -4439,7 +4385,7 @@ bool cFeedUnsubscribeTransaction::HandleResult(int err, cHttpResult_s0061_7130* 
         v = mUri.mpBegin;
     else
         v = 0;
-    GetMessageServer()->PostMessage(0x3ffd8c9, v, 0);
+    EA::Messaging::GetServer()->MessageSend(0x3ffd8c9, v, 0);
     return ok;
 }
 
@@ -4618,7 +4564,7 @@ bool cUploadTransactionRetail::ConstructRequest(void** ppRequest)
       return true;
     }
   }
-  GetMessageServer_s0061_8150()->PostMSG(0x060ba744, 0, 0);
+  SP::MessageServer()->MessageSend(0x060ba744, 0, 0);
   return false;
 }
 }}  // namespace SP::Pollen
@@ -4641,15 +4587,15 @@ template <> string8_s0061_8150& string8_s0061_8150::append_sprintf_va_list(const
   int len = (int)(mpEnd - mpBegin);
   int n;
   if (mpBegin == gEmptyString) {
-    n = Vsnprintf8(mpEnd, 0, pFormat, arguments);
+    n = Vsnprintf8(mpEnd, 0, pFormat, (char *)arguments);
   } else {
     unsigned int cap = (unsigned int)(mpCapacity - mpEnd);
-    n = Vsnprintf8(mpEnd, cap, pFormat, arguments);
+    n = Vsnprintf8(mpEnd, cap, pFormat, (char *)arguments);
   }
   if (n >= (int)(mpCapacity - mpEnd)) {
     set_capacity(len + n);
     char* dst = mpBegin + len;
-    n = Vsnprintf8(dst, (unsigned int)(n + 1), pFormat, arguments);
+    n = Vsnprintf8(dst, (unsigned int)(n + 1), pFormat, (char *)arguments);
   } else if (n < 0) {
     unsigned int seven = 7;
     unsigned int cur = (unsigned int)(mpEnd - mpBegin) * 2;
@@ -4659,7 +4605,7 @@ template <> string8_s0061_8150& string8_s0061_8150::append_sprintf_va_list(const
         break;
       set_capacity(cap);
       char* dst = mpBegin + len;
-      n = Vsnprintf8(dst, (cap - len) + 1, pFormat, arguments);
+      n = Vsnprintf8(dst, (cap - len) + 1, pFormat, (char *)arguments);
       cap *= 2;
     } while (n < 0);
   }
@@ -4741,7 +4687,6 @@ cMsgString8::~cMsgString8()
 struct C_00423650 { void FUN_00423650(unsigned int, unsigned int); };  // eastl::basic_string<wchar_t>::assign
 struct C_00454cb0 { void FUN_00454cb0(unsigned int, unsigned int); };  // eastl::basic_string<char>::assign
 extern "C" int __cdecl FUN_005419c0(...);  // 0x005419c0 (GetFeedTypeFromURI)
-extern "C" int __cdecl FUN_00932e80(...);  // 0x00932e80 (FNV1_String8)
 extern "C" int __cdecl FUN_00618c70(int a4, int a8)
 {
   int t1003;
@@ -4788,7 +4733,7 @@ extern "C" int __cdecl FUN_00618c70(int a4, int a8)
     ((C_00454cb0*)(t1010))->FUN_00454cb0((unsigned int)(t1009), (unsigned int)(t1008));
   }
   t1014 = (int)(*(int*)((char*)(t1007)));
-  t1017 = (int)FUN_00932e80((unsigned int)(t1014), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+  t1017 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)(t1014)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
   *(int*)((char*)(t1003) + 100) = (int)(t1017);
   t1018 = (int)(t1005 + (int)28);
   t1019 = (int)(t1003 + (int)24);
@@ -5070,7 +5015,7 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
         }
       }
 
-      IResourceManager_s0061_96c0* mgr = EA::ResourceMan::GetManager_s0061_96c0();
+      IResourceManager_s0061_96c0* mgr = (IResourceManager_s0061_96c0 *)SP::ResourceManager();
       IResource* pRes = 0;
       if (!mgr->GetResource(&mKey, &pRes, 0, 0, 0, 0)) {
         ((cModelUploadTransaction_s0061_4f20*)this)->OnFailure();
@@ -5177,7 +5122,7 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
           if (!same) {
             ((SP::Pollen::PollinatorAssetMetadata*)mpAssetMetadata)->SetParentAssetID(parentId);
             ((SP::Pollen::PollinatorAssetMetadata*)mpAssetMetadata)->SetOriginalParentAssetID(origParentId);
-            EA::ResourceMan::GetManager_s0061_96c0()->SaveResource(mpAssetMetadata, 0, 0, 0, 0);
+            SP::ResourceManager()->WriteResource((EA::ResourceMan::Resource *)mpAssetMetadata, 0, 0, 0, 0);
             SP::Thumbnail::cImportExport_s0061_96c0* ie = (SP::Thumbnail::cImportExport_s0061_96c0*)SP::Thumbnail::GetImportExport();
             if (ie) ((cImportExportView*)ie)->UpdateExportThumb(&mKey);
           }
@@ -5480,7 +5425,7 @@ bool SP::Pollen::cYouTubeAuthenticationTransaction::HandleResult(unsigned int re
       SetMessageString8(message, 3, errorText.mpBegin);
     }
     message->mData[1].mUint32 = mCheckRegistration ? 1 : 0;
-    GetMessageServer_s0061_c350()->Post(message->mId, message.mpObject, 0);
+    SP::MessageServer()->MessageSend(message->mId, message.mpObject, 0);
   }
   if (response) response->mpResponseBodyStream.Reset();
   return succeeded;
@@ -5595,7 +5540,7 @@ bool SP::Pollen::cYouTubeVideoUploadTransaction::HandleResult(unsigned int resul
       message->mData[1].mUint32 = errorCode;
       SetMessageString8(message, 2, errorText.mpBegin);
     }
-    GetMessageServer_s0061_c350()->Post(message->mId, message.mpObject, 0);
+    SP::MessageServer()->MessageSend(message->mId, message.mpObject, 0);
   }
   if (response) response->mpResponseBodyStream.Reset();
   return succeeded;
@@ -6396,7 +6341,7 @@ unsigned SP::Pollen::RequestAssetsFromFeed(AtomDocument* pFeed, unsigned nMaxCou
             message.mnFeedIDHash = EA::Hash::FNV1_String8(pFeedID, 0x811c9dc5, 0);
             message.mbUpdated = 1;
             message.mKey = assetKey;
-            GetMessageServer_s0061_c350()->Post(0x64e331c, &message, 0);
+            SP::MessageServer()->MessageSend(0x64e331c, &message, 0);
           }
         }
       }
@@ -6417,9 +6362,9 @@ unsigned SP::Pollen::RequestAssetsFromFeed(AtomDocument* pFeed, unsigned nMaxCou
   }
   if (bNotify && nDLCount > 0) {
     if (pFeed->mpTitleBegin == pFeed->mpTitleEnd)
-      GetMessageServer_s0061_c350()->Post(0x7bd0aaa, &FeedRequestedMessage(nDLCount, pFeed->mnFeedType, 0), 0);
+      SP::MessageServer()->MessageSend(0x7bd0aaa, &FeedRequestedMessage(nDLCount, pFeed->mnFeedType, 0), 0);
     else
-      GetMessageServer_s0061_c350()->Post(0x7bd0aaa, &FeedRequestedMessage(nDLCount, pFeed->mnFeedType, pFeed->mpTitleBegin), 0);
+      SP::MessageServer()->MessageSend(0x7bd0aaa, &FeedRequestedMessage(nDLCount, pFeed->mnFeedType, pFeed->mpTitleBegin), 0);
   }
   }
   return nDLCount;
@@ -6434,13 +6379,13 @@ bool cGetAssetFeedTransaction_s0061_c350::HandleResult(int nResult, void* pRespo
   Pollinator_0067cb30();
   bool succeeded = false;
   if (nResult != 0) {
-    if (mFeedType == 1) GetMessageServer_s0061_c350()->Post(0x3d1cd0b, 0, 0);
+    if (mFeedType == 1) SP::MessageServer()->MessageSend(0x3d1cd0b, 0, 0);
   } else {
     FeedDescription_s0061_c350 feedDescription;
     FillFeedInfo(mpFeed, &feedDescription);
     if (mFeedType == 1) {
       Pollinator_0067cb30()->Notify(0x3d1cd0b, &feedDescription);
-      GetMessageServer_s0061_c350()->Post(0x3d1cd0b, &feedDescription, 0);
+      SP::MessageServer()->MessageSend(0x3d1cd0b, &feedDescription, 0);
     }
     unsigned maxCount = 0xffffffff;
     if (mFeedType == 0) maxCount = mnCount;
@@ -6475,10 +6420,10 @@ bool cEditFeedTransaction_s0061_c350::HandleResult(int code, void* result, Deque
     FillFeedInfo((void*)mpFeed, &desc);
     if (mFeedType == 0) {
       Pollinator_0067cb30()->Notify(0x3cdd5f9, &desc);
-      GetMessageServer_s0061_c350()->Post(0x3cdd5f9, &desc, 0);
+      SP::MessageServer()->MessageSend(0x3cdd5f9, &desc, 0);
     }
     if (mFeedType == 1) {
-      GetMessageServer_s0061_c350()->Post(0x49a3777, &desc, 0);
+      SP::MessageServer()->MessageSend(0x49a3777, &desc, 0);
       if (PI(this, 0x5c))
         RemoveFeedFromAll((char*)this + 0x50, (char*)this + 0x10);
     }
@@ -6682,7 +6627,7 @@ bool cHandshakeTransaction_s0061_d240::HandleResult(int code, void* result, void
     a->AssignBackward(last, first, FDTag_s0061_d240());
     mpFeedsB->Assign(mpB28, mpB2c, FDTag_s0061_d240());
     mpFeedsC->Assign(mpC3c, mpC40, FDTag_s0061_d240());
-    GetMessageServer_s0061_c350()->Post(0x4bf2fc9, (char*)this + 0x50, 0);
+    SP::MessageServer()->MessageSend(0x4bf2fc9, (char*)this + 0x50, 0);
   }
   return ok;
 }
@@ -6692,7 +6637,7 @@ bool cHandshakeTransaction_s0061_d240::HandleResult(int code, void* result, void
 namespace SP { namespace Pollen {
 extern "C" int PollenWrapper(int a, int b) throw(...)
 {
-  SubHelper(a, b, -1, 0);
+  EA::IO::WriteString((EA::IO::IStream *)a, (const char *)b, -1, 0);
   return a;
 }
 }}  // namespace SP::Pollen

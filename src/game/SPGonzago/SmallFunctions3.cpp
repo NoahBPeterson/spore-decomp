@@ -1,6 +1,7 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <new>
 #include "EA/IO/StreamAdapter.h"
+#include "SP/cString.h"
 struct Brush_s00fe_8630 {  // defined in SPGonzago/_at_00fe0000.cpp
     char ReadBrush(void*);  // 0x00fe8880
 };
@@ -101,9 +102,8 @@ extern "C" S_00aed470* FUN_00aed470(S_00aed470* first, S_00aed470* last, S_00aed
 }
 
 // @ 0x00aed510
-struct S_00aed510 { char d[0x14]; void f(); };
-extern "C" S_00aed510* FUN_00aed510(S_00aed510* first, S_00aed510* last, S_00aed510* dest) throw(...) {
-    for (; first != last; ++first, ++dest) first->f();
+extern "C" SP::cString* FUN_00aed510(SP::cString* first, SP::cString* last, SP::cString* dest) throw(...) {
+    for (; first != last; ++first, ++dest) first->~cString();
     return dest;
 }
 

@@ -8,6 +8,7 @@
 #include "EA/IO/IStream.h"
 #include "eastl/vector.h"
 #include <string.h>
+#include "EA/IO/StreamAdapter.h"
 struct Vec0C {  // defined in SPEngine/_at_006f0000.cpp
     Vec0C& Assign(Vec0C const*);  // 0x006f5cd0
 };
@@ -22,7 +23,6 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
 
 // unnamed retail callees and globals (address in the comment)
 extern void* EA_IO_WriteUint32(void* stream, const void* in, int, int);   // (0x93aa70)
-extern int   EA_IO_StreamWrite(void* stream, const void* src, int count); // (0x93a9a0)
 extern int   EA_IO_WriteUint16(void* stream, const void* in, int, int);   // (0x93a9d0)
 extern "C" void  WriteVec3Vec(void* stream, void* v) throw(...);                         // (0x7ec580)
 extern void* Ser250(EA::IO::IStream* s, const eastl::vector<float>* vec); // (0x7d0250)
@@ -36,7 +36,6 @@ typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef unsigned int   u32;
 extern void* EA_IO_WriteUint32(void* stream, const void* in, int, int);   // (0x93aa70)
-extern int   EA_IO_StreamWrite(void* stream, const void* src, int count); // (0x93a9a0)
 extern int   EA_IO_WriteUint16(void* stream, const void* in, int, int);   // (0x93a9d0)
 extern "C" void  WriteVec3Vec(void* stream, void* v) throw(...);                         // (0x7ec580)
 extern void* Ser250(EA::IO::IStream* s, const eastl::vector<float>* vec); // (0x7d0250)
@@ -431,7 +430,6 @@ struct il2c_vc5_s00a987c0 {
     virtual void s4(); virtual void s5(); virtual int s6(int, int);
 };
 struct C_007ed1b0_s00a98b00 { void FUN_007ed1b0(unsigned int, unsigned int); };             // 0x007ed1b0
-struct C_00838020_s00a98b00 { int FUN_00838020(unsigned int, unsigned int, unsigned int); }; // 0x00838020
 struct C_009e0480_s00a98b00 { void FUN_009e0480(unsigned int, unsigned int); };             // 0x009e0480
 struct il2c_vc0_s00a98b00 {
     virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
@@ -467,7 +465,7 @@ void FUN_00a985c0(void* stream, EffectObjB2* o)
 	}
 	{
 		u8 b = o->mb0c;
-		EA_IO_StreamWrite(stream, &b, 1);
+		EA::IO::StreamWrite((EA::IO::IStream *)stream, &b, 1);
 	}
 	{
 		float f = o->mf10;
@@ -798,7 +796,7 @@ extern "C" int __fastcall FUN_00a98b00(char* self, int edx_unused, int a4)
     t1003 = (int)((int)&a4);
     t1005 = (int)((int)(self));
     t1006 = (int)((int)(a4));
-    t1007 = (int)((C_00838020_s00a98b00*)(t1006))->FUN_00838020((unsigned int)(t1003), (unsigned int)((int)1), (unsigned int)((int)2147483647));
+    t1007 = (int)((EA::ArgScript::cArguments*)(t1006))->MainArguments((int *)((unsigned int)(t1003)), (unsigned int)((int)1), (unsigned int)((int)2147483647));
     t1010 = (int)(*(int*)((char*)(t1005) + 12));
     t1012 = (int)(t1010 + (int)28);
     t1011 = (int)(*(int*)((char*)(t1012) + 4));

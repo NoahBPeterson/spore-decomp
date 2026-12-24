@@ -23,6 +23,10 @@
 #include <math.h>
 #include "sse_helpers.h"
 #include "EA/AutoRefCount.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/SPUISpaceFuncs.h"
+#include "EA/Messaging/Server.h"
+unsigned int ColorRGBAToU32(float const *);
 using EA::AutoRefCount;
 
 // ---- items of slice s005e16c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -198,14 +202,9 @@ void SetWindowScale(IWindow_s005e_2470* w, float s);  // 0x00808210
 }
 }
 namespace SP {
-class IMessageServer {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4)
-  virtual void PostMSG(uint32_t id, void* data, void* sender);  // +0x14
-};
 }
 namespace SP {
-IMessageServer* MessageServer();
+EA::Messaging::Server* MessageServer();
 }
 namespace SP {
 enum eLayoutJustification_s005e_2470 {
@@ -1100,16 +1099,10 @@ struct Rectangle_s005e_0930 {
 using SP::cPropertyList;
 using SP::cString;
 extern const float kRealZero;                              // 0x01485378
-struct RefObj {
-    virtual void v0();
-    virtual void v1();
-    virtual void Release();     // +0x08
-    void Shutdown(int);
-};
 struct BaseB { virtual void vb(); void ShutdownBase(); };
 struct CShut : BaseB {
     char pad[0x50];
-    RefObj* m54;                // +0x54
+    cSPUILayout* m54;                // +0x54
     void Shutdown();
 };
 struct BaseA { BaseA(); virtual void v0(); };
@@ -1181,22 +1174,7 @@ struct Property {
     uint16_t mnType;  // +0x12
 };
 }
-class IPropertyManager {
-  public:
- virtual void m00();
- virtual void m04();
- virtual void m08();
- virtual void m0c();
- virtual void m10();
- virtual void m14();
- virtual void m18();
- virtual void m1c();
- virtual void m20();
- virtual void m24();
-    virtual void m28();
-    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, cPropertyList** out);  // +0x2c
-};
-IPropertyManager* PropertyManager();                                       // 0x0067de30
+SP::cIPropertyManager* PropertyManager();                                       // 0x0067de30
 bool GetPropertyAsKeyInstance(cPropertyList* list, uint32_t id, uint32_t* value);  // 0x006a12a0
 bool GetPropertyArrayKey(cPropertyList* list, uint32_t id, int* count, void** keys);  // 0x006a0ae0
 extern "C" bool GetPropertyAsText(void* list, uint32_t id, void* out) throw(...);   // 0x006a1360
@@ -1261,7 +1239,6 @@ class IVerbTray {
      void SetVerbIconList(void* list);                      // 0x005e8470
      void SetMaxArea(const Math::Rectangle_s005e_0930& area);          // 0x005e63b0
 };
-uint32_t ColorRGBAToU32(const ColorRGBA* color);           // 0x004580c0
 struct ILegacyRef {
     virtual void l00();
     virtual void l04();
@@ -1838,7 +1815,7 @@ void CShut::Shutdown()
     ShutdownBase();
     if (m54) {
         m54->Shutdown(1);
-        RefObj* p = m54;
+        cSPUILayout* p = m54;
         if (p) {
             m54 = 0;
             p->Release();
@@ -2353,10 +2330,10 @@ void cSPEditorVerbIcon_s005e_2470::OnClick()
 {
   if (IsToggled()) {
     VerbIconClickMessage msg(mIconData, mCollectionID);
-    MessageServer()->PostMSG(0x4aca143, &msg, 0);
+    MessageServer()->MessageSend(0x4aca143, &msg, 0);
   } else {
     VerbIconClickMessage msg(mIconData, mCollectionID);
-    MessageServer()->PostMSG(0xd418db2d, &msg, 0);
+    MessageServer()->MessageSend(0xd418db2d, &msg, 0);
   }
 }
 }  // namespace SP
@@ -2514,7 +2491,6 @@ struct AudioSystemAT_s005e3280 {
   virtual int GetId();  // +0x20
 };
 AudioSystemAT_s005e3280* GetSystemAT();  // 0x00a206f0
-void KillSetiEffects(unsigned int id, int a);  // 0x00435ed0
 
 // Faithful local stand-ins for the slice's retail-offset view.  They exist only so the
 // per-frame Update below keeps the slice's exact field slots and call shapes.
@@ -2678,10 +2654,10 @@ bool VerbIcon_s005e3280::Update(unsigned int dtMs)
             if (state == 4 || state == 5) {
                 if (state == 4) {
                     AudioSystemAT_s005e3280* at = GetSystemAT();
-                    KillSetiEffects(0xdf9a2ce0, at ? at->GetId() : 0);
+                    RecordEvent2(0xdf9a2ce0, at ? at->GetId() : 0);
                 } else {
                     AudioSystemAT_s005e3280* at = GetSystemAT();
-                    KillSetiEffects(0x89770505, at ? at->GetId() : 0);
+                    RecordEvent2(0x89770505, at ? at->GetId() : 0);
                 }
                 if (animate)
                     SetUpgradeScale(upg.cur);

@@ -19,6 +19,7 @@
 #include "EA/ArgScript/cState.h"
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cExprFunction.h"
+namespace eastl { int Compare(char const *, char const *, unsigned int); }
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { unsigned int ReadLine(::EA::IO::IStream*, char*, unsigned int); } }  // 0x0093a8b0
 
@@ -43,7 +44,6 @@ int      __cdecl strcmp(const char*, const char*);
 void* __cdecl ByteCopy(void* dst, const void* src, unsigned n);                      // 0x011e0744
 char* __cdecl SearchBytes(const char* first, const char* last,
                           const char* pfirst, const char* plast);                    // 0x00609d90
-int   __cdecl CompareBytes(const char* a, const char* b, unsigned n);                // 0x005f7870
 extern char gTrueLiteral[];                                                          // 0x013fc77c ("true")
 extern char gFalseLiteral[];                                                         // 0x013fc778 ("false")
 }
@@ -283,7 +283,7 @@ struct cString8 : public basic_string<char, allocator> {
         const int n1 = static_cast<int>(pEnd1 - pBegin1);
         const int n2 = static_cast<int>(pEnd2 - pBegin2);
         const int nMin = eastl_min(n1, n2);
-        const int nResult = CompareBytes(pBegin1, pBegin2, static_cast<unsigned>(nMin));
+        const int nResult = eastl::Compare(pBegin1, pBegin2, static_cast<unsigned>(nMin));
         return nResult ? nResult : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0));
     }
     int  compare(unsigned pos, unsigned n, const char* s) const;     // 0x008417c0
@@ -968,7 +968,7 @@ struct MacroHashtable {
         MacroHashNode** b = mpBucketArray + (h % mnBucketCount);
         for (MacroHashNode* n = *b; n; n = n->mpNext) {
             unsigned len = static_cast<unsigned>(key.mpEnd - key.mpBegin);
-            if (n->mValue.first.size() == len && CompareBytes(n->mValue.first.mpBegin, key.mpBegin, len) == 0)
+            if (n->mValue.first.size() == len && eastl::Compare(n->mValue.first.mpBegin, key.mpBegin, len) == 0)
                 return MacroHashIterator(n, b);
         }
         return end();

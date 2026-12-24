@@ -19,6 +19,15 @@
 
 #include <intrin.h>
 #include <string.h>
+struct Mutex94_s0094eb50;
+int Fn0094eb50(int, Mutex94_s0094eb50 *);
+struct BIGNUM;
+struct BN_CTX;
+BIGNUM * BN_CTX_get(BN_CTX *);
+struct EVP_PKEY;
+struct X509_PUBKEY;
+EVP_PKEY * X509_PUBKEY_get(X509_PUBKEY *);
+namespace EA { namespace Thread { void * GetThreadId(); }}
 struct V_0089cb60 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     void FUN_0089cb60(unsigned int);  // 0x0089cb60
 };
@@ -43,7 +52,6 @@ extern "C" void* g_16f1994 = 0;  // 0x016f1994 OpenSSL file-free hook
 void* __cdecl FUN_0094ee60(); // 0x0094ee60 (defined in UTFSpore_Win32/MoreSmallFunctions.cpp)
 
 extern "C" void FUN_0094eb40(); // 0x0094eb40
-extern "C" void FUN_0094eb50(); // 0x0094eb50
 extern "C" void __cdecl FUN_0094f0f0(int flags, int index); // 0x0094f0f0
 extern "C" void FUN_01192e50(); // 0x01192e50 d2i_DHparams
 
@@ -207,7 +215,6 @@ struct MutexInit {
 
 void __fastcall InitFixedMap(void* map);                     // 0x0094fa00
 void __fastcall SSLManager_RemoveSession(EA::SSL::SSLManager* self); // 0x0094f990
-int  __cdecl GetThreadId();                                  // 0x00921cc0
 
 static unsigned Fnv1(const char* s)
 {
@@ -792,7 +799,7 @@ int __cdecl THREAD_setup()
     CRYPTO_set_id_callback((void*)FUN_0094eb40);
     CRYPTO_set_locking_callback((void*)FUN_0094f0f0);
     CRYPTO_set_dynlock_create_callback((void*)&DynLockCreate);
-    CRYPTO_set_dynlock_lock_callback((void*)FUN_0094eb50);
+    CRYPTO_set_dynlock_lock_callback((void*)Fn0094eb50);
     CRYPTO_set_dynlock_destroy_callback((void*)&DynLockDestroy);
     return 1;
 }
@@ -841,7 +848,7 @@ bool EA::SSL::SSLManager::Init()
         return true;
     unsigned char buf[16];
     *(__int64*)buf = _time64(0);
-    *(int*)(buf + 8) = GetThreadId();
+    *(int*)(buf + 8) = (int)EA::Thread::GetThreadId();
     *(void**)(buf + 12) = buf;
     RAND_seed(buf, 0x10);
     SSL_load_error_strings();
@@ -1195,7 +1202,6 @@ int   __cdecl AES_set_decrypt_key(const void* userKey, int bits, void* key);
 int   __cdecl FUN_01178710(const unsigned char* userKey, int bits, void* key);
 void* __cdecl FUN_01187a80();
 void  __cdecl FUN_01187b00();
-int   __cdecl FUN_01187b90(void* ctx);
 int   __cdecl rsa_get_public_exp(void* a, void* b, void* c);
 int   __cdecl RAND_status();
 void  __cdecl RAND_add(const void* buf, int num, double entropy);
@@ -1360,7 +1366,7 @@ int __cdecl FUN_01179dd0(int param_1, int param_2)
             return 0;
     }
     FUN_01187b00();
-    int iVar3 = FUN_01187b90((void*)iVar2);
+    int iVar3 = (int)(BN_CTX_get((BN_CTX *)((void*)iVar2)));
     bool failed = false;
     if (iVar3 == 0) {
         ERR_put_error(4, 0x88, 0x41, 0, 0);
@@ -1878,7 +1884,6 @@ void* __cdecl FUN_01194ee0();
 void  __cdecl ASN1_OBJECT_free(void* obj);
 void* __cdecl FUN_011991b0(void* obj);
 int   __cdecl X509_NAME_ENTRY_set_data(void* ne, int type, const unsigned char* bytes, int len);
-void* __cdecl FUN_011918c0(void* key);
 int   __cdecl EVP_PKEY_cmp(void* a, void* b);
 void  __cdecl EVP_PKEY_free(void* p);
 void* __cdecl FUN_011974f0();
@@ -2122,7 +2127,7 @@ int X509_check_private_key_s0117da80(X509_s0117da80* x, EVP_PKEY_s0117da80* k)
     if (x == 0 || x->cert_info == 0)
         pkey = 0;
     else
-        pkey = (EVP_PKEY_s0117da80*)FUN_011918c0(x->cert_info->key);
+        pkey = (EVP_PKEY_s0117da80*)X509_PUBKEY_get((X509_PUBKEY *)x->cert_info->key);
     ret = 0;
     r = EVP_PKEY_cmp(pkey, k);
     switch (r) {

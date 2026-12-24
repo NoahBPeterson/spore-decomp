@@ -20,7 +20,6 @@ extern "C" char g_1465858[];
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
 extern SP::cDataSerializerGeneric gPlantCargoSerializerList[]; // 0x0156bd78
-SP::cSPEditorSpeciesManager* __cdecl SpeciesManager(); // 0x00401090
 
 #include "SP/cCity.h"
 #include "SP/cCivilization.h"
@@ -44,6 +43,10 @@ extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f4
 using SP::cPlanet;
 #include "SP/cTerrainEditor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "SP/Accessor.h"
+#include "SP/EditorAccessors.h"
+namespace SP { void * TerrainEditor(); }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cTerrainEditor;
 struct RefObj;
@@ -136,18 +139,6 @@ virtual void v20();
 virtual void v24();
 virtual void v28();
     virtual void Post(void* pSender, uint32_t nMessage, int nFlags);   // +0x2c
-};
-class cEffectsManager {
-public:
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-    virtual void SetTime(int nA, int nB);      // +0x20
 };
 class cRenderer {
 public:
@@ -417,18 +408,14 @@ public:
 };
 extern cInputManager* InputManager();          // 0x0067dd50
 extern cMessageServer* MessageServer();        // 0x0067dcc0
-extern cEffectsManager* EffectsManagerPtr();   // 0x0067ddd0
 extern cRenderer* g_Renderer;                  // 0x0167ea54
-extern "C" cTerrainEditor* __cdecl TerrainEditor();                    // 0x00f48a70
 extern "C" void __cdecl FUN_00f48af0(int nValue);                      // 0x00f48af0
 // ---- items of slice s00b8bb70 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern cInputManager* InputManager();          // 0x0067dd50
 extern cMessageServer* MessageServer();        // 0x0067dcc0
-extern cEffectsManager* EffectsManagerPtr();   // 0x0067ddd0
 extern cRenderer* g_Renderer;                  // 0x0167ea54
-extern "C" cTerrainEditor* __cdecl TerrainEditor();                    // 0x00f48a70
 
 // ---- items of slice s00b8d190 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
@@ -928,8 +915,8 @@ void cPlanetModel::Shutdown()
         MessageServer()->Post(this, 0x45fe992, 0xffffd8f1);
     }
 
-    EffectsManagerPtr()->SetTime(0, -1);
-    ((::cTerrainEditor_s00f6_7a60*)TerrainEditor())->SetActiveObject(0);
+    SP::EffectsManager()->SetDecalManager(0, -1);
+    ((::cTerrainEditor_s00f6_7a60*)SP::TerrainEditor())->SetActiveObject(0);
     FUN_00f48af0(0);
 
     if (mpISphere != 0) {
@@ -2166,7 +2153,7 @@ bool S::FUN_00b8fad0(void* stream)
     bool ok = result && baseResult;
     const EA::ResourceMan::Key& key = *reinterpret_cast<const EA::ResourceMan::Key*>((char*)this + 0x50);
     // Offset kept: retail's write is at this+0x94 (this-0xc subobject view, == mpProfile at +0xa0 of the full object); named member changes the CSE.
-    *reinterpret_cast<const SP::cSpeciesProfile**>((char*)this + 0x94) = SpeciesManager()->GetPlantProfile(key);
+    *reinterpret_cast<const SP::cSpeciesProfile**>((char*)this + 0x94) = SP::GetSpeciesManagerInstance()->GetPlantProfile(key);
     return ok;
 }
 

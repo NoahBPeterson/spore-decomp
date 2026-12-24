@@ -35,6 +35,12 @@ float g_TickRate = 60000.0f;                           // 0x0145c19c
 #include "SP/GonzagoSystems.h"
 #include "SP/cPlayer.h"
 #include "SP/cTerrainEditor.h"
+#include "SP/cRelationshipManager.h"
+#include "SP/LoadSaveHelp.h"
+#include "Simulator/Serialization.h"
+#include "SP/EditorBaseHelpers.h"
+class cOutStream;
+bool WriteUint64Value(cOutStream *, unsigned __int64 const *);
 using SP::cPlayer;
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int);  // 0x00ba9370
@@ -321,15 +327,13 @@ struct StarMgr {
     void __thiscall GetStarRecords_00bb1080(void* pos, StarSearchCriteria* c, PtrVec* out);   // 0x00bb1080
 };
 StarMgr* __cdecl StarManager();                  // 0xb3d2a0
-struct RelMgr {
-};
 extern "C" void __stdcall FUN_00d01fb0(int a, int b, int c, int d);  // 0xd01fb0
 typedef bool (__thiscall *Rel2Fn)(void* self, int a, int b);         // 0xd01fb0
 extern "C" void __stdcall FUN_00d01fb0(int a, int b, int c, int d)  // 0xd01fb0
 {
     (void)a; (void)b; (void)c; (void)d;
 }
-RelMgr* __cdecl RelationshipManager();           // 0xb3d2c0
+SP::cRelationshipManager* __cdecl RelationshipManager();           // 0xb3d2c0
 struct TerrainSphere {
     bool __thiscall Check();                     // 0xc77410
 };
@@ -1702,36 +1706,15 @@ extern PropertyDesc g_15b47b8[6];   // 0x015b47b8
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
 void Shared0_00692ca0();
-void Row0_00aff840();
-void Row0_00aff870();
 extern "C" void ParseInt64_00692fd0() throw(...);
-void Row0_00694ec0();
 void Shared1_00b1fbf0();
-void Shared2_00595a70();
-void Row1_00aff840();
-void Row1_00aff870();
 extern "C" void ParseInt64_00692fd0() throw(...);
-void Row1_00694ec0();
-void Row2_00572810();
-void Row2_00572840();
-void Row2_00692ff0();
-void Row2_00694ee0();
 void Shared3_00b1fbf0();
-void Shared4_0057cde0();
-void Row3_00572810();
-void Row3_00572840();
-void Row3_00692ff0();
-void Row3_00694ee0();
 extern "C" void FUN_00ac8750();
 extern "C" void FUN_00ac8780();
-void Row4_00693090();
-void Row4_00694fa0();
 void Shared5_00b1fbf0();
-void Shared6_0057ce00();
 extern "C" void FUN_00ac8750();
 extern "C" void FUN_00ac8780();
-void Row5_00693090();
-void Row5_00694fa0();
 
 // @ 0x01396440
 void init_15b47b8()
@@ -1742,12 +1725,12 @@ void init_15b47b8()
     d.fn0 = 0;
     d.fn1 = 0;
     d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Row0_00aff840;
-    d.fn4 = (const void*)Row0_00aff870;
+    d.fn3 = (const void*)Simulator::ReadUint64;
+    d.fn4 = (const void*)WriteUint64Value;
     d.fn5 = (const void*)ParseInt64_00692fd0;
-    d.fn6 = (const void*)Row0_00694ec0;
+    d.fn6 = (const void*)FormatUInt64;
     d.fn7 = (const void*)Shared1_00b1fbf0;
-    d.fn8 = (const void*)Shared2_00595a70;
+    d.fn8 = (const void*)Simulator::ToXmlInt64;
     d.size = 0x38;
     g_15b47b8[0] = d;
     d.name = g_149481c;
@@ -1755,12 +1738,12 @@ void init_15b47b8()
     d.fn0 = 0;
     d.fn1 = 0;
     d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Row1_00aff840;
-    d.fn4 = (const void*)Row1_00aff870;
+    d.fn3 = (const void*)Simulator::ReadUint64;
+    d.fn4 = (const void*)WriteUint64Value;
     d.fn5 = (const void*)ParseInt64_00692fd0;
-    d.fn6 = (const void*)Row1_00694ec0;
+    d.fn6 = (const void*)FormatUInt64;
     d.fn7 = (const void*)Shared1_00b1fbf0;
-    d.fn8 = (const void*)Shared2_00595a70;
+    d.fn8 = (const void*)Simulator::ToXmlInt64;
     d.size = 0x40;
     g_15b47b8[1] = d;
     d.name = g_1494808;
@@ -1768,12 +1751,12 @@ void init_15b47b8()
     d.fn0 = 0;
     d.fn1 = 0;
     d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Row2_00572810;
-    d.fn4 = (const void*)Row2_00572840;
-    d.fn5 = (const void*)Row2_00692ff0;
-    d.fn6 = (const void*)Row2_00694ee0;
+    d.fn3 = (const void*)Simulator::ReadInt32;
+    d.fn4 = (const void*)WriteUint32Value;
+    d.fn5 = (const void*)ParseLong;
+    d.fn6 = (const void*)FormatUInt32;
     d.fn7 = (const void*)Shared3_00b1fbf0;
-    d.fn8 = (const void*)Shared4_0057cde0;
+    d.fn8 = (const void*)Simulator::ToXmlInt32;
     d.size = 0x58;
     g_15b47b8[2] = d;
     d.name = g_14947f8;
@@ -1781,12 +1764,12 @@ void init_15b47b8()
     d.fn0 = 0;
     d.fn1 = 0;
     d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Row3_00572810;
-    d.fn4 = (const void*)Row3_00572840;
-    d.fn5 = (const void*)Row3_00692ff0;
-    d.fn6 = (const void*)Row3_00694ee0;
+    d.fn3 = (const void*)Simulator::ReadInt32;
+    d.fn4 = (const void*)WriteUint32Value;
+    d.fn5 = (const void*)ParseLong;
+    d.fn6 = (const void*)FormatUInt32;
     d.fn7 = (const void*)Shared3_00b1fbf0;
-    d.fn8 = (const void*)Shared4_0057cde0;
+    d.fn8 = (const void*)Simulator::ToXmlInt32;
     d.size = 0x5c;
     g_15b47b8[3] = d;
     d.name = g_14947ec;
@@ -1796,10 +1779,10 @@ void init_15b47b8()
     d.fn2 = (const void*)Shared0_00692ca0;
     d.fn3 = (const void*)FUN_00ac8750;
     d.fn4 = (const void*)FUN_00ac8780;
-    d.fn5 = (const void*)Row4_00693090;
-    d.fn6 = (const void*)Row4_00694fa0;
+    d.fn5 = (const void*)ParseULong;
+    d.fn6 = (const void*)FormatBool8;
     d.fn7 = (const void*)Shared5_00b1fbf0;
-    d.fn8 = (const void*)Shared6_0057ce00;
+    d.fn8 = (const void*)Simulator::ToXmlBool;
     d.size = 0x48;
     g_15b47b8[4] = d;
     d.name = g_14947d8;
@@ -1809,10 +1792,10 @@ void init_15b47b8()
     d.fn2 = (const void*)Shared0_00692ca0;
     d.fn3 = (const void*)FUN_00ac8750;
     d.fn4 = (const void*)FUN_00ac8780;
-    d.fn5 = (const void*)Row5_00693090;
-    d.fn6 = (const void*)Row5_00694fa0;
+    d.fn5 = (const void*)ParseULong;
+    d.fn6 = (const void*)FormatBool8;
     d.fn7 = (const void*)Shared5_00b1fbf0;
-    d.fn8 = (const void*)Shared6_0057ce00;
+    d.fn8 = (const void*)Simulator::ToXmlBool;
     d.size = 0x49;
     g_15b47b8[5] = d;
 }

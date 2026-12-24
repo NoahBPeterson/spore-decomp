@@ -13,6 +13,8 @@
 #include "SPGonzago/GonzagoCreatureHelpers.h"
 #include <math.h>
 #include "SP/GameMode.h"
+#include "nSPBehaviorTree/Stimuli.h"
+#include "SP/cViewer.h"
 
 // ---- items of slice s00d6aa30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -110,15 +112,12 @@ public:
 };
 }
 namespace SP {
-struct RandomLCG {
-    uint32_t RandomUint32Uniform(uint32_t limit);         // 0x00a68fb0 (ret 4)
-};
 }
 namespace SP {
-extern RandomLCG sMathRandom_s00d6_aa30;                             // 0x01601760
+extern EA::Random::RandomLinearCongruential sMathRandom_s00d6_aa30;                             // 0x01601760
 }
 namespace SP {
-extern RandomLCG sMathRandom;                             // 0x01601760
+extern EA::Random::RandomLinearCongruential sMathRandom;                             // 0x01601760
 }
 namespace SP {
 struct ScaredState {                                      // per-node behaviour state block
@@ -330,21 +329,14 @@ class cSPDramaManager { public:
 };
 }
 namespace SP {
-class cViewer_s00d6_b020 { public:
-    void GetCameraLocationInfo(Vector3* pos, Vector3* dir, Vector3* a, Vector3* b);   // 0x007c3d30
-};
 }
 namespace SP {
 class cApp { public:
     PV8 PV8 PV4_s00d6_b020 PV2_s00d6_b020                                    // 0x00 .. 0x54
-    virtual cViewer_s00d6_b020* GetViewer();                      // +0x58
+    virtual SP::cViewer* GetViewer();                      // +0x58
 };
 }
 namespace SP {
-struct RandomLCG_s00d6_b020 {                                     // EA::Random::RandomLinearCongruential
-    uint32_t RandomUint32Uniform(uint32_t limit);      // 0x00a68fb0
-    double RandomDoubleUniform();                      // 0x009360d0
-};
 }
 namespace SP {
 struct CreatureModeStrategy_s00d6_b020 {
@@ -353,9 +345,6 @@ struct CreatureModeStrategy_s00d6_b020 {
 };
 }
 namespace SP {
-struct BehStim_s00d6_b020 {                                       // creature->mBehav + 8
-    void FUN_00bc97f0(uint32_t lo, uint32_t hi, float f, cSPCreatureBase_s00d6_b020* ref);   // ret 0x10
-};
 }
 namespace SP {
 struct Behav {
@@ -559,7 +548,7 @@ namespace SP {
 cSPCreatureBase_s00d6_b020* interface_cast_animal(cSPCreatureBase_s00d6_b020* c);     // 0x00ac8960
 }
 extern SP::CreatureModeStrategy_s00d6_b020* gCreatureModeStrategy;        // 0x0169e294
-extern SP::RandomLCG_s00d6_b020 sMathRandom;                              // 0x01601760
+extern EA::Random::RandomLinearCongruential sMathRandom;                              // 0x01601760
 extern Vector3 DAT_0169ed0c;
 extern Vector3 DAT_0169ed58;
 extern const float SP::kMaxFloat = 3.402823466e+38F;
@@ -782,7 +771,7 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
         if (!SP::FUN_00d99470(tgt))
             return false;
         if (tgt->FUN_00c0c130()) {
-            ((SP::BehStim_s00d6_b020*)((char*)self->mBehav + 8))->FUN_00bc97f0(0x1000000, 0, 10.0f, tgt);
+            ((Stimuli*)((char*)self->mBehav + 8))->Add(0x1000000, 0, 10.0f, (StimulusTarget *)tgt);
             return false;
         }
     }
@@ -1134,9 +1123,9 @@ bool SP::FLEE_Tick(SP::cSPCreatureBase_s00d6_b020* self, int, int, unsigned flag
                 }
                 if (loco->IsOnView() &&
                     ((animal && ((animal->mFlags >> 9) & 1)) || (ownerCast && ownerCast->m714 == 0))) {
-                    SP::cViewer_s00d6_b020* viewer = SP::App()->GetViewer();
+                    SP::cViewer* viewer = SP::App()->GetViewer();
                     Vector3 camPos, camDir;
-                    viewer->GetCameraLocationInfo(&camPos, &camDir, 0, 0);
+                    viewer->GetCameraLocationInfo((cSPVector3 *)&camPos, (cSPVector3 *)&camDir, 0, 0);
                     Vector3 n;
                     SP::Vector3_Normalize(&n, myPos);
                     float dp = (n.x * camDir.x + camDir.y * n.y) + camDir.z * n.z;

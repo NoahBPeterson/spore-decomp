@@ -20,6 +20,8 @@
 #include <string.h>
 #include "sse_helpers.h"
 #include "SP/cTerrainEditor.h"
+#include "SP/cIPropertyManager.h"
+namespace SP { unsigned int GetTerraformPlanetType(float); }
 struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
     void Build(float*);  // 0x006b9440
 };
@@ -149,7 +151,6 @@ extern "C" bool GetPropertyAsKey_00fbc130(SP::cPropertyList const*, unsigned int
 void __cdecl TextureManager_00fbc130(Key_s00fbc130* out, Key_s00fbc130 key);  // 0x00fba2f0
 void __cdecl RGBToHSL_00fbc770(Vec3 rgb, float* p0, float* p1, float* p2);  // 0x0067ff30
 void __cdecl HSLToRGB_00fbc770(Vec3 hsl, Vec3* out);  // 0x0067fe30
-int __cdecl GetTerraformPlanetType_00fbcc20(float t);  // 0x00fc1fd0
 void __cdecl operator_delete_00fbc130(void* p);        // 0x00f47380
 
 struct IRefObject_00fbc130 {
@@ -312,10 +313,9 @@ struct PlanetColor_s00fbb1a0 {
 
 
 // Stand-ins for 0x00fbf570 (cTerrainStateMgr shader/lighting Update).
-struct cPropertyList_s00fbf570 { int GetModificationCount(); };       // 0x006237a0
 struct cVersionedData_s00fbf570 {
     uint32_t pad00[12];
-    cPropertyList_s00fbf570* mpPropList;                              // +0x30
+    SP::cPropertyList* mpPropList;                              // +0x30
     int mnVersion;                                                   // +0x34
     int GetVersion() { return mnVersion + (mpPropList ? mpPropList->GetModificationCount() : 0); }
 };
@@ -581,20 +581,6 @@ struct IImageManager {
 
 // Retail SP::cPropertyManager has GetPropertyList(instance, group, out) at slot 11 (+0x2c),
 // shifted +2 slots vs dev SP/cPropertyManager.h (slot 9).
-struct IPropertyManagerRetail {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-    virtual bool GetPropertyList(uint32_t instance, uint32_t group, SP::cPropertyList** out);  // +0x2c (slot 11)
-};
 
 struct IEffectsManager {
     virtual void v00();
@@ -722,15 +708,12 @@ struct ITerrainSphereRetail {
 };
 
 // Retail EA::Variant float accessor (not declared in dev EA/Variant.h).
-struct PropertyVariant : public EA::Variant {
-    float* GetFloat() const;  // 0x0041ea70
-};
 
 IImageManager* GetImageSrc();  // 0x0067dd60
 IResMan* GetManager();         // 0x0067dcd0
 
 namespace SP {
-IPropertyManagerRetail* PropertyManager();                    // 0x0067de30
+SP::cIPropertyManager* PropertyManager();                    // 0x0067de30
 IEffectsManager* __cdecl EffectsManager();                    // 0x0067ddd0
 extern "C" IEffectsRenderer* EffectsRenderer() throw(...);                          // 0x0067de00
 float __cdecl CalculateTerraformScore(float, float);          // 0x00fc2040
@@ -749,7 +732,7 @@ inline void ReadFloat(SP::cPropertyList* list, uint32_t id, float& dst)
 {
     const EA::Variant* prop;
     if (list && list->GetProperty(id, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-        dst = *static_cast<const PropertyVariant*>(prop)->GetFloat();
+        dst = *static_cast<const EA::Variant*>(prop)->GetFloat();
 }
 
 inline EA::ResourceMan::Key MakeKey(uint32_t a, uint32_t b, uint32_t c)
@@ -2072,14 +2055,14 @@ void cTerrainStateMgr_00fbc130::SetTemperature(float temp)
     if (fabsf(old - v) < 0.001f)
         return;
 
-    int oldType = GetTerraformPlanetType_00fbcc20(old);
+    int oldType = SP::GetTerraformPlanetType(old);
     m030 = v;
     if (v > 0.75f)
         *(float*)((char*)m348 + 0x1c) = m1f0;
     else
         *(float*)((char*)m348 + 0x1c) = *(float*)&m1ec;
 
-    int newType = GetTerraformPlanetType_00fbcc20(m030);
+    int newType = SP::GetTerraformPlanetType(m030);
     if (newType != oldType) {
         bool found = true;
         EffectId_s00fb_cc20 id;
@@ -3170,15 +3153,15 @@ void TerrainStateMgrLayout::Reset(bool updateNow)
     if (list) {
         const EA::Variant* prop;
         if (list->GetProperty(0x21126c2, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-            mStateParms.mPlanetaryParms.mMaxAltLow = *static_cast<const PropertyVariant*>(prop)->GetFloat();
+            mStateParms.mPlanetaryParms.mMaxAltLow = *static_cast<const EA::Variant*>(prop)->GetFloat();
         if (list->GetProperty(0x21126ce, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-            mStateParms.mPlanetaryParms.mMaxAltMid = *static_cast<const PropertyVariant*>(prop)->GetFloat();
+            mStateParms.mPlanetaryParms.mMaxAltMid = *static_cast<const EA::Variant*>(prop)->GetFloat();
         if (list->GetProperty(0x21126e3, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-            mStateParms.mPlanetaryParms.mMaxAltHigh = *static_cast<const PropertyVariant*>(prop)->GetFloat();
+            mStateParms.mPlanetaryParms.mMaxAltHigh = *static_cast<const EA::Variant*>(prop)->GetFloat();
         if (list->GetProperty(0x228d235, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-            minGradient = *static_cast<const PropertyVariant*>(prop)->GetFloat();
+            minGradient = *static_cast<const EA::Variant*>(prop)->GetFloat();
         if (list->GetProperty(0x228d23f, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-            maxGradient = *static_cast<const PropertyVariant*>(prop)->GetFloat();
+            maxGradient = *static_cast<const EA::Variant*>(prop)->GetFloat();
     }
     mpMapSet->SetCliffGradients(minGradient, maxGradient);
 

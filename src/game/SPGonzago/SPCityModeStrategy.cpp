@@ -46,6 +46,7 @@ extern "C" void Fn_00d3d420() throw(...);
 #include "EA/UTFWin/IWindow.h"
 #include "eastl/list.h"
 #include "eastl/vector.h"
+#include "SP/cSPUIEventLog.h"
 struct V3_;
 namespace EA { namespace ResourceMan { class Key; } }
 struct cTriggerMgr {  // defined in SPGonzago/SPSimulatorSerialization.cpp
@@ -152,9 +153,6 @@ struct BehaviorObj {  // defined in SPGonzago/SPVehicleBehaviorTree.cpp
 };
 struct TObj {  // defined in SPGonzago/SPVehicleBehaviorTree.cpp
     void FUN_00dced90();  // 0x00dced90
-};
-struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
-    void clear_events();  // 0x00dd6d70
 };
 struct cRelationsStrip {  // defined in SPGonzago/SPUIShared.cpp
     void FUN_00e2f270(bool);  // 0x00e2f270
@@ -3434,7 +3432,7 @@ bool cCivModeStrategy_s00cf_d3a0::HandleMessage(uint32_t messageID, void* messag
             }
             if (id == MessageManager()->GetTransitionID("CVG_Lose")) {
                 MissionHooks()->FUN_b27170();
-                ((cSPUIEventLog_s00dd_6a70*)SP::EventLog())->clear_events();
+                ((::SP::cSPUIEventLog*)SP::EventLog())->clear_events();
                 PauseForHint();
                 return false;
             }

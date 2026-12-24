@@ -22,6 +22,12 @@ extern "C" char g_13f05a8[];
 #include "cSPVector3.h"
 #include "SPGonzago/VectorOperators.h"
 #include "SP/StrWriter.h"
+#include "SP/EditorUtils/ExportContainers.h"
+namespace rw { namespace graphics { class EmbeddedState; }}
+namespace SP { void SetShaderData(rw::graphics::EmbeddedState *); }
+unsigned int StateCacheVertexStride(void *);
+void StateCacheClearCount();
+void StateCacheEnd();
 using SP::cTribePlanner;
 struct B_004c5e30 {  // defined in SPBake/SmallFunctions.cpp
     void FUN_004c5e30();  // 0x004c5e30
@@ -1095,8 +1101,6 @@ extern "C" void SkinPaintBuild(void* p1, void* p2, void* p3, void* p4, void* vs,
                              uint32_t a6, uint32_t a7, uint32_t a8, int a9, float a10) throw(...);
 extern float g_01485378;                             // 0x01485378 _HK_REAL_ZERO
 void pushShaderDataNull();  // pushShaderDataNull
-extern "C" void      FUN_011fd7d0(void);                        // StateCacheClearCount
-extern "C" void      FUN_011fd820(void);                        // StateCacheEnd
 float g_013f05ac = 0.0048828125f;                                        // 0x013f05ac part draw scale
 template <int N> inline void ScratchSlots_s004c_b340() { uint32_t s[N]; }
 struct NodeWeightAllocator {
@@ -1302,9 +1306,7 @@ struct PartCtx {
     uint32_t  mPad24;                                // +0x24
     uint32_t  mPartCount;                            // +0x28  running part count
 };
-extern "C" void      FUN_00777b50(EmbeddedState*);              // 0x00777b50 SP::SetShaderData
 extern "C" void      FUN_011fd7b0(EmbeddedState*, uint32_t*);   // StateCacheDispatch
-extern "C" int       FUN_011fd790(EmbeddedState*);              // StateCacheVertexStride
 extern "C" Vector3*  FUN_0041de40(Vector3*, float*, Vector3*);  // 0x0041de40 Vector3_Scale
 struct SkinPartBuilder {
     uint32_t        mPad[6];                         // +0x00 .. +0x17
@@ -1544,7 +1546,6 @@ cSPEditorSkinPart_s004c_38e0* cSPEditorSkinManager_s004c_38e0::CreateSkinObject(
 
 // ---- lifted functions migrated from match/slices (byte-exact unless noted) ----
 // shared callees, named by the address they claim
-extern "C" int __cdecl FUN_0042dee0(...);                 // 0x0042dee0
 extern "C" void __cdecl FUN_00f47380(...);                // 0x00f47380
 extern "C" void __cdecl FUN_004b03f0(...);                // 0x004b03f0
 extern "C" int __cdecl FUN_00f473a0(...);                 // 0x00f473a0
@@ -1585,7 +1586,7 @@ void D_004c0250::FUN_004c0250(int a4)
 {
     Fr0_004c0250 fb;
     if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 472)) {
-        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 * 472), (unsigned int)4, (unsigned int)0) : 0);
+        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)(a4 * 472), (unsigned int)4, (unsigned int)0) : 0);
         FUN_004b03f0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l12);
         fb.v_l56 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 472);
         fb.v_l52 = (int)(int)*(int*)(char*)(int)this;
@@ -1877,7 +1878,7 @@ template <> void vector_s004c_10e0<bool>::DoInsertValues(bool* position, uint32_
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-        bool* const pNewData = nNewSize ? (bool*)FUN_0042dee0(&mAllocator, nNewSize, 1, 0) : 0;
+        bool* const pNewData = nNewSize ? (bool*)EASTL_Allocate(&mAllocator, nNewSize, 1, 0) : 0;
         bool* pNewEnd = bv_4c10e0::UninitCopyTrivial(mpBegin, position, pNewData);
         bv_4c10e0::uninitialized_fill_n_ptr(pNewEnd, n, value);
         pNewEnd = bv_4c10e0::UninitCopyTrivial(position, mpEnd, pNewEnd + n);
@@ -2900,10 +2901,10 @@ void SkinPartBuilder::FUN_004cbf00(void* a2, void* a3, PartCtx* ctx)
         return;
 
     pushShaderDataNull();
-    FUN_00777b50(fall);
+    SP::SetShaderData((rw::graphics::EmbeddedState *)fall);
     uint32_t u;
     FUN_011fd7b0(fall, &u);
-    int q = FUN_011fd790(fall);
+    int q = StateCacheVertexStride(fall);
     int verts = ((IdxVec*)&fb->mpIndexA)->size();
     int v = 0;
     q -= q % 3;
@@ -2941,13 +2942,13 @@ void SkinPartBuilder::FUN_004cbf00(void* a2, void* a3, PartCtx* ctx)
                     ((V3*(__cdecl*)(V3*, float*, V3*))&FUN_0041de40)(&z, &f, &g[y[r]])));
                 rec.Write(g[y[r]]);
             }
-            FUN_011fd820();
+            StateCacheEnd();
             ctx->mPartCount += 1;
         }
         v += chunk;
         verts -= chunk;
     }
-    FUN_011fd7d0();
+    StateCacheClearCount();
     FUN_00777c10();}
 
 // @ 0x004cd1b0

@@ -8389,15 +8389,9 @@ extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016E42A4
 extern unsigned long g_hkMonitorStreamEndTls;       // 0x016E42A8
 extern const char hkMonitorTimerEndTag[];           // 0x0149CC34
 
-class hkThreadMemory_s010fbd10
+static __forceinline hkThreadMemory* hkThreadMemoryInstance()
 {
-public:
-	void* allocateChunk(int nbytes, int cl);                 // 0x0107DAA0 (thiscall)
-	void deallocateChunk(void* p, int nbytes, int cl);      // 0x0107DB10 (thiscall)
-};
-static __forceinline hkThreadMemory_s010fbd10* hkThreadMemoryInstance()
-{
-	return (hkThreadMemory_s010fbd10*)TlsGetValue(g_hkThreadMemoryTls);
+	return (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
 }
 
 extern "C" void hkArrayUtil_reserveMore(void* arrayBase, int elemSize);                    // 0x0107F530
@@ -8597,7 +8591,7 @@ extern "C" hkAgentNnEntry* hkAgentNnTrack_appendCopy(hkAgentNnTrack* track, cons
 {
 	if (track->m_bytesUsedInLastSector == track->m_sectorSize)
 	{
-		hkThreadMemory_s010fbd10* tm = hkThreadMemoryInstance();
+		hkThreadMemory* tm = hkThreadMemoryInstance();
 		hkAgentNnEntry* sector = (hkAgentNnEntry*)tm->allocateChunk(track->m_sectorSize, 0x24);
 		if (track->m_sectors.m_size == track->m_sectors.getCapacity())
 			hkArrayUtil_reserveMore(&track->m_sectors, 4);
@@ -8638,7 +8632,7 @@ extern "C" hkAgentNnEntry* _hkAgentNnMachine_CreateAgent(hkAgentNnTrack* track, 
 
 	if (track->m_bytesUsedInLastSector == track->m_sectorSize)
 	{
-		hkThreadMemory_s010fbd10* tm = hkThreadMemoryInstance();
+		hkThreadMemory* tm = hkThreadMemoryInstance();
 		hkAgentNnEntry* sector = (hkAgentNnEntry*)tm->allocateChunk(track->m_sectorSize, 0x24);
 		if (track->m_sectors.m_size == track->m_sectors.getCapacity())
 			hkArrayUtil_reserveMore(&track->m_sectors, 4);

@@ -5,6 +5,7 @@
 #include <intrin.h>
 #include "game/types.h"
 #include "nSPCreatureAnim/latest_version/animation_static_data.h"
+namespace nSPCreatureAnim { int * GetAvailableDeformsForContextTarget(unsigned int *, unsigned int *); }
 
 struct EventPropEntry {
     uint32_t key;
@@ -408,7 +409,6 @@ struct animation_static_data_s009a86b0 {       // size 0x200
 
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n); // CRT memmove
 extern "C" void* __cdecl FUN_011e073e(void* dst, int v, unsigned int n); // 0x011e073e memset
-int* GetAvailableDeformsForContextTarget_s009a86b0(uint32_t* contextFlags, uint32_t* count); // 0x009a8560
 uint32_t* GetAvailableDeformIDsForContextTarget_s009a86b0(const context_target_s009a86b0* target, uint32_t* count); // 0x009a85c0
 namespace converters_s009a86b0 {
 void ConvertEvent_v9_v10_s009a86b0(const v9_s009a86b0::animation_event_static_data* src, v10_s009a86b0::animation_event_static_data* dst); // 0x009a8290
@@ -459,7 +459,7 @@ bool UpdateAnimationStaticDataVersion(animation_static_data_s009a86b0* data)
             for (uint32_t c = 0; c < numChannels; c++) {
                 animation_channel_static_data_s009a86b0* ch = data->ChannelPointers[c];
                 uint32_t numDeforms;
-                uint32_t* deforms = (uint32_t*)GetAvailableDeformsForContextTarget_s009a86b0(&ch->Context.Primary.TypeAndFlags, &numDeforms);
+                uint32_t* deforms = (uint32_t*)nSPCreatureAnim::GetAvailableDeformsForContextTarget(&ch->Context.Primary.TypeAndFlags, &numDeforms);
                 uint32_t deform = 0;
                 uint32_t numDescs = ch->NumKeyDataDescriptions; for (uint32_t i = 0; i < numDescs; i++) {
                     uint32_t t = ch->KeyDataDescriptions[i].TypeAndFlags;

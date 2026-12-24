@@ -28,6 +28,8 @@ extern const float   kOne;              // 0x01485720  1.0f
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "EA/Random/RandomLinearCongruential.h"
+#include "SP/cSPEditorSpeciesManager.h"
 using SP::cSPSimulatorSpaceGame;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -306,10 +308,7 @@ public:
     virtual void Release();                             // +0x04
     virtual void* Query(uint32_t uId);                  // +0x0c
 };
-class cSpeciesManager {
-public:
-};
-cSpeciesManager* GetSetting9(const ResourceKey& key);          // 0x00401090
+SP::cSPEditorSpeciesManager* GetSetting9(const ResourceKey& key);          // 0x00401090
 void*       FUN_00b3d480(cSpeciesProfile_s0104_33e0* pProfile, const Vector3* pPos);   // 0x00b3d480
 cCreature*  FUN_00ad0510(void* pObject, cSpeciesProfile_s0104_33e0* pProfile);      // 0x00ad0510
 void        FUN_00c6aab0(cRefObject* pNest, const Vector3* pPos);           // 0x00c6aab0 (MoveNest)
@@ -565,8 +564,7 @@ struct CurveOwner_s01042450 {
     virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
     virtual const Curve_s01042450* GetCurve(float t);   // +0x28
 };
-struct RandomLC_s01042450 { double RandomDoubleUniform(); };   // 0x009360d0
-extern RandomLC_s01042450 sMathRandom_s01042450;        // 0x01601760
+extern EA::Random::RandomLinearCongruential sMathRandom_s01042450;        // 0x01601760
 
 extern float g_fStationaryVelocity[3];                 // 0x016dfaf8  zeroed velocity written on arrival
 extern float* normalized_safe(float* out, const float* v);  // 0x00449c20  (SP::normalized_safe)

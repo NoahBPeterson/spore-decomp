@@ -4,6 +4,10 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include <emmintrin.h>
+#include "SP/StrWriter.h"
+#include "SP/SPEditorBlockMath.h"
+struct FieldQuery;
+unsigned int Query(FieldQuery const *, int *, float);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 
@@ -97,7 +101,6 @@ void     FUN_0041ddb0(Vector3* a, const Vector3* b);                     // 0x00
 Vector3* FUN_004fa470(Vector3* out, const Vector3* v, Vector3* iout);    // 0x004fa470
 Vector3* FUN_004fc510(Vector3* out, const Vector3* v, const Vector3* scale); // 0x004fc510
 void*    FUN_004f8880(int size, int count);                              // 0x004f8880
-uint32_t FUN_004fa5a0(const void* query, int* out, float thresh);        // 0x004fa5a0
 void     FUN_004fc960(int* begin, int count, int* zero);                 // 0x004fc960
 void     FUN_004f89a0();                                                 // 0x004f89a0
 void     operator_new__(void* p, int a, int n);
@@ -115,7 +118,6 @@ static float AbsFloat(float v)
     return bits.f;
 }
 void     ScaleInPlace(Vector3* v, const float* s);                       // 0x0041dba0
-void     Cross(Vector3* out, const Vector3* a, const Vector3* b);        // 0x0044e460
 void __fastcall Matrix33_ctor(Matrix33* self, int dummy, const void* src); // 0x0041cb40
 SphereFields* __fastcall GetField(FieldGrid* self, int dummy, const Vector3* p); // 0x004f8f70
 void __fastcall FUN_004fb880(SphereFields* self, int dummy, const Vector3* a,
@@ -651,7 +653,6 @@ void* FUN_004f8750(int size, int param2)
     return (void*)n40;
 }
 
-struct C_004c0b80 { int FUN_004c0b80(); };
 struct C_004fc320 { void FUN_004fc320(unsigned int); };
 #pragma pack(push, 1)
 struct Fr0_004f87f0 {
@@ -677,7 +678,7 @@ void D_004f87f0::FUN_004f87f0()
     fb.v_l12 = (int)(int)*(int*)(char*)fb.v_l28;
     for (; (unsigned int)fb.v_l12 < (unsigned int)*(int*)((char*)fb.v_l28 + 4); fb.v_l12 = fb.v_l12 + 4) {
     }
-    ((C_004c0b80*)fb.v_l28)->FUN_004c0b80();
+    ((StrWriter*)fb.v_l28)->Free();
     *(int*)(char*)(int)this = (int)g_013ef094;
     return;
 }
@@ -1237,7 +1238,7 @@ bool ForceGrid_s004f96a0::Build(float radius)
                 query.mPoint.y = py;
                 query.mPoint.z = pz;
 
-                uint32_t cnt = FUN_004fa5a0(&query, p1d8, f274);
+                uint32_t cnt = Query(&query, p1d8, f274);
                 if (cnt == 0) {
                     table[idx] = 0;
                 } else {
@@ -1368,7 +1369,7 @@ void ForceGrid_s004fa6c0::BuildOBB(const Vector3* a, const Vector3* b, float* pM
     delta.z = pfVar1->z;
 
     Vector3 local_54;
-    Cross(&local_54, &delta, (const Vector3*)&local_48);
+    Cross((cSPVector3 *)&local_54, (const cSPVector3 *)&delta, (const cSPVector3 *)((const Vector3*)&local_48));
     float fStack_50 = local_54.y;
     float fStack_4c = local_54.z;
 

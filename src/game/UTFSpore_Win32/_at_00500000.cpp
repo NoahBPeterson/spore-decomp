@@ -2,6 +2,20 @@
 #include "types.h"
 #include <string.h>
 #include <math.h>
+#include "SP/StrWriter.h"
+#include "SP/SPEditorManipulationUtilities.h"
+void DestroyVertexBufferEntry(void *);
+struct Ed8;
+Ed8 * uninitialized_move_ptr(Ed8 *, Ed8 *, Ed8 *);
+struct E48_s00502ee0;
+E48_s00502ee0 * copy_backward_E48(E48_s00502ee0 *, E48_s00502ee0 *, E48_s00502ee0 *);
+struct E48_s00502ee0;
+E48_s00502ee0 * destroy_E48(E48_s00502ee0 *, E48_s00502ee0 *, E48_s00502ee0 *);
+void * RelocateCommit(void *, void *, void *);
+namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }
+namespace SP { int sHash(char const *); }
+struct Ed8_s00502ee0;
+Ed8_s00502ee0 * destroy_Ed8(Ed8_s00502ee0 *, Ed8_s00502ee0 *, Ed8_s00502ee0 *);
 
 #pragma intrinsic(fabs)
 
@@ -377,7 +391,6 @@ template <> Ed8* vector_s00501240<Ed8>::erase(Ed8* first, Ed8* last)
     return first;
 }
 
-void destruct_range(Ed8* first, Ed8* last, Ed8* dest);   // 0x005033f0
 
 template <typename T>
 inline void uninitialized_copy_loop(T* first, T* last, T*& currentDest)
@@ -400,7 +413,7 @@ inline void destruct_wrap(Ed8* first, Ed8* last, Ed8* dest)
 {
     ScratchSlots<kSlots>();
     const bool bHasTrivialDestructor = false;
-    destruct_range(first, last, dest);
+    destroy_Ed8(first, last, dest);
 }
 
 // @ 0x00501a10
@@ -417,7 +430,7 @@ Ed8* uninitialized_move_ptr(Ed8* first, Ed8* last, Ed8* dest)
         {
             const bool bHasTrivialDestructor = false;
             ScratchSlots<5>();
-            destruct_range(first, last, dest);
+            destroy_Ed8((Ed8_s00502ee0 *)first, (Ed8_s00502ee0 *)last, (Ed8_s00502ee0 *)dest);
         }
     };
     const bool bHasTrivialCopy = false;
@@ -522,7 +535,6 @@ void DequeBase_s00501240::Destroy()
 // ---------------------------------------------------------------------------
 struct C_004098a0 { void FUN_004098a0(unsigned int); };
 struct C_0041d140 { void FUN_0041d140(unsigned int); };
-struct C_004c0b80 { int FUN_004c0b80(); };
 struct C_005030e0 { void FUN_005030e0(unsigned int); };
 struct C_00502ee0 { void FUN_00502ee0(unsigned int); };
 struct C_00502f60 { void FUN_00502f60(unsigned int); };
@@ -530,7 +542,6 @@ struct C_00503a50 { void FUN_00503a50(unsigned int); };
 struct C_005039c0 { int FUN_005039c0(unsigned int); };
 struct C_00503250 { int FUN_00503250(unsigned int); };
 extern "C" int __cdecl FUN_0042dee0(...);
-extern "C" void __cdecl FUN_00503180(...);
 extern "C" int __cdecl FUN_005031d0(int, int, int);
 extern "C" void __cdecl FUN_00503670(...);
 extern "C" void __cdecl FUN_005036f0(...);
@@ -538,11 +549,9 @@ extern "C" void __cdecl FUN_00503750(...);
 extern "C" void __cdecl FUN_005037d0(...);
 extern "C" void __cdecl FUN_00503830(...);
 extern "C" void __cdecl FUN_005038c0(...);
-extern "C" int __cdecl FUN_00501a10(...);
 extern "C" void __cdecl FUN_005032b0(...);
 extern "C" int __cdecl FUN_00503350(...);
 extern "C" int __cdecl FUN_00503b90(...);
-extern "C" void __cdecl FUN_00503be0(...);
 extern "C" void __cdecl FUN_00f47380(...);
 struct S3 { int m0; int m1; int m2; };
 
@@ -625,7 +634,7 @@ void D_00501f40::FUN_00501f40(int a4, int a8, int a12)
                 v_l124_33 = v_l128_a;
                 FUN_00503670((unsigned int)(int)&v_l108_14, (unsigned int)v_l124_33, (unsigned int)v_l120_c, (unsigned int)v_l116_13, (unsigned int)(int)v_l110_a);
                 *(int*)((char*)(int)this + 4) = (int)(int)(a8 * 72 + (int)*(int*)((char*)(int)this + 4));
-                FUN_00503180((unsigned int)a4, (unsigned int)(v_l8 - a8 * 72), (unsigned int)v_l8);
+                copy_backward_E48((E48_s00502ee0 *)((unsigned int)a4), (E48_s00502ee0 *)((unsigned int)(v_l8 - a8 * 72)), (E48_s00502ee0 *)((unsigned int)v_l8));
                 v_l152_a = a4;
                 for (; v_l152_a != a8 * 72 + a4; v_l152_a = v_l152_a + 72) {
                     *(S3*)v_l152_a = *(S3*)&v_l80_c;
@@ -656,7 +665,7 @@ void D_00501f40::FUN_00501f40(int a4, int a8, int a12)
             v_l204_21 = (int)(int)*(int*)(char*)v_l208_13;
             for (; (unsigned int)v_l204_21 < (unsigned int)*(int*)((char*)v_l208_13 + 4); v_l204_21 = v_l204_21 + 4) {
             }
-            ((C_004c0b80*)v_l208_13)->FUN_004c0b80();
+            ((StrWriter*)v_l208_13)->Free();
         }
     } else {
         v_l96 = (int)(int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 72);
@@ -672,7 +681,7 @@ void D_00501f40::FUN_00501f40(int a4, int a8, int a12)
         v_l257_28 = (unsigned char)0;
         v_l256_d = (int)(int)FUN_00503b90((unsigned int)a4, (unsigned int)v_l292_14, (unsigned int)v_l296);
         v_l265 = (unsigned char)0;
-        FUN_00503be0((unsigned int)a4, (unsigned int)v_l292_14, (unsigned int)v_l296);
+        destroy_E48((E48_s00502ee0 *)((unsigned int)a4), (E48_s00502ee0 *)((unsigned int)v_l292_14), (E48_s00502ee0 *)((unsigned int)v_l296));
         v_l92_k = v_l256_d;
         v_l308_35 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 72);
         v_l304 = (int)(int)*(int*)(char*)(int)this;
@@ -905,18 +914,18 @@ void D_00502880::FUN_00502880(int a4, int a8, int a12)
             v_l352 = (int)(int)*(int*)(char*)v_l356_62;
             for (; (unsigned int)v_l352 < (unsigned int)*(int*)((char*)v_l356_62 + 4); v_l352 = v_l352 + 4) {
             }
-            ((C_004c0b80*)v_l356_62)->FUN_004c0b80();
+            ((StrWriter*)v_l356_62)->Free();
         }
     } else {
         v_l240 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 216);
         v_l248_24 = (int)(int)((unsigned int)v_l240 > (unsigned int)0 ? v_l240 << 1 : 1);
         v_l232_17 = (int)(int)((unsigned int)v_l248_24 > (unsigned int)(v_l240 + a8) ? v_l248_24 : v_l240 + a8);
         v_l244_17 = (int)(int)(v_l232_17 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l232_17 * 216), (unsigned int)4, (unsigned int)0) : 0);
-        v_l236_a = (int)(int)FUN_00501a10((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l244_17);
+        v_l236_a = (int)(int)uninitialized_move_ptr((Ed8 *)((unsigned int)(int)*(int*)(char*)(int)this), (Ed8 *)((unsigned int)a4), (Ed8 *)((unsigned int)v_l244_17));
         v_l400_14 = v_l236_a;
         v_l396 = v_l400_14;
         FUN_005038c0((unsigned int)v_l396, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)v_l390);
-        v_l236_a = (int)(int)FUN_00501a10((unsigned int)a4, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)(a8 * 216 + v_l236_a));
+        v_l236_a = (int)(int)uninitialized_move_ptr((Ed8 *)((unsigned int)a4), (Ed8 *)((unsigned int)(int)*(int*)((char*)(int)this + 4)), (Ed8 *)((unsigned int)(a8 * 216 + v_l236_a)));
         v_l456_11 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 216);
         v_l452_d = (int)(int)*(int*)(char*)(int)this;
         if (v_l452_d != 0) {
@@ -1159,7 +1168,7 @@ extern "C" int __cdecl FUN_005031d0(int a4, int a8, int a12)
     }
     fb.v_l8 = fb.v_l44;
     fb.v_l45 = (unsigned char)0;
-    FUN_00503be0((unsigned int)a4, (unsigned int)a8, (unsigned int)a12);
+    destroy_E48((E48_s00502ee0 *)((unsigned int)a4), (E48_s00502ee0 *)((unsigned int)a8), (E48_s00502ee0 *)((unsigned int)a12));
     return fb.v_l8;
 }
 
@@ -1780,8 +1789,6 @@ struct cCreatureAbility_s00505850 {
     }
 };
 
-void CleanupResource(void* p);         // 0x00762a00
-uint32_t HashName(const char* s);      // 0x007c3af0
 void* Lookup(uint32_t k, int a, int b, int c);  // 0x00762b70
 void __fastcall cCreatureAbility_Cleanup(cCreatureAbility_s00505850* self);
 
@@ -1819,7 +1826,7 @@ cCreatureAbility_s00505850* __fastcall cCreatureAbility_ctor(cCreatureAbility_s0
     for (i = 0; i < 3; ++i) {
         self->mSlots[i] = 0;
     }
-    self->mKey = HashName(g_13f187c);
+    self->mKey = SP::sHash(g_13f187c);
     self->mHandle = Lookup(self->mKey, 0x8ca1, 1, 0);
     return self;
 }
@@ -1829,7 +1836,7 @@ void __fastcall cCreatureAbility_dtor(cCreatureAbility_s00505850* self)
 {
     self->mVtbl = (void*)0x13f188cu;
     cCreatureAbility_Cleanup(self);
-    CleanupResource(self->mHandle);
+    DestroyVertexBufferEntry(self->mHandle);
     self->mHandle = 0;
     self->mKey = 0;
     Owner54_s00505850* p = self->mObj;
@@ -2987,7 +2994,6 @@ struct prime_rehash_policy_s00506760 {
     uint32_t GetNextBucketCount(uint32_t nBucketCountHint) const;
     uint32_t GetBucketCount(uint32_t nElementCount) const;
 };
-uint32_t __cdecl GetPrimeBucketCount(uint32_t n);
 
 struct Link { Link* mpNext; };
 struct fixed_pool_base {
@@ -3228,7 +3234,7 @@ class fixed_hash_map : public hash_map_base { public:
 };
 // @ 0x00506aa0 ??0fixed_hash_map
 fixed_hash_map::fixed_hash_map(const hash<uint32_t>& hashFunction, const equal_to_s00506760<uint32_t>& predicate)
-    : hash_map_base(GetPrimeBucketCount(0x21), hashFunction, predicate, fixed_hashtable_allocator(mNodeBuffer, mBucketBuffer))
+    : hash_map_base(FixedHash::GetPrevBucketCount(0x21), hashFunction, predicate, fixed_hashtable_allocator(mNodeBuffer, mBucketBuffer))
 {
     ScratchSlots<6>();
     set_max_load_factor(10000.f);
@@ -3560,7 +3566,6 @@ void MPT_s00508fd0::Build()
 
 float* __cdecl TriInterp3_s0050c5a0(float* out, float* w, float* v);   // 0x0041de40
 float* __cdecl VecAdd_s0050c5a0(float* out, float* a, float* b);       // 0x0041dc10
-float* __cdecl CopyV3_s0050c5a0(float* out, float* v);                 // 0x00436ce0
 
 // @ 0x0050c5a0
 float* __fastcall InterpB(char* self, int unused, float* out, int tri, float u, float v)
@@ -3580,7 +3585,7 @@ float* __fastcall InterpB(char* self, int unused, float* out, int tri, float u, 
     tmp[0] = r[0];
     tmp[1] = r[1];
     tmp[2] = r[2];
-    CopyV3_s0050c5a0(out, tmp);
+    Vector3_Normalize((cSPVector3 *)out, (const cSPVector3 *)tmp);
     return out;
 }
 
@@ -3730,7 +3735,6 @@ extern "C" void __cdecl FUN_0050f7f0(...);   // 0x0050f7f0
 extern "C" void __cdecl FUN_004b2400(...);   // 0x004b2400
 extern "C" void* __cdecl FUN_00511810(...);  // 0x00511810 (Alloc100)
 extern "C" void __cdecl FUN_00511d00(...);   // 0x00511d00 (CopyBackward100)
-extern "C" void* __cdecl FUN_00510080(...);  // 0x00510080 (UninitRelocate100)
 extern "C" void* __cdecl FUN_00511d50(...);  // 0x00511d50 (UninitRelocateMove100)
 extern "C" void __cdecl FUN_00511880(...);   // 0x00511880 (UninitRelocateCommit100)
 struct C_0050e750 { int FUN_0050e750(unsigned int, unsigned int, unsigned int); };
@@ -4039,7 +4043,7 @@ void D_0050e310::FUN_0050e310(int a4)
         fb.v_l128 = fb.v_l104;
         for (; (unsigned int)fb.v_l128 < (unsigned int)fb.v_l100; fb.v_l128 = fb.v_l128 + 4) {
         }
-        ((C_004c0b80*)(int)&fb.v_l104)->FUN_004c0b80();
+        ((StrWriter*)(int)&fb.v_l104)->Free();
     } else {
         ((C_0050eca0*)(int)this)->FUN_0050eca0((unsigned int)(int)(a4 * 100 + (int)*(int*)(char*)(int)this), (unsigned int)(int)*(int*)((char*)(int)this + 4));
     }
@@ -4119,7 +4123,7 @@ int D_0050eca0::FUN_0050eca0(int a4, int a8)
         fb.v_l40 = (int)(int)*(int*)(char*)fb.v_l56;
         for (; (unsigned int)fb.v_l40 < (unsigned int)*(int*)((char*)fb.v_l56 + 4); fb.v_l40 = fb.v_l40 + 4) {
         }
-        ((C_004c0b80*)fb.v_l56)->FUN_004c0b80();
+        ((StrWriter*)fb.v_l56)->Free();
         il2c_d_FUN_00f47380_mig(fb.v_l56, 0);
     }
     *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) - (a8 - a4) / 100 * 100);
@@ -4234,7 +4238,7 @@ void Vec100::DoInsertValue(Elem100* position, const Elem100& value)
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         Elem100* const pNewData = nNewSize ? (Elem100*)FUN_00511810((unsigned int)&mAlloc, (unsigned int)(nNewSize * sizeof(Elem100)), (unsigned int)4, (unsigned int)0) : 0;
-        Elem100* pNewEnd = (Elem100*)FUN_00510080((unsigned int)mpBegin, (unsigned int)position, (unsigned int)pNewData);
+        Elem100* pNewEnd = (Elem100*)RelocateCommit((void *)((unsigned int)mpBegin), (void *)((unsigned int)position), (void *)((unsigned int)pNewData));
         ::new ((void*)pNewEnd) Elem100(value);
         ++pNewEnd;
         v100_50ed90::ScratchSlots<15>();

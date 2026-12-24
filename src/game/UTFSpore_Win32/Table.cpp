@@ -19,6 +19,7 @@
 #include "eastl/vector.h"
 #include "cSPUILayeredObject.h"
 #include "SP/cSPEditorBlock.h"
+void RgbToHsl(unsigned char, unsigned char, unsigned char, float *, float *, float *);
 namespace EA { namespace XHTML { namespace Layout { struct Vec2; } } }
 namespace EA { namespace UTFWin { class IWindow; } }
 struct StyleState_s008f_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -1240,7 +1241,6 @@ void Block::Layout(EA::XHTML::Layout::StackingContext& sc, EA::XHTML::Style::Sty
 }}}  // namespace EA::XHTML::Layout
 
 // @ 0x008e9900
-void __cdecl RgbToHsl(int r, int g, int b, float* h, float* l, float* s);                                // 0x00918090
 void __cdecl HslToRgb(float h, float l, float s, unsigned char* r, unsigned char* g, unsigned char* b); // 0x00917f80
 
 void __cdecl AdjustColors(unsigned int color, const float* src, unsigned int* dst, int count)

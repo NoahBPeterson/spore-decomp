@@ -6,6 +6,8 @@
 #include <string.h>
 #include <stddef.h>
 #include <new>
+namespace s0112be40 { class hkClassMember; }
+namespace s0112be40 { int hkStructureLayout_getMemberAlignment(s0112be40::hkClassMember *, unsigned int, int); }
 
 typedef unsigned char uint8_t;
 typedef unsigned int  uint32_t;
@@ -6828,7 +6830,6 @@ static __forceinline u32 TimesArraySize(hkClassMember* m, u32 size)
     const u32 count = m->getCstyleArraySize() ? m->getCstyleArraySize() : 1;
     return count * size;
 }
-extern "C" int __cdecl FUN_0112c150(hkClassMember* m, u32 type, int align);
 
 class hkVtableClassRegistry { public:
     virtual void v0();
@@ -6940,7 +6941,7 @@ int hkStructureLayout_getMemberAlignment(hkClassMember* m, u32 type, int align)
         result = align;
         break;
     case 19:
-        result = FUN_0112c150(m, m->m_subtype, align);
+        result = s0112be40::hkStructureLayout_getMemberAlignment(m, m->m_subtype, align);
         break;
     case 25:
         {
@@ -6949,7 +6950,7 @@ int hkStructureLayout_getMemberAlignment(hkClassMember* m, u32 type, int align)
             for (int i = 0; i < cls->getNumMembers(); ++i)
             {
                 hkClassMember* const member = cls->getMember(i);
-                const int alignment = FUN_0112c150(member, member->m_type, align);
+                const int alignment = s0112be40::hkStructureLayout_getMemberAlignment(member, member->m_type, align);
                 if (alignment > best)
                     best = alignment;
             }

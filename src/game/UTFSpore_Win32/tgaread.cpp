@@ -3,14 +3,14 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+void * __stdcall galloc(int);
+bool __stdcall gfree(void *);
+int __stdcall gread(void *, void *, int);
 #ifndef NULL
 #define NULL 0
 #endif
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void*        __stdcall galloc(unsigned int size);                       // 0x0087d4a0
-extern "C" unsigned char __stdcall gfree(void* p);                                 // 0x0087d4c0
-extern "C" unsigned int __stdcall gread(void* h, void* buf, unsigned int n);       // 0x0087d4e0
 extern "C" int          __stdcall gseek(void* h, long off, int whence);            // 0x0087d540
 extern "C" unsigned long long __stdcall glen_0087d560(void* h) throw(...);                             // 0x0087d560
 extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);
@@ -23,9 +23,6 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef signed char    s8;
 typedef signed short   s16;
-extern "C" void*        __stdcall galloc(unsigned int size);                       // 0x0087d4a0
-extern "C" unsigned char __stdcall gfree(void* p);                                 // 0x0087d4c0
-extern "C" unsigned int __stdcall gread(void* h, void* buf, unsigned int n);       // 0x0087d4e0
 extern "C" int          __stdcall gseek(void* h, long off, int whence);            // 0x0087d540
 extern "C" unsigned long long __stdcall glen_0087d560(void* h) throw(...);                             // 0x0087d560
 extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);

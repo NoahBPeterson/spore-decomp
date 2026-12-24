@@ -41,6 +41,7 @@
 #include "eastl/fixed_vector.h"
 #include "eastl/vector_map.h"
 #include "eastl/string.h"
+void * SP_GetSaveArea(unsigned int);
 
 inline EA::Messaging::IMessageRC::IMessageRC() {}
 inline EA::Messaging::MessageRC::MessageRC() {}
@@ -121,7 +122,6 @@ IFileParser* __cdecl CreateFileParser();                                        
 ICheat* __cdecl CheatManager();                                                 // @ 0x0067de20
 IResAreaMgr* __cdecl ResourceManager();                                         // @ 0x0067dcd0
 void* __cdecl GetSaveArea(const char* name);                                    // @ 0x006b1f90
-void* __cdecl GetSaveAreaById(uint32_t id);                                     // @ 0x006b1f90
 extern "C" bool __cdecl SP_SaveResource(void* res, void* area, int flags) throw(...);                    // @ 0x006b1d50
 extern "C" void* __cdecl LookupInt8(int idx, const char* fmt, const char* arg) throw(...);          // @ 0x00840810
 void __cdecl FormatDouble(double v, char* out, int len, int prec, int flags);   // @ 0x0092d730
@@ -2369,7 +2369,7 @@ void cConfigManager::Initialize(const char* path)
         return;
 
     IResAreaMgr* mgr = ResourceManager();
-    void* area = GetSaveAreaById(0x11ac19e);
+    void* area = SP_GetSaveArea(0x11ac19e);
     SpUIntVec ids;
     SpUIntVec firsts;
     SpUIntVec counts;
@@ -3828,7 +3828,6 @@ struct MapX_s007cfcd0 {
     Pair8* findOrInsert(char* out, Pair8* kv);                   // 0x007cf690
 };
 
-void* __cdecl FUN_0067dcd0_GetManager();                          // 0x0067dcd0
 void* __cdecl FUN_0067dd60();                                     // 0x0067dd60
 extern "C" bool __cdecl SP_GetPropertyAsKey(void*, int, void*);   // _SP_GetPropertyAsKey
 
@@ -3906,7 +3905,7 @@ void PMOwner_s007cfcd0::compile(int count, Elem16_s007cfcd0* items)
                 mx4c->findOrInsert(res, (Pair8*)&it);
                 if (res[4]) {
                     void* t = 0;
-                    void* mgr = FUN_0067dcd0_GetManager();
+                    void* mgr = SP::ResourceManager();
                     void* qf = VTSlot_s007cfcd0(mgr, 0x2c);
                     bool ok = (((MgrObj_s007cfcd0*)mgr)->*(*(MgrQuery_s007cfcd0*)&qf))(
                             *(unsigned __int64*)&it, &t);
@@ -3960,13 +3959,13 @@ void PMOwner_s007cfcd0::compile(int count, Elem16_s007cfcd0* items)
                 kk.b = 0xe6bce5;
                 kk.c = it.b;
                 void* p2 = 0, *p3 = 0;
-                void* mgr = FUN_0067dcd0_GetManager();
+                void* mgr = SP::ResourceManager();
                 void* qf = VTSlot_s007cfcd0(mgr, 0x10);
                 bool ok = (((MgrObj_s007cfcd0*)mgr)->*(*(MgrFind_s007cfcd0*)&qf))(
                         &kk, &p3, &p2, 0, 0, 0, 0);
                 if (!ok) {
                     kk.b = 0x2f4e681b;
-                    mgr = FUN_0067dcd0_GetManager();
+                    mgr = SP::ResourceManager();
                     qf = VTSlot_s007cfcd0(mgr, 0x10);
                     (((MgrObj_s007cfcd0*)mgr)->*(*(MgrFind_s007cfcd0*)&qf))(&kk, &p3, &p2, 0, 0, 0, 0);
                 }

@@ -38,6 +38,9 @@ extern "C" char DAT_01654c10;                       // 0x01654c10
 #include "SP/GonzagoSystems.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "nSPBehaviorTree/Stimuli.h"
+struct BoneSet;
+struct cOrientation;
+void CopyBoneSet(cOrientation const *, BoneSet *);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct Vec3f;
@@ -1060,7 +1063,6 @@ int __cdecl TracePlanetPath(CreatureSweepCtx* ctx, const Vector3* initDir, float
 struct Creature_s00c2_c7b0;
 struct TraceCache_s00c2_c7b0;
 TraceCache_s00c2_c7b0* __cdecl GetTraceCache(Creature_s00c2_c7b0* creature);                   // 0x00c2b110
-void __cdecl SaveHits(const Hit_s00c2_c7b0* src, Hit_s00c2_c7b0* dst);                         // 0x00cb01e0
 float __cdecl Dot3(const Vector3* a, const Vector3* b);                        // 0x00455cc0
 struct PlanetModelT { Vector3* Project(Vector3* out, const Vector3* in); };       // 0x00b816f0 (ret 8)
 extern const Vector3 kZeroVector;                                           // 0x0168dd78
@@ -2787,7 +2789,7 @@ extern "C" unsigned __cdecl UpdatePathAhead(Creature_s00c2_c7b0* self, const Vec
         }
     }
 
-    SaveHits(hits, cache);
+    CopyBoneSet((const cOrientation *)hits, (BoneSet *)cache);
     LocalWaypoints vec;
     vec.mpBegin = (Waypoint*)vec.storage;
     vec.mAlloc = 0;

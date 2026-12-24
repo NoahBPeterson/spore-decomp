@@ -3,6 +3,9 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+namespace m00432f10 { int FindSlotIndex(unsigned int); }
 struct Vector3_s0043_s0040_a9c0;
 extern "C" float VectorLength(Vector3_s0043_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 
@@ -305,7 +308,6 @@ void ApplyOwnerEntries(Owner* o, WeightVector* w)
 // @ 0x004333c0
 void ApplyOwnerEntries2(Owner2* o, WeightVector* w)
 {
-    Factory_s00432f10* __cdecl FUN_0067de30();
     InitSlotWeights(w, o->GetKey());
     IntVec ids; ids.mBegin = 0; ids.mEnd = 0; ids.mCap = 0;
     ids.mAlloc.Init(AllocTag());
@@ -318,7 +320,7 @@ void ApplyOwnerEntries2(Owner2* o, WeightVector* w)
                 continue;
             {
                 RefPtr pModel(0);
-                FUN_0067de30()->CreateInto(pe->GetA(), pe->GetB(), &pModel);
+                SP::PropertyManager()->GetPropertyList(pe->GetA(), pe->GetB(), (SP::cPropertyList **)&pModel);
                 ApplyEntry(pModel.mp, w);
                 ids.push_back((int&)pe);
                 Pad_s00432f10<2>();
@@ -512,7 +514,6 @@ struct PropertyList {
 struct Stat { uint32_t id; float value; };
 struct StatTable { Stat* stats; };
 extern uint32_t g_StatIds[6];                // 013EBD44
-int FindStatIndex(uint32_t id);              // 004336A0 (cdecl)
 struct StatVec {
     Stat* begin;
     Stat* end;
@@ -547,7 +548,7 @@ void ApplyIntProperties(PropertyList* props, StatTable* table)
             t24 = false;
         }
         if (t24) {
-            y = FindStatIndex(g_StatIds[p]);
+            y = m00432f10::FindSlotIndex(g_StatIds[p]);
             if (y != -1) {
                 float* n30 = &table->stats[y].value;
                 *n30 = (float)v + *n30;

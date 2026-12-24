@@ -15,6 +15,7 @@
 #include "SP/Pollen/PollinatorAssetDirectory.h"
 #include "EA/Hash/HashString.h"
 #include "SP/cCombatant.h"
+#include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 struct cSPUIPopupMenuDialog {  // defined in SPGonzago/_at_005fe1d0_b.cpp
     void SelectItem(int);  // 0x005fed90
     void SetText(wchar_t const*);  // 0x005ff180
@@ -513,8 +514,6 @@ struct il2c_vc6 {
 struct C_005febf0 { int FUN_005febf0(); };
 struct C_0067dcc0 { int FUN_0067dcc0(); };
 extern "C" int __cdecl FUN_0067dcc0(...);
-struct C_00811ad0 { int FUN_00811ad0(unsigned int); };
-struct C_00997140 { int FUN_00997140(); };
 
 template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 
@@ -546,10 +545,10 @@ extern "C" bool __fastcall FUN_0065b1b0(char* self, int edx_unused)
         ((il2c_vc0*)(t1009))->s11((int)(hs_bind(t1004)), (int)((int)(-735898304)), (int)((int)(-9999)));
     }
     t1015 = (int)(t1002 + (int)32);
-    ((C_00997140*)(t1015))->FUN_00997140();
+    ((EA::UTFWinExtras::cXHTMLFrameSet*)(t1015))->Reset();
     t1019 = (int)(*(int*)((char*)(t1002) + 20));
     if (t1019 != (int)0) {
-        ((C_00811ad0*)(t1019))->FUN_00811ad0((unsigned int)((int)1));
+        ((cSPUILayout*)(t1019))->Shutdown((unsigned int)((int)1));
         t1022 = (int)(*(int*)((char*)(t1002) + 20));
         if (t1022 != (int)0) {
             *(int*)((char*)(t1002) + 20) = (int)((int)0);
@@ -904,7 +903,6 @@ bool cSPUIAssetWebBrowser::Init(void* parent, void* content)
 extern "C" unsigned char g_01667bae[];                    // 0x01667bae eastl empty string storage + 2
 extern "C" void __cdecl FUN_006214c0(...);                // 0x006214c0 SP_Pollen_GetURL
 extern "C" int __cdecl FUN_00f47380(...);                 // 0x00f47380 CRT delete[]
-struct C_00997730 { bool FUN_00997730(unsigned int, unsigned int, unsigned int, unsigned int); };
 
 // @ 0x0065bc20
 extern "C" bool __fastcall FUN_0065bc20(char* self, int edx_unused, int a4)
@@ -937,7 +935,7 @@ extern "C" bool __fastcall FUN_0065bc20(char* self, int edx_unused, int a4)
         t1010 = (int)((*(int*)&v_l16[0]));
         t1011 = (int)(*(int*)((char*)(t1002) + 156));
         t1012 = (int)(t1002 + (int)32);
-        t1017 = ((C_00997730*)(t1012))->FUN_00997730((unsigned int)(t1011), (unsigned int)(t1010), (unsigned int)((int)0), (unsigned int)((int)0));
+        t1017 = ((EA::UTFWinExtras::cXHTMLFrameSet*)(t1012))->HandleLocationChange((EA::UTFWin::IWindow *)((unsigned int)(t1011)), (const wchar_t *)((unsigned int)(t1010)), (unsigned int)((int)0), (unsigned int)((int)0));
         t1016 = (int)((*(int*)&v_l16[2]));
         t1018 = (int)((*(int*)&v_l16[0]));
         t1019 = (int)(t1016 - t1018);

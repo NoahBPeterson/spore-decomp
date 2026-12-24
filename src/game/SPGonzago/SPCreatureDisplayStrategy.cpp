@@ -54,9 +54,6 @@ struct COps_s00c0_4590 {  // defined in SPGonzago/SmallFunctions.cpp
 struct cAvatar_s00c0_c120 {  // defined in SPGonzago/SmallFunctions.cpp
     bool IsDisplayMode();  // 0x00c0c120
 };
-struct cSPUIEventLog_s00dd_5a10 {  // defined in SPGonzago/SmallFunctions.cpp
-    void SetPosition(float, float);  // 0x00dd5a10
-};
 struct cSPUIGlobalUI_s00e0_33d0 {  // defined in SPGonzago/SPUIGlobalUI.cpp
     void* Construct();  // 0x00e03ab0
 };
@@ -1641,7 +1638,7 @@ void cCreatureDisplayStrategy::ReloadTuning()
     rw::math::fpu::Vector2Template<float,0> values;
     FUN_00ac8f00(&values.x, CreatureTuningProperties(),
         0xff259ba2, cSPVector2(0.0f, -100.0f));
-    ((cSPUIEventLog_s00dd_5a10*)SP::EventLog())->SetPosition(values.x, values.y);
+    ((::SP::cSPUIEventLog*)SP::EventLog())->SetPosition(values.x, values.y);
 }
 
 // local helpers for AddPosseItem (0x00d2c2e0)

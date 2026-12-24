@@ -4,6 +4,8 @@
 // (most are /vc71, VC .NET 2003).
 #include <intrin.h>
 #include <string.h>
+char * StringCopy(char *, char const *);
+char * StringAppend(char *, char const *);
 #pragma intrinsic(memcpy)
 
 extern "C" {
@@ -25,8 +27,6 @@ __declspec(dllimport) int   __stdcall RemoveDirectoryA(const char*);
 __declspec(dllimport) void* __stdcall CreateFileA(const char*, unsigned long, unsigned long, void*, unsigned long, unsigned long, void*);
 
 void  FUN_011ea8f0(void*, int);                             // 0x011ea8f0  rw::core::stdc::MemClear
-int   FUN_011e8b20(char*, const char*);                     // 0x011e8b20  stdc::StringCopy
-int   FUN_011e8b50(char*, const char*);                     // 0x011e8b50  stdc::StringAppend
 void* FUN_011e6d20(unsigned int);                           // 0x011e6d20  StreamImpl::operator_new
 }
 char* rw_stdc_StringnCopy(char* dst, const char* src, int n);   // 0x011eba20
@@ -339,8 +339,8 @@ StreamImpl* PCFileDeviceDriver::Open(const char* path, unsigned int mode, unsign
 	const char* openPath = path;
 	if ((*path == '/' || *path == '\\') && path[1] != '\\')
 	{
-		FUN_011e8b20((char*)buffer, m_deviceName);   // device name
-		FUN_011e8b50((char*)buffer, path);
+		StringCopy((char*)buffer, m_deviceName);   // device name
+		StringAppend((char*)buffer, path);
 		openPath = (const char*)buffer;
 	}
 

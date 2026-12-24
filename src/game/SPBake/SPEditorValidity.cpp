@@ -31,6 +31,9 @@ using eastl::rbtree_node_base;
 #include "hkMonitorStreamAnalyzer.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+struct PriorityEntry;
+int FindLowestPriority(PriorityEntry *, PriorityEntry *, unsigned int);
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 using SP::cEditorResource;
 struct T12;
@@ -203,7 +206,6 @@ virtual void m21();
 };
 struct Vec { };
 void* GetMgr401010();                                            // 0x00401010
-void* GetManager67dcd0();                                        // 0x0067dcd0
 bool GetPropertyAsKeyArray(void* holder, int key, int* count, void** array); // 0x006a0ae0
 void* operator new(uint32_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 struct Iface {
@@ -414,26 +416,22 @@ static __forceinline void SetBit(uint32_t* p, uint32_t i, bool v)
 // ---- items of slice s004eb270 end
 
 // ---- items of slice s004ebe20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct PropertyList {
-    virtual int AddRef();                  // +0
-    virtual int Release();                 // +4
-};
 struct PropertyListPtr {                   // EA intrusive_ptr<PropertyList>
-    PropertyList* mpObject;
+    SP::cPropertyList* mpObject;
     PropertyListPtr() : mpObject(0) {}
-    explicit PropertyListPtr(PropertyList* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    explicit PropertyListPtr(SP::cPropertyList* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     ~PropertyListPtr() { if (mpObject) mpObject->Release(); }
     PropertyListPtr& Reset();              // 0x0041d870 (out of line)
     PropertyListPtr& ResetInline()
     {
         if (mpObject) {
-            PropertyList* const pTemp = mpObject;
+            SP::cPropertyList* const pTemp = mpObject;
             mpObject = 0;
             pTemp->Release();
         }
         return *this;
     }
-    PropertyList* get() const { return mpObject; }
+    SP::cPropertyList* get() const { return mpObject; }
     PropertyListPtr& Out() { return Reset(); }
 };
 struct cPropManager {
@@ -490,7 +488,7 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-bool GetPropertyAsIntArray(PropertyList* p, uint32_t id, uint32_t* count, int** out);  // 0x006a07d0
+bool GetPropertyAsIntArray(SP::cPropertyList* p, uint32_t id, uint32_t* count, int** out);  // 0x006a07d0
 }
 namespace SP {
 }
@@ -654,12 +652,6 @@ struct PropListRef_s004e_e9b0 {
     ~PropListRef_s004e_e9b0() { if (mp) mp->Release(); }
     PropListRef_s004e_e9b0* operator&();       // 0x0041d870 (releases old, returns this)
 };
-struct PropertyManager_s004e_e9b0 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual void v10();
-    virtual void GetPropertyList(uint32_t type, uint32_t group, PropListRef_s004e_e9b0* out);   // +0x2c
-};
 struct EntryOwner {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
@@ -710,7 +702,6 @@ struct ValidityBits_s004e_e9b0 {               // bitset<128>
 EntryOwner* FUN_00401010();                                         // 0x00401010
 PropertyList_s004e_e9b0* FUN_004ee930(int idx, Model* model);                   // 0x004ee930
 void GetBoolProperty(PropertyList_s004e_e9b0* pl, uint32_t id, bool& dst);      // 0x00407190
-PropertyManager_s004e_e9b0* PropertyManager_Get();                              // 0x0067de30 (SP::PropertyManager)
 // ---- items of slice s004ee9b0 end
 
 // ---- items of slice s004ef880 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1326,7 +1317,6 @@ struct KeyPred {
 };
 ResourceManager* ResourceManager_Get();            // 0x0067dcd0
 int FindKeyIndex(Elem16_s004f_56f0* b, Elem16_s004f_56f0* e, Obj k);     // 0x004f68f0
-int FindIdIndex(Elem16_s004f_56f0* b, Elem16_s004f_56f0* e, uint32_t v); // 0x004f69e0
 inline void GetBoolInline(PropertyList_s004f_56f0* pl, uint32_t id, bool& dst)
 {
     if (pl) {
@@ -1797,7 +1787,7 @@ void Collect9950(DeclareParam param, Vec* out)
     if (!SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)holder, 0x22e8410, (EA::ResourceMan::Key*)&param)) {
         ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(param)));
     } else {
-        ResourceMgr* rm = (ResourceMgr*)GetManager67dcd0();
+        ResourceMgr* rm = (ResourceMgr*)SP::ResourceManager();
         void* ref = 0;
         if (ref)
             ((Iface*)ref)->Release();
@@ -2939,8 +2929,8 @@ bool TestBounds(Model* model, ValidityBits_s004e_e9b0* flags)
     LimbVec* pv = &model->mLimbs;
     uint32_t type = model->modelType;
     PropListRef_s004e_e9b0 cfg;
-    PropertyManager_s004e_e9b0* pm = PropertyManager_Get();
-    pm->GetPropertyList(SP::Editor::GetConfigFromModelType(type), gEditorConfigGroup, &cfg);
+    SP::cIPropertyManager* pm = SP::PropertyManager();
+    pm->GetPropertyList(SP::Editor::GetConfigFromModelType(type), gEditorConfigGroup, (SP::cPropertyList **)&cfg);
     if (!cfg.mp) {
         if (flags) flags->set(8, true);
         return false;
@@ -3810,13 +3800,12 @@ struct Handle3c50 {
     ~Handle3c50() { if (mp) mp->Release(); }
     void Reset() { if (mp) { RefObj_3c50* t = mp; mp = 0; t->Release(); } }
 };
-ResMgr3c50* GetManager3c50();   // 0x0067dcd0
 extern "C" bool FUN_004f3d60(Bits128 a, Bits128 b) throw(...);
 // @ 0x004f3c50
 // Resolves the resource named by `a` and reports whether the 128-bit mask has no bit in common with the model's own mask.
 bool FUN_004f3c50(int a, Bits128 mask)
 {
-    ResMgr3c50* man = GetManager3c50();
+    ResMgr3c50* man = (ResMgr3c50 *)SP::ResourceManager();
     Handle3c50 handle;
     if (!(man != 0 && (handle.Reset(), man->Find(a, &handle.mp, 0, 0, 0, 0))))
         return false;
@@ -4003,7 +3992,7 @@ extern "C" bool FUN_004f5720(Model_s004f_56f0* model, UIntVec* out) throw(...)
         uint32_t type = model->modelType;
         PropListRef_s004f_56f0 config;
         if (model) {
-            if (((PropertyManager_s004f_56f0*)PropertyManager_Get())->GetPropertyListV(
+            if (((PropertyManager_s004f_56f0*)SP::PropertyManager())->GetPropertyListV(
                     SP::Editor::GetConfigFromModelType(H::ModelType(model)), gEditorConfigGroup, H::OutCfg(config))) {
                 uint32_t partsKey = 0, paintKey = 0;
                 bool useSlots = false;
@@ -4032,7 +4021,7 @@ extern "C" bool FUN_004f5720(Model_s004f_56f0* model, UIntVec* out) throw(...)
                 if (useSlots) {
                     for (int s = 0; s < 3; s++) {
                         if (model->slots[s] != 0) {
-                            uint32_t idx = FindIdIndex(paintVec->begin(), paintVec->end(), IdBox(H::GetSlot(model, s)).v);
+                            uint32_t idx = FindLowestPriority((PriorityEntry *)paintVec->begin(), (PriorityEntry *)paintVec->end(), IdBox(H::GetSlot(model, s)).v);
                             if (idx != -1) {
                                 if (FindU32(out->begin(), out->end(), idx) == out->end()) {
                                     out->push_back(idx);
@@ -4049,7 +4038,7 @@ extern "C" bool FUN_004f5720(Model_s004f_56f0* model, UIntVec* out) throw(...)
                     for (; j < limbCount; j++) {
                         pLimb = &limbs2->mpBegin[j];
                         for (int m = 0; m < pLimb->nIds; m++) {
-                            uint32_t idx = FindIdIndex(paintVec->begin(), paintVec->end(), IdBox(H::GetId(pLimb, m)).v);
+                            uint32_t idx = FindLowestPriority((PriorityEntry *)paintVec->begin(), (PriorityEntry *)paintVec->end(), IdBox(H::GetId(pLimb, m)).v);
                             if (idx != -1) {
                                 if (FindU32(out->begin(), out->end(), idx) == out->end()) {
                                     out->push_back(idx);
@@ -4118,7 +4107,7 @@ bool GetListOfUnknownPartsAndPaints(const Key* modelKey, KeyVec* parts, KeyVec* 
             uint32_t type = model->modelType;
             PropListRef_s004f_56f0 config;
             if (model) {
-                if (((PropertyManager_s004f_56f0*)PropertyManager_Get())->GetPropertyListV(
+                if (((PropertyManager_s004f_56f0*)SP::PropertyManager())->GetPropertyListV(
                         SP::Editor::GetConfigFromModelType(H::ModelType(model)), gEditorConfigGroup, H::OutCfg(config))) {
                     uint32_t partsKey = 0, paintKey = 0;
                     bool useSlots = false;

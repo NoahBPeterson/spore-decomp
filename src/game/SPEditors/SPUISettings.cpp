@@ -44,6 +44,14 @@
 #include <intrin.h>
 #include <math.h>
 #include "sse_helpers.h"
+#include "Spui/SPUIHelpers.h"
+#include "EA/Messaging/Server.h"
+#include "SP/cIPropertyManager.h"
+namespace SP { namespace Pollen { class IAuthManager; }}
+namespace SP { namespace Pollen { SP::Pollen::IAuthManager * AuthManager(); }}
+bool LanguageEquals(void const *, wchar_t const *);
+namespace SP { namespace Pollen { class IAuthManager; }}
+namespace SP { namespace Pollen {  }}
 namespace SP { struct KeyModePair; }
 struct C_008100c0 {  // defined in Spui/SPUILayout.cpp
     char* Get();  // 0x008100c0
@@ -53,7 +61,7 @@ struct KeyModeMap {  // defined in SPAudio/SPAudioMixModeManager.cpp
     SP::KeyModePair* find(unsigned int const&) const;  // 0x00ea9bb0
 }; }
 namespace SP { namespace Pollen { class IAuthManager; } }
-namespace SP { namespace Pollen { SP::Pollen::IAuthManager* AuthManager(); } }  // 0x00607a60
+namespace SP { namespace Pollen {  } }  // 0x00607a60
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
@@ -256,7 +264,6 @@ class cSPUILayout_s005f_f230 {
 };
 extern "C" cSPUILayoutManager* SPUILayoutManager() throw(...);  // 0x80fee0
 namespace SPUIHelpers {
-void EndModal(IWindow_s005f_f230* window, int a, int b);
 }
 struct cRefCounted {
   virtual int AddRef();
@@ -344,7 +351,6 @@ class IOnlinePrefs {
 };
 }
 namespace SP {
-IOnlinePrefs* OnlinePrefs();  // FUN_00607a60
 }
 namespace SP {
 class cSettingsTab_s005f_f230 {
@@ -1026,15 +1032,11 @@ typedef eastl::hashtable_s0060_0e80<KeyGuidPair_s0060_0e80, EA::ResourceMan::Key
 }
 namespace SP {
 namespace Thumbnail {
-struct IMessageServerStub {
-  PV_s0060_0e80(0) PV_s0060_0e80(1) PV_s0060_0e80(2) PV_s0060_0e80(3) PV_s0060_0e80(4) PV_s0060_0e80(5) PV_s0060_0e80(6) PV_s0060_0e80(7) PV_s0060_0e80(8) PV_s0060_0e80(9) PV_s0060_0e80(10)
-  virtual void vt2c(void* p, uint32_t a, int b);   // +0x2c
-};
 }
 }
 namespace SP {
 namespace Thumbnail {
-IMessageServerStub* GetMessageServer();   // 0x0067dcc0
+EA::Messaging::Server* GetMessageServer();   // 0x0067dcc0
 }
 }
 struct IRefCounted2 { virtual int AddRef(); virtual int Release(); };
@@ -1647,16 +1649,11 @@ namespace SPUIHelpers {
 extern "C" void __cdecl ResetWindowRotation(IWin* w) throw(...);                    // 0x00807040
 }
 namespace SPUIHelpers {
-void __cdecl SetRotation(IWin* w, const float* q);              // 0x00808230 UI::cWindowTransform::SetRotation
 }
 IWin* __cdecl GetLayoutManager();                       // 0x00805070 (SPUIHelpers::GetLayoutManager; takes no arguments)
 struct cSPUILayoutManager_s0060_2940 { };  // 0x00810620
 struct IMsgListener;
-struct IMsgServer {
-  PV5 PV1 PV1 PV1 PV1
-  virtual void AddListener(IMsgListener* l, uint32_t id);   // +0x24
-};
-IMsgServer* __cdecl MessageServer_s0060_2940();                    // 0x0067dcc0
+EA::Messaging::Server* __cdecl MessageServer_s0060_2940();                    // 0x0067dcc0
 struct IConfigMgr {
   PV5 PV5 PV1 PV1
   virtual int GetValue(uint32_t id);                         // +0x30
@@ -1674,7 +1671,6 @@ struct IAuth {   // SP::Pollen::AuthManager (0x00607a60)
   PV5 PV1 PV1
   virtual int IsLoggedIn();         // +0x58
 };
-IAuth* __cdecl AuthManager();                                 // 0x00607a60
 struct WinRef {
   IWin* p;
   WinRef(IWin* q) : p(q) { if (p) p->AddRef(); }
@@ -1756,11 +1752,7 @@ struct cSPUISettings13 {
   char pad[0x248 - 4];
 };
 struct IRefObj { virtual int AddRef(); virtual int Release(); };
-struct IPropMgr {
-  PV5 PV5 PV1
-  virtual bool GetPropertyList(uint32_t id, uint32_t group, IRefObj** out);   // +0x2c
-};
-IPropMgr* __cdecl PropertyManager();                                          // 0x0067de30
+SP::cIPropertyManager* __cdecl PropertyManager();                                          // 0x0067de30
 struct Str16 { wchar_t* b; wchar_t* e; wchar_t* c; uint32_t alloc; };   // 16-byte eastl string
 bool __cdecl GetPropertyAsString16Array(IRefObj* props, uint32_t id, int* count, Str16** data);  // 0x006a0bc0
 struct ProfPair { uint32_t hash_s0060_2940, value; };
@@ -2061,7 +2053,6 @@ struct SettingsForHandler {
   char pad110[0x1b0 - 0x110];
   Sub1A0 m1A0;                             // +0x1b0 (settings-relative)
 };
-void EndModal(void* w, int a, int b);      // 0x00809c50
 struct LayoutModal { };
 struct Handler14 {
   char pad0[4];
@@ -2222,7 +2213,7 @@ void SP::cSPUISettings_s005f_f230::BeginClose()
         break;
       }
     }
-    SPUIHelpers::EndModal(window, 0, 0);
+    SPUIHelpers::EndModal((EA::UTFWin::IWindow *)window, 0, 0);
     IWindow_s005f_f230* w = mpLayout->FindWindowByID(0x5c05d20, true);
     if (w) w->SetFlag(0x10, false);
     ((EA::LimitStopwatch*)&mLimitStopwatch)->SetTimeLimit(FloatToInt(closeTime * 1000.0f), true);
@@ -2241,7 +2232,7 @@ void SP::cSPUISettings_s005f_f230::BeginClose()
 // @ 0x005ff850
 void SP::cSPUISettings_s005f_f230::SaveOnlineSettings()
 {
-  SP::IOnlinePrefs* prefs = SP::OnlinePrefs();
+  SP::IOnlinePrefs* prefs = (SP::IOnlinePrefs *)SP::Pollen::AuthManager();
   IWindow_s005f_f230* window = mpLayout->FindWindowByID(0x43b6428, true);
   if (window) {
     bool checked = (int)(window->GetState() & 4) > 0;
@@ -2607,11 +2598,10 @@ struct CreditsLocalization {
   virtual void* GetLanguage();                     // +0x14
 };
 CreditsLocalization* FUN_0067de40();               // 0x0067de40
-bool FUN_006ab760(void* str, const wchar_t* rhs);  // 0x006ab760, operator==
 inline bool IsLanguage(const wchar_t* name)
 {
   void* language = FUN_0067de40()->GetLanguage();
-  return FUN_006ab760(language, name);
+  return LanguageEquals(language, name);
 }
 extern const wchar_t g_13ec468[];                  // 0x013ec468, L""
 
@@ -2883,8 +2873,8 @@ bool SPUISettingsStub::Shutdown()
   if (mpLayout)
     ((cSPUILayout*)mpLayout)->Shutdown(1);
   void* handler = (char*)this + 0x10;
-  SP::Thumbnail::GetMessageServer()->vt2c(handler, 0x238de9c, 0xffffd8f1);
-  SP::Thumbnail::GetMessageServer()->vt2c(handler, 0x62752d3, 0xffffd8f1);
+  SP::Thumbnail::GetMessageServer()->RemoveHandler((EA::Messaging::IHandler *)handler, 0x238de9c, 0xffffd8f1);
+  SP::Thumbnail::GetMessageServer()->RemoveHandler((EA::Messaging::IHandler *)handler, 0x62752d3, 0xffffd8f1);
   return true;
 }
 
@@ -3090,7 +3080,7 @@ bool SP::cOnlineTabMsg::DoMessage(IWindow_s0060_1fd0* window, Message_s0060_1fd0
 // @ 0x00602940
 void cOnlineTab_s0060_2940::InitUIState(uint8_t b)
 {
-  IAuth* auth = AuthManager();
+  IAuth* auth = (IAuth *)SP::Pollen::AuthManager();
   SP::cString sTitle, sInfo, sMsg;
   uint32_t color;
   if ((char)auth->IsLoggedIn()) {
@@ -3272,7 +3262,7 @@ bool cSPUISettings_s0060_2940::Init(int a)
     rot[0] = 0.0f; rot[1] = DAT_01485720; rot[2] = 0.0f; rot[3] = gF151d728;
     const F4* cur = AttrP1c((UIWindowInterface*)main);
     if (cur->x != 0.0f || cur->y != 0.0f || cur->z != DAT_01485720 || cur->w != 0.0f) {
-      SPUIHelpers::SetRotation(win, rot);
+      SetWindowRotation((UIWindowInterface *)win, (const F4 *)rot);
       rotated = true;
     }
 
@@ -3318,8 +3308,8 @@ bool cSPUISettings_s0060_2940::Init(int a)
     }
     win->SetFlag(1, 1);
     IMsgListener* h = (IMsgListener*)((char*)this + 0x10);
-    MessageServer_s0060_2940()->AddListener(h, 0x238de9c);
-    MessageServer_s0060_2940()->AddListener(h, 0x62752d3);
+    MessageServer_s0060_2940()->AddHandler((EA::Messaging::IHandler *)h, 0x238de9c);
+    MessageServer_s0060_2940()->AddHandler((EA::Messaging::IHandler *)h, 0x62752d3);
     return true;
   }
   layoutRef = 0;
@@ -3360,13 +3350,13 @@ void cGraphicsTab_s0060_2940::init_profile_data()
     }
   };
   IRefObj* props = 0;
-  IPropMgr* pm = PropertyManager();
+  SP::cIPropertyManager* pm = PropertyManager();
   if (props) {
     IRefObj* t = props;
     props = 0;
     t->Release();
   }
-  pm->GetPropertyList(0xe280c622, 0, &props);
+  pm->GetPropertyList(0xe280c622, 0, (SP::cPropertyList **)&props);
   if (props) {
     Str16* data = 0;
     int count = 0;
@@ -3401,9 +3391,9 @@ void cOnlineTab_s0060_2940::Init(const wchar_t* ui, void* winproc, uint32_t id)
   lay->FindWindowByID(mWinID, 1)->SetWinProc(mWinProc);
   InitUIState(0);
   IMsgListener* h = (IMsgListener*)((char*)this + 0x24);
-  MessageServer_s0060_2940()->AddListener(h, 0x44db12e);
-  MessageServer_s0060_2940()->AddListener(h, 0x5b96086);
-  MessageServer_s0060_2940()->AddListener(h, 0x5c5594a);
+  MessageServer_s0060_2940()->AddHandler((EA::Messaging::IHandler *)h, 0x44db12e);
+  MessageServer_s0060_2940()->AddHandler((EA::Messaging::IHandler *)h, 0x5b96086);
+  MessageServer_s0060_2940()->AddHandler((EA::Messaging::IHandler *)h, 0x5c5594a);
 }
 
 // @ 0x00603de0
@@ -4047,7 +4037,7 @@ bool Handler14::HandleMessage(uint32_t msg, void* unused)
 {
   if (msg == 0x238de9c) {
     if (mpLayout) {
-      EndModal(((cSPUILayout*)mpLayout)->FindWindowByID(0x43c8b98, 1), 0, 0);
+      SPUIHelpers::EndModal(((cSPUILayout*)mpLayout)->FindWindowByID(0x43c8b98, 1), 0, 0);
     }
     ((SPUISettingsStub*)((char*)this - 0x10))->Shutdown();
     return true;

@@ -272,6 +272,11 @@ extern const char* yawphaseoffset;       // 0x015515d8
 }  // namespace GaitKeywords
 
 #include "SPCreatureAnim/GaitRecord.h"
+#include "EA/Hash/HashString.h"
+struct GaitBndRec;
+GaitBndRec * vcopyGaitCBack(GaitBndRec const *, GaitBndRec const *, GaitBndRec *);
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 
 // Forward declarations of unified gait record types
 struct GaitPosKey;
@@ -703,7 +708,6 @@ struct RBValue {                   // value_type: key and mapped pointer
   RBValue(uint32 k, void* v) : key(k), value(v) {}
 };
 RBNode* RBTreeIncrement(RBNode* node);                                     // 0x00921580
-RBNode* RBTreeDecrement(RBNode* node);                                     // 0x009215c0
 extern "C" void RBTreeInsert_009216a0(RBNode* node, RBNode* parent, RBNode* anchor, int side) throw(...);  // 0x009216a0
 
 struct RBTree {
@@ -751,7 +755,7 @@ struct RBTree {
     if (bValueLessThanNode) {
       if (pLowerBound == mAnchor.c4)
         return InsertResult(DoInsertValueImpl(pLowerBound, value, false), true);
-      pLowerBound = RBTreeDecrement(pLowerBound);
+      pLowerBound = (RBNode *)(eastl::RBTreeDecrement((const eastl::rbtree_node_base *)pLowerBound));
     }
     if (pLowerBound->key < value.key)
       return InsertResult(DoInsertValueImpl(pParent, value, false), true);
@@ -3816,12 +3820,9 @@ extern "C" unsigned char g_014479f4[];
 extern "C" unsigned char g_015515dc[];
 extern "C" int __cdecl FUN_00f473a0(...);
 extern "C" int __cdecl FUN_00f47380(...);
-extern "C" int __cdecl FUN_00932e80(...);
 extern "C" void __stdcall FUN_009e1370(unsigned int);
 struct C_009de770 { void FUN_009de770(unsigned int, unsigned int); };
 struct C_009e1850 { int FUN_009e1850(unsigned int, unsigned int); };
-struct C_009dbc60 { void FUN_009dbc60(unsigned int); };
-struct C_009e22f0 { void FUN_009e22f0(unsigned int); };
 
 // @ 0x009df8b0
 extern "C" int __fastcall FUN_009df8b0(char* self, int edx_unused, int a4, int a8, int a12)
@@ -3943,7 +3944,7 @@ extern "C" void __fastcall FUN_009e18c0(char* self, int edx_unused, int a4, int 
     int t1008;
     t1002 = (int)((int)(a4));
     t1004 = (int)((int)(self));
-    t1007 = (int)FUN_00932e80((unsigned int)(t1002), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1007 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)(t1002)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     t1008 = (int)(t1004);
     ((C_009e1850*)(t1008))->FUN_009e1850((unsigned int)(t1002), (unsigned int)(t1007));
     return;
@@ -3959,11 +3960,11 @@ extern "C" int __fastcall FUN_009e3790(char* self, int edx_unused, int a4)
     t1002 = (int)((int)(a4));
     t1004 = (int)((int)(self));
     if (t1004 != t1002) {
-        ((C_009dbc60*)((int)(self)))->FUN_009dbc60((unsigned int)(t1002));
+        ((GaitKeyData*)((int)(self)))->Assign((const GaitKeyData *)((unsigned int)(t1002)));
         FUN_009e1370((unsigned int)(t1002));
         if ((int)(*(int*)g_015515dc) != (int)0) {
             t1011 = (int)(t1004);
-            ((C_009e22f0*)(t1011))->FUN_009e22f0((unsigned int)(t1002));
+            ((GaitKeyData*)(t1011))->AssignGaits((const GaitKeyData *)((unsigned int)(t1002)));
         }
     }
     t1016 = (int)(t1004);
@@ -4006,7 +4007,6 @@ extern const char g_alloc_file_eastl[];
 void* operator_new(unsigned size, const char* name, int flags, int align,
                    const char* file, int line);  // 0x00f473a0
 struct Elem1C;
-void  CopyBackC(Elem1C* first, Elem1C* last, Elem1C* result);  // 0x009dc3c0
 Elem1C* UninitCopyC(Elem1C* first, Elem1C* last, Elem1C* result);  // 0x009dc1d0
 
 struct IdBase { int id; };
@@ -4043,7 +4043,7 @@ void Vec1C::DoInsertValue(Elem1C* position, const Elem1C& value)
             ++pv;
         if (mpEnd != 0)
             mpEnd->CopyFrom(*(mpEnd - 1));
-        CopyBackC(position, mpEnd - 1, mpEnd);
+        vcopyGaitCBack((const GaitBndRec *)position, (const GaitBndRec *)(mpEnd - 1), (GaitBndRec *)mpEnd);
         *position = *pv;
         ++mpEnd;
         return;

@@ -8,6 +8,7 @@
 #include "eastl/vector.h"
 
 namespace EA { struct Variant; }
+namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
 
 namespace SP {
@@ -32,9 +33,9 @@ class cIPropertyManager {
   virtual bool GetPropertyList(unsigned int, unsigned int, SP::cPropertyList **); // slot 11, 0x006a60b0, pure (name from SP::cPropertyManager)
   virtual void AddPropertyList(SP::cPropertyList *, unsigned int, unsigned int); // slot 13, 0x006a61c0, pure (name from SP::cPropertyManager)
   virtual void RemovePropertyList(SP::cPropertyList *);                  // slot 14, 0x006a59f0, pure (name from SP::cPropertyManager)
-  virtual void slot_15();                                                // slot 15, 0x006a5b80, UNNAMED, retail-only slot (layout_overrides vtable_insert)
+  virtual void slot_15(int, EA::ResourceMan::Key const *);                                                // slot 15, 0x006a5b80, UNNAMED, retail-only slot (layout_overrides vtable_insert)
   virtual void slot_16();                                                // slot 16, 0x006a5a90, UNNAMED, retail-only slot (layout_overrides vtable_insert)
-  virtual void slot_17();                                                // slot 17, 0x006a42d0, UNNAMED, retail-only slot (layout_overrides vtable_insert)
+  virtual bool slot_17(int, EA::ResourceMan::Key const *);                                                // slot 17, 0x006a42d0, UNNAMED, retail-only slot (layout_overrides vtable_insert)
   virtual bool GetPropertyListIDs(unsigned int, eastl::vector<unsigned int, eastl::sp_vector_allocator> *); // slot 18, 0x006aa910, pure (name from SP::cPropertyManager)
   virtual void slot_19();                                                // slot 19, 0x006aa0d0, UNNAMED, retail-only slot (layout_overrides vtable_insert)
   virtual EA::Variant const & GetBaseProperty(unsigned int);             // slot 20, 0x006a3d50, pure (name from SP::cPropertyManager)

@@ -37,6 +37,7 @@ extern int g_01667aa0;  // 0x01667aa0  the resource manager, swapped by Fn8de1b0
 #include "EA/ResourceMan/Record.h"
 #include "EA/SharedLibrary.h"
 #include "rw/graphics/DeviceInfo.h"
+bool CreateDirectoryPath(wchar_t const *);
 struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int GetData();  // 0x0093ba70
 };
@@ -408,7 +409,6 @@ private:
 }
 namespace EA {
 namespace IO {
-bool DirectoryCreatePath(const wchar_t* pPath);                       // 0x00932960
 }
 }
 namespace EA {
@@ -1788,12 +1788,12 @@ bool DatabaseDirectoryFiles::SetLocation(unsigned int nFlags, int nType, int nRe
     case 1:
         if (bExists)
             return false;
-        if (!EA::IO::DirectoryCreatePath(msDirectory.mpBegin))
+        if (!CreateDirectoryPath(msDirectory.mpBegin))
             return false;
         break;
     case 2:
     case 4:
-        if (!bExists && !EA::IO::DirectoryCreatePath(msDirectory.mpBegin))
+        if (!bExists && !CreateDirectoryPath(msDirectory.mpBegin))
             return false;
         break;
     case 3:
@@ -1805,7 +1805,7 @@ bool DatabaseDirectoryFiles::SetLocation(unsigned int nFlags, int nType, int nRe
             return false;
         if (!EA::IO::RemoveDirectoryRecursive(msDirectory.mpBegin, true))
             return false;
-        if (!EA::IO::DirectoryCreatePath(msDirectory.mpBegin))
+        if (!CreateDirectoryPath(msDirectory.mpBegin))
             return false;
         break;
     default:
@@ -1971,7 +1971,6 @@ struct il2c_vc2_s008d6410 {
     virtual void s13();
 };
 struct C_009221b0 { void FUN_009221b0(unsigned int); };
-struct C_00922270 { int  FUN_00922270(); };
 
 // @ 0x008d6410
 extern "C" bool __fastcall FUN_008d6410(char* self, int edx_unused)
@@ -2030,7 +2029,7 @@ extern "C" bool __fastcall FUN_008d6410(char* self, int edx_unused)
         } while (t1011 != t1012);
     }
     t1039 = (int)(t1006);
-    ((C_00922270*)(t1039))->FUN_00922270();
+    ((EA::Thread::Mutex*)(t1039))->Unlock();
     t1046 = true;
     return (bool)(t1046);
 }

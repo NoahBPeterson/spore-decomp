@@ -51,6 +51,7 @@ extern "C" char g_146ad60[];
 #include "SP/GonzagoSystems.h"
 using SP::cVarListSerializer;
 #include "SP/cGameTimeManager.h"
+namespace SP { void * TribeModeStrategy(); }
 using SP::cGameNounManager;
 struct VObj;
 void* FUN_00ae3390(VObj*);  // 0x00ae3390
@@ -752,7 +753,6 @@ void* __cdecl FUN_004d9030(void* a1);                // 0x004d9030
 void* __cdecl FUN_00c9cec0(u32 a1);                  // 0x00c9cec0
 extern "C" void* __cdecl SpeciesArchetypes() throw(...);                        // 0x00d1e660
 void* __cdecl FUN_00b6f0c0(u32 a1);                  // 0x00b6f0c0
-extern "C" void* __cdecl TribeModeStrategy() throw(...);                        // 0x00cd40b0  cTribeModeStrategy::Instance
 u32   __cdecl FUN_009b2340(void* a1, u32 a2, u32 a3, void* a4, u32 a5, u32 a6); // 0x009b2340
 struct cCreatureBase_s00c2_3f80;
 void __cdecl FUN_00c24110(cCreatureBase_s00c2_3f80* param_1);   // 0x00c24110
@@ -1814,7 +1814,6 @@ class cTribeStrategyObject {
 public:
     void FUN_00cca880(void* pCitizen, i32_s00c2_78e0 nTool);   // 0x00cca880
 };
-extern "C" void* __cdecl TribeModeStrategy() throw(...);    // 0x00cd40b0
 void  __cdecl FUN_00c0d3a0(void* pSelf);        // 0x00c0d3a0
 // ---- items of slice s00c278e0 end
 
@@ -3069,11 +3068,11 @@ void cCreatureBase_s00c2_3f80::FUN_00c24760()
             u32 v = (u32)&SP::cSPIdentity::GetIDColor(*(u32*)((u8*)tribe + 0x234));
             ((void (__thiscall*)(void*, u32))VT(this)[0xe4 / 4])(this, v);
         }
-        void* strat = TribeModeStrategy();
+        void* strat = SP::TribeModeStrategy();
         void* r = (void*)((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
         if (r)
         {
-            strat = TribeModeStrategy();
+            strat = SP::TribeModeStrategy();
             r = (void*)((void* (__thiscall*)(void*))VT(strat)[0x6c / 4])(strat);
             ((cTribeDisplayStrategy_s00cc_c190*)MOPS(r))->NoteTribeMemberAdded(this);
         }
@@ -4321,9 +4320,9 @@ void cCreatureCitizen_s00c2_78e0::SetSpecializedTool(i32_s00c2_78e0 nTool)
 
     ((cDispatchObject_s00c2_78e0*)this)->CallVoidArg(0xac, 1);
 
-    void* pStrategy = TribeModeStrategy();
+    void* pStrategy = SP::TribeModeStrategy();
     if (((cDispatchObject_s00c2_78e0*)pStrategy)->CallInt(0x6c) != 0) {
-        ((cTribeDisplayStrategy*)((cDispatchObject_s00c2_78e0*)TribeModeStrategy())->Call(0x6c))->FUN_00cca880(this, nOld);
+        ((cTribeDisplayStrategy*)((cDispatchObject_s00c2_78e0*)SP::TribeModeStrategy())->Call(0x6c))->FUN_00cca880(this, nOld);
     }
 }
 
@@ -4409,14 +4408,11 @@ void FUN_00da7c50(Creature* p, i32_s00da_7780, i32_s00da_7780, i32_s00da_7780, i
 }
 
 // declarations used by the idle-activity functions below (from _at_00da0000.cpp, slice s00da7780)
-struct RandomLCG {
-    u32 RandomUint32Uniform(u32 n);
-};
 struct Obj9cec0 { u8 pad_00[0x28]; i32 mField28; };
 struct S19 { u8 pad0[4]; i32 mField04; u8 mByte08; };
 extern f32 g_scale15;  // 0x014007f4
 extern f32 g_1473c70;
-extern RandomLCG g_MathRandom;
+extern EA::Random::RandomLinearCongruential g_MathRandom;
 void* FUN_00c9cec0(void* p);
 
 // @ 0x00da7cc0

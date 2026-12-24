@@ -677,7 +677,6 @@ bool SP::cCombatant::IsHostileTo(unsigned int politicalEntity)
     return false;
 }
 
-extern "C" int __cdecl FUN_0067ddd0(...);                                    // 0x0067ddd0
 
 // @ 0x00bfcc80
 extern "C" int __fastcall FUN_00bfcc80(cCombatant* self, int, int a4)
@@ -714,7 +713,7 @@ extern "C" int __fastcall FUN_00bfcc80(cCombatant* self, int, int a4)
     } while ((unsigned int)(t1005) < (unsigned int)3);
     if (found != 0) {
         if ((unsigned int)(t1005) < (unsigned int)3) {
-            t1018 = (int)FUN_0067ddd0();
+            t1018 = (int)SP::EffectsManager();
             t1021 = (int)(*(int*)((char*)(t1003) + (t1005)*4 + 188));
             t6 = (int)(t1005 << (int)2);
             t7 = (int)(t1003 + t6);

@@ -16,6 +16,7 @@ class DateTime {
  public:
   unsigned int GetParameter(EA::DateTime::Parameter) const;              // 0x0092df80
   void Set(EA::DateTime::TimeFrame);                                     // 0x0092e3d0
+  DateTime() {}                                                          // nothing is inlined: see overrides
   DateTime(EA::DateTime::TimeFrame);                                     // dev only
   DateTime(__int64);                                                     // dev only
   __int64 GetSeconds() const;                                            // dev only

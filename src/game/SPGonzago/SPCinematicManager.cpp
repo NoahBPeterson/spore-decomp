@@ -38,6 +38,11 @@
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/StrWriter.h"
+#include "Spui/SPUIHelpers.h"
+#include "SP/MathUtilities.h"
+float AngleStepToward(float, float, float);
+int Sprintf8(char *, char const *, ...);
+void WriteFloatArray(int, char const *, float const *, unsigned int);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct WString;
 struct R0045d750 {  // defined in SPBake/SmallFunctions.cpp
@@ -1926,11 +1931,10 @@ struct Rect_s00599040 {
     Rect_s00599040(const Rect_s00599040& r) : left(r.left), top(r.top), right(r.right), bottom(r.bottom) {}
 };
 struct ResourceKey_s00599040 { unsigned instanceID, typeID, groupID; };
-struct cSPUILayout_s00599040 { void* FindWindowByID(int id, int b); };   // 0x008105b0
 struct cSpaceInventory_s00599040 {
     char pad0[0xc];
-    cSPUILayout_s00599040 mLayout;                    // +0xc
-    char pad10[0x78 - 0x0c - sizeof(cSPUILayout_s00599040)];
+    cSPUILayout mLayout;                    // +0xc
+    char pad10[0x78 - 0x0c - sizeof(cSPUILayout)];
     Rect_s00599040 mArea;                             // +0x78
     Rect_s00599040 mTitleArea;                        // +0x88
     Rect_s00599040 mDescriptionArea;                  // +0x98
@@ -2847,7 +2851,6 @@ void WriteNameArray(int out, const char* name, const int* data, unsigned int cou
 // ---- s0045c350 top-level writer -------------------------------------------
 void WriteInvBindPose(int out, const char* name, const void* mats, unsigned int count);
 
-void WriteWeightArray(int out, const char* name, const void* data, unsigned int count);
 
 void WriteJointNodes(int out, const void* names, const void* parents, const void* xforms, unsigned int count);
 
@@ -2967,7 +2970,7 @@ bool cColladaExporter::Write(int out)
     WriterStr(out, "\n        </p>\n      </triangles>\n    </mesh>\n  </geometry>\n</library_geometries>\n\n<library_controllers>\n  <controller id=\"skin\" name=\"skin\">\n    <skin source=\"#mesh\">\n");
     WriteNameArray(out, "jointnames", (const int*)mJointNames.data(), mInvBindPoses.size());
     WriteInvBindPose(out, "invbindpose", mInvBindPoses.data(), mInvBindPoses.size());
-    WriteWeightArray(out, "weights", mBoneWeights.data(), mBoneWeights.size() * 4);
+    WriteFloatArray(out, "weights", (const float *)mBoneWeights.data(), mBoneWeights.size() * 4);
     WriterStr(out, "      <joints>\n        <input semantic=\"JOINT\" source=\"#jointnames\"/>\n        <input semantic=\"INV_BIND_MATRIX\" source=\"#invbindpose\"/>\n      </joints>\n");
     WriterFmt(out, "      <vertex_weights count=\"%d\">\n", mPositions.size());
     WriterStr(out, "        <input semantic=\"JOINT\" source=\"#jointnames\" offset=\"0\"/>\n        <input semantic=\"WEIGHT\" source=\"#weights\" offset=\"1\"/>\n        <vcount>\n          ");
@@ -3051,7 +3054,6 @@ extern "C" bool __cdecl FUN_0045cd90(int a4, int a8, int a12)
 }
 
 // Declarations the functions below use (from _at_00450000.cpp).
-extern "C" int Sprintf8(char* buf, const char* fmt, ...);
 
 // @ 0x0045ce20
 void FormatDate(char* out, DateTime_s0045c350* t)
@@ -3334,7 +3336,6 @@ struct InventoryImageRef_s00599040 {
 };
 void* FUN_008061c0(void* layout, int id);                                    // 0x008061c0
 char FUN_00806230(void* key, void** out, int a, int width, int height);       // 0x00806230
-char FUN_008068d0(void* window, void* image, int a);                          // 0x008068d0
 
 struct IWindow_s00599040;
 struct IWindowComponent_s00599040 {
@@ -3361,23 +3362,18 @@ struct Property_s00599040 {
     float* GetFloat();
     unsigned* GetUInt();
 };
-struct cPropertyList_s00599040 {
-    virtual void AddRef();
-    virtual void Release();
-    virtual bool GetProperty(unsigned id, Property_s00599040** out);
-};
 struct cPropertyManager_s00599040 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28();
     virtual bool GetPropertyList(unsigned instanceID, unsigned groupID,
-                                 EA::AutoRefCount_s00599c40<cPropertyList_s00599040>& out);   // +0x2c
+                                 EA::AutoRefCount_s00599c40<SP::cPropertyList>& out);   // +0x2c
 };
 cPropertyManager_s00599040* PropertyManager_s00599040();                     // 0x0067de30
-bool GetPropertyAsText_s00599040(cPropertyList_s00599040* list, unsigned id, cString_s00599040& out);          // 0x006a1360
+bool GetPropertyAsText_s00599040(SP::cPropertyList* list, unsigned id, cString_s00599040& out);          // 0x006a1360
 struct cString_s00599c40;
-bool GetPropertyAsText_s00599040(cPropertyList_s00599040* list, unsigned id, cString_s00599c40& out);          // 0x006a1360
-bool GetPropertyAsKey_s00599040(cPropertyList_s00599040* list, unsigned id, ResourceKey_s00599040* out);       // 0x006a1250
+bool GetPropertyAsText_s00599040(SP::cPropertyList* list, unsigned id, cString_s00599c40& out);          // 0x006a1360
+bool GetPropertyAsKey_s00599040(SP::cPropertyList* list, unsigned id, ResourceKey_s00599040* out);       // 0x006a1250
 
 // @ 0x00599730
 void cSpaceInventory_s00599040::FUN_00599730(void* window, void* keyPtr)
@@ -3390,7 +3386,7 @@ void cSpaceInventory_s00599040::FUN_00599730(void* window, void* keyPtr)
         int width = SseRoundToInt(area->right - area->left);
         FUN_00806230(key, (void**)image.Out(), 0, width, height);
     }
-    FUN_008068d0(window, image.image, 0);
+    SetWindowDrawableImage((UIWindowInterface *)window, image.image, 0);
 }
 
 // @ 0x005997f0
@@ -3399,7 +3395,7 @@ void cSpaceInventory_s00599040::FUN_005997f0(int a, int b, int c, int d, int e)
     void* root = mLayout.FindWindowByID(0, 1);
     Rect_s00599040 area = mArea;
     float height = mDescriptionArea.bottom - mDescriptionArea.top;
-    EA::AutoRefCount_s00599c40<cPropertyList_s00599040> props;
+    EA::AutoRefCount_s00599c40<SP::cPropertyList> props;
     if (root)
         ((void(__thiscall*)(void*, const Rect_s00599040*))(*(void***)root)[0x6c / 4])(root, &mArea);
 
@@ -3549,9 +3545,9 @@ struct cSPEditorVerbIcon_s00599c40 {
 };
 extern const wchar_t kVerbTitleSeparator[];                          // 0x013f639c
 namespace SP {
-bool GetPropertyAsText(cPropertyList_s00599040* list, uint32_t id, SP::cString& out);                  // 0x006a1360
-bool GetPropertyAsKey(cPropertyList_s00599040* list, uint32_t id, ResourceKey_s00599040* out);          // 0x006a1250
-bool GetPropertyAsKeyInstance(cPropertyList_s00599040* list, uint32_t id, unsigned* out);               // 0x006a12a0
+bool GetPropertyAsText(SP::cPropertyList* list, uint32_t id, SP::cString& out);                  // 0x006a1360
+bool GetPropertyAsKey(SP::cPropertyList* list, uint32_t id, ResourceKey_s00599040* out);          // 0x006a1250
+bool GetPropertyAsKeyInstance(SP::cPropertyList* list, uint32_t id, unsigned* out);               // 0x006a12a0
 }
 
 // @ 0x00599c40
@@ -3559,7 +3555,7 @@ void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
 {
     cSPUILayout_s00599c40b* layout = &mLayout;
     IWindow_s00599c40* rootWindow = layout->FindWindowByID(0, true);
-    EA::AutoRefCount_s00599c40<cPropertyList_s00599040> verbProps;
+    EA::AutoRefCount_s00599c40<SP::cPropertyList> verbProps;
     SP::cString name;
     Rect_s00599040 area = mArea;
     if (rootWindow)
@@ -3572,7 +3568,7 @@ void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
     if (((cPropertyManager_s00599040*)SP::PropertyManager())->GetPropertyList(verbID, 0xf865c777, verbProps = 0))
         SP::GetPropertyAsText(verbProps, 0x54d95160, name);
 
-    EA::AutoRefCount_s00599c40<cPropertyList_s00599040> props;
+    EA::AutoRefCount_s00599c40<SP::cPropertyList> props;
     if (((cPropertyManager_s00599040*)SP::PropertyManager())->GetPropertyList(propertyID, 0x449505af, props = 0)) {
         IWindow_s00599c40* iconWindow = layout->FindWindowByID(0x677f65f, true);
         if (iconWindow) {
@@ -3664,8 +3660,6 @@ extern float kClampLo_13eb960;   // 0x013eb960  0.01f
 extern float kOne_1485720;       // 0x01485720  1.0f
 extern float kHalfPi_150f2c4;    // 0x0150f2c4  1.5707964f
 extern float kSmooth_13f6a34;    // 0x013f6a34  0.37f
-extern "C" float WrapAngle(float base, float value);                // 0x00699730
-extern "C" float SP_AngleClamp(float cur, float base, float delta); // 0x0069b840
 
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -3939,8 +3933,8 @@ void cEditorCameraController_s005a33c0::Update(int nDeltaTime, App::cViewer_s005
     float pr = Abs_s005a33c0(mPitch) / kHalfPi_150f2c4;
     float pitchOffset = (0.1f - pr * 0.5f) * mEditorScale;
     mZoom = (mTargetCameraZoom - z) * rate + z;
-    mPitch = SP_AngleClamp(mPitch, mInitialPitch, WrapAngle(mInitialPitch, mPitch) * rate);
-    mHeading = SP_AngleClamp(mHeading, mInitialHeading, WrapAngle(mInitialHeading, mHeading) * rate);
+    mPitch = AngleStepToward(mPitch, mInitialPitch, SP::DifferenceBetweenAnglesRad(mInitialPitch, mPitch) * rate);
+    mHeading = AngleStepToward(mHeading, mInitialHeading, SP::DifferenceBetweenAnglesRad(mInitialHeading, mHeading) * rate);
     mOffsetX = (mTargetOffsetX - mOffsetX) * rate + mOffsetX;
     mOffsetY = ((mTargetOffsetY + pitchOffset) - mOffsetY) * rate + mOffsetY;
     float d[3];

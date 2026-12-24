@@ -11,6 +11,9 @@
 #include "EA/Thread/Mutex.h"
 #include <intrin.h>
 #include <string.h>
+#include "eastl/map.h"
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 
 // unnamed retail callees and globals (address in the comment)
 void operator delete[](void*);              // 0x00f47380 (EA::Allocator deallocate)
@@ -28,14 +31,11 @@ void* operator new[](size_t size, const char* name, int flags, unsigned debugFla
 void operator delete[](void*);              // 0x00f47380
 extern void FUN_006ae090(void*);            // 0x006ae090 callback thunk
 struct Releasable { virtual void s0(); virtual void Release(); };
-struct ObjX {
-    void fn();             // FUN_006926b0
-};
 struct IfaceX {
     virtual void slot0();
 };
 struct Self {
-    ObjX* mC;              // +0xc
+    SP::cJob* mC;              // +0xc
     bool Get(void** out);
 };
 struct RBNode { RBNode* left; RBNode* right; char pad[0x1c - 8]; Releasable* mgr; };
@@ -75,7 +75,6 @@ struct Mutex2 : EA::Thread::Mutex {   // Lock is the stand-in; Unlock is the rea
 // tree at +0x40, nuked from its root at +0x4c
 struct RCacheB0 { virtual void Slot0(); ~RCacheB0() {} };
 struct RCacheB1 { virtual void Slot0(); ~RCacheB1() {} };
-struct RCacheMutex { char mData[0x30]; ~RCacheMutex(); };   // 0x922130
 struct RCacheTree {
     void* mAnchor[3];
     void* mpRoot;          // +0x0c
@@ -85,7 +84,7 @@ struct RCacheTree {
 };
 struct RCacheObj_6aebd0 : RCacheB0, RCacheB1 {
     char pad08[8];
-    RCacheMutex mMutex;    // +0x10
+    EA::Thread::Mutex mMutex;    // +0x10
     RCacheTree  mTree;     // +0x40
     ~RCacheObj_6aebd0();
 };
@@ -311,10 +310,10 @@ void FUN_006ae3f0()
 
 // @ 0x006ae4c0
 bool Self::Get(void** out)
-{    ObjX* p = *(ObjX**)((char*)this + 0xc);
+{    SP::cJob* p = *(SP::cJob**)((char*)this + 0xc);
     IfaceX* q;
     if (p) {
-        p->fn();
+        p->Wait();
         q = *(IfaceX**)(*(int*)((char*)this + 0xc) + 0x20);
         if (q)
             q->slot0();
@@ -613,39 +612,37 @@ struct Pair {
     ObjectPtr second;
     Pair(const ResourceKey& a, const ObjectPtr& b) : first(a), second(b) {}
 };
-struct Node { Node* mpNodeRight; Node* mpNodeLeft; Node* mpNodeParent; char mColor; };
-struct ValueNode : Node { Pair mValue; };
+struct ValueNode : eastl::rbtree_node_base { Pair mValue; };
 struct InsertTag { bool mbUnique; InsertTag(bool b) : mbUnique(b) {} };
 struct Iterator {
-    Node* mpNode;
-    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    eastl::rbtree_node_base* mpNode;
+    Iterator(const eastl::rbtree_node_base* pNode) : mpNode((eastl::rbtree_node_base*)pNode) {}
     Iterator(const Iterator& x) : mpNode(x.mpNode) {}
     Pair* operator->() const { return &((ValueNode*)mpNode)->mValue; }
 };
 struct Map {
     int mCompare;
-    Node mAnchor;
+    eastl::rbtree_node_base mAnchor;
     unsigned mnSize;
     int mAllocator;
     static bool IsLess(const ResourceKey& a, const ResourceKey& b) { return KeyLess(a, b); }
-    static const ResourceKey& Key(const Node* pNode) { return ((const ValueNode*)pNode)->mValue.first; }
+    static const ResourceKey& Key(const eastl::rbtree_node_base* pNode) { return ((const ValueNode*)pNode)->mValue.first; }
     Iterator end() { return Iterator(&mAnchor); }
     Iterator lower_bound(const ResourceKey& key);                              // 0xc7f560
     Iterator DoInsertValue(Iterator position, const Pair& value, InsertTag tag); // 0x006aec60
-    Node* DoInsertValue(const Pair& value);
-    Node* DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft);
+    eastl::rbtree_node_base* DoInsertValue(const Pair& value);
+    eastl::rbtree_node_base* DoInsertValueImpl(eastl::rbtree_node_base* pNodeParent, const Pair& value, bool bForceToLeft);
     __forceinline Iterator insert(Iterator position, const Pair& value)
     {
         return DoInsertValue(position, value, InsertTag(false));
     }
 };
-Node* __cdecl RBTreeIncrement(const Node* pNode);                                         // 0x00921580
-Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
-void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
+eastl::rbtree_node_base* __cdecl RBTreeIncrement(const eastl::rbtree_node_base* pNode);                                         // 0x00921580
+void __cdecl RBTreeInsert(eastl::rbtree_node_base* pNode, eastl::rbtree_node_base* pNodeParent, eastl::rbtree_node_base* pNodeAnchor, int side);   // 0x009216a0
 __declspec(noinline) Iterator Map::lower_bound(const ResourceKey& key)
 {
-    Node* pCurrent = mAnchor.mpNodeParent;
-    Node* pRangeEnd = &mAnchor;
+    eastl::rbtree_node_base* pCurrent = mAnchor.mpNodeParent;
+    eastl::rbtree_node_base* pRangeEnd = &mAnchor;
     while (pCurrent) {
         if (!IsLess(Key(pCurrent), key)) {
             pRangeEnd = pCurrent;
@@ -659,7 +656,7 @@ __declspec(noinline) Iterator Map::lower_bound(const ResourceKey& key)
 __declspec(noinline) Iterator Map::DoInsertValue(Iterator position, const Pair& value, InsertTag)
 {
     if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
-        Node* const pNext = RBTreeIncrement(position.mpNode);
+        eastl::rbtree_node_base* const pNext = RBTreeIncrement(position.mpNode);
         if (IsLess(Key(position.mpNode), value.first) && IsLess(value.first, Key(pNext))) {
             if (position.mpNode->mpNodeRight)
                 return Iterator(DoInsertValueImpl(pNext, value, true));
@@ -671,7 +668,7 @@ __declspec(noinline) Iterator Map::DoInsertValue(Iterator position, const Pair& 
         return Iterator(DoInsertValueImpl(mAnchor.mpNodeRight, value, false));
     return Iterator(DoInsertValue(value));
 }
-__declspec(noinline) Node* Map::DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft)
+__declspec(noinline) eastl::rbtree_node_base* Map::DoInsertValueImpl(eastl::rbtree_node_base* pNodeParent, const Pair& value, bool bForceToLeft)
 {
     const int side = (bForceToLeft || pNodeParent == &mAnchor || IsLess(value.first, Key(pNodeParent))) ? 0 : 1;
     ValueNode* const pNodeNew = (ValueNode*)Allocate(sizeof(ValueNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
@@ -681,21 +678,21 @@ __declspec(noinline) Node* Map::DoInsertValueImpl(Node* pNodeParent, const Pair&
     ++mnSize;
     return pNodeNew;
 }
-__declspec(noinline) Node* Map::DoInsertValue(const Pair& value)
+__declspec(noinline) eastl::rbtree_node_base* Map::DoInsertValue(const Pair& value)
 {
-    Node* pCurrent = mAnchor.mpNodeParent;
-    Node* pLowerBound = &mAnchor;
+    eastl::rbtree_node_base* pCurrent = mAnchor.mpNodeParent;
+    eastl::rbtree_node_base* pLowerBound = &mAnchor;
     bool  bValueLessThanNode = true;
     while (pCurrent) {
         bValueLessThanNode = IsLess(value.first, Key(pCurrent));
         pLowerBound = pCurrent;
         pCurrent = bValueLessThanNode ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight;
     }
-    Node* const pParent = pLowerBound;
+    eastl::rbtree_node_base* const pParent = pLowerBound;
     if (bValueLessThanNode) {
         if (pLowerBound == mAnchor.mpNodeLeft)
             return DoInsertValueImpl(pLowerBound, value, false);
-        pLowerBound = RBTreeDecrement(pLowerBound);
+        pLowerBound = eastl::RBTreeDecrement(pLowerBound);
     }
     if (IsLess(Key(pLowerBound), value.first))
         return DoInsertValueImpl(pParent, value, false);

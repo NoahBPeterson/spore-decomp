@@ -54,9 +54,6 @@ struct BoneVector {  // defined in SPCreatureAnim/creature_mesh_spore.cpp
     Bone* erase(Bone*, Bone*);  // 0x009c69f0
 };
 void operator delete[](void*);  // 0x00f47380
-struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void SetBasisPtr(void*);  // 0x007c4d00
-};
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 struct Vector3_s0040_a9c0;
 extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
@@ -1972,7 +1969,7 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
         AssignMatrix(xf.m, g_identityB);
         ((SP::cViewer*)viewer)->GetTransform((cSPTransform*)&xf);
         xf.AccumulateScaled((uint32_t*)&scaleFlags);
-        ((cViewerOps*)viewer)->SetBasisPtr(&xf);
+        ((SP::cViewer*)viewer)->SetBasisPtr(&xf);
     }
     uint16_t mode = g.a.mode;
     CompiledState* cs = slots.mpBegin[mode]->cs;

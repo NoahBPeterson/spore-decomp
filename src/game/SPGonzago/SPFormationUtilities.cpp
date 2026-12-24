@@ -17,6 +17,7 @@ extern float g_quatIdent[4];   // 0x156737c = {0,0,0,1}
 #include "SP/GonzagoSystems.h"
 #include "hkThreadMemory.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cGameData.h"
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct IP_00bab900;
@@ -70,7 +71,6 @@ namespace SP {
 struct cSPQuaternion { float x, y, z, w; };
 }
 namespace SP {
-class cGameData_s00af_ab70 : public EA::IRefCounted {};
 }
 namespace SP {
 class cInteractionAgent_s00af_ab70 : public EA::IRefCounted {};
@@ -82,15 +82,15 @@ class cActionCircle_s00af_ab70 {
    public:
     bool mOccupied;                                 // +0x0
     char _pad0[3];
-    EA::AutoRefCount_s00af_ab70<cGameData_s00af_ab70> mpReservingNoun;    // +0x4
+    EA::AutoRefCount_s00af_ab70<SP::cGameData> mpReservingNoun;    // +0x4
     unsigned int mReservingId;                      // +0x8
     cSPVector3_s00af_ab70 mPos;                                // +0xc
 
     void Clear() {
       *(volatile bool*)&mOccupied = false;
       *(volatile unsigned int*)&mReservingId = 0;
-      cGameData_s00af_ab70* old = *(cGameData_s00af_ab70* volatile*)&mpReservingNoun.mpObject;
-      mpReservingNoun.mpObject = (cGameData_s00af_ab70*)0;
+      SP::cGameData* old = *(SP::cGameData* volatile*)&mpReservingNoun.mpObject;
+      mpReservingNoun.mpObject = (SP::cGameData*)0;
       if (old) old->Release();
     }
   };
@@ -127,9 +127,9 @@ class cActionCircle_s00af_ab70 {
   ~cActionCircle_s00af_ab70();  // 0x00afba10 (SP::cActionCircle::cActionCircle_s00af_ab70)
 
   int StartSnapAttractorEffects(const cSPVector3_s00af_ab70* p);   // 0xafab70
-  int FindSlotByAgent(cGameData_s00af_ab70* agent);                // 0xafad30
+  int FindSlotByAgent(SP::cGameData* agent);                // 0xafad30
   tSlot* FindClosestFreeSlotPtr(const cSPVector3_s00af_ab70* p);   // 0xafad70
-  void RemoveAgent(cGameData_s00af_ab70* agent);                   // 0xafae50
+  void RemoveAgent(SP::cGameData* agent);                   // 0xafae50
   void ProjectSlotsOntoPlanet();                        // 0xafaec0
   void ClearSlots();                                    // 0xafafd0
   void RemoveSlotsByReservingId(unsigned int id);       // 0xafb020
@@ -144,7 +144,7 @@ namespace SP {
 }
 using SP::cSPVector3_s00af_ab70;
 using SP::cActionCircle_s00af_ab70;
-using SP::cGameData_s00af_ab70;
+using SP::cGameData;
 // squared-distance order of slot indices: the vector, then the circle that holds the slots
 struct V3_afb6a0 {
     float x, y, z;
@@ -1070,7 +1070,7 @@ int SP::cActionCircle_s00af_9aa0::FindClosestFreeSlotWeighted(const cSPVector3_s
 }
 
 // @ 0x00afad30
-int SP::cActionCircle_s00af_ab70::FindSlotByAgent(cGameData_s00af_ab70* agent)
+int SP::cActionCircle_s00af_ab70::FindSlotByAgent(SP::cGameData* agent)
 {
   int n = mSlots.GetSize();
   int i = 0;
@@ -1112,7 +1112,7 @@ bool DistCmp_afc500::IsCloser(int a, int b) const
 }
 
 // @ 0x00afae50
-void SP::cActionCircle_s00af_ab70::RemoveAgent(cGameData_s00af_ab70* agent)
+void SP::cActionCircle_s00af_ab70::RemoveAgent(SP::cGameData* agent)
 {
   int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
   for (int i = 0; i < n; i++) {

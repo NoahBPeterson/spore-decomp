@@ -11,6 +11,7 @@
 #include <new>
 #include "rw/graphics/VertexBuffer.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "rw/graphics/EmbeddedState.h"
 struct P8;
 struct V8 {  // defined in SPGonzago/InteractionAgent.cpp
     void Insert8(P8*, unsigned int, P8 const&);  // 0x00479830
@@ -465,18 +466,12 @@ struct UVBuffer : public IRefObject
 };
 namespace rw {
 namespace graphics {
-    class EmbeddedState_s006d_bed0
-    { public:
-        uint32_t mPad[2];
-        uint8_t  m_softStateDirty;   // +8
-        const char* D3D9GetShaderData(uint32_t id);   // 0x011edcf0
-    };
 }
 }
 struct Material
 {
     uint32_t                        mPad0;
-    rw::graphics::EmbeddedState_s006d_bed0*    mpState;   // +4
+    rw::graphics::EmbeddedState*    mpState;   // +4
 };
 struct IMaterialManager
 {
@@ -1533,10 +1528,10 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
         // shader data of this material
         Material* const material =
             SP::MaterialManager()->GetMaterial(*(uint32_t*)(hMaterials.mpData + iMaterial * hMaterials.mStride));
-        rw::graphics::EmbeddedState_s006d_bed0* const state = material->mpState;
+        rw::graphics::EmbeddedState* const state = material->mpState;
         const char* shaderData;
         if (state && (state->m_softStateDirty & 8))
-            shaderData = state->D3D9GetShaderData(0x211);
+            shaderData = (const char *)(state->D3D9GetShaderData(0x211));
         else
             shaderData = 0;
 

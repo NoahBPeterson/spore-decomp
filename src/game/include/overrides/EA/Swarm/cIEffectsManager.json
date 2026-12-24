@@ -10,6 +10,13 @@
       "slot 26 (+0x68): RemoveCollection: called there by cAppSystem::Shutdown (0x007e9450)",
       "slot 27 (+0x6c): unnamed, retail only",
       "slot 42 (+0xa8): UpdateProperties: called there by cAppSystem::InitGraphics (0x007eaa10)"
+    ],
+    "decl_overrides": [
+      {
+        "decl": "virtual bool CreateVisualEffect(unsigned __int64, EA::Swarm::cIVisualEffect **)",
+        "replace": "virtual bool CreateVisualEffect(unsigned int, unsigned int, EA::Swarm::cIVisualEffect **)",
+        "evidence": "callers push the effect id as two separate words, instance then group (SPSubModeAction, SPCommunityEditor, SPWeatherManager, SPAppModeEditorBase call +0x2c that way); the stack layout equals the dev build's one 64-bit id"
+      }
     ]
   }
 }

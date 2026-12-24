@@ -9,6 +9,9 @@
 #include <string.h>
 #include <xmmintrin.h>
 #include <intrin.h>
+int ReadBigEndian(unsigned char const *, int);
+struct Row;
+void NegateRows(Row *);
 using EA::Audio::System;
 namespace rw { namespace audio { namespace core { struct MpegListNode; } } }
 namespace rw { namespace audio { namespace core { void MpegList_Insert(void**, rw::audio::core::MpegListNode*); } } }  // 0x011596d0
@@ -60,14 +63,12 @@ extern "C" void MIX_filteradd(int voice, int unused, int* desc)
 }
 
 // Declarations the functions below use (from _at_01150000.cpp).
-int   FUN_011684c0(const void* p, int n);
 
 // ---------------------------------------------------------------------------
 // ribbon emitter (0x011511f0 .. 0x01151e10)
 // ---------------------------------------------------------------------------
 typedef unsigned char  u8;
 
-u32  FUN_011684c0(void* p, int n);
 
 // ---------------------------------------------------------------------------
 // EALayer3 decoder (0x01156bb0 .. 0x01157370), from slice s01156960
@@ -86,13 +87,13 @@ extern "C" int FUN_01156bb0(int* s)
         u32 w = *(u8*)*s;
         s[4] = (int)w;
         if (w == 0xff) {
-            s[4] = FUN_011684c0((char*)*s + 1, 4);
+            s[4] = ReadBigEndian((const unsigned char *)((char*)*s + 1), 4);
             *s = *s + 4;
         }
         *s = *s + 1;
         s[3] = *s;
         if ((u32)s[4] <= 4)
-            s[2] = FUN_011684c0((void*)*s, s[4]);
+            s[2] = ReadBigEndian((const unsigned char *)((void*)*s), s[4]);
         *s = *s + s[4];
     }
     return 1;
@@ -875,7 +876,6 @@ public:
 // Helpers in other objects (conventions read off the call sites).
 void FUN_01165fa0(void* a, void* b);
 
-void NegateRows(float* p);
 
 void FUN_01167cf0(const void* a, const void* b);
 
@@ -926,7 +926,7 @@ u32 CSubbandDecoder_s011586f0::FUN_011586f0(int dst)
     FUN_01165d00(0, band, pu7);
     FUN_01165fa0(pu7, pu5);
     FUN_011673e0(0, band, pu5);
-    NegateRows(pu5);
+    NegateRows((Row *)pu5);
     if (DAT_016f1734 == 0) {
         FUN_0116ff30(pu5, pu7);
         float* row = pu7;
@@ -986,7 +986,7 @@ u32 CSubbandDecoder_s011586f0::FUN_01158880(int dst)
         FUN_01165d00((int)b, band, slots[2]);
         FUN_01165fa0(slots[2], slots[b]);
         FUN_011673e0((int)b, band, slots[b]);
-        NegateRows(slots[b]);
+        NegateRows((Row *)slots[b]);
         if (DAT_016f1734 == 0) {
             FUN_0116ff30(slots[b], slots[2]);
             float* row = slots[2];
@@ -1045,13 +1045,8 @@ void* CSubbandDecoder_s011586f0::FUN_01158ad0(u8 flags)
 // Declarations the functions below use (from _at_01150000.cpp).
 // 0x0112c820 / 0x0112c850: the audio system allocator. Both are __thiscall with the
 // system singleton in ECX (loaded from 0x016e61a8 at every call site).
-class SystemAlloc {
-public:
-    void* Alloc(int size, int a, int b, int c);   // 0x0112c820, ret 0x10
-    void  Free(void* p, int flags);               // 0x0112c850, ret 8
-};
 
-extern SystemAlloc* g_pSystem;
+extern rw::audio::core::System* g_pSystem;
 
 // @ 0x01158b10
 void GrowScratch(void** dst, int* count, int needed, int stride)
@@ -1532,7 +1527,7 @@ void* MpegBase_Init(MpegDecoderState_s01159630* st, int srcData, int srcIdx)
     st->mGain         = 1.0f;
     st->mZero28       = 0.0f;
     st->mBandOffset   = (u32)((u8)((u8*)srcData)[1] * 2);
-    u32 tag           = FUN_011684c0((void*)(srcData + 2), 4);
+    u32 tag           = ReadBigEndian((const unsigned char *)((void*)(srcData + 2)), 4);
     st->mReserved34   = 0;
     st->mReserved38   = 0;
     st->mReserved3c   = 0;

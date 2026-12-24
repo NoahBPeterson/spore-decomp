@@ -351,6 +351,7 @@ virtual void p3();
 };
 
 #include "MoppSettings.h"
+#include "hkCdBody.h"
 static void __cdecl MoppCallInitA(hkMoppSettings* self, int preset)
 {
     self->m_a.init(preset);
@@ -962,7 +963,6 @@ public:
     hkRotation_s0110_b3a0 m_rotation;
     hkVector4_s0110_b3a0  m_translation;
 };
-class hkCdBody_s0110_b3a0;
 struct hkCollisionInput_s0110_b3a0;
 class hkContactPoint_s0110_b3a0 {
 public:
@@ -988,7 +988,7 @@ class hkContactMgr_s0110_b3a0 {
 public:
     virtual void v00();
     virtual void v04();
-    virtual hkContactPointId addContactPoint(const hkCdBody_s0110_b3a0& a, const hkCdBody_s0110_b3a0& b,
+    virtual hkContactPointId addContactPoint(const hkCdBody& a, const hkCdBody& b,
                                              const hkCollisionInput_s0110_b3a0& input, hkProcessCdPoint_s0110_b3a0& cp);   // +0x08
     virtual void v0c();
     virtual void removeContactPoint(hkContactPointId id);   // +0x10
@@ -1003,7 +1003,7 @@ public:
 };
 class hkBoxBoxManifold_s0110_b3a0 {
 public:
-    int  addPoint(const hkCdBody_s0110_b3a0& bodyA, const hkCdBody_s0110_b3a0& bodyB, hkFeatureContactPoint_s0110_b3a0& fcp);   // 0x010ec540
+    int  addPoint(const hkCdBody& bodyA, const hkCdBody& bodyB, hkFeatureContactPoint_s0110_b3a0& fcp);   // 0x010ec540
     void removePoint(int index);                                                                // 0x010ec4a0
 
     hkFeatureContactPoint_s0110_b3a0 m_contactPoints[8];
@@ -1098,8 +1098,8 @@ public:
                             const hkVector4_s0110_b3a0& normalInA, const hkVector4_s0110_b3a0& normalInB, hkReal minDist) const;      // 0x0110ac90
     void checkCompleteness(hkBoxBoxManifold_s0110_b3a0& manifold, int maskA, int maskB) const;                              // 0x01108550
 
-    const hkCdBody_s0110_b3a0*           m_bodyA;        // +0x00
-    const hkCdBody_s0110_b3a0*           m_bodyB;        // +0x04
+    const hkCdBody*           m_bodyA;        // +0x00
+    const hkCdBody*           m_bodyB;        // +0x04
     const hkCollisionInput_s0110_b3a0*   m_env;          // +0x08
     hkContactMgr_s0110_b3a0*             m_contactMgr;   // +0x0c
     hkProcessCollisionOutput* m_result;       // +0x10

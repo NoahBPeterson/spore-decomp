@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+#include "EA/Audio/Eapd/t_atom.h"
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_symbol* gensym(EA::Audio::Eapd::t_symbol*, char const*); } } }  // 0x00a675f0
 
@@ -38,30 +39,6 @@ extern Sym2 gEmptySymbol;   // 0x167589c
 extern "C" int  __cdecl hk_snprintf(char* buf, unsigned int n, const char* fmt, ...);   // 0x0107f390 (equiv t2)
 
 // ---- items of slice s00a469b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_symbol {
-    uint32_t    mHash;   // +0
-    const char* mpName;  // +4
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_atom {          // 12 bytes
-    int32_t a_type;
-    union {
-        float    w_float;
-        int32_t  w_index;
-        t_symbol w_symbol;
-    } a_w;
-};
-}
-}
-}
 // ---- items of slice s00a469b0 end
 
 // @ 0x00a46760

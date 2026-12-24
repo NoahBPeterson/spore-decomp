@@ -12,11 +12,11 @@ extern "C" void* g_16e7c78;   // 0x016e7c78, g_voiceSlots in cmn/sst.cpp; retail
 #include <xmmintrin.h>
 #include <math.h>
 #include "sse_helpers.h"
+#include "rw/audio/core/System.h"
+void GrowScratch(void **, int *, int, int);
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw { namespace audio { namespace core {
-struct System {  // defined in cmn/system.cpp
-    void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
-}; } } }
+ } } }
 
 // unnamed retail callees and globals (address in the comment)
 extern unsigned char g_16e7c1c;   // 0x16e7c1c
@@ -1319,8 +1319,7 @@ int EALayer3Core_s01149f70::SelectPath(EALayer3Core_s01149f70* self, int param_2
 
 // ---- items of slice s01148d60 begin
 extern void* vtbl_014ce514; // 0x14ce514
-struct System_s01148d60 { void Free(void* p, int flags); }; // 0x112c850
-extern System_s01148d60* g_pSystem_s01148d60; // 0x16e61a8
+extern rw::audio::core::System* g_pSystem_s01148d60; // 0x16e61a8
 struct CMpegBase_s01148d60 {
     void** mpVtbl; char mPad04[0x48 - 4]; void* mpPolySynthHistory;
     static void operator delete(void* p); // 0xf47380
@@ -1341,8 +1340,7 @@ void* CMpegBase_s01148d60::FUN_01148d60(unsigned int flags)
 // ---- items of slice s01148050 begin
 #include <string.h>
 extern "C" void _ReadWriteBarrier(void);
-struct System_s01148050 { void* Alloc(unsigned int size, const char* name, unsigned int align, unsigned int flags); void Free(void*, unsigned); };
-extern System_s01148050* g_pSystem_s01148050; // 0x16e61a8
+extern rw::audio::core::System* g_pSystem_s01148050; // 0x16e61a8
 extern const short g_bitRateTable_s01148050[];          // 0x14ce430
 extern const unsigned short g_sampFreqTable_s01148050[];// 0x14ce43c
 extern float g_16e8280_s01148050[32];                   // 0x16e8280
@@ -2605,7 +2603,6 @@ extern "C" void FUN_011443b0(Layer3Decoder_s011443b0* self, int gr, float xr[2][
 // ---- items of slice s01140b70 begin (stand-ins named by address where the file already has another type)
 extern "C" void _ReadWriteBarrier(void);
 extern "C" void* FUN_01132300(int);                          // 0x1132300
-extern "C" void  __cdecl FUN_01158b10(...);                  // 0x1158b10
 extern "C" void  FUN_01157430(void*);                        // 0x1157430
 extern "C" void  FUN_01157410(void*);                        // 0x1157410
 extern "C" void  FUN_011741b0(void*);                        // 0x11741b0
@@ -2655,13 +2652,7 @@ struct Codec {
     void FUN_01157410();                           // 0x1157410
     void FUN_01157430();                           // 0x1157430
 };
-class System {
-public:
-    unsigned char pad00[0x14];
-    void* Alloc(int size, const char* name, int align, int flags); // 0x112c820
-    void  Free(void* p, int flags);                                // 0x112c850
-};
-extern "C" System* g_system;          // 0x16e61a8
+extern "C" rw::audio::core::System* g_system;          // 0x16e61a8
 struct MethodHolder_s01141740 { void FUN_011e6cd0(int a); }; // 0x11e6cd0
 struct PopNode_s01141200 { PopNode_s01141200* next; PopNode_s01141200* prev; };
 struct PopList_s01141200 { PopNode_s01141200* head; PopNode_s01141200* tail; int count; };
@@ -2779,7 +2770,7 @@ extern "C" int FUN_01141780(SndFilter_s01141780* f, int n, int unused, int buf)
                 if (f->b34 == 2) {
                     int c = (unsigned int)dec->w0c + cnt;
                     if (dec->f08 < c)
-                        FUN_01158b10(&dec->f04, &dec->f08, c, 4);
+                        GrowScratch((void **)&dec->f04, &dec->f08, c, 4);
                 }
             } else if (f->b34 < 3) {
                 FUN_011e0744((void*)(buf + base * 4),
@@ -2902,7 +2893,7 @@ extern "C" int __cdecl FUN_01141a90(int a4, Il2cP_s01141a90 p_s)
                     t1019 = (int)(((int)(*(unsigned short*)((char*)(t1017) + 12))) + t34);
                     t1020 = (int)(t1017 + (int)8);
                     if (t1019 > (int)*(int*)((char*)(t1017) + 8)) {
-                        FUN_01158b10((unsigned int)(((int)(t1017 + (int)4))), (unsigned int)(t1020), (unsigned int)(t1019), (unsigned int)((int)4));
+                        GrowScratch((void **)((unsigned int)(((int)(t1017 + (int)4)))), (int *)((unsigned int)(t1020)), (unsigned int)(t1019), (unsigned int)((int)4));
                     }
                 }
                 (*(int*)&v_l8[0]) = (int)(t33);
@@ -4487,12 +4478,7 @@ namespace rw {
 namespace audio {
 namespace core {
 
-class System_s0114cb60 { public:
-    char** mpObjectTable; // +0x00
-    void* Alloc(u32 size, const char* tag, int flags, int align); // thiscall on the singleton
-    void  Free(void* p, int flags);
-};
-extern System_s0114cb60* g_pSystem_s0114cb60; // DAT_016e61a8
+extern rw::audio::core::System* g_pSystem_s0114cb60; // DAT_016e61a8
 
 class SubMix_s0114cb60 { public:
     char pad0[0x8C];
@@ -4828,7 +4814,7 @@ void* AllPassFilterReset(AllPassFilter* self); // 0x00c2e4e0
 
 class ReverbModel1_s0114cb60 { public:
     char pad0[4];             // +0x00 vtable
-    System_s0114cb60* mpSystem; // +0x04
+    rw::audio::core::System* mpSystem; // +0x04
     char pad8[0x21 - 0x8];
     u8   mbChannelCount;      // +0x21 reverb mode
     char pad22[0x28 - 0x22];

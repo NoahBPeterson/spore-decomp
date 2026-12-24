@@ -13,6 +13,8 @@
 #include <stdarg.h>
 #include "rw/math/vpu/Vector3.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/IO/IStream.h"
+int Vsnprintf8(char *, unsigned int, char const *, char *);
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -89,9 +91,8 @@ struct cSPSkinPaintClearDescription : EA::Swarm::cDescription_s0052_c230 {   // 
     uint32_t pad6c;
     cSPSkinPaintClearDescription();
 };
-struct IStream;
-void ReadClearDescription(IStream* stream, int version, cSPSkinPaintClearDescription* params);    // 0x0052e030
-void WriteClearDescription(IStream* stream, cSPSkinPaintClearDescription* params);                 // 0x0052e1f0
+void ReadClearDescription(EA::IO::IStream* stream, int version, cSPSkinPaintClearDescription* params);    // 0x0052e030
+void WriteClearDescription(EA::IO::IStream* stream, cSPSkinPaintClearDescription* params);                 // 0x0052e1f0
 namespace ArgScript {
 struct cIParser;
 }
@@ -201,7 +202,6 @@ struct cSPSkinPaintClearDescription_s0052_e1f0 : EA::Swarm::cDescription_s0052_e
 // ---- items of slice s0052d460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 char gFormatScratch[0x800];
 extern void*   DAT_01667bac;
-int  Vsnprintf8(char* buf, uint32_t n, const char* fmt, ...);          // 0x00938400
 struct EastlString {
 };
 
@@ -267,7 +267,7 @@ public:
 // ---- items of slice s0052d460 end
 
 // @ 0x0052d0d0
-cSPSkinPaintClearDescription* ReadClearDescriptionCommand(IStream* stream, int version)
+cSPSkinPaintClearDescription* ReadClearDescriptionCommand(EA::IO::IStream* stream, int version)
 {
     cSPSkinPaintClearDescription* const p = new ("Swarm", 0, 0, 0, 0) cSPSkinPaintClearDescription();
     ReadClearDescription(stream, version, p);
@@ -285,7 +285,7 @@ inline cSPSkinPaintClearDescription::cSPSkinPaintClearDescription()
 }
 
 // @ 0x0052d310
-void WriteClearDescriptionCommand(cSPSkinPaintClearDescription* params, IStream* stream)
+void WriteClearDescriptionCommand(cSPSkinPaintClearDescription* params, EA::IO::IStream* stream)
 {
     WriteClearDescription(stream, params);
 }

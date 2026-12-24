@@ -31,6 +31,29 @@ extern const float kCtlOne;                     // 0x01485720 (1.0f)
 #include "SP/SPUILayoutHelpers.h"
 #include "SPEditors/EditorHelpers.h"
 #include "Simulator/cSpatialObject.h"
+#include "EA/IO/IStream.h"
+#include "EA/Variant.h"
+#include "EA/IO/StreamAdapter.h"
+#include "SP/Accessor.h"
+#include "Simulator/Serialization.h"
+#include "SP/PropertyHelpers.h"
+namespace Simulator { bool ToXmlScenarioResource(void *, char const *, void *); }
+char * uninitCopy188(char *, char *, char *);
+struct E27e8_s2e7d0;
+struct V27e8_s2e7d0;
+int __fastcall V27e8_Erase(V27e8_s2e7d0 *, int, E27e8_s2e7d0 *, E27e8_s2e7d0 *);
+char fn27430(void *, void *);
+void fn27e00(void *);
+namespace Simulator { bool ToXmlScenarioGoal(void *, char const *, void *); }
+namespace Simulator { bool ToXmlScenarioClassAct(void *, char const *, void *); }
+struct TypeD;
+TypeD * CopyAssignD(TypeD *, TypeD *, TypeD *);
+char * CopyTaskRangeBack(char *, char *, char *);
+bool fn259b0(int *, void **);
+int fn25f80();
+namespace Simulator { bool ToXmlScenarioClass(void *, char const *, void *); }
+namespace Simulator { bool ToXmlScenarioAct(void *, char const *, void *); }
+void __stdcall F_dfaf0(unsigned int, unsigned int);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct V3_;
 namespace EA { namespace ResourceMan { class Key_s005f_7da0; } }
@@ -1024,10 +1047,6 @@ extern "C" unsigned int g_16c83a4;         // 0x016c83a4
 extern "C" unsigned int g_16c83b0;         // 0x016c83b0
 extern "C" unsigned int g_164dc58;         // 0x0164dc58
 // retail callees
-extern "C" float  SP_GetPropertyT_float(void*, unsigned int, float);   // 0x004e1c70
-extern "C" void*  SP_App();                                            // 0x0067dd10
-extern "C" void*  SP_PlanetModel();                                    // 0x00b3d350
-extern "C" unsigned SP_GameTimeManager();                              // 0x00b3d380
 extern "C" void   FUN_00eed0b0(unsigned int, void*, void*);            // 0x00eed0b0
 extern "C" void   FUN_00bab900(void*, void*);                          // 0x00bab900
 extern "C" void   sub_f24200();                                        // 0x00f24200
@@ -1042,13 +1061,7 @@ extern "C" void   FUN_00f22710(int*, int*);                            // 0x00f2
 void FUN_00f20ef0_tick(void*, float);                                  // 0x00f20ef0 (different signature here)
 
 // 0x00f21850: one float property of a property-manager entry
-struct Prop_00f21850 {
-    char pad[0x12];
-    unsigned short type;                       // +0x12
-    float* __thiscall GetFloat();              // 0x0041ea70
-    unsigned* __thiscall GetUInt();            // 0x0041ea00
-};
-typedef bool (__thiscall *HasPropFn_00f21850)(void* self, unsigned id, Prop_00f21850** out);
+typedef bool (__thiscall *HasPropFn_00f21850)(void* self, unsigned id, EA::Variant** out);
 #define F21850_REF_RELEASE(p) ((void(__thiscall*)(void*))VFN((p), 4))((p))
 
 // 0x00f22930: editor verb applying a property to every inventory item
@@ -1096,7 +1109,6 @@ struct Verb_s00f2_2930 {
 };
 struct ItemRange { Owner_s00f2_2930** mpBegin; Owner_s00f2_2930** mpEnd; };
 struct cInventory_s00f2_2930 { ItemRange* GetItemID(); };               // 0x00b1f9c0
-struct cGameNounManager_s00f2_2930 { void RemoveNoun(unsigned int); };  // 0x00b225d0
 struct cSPEditorVerbTray_s00f2_2930 {
     void Refresh(unsigned int ownerId, Owner_s00f2_2930* owner);        // 0x00f1be10
     bool Step();                                                        // 0x00f1c4b0
@@ -1106,7 +1118,6 @@ struct GameGlobals_s00f2_2930 {
     cSPEditorVerbTray_s00f2_2930* mpTray;      // +0x78
 };
 extern "C" GameGlobals_s00f2_2930* g_16c7aa4;  // 0x016c7aa4
-cInventory_s00f2_2930* SP_NounManager_s00f2_2930();  // 0x00b3d300
 static inline const unsigned int* RecordData_s00f2_2930(const Record_s00f2_2930* rec)
 {
     if (rec->mFlags & 0x30)
@@ -1920,7 +1931,6 @@ extern "C" int EA_RefCountRelease(char const*, unsigned int, int);   // 0x0096? 
 extern "C" int SPIDFromName(char const*);                            // 0x006a4a20
 extern "C" int SPIDFromName2(char const*, unsigned int);
 extern "C" unsigned int FUN_00ac8fa0b(unsigned int, unsigned int);    // 0x00ac8fa0b
-extern "C" void* EffectsManagerPtr_f21d();                      // 0x0067ddd0
 extern "C" void* SP_GonzagoModelWorld();                              // 0x0067ddf0
 extern unsigned DAT_016c8374, DAT_016c8398, DAT_016c839c, DAT_016c83a0;
 extern "C" unsigned int DAT_016c832c, DAT_016c8330;
@@ -1982,18 +1992,18 @@ void __cdecl FUN_00f21850(unsigned int* param_1, float* param_2, float* param_3,
             F21850_REF_RELEASE(local);
         return;
     }
-    Prop_00f21850* prop;
+    EA::Variant* prop;
     void* o = local;
     if (o) {
-        if (((HasPropFn_00f21850)VFN(o, 0x24))(o, 0x7611535u, &prop) && prop->type == 0xd)
+        if (((HasPropFn_00f21850)VFN(o, 0x24))(o, 0x7611535u, &prop) && prop->mTypeId == 0xd)
             *param_6 = *prop->GetFloat();
         o = local;
         if (o) {
-            if (((HasPropFn_00f21850)VFN(o, 0x24))(o, 0x7611549u, &prop) && prop->type == 0xd)
+            if (((HasPropFn_00f21850)VFN(o, 0x24))(o, 0x7611549u, &prop) && prop->mTypeId == 0xd)
                 *param_2 = *prop->GetFloat();
             o = local;
             if (o) {
-                if (((HasPropFn_00f21850)VFN(o, 0x24))(o, 0x761154fu, &prop) && prop->type == 0xd)
+                if (((HasPropFn_00f21850)VFN(o, 0x24))(o, 0x761154fu, &prop) && prop->mTypeId == 0xd)
                     *param_3 = *prop->GetFloat();
                 o = local;
             }
@@ -2007,8 +2017,8 @@ void __cdecl FUN_00f21850(unsigned int* param_1, float* param_2, float* param_3,
         return;
     }
     unsigned kind;
-    if (local && ((HasPropFn_00f21850)VFN(local, 0x24))(local, DAT_016c83b8, &prop) && prop->type == 0xa)
-        kind = *prop->GetUInt();
+    if (local && ((HasPropFn_00f21850)VFN(local, 0x24))(local, DAT_016c83b8, &prop) && prop->mTypeId == 0xa)
+        kind = *prop->GetUint32();
     else
         kind = (unsigned)param_1;
     float scale = FUN_00f200c0(param_1[0xb], (int)kind);
@@ -2118,7 +2128,7 @@ unsigned int* FUN_00f21bb0(unsigned int param_1, unsigned int* param_2)
 void FUN_00f21d30(Vec3_f21d* pv, Quat_f21d* qv, float scale, unsigned int spid)
 {
     void* local = 0;
-    void* mgr = EffectsManagerPtr_f21d();
+    void* mgr = SP::EffectsManager();
     if (local) {
         void* t = local;
         local = 0;
@@ -2272,7 +2282,7 @@ void __cdecl FUN_00f22930(Verb_s00f2_2930* verb, Owner_s00f2_2930* owner)
     FUN_00f21d30((Vec3_f21d*)(uintptr_t)c->Resolve(), (Quat_f21d*)(uintptr_t)b->Convert(),
                  a->Evaluate(), (unsigned)IntOf_s00f2_2930(verb->mpLookup, g_16c83a4));
     FUN_00f22630((Owner*)owner, IntOf_s00f2_2930(verb->mpLookup, g_16c83b0));
-    const ItemRange& items = *((cInventory_s00f2_2930*)SP_NounManager_s00f2_2930())->GetItemID();
+    const ItemRange& items = *((cInventory_s00f2_2930*)SP::NounManager())->GetItemID();
     for (Owner_s00f2_2930** it = items.mpBegin, **end = items.mpEnd; it != end; ++it) {
         Owner_s00f2_2930* const item = *it;
         item->mCurrent = owner->mPending;
@@ -2280,7 +2290,7 @@ void __cdecl FUN_00f22930(Verb_s00f2_2930* verb, Owner_s00f2_2930* owner)
     }
     cSPEditorVerbTray_s00f2_2930* tray = g_16c7aa4->mpTray;
     tray->Refresh(verb->GetOwnerId(), owner);
-    ((cGameNounManager_s00f2_2930*)SP_NounManager_s00f2_2930())->RemoveNoun(verb->GetOwnerId());
+    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData *)verb->GetOwnerId());
     g_16c7aa4->mpTray->Step();
 }
 
@@ -2327,9 +2337,9 @@ void FUN_00f23300(int* ev, int* noun, void* pos, void* orient, char flag)
 void FUN_00f22aa0(int* ev, int* noun)
 {
     void* o1 = (void*)ev[6];
-    float a = SP_GetPropertyT_float(o1, DAT_016c83c4, 0.0f);
+    float a = SP::GetPropertyFloat((const SP::cPropertyList *)o1, DAT_016c83c4, 0.0f);
     void* o2 = (void*)ev[6];
-    float b = SP_GetPropertyT_float(o2, DAT_016c83c0, 0.0f);
+    float b = SP::GetPropertyFloat((const SP::cPropertyList *)o2, DAT_016c83c0, 0.0f);
     *(float*)((char*)noun + 0xb1c) = a;
     *(char*)((char*)noun + 0xb18) = 1;
     FUN_00f203c0((IVObj*)noun, b, FUN_00f20550);
@@ -2367,9 +2377,9 @@ void FUN_00f22aa0(int* ev, int* noun)
 void FUN_00f22d50(int* ev, int* noun)
 {
     void* o1 = (void*)ev[6];
-    float a = SP_GetPropertyT_float(o1, DAT_016c83c4, 0.0f);
+    float a = SP::GetPropertyFloat((const SP::cPropertyList *)o1, DAT_016c83c4, 0.0f);
     void* o2 = (void*)ev[6];
-    float b = SP_GetPropertyT_float(o2, DAT_016c83c0, 0.0f);
+    float b = SP::GetPropertyFloat((const SP::cPropertyList *)o2, DAT_016c83c0, 0.0f);
     *(float*)((char*)noun + 0xb14) = a;
     *(char*)((char*)noun + 0xb10) = 1;
     FUN_00f203c0((IVObj*)noun, b, FUN_00f20590);
@@ -2407,7 +2417,7 @@ void FUN_00f22d50(int* ev, int* noun)
 void FUN_00f23000(int* ev, int* noun)
 {
     void* o0 = (void*)ev[6];
-    float f = SP_GetPropertyT_float(o0, DAT_016c83c0, 0.0f);
+    float f = SP::GetPropertyFloat((const SP::cPropertyList *)o0, DAT_016c83c0, 0.0f);
     ((Fns*)noun)->c0d0c0(7, 1);
     FUN_00f203c0((IVObj*)noun, f, FUN_00f205d0);
 
@@ -2474,7 +2484,7 @@ void FUN_00f233b0(int* ev, int* noun)
     FUN_00f23300(ev, noun, pos, orient, flag);
 
     if (flag) {
-        void* a = SP_App();
+        void* a = SP::App();
         void* b = (*(void*(__thiscall**)(void*))((char*)*(void**)a + 0x50))(a);
         void* c = (*(void*(__thiscall**)(void*))((char*)*(void**)b + 0x38))(b);
         if (c) {
@@ -2692,7 +2702,7 @@ char FUN_00f23cd0(int* ev, int* noun)
     unsigned int gd = (unsigned int)((GameDataAccess*)ev)->GameData();
     if (*(int*)(gd + 0x24) == 0) {
         int iVar1 = FUN_00f23c80((int)(uintptr_t)ev, (int)(uintptr_t)noun);
-        unsigned int gt = SP_GameTimeManager();
+        unsigned int gt = (unsigned int)SP::GameTimeManager();
         int iVar2 = ((GameTimeAccess*)gt)->Now();
         if (iVar1 == -1 || iVar1 < iVar2 - 1000)
             return 1;
@@ -2747,7 +2757,7 @@ void FUN_00f23d20(int* param_1, int* param_2)
             int* piVar6b = param_2 + 2;
             int* param_2b = param_2 + 5;
             unsigned char au[0x30];
-            ((PlanetModelOrient*)SP_PlanetModel())->BuildSurfaceOrientation2(au, piVar6b, param_2b);
+            ((PlanetModelOrient*)SP::PlanetModel())->BuildSurfaceOrientation2(au, piVar6b, param_2b);
             FUN_00f21d30((Vec3_f21d*)piVar6b, (Quat_f21d*)au, fVar12, uVar3b);
         }
     }
@@ -4359,12 +4369,6 @@ struct ListUI_s29560 {
     virtual void BeginList(const wchar_t* label);
     virtual void EndList(const wchar_t* label);
 };
-bool __cdecl FUN_00ac8050_s29560(ListUI_s29560* ui, int unused, void* value);                 // 0x00AC8050
-bool __cdecl FUN_00f28780_s29560(ListUI_s29560* ui, int unused, void* value);                 // 0x00F28780
-bool __cdecl FUN_00f28680_s29560(ListUI_s29560* ui, int unused, void* value);                 // 0x00F28680
-bool __cdecl FUN_00f28580_s29560(ListUI_s29560* ui, int unused, void* value);                 // 0x00F28580
-bool __cdecl FUN_00f28480_s29560(ListUI_s29560* ui, int unused, void* value);                 // 0x00F28480
-bool __cdecl FUN_00f28480_s29560(ContainerWriter::Writer* writer, const char* name, const void* value);
 
 template <class T> struct Vec2_s29560 { T* mpBegin; T* mpEnd; };
 struct Info20_s29560        { unsigned int m0, m1, m2, m3, m4, m5, m6, m7; };
@@ -4392,7 +4396,6 @@ struct ISerialStream_s29560 {
     virtual StreamObj_s29560* GetInner();
 };
 namespace EA_s29560 { namespace IO {
-void ReadInt32(void* stream, unsigned int* dst, unsigned int count, int flag);         // 0x0093A780
 } }
 extern "C" char g_015add00_s29560;                                                     // 0x015ADD00
 struct cVarListSerializer_s29560 {
@@ -4413,7 +4416,7 @@ void __cdecl DeserializeAnalysisInfos(ISerialStream_s29560* s, AnalysisInfoVec_s
     v->erase(v->mpBegin, v->mpEnd);
     unsigned int count = 0;
     void* raw = s->GetInner()->GetRaw();
-    EA_s29560::IO::ReadInt32(raw, &count, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream *)raw, (int32_t *)&count, 1, 0);
     v->resize(count);
     for (unsigned int i = 0; i < count; ++i)
     {
@@ -4456,7 +4459,7 @@ bool __cdecl PopulateAnalysisList(ListUI_s29560* ui, const char* name, Vec2_s295
         if (nm != s.mpEnd) writer->BeginList(nm); else writer->BeginList(L"list");
         Info20_s29560* it = v->mpBegin;
         Info20_s29560* const end = v->mpEnd;
-        for (; it != end; ++it) ok = ok && FUN_00ac8050_s29560(writer, 0, it);
+        for (; it != end; ++it) ok = ok && Simulator::ToXmlObjectPtr(writer, 0, (int)it);
         if (nm != s.mpEnd) writer->EndList(nm); else writer->EndList(L"list");
         if ((s.mpCapacity - nm) > 1 && nm) FUN_00f47380_s29560((void*)nm);
     }
@@ -4476,7 +4479,7 @@ bool __cdecl PopulateRec4E0List(ListUI_s29560* ui, const char* name, Vec2_s29560
         if (nm != s.mpEnd) writer->BeginList(nm); else writer->BeginList(L"list");
         Rec4E0_s29560* it = v->mpBegin;
         Rec4E0_s29560* const end = v->mpEnd;
-        for (; it != end; ++it) ok = ok && FUN_00f28780_s29560(writer, 0, it);
+        for (; it != end; ++it) ok = ok && Simulator::ToXmlScenarioClassAct(writer, 0, it);
         if (nm != s.mpEnd) writer->EndList(nm); else writer->EndList(L"list");
         if ((s.mpCapacity - nm) > 1 && nm) FUN_00f47380_s29560((void*)nm);
     }
@@ -4496,7 +4499,7 @@ bool __cdecl PopulateRec34List(ListUI_s29560* ui, const char* name, Vec2_s29560<
         if (nm != s.mpEnd) writer->BeginList(nm); else writer->BeginList(L"list");
         Rec34_s29560* it = v->mpBegin;
         Rec34_s29560* const end = v->mpEnd;
-        for (; it != end; ++it) ok = ok && FUN_00ac8050_s29560(writer, 0, it);
+        for (; it != end; ++it) ok = ok && Simulator::ToXmlObjectPtr(writer, 0, (int)it);
         if (nm != s.mpEnd) writer->EndList(nm); else writer->EndList(L"list");
         if ((s.mpCapacity - nm) > 1 && nm) FUN_00f47380_s29560((void*)nm);
     }
@@ -4516,7 +4519,7 @@ bool __cdecl PopulateRec188List(ListUI_s29560* ui, const char* name, Vec2_s29560
         if (nm != s.mpEnd) writer->BeginList(nm); else writer->BeginList(L"list");
         Rec188_s29560* it = v->mpBegin;
         Rec188_s29560* const end = v->mpEnd;
-        for (; it != end; ++it) ok = ok && FUN_00f28680_s29560(writer, 0, it);
+        for (; it != end; ++it) ok = ok && Simulator::ToXmlScenarioGoal(writer, 0, it);
         if (nm != s.mpEnd) writer->EndList(nm); else writer->EndList(L"list");
         if ((s.mpCapacity - nm) > 1 && nm) FUN_00f47380_s29560((void*)nm);
     }
@@ -4536,7 +4539,7 @@ bool __cdecl PopulateRec38List(ListUI_s29560* ui, const char* name, Vec2_s29560<
         if (nm != s.mpEnd) writer->BeginList(nm); else writer->BeginList(L"list");
         Rec38_s29560* it = v->mpBegin;
         Rec38_s29560* const end = v->mpEnd;
-        for (; it != end; ++it) ok = ok && FUN_00ac8050_s29560(writer, 0, it);
+        for (; it != end; ++it) ok = ok && Simulator::ToXmlObjectPtr(writer, 0, (int)it);
         if (nm != s.mpEnd) writer->EndList(nm); else writer->EndList(L"list");
         if ((s.mpCapacity - nm) > 1 && nm) FUN_00f47380_s29560((void*)nm);
     }
@@ -4545,7 +4548,7 @@ bool __cdecl PopulateRec38List(ListUI_s29560* ui, const char* name, Vec2_s29560<
 
 struct Rec27E0Item {
     typedef ContainerWriter::AlignedRecord<0x27E0> Value;
-    static bool Write(ContainerWriter::Writer* writer, const Value* record) { return FUN_00f28480_s29560(writer, 0, record); }
+    static bool Write(ContainerWriter::Writer* writer, const Value* record) { return Simulator::ToXmlScenarioClass(writer, 0, (void *)record); }
 };
 
 // @ 0x00f29ce0
@@ -4566,7 +4569,7 @@ bool __cdecl PopulateRec534List(ListUI_s29560* ui, const char* name, Vec2_s29560
         if (nm != s.mpEnd) writer->BeginList(nm); else writer->BeginList(L"list");
         Rec534_s29560* it = v->mpBegin;
         Rec534_s29560* const end = v->mpEnd;
-        for (; it != end; ++it) ok = ok && FUN_00f28580_s29560(writer, 0, it);
+        for (; it != end; ++it) ok = ok && Simulator::ToXmlScenarioAct(writer, 0, it);
         if (nm != s.mpEnd) writer->EndList(nm); else writer->EndList(L"list");
         if ((s.mpCapacity - nm) > 1 && nm) FUN_00f47380_s29560((void*)nm);
     }
@@ -4642,7 +4645,7 @@ bool __cdecl PopulateRec27E0List(ListUI_s29560* ui, const char* name, Vec2_s2956
         if (nm != s.mpEnd) writer->BeginList(nm); else writer->BeginList(L"list");
         Rec27E0_s29560* it = v->mpBegin;
         Rec27E0_s29560* const end = v->mpEnd;
-        for (; it != end; ++it) ok = ok && FUN_00f28480_s29560(writer, 0, it);
+        for (; it != end; ++it) ok = ok && Simulator::ToXmlScenarioClass(writer, 0, it);
         if (nm != s.mpEnd) writer->EndList(nm); else writer->EndList(L"list");
         if ((s.mpCapacity - nm) > 1 && nm) FUN_00f47380_s29560((void*)nm);
     }
@@ -4924,18 +4927,13 @@ struct DeclareParam_s2a490 {                              // 0x18
     int mId; int mAssetData; int mSub; int mPad0c;
     unsigned __int64 mAssetId;
 };
-struct AssetDirectory_s2a490 {
-    bool GetServerId(const ResKey_s2a490* key, unsigned __int64* out, int flag); // 0x0054e530
-};
-struct Pollinator_s2a490 { char pad0[0x58]; AssetDirectory_s2a490* mDirectory; };
+struct Pollinator_s2a490 { char pad0[0x58]; SP::Pollen::PollinatorAssetDirectory* mDirectory; };
 struct AssetMeta_s2a490 { unsigned __int64* GetAssetID(); }; // 0x005507a0
 struct AutoRef_s2a490 { void* mpObject; AutoRef_s2a490* AsPPTypeParam(); }; // 0x00a16f40
 struct DeclareVec_s2a490 { void push_back(const DeclareParam_s2a490* value); }; // 0x004e19a0
 extern "C" {
 bool  __cdecl FUN_004bbe20(int assetData, int unused);     // 0x004bbe20
 void* __cdecl FUN_0067cb30();                              // 0x0067cb30
-int   __cdecl FUN_00552300(int* key);                      // 0x00552300
-void* __cdecl FUN_0067dcd0();                              // 0x0067dcd0
 void* __cdecl FUN_00421f60(AutoRef_s2a490* ref);           // 0x00421f60
 }
 typedef char (__thiscall* ResolveFn_s2a490)(void*, const ResKey_s2a490*, AutoRef_s2a490*, int, int, int, int);
@@ -4949,17 +4947,17 @@ bool __cdecl FUN_00f2ac30(DeclareParam_s2a490* param_1, int* param_2, DeclareVec
     if (param_1->mId == 0) return true;
     Pollinator_s2a490* poll = (Pollinator_s2a490*)FUN_0067cb30();
     unsigned __int64 local;
-    if (poll->mDirectory->GetServerId((const ResKey_s2a490*)param_1, &local, 0)) {
+    if (poll->mDirectory->GetServerId(*(const EA::ResourceMan::Key*)((const ResKey_s2a490*)param_1), &local, 0)) {
         param_1->mId = 0; *out = local; return true;
     }
-    int mode = FUN_00552300((int*)param_1);
+    int mode = SP::Pollen::GetAssetState(*(const EA::ResourceMan::Key*)((int*)param_1));
     if (mode == 0) return true;
     if (mode < 0 || mode > 2) return false;
     ResKey_s2a490 key;
     key.mId = param_1->mId; key.mType = 0x30bdee3; key.mSub = param_1->mSub;
     AutoRef_s2a490 ref;
     ref.mpObject = 0;
-    void* manager = FUN_0067dcd0();
+    void* manager = SP::ResourceManager();
     char ok = (*(ResolveFn_s2a490*)(*(void***)manager + 3))(
         manager, &key, ref.AsPPTypeParam(), 0, 0, 0, 0);
     bool result = false;
@@ -5011,7 +5009,6 @@ void Vec38_s2a490::resize(unsigned int n)
     }
 }
 
-extern void EA_IO_ReadInt32(void*, int*, int, int);        // 0x0093a780
 struct BuildRecord_s2a490 {
     char data[0x38];
     void Read(void* stream);                               // 0x00f257f0
@@ -5025,7 +5022,7 @@ void FUN_00f2ae60(char* self, int* vec)
     int n = 0;
     int* io = (int*)(*(int(__thiscall**)(char*))(*(int*)self + 0x20))(self);
     void* stream = (void*)(*(int(__thiscall**)(int*))(*(int*)io + 0x18))(io);
-    EA_IO_ReadInt32(stream, &n, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream *)stream, &n, 1, 0);
     v->reserve(n);
     if (n) {
         for (int i = 0; i < n; ++i) {
@@ -5112,7 +5109,6 @@ void TreeLike_s2a490::insert(unsigned int* key, unsigned int* val)
     ((Vec18_s2a490*)this)->insert((Elem18_s2a490*)pos, *(const Elem18_s2a490*)val);
 }
 
-extern bool FUN_00f259b0(void*, int*);                     // 0x00f259b0
 struct BigObj_s2a490 {
     char pad0[0x130]; int mKey130; char pad1[0x44];
     BuildData_s2a490* begin178; BuildData_s2a490* end17c;
@@ -5230,7 +5226,7 @@ bool BigObj_s2a490::check()
     for (unsigned int i = 0; i < n; ++i) {
         unsigned int e = vec.mpBegin[i];
         if (!FUN_00f2ac30((DeclareParam_s2a490*)e, (int*)(e + 0x10), 0))
-            ok = FUN_00f259b0((void*)e, (int*)(e + 0xc)) && ok;
+            ok = fn259b0((int *)((void*)e), (void **)((int*)(e + 0xc))) && ok;
     }
     return ok;
 }
@@ -5560,7 +5556,6 @@ struct XmlTextWriter_s2b3d0 {
     bool WriteXmlHeader();                                               // @ 0x901960
 };
 extern const void* PTR_FUN_0148c67c_s2b3d0;
-bool __cdecl WriteAssetBody_s2b3d0(void* sink, int zero, AssetSet_s2b3d0* self); // @ 0xf28380
 
 // @ 0x00f2bd50
 bool AssetSet_s2b3d0::FUN_00f2bd50(void* a, unsigned int b)
@@ -5595,7 +5590,7 @@ bool AssetSet_s2b3d0::FUN_00f2bd50(void* a, unsigned int b)
     }
     if (ids.b && ((int*)ids.b)[-1] != 0) FUN_00f47380_s29560(ids.b);
     bool result = false;
-    if (ok && sink.w.EndElement(L"assets") && WriteAssetBody_s2b3d0(&sink, 0, this) && sink.w.EndElement(L"sporemodel"))
+    if (ok && sink.w.EndElement(L"assets") && Simulator::ToXmlScenarioResource(&sink, 0, this) && sink.w.EndElement(L"sporemodel"))
         result = true;
     sink.vtbl = &PTR_FUN_0148c67c_s2b3d0;
     sink.w.~XmlTextWriter_s2b3d0();
@@ -5722,22 +5717,16 @@ struct ScenarioRecordVector_s2c470 {
     }
 };
 
-extern "C" void* FUN_0067dcd0_s2c470();                             // 0x0067dcd0
 extern "C" void  FUN_004f5720_s2c470(void* a, void* b);             // 0x004f5720
 extern "C" void* FUN_00f09db0_s2c470(void* a, void* b, void* c);    // 0x00f09db0
 extern "C" void  FUN_00f07bd0_s2c470(void* a, void* b, void* c);    // 0x00f07bd0
-extern "C" void  FUN_00f09880_s2c470(void* a, void* b, void* c);    // 0x00f09880
 extern "C" void  FUN_00f28070_s2c470(void* a, void* b, void* c);    // 0x00f28070
 extern "C" void  FUN_00dfb3c0_s2c470();                             // 0x00dfb3c0
 extern "C" void  FUN_00dfcb00_s2c470();                             // 0x00dfcb00
-extern "C" void  FUN_00dfaaf0_s2c470();                             // 0x00dfaaf0
-extern "C" void* FUN_00dfb930_s2c470(void* a, void* b, void* c);    // 0x00dfb930
-extern "C" char  FUN_00f25f80_s2c470();                             // 0x00f25f80
 extern "C" char  FUN_00f2bd50_s2c470();                             // 0x00f2bd50
 extern "C" void  FUN_00dfae00_s2c470();                             // 0x00dfae00
 extern "C" void  FUN_00f0b390_s2c470();                             // 0x00f0b390
 extern "C" void* DoInsertValueBool_s2c470(void* b, void* e, int v); // 0x11e0744
-extern "C" char  ReadInt32_s2c470(void* stream, void* dst, int count, int b); // 0x93a780
 extern "C" char  g_015adae0_s2c470;                                 // 0x015adae0
 extern "C" char  g_015adf20_s2c470;                                 // 0x015adf20
 
@@ -5840,7 +5829,7 @@ void __fastcall FUN_00f2c470(Ctx2c60_s2c470* p)
         unsigned int* el = *(unsigned int**)(a28 + i * 4);
         unsigned int v34 = el[0], v30 = el[1], v2c = el[2];
         VObj_s2c470* res = 0;
-        Man_s2c470* man = (Man_s2c470*)FUN_0067dcd0_s2c470();
+        Man_s2c470* man = (Man_s2c470*)SP::ResourceManager();
         if (res) { VObj_s2c470* t = res; res = 0; t->Release(); }
         man->Q(&v34, (void**)&res, 0, 0, 0, 0);
         if (res) {
@@ -5892,7 +5881,7 @@ void __fastcall FUN_00f2c6a0(void* self, int edx, Rec_s2c470* position, Rec_s2c4
             ((SubOp_s2c470*)((char*)pos + 4))->copyFrom((char*)pos - 0x44 + 4);
             pos->icon = *(int*)((char*)pos - 4);
         }
-        FUN_00f09880_s2c470(position, (char*)pos - 0x44, pos);
+        CopyTaskRangeBack((char *)position, (char*)pos - 0x44, (char *)pos);
         ((TC1_s2c470)(void*)FUN_00dfb3c0_s2c470)(position, next);
         v[1] = (unsigned int)((char*)pos + 0x44);
         return;
@@ -5940,7 +5929,7 @@ bool __stdcall FUN_00f2c810(VObj_s2c470* a0, void* a1, VObj_s2c470* a2, int type
         return o->V18() != 0;
     }
     if (type != 0xe22261b7)
-        return ((TC1r_s2c470)(void*)FUN_00f25f80_s2c470)(r, a2->V18()) != 0;
+        return ((TC1r_s2c470)(void*)fn25f80)(r, a2->V18()) != 0;
     VObj_s2c470* o = (VObj_s2c470*)FUN_00f473a0(0x30, "Simulator", 0, 0, 0, 0);
     if (o) o = (VObj_s2c470*)((ZLibStream_s2c470*)o)->ctor(0, -1);
     if (o)
@@ -5955,14 +5944,14 @@ void FUN_00f2c950(VObj_s2c470* p, unsigned int* v)
 {
     unsigned int b = v[0];
     unsigned int e = v[1];
-    void* r = FUN_00dfb930_s2c470((void*)e, (void*)e, (void*)b);
-    ((TC3v_s2c470)(void*)FUN_00dfaaf0_s2c470)((void*)v, r, (void*)v[1]);
+    void* r = CopyAssignD((TypeD *)((void*)e), (TypeD *)((void*)e), (TypeD *)((void*)b));
+    ((TC3v_s2c470)(void*)F_dfaf0)((void*)v, r, (void*)v[1]);
     v[1] -= ((int)(e - b) / 0x44) * 0x44;
 
     unsigned int count = 0;
     VObj_s2c470* s = p->V20();
     void* input = s->V18();
-    ReadInt32_s2c470(input, &count, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream *)input, (int32_t *)&count, 1, 0);
     reinterpret_cast<ScenarioRecordVector_s2c470*>(v)->Reserve(count);
     for (unsigned int i = 0; i < count; ++i) {
         Val_s2c470 val;
@@ -6323,8 +6312,7 @@ struct RecordVector_s2d430 {
             DoInsertValue(mpEnd, value);
     }
 };
-struct InputStream_s2d430;
-struct StreamSource_s2d430 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual InputStream_s2d430* GetStream(); };
+struct StreamSource_s2d430 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual EA::IO::IStream* GetStream(); };
 struct SerializerStream_s2d430 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
     virtual void EndRead();                                             // +0x1c
@@ -6336,14 +6324,13 @@ struct ClassSerializer_s2d430 {
     void Read(SerializerStream_s2d430* stream);                          // 0x00693e10
 };
 extern "C" const char g_015aee68_s2d430[];                               // 0x015aee68
-bool __cdecl ReadUInt32_s2d430(InputStream_s2d430* stream, unsigned int* values, int count, int endian); // 0x0093a780
 
 // @ 0x00f2d430
 void __cdecl ReadRecords(SerializerStream_s2d430* stream, RecordVector_s2d430* records)
 {
     records->clear();
     unsigned int count = 0;
-    InputStream_s2d430* input = stream->GetSource()->GetStream(); ReadUInt32_s2d430(input, &count, 1, 0);
+    EA::IO::IStream* input = stream->GetSource()->GetStream(); EA::IO::ReadInt32(input, (int32_t *)&count, 1, 0);
     records->reserve(count);
     for (unsigned int i = 0; i < count; i++) {
         Record_s2d430 record;
@@ -6640,7 +6627,6 @@ struct Vec188_s2d680 {
     void __thiscall set_capacity(unsigned n);                                // 0x00f2dcb0
     Entry188_s2d680* __thiscall Insert(Entry188_s2d680* position, const Entry188_s2d680& value); // 0x00f2e0e0
 };
-char* __cdecl UninitCopy188_s2d680(char* first, char* last, char* dest);     // 0x00dfd250
 extern char g_015ae5f0_s2d680[];                                            // 0x015ae5f0
 struct cDataSerializationInfo_s2d680 {
     unsigned int mId; unsigned int mDataSize; bool mbSerialized;
@@ -6661,7 +6647,7 @@ void SerializeVec188(void* reader, void* vec_)
     {
         Entry188_s2d680* first = vec->mpBegin;
         Entry188_s2d680* last = vec->mpEnd;
-        char* it = UninitCopy188_s2d680((char*)last, (char*)last, (char*)first);
+        char* it = uninitCopy188((char*)last, (char*)last, (char*)first);
         vec->EraseRange(it, vec->mpEnd);
         vec->mpEnd -= (last - first);
     }
@@ -6750,7 +6736,6 @@ struct ConstraintResult_s2d680 { char mData[0xc]; };
 struct ResultVec_s2d680 {
     ConstraintResult_s2d680* mpBegin; ConstraintResult_s2d680* mpEnd; ConstraintResult_s2d680* mpCapacity;
 };
-void __cdecl FinalizeResult_s2d680(ConstraintResult_s2d680* elem);   // 0x00f27e00
 struct TemplateDB_s2d680 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -6788,7 +6773,7 @@ void EvaluateConstraints_s2d680()
 
     unsigned int n = (unsigned int)(results.mpEnd - results.mpBegin);
     for (unsigned int i = 0; i < n; ++i)
-        FinalizeResult_s2d680(&results.mpBegin[i]);
+        fn27e00(&results.mpBegin[i]);
 
     if (results.mpBegin && ((int*)results.mpBegin)[-1])
         FUN_00f47380_s29560(results.mpBegin);
@@ -6823,11 +6808,8 @@ extern "C" void H_dfedb0_s2e7d0();       // 0x00dfedb0
 extern "C" void H_f2ee50_s2e7d0();       // 0x00f2ee50
 extern "C" void H_f2efe0_s2e7d0();       // 0x00f2efe0
 extern "C" void H_f2f3a0_s2e7d0();       // 0x00f2f3a0
-extern "C" void H_f2f340_s2e7d0();       // 0x00f2f340
-extern "C" void H_f27430_s2e7d0();       // 0x00f27430
 extern "C" void H_ed29b0_s2e7d0();       // 0x00ed29b0
 extern "C" void H_ed3740_s2e7d0();       // 0x00ed3740
-extern "C" bool H_93a780_s2e7d0();       // 0x0093a780
 extern "C" void H_692f90_s2e7d0();       // 0x00692f90
 extern "C" void H_693e10_s2e7d0();       // 0x00693e10
 extern "C" void H_6a1c40_s2e7d0();       // 0x006a1c40
@@ -7182,7 +7164,7 @@ void FUN_00f2f1b0(VObj_s2e7d0* owner, V238_s2e7d0* vec)
     unsigned int count = 0;
     VObj_s2e7d0* s = owner->V20();
     void* w = s->V18();
-    ((bool(__cdecl*)(void*, void*, int, int))(void*)H_93a780_s2e7d0)(w, &count, 1, 0);
+    ((bool(__cdecl*)(void*, void*, int, int))(void*)EA::IO::ReadInt32)(w, &count, 1, 0);
     ((TC1i_s2e7d0)(void*)H_f2e230_s2e7d0)(vec, count);
     for (unsigned int i = 0; i < count; ++i) {
         char tmp[0x234];
@@ -7203,7 +7185,7 @@ void FUN_00f2f4f0(VObj_s2e7d0* owner, V534_s2e7d0* vec)
     unsigned int count = 0;
     VObj_s2e7d0* s = owner->V20();
     VObj_s2e7d0* stream = s->V18();
-    ((bool(__cdecl*)(void*, void*, int, int))(void*)H_93a780_s2e7d0)(stream, &count, 1, 0);
+    ((bool(__cdecl*)(void*, void*, int, int))(void*)EA::IO::ReadInt32)(stream, &count, 1, 0);
     vec->set_capacity(count);
     for (unsigned int i = 0; i < count; ++i) {
         char item[0x534];
@@ -7230,12 +7212,12 @@ void FUN_00f2f5e0(VObj_s2e7d0* owner, V27e0_s2e7d0* vec)
     unsigned int count = 0;
     VObj_s2e7d0* s = owner->V20();
     void* w = s->V18();
-    ((bool(__cdecl*)(void*, void*, int, int))(void*)H_93a780_s2e7d0)(w, &count, 1, 0);
+    ((bool(__cdecl*)(void*, void*, int, int))(void*)EA::IO::ReadInt32)(w, &count, 1, 0);
     ((TC1i_s2e7d0)(void*)H_f2ee50_s2e7d0)(vec, count);
     for (unsigned int i = 0; i < count; ++i) {
         char tmp[0x27e0];
         ((TC0_s2e7d0)(void*)H_f2d260_s2e7d0)(tmp);
-        ((TC1_s2e7d0)(void*)H_f27430_s2e7d0)(tmp, owner);
+        ((TC1_s2e7d0)(void*)fn27430)(tmp, owner);
         E27e0_s2e7d0* end = vec->mpEnd;
         if (end < vec->mpCapacity) {
             vec->mpEnd = (E27e0_s2e7d0*)((char*)end + 0x27e0);
@@ -7251,11 +7233,11 @@ void FUN_00f2f5e0(VObj_s2e7d0* owner, V27e0_s2e7d0* vec)
 // @ 0x00F2F6C0
 void FUN_00f2f6c0(VObj_s2e7d0* owner, V27e8_s2e7d0* vec)
 {
-    ((TC2_s2e7d0)(void*)H_f2f340_s2e7d0)(vec, vec->mpBegin, vec->mpEnd);
+    ((TC2_s2e7d0)(void*)V27e8_Erase)(vec, vec->mpBegin, vec->mpEnd);
     unsigned int count = 0;
     VObj_s2e7d0* s = owner->V20();
     void* w = s->V18();
-    ((bool(__cdecl*)(void*, void*, int, int))(void*)H_93a780_s2e7d0)(w, &count, 1, 0);
+    ((bool(__cdecl*)(void*, void*, int, int))(void*)EA::IO::ReadInt32)(w, &count, 1, 0);
     vec->set_capacity(count);
     for (unsigned int i = 0; i < count; ++i) {
         char elem[0x27e0];
@@ -7263,9 +7245,9 @@ void FUN_00f2f6c0(VObj_s2e7d0* owner, V27e8_s2e7d0* vec)
         int key;
         VObj_s2e7d0* s2 = owner->V20();
         void* w2 = s2->V18();
-        ((bool(__cdecl*)(void*, void*, int, int))(void*)H_93a780_s2e7d0)(w2, &key, 1, 0);
+        ((bool(__cdecl*)(void*, void*, int, int))(void*)EA::IO::ReadInt32)(w2, &key, 1, 0);
         owner->V1c();
-        ((TC1_s2e7d0)(void*)H_f27430_s2e7d0)(elem, owner);
+        ((TC1_s2e7d0)(void*)fn27430)(elem, owner);
         owner->V1c();
         struct KeyedElem_s2f6c0 { int key; int pad; char value[0x27e0]; } pair;
         pair.key = key;

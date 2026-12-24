@@ -33,6 +33,13 @@ extern "C" char g_14803ac[];
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/cGameTimeManager.h"
 #include "cSPUIPropertyLayout.h"
+#include "EA/Messaging/Server.h"
+struct ListIter;
+ListIter * __stdcall ListErase(ListIter *, ListIter, ListIter);
+int GetPropertyInt(unsigned int, unsigned int, unsigned int, int);
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
+namespace SP { void * TribeModeStrategy(); }
 using SP::cGameTimeManager;
 struct Node00e19160;
 struct cSPPalette_s005c_5de0 {  // defined in SPEditors/SmallFunctions.cpp
@@ -87,7 +94,6 @@ struct T5d20 {  // defined in SPGonzago/SPUISpace.cpp
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-RBNode* RBTreeDecrement(RBNode*);  // 0x009215c0
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow*, int, bool); }  // 0x00809c50
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -287,7 +293,6 @@ struct cSkinPaintClear {
 };
 extern "C" void* GetSystemAT() throw(...);                           // 0x00a206f0
 extern "C" void* CivModeStrategy() throw(...);                            // 0x00cf74c0
-extern "C" void* TribeModeStrategy() throw(...);                  // 0x00cd40b0
 void* FUN_010666a0();                                   // 0x010666a0
 void  SPUIHelpers_BeginModal(void* win, int a, int b);  // 0x008099a0 (cdecl)
 void  SP_cSPUISpace_KillSetiEffects(int hash, void* a);  // 0x00435ed0 (cdecl)
@@ -526,7 +531,6 @@ virtual void v09();
 virtual void v10();
     virtual void Send(void* listener, uint32_t msg, int param); // +0x2c
 };
-MsgServer* __cdecl GetMessageServer();                    // 0x0067dcc0
 struct Layout {
 };
 struct FeedList {
@@ -636,7 +640,6 @@ extern "C" void  __fastcall FUN_00e18980(void* p);              // 0x00e18980 De
 extern "C" void  __fastcall FUN_00e1e120(void* p);              // 0x00e1e120
 extern "C" void  __fastcall FUN_00e1f280(void* p);              // 0x00e1f280
 extern "C" void  __fastcall FUN_00e0a4c0(void* self, int, void* w);  // 0x00e0a4c0
-extern "C" void  __cdecl FUN_00973d10(void* out, void* iter);   // 0x00973d10 ListErase
 extern "C" void  __fastcall FUN_005ed320(void* p, int, int a);  // 0x005ed320 palette item enable
 extern "C" void* __fastcall FUN_005ed360(void* p, int, int a);  // 0x005ed360 cSPPaletteItemRollover ctor (ecx)
 extern "C" void  __fastcall FUN_005ed6c0(void* p);              // 0x005ed6c0 Hide
@@ -656,7 +659,6 @@ extern "C" void  __cdecl FUN_00e1f5c0(void* a, void* b, void* c, void* d); // 0x
 #pragma warning(disable : 4100)
 typedef unsigned short u16;
 typedef          int   s32;
-extern "C" u32   __cdecl FUN_00bda3b0(int a, int b, int c, int d); // 0x00bda3b0
 extern "C" void  __fastcall FUN_00e1e500(void* self, int, u32 k, u32 a, u32 b, u32 c, u32 d); // 0x00e1e500
 extern "C" void  __fastcall FUN_00663860(void* p, int, void* w, u32 a, u32 b, u32 c); // 0x00663860 configure feed list
 extern "C" void  __fastcall FUN_00e30a60_s00e1_eab0(void* self, int, int a);   // 0x00e30a60
@@ -1093,7 +1095,7 @@ void cPanel::FUN_00e190c0(void* p)
         if (*(char*)((char*)CivModeStrategy() + 0x148)) return;
     }
     if (SP::GetCurrentGameMode() == SP::kTribeMode) {
-        cTribeStrategy* t = (cTribeStrategy*)TribeModeStrategy();
+        cTribeStrategy* t = (cTribeStrategy*)SP::TribeModeStrategy();
         if (((TM*)t)->F_cd44a0()) return;
     }
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
@@ -1121,7 +1123,7 @@ void* cFeedbackTree::FUN_00e191a0(void* out, void* key, void* flag)
         if (less) {
             if (y == mRoot)
                 break;
-            j = RBTreeDecrement((RBNode*)y);
+            j = eastl::RBTreeDecrement((const eastl::rbtree_node_base *)((RBNode*)y));
         }
         if (*(unsigned*)key <= *(unsigned*)((char*)j + 0x10)) {
             *(void**)out = j;
@@ -1788,8 +1790,8 @@ uint32_t SearchDlg::getD4(int)
 // @ 0x00e1e120
 void SearchDlg::shutdown()
 {
-    GetMessageServer()->Send(this ? (void*)((char*)this + 0xc) : 0, 0x5bf34455, 0xffffd8f1);
-    GetMessageServer()->Send(this ? (void*)((char*)this + 0xc) : 0, 0x1e8c9e0, 0xffffd8f1);
+    SP::MessageServer()->RemoveHandler((EA::Messaging::IHandler *)(this ? (void*)((char*)this + 0xc) : 0), 0x5bf34455, 0xffffd8f1);
+    SP::MessageServer()->RemoveHandler((EA::Messaging::IHandler *)(this ? (void*)((char*)this + 0xc) : 0), 0x1e8c9e0, 0xffffd8f1);
     ((SubObj*)mSub4C)->init();
     if (mpMedia) {
         ((void (__thiscall*)(void*))(*(void***)mpMedia)[9])(mpMedia);   // +0x24
@@ -2253,7 +2255,7 @@ void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int a
             const char* name = FUN_00c8e850(tribe2) ? "PaletteIDTribeHerbivore" : "PaletteIDTribeCarnivore";
             u32 a = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
             u32 b = EA::Hash::FNV1_String8("CommunityEditor", 0x811c9dc5, 1);
-            qk = FUN_00bda3b0(b, 0, a, 0x41);
+            qk = GetPropertyInt(b, 0, a, 0x41);
         }
     } else {
         void* prop2 = 0;
@@ -2781,7 +2783,7 @@ void* __fastcall FUN_00e1fa20(void* self, int, void* other)
             p2 = *(char**)p2;
         }
         if (p2 == o) {
-            ((EraseFn)FUN_00973d10)(s, &other, It((E1fNode*)p1), It((E1fNode*)s));
+            ((EraseFn)ListErase)(s, &other, It((E1fNode*)p1), It((E1fNode*)s));
             return self;
         }
         E1fIter i0 = {(E1fNode*)p2}, i1 = {(E1fNode*)o};

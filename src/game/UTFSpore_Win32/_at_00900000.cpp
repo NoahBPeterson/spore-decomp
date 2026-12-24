@@ -18,6 +18,10 @@ extern unsigned gNextRequestId;    // 0x0154db08
 #include "prolog_state.h"
 #include "encoding.h"
 #include "EA/XML/XmlTextReader.h"
+struct encoding;
+struct prolog_state;
+int prolog0(prolog_state *, int, char const *, char const *, encoding const *);
+int prolog1(int *, int, char const *, char const *, int *);
 
 // ---- local stand-ins for the canonical global XmlReader (forward-declared in its header) ----
 struct Token_s0090_0410 {
@@ -116,7 +120,6 @@ enum {
 
 // ---- expat xmlrole handlers referenced by the prolog state machine ----
 extern int __cdecl error(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc);           // 0x00e31100
-extern int __cdecl prolog1(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc);        // 0x0090c700
 extern int __cdecl doctype0(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc);       // 0x0090c6b0
 extern int __cdecl internalSubset(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc); // 0x0090c240
 extern int __cdecl condSect0_real(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc); // 0x0090b570
@@ -136,7 +139,6 @@ extern "C" unsigned char g_0090bfd0[];  // 0x0090bfd0
 extern "C" unsigned char g_0090c5b0[];  // 0x0090c5b0
 
 // ---- expat prolog / xmltok references (address in the comment) ----
-extern void __cdecl S_90c7d0();                 // 0x0090c7d0  prolog0
 extern void __cdecl S_90e31100();               // 0x00e31100  error (IWinProc::GetPriority)
 extern const unsigned char namePages[256];      // 0x0143b428
 extern const unsigned char nmstrtPages[256];    // 0x0143b328
@@ -449,7 +451,7 @@ int __cdecl prolog0(prolog_state* state, int tok, const char* ptr, const char* e
 // @ 0x0090c8d0
 void __cdecl XmlPrologStateInit(prolog_state* state)
 {
-    state->handler = (void(*)())&S_90c7d0;
+    state->handler = (void(*)())&prolog0;
     state->documentEntity = 1;
     state->includeLevel = 0;
     state->inEntityValue = 0;

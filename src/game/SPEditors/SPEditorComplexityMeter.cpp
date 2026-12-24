@@ -18,6 +18,7 @@
 #include "EA/UTFWin/IWindow.h"
 #include "cSPVerbIconRollover.h"
 #include "SP/cString.h"
+#include "SP/EditorBaseHelpers.h"
 class IRef;
 struct Variant_s0082_8c30;
 struct cSPVerbIconRollover_s0060_4890 {  // defined in SPEditors/SPVerbIconRollover.cpp
@@ -439,21 +440,17 @@ struct RolloverReset_5a74d0 { void Reset(); };   // 0x00605300
 
 extern const wchar_t g_13ec468[];   // 0x013ec468  L""
 void __cdecl FUN_operator_delete_5a74d0(void*);   // 0x00f47380
-struct WStr_5a74d0 {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
-    void RangeInitialize(const wchar_t* s);       // 0x00579a90
-};
-struct WStrVal_5a74d0 : public WStr_5a74d0 {
+struct WStrVal_5a74d0 : public cWString {
     WStrVal_5a74d0(const wchar_t* text) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(text); }
     ~WStrVal_5a74d0() { if ((int)((((char*)mpCapacity) - ((char*)mpBegin)) & 0xfffffffe) > 2 && mpBegin) FUN_operator_delete_5a74d0(mpBegin); }
 };
 struct Var_5a74d0 {
     uint32_t mData[4]; unsigned char mFlags;
     void Destruct(bool a);                        // 0x0093db80
-    void Set(const WStr_5a74d0& text);            // 0x005a74a0 (cUIThing::cUIThing)
+    void Set(const cWString& text);            // 0x005a74a0 (cUIThing::cUIThing)
 };
 struct PropVal_5a74d0 : public Var_5a74d0 {
-    PropVal_5a74d0(const WStr_5a74d0& text);      // 0x005a74a0
+    PropVal_5a74d0(const cWString& text);      // 0x005a74a0
     void Clear() { if (mFlags & 4) Destruct(false); }
 };
 struct Pt_5a74d0 { float x, y; Pt_5a74d0() {} Pt_5a74d0(float ax, float ay) : x(ax), y(ay) {} Pt_5a74d0(const Pt_5a74d0& p) : x(p.x), y(p.y) {} };

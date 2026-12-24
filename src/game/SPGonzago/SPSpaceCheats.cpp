@@ -26,6 +26,17 @@ extern "C" char g_1495c98[];
 using SP::cSPGameDataUFO;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Messaging/Server.h"
+#include "eastl/map.h"
+#include "SP/cPropertyList.h"
+#include "SP/GameNounManagerHelpers.h"
+#include "SP/PropertyHelpers.h"
+struct SimCivObject_c7;
+void GetTurretAndBuildingCounts(SimCivObject_c7 *, int *, int *);
+void TravelToStar(int);
+unsigned int RandomUint32(unsigned int);
+namespace s00b2a8d0 { struct AutoRef_s00b2a8d0; }
+namespace s00b2a8d0 { void SwapRefs(s00b2a8d0::AutoRef_s00b2a8d0 *, s00b2a8d0::AutoRef_s00b2a8d0 *); }
 unsigned int SPIDFromName(char const*);  // 0x00571cf0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 unsigned int IDFromName16(wchar_t const*);  // 0x00572c50
@@ -119,7 +130,6 @@ int32_t GetUFOContextId();
 int32_t GetUniverseContextId();
 void* GetUFOSimulator_s0102_1e50(int32_t nContext);
 void* GetUFOSimulator_s0102_1e50();
-void* GetPlayerUniverse();
 // ---- items of slice s01021e50 end
 
 // ---- items of slice s01024fd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -131,18 +141,12 @@ float g_f1_1 = 1.1f;                                          // 0x13ef54c    1.
 typedef unsigned int  u32;
 typedef unsigned char u8;
 inline void* operator new(unsigned, void* p) { return p; }
-struct RBNodeBase {
-    RBNodeBase* mpNodeRight;
-    RBNodeBase* mpNodeLeft;
-    RBNodeBase* mpNodeParent;
-    char        mColor;
-};
 struct SetInt {                                  // eastl::set<int>  (0x1c)
     int          mCompare;                       // +0x00 eastl::less<int>
-    RBNodeBase   mAnchor;                        // +0x04
+    eastl::rbtree_node_base   mAnchor;                        // +0x04
     u32          mnSize;                         // +0x14
     u32          mAllocator;                     // +0x18
-    void DoNukeSubtree(RBNodeBase* p);           // 0x9a9600
+    void DoNukeSubtree(eastl::rbtree_node_base* p);           // 0x9a9600
     SetInt() : mAnchor()
     {
         mAnchor.mpNodeRight  = &mAnchor;
@@ -190,7 +194,6 @@ struct cCommandRaidCheat {
 };
 void* FUN_01021260();                                         // 0x1021260  GetActivePlanet
 int   FUN_01021080();                                         // 0x1021080  GetUniverseContext
-int   FUN_01021090();                                         // 0x1021090  GetPlayerEmpireID
 struct cPlanetRecT;
 struct cSpaceGameT;
 struct cStarManagerT;
@@ -199,7 +202,6 @@ struct cUfoSimT;
 struct cPlanetModelT;
 struct cPoolHolderT;
 cSpaceGameT* FUN_01021240();                                  // 0x1021240  cSPMission::IsArchived
-void* FUN_01021300();                                         // 0x1021300  GetPlayerEmpire
 cPoolHolderT* FUN_00fd9c60();                                 // 0xfd9c60
 void* FUN_0102acb0(int a, void* b, void* c);                  // 0x102acb0  CreateUFO
 cStarManagerT* FUN_00b3d2a0();                                // 0xb3d2a0  StarManager
@@ -564,10 +566,6 @@ namespace Locale {
 }
 namespace EA {
 namespace Random {
-class RandomLinearCongruential_s0102_5840 {
-public:
-    uint32_t RandomUint32Uniform(uint32_t limit);               // 0x00A68FB0
-};
 }
 }
 namespace EA {
@@ -1233,16 +1231,14 @@ namespace SP {
 cAllEmpiresFlag* AllEmpiresFlag();                              // 0x01046FC0
 }
 namespace SP {
-class cPropertyList_s0102_5840;
 }
 namespace SP {
-bool GetFloatProperty(cPropertyList_s0102_5840* props, uint32_t id, float& out);   // 0x0040CF10
 }
 namespace SP {
 class cEventManager {
 public:
     char pad0[0x10];
-    cPropertyList_s0102_5840* mpProps;                                     // +0x10
+    SP::cPropertyList* mpProps;                                     // +0x10
     char pad14[0x48 - 0x14];
     uint64_t mPirateRaidTimeMS;                                 // +0x48
     char pad50[0x60 - 0x50];
@@ -1322,7 +1318,7 @@ namespace SP {
 extern const Vector3 gGalacticCorePosition;   // 0x016DDB44
 }
 namespace SP {
-extern EA::Random::RandomLinearCongruential_s0102_5840 gRandom;   // 0x01601760
+extern EA::Random::RandomLinearCongruential gRandom;   // 0x01601760
 }
 namespace SP {
 cStarManager_s0102_5840* StarManager();                    // 0x00B3D2A0
@@ -1358,7 +1354,6 @@ int GetUniverseContext();                       // 0x01021080
 }
 namespace SP {
 namespace cSPLivingUniverse {
-uint32_t GetPlayerEmpireID();                   // 0x01021090
 }
 }
 namespace SP {
@@ -1390,10 +1385,8 @@ namespace SP {
 void CaptureStar(cStarRecord_s0102_5840* star, uint32_t empireID);            // 0x00C8D000
 }
 namespace SP {
-void GetTurretAndBuildingCounts(cPlanetRecord_s0102_5840* p, int* buildings, int* turrets); // 0x00C70380
 }
 namespace SP {
-void GoToStar(cStarRecord_s0102_5840* star);                                   // 0x010229D0
 }
 namespace SP {
 void GalaxyCoordsToPosition(float x, float y, Vector3& out);        // 0x01065A50
@@ -1406,7 +1399,6 @@ ResourceKey GetValidatedSpeciesKey(uint32_t id, int flags);         // 0x004DA3D
 namespace SP {
 }
 namespace SP {
-int RandomInt(int range);                                           // 0x00571ED0
 }
 namespace SP {
 class cCheatMessage {
@@ -1419,18 +1411,9 @@ public:
 };
 }
 namespace SP {
-class IMessageServer {
-public:
-virtual void vf00();
-virtual void vf04();
-virtual void vf08();
-virtual void vf0C();
-    virtual void vf10();
-    virtual bool PostMSG(uint32_t messageID, void* pMessage, void* pSender);   // 0x14
-};
 }
 namespace SP {
-IMessageServer* MessageServer();                        // 0x0067DCC0
+EA::Messaging::Server* MessageServer();                        // 0x0067DCC0
 }
 namespace SP {
 const uint32_t kMsgCheat = 0x8f287f39;
@@ -1823,9 +1806,9 @@ void TravelToStar(int32_t nStarIndex)
 
     int32_t nCharge = ((cSPSimulatorUFO*)GetUFOSimulator_s0102_1e50())
                           ->GetTravelCharge(GetUFOContextId(), nStarIndex);
-    int32_t nStars = ((cPlayerInventory*)GetPlayerUniverse())->GetStarCount();
+    int32_t nStars = ((cPlayerInventory*)SP::GetPlayerEmpire())->GetStarCount();
 
-    ((cPlayerInventory*)GetPlayerUniverse())->SetStarCount(nCharge + nStars);
+    ((cPlayerInventory*)SP::GetPlayerEmpire())->SetStarCount(nCharge + nStars);
     ((cSPSimulatorUFO*)GetUFOSimulator_s0102_1e50())->TravelToStarCharge(nStarIndex);
 
     cSPGameDataUFO* pGameData = (cSPGameDataUFO*)((cSPSimulatorUFO*)GetUFOSimulator_s0102_1e50())
@@ -1987,7 +1970,6 @@ struct cCommandMission {
     EA::ArgScript::FormatParser_s0102_3fc0* mpFormatParser;      // +0x04
     void* VerifyMission(uint32_t id);                            // 0x01022FD0
 };
-void FUN_00b2af00(void* a, void* b);                            // 0x00B2AF00
 void FUN_01010c20(int** a, int** b, LayoutRefCmp cmp);          // 0x01010C20
 void FUN_0100fee0(int** a, int b, int c, int d);                // 0x0100FEE0
 void FUN_01023070(int** a, int** b, LayoutRefCmp cmp);          // 0x01023070
@@ -2092,7 +2074,7 @@ int** FUN_01023270(int** begin, int** end, LayoutRef obj, LayoutRefCmp cmp)
             } while (after != 0);
         }
         if (begin < last) {
-            FUN_00b2af00(begin, last);
+            s00b2a8d0::SwapRefs((s00b2a8d0::AutoRef_s00b2a8d0 *)begin, (s00b2a8d0::AutoRef_s00b2a8d0 *)last);
             begin = begin + 1;
             continue;
         }
@@ -2144,7 +2126,6 @@ void __cdecl FUN_010232f0(int** begin, int** end, int** src, LayoutRefCmp cmp)
 namespace SP { namespace nSpaceCheats {
 struct cBehaviorHost_s01023be0 { void FUN_01034b90(void* p); };      // 0x01034B90
 cBehaviorHost_s01023be0* FUN_00b3d470();                             // 0x00B3D470
-void* FUN_01021230();                                                // 0x01021230
 struct cAvatarOwner_s01023be0 { void* GetAvatar(); };                 // 0x00B1FDB0
 struct cCommandAri {
     virtual void ParseLine();
@@ -2213,23 +2194,23 @@ namespace SP { namespace nSpaceCheats {
 void cCommandAri::Execute(EA::ArgScript::cArguments* args)
 {
     if (args->HasFlag("preroll")) {
-        FUN_00b3d470()->FUN_01034b90(FUN_01021230());
+        FUN_00b3d470()->FUN_01034b90((void *)SP::GetActiveStarID());
         return;
     }
     if (args->HasFlag("demo")) {
-        FUN_01021300();
+        SP::GetPlayerEmpire();
         return;
     }
     if (args->HasFlag("monolith")) {
-        FUN_01021300();
+        SP::GetPlayerEmpire();
         return;
     }
     if (args->HasFlag("ctmg")) {
-        FUN_01021300();
+        SP::GetPlayerEmpire();
         return;
     }
     if (args->HasFlag("war")) {
-        void* empire = FUN_01021300();
+        void* empire = SP::GetPlayerEmpire();
         void* game = SpaceGameGet();
         char* p = (char*)game;
         int* vec = (int*)(p + 0x30);
@@ -2658,14 +2639,14 @@ void cCommandRaidCheat::Execute(cArguments* args)
                 Mission* mgr = (Mission*)GetMissionManager()->FUN_00fec590(0xbbae6b99, found, emp, 0);
                 void* ev = (mgr != 0) ? mgr->GetEvent((void*)0x3960c0a) : 0;
                 if (ev != 0) {
-                    u32 pe = (u32)FUN_01021300();
+                    u32 pe = (u32)SP::GetPlayerEmpire();
                     cRaidEventT* raid = (cRaidEventT*)ev;
                     raid->FUN_00c5b370((int)pe);
                     raid->FUN_00c47180(found);
                     int n2 = raid->FUN_00c5b530();
                     raid->FUN_00c5b390(n2);
                     void* av = FUN_01021240()->FUN_00b1fdb0();
-                    int id = FUN_01021090();
+                    int id = SP::GetPlayerEmpireID();
                     if ((int)av != id)
                         raid->mFlag21e = 0;
                     raid->FUN_00c485b0();
@@ -2765,7 +2746,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
 
     if (args->HasFlag("capture")) {
         handled = true;
-        CaptureStar(cSPLivingUniverse::GetActiveStarRecord(), cSPLivingUniverse::GetPlayerEmpireID());
+        CaptureStar(cSPLivingUniverse::GetActiveStarRecord(), SP::GetPlayerEmpireID());
     }
 
     if (args->HasFlag("warValue")) {
@@ -2809,7 +2790,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             for (int i = 0; i < planetCount; i++) {
                 cPlanetRecord_s0102_5840* planet = planets[i];
                 if (planet->mType != 1 && planet->mType != 0 && !planet->IsDestroyed()) {
-                    GetTurretAndBuildingCounts(planet, &buildings, &turrets);
+                    GetTurretAndBuildingCounts((SimCivObject_c7 *)planet, &buildings, &turrets);
                     inhabitable++;
                     tscore += (float)terraforming->GetTScore(planet);
                 }
@@ -2891,7 +2872,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             eventID = 0x526e5f3;   // negative relationship event
             amount = (float)fabs(amount);
         }
-        RelationshipManager()->ApplyRelationship(politicalID, cSPLivingUniverse::GetPlayerEmpireID(), eventID, amount);
+        RelationshipManager()->ApplyRelationship(politicalID, SP::GetPlayerEmpireID(), eventID, amount);
         return;
     }
 
@@ -3012,24 +2993,24 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
 
     if (args->HasFlag("dumpEventTimes")) {
         float elapsed = 0.0f;
-        GetFloatProperty(gpEventManager->mpProps, 0x31e761f, elapsed);
+        SP::GetFloatProperty(gpEventManager->mpProps, 0x31e761f, elapsed);
         EA::ArgScript::Output(mpFormatParser, "PirateRaid : %d secs\n", (int)((float)(gpEventManager->mPirateRaidTimeMS / 1000) - elapsed));
-        GetFloatProperty(gpEventManager->mpProps, 0x397a073, elapsed);
+        SP::GetFloatProperty(gpEventManager->mpProps, 0x397a073, elapsed);
         EA::ArgScript::Output(mpFormatParser, "RaidPlunder : %d secs\n", (int)((float)(gpEventManager->mRaidPlunderTimeMS / 1000) - elapsed));
-        GetFloatProperty(gpEventManager->mpProps, 0x4488192, elapsed);
+        SP::GetFloatProperty(gpEventManager->mpProps, 0x4488192, elapsed);
         EA::ArgScript::Output(mpFormatParser, "BioDisaster : %d secs\n", (int)(gpEventManager->mBioDisasterTime - elapsed));
         return;
     }
 
     if (args->HasFlag("demo")) {
-        IMessageServer* server = MessageServer();
+        EA::Messaging::Server* server = MessageServer();
         eastl::string16_s0102_5840 command;
         command = L"tool enable all";
         cCheatMessage msg1(command.c_str(), command.size());
-        server->PostMSG(kMsgCheat, &msg1, 0);
+        server->MessageSend(kMsgCheat, &msg1, 0);
         command = L"space -allEmpires";
         cCheatMessage msg2(command.c_str(), command.size());
-        server->PostMSG(kMsgCheat, &msg2, 0);
+        server->MessageSend(kMsgCheat, &msg2, 0);
         cSpaceInventory* inventory = SpaceGameGet()->GetPlayerInventory();
         int slots = inventory->GetCargoSlotCount();
         if (slots < 50)
@@ -3038,7 +3019,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
     }
 
     if (args->HasFlag("alex")) {
-        IMessageServer* server = MessageServer();
+        EA::Messaging::Server* server = MessageServer();
         eastl::string16_s0102_5840 command;
         gbAlexCheat = !gbAlexCheat;
         for (int i = 0; i < 10; i++)
@@ -3048,37 +3029,37 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
         SpaceTrading()->AddCommodityToInventory(cSPLivingUniverse::GetActivePlanetRecord()->GetSpiceKey(), 0x62);
         command = L"tool enable interplanetarydrive";
         cCheatMessage msg1(command.c_str(), command.size());
-        server->PostMSG(kMsgCheat, &msg1, 0);
+        server->MessageSend(kMsgCheat, &msg1, 0);
         command = L"tool enable interstellardrive";
         cCheatMessage msg2(command.c_str(), command.size());
-        server->PostMSG(kMsgCheat, &msg2, 0);
+        server->MessageSend(kMsgCheat, &msg2, 0);
         command = L"space -solarrollover";
         cCheatMessage msg3(command.c_str(), command.size());
-        server->PostMSG(kMsgCheat, &msg3, 0);
+        server->MessageSend(kMsgCheat, &msg3, 0);
         command = L"space -allEmpires";
         cCheatMessage msg4(command.c_str(), command.size());
-        server->PostMSG(kMsgCheat, &msg4, 0);
+        server->MessageSend(kMsgCheat, &msg4, 0);
         return;
     }
 
     if (args->HasFlag("baris")) {
-        IMessageServer* server = MessageServer();
+        EA::Messaging::Server* server = MessageServer();
         eastl::string16_s0102_5840 command;
         command = L"tool enable all";
         cCheatMessage msg1(command.c_str(), command.size());
-        server->PostMSG(kMsgCheat, &msg1, 0);
+        server->MessageSend(kMsgCheat, &msg1, 0);
         command = L"space -solarrollover";
         cCheatMessage msg2(command.c_str(), command.size());
-        server->PostMSG(kMsgCheat, &msg2, 0);
+        server->MessageSend(kMsgCheat, &msg2, 0);
         command = L"space -allEmpires";
         cCheatMessage msg3(command.c_str(), command.size());
-        server->PostMSG(kMsgCheat, &msg3, 0);
+        server->MessageSend(kMsgCheat, &msg3, 0);
         command = L"mission dd";
         cCheatMessage msg4(command.c_str(), command.size());
-        server->PostMSG(kMsgCheat, &msg4, 0);
+        server->MessageSend(kMsgCheat, &msg4, 0);
         command = L"space -debug r";
         cCheatMessage msg5(command.c_str(), command.size());
-        server->PostMSG(kMsgCheat, &msg5, 0);
+        server->MessageSend(kMsgCheat, &msg5, 0);
         return;
     }
 
@@ -3400,13 +3381,13 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             return;
         cStarRecord_s0102_5840* star = StarManager()->mSaveStars[index];
         if (star)
-            GoToStar(star);
+            TravelToStar((int)star);
         return;
     }
 
     if (args->HasFlag("oursystem") || args->HasFlag("sol")) {
         if (cSPLivingUniverse::GetUniverseContext() == 2)
-            GoToStar(StarManager()->GetHomeStar());
+            TravelToStar((int)(StarManager()->GetHomeStar()));
         return;
     }
 
@@ -3427,7 +3408,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             criteria.mStarTypes &= ~0xeu;
             cStarRecord_s0102_5840* star = StarManager()->FindClosestStar(position, criteria);
             if (star)
-                GoToStar(star);
+                TravelToStar((int)star);
         }
 
         if (where == "archetype") {
@@ -3452,7 +3433,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
                 if (!homes.empty()) {
                     gpCompareStarPosition = &cSPLivingUniverse::GetActiveStarRecord()->GetPosition();
                     eastl::sort(homes.begin(), homes.end(), CompareStarRecordDistance);
-                    GoToStar(homes[0].get());
+                    TravelToStar((int)homes[0].get());
                 }
             }
         }
@@ -3464,18 +3445,18 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             for (int i = 0; i < starCount; i++) {
                 cStarRecord_s0102_5840* star = stars[i];
                 if (EA::Locale::StringEqualsNoCase(&star->GetName(), &name)) {
-                    GoToStar(star);
+                    TravelToStar((int)star);
                     break;
                 }
             }
         }
 
         if (where == "sol" || where == "oursystem") {
-            GoToStar(StarManager()->GetHomeStar());
+            TravelToStar((int)(StarManager()->GetHomeStar()));
             return;
         }
         if (where == "home") {
-            GoToStar(cSPLivingUniverse::GetPlayerEmpire()->GetHomeStarRecord());
+            TravelToStar((int)(cSPLivingUniverse::GetPlayerEmpire()->GetHomeStarRecord()));
             return;
         }
         if (where == "star") {
@@ -3483,7 +3464,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
                 eastl::string16_s0102_5840 name = EA::ConvertToString16(opt[1], -1);
                 cStarRecord_s0102_5840* star = StarManager()->FindStarByName(name.c_str());
                 if (star)
-                    GoToStar(star);
+                    TravelToStar((int)star);
             }
             return;
         }
@@ -3530,7 +3511,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
                 }
             }
             if (closest)
-                GoToStar(closest);
+                TravelToStar((int)closest);
         }
 
         if (starType || techLevel) {
@@ -3543,7 +3524,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
                 criteria.SetTechLevel(techLevel);
             cStarRecord_s0102_5840* star = StarManager()->FindClosestStar(ufo->mSpatial.GetPosition(), criteria);
             if (star)
-                GoToStar(star);
+                TravelToStar((int)star);
         }
 
         if (where == "rare") {
@@ -3553,7 +3534,7 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
             criteria.mFlags = 2;
             cStarRecord_s0102_5840* star = StarManager()->FindClosestStar(ufo->mSpatial.GetPosition(), criteria);
             if (star)
-                GoToStar(star);
+                TravelToStar((int)star);
         }
         return;
     }
@@ -3725,9 +3706,9 @@ void cCommandSpace::Execute(EA::ArgScript::cArguments* args)
         if (cSPLivingUniverse::GetUniverseContext() != 1)
             return;
         uint32_t seed = cSPLivingUniverse::GetActivePlanet()->GetSeed();
-        int script = RandomInt(PlanetGenerator()->GetTerrainScript(seed));
+        int script = RandomUint32(PlanetGenerator()->GetTerrainScript(seed));
         eastl::string command;
-        command.sprintf("forceplanet %d %d %u", seed, script, RandomInt(0xfffffff));
+        command.sprintf("forceplanet %d %d %u", seed, script, RandomUint32(0xfffffff));
         CheatManager()->ExecuteCommand(command.c_str());
         command.sprintf("space -clearplanet");
         CheatManager()->ExecuteCommand(command.c_str());

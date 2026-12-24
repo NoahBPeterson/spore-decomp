@@ -2,26 +2,11 @@
 #pragma once
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/t_atom.h"
 
 namespace EA {
 namespace Audio {
 namespace Eapd {
-
-struct t_symbol {
-    uint32_t    mHash;    // +0
-    const char* mpName;   // +4
-};
-
-inline bool operator==(const t_symbol& a, const t_symbol& b) { return a.mHash == b.mHash; }
-
-struct t_atom {           // 12 bytes
-    int a_type;
-    union {
-        float    w_float;
-        int      w_index;
-        t_symbol w_symbol;
-    } a_w;
-};
 
 enum { A_NULL = 0, A_FLOAT = 1, A_SYMBOL = 2, A_SEMI = 3, A_COMMA = 4, A_DEFFLOAT = 5, A_DEFSYM = 6,
        A_DOLLAR = 7, A_DOLLSYM = 8, A_GIMME = 9 };

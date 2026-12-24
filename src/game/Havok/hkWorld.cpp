@@ -21,6 +21,12 @@ typedef unsigned int (__cdecl* ReadTicksLow)(void);
 #endif
 #include "hkThreadMemory.h"
 #include "hkWorldAgentUtil.h"
+#include "hkWorldDeletionListener.h"
+class hkEntity_s0109_e730;
+void hkEntityFireEntityRemoved(hkEntity_s0109_e730 *);
+class hkEntity_s010a07c0;
+class hkSimulation_s010a07c0;
+void hkSimulation_removeEntity(hkSimulation_s010a07c0 *, hkEntity_s010a07c0 *);
 struct hkPhantom_s0108_e080 {  // defined in Havok/_at_01080000.cpp
     void firePhantomRemoved();  // 0x0108e300
     void firePhantomAdded();  // 0x0108e370
@@ -166,7 +172,6 @@ struct hkBroadPhase; class hkCollisionFilter_s0108_2350; struct hkProcessCollisi
 struct hkCdPointCollector; struct hkCollidable; struct hkWorldRayCastInput; struct hkLinearCastInput_s0108_2350;
 struct hkWorldMemoryWatchDog { char pad[4]; int m_memoryLimit; virtual void s0(); virtual void s1(); virtual void freeMemory(hkWorld_s0108_2350* w); };
 struct hkWorldOperationQueue;
-struct hkWorldDeletionListener_s0108_2350;
 struct hkSimulation { virtual void s0(); virtual void s1(); virtual int stepDeltaTime(hkWorld_s0108_2350* w, hkReal physicsDeltaTime, hkReal frameDeltaTime); };
 enum hkEntityActivation { HK_ENTITY_ACTIVATION_DO_NOT_ACTIVATE = 0, HK_ENTITY_ACTIVATION_DO_ACTIVATE = 1 };
 struct hkWorldOperationBase { uint8_t m_type; void* m_object; int m_arg; };   // queued op record
@@ -196,7 +201,7 @@ class hkWorld_s0108_2350 : public hkReferencedObject_s0108_2350 { public:
     uint32_t m_lastEntityUid;                          // +0xc8
     hkArray<hkPhantom_s0108_2350*> m_phantoms;                    // +0xcc
     uint32_t padd8[12];                                // +0xd8..0x107
-    hkArray<hkWorldDeletionListener_s0108_2350*> m_worldDeletionListeners;   // +0x108
+    hkArray<hkWorldDeletionListener*> m_worldDeletionListeners;   // +0x108
 
     hkEntity_s0108_2350* addEntity(hkEntity_s0108_2350* entity, hkEntityActivation initialActivationState);
     hkBool_s0108_2350 removeEntity(hkEntity_s0108_2350* entity);   // 0x01083110 (hidden return pointer)
@@ -206,7 +211,7 @@ class hkWorld_s0108_2350 : public hkReferencedObject_s0108_2350 { public:
                     hkCdPointCollector& castCollector, hkCdPointCollector* startCollector) const;
     int stepDeltaTime(hkReal physicsDeltaTime);
     void executePendingOperations();
-    void removeWorldDeletionListener(hkWorldDeletionListener_s0108_2350* l);
+    void removeWorldDeletionListener(hkWorldDeletionListener* l);
     int calcMaxIslandSizeEstimate() const;
 };
 class hkMotion_s0108_2350 { public: char pad[0x10]; char m_motionState[1]; };    // hkMotionState starts at +0x10
@@ -248,7 +253,6 @@ struct hkWorldOperationQueue {
     void queuePhantomOperation(const hkWorldOperationPrefix& op);       // 0x109afe0
     void executeAllPending();                                           // 0x109b490
 };
-void hkSimulation_removeEntity(hkSimulation* sim, hkEntity_s0108_2350* e);         // 0x10a08b0
 struct hkWorldRayCaster {
     const void* vtbl_;
     uint32_t pad[15];
@@ -628,7 +632,6 @@ public:
 void FUN_010cc560(void* a, void* b);                 // 0x010cc560
 void FUN_01209b70(int a, int b, void* c);            // 0x01209b70
 extern "C" void hkAgentNnMachine_UpdateShapeCollectionFilter(void* entity, void* input) throw(...);        // 0x010fb9c0
-void FUN_0109e730(void* entity);                     // 0x0109e730
 void* hkMemoryAllocate(u32 size, int align);         // hkMemory::allocate
 class hkBroadPhaseHandle_s0108_4cf0 {
 public:
@@ -814,7 +817,7 @@ uint32_t hkNullContactMgr::processRequest(int, int, int, int, int, int, int)
 { return 1; }
 
 // @ 0x01082a40
-void hkWorld_s0108_2350::removeWorldDeletionListener(hkWorldDeletionListener_s0108_2350* l)
+void hkWorld_s0108_2350::removeWorldDeletionListener(hkWorldDeletionListener* l)
 {
     int idx = m_worldDeletionListeners.indexOf(l);
     m_worldDeletionListeners.m_data[idx] = 0;
@@ -916,7 +919,7 @@ hkBool_s0108_2350 hkWorld_s0108_2350::removeEntity(hkEntity_s0108_2350* entity)
     hkTimerBeginList("LtRemEntity", "Broadphase");
     hkWorldOperationUtil::removeEntityBP(this, entity);
     if (m_simulationType >= 4)
-        hkSimulation_removeEntity(m_simulation, entity);
+        hkSimulation_removeEntity((hkSimulation_s010a07c0 *)m_simulation, (hkEntity_s010a07c0 *)entity);
     hkTimerSplit("StCallbacks");
     hkWorldCallbackUtil::fireEntityRemoved(this, entity);
     hkEntityCallbackUtil::fireEntityRemoved(entity);
@@ -1464,7 +1467,7 @@ void hkWorld_s0108_4cf0::addEntityBatch(hkEntity_s0108_4cf0 const* const* entiti
     for (int i = 0; i < outHandles.m_size; i++) {
         void* h = outHandles.m_data[i];
         hkWorldCallbackUtil::fireEntityAdded((hkWorld_s0109_e8e0*)this, (hkEntity_s0109_e8e0*)h);
-        FUN_0109e730(h);
+        hkEntityFireEntityRemoved((hkEntity_s0109_e730 *)h);
     }
 
     if (--m_lockCount == 0 && m_pendingOperationsCount != 0 &&

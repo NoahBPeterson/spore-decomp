@@ -17,6 +17,8 @@ static const float kMemStreamOpt2 = 2.0f;        // 0x01470F1C
 #include <intrin.h>
 #include "EA/Internet/URL.h"
 #include "SP/EditorBaseHelpers.h"
+bool CreateDirectoryPath(wchar_t const *);
+bool CreateTempFileW(wchar_t *, wchar_t const *, wchar_t const *, wchar_t const *);
 struct MemoryStream_s0093_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int GetData();  // 0x0093ba70
 };
@@ -154,7 +156,6 @@ namespace IO {
 }
 namespace EA {
 namespace IO {
-bool __cdecl CreateTempFile(wchar_t* out, const wchar_t* dir, const wchar_t* prefix, const wchar_t* ext);  // 0x932580
 }
 }
 namespace EA {
@@ -373,7 +374,6 @@ namespace Internet {
 }
 namespace EA {
 namespace Internet {
-bool __cdecl CreateDirectoryPath(const wchar_t* p);  // 0x932960
 }
 }
 // ---- items of slice s00947d50 end
@@ -595,7 +595,6 @@ inline ListNode* FindReverse(ListNode* first, ListNode* last, IStream* value) {
 // ---- items of slice s00948de0 end
 
 // ---- items of slice s00949cc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool  __cdecl CreateDirectoryPath(const wchar_t*);
 // ---- items of slice s00949cc0 end
 
 // ---- eastl::operator==<char>(const basic_string<char>&, const char*) @ 0x00555020 (slice s00554c30)
@@ -901,7 +900,7 @@ bool INetFileCache_s0094_7d50::CreateNewCachedDataStream(EA::IO::IStreamV** out)
     if (flags & 1) {
         ok = CreateMemoryStream((MemoryStream**)out);
     } else if (flags & 2) {
-        if (EA::IO::CreateTempFile(path, msCacheDirectory.mpBegin, 0, L".ctmp")) {
+        if (CreateTempFileW(path, msCacheDirectory.mpBegin, 0, L".ctmp")) {
             EA::IO::FileStreamObj* fs = new("UTFInternet/INetFileCache/FileStream", 0, 0, 0, 0) EA::IO::FileStream_s0094_7d50(path);
             if (fs) {
                 fs->AddRef();
@@ -936,7 +935,7 @@ bool INetFileCache_s0094_7d50::GetNewCacheFileName(int a, int b, wstr16* out)
     wchar_t outPath[260];
     MIMETypesToFileExtension(a, b, ext, 0x104);
     wcscat(ext, kCacheExt);
-    bool ok = EA::IO::CreateTempFile(outPath, msCacheDirectory.c_str(), 0, ext);
+    bool ok = CreateTempFileW(outPath, msCacheDirectory.c_str(), 0, ext);
     if (ok) {
         unsigned dl = msCacheDirectory.mpEnd - msCacheDirectory.mpBegin;
         const wchar_t* p = outPath + dl;

@@ -36,6 +36,11 @@ char gLanePayloadVarList[0xb8];
 #include "SP/cPlayerViews.h"
 #include "SP/cTerrainEditor.h"
 #include "EA/IO/StreamAdapter.h"
+#include "Simulator/Serialization.h"
+#include "SP/LoadSaveHelp.h"
+#include "SP/cEditorModelParser.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
@@ -393,7 +398,6 @@ extern "C" char vtbl_UI_BehaviorMessage[];  // 0x013eb90c  vtbl_UI::BehaviorMess
 extern "C" char vtbl_SlotMessage[];  // 0x013eb844
 typedef unsigned int u32;
 typedef unsigned __int64 u64;
-void* SP_GetServer();                                // 0x00883860 EA::Messaging::GetServer
 void* SP_GetActivePlanetRecord();                    // 0x010212a0
 extern "C" void* GetSpaceCombatTuning() throw(...);                     // 0x01029940
 extern "C" void* GetSystemAT() throw(...);                           // 0x00a206f0
@@ -608,7 +612,6 @@ namespace Simulator {
 class ISerializerReadStream;
 }
 namespace Simulator {
-class ISerializerWriteStream;
 }
 namespace Simulator {
 struct Attribute;
@@ -617,7 +620,7 @@ namespace Simulator {
 typedef bool  (*ReadFunction_t)(ISerializerReadStream*, void*);
 }
 namespace Simulator {
-typedef bool  (*WriteFunction_t)(ISerializerWriteStream*, void*);
+typedef bool  (*WriteFunction_t)(ISerializer*, void*);
 }
 namespace Simulator {
 typedef void  (*ReadTextFunction_t)(const string8_s0133_29c0&, void*);
@@ -706,10 +709,10 @@ struct Attribute
 namespace Simulator {
 #define DECL_FAMILY(S) \
     void WriteText_00694fc0_##S(char* pBuffer, void* pData);                 /* 0x00694fc0 */ \
-    bool Write_00572840_##S(ISerializerWriteStream* pStream, void* pData);   /* 0x00572840 */ \
+    bool Write_00572840_##S(ISerializer* pStream, void* pData);   /* 0x00572840 */ \
     void ReadText_006930b0_##S(const string8_s0133_29c0& text, void* pData);            /* 0x006930b0 */ \
     void ReadText_00693090_##S(const string8_s0133_29c0& text, void* pData);            /* 0x00693090 */ \
-    bool Write_00ac88f0_##S(ISerializerWriteStream* pStream, void* pData);   /* 0x00ac88f0 */ \
+    bool Write_00ac88f0_##S(ISerializer* pStream, void* pData);   /* 0x00ac88f0 */ \
     void ReadText_00692ff0_##S(const string8_s0133_29c0& text, void* pData);            /* 0x00692ff0 */ \
     bool Read_00572810_##S(ISerializerReadStream* pStream, void* pData);     /* 0x00572810 */ \
     void WriteText_00694f00_##S(char* pBuffer, void* pData);                 /* 0x00694f00 */ \
@@ -730,7 +733,7 @@ namespace Simulator {
 DECL_FAMILY(r10) DECL_FAMILY(r11) DECL_FAMILY(r12) DECL_FAMILY(r13) DECL_FAMILY(r14)
 }
 namespace Simulator {
-extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
+extern "C" bool FUN_00bca960(ISerializer* pStream, void* pData) throw(...);
 }
 namespace Simulator {
 }
@@ -750,7 +753,7 @@ namespace Simulator {
 bool Read_00c01ce0(ISerializerReadStream* pStream, void* pData);      // 0x00c01ce0
 }
 namespace Simulator {
-bool Write_00c006a0(ISerializerWriteStream* pStream, void* pData);    // 0x00c006a0
+bool Write_00c006a0(ISerializer* pStream, void* pData);    // 0x00c006a0
 }
 namespace Simulator {
 bool Validate_00c00740();                                             // 0x00c00740
@@ -762,7 +765,7 @@ namespace Simulator {
 bool Read_00c024f0(ISerializerReadStream* pStream, void* pData);      // 0x00c024f0
 }
 namespace Simulator {
-bool Write_00c00780(ISerializerWriteStream* pStream, void* pData);    // 0x00c00780
+bool Write_00c00780(ISerializer* pStream, void* pData);    // 0x00c00780
 }
 namespace Simulator {
 bool Validate_00c00810();                                             // 0x00c00810
@@ -774,7 +777,7 @@ namespace Simulator {
 extern "C" bool FUN_00ac87c0(ISerializerReadStream* pStream, void* pData) throw(...);      // 0x00ac87c0
 }
 namespace Simulator {
-extern "C" bool FUN_00ac87f0(ISerializerWriteStream* pStream, void* pData) throw(...);    // 0x00ac87f0
+extern "C" bool FUN_00ac87f0(ISerializer* pStream, void* pData) throw(...);    // 0x00ac87f0
 }
 namespace Simulator {
 }
@@ -959,7 +962,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
         scratch.msg.m18 = (u32)type;
         scratch.msg.m20 = attackerId;
 
-        void* server = SP_GetServer();
+        void* server = EA::Messaging::GetServer();
         ((void (__thiscall*)(void*, u32, void*, int))VSLOT(server, 0x14))
             (server, scratch.msg.mKind, &scratch.msg, 0);
         scratch.msg.Destruct();
@@ -1508,27 +1511,12 @@ struct Attribute_s013340b0 {
 };
 typedef Attribute_s013340b0 Attribute_s01334200;
 }
-void __cdecl FUN_00572810_0();
-void __cdecl FUN_00572810_1();
-void __cdecl FUN_00572840_0();
-void __cdecl FUN_00675ca0_0();
 void __cdecl FUN_00692ca0();
-void __cdecl FUN_00692fb0_0();
-void __cdecl FUN_00693090_0();
-void __cdecl FUN_006930b0_0();
-void __cdecl FUN_006930f0_0();
-void __cdecl FUN_00694f00_0();
-void __cdecl FUN_00694fc0_0();
-void __cdecl FUN_00695010_0();
-void __cdecl FUN_00ac88c0_0();
 void __cdecl FUN_00ac88f0_0();
-void __cdecl FUN_00acbb80_0();
-void __cdecl FUN_00acbba0_0();
 void __cdecl FUN_00b04e00_0();
 void __cdecl FUN_00b1fbf0_0();
 void __cdecl FUN_00b1fbf0_1();
 void __cdecl FUN_00b1fbf0_2();
-void __cdecl FUN_00b6e3a0_0();
 void __cdecl FUN_00c2e4e0_0();
 void __cdecl FUN_00c761c0_0();
 void __cdecl FUN_00eafe40_0();
@@ -1540,25 +1528,25 @@ void FUN_013340b0()
     { Simulator::Attribute_s013340b0 a;
       a.name = "mCenter"; a.id = 0x03e2d7ec;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00b6e3a0_0; a.writeFunction = (void*)FUN_00ac88c0_0;
-      a.readTextFunction = (void*)FUN_006930f0_0; a.writeTextFunction = (void*)FUN_00695010_0;
-      a.validateFunction = (void*)FUN_00b1fbf0_0; a.toXmlFunction = (void*)FUN_00acbba0_0;
+      a.readFunction = (void*)Simulator::ReadInt32x3; a.writeFunction = (void*)Simulator::WriteInt32x3;
+      a.readTextFunction = (void*)ParseVector3; a.writeTextFunction = (void*)FormatVector3;
+      a.validateFunction = (void*)FUN_00b1fbf0_0; a.toXmlFunction = (void*)Simulator::ToXmlInt32x3;
       a.offset = 0x0;
       ((Simulator::Attribute_s013340b0*)gEmptyBubbleVarList)[0] = a; }
     { Simulator::Attribute_s013340b0 a;
       a.name = "mRadius"; a.id = 0x03e2d7ed;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_0; a.writeFunction = (void*)FUN_00ac88f0_0;
-      a.readTextFunction = (void*)FUN_006930b0_0; a.writeTextFunction = (void*)FUN_00694fc0_0;
-      a.validateFunction = (void*)FUN_00b1fbf0_1; a.toXmlFunction = (void*)FUN_00acbb80_0;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0_0;
+      a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
+      a.validateFunction = (void*)FUN_00b1fbf0_1; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0xc;
       ((Simulator::Attribute_s013340b0*)gEmptyBubbleVarList)[1] = a; }
     { Simulator::Attribute_s013340b0 a;
       a.name = "mSourceID"; a.id = 0x03e2d7ef;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_1; a.writeFunction = (void*)FUN_00572840_0;
-      a.readTextFunction = (void*)FUN_00693090_0; a.writeTextFunction = (void*)FUN_00694f00_0;
-      a.validateFunction = (void*)FUN_00b1fbf0_2; a.toXmlFunction = (void*)FUN_00675ca0_0;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)WriteUint32Value;
+      a.readTextFunction = (void*)ParseULong; a.writeTextFunction = (void*)FormatInt32;
+      a.validateFunction = (void*)FUN_00b1fbf0_2; a.toXmlFunction = (void*)Simulator::ToXmlUint32;
       a.offset = 0x10;
       ((Simulator::Attribute_s013340b0*)gEmptyBubbleVarList)[2] = a; }
 }
@@ -1569,16 +1557,16 @@ void FUN_01334200()
     { Simulator::Attribute_s01334200 a;
       a.name = "mPosition"; a.id = 0x03e2de54;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00b6e3a0_0; a.writeFunction = (void*)FUN_00ac88c0_0;
-      a.readTextFunction = (void*)FUN_006930f0_0; a.writeTextFunction = (void*)FUN_00695010_0;
-      a.validateFunction = (void*)FUN_00b1fbf0_0; a.toXmlFunction = (void*)FUN_00acbba0_0;
+      a.readFunction = (void*)Simulator::ReadInt32x3; a.writeFunction = (void*)Simulator::WriteInt32x3;
+      a.readTextFunction = (void*)ParseVector3; a.writeTextFunction = (void*)FormatVector3;
+      a.validateFunction = (void*)FUN_00b1fbf0_0; a.toXmlFunction = (void*)Simulator::ToXmlInt32x3;
       a.offset = 0x0;
       ((Simulator::Attribute_s01334200*)gLanePayloadVarList)[0] = a; }
     { Simulator::Attribute_s01334200 a;
       a.name = "mConnections"; a.id = 0x03e2de55;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
       a.readFunction = (void*)FUN_00b04e00_0; a.writeFunction = (void*)FUN_00c761c0_0;
-      a.readTextFunction = (void*)FUN_00c2e4e0_0; a.writeTextFunction = (void*)FUN_00692fb0_0;
+      a.readTextFunction = (void*)FUN_00c2e4e0_0; a.writeTextFunction = (void*)ClearBuffer;
       a.validateFunction = (void*)FUN_00b1fbf0_1; a.toXmlFunction = (void*)FUN_00eafe40_0;
       a.offset = 0xc;
       ((Simulator::Attribute_s01334200*)gLanePayloadVarList)[1] = a; }

@@ -24,6 +24,7 @@
 #include "SP/Accessor.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/cPropertyList.h"
+bool CreateTempFileW(wchar_t *, wchar_t const *, wchar_t const *, wchar_t const *);
 // uint32_t storage keeps the wchar_t array out of ReadResourceImpl's frame, so MSVC
 // /GS does not add a cookie to the proved-equivalent function (0x00801d80).
 struct TempFileStream {
@@ -323,7 +324,6 @@ CursorNode* __cdecl RBTreeIncrement(eastl::rbtree_node_base* node);
 float* __cdecl SP_GetPropertyAsFloat();
 IResourceManagerView* __cdecl SP_ResourceManager();
 void __cdecl DoInsertValue(void* dst, const void* src, unsigned n);          // 0x011e0744
-void __cdecl CreateTempFile(wchar_t* path, int a, int b, int c);             // 0x00932580
 
 extern cSPUICursorManagerVtable vtblCursorManager;          // 0x01416fe8
 extern void* vtblCursorManagerFactory;          // 0x01416fd4
@@ -626,7 +626,7 @@ uint8_t CursorFactory::ReadResourceImpl(EA::ResourceMan::Record* record, CursorR
   if (type == 0x2393756) {
     uint32_t pathStorage[0x208 / 4];
     wchar_t* pathBuf = reinterpret_cast<wchar_t*>(pathStorage);
-    CreateTempFile(pathBuf, 0, 0, 0);
+    CreateTempFileW(pathBuf, 0, 0, 0);
     TempFileStream fs(pathBuf);
     EA::IO::FileStream* realFs = reinterpret_cast<EA::IO::FileStream*>(&fs);
     if (fs.Open(2, 6, 1, 0)) {

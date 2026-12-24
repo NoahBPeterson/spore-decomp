@@ -15,6 +15,8 @@
 #include <intrin.h>
 #include <math.h>
 #include <new>
+#include "EA/IO/FileUtil.h"
+namespace SP { void * TerrainEditor(); }
 struct cEditorObj_s00f6_78a0 {  // defined in SPTerrain/SmallFunctions.cpp
     bool Reset();  // 0x00f678a0
 };
@@ -52,7 +54,6 @@ extern cPropertyList* g_appProperties;                     // 0x015fd918 SP app-
 extern wchar_t* gEmptyString16;                            // 0x01667bac eastl::gEmptyString16
 
 namespace SP { void* __cdecl CreateTerrainSphere() throw(...); }                    // 0x00fa23a0
-void* __cdecl SP_TerrainEditor();                          // 0x00f48a70
 void  __cdecl TerraBlend(float*, float, float);            // 0x00fc20e0
 extern "C" void* __cdecl ZoneObject_new(int, const char*, int, int, int, int); // 0x00926020
 extern "C" DatabasePackedFile* __cdecl DatabasePackedFile_ctor(void*, int, int); // 0x008d9f80
@@ -80,8 +81,6 @@ extern "C" void* __cdecl WStr_Format(void*, const wchar_t*, ...); // 0x0041e050
 extern "C" unsigned int __fastcall RandomUint32Uniform(void*, int, unsigned int); // 0x00a68fb0
 extern "C" const char* __cdecl PropertyList_GetDescription(cPropertyList*, unsigned int); // 0x006a25a0
 extern "C" void* __cdecl WStr_Resize(void*, int);          // 0x004c0410
-extern "C" void  __cdecl EA_IO_File_Remove(const wchar_t*); // 0x00931fd0
-extern "C" int   __cdecl EA_IO_File_Move(const wchar_t*, const wchar_t*, int); // 0x00931ff0
 extern "C" int   __cdecl wcsicmp_retail(const wchar_t*, const wchar_t*); // 0x013cc50c
 
 typedef int   (__thiscall *VCallI0)(void*);
@@ -248,12 +247,12 @@ cTerrainResourceManager::~cTerrainResourceManager()
 // @ 0x00f93490
 bool cTerrainResourceManager::GetPlanet(void* out, int a3, int a4, int a5, float a6)
 {
-    cEditorObj* editor = (cEditorObj*)SP_TerrainEditor();
+    cEditorObj* editor = (cEditorObj*)SP::TerrainEditor();
     if (!editor->IsInitialized()) {
-        editor = (cEditorObj*)SP_TerrainEditor();
+        editor = (cEditorObj*)SP::TerrainEditor();
         ((TE::cTerrainEditor*)editor)->ResetEditor();
     }
-    editor = (cEditorObj*)SP_TerrainEditor();
+    editor = (cEditorObj*)SP::TerrainEditor();
     ((cEditorObj_s00f6_78a0*)editor)->Reset();
 
     cSPVector3 key;
@@ -925,9 +924,9 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_SaveDatabase(cTerrai
             ((VCallV0)(*(void***)((char*)curDb + 4))[4 / 4])((char*)curDb + 4);
         }
     }
-    EA_IO_File_Remove((const wchar_t*)strB[0]);
-    EA_IO_File_Move((const wchar_t*)strB[0], (const wchar_t*)vecA[2], 1);
-    unsigned char moved = (unsigned char)EA_IO_File_Move((const wchar_t*)strB[0], (const wchar_t*)vecA[2], 1);
+    EA::IO::File::Remove((const wchar_t*)strB[0]);
+    EA::IO::File::Move((const wchar_t*)strB[0], (const wchar_t*)vecA[2], 1);
+    unsigned char moved = (unsigned char)EA::IO::File::Move((const wchar_t*)strB[0], (const wchar_t*)vecA[2], 1);
     if (!self->mpDatabase)
         ((VCallV1)(*(void***)self)[0x1c / 4])(self, (int)vecA[2]);
 

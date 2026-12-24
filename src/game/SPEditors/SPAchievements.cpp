@@ -28,6 +28,9 @@ char gAchievementsDataSerializer[0x2704];
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include <math.h>
 #include "Spui/cUIHints.h"
+#include "EA/Messaging/Server.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsUint32(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x004af210
 class PropertyList_s0040_6ac0;
@@ -200,7 +203,6 @@ struct StrLocal { unsigned short* mpBegin; unsigned short* mpEnd; unsigned short
 // ---- items of slice s0067a590 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl GetManager();        // FUN_00957f30
 extern "C" void* __cdecl CursorManager_0067caf0() throw(...);
-extern "C" void __cdecl BeginModal(void*, int, int);   // 0x008099a0 SPUIHelpers::BeginModal
 static inline void** VT(void* p) { return *(void***)p; }
 struct HM590;
 struct Elem134 {
@@ -869,13 +871,6 @@ struct AchSerObj {
     char pad[0x20];
     AchUSet set;  // +0x24
 };
-struct AchMsgServer {
-    virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3(); virtual void m4();
-    virtual void Send(unsigned id, void* data, int z);  // +0x14
-    virtual void m6(); virtual void m7(); virtual void m8();
-    virtual void Register(void* handler, unsigned id);  // +0x24
-};
-AchMsgServer* AchGetServer();  // 0x00883860
 struct AchVarSink { void FUN_0061FDB0(unsigned id, AchVariant* v); };  // 0x0061fdb0
 AchVarSink* AchFUN_0061DF20();  // 0x0061df20
 struct cAchievementsController {
@@ -932,9 +927,9 @@ char SP::cAchievementsController::AwardAchievement(unsigned id)
         char ok = d->set.insert(id).ok;
         if (ok) {
             if (found == end) {
-                AchMsgServer* srv = AchGetServer();
+                EA::Messaging::Server* srv = EA::Messaging::GetServer();
                 if (srv)
-                    srv->Send(0x5c6930e, &id, 0);
+                    srv->MessageSend(0x5c6930e, &id, 0);
             }
             AchVarSink* v = AchFUN_0061DF20();
             if (v) {
@@ -1852,7 +1847,7 @@ bool HM6e0::handle(HintWin* win, HMsg* msg)
             if (p_ec != win && !modal) {
                 if (hit != p_ec)
                     return false;
-                BeginModal(p_ec, 0, 0);
+                SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)p_ec, 0, 0);
                 HMsg out = *msg;
                 out.px = loc.x;
                 out.py = loc.y;

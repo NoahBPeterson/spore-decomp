@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include <stdio.h>
 #include <intrin.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; }}}
+namespace EA { namespace Audio { namespace Eapd { void canvas_fixlinesfor(EA::Audio::Eapd::t_glist *, void *); }}}
 namespace EA { namespace Audio { namespace Eapd { void rtext_measures(int*, int*, int*); } } }  // 0x00a4e9a0
 namespace EA { namespace Audio { namespace Eapd { struct t_glist_s00a4_e2e0; } } }
 namespace EA { namespace Audio { namespace Eapd { void glist_redraw(EA::Audio::Eapd::t_glist_s00a4_e2e0*); } } }  // 0x00a4e560
@@ -366,7 +368,6 @@ extern "C" void FUN_00a4c6d0(t_glist* x, t_glist* glist, int flag) throw(...);  
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void canvas_fixlinesfor(t_glist* x, t_gobj* y);
 }
 }
 }
@@ -861,7 +862,7 @@ void canvas_setgraph(t_glist* x, int flag)
         x->gl_flags &= ~GL_ISGRAPH;
         if (x->gl_owner && !(x->gl_flags & GL_LOADING) && glist_isvisible(x->gl_owner)) {
             FUN_00a4c6d0(x, x->gl_owner, 1);
-            canvas_fixlinesfor(x->gl_owner, x);
+            EA::Audio::Eapd::canvas_fixlinesfor(x->gl_owner, x);
         }
     } else {
         if (isgraph) return;
@@ -873,7 +874,7 @@ void canvas_setgraph(t_glist* x, int flag)
         if (glist_isvisible(x) && (x->gl_flags & GL_GOPRECT)) EA::Audio::Eapd::glist_redraw((EA::Audio::Eapd::t_glist_s00a4_e2e0*)x);
         if (x->gl_owner && !(x->gl_flags & GL_LOADING) && glist_isvisible(x->gl_owner)) {
             FUN_00a4c6d0(x, x->gl_owner, 1);
-            canvas_fixlinesfor(x->gl_owner, x);
+            EA::Audio::Eapd::canvas_fixlinesfor(x->gl_owner, x);
         }
     }
 }
@@ -993,7 +994,7 @@ void canvas_connect(t_glist* x, float fwhoout, float foutno, float fwhoin, float
     void* oc = EA::Audio::Eapd::obj_connect(objsrc, outno, objsink, inno);
     if (oc && glist_isvisible(x)) {
         sys_gui(".x%lx.c create line %d %d %d %d -width %d -tags l%lx\n", glist_getcanvas(x), 0, 0, 0, 0, 1, oc);
-        canvas_fixlinesfor(x, objsrc);
+        EA::Audio::Eapd::canvas_fixlinesfor(x, objsrc);
     }
 }
 }}}  // namespace EA::Audio::Eapd
@@ -1086,7 +1087,7 @@ void glist_deselect(t_glist* x, t_gobj* y)
             int bufsize;
             EA::Audio::Eapd::rtext_measures((int*)z, (int*)&buf, &bufsize);
             text_setto((t_text*)y, x, buf, bufsize);
-            canvas_fixlinesfor(glist_getcanvas(x), y);
+            EA::Audio::Eapd::canvas_fixlinesfor(glist_getcanvas(x), y);
             x->gl_editor->e_textedfor = 0;
         }
     }

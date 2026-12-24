@@ -1,0 +1,12 @@
+{
+  "SP::cViewer": {
+    "decl_overrides": [
+      {
+        "decl": "cSPMatrix4 const & GetWorldToCameraTransform() const",
+        "replace": "cSPMatrix4 const & GetWorldToCameraTransform() const;\n  float GetFovH();  /* retail 0x007c4050 */\n  void BuildProjectionMatrix(cSPMatrix4 &) const;  /* retail 0x007c42a0 */\n  void SetBasisPtr(void *);  /* retail 0x007c4d00 */\n  void SetCameraToWorldFromBasis(float *);  /* retail 0x007c4d20 */\n  void CopyFromViewer(SP::cViewer *);  /* retail 0x007c5240 */\n  void SetViewAngle(float);  /* retail 0x007c5350 */\n  void SetViewAngleY(float);  /* retail 0x007c53d0 */",
+        "evidence": "retail methods of SP::cViewer defined in SPEngine/SPGraphicsViewer.cpp (names ours where the dev build has none at these addresses)"
+      }
+    ],
+    "evidence": "declarations only, no layout change"
+  }
+}

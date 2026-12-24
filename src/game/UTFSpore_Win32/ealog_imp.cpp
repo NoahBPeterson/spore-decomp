@@ -304,13 +304,6 @@ struct LogFormatterSimpleDtor : public InlineUnknownBase {
     const char* FormatRecord(const LogRecord& r);
 };
 
-struct StopwatchLayout {
-    unsigned __int64 mnStartTime;
-    unsigned __int64 mnTotalElapsedTime;
-    int mnUnits;
-    float mfStopwatchCyclesToUnitsCoefficient;
-    StopwatchLayout(int units, bool start);  // 0x93a560
-};
 
 struct LogFormatterFancy_s0092_34f0 : public InlineUnknownBase {
     virtual void f2() {}
@@ -322,7 +315,7 @@ struct LogFormatterFancy_s0092_34f0 : public InlineUnknownBase {
     FixedString512 mName;
     unsigned short mnFlags;
     int mnFileInfoLevel;
-    StopwatchLayout mTimer;
+    EA::Stopwatch mTimer;
     FixedString2048 mLine;
     LogFormatterFancy_s0092_34f0(const char* name);
 };

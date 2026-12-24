@@ -16,6 +16,8 @@
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cSPMission.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cSPUIAssetBrowser.h"
+#include "SP/EditorAccessors.h"
 double GetTerrainHeight();  // 0x00d2e360
 
 // ---- items of slice s00e07e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -88,7 +90,6 @@ struct cGameNounManager : SP::cGameNounManager   // 0x00b3d300 result
     PtrVector<cBuilding>*  FUN_00ae6030();
     PtrVector<struct cTribeNoun>* FUN_00ace2c0();
 };
-struct cSporeGuide { uint32_t pad[0x1c / 4]; bool mb1C; };
 struct cPosseSimulator
 {
     int FUN_00d52df0();
@@ -246,7 +247,6 @@ struct cObj_b3d4a0 { bool FUN_00ae9390(); };
 struct cObj_b3d4d0 { bool FUN_00ac80f0(); };
 struct cObj_67caf0 { bool FUN_00678ed0(); };
 bool                  FUN_00de4380();
-cSporeGuide*          SP_SporeGuide();                              // 0x00401040
 SP::cGameTimeManager* SP_GameTimeManager();                         // 0x00b3d380
 cGameNounManager*     SP_NounManager();                             // 0x00b3d300
 cPosseSimulator*      cPosseSimulator_Instance();                   // 0x00d539d0
@@ -335,7 +335,7 @@ bool GonzagoHintConditions(unsigned int condition)
 
     if (condition == 0x3158bf4f)
     {
-        if (SP_SporeGuide()->mb1C)
+        if (SP::SporeGuide()->mNewFeedList)
             SP_NounManager()->GetHintTracker()->MarkDone(0x52da204);
         return SP_NounManager()->GetHintTracker()->IsDone(0x52da204);
     }

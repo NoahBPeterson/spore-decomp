@@ -37,13 +37,12 @@ struct SecBase6 {
   virtual uint32_t Call0c(uint32_t);
 };
 struct ObjSec6 { uint32_t pad0; SecBase6 sec; };
-struct Mutex6 { Mutex6(int, int); ~Mutex6(); };
 struct Job6 { };
 struct JobPtr6 { void* p; JobPtr6() : p(0) {} ~JobPtr6(); };
 struct JobHolder6 {
   JobPtr6 job;      // +0x00
   uint32_t pad;     // +0x04
-  Mutex6 mutex;     // +0x08
+  EA::Thread::Mutex mutex;     // +0x08
   JobHolder6();
   ~JobHolder6();
 };
@@ -159,23 +158,7 @@ public:
 }
 }
 extern EA::Thread::Mutex_s006b_47a0 g_saveMutex;      // 0x01604b50
-struct cJob {
-    void*    mpCallback;        // +0x00
-    void*    mpCallbackData;    // +0x04
-    void*    mpExtraObject;     // +0x08
-    void*    mpDebugName;       // +0x0c
-    int      mPriority;         // +0x10
-    int      mStatus;           // +0x14
-    uint32_t mThreadAffinity;   // +0x18
-    int      mSlot;             // +0x1c
-    void*    mpReturnValue;     // +0x20
-    void*    mpCleanupValue;    // +0x24
-
-    void Wait();                            // 0x006926b0
-    int  GetStatus();                       // 0x006909b0
-    void SetResult(void* pValue);           // 0x0068f9b0
-};
-extern "C" cJob* g_saveJob;   // 0x01604b48
+extern "C" SP::cJob* g_saveJob;   // 0x01604b48
 struct MutexScopedLock {
     EA::Thread::Mutex_s006b_47a0* mpMutex;
     MutexScopedLock(EA::Thread::Mutex_s006b_47a0* m) : mpMutex(m) { ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)(&g_lockTimeout))); }
@@ -357,12 +340,12 @@ struct AsyncSave : JobBaseA, JobBaseB {
     uint32_t   m50;        // +0x50
     uint16_t   m54;        // +0x54
     AsyncSave(IRefC_s006b_47a0* pTarget, void* pProvider, Key3* pKey);
-    bool     Finish(cJob* c);
+    bool     Finish(SP::cJob* c);
     virtual bool Complete();   // 0x006b4ce0, overrides JobBaseB's slot 9
 };
 struct AutoRef {
-    cJob* mpObject;
-    AutoRef(cJob* p) : mpObject(p) { if (mpObject) ((SP::cJob*)mpObject)->AddRef(); }
+    SP::cJob* mpObject;
+    AutoRef(SP::cJob* p) : mpObject(p) { if (mpObject) ((SP::cJob*)mpObject)->AddRef(); }
     ~AutoRef() { if (mpObject) ((SP::cJob*)mpObject)->Release(); }
 };
 // ---- items of slice s006b47a0 end
@@ -480,13 +463,13 @@ void FUN_006b4780()
 }
 
 // @ 0x006b47a0
-extern "C" void __cdecl FUN_006b47a0(cJob* p) throw(...)
+extern "C" void __cdecl FUN_006b47a0(SP::cJob* p) throw(...)
 {
     if (gSaveJobReady == 1) {
         MutexScopedLock lock(&g_saveMutex);
         ((SP::cJob*)p)->AddWeakDependency((SP::cJob*)g_saveJob);
         if (p != g_saveJob) {
-            cJob* old = g_saveJob;
+            SP::cJob* old = g_saveJob;
             if (p)
                 ((SP::cJob*)p)->AddRef();
             g_saveJob = p;
@@ -530,7 +513,7 @@ struct LocalHold {
 };
 
 // @ 0x006b4a10
-bool AsyncSave::Finish(cJob* c)
+bool AsyncSave::Finish(SP::cJob* c)
 {
     void* data = ((void*)((::MemoryStream_s0093_ba70*)&mStrm)->GetData());
     int   size = mStrm.Size();
@@ -643,18 +626,18 @@ bool AsyncSave::Complete()
                 return false;
             prepareJob->mThreadAffinity = 0x80000000;
             prepareJob->SetCallback(&FUN_006b4710, this);
-            ((cJob*)prepareJob.mpObject)->SetResult(this);
+            ((SP::cJob*)prepareJob.mpObject)->SetResult(this);
             finishJob->AddDependency(prepareJob.mpObject);
             finishJob->mThreadAffinity = 4;
             finishJob->SetCallback(&FUN_006b4720, this);
-            ((cJob*)finishJob.mpObject)->SetResult(this);
+            ((SP::cJob*)finishJob.mpObject)->SetResult(this);
             prepareJob->Resume();
         } else {
             finishJob->mThreadAffinity = 4;
             finishJob->SetCallback(&FUN_006b4b50, this);
-            ((cJob*)finishJob.mpObject)->SetResult(this);
+            ((SP::cJob*)finishJob.mpObject)->SetResult(this);
         }
-        FUN_006b47a0((cJob*)finishJob.mpObject);
+        FUN_006b47a0((SP::cJob*)finishJob.mpObject);
         finishJob->Resume();
     }
     return true;
@@ -662,5 +645,5 @@ bool AsyncSave::Complete()
 
 // globals this file uses, with the values the game starts with
 EA::Thread::Mutex_s006b_47a0 g_saveMutex;  // 0x01604b50
-extern "C" cJob* g_saveJob = 0;  // 0x01604b48
+extern "C" SP::cJob* g_saveJob = 0;  // 0x01604b48
 extern "C" unsigned g_lockTimeout = 0xffffffffu;  // 0x014099b8

@@ -310,6 +310,7 @@ float* FUN_006c3780(float* outA, float* outB, const float* base, const float* di
 
 // ---- items of slice s006bfda0 begin (migrated; header-class stand-ins renamed _s<va>) ----
 #include "EA/IO/PositionType.h"
+#include "EA/IO/FileStream.h"
 
 namespace EA {
 namespace IO { class IStream; }
@@ -1190,11 +1191,10 @@ struct PFRWBaseA_6c0ed0 {
 };
 struct PFRWBaseB_6c0ed0 { virtual void b0(); ~PFRWBaseB_6c0ed0() {} };
 struct PFRWMem_6c0ed0 { char d[0x24]; ~PFRWMem_6c0ed0(); };     // 0x93bde0
-struct PFRWFile_6c0ed0 { char d[0x22c]; ~PFRWFile_6c0ed0(); };  // 0x931e70
 struct PFRWClose_6c0ed0 { void Close(); };                     // 0x8dcbf0
 struct PFRecordWriteDtorView_6c0ed0 : PFRWBaseA_6c0ed0, PFRWBaseB_6c0ed0 {
     PFRWMem_6c0ed0  mem;         // +0x24
-    PFRWFile_6c0ed0 file;        // +0x48
+    EA::IO::FileStream file;        // +0x48
     ~PFRecordWriteDtorView_6c0ed0();
 };
 

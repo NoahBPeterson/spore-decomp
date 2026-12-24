@@ -13,13 +13,13 @@ extern "C" char g_14422f8[];
 #include "EA/Stopwatch.h"
 #include <math.h>
 #include "EA/Text/GlyphLayoutInfo.h"
+void GlobalState_D3D9Sync();
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 using EA::Text::GlyphLayoutInfo;
 
 // unnamed retail callees and globals (address in the comment)
 extern int  FUN_011f2e70(void*, void*);
-extern void FUN_011f21a0();
 extern int   g_16f8afc;
 extern void* g_16f89d0;         // d3d device object pointer
 extern void* g_16f65a0;         // active vertex descriptor
@@ -32,7 +32,6 @@ extern "C" void* gRendererFns;         // shader state object pointer 0x016f6568
 // ---- items of slice s00961db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void (*g_free_16f4aec)(void*);   // operator delete(void*) thunk in the IAT
 extern int  FUN_011f2e70(void*, void*);
-extern void FUN_011f21a0();
 extern int   g_16f8afc;
 struct S962da0c {
   void f();                            // 0x00962da0
@@ -224,7 +223,7 @@ void S962f00::f()
   char* self = (char*)this;
   ((S11f36a0*)*(void**)(self + 0x18))->f();
   void* dev = g_16f89d0;
-  FUN_011f21a0();
+  GlobalState_D3D9Sync();
   void* shader = gRendererFns;
   int (*sfn)(int) = *(int(**)(int))((char*)shader + 0x14);
   if (!sfn(*(int*)(self + 0x20))) return;

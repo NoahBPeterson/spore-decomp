@@ -9,6 +9,8 @@
 #include "rw/collision/Volume.h"
 #include "hkVector4.h"
 #include "hkRotation.h"
+namespace rw { namespace oldanimation { struct BlendCounts; }}
+namespace rw { namespace oldanimation { void BlendSlerpLerp(float *, float const *, float const *, rw::oldanimation::BlendCounts, float); }}
 
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -27,7 +29,6 @@ void* FUN_01200800(void*);            // 0x01200800
 // of a stub class so the ABI matches (cl rejects __thiscall on free functions).
 struct CtlRaw { void SetDesc(u32 fmt); };
 void  FUN_011ff680(void);             // 0x011ff680 (stride handler)
-void  FUN_011fed20(void);             // 0x011fed20 (stride handler)
 
 
 
@@ -369,7 +370,7 @@ void Ctl::SetFormat(u32 fmt)
     if ((u8)fmt == 1 && ((u8*)&fmt)[1] == 3 && ((u8*)&fmt)[2] == 0)
         *(void**)(s + 0x38) = (void*)FUN_011ff680;
     else
-        *(void**)(s + 0x38) = (void*)FUN_011fed20;
+        *(void**)(s + 0x38) = (void*)rw::oldanimation::BlendSlerpLerp;
 }
 
 // 011fdc70 -- construct the controller wrapper over `size` tracks

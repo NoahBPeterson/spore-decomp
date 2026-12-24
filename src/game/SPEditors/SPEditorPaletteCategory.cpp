@@ -126,13 +126,6 @@ struct Property {
   bool* GetBool();       // 0x0041e920
 };
 namespace SP {
-class cString_s005c_1d70 {
- public:
-  cString_s005c_1d70();
-  ~cString_s005c_1d70();
-  const wchar_t* GetText();  // 0x006b55c0
-  char pad[0x14];
-};
 }
 namespace SP {
 class cPropertyList_s005c_1d70 {
@@ -163,7 +156,7 @@ namespace SP {
 bool GetPropertyKeys(cPropertyList_s005c_1d70* list, uint32_t id, int* count, EA::ResourceMan::Key_s005c_1d70** keys);
 }
 namespace SP {
-extern "C" bool GetPropertyAsText(cPropertyList_s005c_1d70* list, uint32_t id, cString_s005c_1d70* result) throw(...);
+extern "C" bool GetPropertyAsText(cPropertyList_s005c_1d70* list, uint32_t id, SP::cString* result) throw(...);
 }
 namespace SP {
 uint32_t kDefaultPaletteGroup = 0x406b0100;  // 0x01514dd0
@@ -192,7 +185,7 @@ class cSPPaletteCategory_s005c_1d70 : public EA::RefCountVTemplate_s005c_1d70<in
   bool mPaintByNumber;                                           // +0x50
   unsigned int mRegionFilter;                                    // +0x54
   unsigned int mSkinPaintIndex;                                  // +0x58
-  cString_s005c_1d70 mCategoryName;                                         // +0x5c
+  SP::cString mCategoryName;                                         // +0x5c
   bool mHasMultiImageButton;                                     // +0x70
   unsigned int mCategoryId;                                      // +0x74
   unsigned int mParentCategory;                                  // +0x78

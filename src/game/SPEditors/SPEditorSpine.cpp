@@ -36,6 +36,13 @@
 #include "cSPVector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/VectorOperators.h"
+#include "hkThreadMemory.h"
+class hkRotation;
+void AlignRotationAlongAxis(hkRotation &, int);
+struct Vec2f_s0069b650;
+void SegmentClosestPoint2D(Vec2f_s0069b650 *, Vec2f_s0069b650 const *, Vec2f_s0069b650 const *, Vec2f_s0069b650 const *);
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 typedef rw::math::fpu::Vector2Template<float, 0> RwVector2;
 typedef cSPVector3 Vector3;
 void operator delete[](void*);  // 0x00f47380
@@ -245,10 +252,6 @@ class hkEntity_s005c_dd00 {
   void removeReference();
   void addCollisionListener(void* listener);
 };
-class hkRigidBody_s005c_dd00 : public hkEntity_s005c_dd00 {
- public:
-  void setTransform(const hkTransform_s005c_dd00& t);
-};
 class hkWorld_s005c_dd00 {
  public:
   hkEntity_s005c_dd00* addEntity(hkEntity_s005c_dd00* e, int activation);
@@ -308,7 +311,7 @@ class cSPEditorSpine_s005c_dd00 {
   float mVertebraHalfWidth;              // +0x11c
   char pad120[0x12c - 0x120];
 
-  hkRigidBody_s005c_dd00* CreateVertebraBody(float scale, hkTransform_s005c_dd00* transform);  // 0x005cdd00 (SP::cSPEditorSpine::CreateVertebraBody)
+  hkRigidBody* CreateVertebraBody(float scale, hkTransform_s005c_dd00* transform);  // 0x005cdd00 (SP::cSPEditorSpine::CreateVertebraBody)
   int* AddVertebraBody(int* out, float scale, hkTransform_s005c_dd00* transform);
   void LoadDynamicTuning();  // 0x005ce300 (SP::cSPEditorSpine::LoadDynamicTuning)
   void CalcVertebraPhysicsBoundingBox(float param, unsigned char* shape, float* out);  // 0x005ce680 (SP::cSPEditorSpine::CalcVertebraPhysicsBoundingBox)
@@ -446,7 +449,6 @@ struct SpineHandle {
 }
 namespace SP { namespace EditorUtils { float* GetSkinCenterFromVertebra(void* out, SP::SpineNode* n); } }
 void FUN_0049d6b0(SP::Block* b, SP::V3 c, SP::V3 d, int a4, int flag, float mx);
-void FUN_0069b650(SP::Vec2* out, const SP::Vec2* p, const SP::Vec2* a, const SP::Vec2* b);
 __declspec(noinline) bool CrossSideCcw(float* p1, float* p2, float* p3);                 // 0x005d4ff0
 int FUN_005d5630(SP::Vec2 a, SP::Vec2 b, SP::V3 circ, float* out4);
 template <class T> inline const T& MaxRef(const T& a, const T& b) { return (b < a) ? a : b; }
@@ -960,9 +962,6 @@ struct HkWorld : HkRef {
     void addPhantom(HkRef* p);                       // 0x01083320 hkWorld::addPhantom
     void removePhantom(HkRef* p);                    // 0x01083400 hkWorld::removePhantom
 };
-struct hkThreadMem {
-    void deallocateChunk(void* p, int size, int type);   // 0x0107db10
-};
 static const char kEditorAllocName[] = "Editor";   // 0x013eb430
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0 (EA)
 struct Block_s005d_27e0;
@@ -1080,7 +1079,6 @@ struct Ob {
 };
 class hkTransform_s005d_27e0 { public: float rot[3][4]; float pos[4]; };
 struct Mat3 { float m[9]; };
-void FUN_005cd670(hkTransform_s005d_27e0* xf, int axis);    // 0x005cd670 (cdecl)
 struct PhysW { void* World(); };                    // 0x004b91c0 (fastcall; returns +8)
 struct hkMem { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
                virtual void* Alloc(int size, int type); };      // vtbl+0x10
@@ -1252,7 +1250,6 @@ struct cBlockList {
   uint32_t Count();                    // @ 0x004accf0
   cSPEditorBlock* At(uint32_t i);      // @ 0x004accb0
 };
-void FUN_005cd670(hkTransform_s005d_36e0* t, int);
 struct cPhysWorldHolder { hkWorld_s005d_36e0* World(); };  // @ 0x004b91c0
 struct cEditorCtx {
   void FUN_004ad280();
@@ -2294,7 +2291,7 @@ SP::Vec2* SP::SpineHandle::NearestParam(Vec2* res, SpineNode* o)
   do {
     c1->Eval(&A, t);
     c2->Eval(&B, t);
-    FUN_0069b650(&Q, &P, &A, &B);
+    SegmentClosestPoint2D((Vec2f_s0069b650 *)&Q, (const Vec2f_s0069b650 *)&P, (const Vec2f_s0069b650 *)&A, (const Vec2f_s0069b650 *)&B);
     float d = sqrtf((Q.y - P.y) * (Q.y - P.y) + (Q.x - P.x) * (Q.x - P.x));
     if (d < bestD) {
       bestT = t;
@@ -2310,7 +2307,7 @@ SP::Vec2* SP::SpineHandle::NearestParam(Vec2* res, SpineNode* o)
   for (;;) {
     c1->Eval(&A, mid);
     c2->Eval(&B, mid);
-    FUN_0069b650(&Q, &P, &A, &B);
+    SegmentClosestPoint2D((Vec2f_s0069b650 *)&Q, (const Vec2f_s0069b650 *)&P, (const Vec2f_s0069b650 *)&A, (const Vec2f_s0069b650 *)&B);
     float d = sqrtf((Q.y - P.y) * (Q.y - P.y) + (Q.x - P.x) * (Q.x - P.x));
     if (d <= 0.001f) break;
     if (CrossSideCcw(&P.x, &B.x, &A.x)) lo = mid;
@@ -3490,7 +3487,7 @@ BlockT* Spine::FUN_005d27e0(BlockT* src, float* dir, float* rot)
     xf.pos[0] = pos[0]; xf.pos[1] = pos[1]; xf.pos[2] = pos[2]; xf.pos[3] = 0.0f;
     Mat3 m9c = m9;
     HavokAlignedRoutine(&m9c, &xf);
-    FUN_005cd670(&xf, 0);
+    AlignRotationAlongAxis(*(hkRotation*)&xf, 0);
 
     HkRef* shape = CreateVertebraShape(scale);
     unsigned key = MakeVertKey(scale, (RefObj*)src == firstVertebra.mp ? -1 : (int)vertebrae.size);
@@ -3569,7 +3566,7 @@ BlockT* Spine::FUN_005d27e0(BlockT* src, float* dir, float* rot)
     }
     col.vt = vtbl_collector;
     if ((int)col.capFlags >= 0) {
-        hkThreadMem* tm = (hkThreadMem*)TlsGetValue(g_tlsThreadMem);
+        hkThreadMemory* tm = (hkThreadMemory*)TlsGetValue(g_tlsThreadMem);
         tm->deallocateChunk(col.data, (col.capFlags & 0x3fffffff) * 0x30, 0x14);
     }
     return nb;
@@ -3914,7 +3911,7 @@ void cSPEditorSpine::FUN_005d3f10(cBlockList* blocks, cSPEditorBlock* sceneBlk)
       T.rot[8] = 0.0f; T.rot[9] = 0.0f; T.rot[10] = 1.0f; T.rot[11] = 0.0f;
       T.trans[0] = blk->pos[0]; T.trans[1] = blk->pos[1]; T.trans[2] = blk->pos[2]; T.trans[3] = 0.0f;
       HavokAlignedRoutine(blk->xform, &T);
-      FUN_005cd670(&T, 0);
+      AlignRotationAlongAxis(*(hkRotation*)&T, 0);
       hkRigidBody_s005d_36e0* rb = CreateVertebraBody(scale, &T);
       world->addEntity(rb, 1);
       rb->removeReference();
@@ -4635,7 +4632,6 @@ struct ValueNode : Node {
     Pair mValue;            // +0x10
 };
 Node* __cdecl RBTreeIncrement(const Node* pNode);                                         // 0x00921580
-Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
 void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
 struct InsertTag { bool mbUnique; InsertTag(bool b) : mbUnique(b) {} };
 struct Iterator {
@@ -4702,7 +4698,7 @@ __declspec(noinline) Node* Map::DoInsertValue(const Pair& value)
     if (bValueLessThanNode) {
         if (pLowerBound == mAnchor.mpNodeLeft)
             return DoInsertValueImpl(pLowerBound, value, false);
-        pLowerBound = RBTreeDecrement(pLowerBound);
+        pLowerBound = (port_00632e90::Node *)(eastl::RBTreeDecrement((const eastl::rbtree_node_base *)pLowerBound));
     }
     if (IsLess(Key(pLowerBound), value.first))
         return DoInsertValueImpl(pParent, value, false);

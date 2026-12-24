@@ -11,6 +11,12 @@
 #include "vector_copy.h"
 #include "assign_vector_range.h"
 #include "eastl/memory.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
+namespace EA { namespace Audio { namespace Eapd { bool class_addlist(EA::Audio::Eapd::t_class *, void *); }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
+namespace EA { namespace Audio { namespace Eapd { bool class_addanything(EA::Audio::Eapd::t_class *, void *); }}}
+namespace EA { namespace Audio { namespace Eapd { class _outlet; }}}
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet *, float); }}}
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*) throw(...); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
@@ -61,8 +67,6 @@ t_symbol gEmptySymbol;            // 0x0167589c
 extern "C" byte      FUN_00a47f10(t_class* c, void* fn) throw(...);                        // 0x00a47f10
 extern "C" byte      FUN_00a47f30(t_class* c, void* fn) throw(...);                     // 0x00a47f30
 extern "C" byte      FUN_00a47f50(t_class* c, void* fn) throw(...);                      // 0x00a47f50
-extern "C" byte      FUN_00a47f70(t_class* c, void* fn) throw(...);                        // 0x00a47f70
-extern "C" byte      FUN_00a47f90(t_class* c, void* fn) throw(...);                    // 0x00a47f90
 extern "C" void*     inlet_new(void* owner, void* dest, t_symbol s1, t_symbol s2) throw(...);  // 0x00a49740
 extern "C" t_outlet* canvas_addoutlet(t_glist* g, void* owner, t_symbol s) throw(...);      // 0x00a4e0b0
 extern "C" void      canvas_rminlet(t_glist* g, t_inlet* i) throw(...);                     // 0x00a4d440
@@ -107,8 +111,8 @@ byte vinlet_setup(void)
     ok &= (FUN_00a47f10(gpInletClass, (void*)bang_bang) != 0);
     ok &= (FUN_00a47f30(gpInletClass, (void*)inlet_float_all) != 0);
     ok &= (FUN_00a47f50(gpInletClass, (void*)receive_symbol) != 0);
-    ok &= (FUN_00a47f70(gpInletClass, (void*)vinlet_list) != 0);
-    ok &= (FUN_00a47f90(gpInletClass, (void*)vinlet_anything) != 0);
+    ok &= (EA::Audio::Eapd::class_addlist(gpInletClass, (void*)vinlet_list) != 0);
+    ok &= (EA::Audio::Eapd::class_addanything(gpInletClass, (void*)vinlet_anything) != 0);
     p = ::EA::Audio::Eapd::gensym(&s, "pd");
     ::EA::Audio::Eapd::class_sethelpsymbol(gpInletClass, *p);
     return ok;
@@ -174,7 +178,6 @@ struct t_object_ { char pad[0x2c]; t_outlet_* mpOutlet; };
 
 extern "C" int g_167545c;
 
-extern "C" void __cdecl FUN_00a49570(void* to, float f);
 
 // @ 0x00a616c0
 extern "C" void __cdecl FUN_00a616c0(t_object_* x, float f)
@@ -182,7 +185,7 @@ extern "C" void __cdecl FUN_00a616c0(t_object_* x, float f)
     t_outlet_* o = x->mpOutlet;
     if (++g_167545c < 1000) {
         for (t_outconnect_* oc = o->o_connections; oc; oc = oc->oc_next) {
-            FUN_00a49570(oc->oc_to, f);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet *)oc->oc_to, f);
         }
     }
     --g_167545c;
@@ -210,8 +213,8 @@ byte voutlet_setup(void)
     ok &= (FUN_00a47f10(gpOutletClass, (void*)voutlet_bang) != 0);
     ok &= (FUN_00a47f30(gpOutletClass, (void*)voutlet_float) != 0);
     ok &= (FUN_00a47f50(gpOutletClass, (void*)voutlet_symbol) != 0);
-    ok &= (FUN_00a47f70(gpOutletClass, (void*)voutlet_list) != 0);
-    ok &= (FUN_00a47f90(gpOutletClass, (void*)voutlet_anything) != 0);
+    ok &= (EA::Audio::Eapd::class_addlist(gpOutletClass, (void*)voutlet_list) != 0);
+    ok &= (EA::Audio::Eapd::class_addanything(gpOutletClass, (void*)voutlet_anything) != 0);
     p = ::EA::Audio::Eapd::gensym(&s, "pd");
     ::EA::Audio::Eapd::class_sethelpsymbol(gpOutletClass, *p);
     return ok;

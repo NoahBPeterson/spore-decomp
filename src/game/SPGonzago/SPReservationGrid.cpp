@@ -9,6 +9,7 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/cPlanetModel.h"
 #include "SP/EastlStandIns.h"
+int SP_WrapCubeFace(int, unsigned int *, unsigned int *, int *, int *, int *);
 struct Vertex3D;
 Vertex3D* CopyVertex3D(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720250
 void operator_delete(void* p);                            // 0x00f47380
@@ -17,7 +18,6 @@ void* UninitCopy20200(void* first, void* last, void* dst); // 0x00720200
 void UninitCopyDual(void* dst, void* first, void* last, void* result); // 0x00720d70
 void* __cdecl EASTL_allocator_allocate(unsigned int n, const char* pName, unsigned int a, unsigned int b, const char* pFile, unsigned int line); // 0x00f473a0
 void __cdecl operator delete(void* p);
-extern "C" void __cdecl FUN_00684ca0(...);
 struct C_00b815a0 { void FUN_00b815a0(unsigned int, unsigned int); };
 struct C_00cc7080 { int FUN_00cc7080(unsigned int); };
 struct C_00cc8040 { int FUN_00cc8040(unsigned int); };
@@ -649,7 +649,7 @@ extern "C" int __fastcall FUN_00cc8350(char* self, int edx_unused, int a4, int a
                             t1040 = (int)((int)&v_l104);
                             v_l108 = (int)(t1037);
                             t1041 = (int)((int)&v_l108);
-                            FUN_00684ca0((unsigned int)(t1039), (unsigned int)(t1041), (unsigned int)(t1040), (unsigned int)(t1038), (unsigned int)((int)0), (unsigned int)((int)0));
+                            SP_WrapCubeFace((unsigned int)(t1039), (unsigned int *)((unsigned int)(t1041)), (unsigned int *)((unsigned int)(t1040)), (int *)((unsigned int)(t1038)), (unsigned int)((int)0), (unsigned int)((int)0));
                             t1045 = (float)((float)(1.0f));
                             t1046 = (int)(v_l100);
                             t1047 = (float)(*(int*)((char*)(t1006)));

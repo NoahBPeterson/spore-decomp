@@ -232,17 +232,11 @@ struct Quat4 {
 };
 }
 namespace SP {
-struct cTexturePreload_s0062_7d50 {
-    virtual void AddRef();
-    virtual void Release();
-    char pad[0x34 - 4];
-    cTexturePreload_s0062_7d50(int a);                              // 0x7b07e0
-};
 }
 namespace SP {
 struct cPreloadOwner {
     char pad[0x94];
-    cTexturePreload_s0062_7d50* mpPreload;   // +0x94
+    SP::cTexturePreload* mpPreload;   // +0x94
     void EnsurePreload();
 };
 }
@@ -994,8 +988,8 @@ namespace SP {
 void cPreloadOwner::EnsurePreload()
 {
     if (!mpPreload) {
-        cTexturePreload_s0062_7d50* pNew = new ("Editor", 0, 0, 0, 0) cTexturePreload_s0062_7d50(-1);
-        cTexturePreload_s0062_7d50* pOld = mpPreload;
+        SP::cTexturePreload* pNew = new ("Editor", 0, 0, 0, 0) SP::cTexturePreload(-1);
+        SP::cTexturePreload* pOld = mpPreload;
         if (pNew != pOld) {
             if (pNew)
                 pNew->AddRef();
@@ -2613,7 +2607,6 @@ struct C_0059aea0 { void FUN_0059aea0(unsigned int); };
 struct C_00628f10 { void FUN_00628f10(unsigned int); };
 struct C_00629110 { int FUN_00629110(); };
 struct C_006298b0 { int FUN_006298b0(unsigned int); };
-struct C_0062bb40 { void FUN_0062bb40(unsigned int, unsigned int); };
 struct C_0062f6c0 { int FUN_0062f6c0(); };
 struct C_0063b570 { int FUN_0063b570(unsigned int, unsigned int); };
 struct C_00a04a90 { void FUN_00a04a90(unsigned int); };
@@ -2694,7 +2687,7 @@ extern "C" bool __fastcall FUN_0062c7e0(char* self, int edx_unused, int a4, int 
                 *(unsigned char*)((char*)(t1002) + 31) = (unsigned char)((int)1);
                 *(int*)((char*)(t1002) + (t1045)*4 + 14040) = (int)(t1013);
                 t1046 = (int)(t1002);
-                ((C_0062bb40*)(t1046))->FUN_0062bb40((unsigned int)(t1013), (unsigned int)((int)1));
+                ((SP::cSPPlayMode*)(t1046))->AddCollisionCreature((unsigned int)(t1013), (unsigned int)((int)1));
                 t1050 = (int)(*(int*)((char*)(t1002) + 13844));
                 t1051 = (int)(*(int*)((char*)(t1050) + 868));
                 t1052 = (int)(*(int*)((char*)(t1050) + 864));

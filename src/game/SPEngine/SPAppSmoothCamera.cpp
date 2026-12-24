@@ -30,10 +30,6 @@
 #include "EA/COM/IUnknown32.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
-struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
-    float GetFovH();  // 0x007c4050
-    void SetBasisPtr(void*);  // 0x007c4d00
-};
 
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -978,13 +974,13 @@ void cSmoothCameraController::Update(unsigned int deltaTime, cViewer* viewer)
         if (viewer->GetFarPlane() != farPlane)
             ((SP::cViewer*)viewer)->SetFarClip(farPlane);
         float angle = mBufferedFOV.mCurrent * kRadToDeg;
-        if (((cViewerOps*)viewer)->GetFovH() != angle)
+        if (((SP::cViewer*)viewer)->GetFovH() != angle)
             viewer->SetViewAngle(mBufferedFOV.mCurrent * kRadToDeg);
 
         t.SetOffset(pos);
         Matrix3 rotMatrix;
         t.SetRotation(*Matrix3FromQuaternion(&rotMatrix, &rot));
-        ((::cViewerOps*)viewer)->SetBasisPtr((void*)&(t));
+        ((SP::cViewer*)viewer)->SetBasisPtr((void*)&(t));
     }
 }
 

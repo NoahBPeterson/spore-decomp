@@ -26,6 +26,13 @@
 #include <math.h>
 #include <new>
 #include <string.h>
+#include "SP/SPUILayoutHelpers.h"
+namespace EA { namespace ResourceMan { class Manager; }}
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
+namespace EA { namespace ResourceMan { class Key; }}
+bool SPKeyFromNameW(EA::ResourceMan::Key *, wchar_t const *, unsigned int, unsigned int);
+struct UIWindowInterface;
+void ComputeBoundingScreenRect(float *, UIWindowInterface *, char);
 struct C_007f54d0 {  // defined in Spui/IMESupport.cpp
     int Get();  // 0x007f54d0
 };
@@ -107,11 +114,9 @@ void CenterWindowInRect(EA::UTFWin::IWindow* pWin, const EA::RectT<float>& rect)
 
 extern "C" WMgr* SP_WindowManager();                                // 0x0067caa0
 extern "C" cRetailTextureManager* GetTextureManager();              // 0x0067dd60
-extern "C" cPropManager* SP_PropertyManager();                      // 0x0067de30
 extern "C" void* FUN_009512b0(cUIAllocatorObject*) throw(...);              // 0x009512b0
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                  // 0x009512c0
 extern "C" ICoreAllocator* GetDefaultAllocator();                   // 0x00925cb0
-extern "C" void* SPKeyFromName(Key*, int, int, int);                // 0x0068d840
 extern "C" Xform* FindWinProcByKey(int key);                        // 0x008051b0 (1-arg call site)
 extern "C" void* FUN_008055a0(void*) throw(...);                   // 0x008055a0
 extern "C" char  FeqRaw(const F4*, const F4*);                      // 0x008055c0
@@ -124,12 +129,10 @@ extern "C" char  SP_GetPropertyAsUint32Array(IUnknown32*, int, int*, int**); // 
 extern "C" int   OpenRecordAsStream(const void*, void*) throw(...);         // 0x00686490
 extern "C" void __fastcall Mat4Scale(void* self, int dummy, float* v);      // 0x0095ea30
 extern "C" void __fastcall Mat4Translate(void* self, int dummy, float* v);  // 0x0095e890
-extern "C" void  GetMainWindowArea(float* out);                     // 0x00805ea0
 extern "C" void  UpdateRolloverFrame(UIWindowInterface* w, float a, float b, float c, float d, int e, float f);
 extern "C" bool  UpdateRolloverFrameB(UIWindowInterface* w, float a, float b, float c, float d, int e, float f); // 0x00808d40
 extern "C" void  AnchorWindowToWindow_00807340(UIWindowInterface* parent, UIWindowInterface* child, int flags, UIWindowInterface* other) throw(...); // 0x00807340
 extern "C" char  FUN_00806230(const void* key, void** out, char flag, int a, int b) throw(...); // 0x00806230
-extern "C" char  SetWindowIconImageC(UIWindowInterface* w, void* img, int idx);  // 0x00806aa0
 extern "C" void  SetWindowImageC(UIWindowInterface* w, const Key* image, int state); // 0x00807bb0
 
 float kDefaultWindowSize = 100.0f;                                    // 0x013ec4d0
@@ -618,7 +621,6 @@ struct IResourceManager {
     virtual void m2();
     virtual bool GetResource(const Key* key, IUnknown32** out, int a, int b, int c, int d); // +0x0c
 };
-extern "C" IResourceManager* GetResourceManager();                  // 0x008de1a0
 
 struct RolloverSlot {
     int idx;
@@ -772,7 +774,6 @@ UIWindowInterface* sModalWin = 0;                                       // 0x016
 // ---- ScrollFrameVertical & cPropLayout types --------------------------------
 
 
-UIRectangleF* __cdecl GetWindowArea(UIRectangleF* out, UIWindowInterface* w);                  // 0x00805ef0
 void __cdecl GetBoundingScreenRect(UIRectangleF* out, UIWindowInterface* w, int a);     // 0x00808d20
 __declspec(noinline) void __cdecl UpdateMouseFocus(int a);         // 0x00804f50
 bool __cdecl Contains(UIWindowInterface* a, UIWindowInterface* b);                            // 0x00805150
@@ -1023,9 +1024,6 @@ struct il2c_vc2 {
     virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(int);
 };
 struct C_00810000 { void FUN_00810000(); };
-struct C_008105b0 { int FUN_008105b0(unsigned int, unsigned int); };
-struct C_00811ad0 { void FUN_00811ad0(unsigned int); };
-struct C_00811fe0 { int FUN_00811fe0(); };
 struct C_008120d0 { int FUN_008120d0(unsigned int, unsigned int, unsigned int); };
 
 // @ 0x00805310
@@ -1055,12 +1053,12 @@ extern "C" bool __cdecl FUN_00805310(int a4, int a8, int a12)
     t1006 = (int)((C_008120d0*)(t1005))->FUN_008120d0((unsigned int)(a4), (unsigned int)((int)0), (unsigned int)((int)95787258));
     if ((unsigned char)(t1006) == (unsigned char)0) {
         t1009 = (int)((int)&v_l24);
-        ((C_00811fe0*)(t1009))->FUN_00811fe0();
+        ((LayoutHelper*)(t1009))->DestroyLayout();
         t1013 = false;
         return (bool)(t1013);
     }
     t1017 = (int)((int)&v_l24);
-    t1018 = (int)((C_008105b0*)(t1017))->FUN_008105b0((unsigned int)(a8), (unsigned int)((int)1));
+    t1018 = (int)((cSPUILayout*)(t1017))->FindWindowByID((unsigned int)(a8), (unsigned int)((int)1));
     t1021 = (int)((int)(a12));
     *(int*)((char*)(t1021)) = (int)(t1018);
     if (t1018 != (int)0) {
@@ -1078,9 +1076,9 @@ extern "C" bool __cdecl FUN_00805310(int a4, int a8, int a12)
         t1041 = false;
     }
     t1042 = (int)((int)&v_l24);
-    ((C_00811ad0*)(t1042))->FUN_00811ad0((unsigned int)((int)1));
+    ((cSPUILayout*)(t1042))->Shutdown((unsigned int)((int)1));
     t1046 = (int)((int)&v_l24);
-    ((C_00811fe0*)(t1046))->FUN_00811fe0();
+    ((LayoutHelper*)(t1046))->DestroyLayout();
     t1051 = t1041;
     return (bool)(t1051);
 }
@@ -1208,8 +1206,7 @@ bool ExpandRect(UIWindowInterface* p, F4* r)
 {
     if (p->GetFlags() & 1) {
         F4 o;
-        extern void GetBounds(F4*, UIWindowInterface*, int);
-        GetBounds(&o, p, 0);
+        ComputeBoundingScreenRect((float *)&o, p, 0);
         if (RectIsEmpty(r)) {
             r->x = o.x;
             r->y = o.y;
@@ -1457,7 +1454,7 @@ char CreateImageFromResource2(const Key* key, void** out, char flag, int a, int 
 void CreateImageFromResourceA(int a, int b, int c, void** out, char flag, int f, int g)
 {
     Key key;
-    SPKeyFromName(&key, c, a, b);
+    SPKeyFromNameW(&key, (const wchar_t *)c, a, b);
     CreateImageFromResource2(&key, out, flag, f, g);
 }
 
@@ -2764,7 +2761,7 @@ char SetWindowIconFromLayout(UIWindowInterface* w, cSPUILayout* layout, int id, 
     void* img = GetImageFromLayout_008061c0(layout, id);
     if (img == 0) return 0;
     if (stateIndex == -1) stateIndex = 0;
-    return SetWindowIconImageC(w, img, stateIndex);
+    return SetWindowIconImage(w, (int)img, (void *)stateIndex);
 }
 
 // @ 0x00807cb0
@@ -2775,7 +2772,7 @@ unsigned char SetWindowIconFromResource(UIWindowInterface* w, const Key* res, in
     void* img = 0;
     char c = FUN_00806230(res, &img, 0, 0xffffffff, 0xffffffff);
     unsigned char r = 0;
-    if (c != 0) r = SetWindowIconImageC(w, img, idx);
+    if (c != 0) r = SetWindowIconImage(w, (int)img, (void *)idx);
     if (img != 0) static_cast<IUnknown32*>(img)->Release();
     return r;
 }
@@ -3036,7 +3033,7 @@ extern "C" int OpenRecordAsStream_00808660(char useSearch, int* rec, void* strea
     int result = -1;
     if (useSearch != 0) {
         RefOutPtr<IUnknown32> list;
-        cPropManager* prop = SP_PropertyManager();
+        cPropManager* prop = (cPropManager *)SP::PropertyManager();
         if (prop->GetPropertyList(0x5c770db7, list.AsOutParam())) {
             int* arr = 0;
             int count = 0;
@@ -3121,7 +3118,7 @@ extern "C" cButtonWin* SPUIHelpers_SetButtonImages(ButtonImages* images, int a, 
             Key key = images->extra;
             key.mType = 0x19aef76;
             Ref<IUnknown32> res;
-            IResourceManager* rm = GetResourceManager();
+            IResourceManager* rm = (IResourceManager *)EA::ResourceMan::GetManager();
             if (rm->GetResource(&key, res.AsPPTypeParam(), 0, 0, 0, 0) && res.p != 0) {
                 void* r = res.p->AsInterface(static_cast<EA::COM::InterfaceId>(0xf074e1c8));
                 if (r != 0)
@@ -3153,7 +3150,7 @@ void PositionPopupWindow(UIWindowInterface* anchor, UIWindowInterface* w, char u
     UIWindowInterface* area = w->GetParent();
     if (area != 0) {
         float M[4];
-        GetMainWindowArea(M);
+        SPUIHelpers_GetMainWindowArea((WindowAreaVec4 *)M);
         float R[4];
         ComputeBoundingScreenRect(R, anchor, useChildren);
 
@@ -3206,9 +3203,9 @@ extern "C" int __fastcall FUN_00808ce0(char* self, int edx_unused, int a4)
     t1004 = (int)(t1002 + (int)8);
     t1005 = (int)(t1004);
     *(int*)((char*)(t1002)) = (int)((int)g_01417b14);
-    ((C_00811ad0*)(t1005))->FUN_00811ad0((unsigned int)((int)1));
+    ((cSPUILayout*)(t1005))->Shutdown((unsigned int)((int)1));
     t1009 = (int)(t1004);
-    ((C_00811fe0*)(t1009))->FUN_00811fe0();
+    ((LayoutHelper*)(t1009))->DestroyLayout();
     t4 = (unsigned char)((unsigned char)(a4) & (unsigned char)1);
     *(int*)((char*)(t1002)) = (int)((int)g_013eb938);
     if (t4 != (unsigned char)0) {
@@ -3269,7 +3266,7 @@ extern "C" bool SPUIHelpers_UpdateRolloverFrame(UIWindowInterface* w, float p2, 
     win2->SetSize((((A[2] - A[0]))) + dw, (A[3] - A[1]) + dh);
 
     float M[4];
-    GetMainWindowArea(M);
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4 *)M);
     Ref<UIWindowInterface> cur;
     win2->FindWindowByID(1, 1)->SetFlag(1, 0);
     win2->FindWindowByID(2, 1)->SetFlag(1, 0);
@@ -3736,7 +3733,7 @@ float cPropLayout::MeasureOverflow()
                 ITextMeasure* t = static_cast<ITextMeasure*>(w->Cast(0xf15f4bd));
                 if (t && (w->GetFlags() & 1)) {
                     UIRectangleF area;
-                    GetWindowArea(&area, w);
+                    ComputeWindowArea((WindowAreaVec4 *)&area, w);
                     int sid = w->GetStyleId();
                     cPropStyle* st = GetStyleManager(1)->GetStyle(sid, 0);
                     if (st->mMode != 2) {
@@ -3942,7 +3939,7 @@ void cPropLayout::UpdateLayout(bool active)
                     r30 = UIRectangleF(o4.x, o4.y, nr, nb);
                 }
                 UIRectangleF tmp;
-                UIRectangleF* wa = GetWindowArea(&tmp, m28.p);
+                UIRectangleF* wa = (UIRectangleF *)(ComputeWindowArea((WindowAreaVec4 *)&tmp, m28.p));
                 UIRectangleF nr(r30.l, r30.t, ((wa->r - wa->l) + r30.l) + w, r30.b);
                 ApplyRect(&nr);
                 mMoved = true;
@@ -4057,7 +4054,7 @@ void cPropLayout::Tick()
         mMoved = false;
         UIWindowInterface* par = m28.p->GetParent();
         UIRectangleF tmp;
-        UIRectangleF* wa = GetWindowArea(&tmp, m28.p);
+        UIRectangleF* wa = (UIRectangleF *)(ComputeWindowArea((WindowAreaVec4 *)&tmp, m28.p));
         float delta = mOffset - (wa->r - wa->l);
         UIWindowInterface* cur = m30.p;
         if (cur && par != cur) {

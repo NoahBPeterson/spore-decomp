@@ -34,6 +34,7 @@ typedef nSPSkinner::cExportHelper::export_joint export_joint;
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "cSPBoundingBox.h"
 #include "cSPColorRGB.h"
+#include "SP/EditorUtils/ExportContainers.h"
 struct IObj;
 void* FUN_004c0500(IObj*);  // 0x004c0500
 bool FUN_004bf430(int*, int);  // 0x004bf430
@@ -941,7 +942,6 @@ void VecBase::Resize1d8(unsigned int n)
 
 // Declarations the functions below use (from _at_004a0000.cpp).
 // ---- items of slice s004afdd0 begin (lifted, byte-exact) ----
-extern "C" int __cdecl FUN_0042dee0(...);
 
 struct C_004afd00 { void FUN_004afd00(unsigned int); };
 
@@ -998,7 +998,7 @@ void D_004afdd0::FUN_004afdd0(int a4)
         ((C_004b0180*)(int)this)->FUN_004b0180((unsigned int)(int)&fb.v_l24);
         ((C_004b0140*)(int)&fb.v_l24)->FUN_004b0140();
     } else {
-        fb.v_l32 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 * 472), (unsigned int)4, (unsigned int)0) : 0);
+        fb.v_l32 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)(a4 * 472), (unsigned int)4, (unsigned int)0) : 0);
         FUN_004b03f0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l32);
         fb.v_l652 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 472);
         fb.v_l648 = (int)(int)*(int*)(char*)(int)this;

@@ -314,7 +314,6 @@ inline void* NodeOf(EA::XHTML::Layout::TranslationEntry* p) { return (void*)p->m
 struct Pt2 { float x, y; Pt2(float a, float b) : x(a), y(b) {} };
 struct PickResultView8e69b0 { void Set(void* node, unsigned a2, unsigned a3, Pt2* pos); };  // 0x008e69b0
 __declspec(dllimport) double __cdecl ceil(double);
-double __cdecl floor(double);
 // @ 0x008ee010
 char EA::XHTML::Layout::PickingContext::Flush(void* arg)
 {
@@ -324,7 +323,7 @@ char EA::XHTML::Layout::PickingContext::Flush(void* arg)
     while (ts->ProcessLine() == 1) {
         ts->FinalizeLine();
         float a = (float)ceil(*(float*)(ll + 0xa0));
-        float y = mExtra55c + (a - (float)floor(*(float*)(ll + 0xa4)));
+        float y = mExtra55c + (a - (float)iat_floor(*(float*)(ll + 0xa4)));
         mExtra55c = y;
         if (mY53c >= 0.0f && y > mY53c) {
             EA::Text::GlyphSide side;
@@ -454,7 +453,7 @@ char EA::XHTML::Layout::PickingContext::FlushAll(void* arg)
         ts->FinalizeLine();
         float top = mExtra55c;
         float a = (float)ceil(*(float*)(ll + 0xa0));
-        float y = mExtra55c + (a - (float)floor(*(float*)(ll + 0xa4)));
+        float y = mExtra55c + (a - (float)iat_floor(*(float*)(ll + 0xa4)));
         mExtra55c = y;
         if (mY53c >= top && y > mY53c) {
             EA::Text::GlyphSide side;

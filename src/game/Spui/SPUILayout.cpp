@@ -37,6 +37,10 @@
 #include <string.h>
 #include "SP/Accessor.h"
 #include "SP/SlotMessage.h"
+bool SetCachingType(int, void *);
+void UpdateMouseFocus(int);
+namespace EA { namespace ResourceMan { class Key; }}
+bool SPKeyFromNameW(EA::ResourceMan::Key *, wchar_t const *, unsigned int, unsigned int);
 struct Node00810df0;
 struct Tree00810df0 {  // defined in Spui/MoreSmallFunctions.cpp
     void Erase(Node00810df0*);  // 0x00810df0
@@ -108,7 +112,6 @@ extern char vtbl_SimContentValidationSummarizer;
 
 extern void *__cdecl ZoneNew(u32, const void *, int, int, const void *, int);      // 0x00926020
 extern "C" void __cdecl RBTreeInsert_009216a0(eastl::rbtree_node_base *, eastl::rbtree_node_base *, eastl::rbtree_node_base *, int) throw(...); // 0x009216a0
-extern void __cdecl SPUIHelpers_UpdateMouseFocus(int);
 extern "C" void __cdecl FUN_00962be0() throw(...);                           // 0x00962be0
 extern "C" void __cdecl FUN_005c1dc0(void *, void *, void *) throw(...);          // 0x005c1dc0
 extern void __cdecl SetLayoutBinaryStream(MemoryStream *);             // 0x00572620
@@ -122,7 +125,6 @@ struct TokenNode;
 bool __cdecl ReadTokenList(::EA::IO::IStream *, TokenNode **, unsigned int, ::EA::XML::TokenIOContext *);   // 0x00902d40
 bool __cdecl WriteTokenList(::EA::IO::IStream *, TokenNode *, unsigned int, ::EA::XML::TokenIOContext *);   // 0x00902fc0
 } }
-extern void __cdecl SPKeyFromName(Key *, const wchar_t *, u32, int);   // 0x0068d840
 extern "C" void *SP_CheatManager();
 extern "C" void EA_ArgScript_Output(EA::ArgScript::cIParser *parser, const char *fmt, ...);
 
@@ -677,7 +679,7 @@ bool cSPUILayoutObjectCollection::SetVisibility(bool vis)
                 }
             } while (p != mObjects.mpEnd);
         }
-        SPUIHelpers_UpdateMouseFocus(1);
+        UpdateMouseFocus(1);
         mbVisible = vis;
         return true;
     }
@@ -1522,7 +1524,7 @@ bool cSPUILayoutManager::CloseLayout(cSPUILayoutObjectCollection *pLayoutObjects
                 if (window)
                     window->SetFlag(1, false);
             }
-            SPUIHelpers_UpdateMouseFocus(1);
+            UpdateMouseFocus(1);
         }
         LayoutMessage message(kLayoutEventID_Activate);
         message.mData[0] = 0;
@@ -1690,7 +1692,7 @@ struct ResourceManagerNames {
     virtual void Slot28(); virtual void Slot29(); virtual void Slot30();
     virtual void GetNameFromKey(const Key &key, eastl::basic_string<wchar_t> &name);
 };
-namespace SP { bool SetCachingType(int type, void *resource); }        // 0x006ac040
+namespace SP {  }        // 0x006ac040
 
 static inline unsigned int ReadLayout(SerializationService *service, EA::IO::IStream *stream, const wchar_t *name,
                                       SerCollection *collection, const unsigned int &flags)
@@ -1712,7 +1714,7 @@ bool cSPUILayoutObjectCollection::Reload()
         layout_res_key.mType = cSPUILayoutResource::kResourceType;
         EA::AutoRefCount<Resource> layout_res;
         if (manager->GetResource(layout_res_key, &layout_res.mpObject, 0, 0, 0, 0)) {
-            SP::SetCachingType(6, layout_res.mpObject);
+            SetCachingType(6, layout_res.mpObject);
             cSPUILayoutResource *spui_layout_res = static_cast<cSPUILayoutResource *>(layout_res.mpObject);
             if (spui_layout_res) {
                 if (spui_layout_res->mpTokenList) {
@@ -1895,7 +1897,7 @@ bool cSPUILayout::Init(const Key &key, bool b, unsigned int c)
 bool cSPUILayout::Init(const wchar_t *name, int group, bool b, unsigned int c)
 {
     Key k;
-    SPKeyFromName(&k, name, 0x0510a95b, group);
+    SPKeyFromNameW(&k, name, 0x0510a95b, group);
     return Init(k, b, c);
 }
 

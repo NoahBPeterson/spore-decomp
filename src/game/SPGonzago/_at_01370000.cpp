@@ -13,6 +13,7 @@ extern "C" char g_1481e20[];
 #include "game/types.h"
 #include "cSPUILayout.h"
 #include <new>
+#include "EA/Hash/HashString.h"
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 extern "C" int      __cdecl atexit(void (__cdecl*)());
@@ -147,7 +148,6 @@ extern unsigned int g_016b454c;    // 0x016b454c
 
 // Setting-list node initializers (slices s013728e0..s01373590). The lifter left these as
 // raw byte addresses; the C-linkage declarations keep the compiler's operand shape.
-extern "C" int __cdecl FUN_00932e80(...);   // 0x00932e80 (FNV1_String8)
 extern "C" int __cdecl FUN_011e07ef(...);   // 0x011e07ef (crt::atexit)
 extern "C" unsigned char g_013c7920[];
 extern "C" unsigned char g_013c7930[];
@@ -333,7 +333,7 @@ extern "C" void __cdecl FUN_013728e0(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01481fe8), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_01481fe8)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016accd8 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a59f4));
     *(int*)g_016accdc = (int)(t1004);
@@ -349,7 +349,7 @@ extern "C" void __cdecl FUN_01372930(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01482000), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_01482000)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016acce8 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a59f4));
     *(int*)g_016accec = (int)(t1004);
@@ -365,7 +365,7 @@ extern "C" void __cdecl FUN_01372980(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01482018), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_01482018)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016accf8 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a59f4));
     *(int*)g_016accfc = (int)(t1004);
@@ -381,7 +381,7 @@ extern "C" void __cdecl FUN_013729d0(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01482034), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_01482034)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016acd08 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a59f4));
     *(int*)g_016acd0c = (int)(t1004);
@@ -397,7 +397,7 @@ extern "C" void __cdecl FUN_01372a20(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0148204c), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_0148204c)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016acd18 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a59f4));
     *(int*)g_016acd1c = (int)(t1004);
@@ -413,7 +413,7 @@ extern "C" void __cdecl FUN_01372a70(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01482064), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_01482064)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016acd28 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a59f4));
     *(int*)g_016acd2c = (int)(t1004);
@@ -429,7 +429,7 @@ extern "C" void __cdecl FUN_01372ac0(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0148207c), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_0148207c)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016acd38 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a59f4));
     *(int*)g_016acd3c = (int)(t1004);
@@ -445,7 +445,7 @@ extern "C" void __cdecl FUN_01372b10(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01482098), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_01482098)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016acd48 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a59f4));
     *(int*)g_016acd4c = (int)(t1004);
@@ -461,7 +461,7 @@ extern "C" void __cdecl FUN_01372b60(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_014820b0), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_014820b0)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016acd58 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a59f4));
     *(int*)g_016acd5c = (int)(t1004);
@@ -477,7 +477,7 @@ extern "C" void __cdecl FUN_01372bb0(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_014820c8), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_014820c8)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016acd68 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a59f4));
     *(int*)g_016acd6c = (int)(t1004);
@@ -493,7 +493,7 @@ extern "C" void __cdecl FUN_01372c50(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_014820fc), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_014820fc)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016acd88 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a59f4));
     *(int*)g_016acd8c = (int)(t1004);
@@ -509,7 +509,7 @@ extern "C" void __cdecl FUN_01372ca0(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01482118), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_01482118)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016acd98 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a59f4));
     *(int*)g_016acd9c = (int)(t1004);
@@ -525,7 +525,7 @@ extern "C" void __cdecl FUN_01372cf0(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01482134), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_01482134)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016acda8 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a59f4));
     *(int*)g_016acdac = (int)(t1004);
@@ -541,7 +541,7 @@ extern "C" void __cdecl FUN_01372d40(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0148215c), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_0148215c)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016acdb8 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a59f4));
     *(int*)g_016acdbc = (int)(t1004);
@@ -557,7 +557,7 @@ extern "C" void __cdecl FUN_01372d90(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01482180), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_01482180)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016acdc8 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a59f4));
     *(int*)g_016acdcc = (int)(t1004);
@@ -573,7 +573,7 @@ extern "C" void __cdecl FUN_013734e0(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0148231c), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_0148231c)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016acf24 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a59f4));
     *(int*)g_016acf28 = (int)(t1004);
@@ -589,7 +589,7 @@ extern "C" void __cdecl FUN_01373590(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0148234c), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_0148234c)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016acf44 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a59f4));
     *(int*)g_016acf48 = (int)(t1004);
@@ -708,43 +708,43 @@ extern char g_16b0be4[];              // 0x016b0be4
 // @ 0x0137e840
 void FUN_0137e840()
 {
-    g_15a76b4[0].hash = FUN_00932e80("cell_StabberAlpha", 0x811c9dc5, 1);
+    g_15a76b4[0].hash = EA::Hash::FNV1_String8("cell_StabberAlpha", 0x811c9dc5, 1);
     g_15a76b4[0].pOwner = g_16ad4b0;
     g_15a76b4[0].zero = 0;
     g_15a76b4[0].index = 0x14;
-    g_15a76b4[1].hash = FUN_00932e80("cell_ducky", 0x811c9dc5, 1);
+    g_15a76b4[1].hash = EA::Hash::FNV1_String8("cell_ducky", 0x811c9dc5, 1);
     g_15a76b4[1].pOwner = g_16ad4b0;
     g_15a76b4[1].zero = 0;
     g_15a76b4[1].index = 0x15;
-    g_15a76b4[2].hash = FUN_00932e80("cell_jawhead", 0x811c9dc5, 1);
+    g_15a76b4[2].hash = EA::Hash::FNV1_String8("cell_jawhead", 0x811c9dc5, 1);
     g_15a76b4[2].pOwner = g_16ad4b0;
     g_15a76b4[2].zero = 0;
     g_15a76b4[2].index = 0x16;
-    g_15a76b4[3].hash = FUN_00932e80("cell_puffish", 0x811c9dc5, 1);
+    g_15a76b4[3].hash = EA::Hash::FNV1_String8("cell_puffish", 0x811c9dc5, 1);
     g_15a76b4[3].pOwner = g_16ad4b0;
     g_15a76b4[3].zero = 0;
     g_15a76b4[3].index = 0x17;
-    g_15a76b4[4].hash = FUN_00932e80("cell_Megamouth", 0x811c9dc5, 1);
+    g_15a76b4[4].hash = EA::Hash::FNV1_String8("cell_Megamouth", 0x811c9dc5, 1);
     g_15a76b4[4].pOwner = g_16ad4b0;
     g_15a76b4[4].zero = 0;
     g_15a76b4[4].index = 0x18;
-    g_15a76b4[5].hash = FUN_00932e80("cell_poker", 0x811c9dc5, 1);
+    g_15a76b4[5].hash = EA::Hash::FNV1_String8("cell_poker", 0x811c9dc5, 1);
     g_15a76b4[5].pOwner = g_16ad4b0;
     g_15a76b4[5].zero = 0;
     g_15a76b4[5].index = 0x19;
-    g_15a76b4[6].hash = FUN_00932e80("cell_squid", 0x811c9dc5, 1);
+    g_15a76b4[6].hash = EA::Hash::FNV1_String8("cell_squid", 0x811c9dc5, 1);
     g_15a76b4[6].pOwner = g_16ad4b0;
     g_15a76b4[6].zero = 0;
     g_15a76b4[6].index = 0x1a;
-    g_15a76b4[7].hash = FUN_00932e80("cell_mate", 0x811c9dc5, 1);
+    g_15a76b4[7].hash = EA::Hash::FNV1_String8("cell_mate", 0x811c9dc5, 1);
     g_15a76b4[7].pOwner = g_16ad4b0;
     g_15a76b4[7].zero = 0;
     g_15a76b4[7].index = 0x1b;
-    g_15a76b4[8].hash = FUN_00932e80("cell_puncture", 0x811c9dc5, 1);
+    g_15a76b4[8].hash = EA::Hash::FNV1_String8("cell_puncture", 0x811c9dc5, 1);
     g_15a76b4[8].pOwner = g_16ad4b0;
     g_15a76b4[8].zero = 0;
     g_15a76b4[8].index = 0x1c;
-    g_15a76b4[9].hash = FUN_00932e80("cellNanitePowers", 0x811c9dc5, 1);
+    g_15a76b4[9].hash = EA::Hash::FNV1_String8("cellNanitePowers", 0x811c9dc5, 1);
     g_15a76b4[9].pOwner = g_16b0be4;
     g_15a76b4[9].zero = 0;
 }

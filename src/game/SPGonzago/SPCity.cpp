@@ -9396,7 +9396,7 @@ rw::math::fpu::Matrix33Template<float, 0>& Matrix3FromQuaternion(rw::math::fpu::
 void CStub::FUN_00bdc050()
 {
     EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
-    if (SP::EffectsManager()->CreateVisualEffect(0x3d6fa45, effect.AsPPTypeParam()))
+    if (SP::EffectsManager()->CreateVisualEffect(0x3d6fa45, 0, effect.AsPPTypeParam()))
     {
         EA::Swarm::cTransform transform;
         const SP::cSpatialObject* const spatial = (SP::cSpatialObject*)&m120;

@@ -24,6 +24,9 @@ extern "C" char g_147f604[];
 #include "cRefObject.h"
 #include "SP/StimulusUtil.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Variant.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "SP/Accessor.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct IP_005c8480;
 struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
@@ -525,13 +528,8 @@ struct il2c_vc15 {
     virtual int s1();
 };
 struct C_0041e920 { int FUN_0041e920(); };
-struct C_0041ea00 { int FUN_0041ea00(); };
-struct C_0041ea70 { int FUN_0041ea70(); };
-extern "C" void __cdecl FUN_00571db0(...);
 extern "C" int __cdecl FUN_0067dcc0(...);
-extern "C" int __cdecl FUN_0067de30(...);
 struct C_00810000 { void FUN_00810000(); };
-struct C_00811fe0 { int FUN_00811fe0(); };
 struct C_008120d0 { int FUN_008120d0(unsigned int, unsigned int, unsigned int); };
 struct C_01077ae0 { int FUN_01077ae0(unsigned int); };
 
@@ -732,7 +730,7 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
     t1002 = (int)((int)0);
     t1005 = (int)((int)(self));
     v_l44 = (int)(t1002);
-    t1006 = (int)FUN_0067de30();
+    t1006 = (int)SP::PropertyManager();
     t1009 = (int)(v_l44);
     t1010 = (int)(t1006);
     if (t1009 != t1002) {
@@ -810,7 +808,7 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
         if ((unsigned char)(t1075) != (unsigned char)0) {
             t1078 = (int)(v_l48);
             if ((unsigned short)*(unsigned short*)((char*)(t1078) + 18) == (unsigned short)10) {
-                t1079 = (int)((C_0041ea00*)(t1078))->FUN_0041ea00();
+                t1079 = (int)((EA::Variant*)(t1078))->GetUint32();
                 t1082 = (int)(*(int*)((char*)(t1079)));
                 *(int*)((char*)(t1005) + 44) = (int)(t1082);
             }
@@ -827,7 +825,7 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
         if ((unsigned char)(t1089) != (unsigned char)0) {
             t1092 = (int)(v_l48);
             if ((unsigned short)*(unsigned short*)((char*)(t1092) + 18) == (unsigned short)(t1085)) {
-                t1093 = (int)((C_0041ea70*)(t1092))->FUN_0041ea70();
+                t1093 = (int)((EA::Variant*)(t1092))->GetFloat();
                 *(float*)((char*)(t1005) + 68) = (float)(*(float*)((char*)(t1093)));
             }
         }
@@ -838,7 +836,7 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
             if ((unsigned char)(t1099) != (unsigned char)0) {
                 t1102 = (int)(v_l48);
                 if ((unsigned short)*(unsigned short*)((char*)(t1102) + 18) == (unsigned short)(t1085)) {
-                    t1103 = (int)((C_0041ea70*)(t1102))->FUN_0041ea70();
+                    t1103 = (int)((EA::Variant*)(t1102))->GetFloat();
                     *(float*)((char*)(t1005) + 72) = (float)(*(float*)((char*)(t1103)));
                 }
             }
@@ -854,7 +852,7 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
         if ((unsigned char)(t1110) != (unsigned char)0) {
             t1113 = (int)(v_l48);
             if ((unsigned short)*(unsigned short*)((char*)(t1113) + 18) == (unsigned short)(t1085)) {
-                t1114 = (int)((C_0041ea70*)(t1113))->FUN_0041ea70();
+                t1114 = (int)((EA::Variant*)(t1113))->GetFloat();
                 *(float*)((char*)(t1005) + 76) = (float)(*(float*)((char*)(t1114)));
             }
         }
@@ -865,7 +863,7 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
             if ((unsigned char)(t1121) != (unsigned char)0) {
                 t1124 = (int)(v_l48);
                 if ((unsigned short)*(unsigned short*)((char*)(t1124) + 18) == (unsigned short)(t1085)) {
-                    t1125 = (int)((C_0041ea70*)(t1124))->FUN_0041ea70();
+                    t1125 = (int)((EA::Variant*)(t1124))->GetFloat();
                     *(float*)((char*)(t1005) + 80) = (float)(*(float*)((char*)(t1125)));
                 }
             }
@@ -1050,7 +1048,7 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
         t1216 = (int)(*(int*)((char*)(t1005) + 100));
         t1217 = (int)(*(int*)((char*)(t1005) + 96));
         *(int*)((char*)(t1005) + 92) = (int)(t1213);
-        FUN_00571db0((unsigned int)(t1212), (unsigned int)(t1217), (unsigned int)(t1216), (unsigned int)(t1215), (unsigned int)(t1214));
+        EA::Messaging::RemoveHandler((EA::Messaging::Server *)((unsigned int)(t1212)), (EA::Messaging::IHandler *)((unsigned int)(t1217)), (const unsigned int *)((unsigned int)(t1216)), (unsigned int)(t1215), (unsigned int)(t1214));
     }
     t1221 = (int)FUN_0067dcc0();
     *(int*)((char*)(t1005) + 92) = (int)(t1221);
@@ -1063,7 +1061,7 @@ extern "C" void __fastcall FUN_00e09d10(char* self, int edx_unused)
         ((il2c_vc14*)(t1225))->s9((int)(t1005), (int)((int)&FUN_00f62def));
     }
     t1230 = (int)((int)&v_l24);
-    ((C_00811fe0*)(t1230))->FUN_00811fe0();
+    ((LayoutHelper*)(t1230))->DestroyLayout();
     t1234 = (int)(v_l44);
     if (t1234 != t1213) {
         ((il2c_vc15*)(t1234))->s1();

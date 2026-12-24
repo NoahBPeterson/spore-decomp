@@ -22,6 +22,8 @@
 #include "SP/cObstacleManager.h"
 #include "SP/ScratchSlots.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct cSPVector3;
 namespace SP {
@@ -893,7 +895,6 @@ struct cMessageServer_s00e9_da00 {
     virtual void v20();
     virtual void Subscribe(void* target, uint32_t id);   // +0x24 (ret 8)
 };
-cMessageServer_s00e9_da00* GetMessageServer_s00e9_df00();   // 0x00883860
 struct ResponseCurve_s00e9_da00 { float GetOutputValue(float in) const; };   // 0x00a1a110
 class cAmbienceLayerManager_s00e9_da00 : public cMessageSource_s00e9_da00, public cAmbienceMessageHandler_s00e9_da00 {
 public:
@@ -1282,7 +1283,7 @@ bool cAmbienceLayerManager_s00e9_da00::Startup()
     OnStartup();
 
     cAmbienceMessageHandler_s00e9_da00* target = static_cast<cAmbienceMessageHandler_s00e9_da00*>(this);
-    cMessageServer_s00e9_da00* server = GetMessageServer_s00e9_df00();
+    cMessageServer_s00e9_da00* server = (cMessageServer_s00e9_da00 *)EA::Messaging::GetServer();
 
     mpMsgServer = server;
     mpMsgTarget = target;

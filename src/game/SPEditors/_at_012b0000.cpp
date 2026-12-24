@@ -3,9 +3,10 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // ---- runtime helpers (declared, resolved at link time) ----------------------
-unsigned int FUN_00932e80(const char* s, unsigned int seed, int flag);  // 0x00932e80, FNV1_String8
 
 // ---- globals this file writes (addresses are in the identifiers) ------------
+#include "SP/LoadSaveHelp.h"
+#include "EA/Hash/HashString.h"
 extern unsigned int g_015faa1c;  // 0x015faa1c
 extern unsigned int g_015fa9b4;  // 0x015fa9b4
 extern unsigned int g_015fac94;  // 0x015fac94
@@ -47,7 +48,6 @@ extern "C" void FUN_00676140();
 extern "C" void FUN_006761f0();
 extern "C" void FUN_00676540();
 extern "C" void FUN_00692ca0();
-extern "C" void FUN_00692fb0();
 extern "C" void FUN_00b1fbf0();
 extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00f27200();
@@ -76,56 +76,56 @@ struct PropDesc_s012b4a70 {
 };
 
 // @ 0x012b05d0
-void FUN_012b05d0() { g_015faa1c = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_012b05d0() { g_015faa1c = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x012b05f0
-void FUN_012b05f0() { g_015fa9b4 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_012b05f0() { g_015fa9b4 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x012b0c30
-void FUN_012b0c30() { g_015fac94 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_012b0c30() { g_015fac94 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x012b0c50
-void FUN_012b0c50() { g_015fac2c = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_012b0c50() { g_015fac2c = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x012b1290
-void FUN_012b1290() { g_015faf0c = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_012b1290() { g_015faf0c = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x012b12b0
-void FUN_012b12b0() { g_015faea4 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_012b12b0() { g_015faea4 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x012b1920
-void FUN_012b1920() { g_015fb198 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_012b1920() { g_015fb198 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x012b1940
-void FUN_012b1940() { g_015fb11c = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_012b1940() { g_015fb11c = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x012b1fb0
-void FUN_012b1fb0() { g_015fb424 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_012b1fb0() { g_015fb424 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x012b1fd0
-void FUN_012b1fd0() { g_015fb3bc = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_012b1fd0() { g_015fb3bc = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x012b2640
-void FUN_012b2640() { g_015fb69c = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_012b2640() { g_015fb69c = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x012b2660
-void FUN_012b2660() { g_015fb634 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_012b2660() { g_015fb634 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x012b2cd0
-void FUN_012b2cd0() { g_015fb918 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_012b2cd0() { g_015fb918 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x012b2cf0
-void FUN_012b2cf0() { g_015fb8b0 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_012b2cf0() { g_015fb8b0 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x012b3360
-void FUN_012b3360() { g_015fbb98 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_012b3360() { g_015fbb98 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x012b3380
-void FUN_012b3380() { g_015fbb30 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_012b3380() { g_015fbb30 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x012b39f0
-void FUN_012b39f0() { g_015fbe14 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_012b39f0() { g_015fbe14 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x012b3a10
-void FUN_012b3a10() { g_015fbdac = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_012b3a10() { g_015fbdac = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x012b4050
-void FUN_012b4050() { g_015fc090 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_012b4050() { g_015fc090 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x012b4070
-void FUN_012b4070() { g_015fc028 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_012b4070() { g_015fc028 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x012b46e0
-void FUN_012b46e0() { g_015fc314 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_012b46e0() { g_015fc314 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x012b4700
-void FUN_012b4700() { g_015fc2a8 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_012b4700() { g_015fc2a8 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x012b4a70
 void __cdecl CrossGameData_InitProps()
 {
     const unsigned int z      = 0;
     const unsigned int DefOff = (int)FUN_00692ca0;   // Simulator::Attribute::DefaultOffset
     const unsigned int Ser    = (int)FUN_00c2e4e0;   // UTFWin::ILayoutElement::SetSerializer
-    const unsigned int Clear  = (int)FUN_00692fb0;   // ?ClearBuffer@@YAXPAPAC@Z
+    const unsigned int Clear  = (int)ClearBuffer;   // ?ClearBuffer@@YAXPAPAC@Z
     const unsigned int Get    = (int)FUN_00676140;
     const unsigned int Set    = (int)FUN_00675790;
     const unsigned int F34    = (int)FUN_00675850;
@@ -179,20 +179,20 @@ void __cdecl CrossGameData_InitProps()
     *(PropDesc_s012b4a70*)g_1529420 = d;
 }
 // @ 0x012b4f40
-void FUN_012b4f40() { g_015fc58c = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_012b4f40() { g_015fc58c = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x012b4f60
-void FUN_012b4f60() { g_015fc524 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_012b4f60() { g_015fc524 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x012b55b0
-void FUN_012b55b0() { g_015fc808 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_012b55b0() { g_015fc808 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x012b55d0
-void FUN_012b55d0() { g_015fc7a0 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_012b55d0() { g_015fc7a0 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x012b5940
-void FUN_012b5940() { g_015fc810 = FUN_00932e80("CalloutSample", 0x811c9dc5, 1); }
+void FUN_012b5940() { g_015fc810 = EA::Hash::FNV1_String8("CalloutSample", 0x811c9dc5, 1); }
 // @ 0x012b5960
-void FUN_012b5960() { g_015fc834 = FUN_00932e80("CalloutSample1", 0x811c9dc5, 1); }
+void FUN_012b5960() { g_015fc834 = EA::Hash::FNV1_String8("CalloutSample1", 0x811c9dc5, 1); }
 // @ 0x012b5980
-void FUN_012b5980() { g_015fc824 = FUN_00932e80("CalloutSample2", 0x811c9dc5, 1); }
+void FUN_012b5980() { g_015fc824 = EA::Hash::FNV1_String8("CalloutSample2", 0x811c9dc5, 1); }
 // @ 0x012b5c70
-void FUN_012b5c70() { g_015fca8c = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_012b5c70() { g_015fca8c = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x012b5c90
-void FUN_012b5c90() { g_015fca24 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_012b5c90() { g_015fca24 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }

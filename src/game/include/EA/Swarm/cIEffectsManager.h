@@ -59,8 +59,9 @@ class cIEffectsManager {
   virtual EA::Swarm::cIDecalManager * DecalManager(int) const;           // slot 9, 0x00a6cb10, pure (name from EA::Swarm::cEffectsManager)
   // dev-only slot removed: bool HasVisualEffect(char const *) const;
   virtual bool HasVisualEffect(unsigned __int64) const;                  // slot 10, 0x00a6d4e0, pure (name from EA::Swarm::cEffectsManager)
+  // (instance id, group id, out): the two words of the dev build's 64-bit id
   // dev-only slot removed: bool CreateVisualEffect(char const *, EA::Swarm::cIVisualEffect **);
-  virtual bool CreateVisualEffect(unsigned __int64, EA::Swarm::cIVisualEffect **); // slot 11, 0x00a6cb30, pure (name from EA::Swarm::cEffectsManager)
+  virtual bool CreateVisualEffect(unsigned int, unsigned int, EA::Swarm::cIVisualEffect **); // slot 11, 0x00a6cb30, pure (name from EA::Swarm::cEffectsManager)
   virtual void SetState(EA::Swarm::tWorldState);                         // slot 12, 0x00a6cb50, pure (name from EA::Swarm::cEffectsManager)
   virtual EA::Swarm::tWorldState State() const;                          // slot 13, 0x00a6cb60, pure (name from EA::Swarm::cEffectsManager)
   virtual void SetCurrentLOD(float, int);                                // slot 14, 0x00a6cb70, pure (name from EA::Swarm::cEffectsManager)

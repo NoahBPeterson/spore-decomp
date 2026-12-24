@@ -2,6 +2,9 @@
 // Object file: UTFSpore_Win32/t1.obj.
 
 #include "game/types.h"
+namespace s008cef90 { struct Rec; }
+namespace s008cef90 { void FF_SortMapRecords(s008cef90::Rec *, int); }
+int util_FixDiv(unsigned int, unsigned int);
 struct TsiHashClass;
 void Delete_hashClass(TsiHashClass*);  // 0x008d1cb0
 void tsi_Error(int, int);  // 0x008d10c0
@@ -12,7 +15,6 @@ void glyph_AddPoint(GlyphClass*, int, int, unsigned char);  // 0x008b0320
 struct GlyphClass;
 void glyph_StartLine(GlyphClass*, int, int);  // 0x008b0440
 int util_FixMul(int, int);  // 0x008d1590
-int util_FixDiv(int, int);  // 0x008d16d0
 struct GlyphClass;
 struct GlyphClass;
 
@@ -39,7 +41,6 @@ void* tsi_AllocMem(tsiMemObject* mem, uint32 size);                 // 0x008d126
 void* tsi_ReAllocMem(tsiMemObject* mem, void* p, uint32 size);      // 0x008d1330
 void  tsi_DeAllocMem(tsiMemObject*, void*);                         // 0x008d1440
 void  tsi_Error(void*, int);                                        // 0x008d10c0
-extern "C" void  FF_SortMapRecords(void* pairs, int n) throw(...);                         // 0x008cfac0
 
 extern "C" void  put_hashClass(T1CharStrings* table, uint32 key, uint16 value, const char* str) throw(...); // 0x008d1c50
 uint32 tsi_PSNameToAppleCode(uint8* name, uint16* code, uint16* a, uint16* b); // 0x008b6f90
@@ -1979,7 +1980,7 @@ kernSubTable0Data* New_T1kernSubTable0Data(T1Class* t, tsiMemObject* mem, uint8*
             if (i == 0)
                 return result;
             result->numPairs = i;
-            FF_SortMapRecords(result->pairs, i);
+            s008cef90::FF_SortMapRecords((s008cef90::Rec *)result->pairs, i);
             return result;
         }
     }

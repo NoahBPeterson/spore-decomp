@@ -4,6 +4,7 @@
 
 #include "types.h"
 #include <string.h>
+void rw_BaseResourceSetupTypeRegPtrs(int *);
 
 typedef unsigned char      uint8;
 typedef unsigned short     uint16;
@@ -17,7 +18,6 @@ struct Resource;
 
 // ------------------------------------------------------------------ extern callees
 ArenaTypeReg* __cdecl FUN_011e21b0(uint32 typeId);           // rw_FindTypeReg
-void   __cdecl FUN_011e45c0(void* typeReg);                  // rw_BaseResourceSetupTypeRegPtrs
 ArenaSection_s011e4a20* __cdecl FUN_011e4910(const Resource& resource, uint32 n); // ArenaSectionManifest_s011e3ac0::Initialize
 ArenaTypeReg* __cdecl FUN_011e22c0(uint32 typeId);           // ArenaTypeRegGetType
 
@@ -488,7 +488,7 @@ ArenaSection_s011e4a20* __cdecl rw_ArenaSectionTypes_Initialize(const Resource& 
     section->types = (ArenaTypeReg**)section->arenas;
     section->types[0] = FUN_011e21b0(0);
     section->types[4] = FUN_011e21b0(0x10010);
-    FUN_011e45c0(&section->types);
+    rw_BaseResourceSetupTypeRegPtrs((int *)&section->types);
     return section;
 }
 

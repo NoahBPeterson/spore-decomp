@@ -51,6 +51,7 @@ using EA::AutoRefCount;
 #include "SP/cIEditorBaker.h"
 #include "SP/PropertyHelpers.h"
 #include "cSPVector3.h"
+#include "SP/MathUtilities.h"
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 using SP::cSPUIEventLog;
 using SP::cGameNounManager;
@@ -155,9 +156,6 @@ namespace SP {
 struct cCreatureModeStrategy_s00d3_c970 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
     void SignalCreatureEvent(unsigned int);  // 0x00d3cdc0
 }; }
-struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
-    void RemoveEvent(unsigned int, char);  // 0x00dd6d10
-};
 struct PropertyHolder;
 extern "C" int GetTutorialToolPrice(PropertyHolder*, int, int) throw(...);  // 0x004e1c30
 struct cSPVector2;
@@ -1194,7 +1192,6 @@ extern Attribute g_mateBehaviourAttributes[8];             // 0x01583b00
 struct cBigList_s00d4_f2e0;
 
 struct Matrix33T { float m[9]; };
-Matrix33T& Matrix3FromQuaternion(Matrix33T&, const rw::math::fpu::QuaternionTemplate<float, 0>&);  // 0x0059c190
 extern "C" bool  FUN_00d4da10();
 typedef unsigned long long u64;
       // SP::cSPVector2 (struct, 8 bytes)
@@ -2656,7 +2653,7 @@ void SP::cDramaEventInstanceData_s00d4_bc60::FUN_00d4cf70()
             ((GameCreature*)mgr)->FUN_00aca360(creature);
         }
     }
-    ((cSPUIEventLog_s00dd_6a70*)SP::EventLog())->RemoveEvent(0xe2def8b4, 1);
+    ((::SP::cSPUIEventLog*)SP::EventLog())->RemoveEvent(0xe2def8b4, 1);
 }
 
 // @ 0x00d4d030
@@ -3950,7 +3947,7 @@ extern "C" void* __stdcall FUN_00d50040(u32 effectKey, const cSPVector3& pos, fl
         t.mPos = p;
         t.mFlags |= 4;
         t.mRevision++;
-        Matrix3FromQuaternion((Matrix33T&)mat, quat);
+        SP::Matrix3FromQuaternion(&(rw::math::fpu::Matrix33Template<float, 0>&)mat, quat);
         t.mBasis = mat;
         t.mRevision++;
         t.mFlags |= 2;

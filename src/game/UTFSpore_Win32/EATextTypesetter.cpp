@@ -19,6 +19,9 @@
 #include "rw/core/arena/Arena.h"
 #include "types.h"
 #include "SPCreatureAnim/GaitRecord.h"
+#include "eastl/map.h"
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 void operator delete[](void*);  // 0x00f47380
 #pragma intrinsic(_InterlockedExchange)
 
@@ -1255,9 +1258,6 @@ void GetMaxFontMetrics(FontSet_s008985b0* fonts, float* a, float* b)
 // Declarations the functions below use (from _at_00898d70.cpp).
 typedef unsigned int u32;
 
-struct Rec12 {
-    u32 a, b, c;
-};
 
 struct IdxHolder {
     virtual void slot0();
@@ -1270,18 +1270,18 @@ struct AppendCtx {
     IdxHolder*  mpAlloc;         // +0x0c
     u32         mCtx;            // +0x10
 
-    Rec12* Append(int count, Rec12* first, Rec12* last);   // 0x00898d70
+    EA::Text::AnalysisInfo* Append(int count, EA::Text::AnalysisInfo* first, EA::Text::AnalysisInfo* last);   // 0x00898d70
 };
 
-extern "C" void __cdecl FUN_00898b80(int*, Rec12* first, Rec12* last, Rec12* dst, int count);
+extern "C" void __cdecl FUN_00898b80(int*, EA::Text::AnalysisInfo* first, EA::Text::AnalysisInfo* last, EA::Text::AnalysisInfo* dst, int count);
 
 // @ 0x00898d70
-Rec12* AppendCtx::Append(int count, Rec12* first, Rec12* last)
+EA::Text::AnalysisInfo* AppendCtx::Append(int count, EA::Text::AnalysisInfo* first, EA::Text::AnalysisInfo* last)
 {
-    Rec12* dst;
+    EA::Text::AnalysisInfo* dst;
     if (count != 0) {
         IdxHolder* h = mpAlloc;
-        dst = (Rec12*)h->Alloc((u32)(count * 0xc), 0, mCtx);
+        dst = (EA::Text::AnalysisInfo*)h->Alloc((u32)(count * 0xc), 0, mCtx);
     } else {
         dst = 0;
     }
@@ -1338,20 +1338,19 @@ Elem32_s00899420* Vec32_s00899420::Erase(Elem32_s00899420* dst, Elem32_s00899420
 }
 
 // @ 0x0089b140
-struct TextStyle_s0089b140;
-bool TextStyleEqual_s0089b140(const TextStyle_s0089b140* a, const TextStyle_s0089b140* b);   // 0x008942a0
+bool TextStyleEqual_s0089b140(const EA::Text::TextStyle* a, const EA::Text::TextStyle* b);   // 0x008942a0
 struct StyleVec_s0089b140 {
-    TextStyle_s0089b140** mpBegin;
-    TextStyle_s0089b140** mpEnd;
-    TextStyle_s0089b140** mpCapacity;
-    void DoInsertValue(TextStyle_s0089b140** pos, TextStyle_s0089b140*& v);   // 0x00899480
+    EA::Text::TextStyle** mpBegin;
+    EA::Text::TextStyle** mpEnd;
+    EA::Text::TextStyle** mpCapacity;
+    void DoInsertValue(EA::Text::TextStyle** pos, EA::Text::TextStyle*& v);   // 0x00899480
 };
 struct Typesetter_s0089b140 {
     char pad_000[0x384];
     StyleVec_s0089b140 mTextStyleArray;
-    TextStyle_s0089b140* F_0089b140(TextStyle_s0089b140* arg);
+    EA::Text::TextStyle* F_0089b140(EA::Text::TextStyle* arg);
 };
-TextStyle_s0089b140* Typesetter_s0089b140::F_0089b140(TextStyle_s0089b140* arg)
+EA::Text::TextStyle* Typesetter_s0089b140::F_0089b140(EA::Text::TextStyle* arg)
 {
     StyleVec_s0089b140& v = mTextStyleArray;
     unsigned n = (unsigned)(v.mpEnd - v.mpBegin);
@@ -1360,7 +1359,7 @@ TextStyle_s0089b140* Typesetter_s0089b140::F_0089b140(TextStyle_s0089b140* arg)
             return v.mpBegin[i];
     }
     if (v.mpEnd < v.mpCapacity) {
-        TextStyle_s0089b140** slot = v.mpEnd++;
+        EA::Text::TextStyle** slot = v.mpEnd++;
         if (slot) *slot = arg;
     } else {
         v.DoInsertValue(v.mpEnd, arg);
@@ -1840,9 +1839,8 @@ extern "C" int __fastcall FUN_0089a620(char* self, int edx_unused, int a4)
 namespace ns008997f0_g8 {
 
 struct AnalysisInfo_g8 { unsigned int mData[3]; };
-struct GlyphLayoutInfo_g8 { unsigned int mData[8]; };
 struct Iter12_g8 { AnalysisInfo_g8* mpCurrent; Iter12_g8() : mpCurrent(0) {} };
-struct Iter32_g8 { GlyphLayoutInfo_g8* mpCurrent; Iter32_g8() : mpCurrent(0) {} };
+struct Iter32_g8 { EA::Text::GlyphLayoutInfo* mpCurrent; Iter32_g8() : mpCurrent(0) {} };
 Iter12_g8 AIUninitCopy12_g8(const AnalysisInfo_g8* first, const AnalysisInfo_g8* last, AnalysisInfo_g8* dest, const void* tag);
 void AIFillN12_g8(AnalysisInfo_g8* dest, unsigned int n, const AnalysisInfo_g8* value);
 void AIFill12_g8(AnalysisInfo_g8* first, AnalysisInfo_g8* last, const AnalysisInfo_g8* value);
@@ -1856,25 +1854,25 @@ static __forceinline AnalysisInfo_g8* AIUninitCopy_g8(AnalysisInfo_g8* first, An
     const Iter12_g8 i(AIUninitCopyImpl12_g8(first, last, dest, tag));
     return i.mpCurrent;
 }
-Iter32_g8 AIUninitCopyImpl32_g8(const GlyphLayoutInfo_g8* first, const GlyphLayoutInfo_g8* last, GlyphLayoutInfo_g8* dest, AINotTrivial_g8);
-static __forceinline GlyphLayoutInfo_g8* AIUninitCopy_g8(GlyphLayoutInfo_g8* first, GlyphLayoutInfo_g8* last, GlyphLayoutInfo_g8* dest)
+Iter32_g8 AIUninitCopyImpl32_g8(const EA::Text::GlyphLayoutInfo* first, const EA::Text::GlyphLayoutInfo* last, EA::Text::GlyphLayoutInfo* dest, AINotTrivial_g8);
+static __forceinline EA::Text::GlyphLayoutInfo* AIUninitCopy_g8(EA::Text::GlyphLayoutInfo* first, EA::Text::GlyphLayoutInfo* last, EA::Text::GlyphLayoutInfo* dest)
 {
     AINotTrivial_g8 tag;
     const Iter32_g8 i(AIUninitCopyImpl32_g8(first, last, dest, tag));
     return i.mpCurrent;
 }
-void AICopyBackward32_g8_impl(const GlyphLayoutInfo_g8* first, const GlyphLayoutInfo_g8* last, GlyphLayoutInfo_g8* dest);
-void AIFill32_g8_impl(GlyphLayoutInfo_g8* first, GlyphLayoutInfo_g8* last, const GlyphLayoutInfo_g8* value);
-void AIFillN32_g8_impl(GlyphLayoutInfo_g8* dest, unsigned int n, const GlyphLayoutInfo_g8* value);
-GlyphLayoutInfo_g8* AICopyRaw32_g8_impl(const GlyphLayoutInfo_g8* first, const GlyphLayoutInfo_g8* last, GlyphLayoutInfo_g8* dest);
+void AICopyBackward32_g8_impl(const EA::Text::GlyphLayoutInfo* first, const EA::Text::GlyphLayoutInfo* last, EA::Text::GlyphLayoutInfo* dest);
+void AIFill32_g8_impl(EA::Text::GlyphLayoutInfo* first, EA::Text::GlyphLayoutInfo* last, const EA::Text::GlyphLayoutInfo* value);
+void AIFillN32_g8_impl(EA::Text::GlyphLayoutInfo* dest, unsigned int n, const EA::Text::GlyphLayoutInfo* value);
+EA::Text::GlyphLayoutInfo* AICopyRaw32_g8_impl(const EA::Text::GlyphLayoutInfo* first, const EA::Text::GlyphLayoutInfo* last, EA::Text::GlyphLayoutInfo* dest);
 static __forceinline void AICopyBackward_g8(AnalysisInfo_g8* f, AnalysisInfo_g8* l, AnalysisInfo_g8* d) { AICopyBackward12_g8(f, l, d); }
-static __forceinline void AICopyBackward_g8(GlyphLayoutInfo_g8* f, GlyphLayoutInfo_g8* l, GlyphLayoutInfo_g8* d) { AICopyBackward32_g8_impl(f, l, d); }
+static __forceinline void AICopyBackward_g8(EA::Text::GlyphLayoutInfo* f, EA::Text::GlyphLayoutInfo* l, EA::Text::GlyphLayoutInfo* d) { AICopyBackward32_g8_impl(f, l, d); }
 static __forceinline void AIFill_g8(AnalysisInfo_g8* f, AnalysisInfo_g8* l, const AnalysisInfo_g8* v) { AIFill12_g8(f, l, v); }
-static __forceinline void AIFill_g8(GlyphLayoutInfo_g8* f, GlyphLayoutInfo_g8* l, const GlyphLayoutInfo_g8* v) { AIFill32_g8_impl(f, l, v); }
+static __forceinline void AIFill_g8(EA::Text::GlyphLayoutInfo* f, EA::Text::GlyphLayoutInfo* l, const EA::Text::GlyphLayoutInfo* v) { AIFill32_g8_impl(f, l, v); }
 static __forceinline void AIFillN_g8(AnalysisInfo_g8* d, unsigned int n, const AnalysisInfo_g8* v) { AIFillN12_g8(d, n, v); }
-static __forceinline void AIFillN_g8(GlyphLayoutInfo_g8* d, unsigned int n, const GlyphLayoutInfo_g8* v) { AIFillN32_g8_impl(d, n, v); }
+static __forceinline void AIFillN_g8(EA::Text::GlyphLayoutInfo* d, unsigned int n, const EA::Text::GlyphLayoutInfo* v) { AIFillN32_g8_impl(d, n, v); }
 static __forceinline AnalysisInfo_g8* AICopyRaw_g8(const AnalysisInfo_g8* f, const AnalysisInfo_g8* l, AnalysisInfo_g8* d) { return AICopyRaw12_g8(f, l, d); }
-static __forceinline GlyphLayoutInfo_g8* AICopyRaw_g8(const GlyphLayoutInfo_g8* f, const GlyphLayoutInfo_g8* l, GlyphLayoutInfo_g8* d) { return AICopyRaw32_g8_impl(f, l, d); }
+static __forceinline EA::Text::GlyphLayoutInfo* AICopyRaw_g8(const EA::Text::GlyphLayoutInfo* f, const EA::Text::GlyphLayoutInfo* l, EA::Text::GlyphLayoutInfo* d) { return AICopyRaw32_g8_impl(f, l, d); }
 
 template <class V, class T>
 static __forceinline void AIDoInsertValues_g8(V* self, T* position, unsigned int n, const T& value)
@@ -1978,14 +1976,14 @@ void VecItem_g8::PushBackDefault()
 
 // @ 0x00899c90
 struct VecGlyph_g8 {
-    GlyphLayoutInfo_g8* mpBegin;
-    GlyphLayoutInfo_g8* mpEnd;
-    GlyphLayoutInfo_g8* mpCapacity;
+    EA::Text::GlyphLayoutInfo* mpBegin;
+    EA::Text::GlyphLayoutInfo* mpEnd;
+    EA::Text::GlyphLayoutInfo* mpCapacity;
     ICoreAllocator_g8* mpAllocator;
     unsigned int mFlags;
-    void DoInsertValues(GlyphLayoutInfo_g8* position, unsigned int n, const GlyphLayoutInfo_g8& value);
+    void DoInsertValues(EA::Text::GlyphLayoutInfo* position, unsigned int n, const EA::Text::GlyphLayoutInfo& value);
 };
-void VecGlyph_g8::DoInsertValues(GlyphLayoutInfo_g8* position, unsigned int n, const GlyphLayoutInfo_g8& value)
+void VecGlyph_g8::DoInsertValues(EA::Text::GlyphLayoutInfo* position, unsigned int n, const EA::Text::GlyphLayoutInfo& value)
 {
     AIDoInsertValues_g8(this, position, n, value);
 }
@@ -3443,11 +3441,10 @@ static inline void VecDeallocate(EastlVecBase_s008997f0* v, void* p, unsigned by
     EastlAllocVt_s008997f0* vt = *(EastlAllocVt_s008997f0**)alloc;
     vt->Deallocate(p, (void*)bytes);
 }
-struct T8_s008997f0 { u32_s008997f0 a, b; };
 struct E16_s008997f0 { u32_s008997f0 a, b, c, d; };
 struct AnalysisInfo_s008997f0 { u32_s008997f0 a, b, c; };
 struct Vec8_s008997f0 : EastlVecBase_s008997f0 {
-    void DoInsertValueN(T8_s008997f0* position, unsigned count, const T8_s008997f0* value);
+    void DoInsertValueN(EA::Text::GlyphInfo* position, unsigned count, const EA::Text::GlyphInfo* value);
 };
 struct TypedAlloc_s008997f0 {
     virtual void  Slot0();
@@ -3462,23 +3459,23 @@ template <class T> struct TypedVec_s008997f0 {
     TypedAlloc_s008997f0* mpAllocator;
     void* mpArena;
 };
-struct T8It_s008997f0 { T8_s008997f0* mpCurrent; T8It_s008997f0() : mpCurrent(0) {} };
+struct T8It_s008997f0 { EA::Text::GlyphInfo* mpCurrent; T8It_s008997f0() : mpCurrent(0) {} };
 struct T8NotTrivial_s008997f0 {};
-T8It_s008997f0 T8UninitCopyImpl(const T8_s008997f0* first, const T8_s008997f0* last, T8_s008997f0* dest, T8NotTrivial_s008997f0);
-T8_s008997f0* T8UninitCopyPtr(const T8_s008997f0* first, const T8_s008997f0* last, T8_s008997f0* dest);
-void T8CopyBackward(T8_s008997f0* first, T8_s008997f0* last, T8_s008997f0* resultEnd);
-void T8Fill(T8_s008997f0* first, T8_s008997f0* last, const T8_s008997f0* value);
-void T8UninitFillN(T8_s008997f0* dest, unsigned n, const T8_s008997f0* value);
-static __forceinline T8_s008997f0* TUninitCopy(T8_s008997f0* first, T8_s008997f0* last, T8_s008997f0* dest)
+T8It_s008997f0 T8UninitCopyImpl(const EA::Text::GlyphInfo* first, const EA::Text::GlyphInfo* last, EA::Text::GlyphInfo* dest, T8NotTrivial_s008997f0);
+EA::Text::GlyphInfo* T8UninitCopyPtr(const EA::Text::GlyphInfo* first, const EA::Text::GlyphInfo* last, EA::Text::GlyphInfo* dest);
+void T8CopyBackward(EA::Text::GlyphInfo* first, EA::Text::GlyphInfo* last, EA::Text::GlyphInfo* resultEnd);
+void T8Fill(EA::Text::GlyphInfo* first, EA::Text::GlyphInfo* last, const EA::Text::GlyphInfo* value);
+void T8UninitFillN(EA::Text::GlyphInfo* dest, unsigned n, const EA::Text::GlyphInfo* value);
+static __forceinline EA::Text::GlyphInfo* TUninitCopy(EA::Text::GlyphInfo* first, EA::Text::GlyphInfo* last, EA::Text::GlyphInfo* dest)
 {
     T8NotTrivial_s008997f0 tag;
     const T8It_s008997f0 i(T8UninitCopyImpl(first, last, dest, tag));
     return i.mpCurrent;
 }
-static __forceinline T8_s008997f0* TUninitCopyPtr(T8_s008997f0* const& first, T8_s008997f0* const& last, T8_s008997f0* dest) { return T8UninitCopyPtr(first, last, dest); }
-static __forceinline void TCopyBackward(T8_s008997f0* first, T8_s008997f0* last, T8_s008997f0* d) { T8CopyBackward(first, last, d); }
-static __forceinline void TFill(T8_s008997f0* first, T8_s008997f0* last, const T8_s008997f0* v) { T8Fill(first, last, v); }
-static __forceinline void TUninitFillN(T8_s008997f0* dest, unsigned n, const T8_s008997f0* v) { T8UninitFillN(dest, n, v); }
+static __forceinline EA::Text::GlyphInfo* TUninitCopyPtr(EA::Text::GlyphInfo* const& first, EA::Text::GlyphInfo* const& last, EA::Text::GlyphInfo* dest) { return T8UninitCopyPtr(first, last, dest); }
+static __forceinline void TCopyBackward(EA::Text::GlyphInfo* first, EA::Text::GlyphInfo* last, EA::Text::GlyphInfo* d) { T8CopyBackward(first, last, d); }
+static __forceinline void TFill(EA::Text::GlyphInfo* first, EA::Text::GlyphInfo* last, const EA::Text::GlyphInfo* v) { T8Fill(first, last, v); }
+static __forceinline void TUninitFillN(EA::Text::GlyphInfo* dest, unsigned n, const EA::Text::GlyphInfo* v) { T8UninitFillN(dest, n, v); }
 template <class T>
 static __forceinline void TPlacementFillN(T* dest, unsigned n, const T& value)
 {
@@ -3523,9 +3520,9 @@ static __forceinline void TDoInsertValues(TypedVec_s008997f0<T>* self, T* positi
     }
 }
 // @ 0x00899ae0
-void Vec8_s008997f0::DoInsertValueN(T8_s008997f0* position, unsigned count, const T8_s008997f0* value)
+void Vec8_s008997f0::DoInsertValueN(EA::Text::GlyphInfo* position, unsigned count, const EA::Text::GlyphInfo* value)
 {
-    TDoInsertValues((TypedVec_s008997f0<T8_s008997f0>*)this, position, count, *value);
+    TDoInsertValues((TypedVec_s008997f0<EA::Text::GlyphInfo>*)this, position, count, *value);
 }
 
 struct FalseTag_s008997f0 {};
@@ -3600,42 +3597,42 @@ void Vec12_s008997f0::InsertRange(AnalysisInfo_s008997f0* position, const Analys
     InsertRange12((RangeVec12_s008997f0*)this, position, const_cast<AnalysisInfo_s008997f0*>(first), const_cast<AnalysisInfo_s008997f0*>(last));
 }
 
-struct Iter8_s008997f0 { T8_s008997f0* mpCurrent; Iter8_s008997f0(T8_s008997f0* p = 0) : mpCurrent(p) {} };
+struct Iter8_s008997f0 { EA::Text::GlyphInfo* mpCurrent; Iter8_s008997f0(EA::Text::GlyphInfo* p = 0) : mpCurrent(p) {} };
 Iter8_s008997f0 CopyIter8(Iter8_s008997f0 first, Iter8_s008997f0 last, Iter8_s008997f0 result, FalseTag_s008997f0 tag);
-T8_s008997f0* UninitCopyPtr8(const T8_s008997f0* first, const T8_s008997f0* last, T8_s008997f0* out);
-void CopyBackwardPtr8(const T8_s008997f0* first, const T8_s008997f0* last, T8_s008997f0* out);
-T8_s008997f0* DoCopy8(const T8_s008997f0* first, const T8_s008997f0* last, T8_s008997f0* out);
+EA::Text::GlyphInfo* UninitCopyPtr8(const EA::Text::GlyphInfo* first, const EA::Text::GlyphInfo* last, EA::Text::GlyphInfo* out);
+void CopyBackwardPtr8(const EA::Text::GlyphInfo* first, const EA::Text::GlyphInfo* last, EA::Text::GlyphInfo* out);
+EA::Text::GlyphInfo* DoCopy8(const EA::Text::GlyphInfo* first, const EA::Text::GlyphInfo* last, EA::Text::GlyphInfo* out);
 struct Vec8Range_s008997f0 : EastlVecBase_s008997f0 {
-    void InsertRange(T8_s008997f0* position, const T8_s008997f0* first, const T8_s008997f0* last, FalseTag_s008997f0 tag);
+    void InsertRange(EA::Text::GlyphInfo* position, const EA::Text::GlyphInfo* first, const EA::Text::GlyphInfo* last, FalseTag_s008997f0 tag);
 };
-struct RangeVec8_s008997f0 { T8_s008997f0 *mpBegin, *mpEnd, *mpCapacity; RangeAllocator_s008997f0* mpAllocator; void* mpArena; };
-struct RangeIt8_s008997f0 { T8_s008997f0* mpCurrent; RangeIt8_s008997f0() : mpCurrent(0) {} };
+struct RangeVec8_s008997f0 { EA::Text::GlyphInfo *mpBegin, *mpEnd, *mpCapacity; RangeAllocator_s008997f0* mpAllocator; void* mpArena; };
+struct RangeIt8_s008997f0 { EA::Text::GlyphInfo* mpCurrent; RangeIt8_s008997f0() : mpCurrent(0) {} };
 struct RangeTag8_s008997f0 {};
-RangeIt8_s008997f0 RangeUninitCopyImpl8(const T8_s008997f0* first, const T8_s008997f0* last, T8_s008997f0* dest, RangeTag8_s008997f0);
-T8_s008997f0* RangeUninitCopyPtrImpl8(T8_s008997f0* first, T8_s008997f0* last, T8_s008997f0* dest);
-T8_s008997f0* RangeCopyBackward8(T8_s008997f0* first, T8_s008997f0* last, T8_s008997f0* dest);
-T8_s008997f0* RangeCopy8(T8_s008997f0* first, T8_s008997f0* last, T8_s008997f0* dest);
-static __forceinline T8_s008997f0* RangeUninitCopy8(T8_s008997f0* first, T8_s008997f0* last, T8_s008997f0* dest)
+RangeIt8_s008997f0 RangeUninitCopyImpl8(const EA::Text::GlyphInfo* first, const EA::Text::GlyphInfo* last, EA::Text::GlyphInfo* dest, RangeTag8_s008997f0);
+EA::Text::GlyphInfo* RangeUninitCopyPtrImpl8(EA::Text::GlyphInfo* first, EA::Text::GlyphInfo* last, EA::Text::GlyphInfo* dest);
+EA::Text::GlyphInfo* RangeCopyBackward8(EA::Text::GlyphInfo* first, EA::Text::GlyphInfo* last, EA::Text::GlyphInfo* dest);
+EA::Text::GlyphInfo* RangeCopy8(EA::Text::GlyphInfo* first, EA::Text::GlyphInfo* last, EA::Text::GlyphInfo* dest);
+static __forceinline EA::Text::GlyphInfo* RangeUninitCopy8(EA::Text::GlyphInfo* first, EA::Text::GlyphInfo* last, EA::Text::GlyphInfo* dest)
 {
     RangeTag8_s008997f0 tag;
     const RangeIt8_s008997f0 i(RangeUninitCopyImpl8(first, last, dest, tag));
     return i.mpCurrent;
 }
-static __forceinline T8_s008997f0* RangeUninitCopyPtr8(T8_s008997f0* first, T8_s008997f0* last, T8_s008997f0* dest) { return RangeUninitCopyPtrImpl8(first, last, dest); }
-static __forceinline void InsertRange8(RangeVec8_s008997f0* v, T8_s008997f0* position, T8_s008997f0* first, T8_s008997f0* last)
+static __forceinline EA::Text::GlyphInfo* RangeUninitCopyPtr8(EA::Text::GlyphInfo* first, EA::Text::GlyphInfo* last, EA::Text::GlyphInfo* dest) { return RangeUninitCopyPtrImpl8(first, last, dest); }
+static __forceinline void InsertRange8(RangeVec8_s008997f0* v, EA::Text::GlyphInfo* position, EA::Text::GlyphInfo* first, EA::Text::GlyphInfo* last)
 {
     if (first != last) {
         const unsigned n = (unsigned)(last - first);
         if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
             const unsigned nExtra = (unsigned)(v->mpEnd - position);
-            T8_s008997f0* const pEnd = v->mpEnd;
+            EA::Text::GlyphInfo* const pEnd = v->mpEnd;
             if (n < nExtra) {
                 RangeUninitCopy8(pEnd - n, pEnd, pEnd);
                 v->mpEnd += n;
                 RangeCopyBackward8(position, pEnd - n, pEnd);
                 RangeCopy8(first, last, position);
             } else {
-                T8_s008997f0* const iTemp = first + nExtra;
+                EA::Text::GlyphInfo* const iTemp = first + nExtra;
                 RangeUninitCopy8(iTemp, last, pEnd);
                 v->mpEnd += n - nExtra;
                 RangeUninitCopy8(position, pEnd, v->mpEnd);
@@ -3646,12 +3643,12 @@ static __forceinline void InsertRange8(RangeVec8_s008997f0* v, T8_s008997f0* pos
             const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
             const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
             const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-            T8_s008997f0* const pNewData = nNewSize ? (T8_s008997f0*)v->mpAllocator->Allocate(nNewSize * sizeof(T8_s008997f0), 0, v->mpArena) : 0;
-            T8_s008997f0* pNewEnd = RangeUninitCopyPtr8(v->mpBegin, position, pNewData);
+            EA::Text::GlyphInfo* const pNewData = nNewSize ? (EA::Text::GlyphInfo*)v->mpAllocator->Allocate(nNewSize * sizeof(EA::Text::GlyphInfo), 0, v->mpArena) : 0;
+            EA::Text::GlyphInfo* pNewEnd = RangeUninitCopyPtr8(v->mpBegin, position, pNewData);
             pNewEnd = RangeUninitCopy8(first, last, pNewEnd);
             pNewEnd = RangeUninitCopyPtr8(position, v->mpEnd, pNewEnd);
             if (v->mpBegin)
-                v->mpAllocator->Deallocate(v->mpBegin, (unsigned)(v->mpCapacity - v->mpBegin) * sizeof(T8_s008997f0));
+                v->mpAllocator->Deallocate(v->mpBegin, (unsigned)(v->mpCapacity - v->mpBegin) * sizeof(EA::Text::GlyphInfo));
             v->mpBegin = pNewData;
             v->mpEnd = pNewEnd;
             v->mpCapacity = pNewData + nNewSize;
@@ -3659,9 +3656,9 @@ static __forceinline void InsertRange8(RangeVec8_s008997f0* v, T8_s008997f0* pos
     }
 }
 // @ 0x0089a1b0
-void Vec8Range_s008997f0::InsertRange(T8_s008997f0* position, const T8_s008997f0* first, const T8_s008997f0* last, FalseTag_s008997f0)
+void Vec8Range_s008997f0::InsertRange(EA::Text::GlyphInfo* position, const EA::Text::GlyphInfo* first, const EA::Text::GlyphInfo* last, FalseTag_s008997f0)
 {
-    InsertRange8((RangeVec8_s008997f0*)this, position, const_cast<T8_s008997f0*>(first), const_cast<T8_s008997f0*>(last));
+    InsertRange8((RangeVec8_s008997f0*)this, position, const_cast<EA::Text::GlyphInfo*>(first), const_cast<EA::Text::GlyphInfo*>(last));
 }
 } // namespace ns008997f0_moved
 
@@ -3675,18 +3672,11 @@ bool __cdecl IsLess(const Value& a, const Value& b);                // 0x008859f
 struct Compare {
     bool operator()(const Value& a, const Value& b) const { return IsLess(a, b); }
 };
-struct NodeBase {
-    NodeBase* mpNodeRight;
-    NodeBase* mpNodeLeft;
-    NodeBase* mpNodeParent;
-    char      mColor;
-};
-struct Node : NodeBase {
+struct Node : eastl::rbtree_node_base {
     Value mValue;                       // +0x10
 };
 enum Side { kSideLeft, kSideRight };
-NodeBase* __cdecl RBTreeDecrement(const NodeBase* pNode);          // 0x009215c0
-void __cdecl RBTreeInsert(NodeBase* pNode, NodeBase* pParent, NodeBase* pAnchor, Side side);  // 0x009216a0
+void __cdecl RBTreeInsert(eastl::rbtree_node_base* pNode, eastl::rbtree_node_base* pParent, eastl::rbtree_node_base* pAnchor, Side side);  // 0x009216a0
 struct Iterator {
     Node* mpNode;
     Iterator(Node* p) : mpNode(p) {}
@@ -3698,7 +3688,7 @@ struct Result {
 };
 struct Tree {
     Compare  compare;
-    NodeBase mAnchor;                   // +0x04
+    eastl::rbtree_node_base mAnchor;                   // +0x04
     int      mnSize;                    // +0x14
     Node* DoCreateNode(const Value& value);                         // 0x00898f30
     __forceinline Node* DoInsertValueImpl(Node* pParent, const Value& value)
@@ -3732,7 +3722,7 @@ Result Tree::DoInsertValue(const Value& value, int)
     Node* const pParent = pLowerBound;
     if (bLess) {
         if (pLowerBound != (Node*)mAnchor.mpNodeLeft) {
-            pLowerBound = (Node*)RBTreeDecrement(pLowerBound);
+            pLowerBound = (Node*)eastl::RBTreeDecrement(pLowerBound);
         } else {
             return Result(DoInsertValueImpl(pLowerBound, value), true);
         }

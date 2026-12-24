@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <string.h>
+void * Stream_Create(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw { namespace audio { namespace core {
 struct System {  // defined in cmn/system.cpp
@@ -123,7 +124,6 @@ class System_s0112_dca0
 namespace rw {
 namespace audio {
 namespace core {
-int   FUN_011e7910(int, int, int, int, int, int);                              // 0x011e7910
 }
 }
 }
@@ -164,7 +164,7 @@ void* StreamPool_Create(int a1, int numStreams, int chunkSize, int a4, System_s0
             StreamDesc_s0112_dca0* sd = (StreamDesc_s0112_dca0*)(descBase);
             sd->allocated = 0;
             sd->refCount = 0;
-            sd->pStream = (void*)FUN_011e7910(a4 + 3, cursor, chunkSize, 0, 0, 0);
+            sd->pStream = (void*)Stream_Create(a4 + 3, cursor, chunkSize, 0, 0, 0);
             cursor += chunkSize;
             descBase += 0x20;
         } while (--count);

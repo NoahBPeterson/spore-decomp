@@ -37,6 +37,10 @@ extern "C" char g_148f598[];
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
+unsigned int ColorRGBToU32(float const *);
+void GlobalState_D3D9Sync();
+void DestroyVertexBufferEntry(void *);
+namespace SP { void * TerrainEditor(); }
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -708,7 +712,6 @@ RandomLinearCongruential* GetRandom();              // 0x007dad70
 struct cTerrainEditor_s00f4_c300 {
     float GetWaterLevel();                          // 0x00f678d0
 };
-cTerrainEditor_s00f4_c300* TerrainEditor_s00f4_c300();                    // 0x00f48a70
 struct FloatVector_s00f4_c300 {                 // eastl::vector<float, sp_vector_allocator> (retail 0x14)
     float* mpBegin;
     float* mpEnd;
@@ -921,7 +924,6 @@ void* __cdecl CreateRenderBuffer(cRenderDevice* device, int width, int height, i
                                  int usage, int flags);          // 0x00762C60
 void* __cdecl CreateMeshBuffers(void* texture, int count, int a, int b);  // 0x00762B70
 extern "C" void  __cdecl DestroyIndexBufferEntry(void* buffer);  // 0x00762A30 (_DestroyIndexBufferEntry)
-void  __cdecl ReleaseMeshBuffer(void* buffer);                   // 0x00762A00
 void* __cdecl LoadTexture(const void* desc);                     // 0x007C3AF0
 extern "C" void* __cdecl CreateMesh(int a);                      // 0x00761840 (_CreateMesh)
 // ---- items of slice s00f66050 end
@@ -943,7 +945,6 @@ static const float g_c_13fff7c = 0.35f;                // 0x013fff7c = 0.35f
 static const float g_c_1485544 = 0.75f;                // 0x01485544 = 0.75f
 void* __cdecl RWVertexBufferUnlock(void* self);                                                   // 0x011f36a0
 void  __cdecl RWCompiledStateDispatch(void* cs);                                                  // 0x011ee580
-void  __cdecl RWGlobalStateD3D9Sync();                                                            // 0x011f21a0
 int   __cdecl RWVertexDescriptorAreEqual(void* a, void* b);                                       // 0x011f2e70
 void  __cdecl FUN_011f2bc0(void* vd);                                                             // 0x011f2bc0
 struct VBi {
@@ -1073,7 +1074,6 @@ struct TerrainPassState; struct TerrainPassInfo;
 int  __stdcall FUN_00f67770(TerrainPassState* state, TerrainPassInfo* info);  // 0x00f67770
 extern const u8    T_148f608[]; // 0x0148f608 texture-axis table
 namespace SP {
-u32 __cdecl ColorRGBToU32(const float* rgb);                  // 0x00458a40
 }
 namespace SP {
 class cTerrainEditor_s00f6_7e70 { public:
@@ -2097,7 +2097,7 @@ void cTerrainBrushEffect_s00f4_c300::ApplyEffect(float dt, float, cComponentStat
     float heightOffset7 = 0.0f;
     float seaLevelQ = 0.0f;
     if (mDesc->mWaterLevelIsZero) {
-        cTerrainEditor_s00f4_c300* terrainEditor = TerrainEditor_s00f4_c300();
+        cTerrainEditor_s00f4_c300* terrainEditor = (cTerrainEditor_s00f4_c300 *)SP::TerrainEditor();
         seaLevelQ = terrainEditor->GetWaterLevel() * 2.0f - 1.0f;
         heightOffset7 = terrainEditor->GetWaterLevel() - 0.5f;
     }
@@ -2295,7 +2295,7 @@ SP::cDistCellMesh::~cDistCellMesh()
         mDynamicBuffer = 0;
     }
     if (mBuffer) {
-        ReleaseMeshBuffer(mBuffer);
+        DestroyVertexBufferEntry(mBuffer);
         mBuffer = 0;
     }
     mTexture = 0;
@@ -2392,7 +2392,7 @@ int TerrainDraw::Draw(void* compiledState, void* out)
     }
     mLockState = 2;
     RWCompiledStateDispatch(compiledState);
-    RWGlobalStateD3D9Sync();
+    GlobalState_D3D9Sync();
 
     void** dev = *(void***)0x016f89d0;
     void* vd = mpShader;

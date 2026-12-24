@@ -32,7 +32,6 @@ extern "C" void* FUN_006782c0(void* first, void* last, void* result);           
 extern "C" void  UninitCopyRefs_00829110(void* dest, void* first, void* last, void* a, void* b) throw(...);          // 0x00829110
 extern "C" void* FUN_00b93c60(void* self, int n, void* alloc);                                 // 0x00b93c60
 extern "C" void* RecordMinSelect(void* a, void* b, float x, float y, float z) throw(...);                    // 0x00bbc700
-extern "C" void* FUN_00c6fe00(void* p);                                                        // 0x00c6fe00
 extern "C" void* GetSpaceEconomyTuning(void* p) throw(...);                                                        // 0x0102f810
 extern "C" float FUN_0102f8c0(void* p);                                                        // 0x0102f8c0
 extern "C" void* FUN_00472b80(void* out, void* m, float a);                                    // 0x00472b80
@@ -96,10 +95,8 @@ namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetNearClip(float);  // 0x007c4ba0
     void SetFarClip(float);  // 0x007c4bc0
-}; }
-struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetBasisPtr(void*);  // 0x007c4d00
-};
+}; }
 namespace EA {
 namespace Allocator {
 struct FixedAllocatorBase_s0092_6410 {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
@@ -474,6 +471,13 @@ struct cGameNounManager_s00bc0740 {
 };
 cGameNounManager_s00bc0740* NounManager_s00bc0740();   // 0x00b3d300
 #include "SP/GameMode.h"
+#include "eastl/map.h"
+#include "SP/GameNounManagerHelpers.h"
+#include "SP/EditorAccessors.h"
+int Func6fe00(int);
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT * CreateGameDataVector();
+bool CityLessBuildings(void *, void *);
 struct cPlanetObject_s00bc0740 {
     char pad0[0x0c]; Vector3_s00bc0740 mPosition;   // +0x0c
     char pad18[0x90 - 0x18]; cPropertyList_s00bc0740* mpPropList;   // +0x90
@@ -524,8 +528,7 @@ bool MarkDisc(const Vector3_s00bc0740& center, float radius, cCoverageMap_s00bc0
 
 namespace eastl_s00bc0740 {
 struct true_type {};
-struct rbtree_node_base_s00bc0740 { rbtree_node_base_s00bc0740* mpNodeRight; rbtree_node_base_s00bc0740* mpNodeLeft; rbtree_node_base_s00bc0740* mpNodeParent; char mColor; };
-struct rbtree_node_s32 : rbtree_node_base_s00bc0740 { int mValue; };
+struct rbtree_node_s32 : eastl::rbtree_node_base { int mValue; };
 struct rbtree_iterator_s32 {
     rbtree_node_s32* mpNode;
     rbtree_iterator_s32(rbtree_node_s32* p) : mpNode(p) {}
@@ -537,11 +540,11 @@ struct pair_iterator_bool {
 };
 struct set_int {
     typedef rbtree_iterator_s32 iterator;
-    int mCompare; rbtree_node_base_s00bc0740 mAnchor; unsigned mnSize; uint32_t mAllocator;
+    int mCompare; eastl::rbtree_node_base mAnchor; unsigned mnSize; uint32_t mAllocator;
     iterator find(const int& key);   // 0x00e39fb0
     pair_iterator_bool DoInsertValue(const int& value, true_type);   // 0x007d0850
     unsigned erase(const int& key);   // 0x00b36360
-    void DoNukeSubtree(rbtree_node_base_s00bc0740* pNode);   // 0x009a9600
+    void DoNukeSubtree(eastl::rbtree_node_base* pNode);   // 0x009a9600
     iterator end() { return iterator((rbtree_node_s32*)&mAnchor); }
     pair_iterator_bool insert(const int& value) { return DoInsertValue(value, true_type()); }
     void reset() { mAnchor.mpNodeRight = &mAnchor; mAnchor.mpNodeLeft = &mAnchor; mAnchor.mpNodeParent = 0; mAnchor.mColor = 0; mnSize = 0; }
@@ -621,12 +624,10 @@ namespace SP {
     };
 }
 cSPToolManager_s00bc0740* ToolManager_s00bc0740();   // 0x00b3d390
-cPlayer_s00bc0740* GetPlayerEmpire_s00bc0740();       // 0x01021300
 cSpaceGame_s00bc0740* SpaceGameGet_s00bc0740();       // 0x01002bd0
 int FUN_00fc2080(float a, float b);                    // 0x00fc2080
 typedef bool (*RecordCompare_s00bc0740)(void*, void*);
 bool CompareStarA_s00bc0740(void*, void*);   // 0x00bbcd40
-bool CompareStarB_s00bc0740(void*, void*);   // 0x00bbc630
 void SortRecordsA_s00bc0740(void** begin, void** end, RecordCompare_s00bc0740 cmp);   // 0x00e26de0
 void SortRecordsB_s00bc0740(void** begin, void** end, RecordCompare_s00bc0740 cmp);   // 0x00bbf6c0
 class cPlanetCoverage_s00bc0740 {
@@ -717,7 +718,6 @@ struct RcMapNode { void FUN_00af0d40(void* out); };             // 0x00AF0D40
 struct RcKeyAccessor { };        // 0x0103DE50
 void* cSPLivingUniverse_GetActivePlanet();                      // 0x1021260
 void  __stdcall FUN_00bc0180(void* a);                          // 0x00BC0180
-void* GetSetting9();                                            // 0x00401090
 void  FUN_00bbf2b0(void* a);                                    // 0x00BBF2B0
 extern "C" void __fastcall FUN_00bc1b10(void* thisptr, int, void* param_2) throw(...);  // 0x00bc1b10 (defined below; used by a stub's inline body)
 struct RcDisplay     { void  FUN_00bc08d0(int a);                             // 0x00BC08D0
@@ -2786,7 +2786,6 @@ void* GetChieftain(void* tribe);                                                
 #define VF(obj, slot) (*(void**)((char*)*(void**)(obj) + (slot) * 4))
 extern "C" int   __cdecl GetTutorialToolPrice(void* tool, unsigned id, int def) throw(...);  // 0x004e1c30 cdecl
 extern "C" void  __cdecl FUN_00b1e500() throw(...);                                 // 0x00b1e500 callback
-extern "C" void  __cdecl CreateGameDataVector() throw(...);                                 // 0x00cd7d10 callback
 extern "C" void  __cdecl Fn_00d3d420() throw(...);                                 // 0x00d3d420 callback
 class cGameNounManager_s00bc_c010 {
  public:
@@ -2935,7 +2934,7 @@ void SimSelf::FUN_00bc0180(uint8_t flag)
     if (rec != FUN_01021370()) {
         void* p1 = rec->FUN_00b8de30();
         int   p2 = ((cSPGameDataUFO*)p1)->AddRef();
-        void* p3 = FUN_00c6fe00((void*)(uint32_t)p2);
+        void* p3 = (void *)(Func6fe00((int)((void*)(uint32_t)p2)));
         void* p4 = GetSpaceEconomyTuning(p3);
         float f1 = FUN_0102f8c0(p4);
         void* p5 = GetSpaceEconomyTuning((void*)2);
@@ -3239,7 +3238,7 @@ int cPlanetCoverage_s00bc0740::UseTool(cPlanet_s00bc0740* planet)
     cSPToolManager_s00bc0740* mgr = ToolManager_s00bc0740();
     mgr->CreateToolFromToolID((const uint32_t*)0x0168a570, &tool);
     int cost = tool->GetUseCost();
-    cPlayer_s00bc0740* player = GetPlayerEmpire_s00bc0740();
+    cPlayer_s00bc0740* player = (cPlayer_s00bc0740 *)SP::GetPlayerEmpire();
     bool canUse = player->CanUseTool(planet->mpRecord);
 
     if (planet == SP::cSPLivingUniverse_s00bc0740::GetActivePlanet() &&
@@ -3268,7 +3267,7 @@ int cPlanetCoverage_s00bc0740::UseTool(cPlanet_s00bc0740* planet)
     {
         RefVector_s00bc0740 other;
         planet->GetStarRecords(&other);
-        SortRecordsB_s00bc0740(other.mpBegin, other.mpEnd, CompareStarB_s00bc0740);
+        SortRecordsB_s00bc0740(other.mpBegin, other.mpEnd, CityLessBuildings);
         for (void** it = other.mpBegin; it != other.mpEnd; ++it)
         {
             void* item = *it;
@@ -3425,7 +3424,7 @@ extern "C" void __fastcall FUN_00bc1b10(void* thisptr, int, void* community) thr
         ((RcCargo*)thisptr)->CargoSlotsUpdate(it, community);
 
     // --- pass 2: refresh the species profiles / editor species list ---
-    void* setting = GetSetting9();
+    void* setting = SP::GetSpeciesManagerInstance();
     void* owner2  = *(void**)((char*)community + 0x13c);
     ResourceKey* e = (ResourceKey*)((char*)owner2 + 0xd0);
     ResourceKey* eend = (ResourceKey*)((char*)owner2 + 0xd4);
@@ -4059,7 +4058,7 @@ void __thiscall C::update(float dt)
     SP::cIApp* app = SP::App();
     Mgr* mgr = (Mgr*)(*(void* (__thiscall**)(SP::cIApp*))(*(char**)app + 0x50))(app);
     Cam* cam = (Cam*)(*(void* (__thiscall**)(Mgr*))(*(char**)mgr + 0x1c))(mgr);
-    ((cViewerOps*)cam)->SetBasisPtr(&h2cc);
+    ((SP::cViewer*)cam)->SetBasisPtr(&h2cc);
     ((SP::cViewer*)cam)->SetNearClip(f310);
     ((SP::cViewer*)cam)->SetFarClip(f314);
     PosHelper pos(cam);

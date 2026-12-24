@@ -20,6 +20,10 @@ extern "C" char g_1601760[];
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
 #include "SP/SpeciesTuningStandIns.h"
 #include <intrin.h>
+#include "SP/cPropertyList.h"
+#include "SPGonzago/GonzagoCreatureHelpers.h"
+#include "SP/PropertyHelpers.h"
+namespace SP { void * TribeModeStrategy(); }
 struct ListEntry;
 struct Vec3f;
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -434,21 +438,9 @@ struct PropValue {
 };
 }
 namespace SP {
-struct PropertyList_s00d6_61a0 {
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-virtual void s5();
-virtual void s6();
-virtual void s7();
-virtual void s8();
-    virtual bool GetProperty(uint32_t hash, PropValue** out);  // +0x24
-};
 }
 namespace SP {
-class cCreatureModeStrategy_s00d6_61a0 { public: char pad[0xb4]; PropertyList_s00d6_61a0* mpProps; };
+class cCreatureModeStrategy_s00d6_61a0 { public: char pad[0xb4]; SP::cPropertyList* mpProps; };
 }
 namespace SP {
 extern cCreatureModeStrategy_s00d6_61a0* g_CreatureModeStrategy_s00d6_61a0;          // 0x169e294
@@ -522,7 +514,7 @@ namespace SP {
 float DAT_0169ed08 = 0.0f;          // arc constant used by the slot estimate
 }
 namespace SP {
-extern PropertyList_s00d6_61a0* g_GamePropertyList;   // 0x1581288
+extern SP::cPropertyList* g_GamePropertyList;   // 0x1581288
 }
 namespace SP {
 }
@@ -538,10 +530,8 @@ namespace SP {
 float  DistanceBetweenBodies(const Vec3* a, float rA, const Vec3* b, float rB, bool clamp);
 }
 namespace SP {
-float  GetPropertyT_float(PropertyList_s00d6_61a0* props, uint32_t hash, float def);
 }
 namespace SP {
-uint32_t GetPropertyAsUint32(PropertyList_s00d6_61a0* props, uint32_t hash, uint32_t* out);
 }
 namespace SP {
 template <class T> static const T& MinRef_s00d6_61a0(const T& a, const T& b) { return (a < b) ? a : b; }
@@ -565,12 +555,10 @@ extern "C" void* GetOrderManager() throw(...);
 struct cOrderMgr_s00d6_7700 {
     void* FindNode(int key, void* fn, void* pair);                // 0x00bca620
 };
-extern "C" int   FUN_00d99470(void* p);
 extern "C" int __fastcall FUN_008e7f80(void* self);
 extern "C" void* SP_GetAnimalFromStimulus(void* s);
 extern "C" void* SP_GetCreatureFromStimulus(void* s);
 extern "C" void* SP_GetSpeciesProfile(void* creature);
-extern "C" void* SP_cTribeModeStrategy_Instance();
 extern "C" void* SP_cCreatureModeStrategy_Instance(int key, void* out);
 typedef unsigned char  U8;
 typedef unsigned short U16;
@@ -1187,16 +1175,14 @@ struct FightMem_s00d6_7d30 {
 };
 }
 namespace SP {
-struct PropertyList;
 }
 namespace SP {
-class cCreatureModeStrategy { public: char pad[0xb4]; PropertyList* mpProps; };
+class cCreatureModeStrategy { public: char pad[0xb4]; SP::cPropertyList* mpProps; };
 }
 namespace SP {
 extern cCreatureModeStrategy* g_CreatureModeStrategy;  // 0x169e294
 }
 namespace SP {
-float GetPropertyT_float(PropertyList* p, uint32_t hash, float def);  // SP::GetPropertyT<float> 0x4e1c70
 }
 namespace SP {
 struct PlanetModelT { Vec3 ProjectToSurface(const Vec3* p); };       // 0xb81630
@@ -1568,7 +1554,6 @@ namespace SP {
 bool     GetFightSlots(cSPCreatureBase_s00d6_97a0* c, int* slot, int arg);
 }
 namespace SP {
-float    GetPropertyT_float(int props, uint32_t hash, float def);   // 0x004e1c70 SP::GetPropertyT<float>
 }
 namespace SP {
 extern "C" float gGroupMaxSpeed;  // 0x0157206c
@@ -2027,7 +2012,7 @@ void ComputeFightSlot(cTribeFightSlotInfo* out, cSPCreatureBase_s00d6_61a0* c, f
     if (c) {
         cSPCreatureBase_s00d6_61a0* sub = c->GetByTypeHash(0x4f176642);
         if (sub && ((Citizen_s00c2_32c0*)sub)->IsValidTarget_c232c0()) {
-            GetPropertyAsUint32(g_GamePropertyList, 0x816289e0, &maxSlots);
+            SP::GetPropertyAsUint32(g_GamePropertyList, 0x816289e0, &maxSlots);
             limit = ClampFightSlotCount(maxSlots);
             maxSlots = limit;
         }
@@ -2340,14 +2325,14 @@ FightMem* FightMem::Init(cSPCreatureBase_s00d6_61a0* c)
     if (((C_s00c0_bd70*)c)->Flag388())
         m4e = true;
 
-    mAbilityTimer = GetPropertyT_float(g_CreatureModeStrategy_s00d6_61a0->mpProps,
+    mAbilityTimer = SP::GetPropertyFloat(g_CreatureModeStrategy_s00d6_61a0->mpProps,
                                       0x6848e35e + (((C_s00c0_bd70*)c)->Flag388() ? 0xe365473b : 0),
                                       DAT_01473c70);
 
     PropValue* pv;
     float propA;
     if (!g_CreatureModeStrategy_s00d6_61a0->mpProps ||
-        !g_CreatureModeStrategy_s00d6_61a0->mpProps->GetProperty(0x9224aa67, &pv))
+        !g_CreatureModeStrategy_s00d6_61a0->mpProps->GetProperty(0x9224aa67, (const EA::Variant **)&pv))
         propA = DAT_01470f1c;
     else {
         const float* p;
@@ -2363,7 +2348,7 @@ FightMem* FightMem::Init(cSPCreatureBase_s00d6_61a0* c)
 
     float propB;
     if (!g_CreatureModeStrategy_s00d6_61a0->mpProps ||
-        !g_CreatureModeStrategy_s00d6_61a0->mpProps->GetProperty(0x8fc666ce, &pv))
+        !g_CreatureModeStrategy_s00d6_61a0->mpProps->GetProperty(0x8fc666ce, (const EA::Variant **)&pv))
         propB = DAT_01470f1c;
     else {
         const float* p;
@@ -2550,7 +2535,7 @@ void __cdecl FUN_00d67410(Creature* c, int a2, int a3, int a4, int a5, FightActi
 
     SP::FUN_00d66e10((SP::cSPCreatureBase_s00d6_61a0*)c, (U32)*(int*)&fa->mF08);
 
-    TribeModeStrategy* strat = (TribeModeStrategy*)SP_cTribeModeStrategy_Instance();
+    TribeModeStrategy* strat = (TribeModeStrategy*)SP::TribeModeStrategy();
     ((FnBC2180*)strat->mpManager)->f((void*)(int)fa->mF0C);
     fa->mF0C = 0.0f;
 
@@ -2758,7 +2743,7 @@ char FIGHT_Activate(Creature* c, int a2, int a3, int a4, U32 bits, FightAction* 
     }
 
     if (haveFound) {
-        if (foundCreature != 0 && FUN_00d99470(foundCreature) == 0) {
+        if (foundCreature != 0 && ExtinguishTarget((cSPCreatureBase *)foundCreature) == 0) {
             return 0;
         }
     } else {
@@ -2789,7 +2774,7 @@ char FIGHT_Activate(Creature* c, int a2, int a3, int a4, U32 bits, FightAction* 
         }
         {
             void* x = ((VT*)combatant)->q23(0xce9f6639);
-            if (x != 0 && FUN_00d99470(x) == 0) {
+            if (x != 0 && ExtinguishTarget((cSPCreatureBase *)x) == 0) {
                 return 0;
             }
         }
@@ -3200,7 +3185,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
             ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)&(dest), (Vec3f*)&(normalized_safe(targetPos - *loco->GetPosition())), 1.0f, 2.0f);
             moved = loco->SlotF8();
         } else {
-            float jumpChance = GetPropertyT_float(g_CreatureModeStrategy->mpProps, 0x4f7cf2c, 0.25f);
+            float jumpChance = SP::GetPropertyFloat(g_CreatureModeStrategy->mpProps, 0x4f7cf2c, 0.25f);
             if (!((C_s00c0_bd70*)self)->Flag388() && self->mpTuning->m58c > 1.5258789e-05f
                 && (((self->mStateFlags >> 8) & 1) || self->FUN_00c0b780())
                 && jumpChance > sMathRandom.RandomDoubleUniform()
@@ -3252,12 +3237,12 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
 
     // not ready to attack: circle / approach
     bool slotted = GetFightSlots(self, mem, group->m1a4);
-    float closeDist = GetPropertyT_float(g_CreatureModeStrategy->mpProps, 0x8b034ce0, 1.0f);
+    float closeDist = SP::GetPropertyFloat(g_CreatureModeStrategy->mpProps, 0x8b034ce0, 1.0f);
     if (!specialTarget
         && !(targetCreature && ((Simulator_cCreatureBase*)targetCreature)->ApplyCombatTarget() == self)
         && (mem->mNoActivityTimer < 0.0f || *pDist > closeDist)) {
-        float extra = GetPropertyT_float(g_CreatureModeStrategy->mpProps, 0xf290181f, 1.0f);
-        float timerBase = GetPropertyT_float(g_CreatureModeStrategy->mpProps, 0x2140064f, 1.0f);
+        float extra = SP::GetPropertyFloat(g_CreatureModeStrategy->mpProps, 0xf290181f, 1.0f);
+        float timerBase = SP::GetPropertyFloat(g_CreatureModeStrategy->mpProps, 0x2140064f, 1.0f);
         float keep = extra + radii + minR;
         mem->mNoActivityTimer = FUN_00d65530(timerBase, ((C_s00c0_bd70*)self)->Flag388());
         if (slotted) {
@@ -3416,8 +3401,6 @@ struct BehaviorArg_s00d695a0 {       // the node's argument record
 void  FindGroup(cSPCreatureBase_s00d695a0* c);                       // 0x00d67700
 WorldManager_s00d695a0* FUN_00b3d480();                              // 0x00b3d480 (global getter)
 Container_s00d695a0* FUN_00b3d2b0();                                 // 0x00b3d2b0 (global getter)
-float FUN_004df2d0(const void* tuning);                    // 0x004df2d0 RandomInRange
-float GetPropertyT_float(int props, uint32_t hash, float def);   // 0x004e1c70
 
 extern float DAT_0147bc0c;
 extern float DAT_01473c70;      // 10.0f
@@ -3483,9 +3466,9 @@ bool FUN_00d695a0(cSPCreatureBase_s00d695a0* self, int, int, int, int,
             st->mB25 = true;
         }
 
-        st->mTimer2 = FUN_004df2d0(DAT_01581254) + 1.0f;
+        st->mTimer2 = SP::RandomInRange((const TuningRange &)DAT_01581254) + 1.0f;
 
-        float v = GetPropertyT_float(DAT_01581288, 0xf4425721, DAT_01473c70);
+        float v = SP::GetPropertyFloat((const SP::cPropertyList *)DAT_01581288, 0xf4425721, DAT_01473c70);
         st->mAttackReset = v;
         st->mAttackTimer = v;
 
@@ -3770,7 +3753,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
                         ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(tpos), approach, rngOuter);
                         loco->GetState()->mMoveFlags |= 1;
                     } else if (!GetFightSlots(self, &st->mSlot, big->m1a4)) {
-                        float prop = GetPropertyT_float(gPropertyList, 0x5753ef17, 5.0f);
+                        float prop = SP::GetPropertyFloat((const SP::cPropertyList *)gPropertyList, 0x5753ef17, 5.0f);
                         if (dist <= prop) {
                             loco->GetState()->mMoveFlags |= 1;
                         } else {
@@ -3869,7 +3852,7 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
                 ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(tpos), sum, sum + 0.2f);
                 loco->GetState()->mMoveFlags |= 2;
             } else {
-                float prop = GetPropertyT_float(gPropertyList, 0x5753ef17, 5.0f);
+                float prop = SP::GetPropertyFloat((const SP::cPropertyList *)gPropertyList, 0x5753ef17, 5.0f);
                 if (prop < dist) {
                     ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(tpos), prop + sum, prop + sum);
                     loco->GetState()->mMoveFlags |= 1;

@@ -73,6 +73,9 @@ bool PointInPolygon(const rw::math::fpu::Vector3Template<float, 0>* polygon, int
 bool LineIntersectsConvexPolygon(const rw::math::fpu::Vector3Template<float, 0>& start, const rw::math::fpu::Vector3Template<float, 0>& end,
                                  const rw::math::fpu::Vector3Template<float, 0>* polygon, int count,
                                  rw::math::fpu::Vector3Template<float, 0>& outStart, rw::math::fpu::Vector3Template<float, 0>& outEnd);
+// 0x0059c190: the rotation matrix of a unit quaternion.
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out,
+                                                                 const rw::math::fpu::QuaternionTemplate<float, 0>& q);
 // 0x0069b1c0: rotation taking direction `from` onto direction `to`.
 rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromDirections(rw::math::fpu::Matrix33Template<float, 0>* out,
                                                                  const rw::math::fpu::Vector3Template<float, 0>& from,
