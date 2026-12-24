@@ -8933,7 +8933,9 @@ void cSimObject::FillCulturalTargetPoints()
     for (uint32_t i = 0; i < 4; ++i) {
         mCulturalTargets[i]->mSpatial.SetPosition(&points[i]);
         Quaternion orientation;
-        mCulturalTargets[i]->mSpatial.SetOrientation(((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2(&orientation, (const ::Vec3*)&points[i], (const ::Vec3*)&Normalized_bdaf50(Difference_bd94a0(points[i], ((cCityPlace_bd94a0*)this)->GetPlanetPosition()))));
+        Vector3 offset = Difference_bd94a0(points[i], ((cCityPlace_bd94a0*)this)->GetPlanetPosition());
+        SP::cSpatialObject* __restrict pTarget = (SP::cSpatialObject*)&mCulturalTargets[i]->mSpatial;
+        pTarget->SetOrientation(*(cSPQuaternion*)((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2(&orientation, (const ::Vec3*)&points[i], (const ::Vec3*)&Normalized_bdaf50(offset)));
     }
 }
 
