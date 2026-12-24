@@ -11,3 +11,4 @@
 ../src/game/UTFSpore_Win32/Commands.cpp  ?OnEndBlock@cSPSkinPaintFloodEffectBlockCommand_s535880@@QAEX_N@Z  00535a60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Commands.cpp  @FUN_0083ce20@12  0083ce20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Commands.cpp  ?OnRegister@cCommandBase@ArgScript@EA@@UAEXPAVcIParser@23@PAUcState@23@@Z  0083c7f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Commands.cpp  ?ParseLine@cSPSkinPaintFloodEffectBlockCommand_s535880@@QAEXABVcArguments@ArgScript@EA@@@Z  00535880  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
