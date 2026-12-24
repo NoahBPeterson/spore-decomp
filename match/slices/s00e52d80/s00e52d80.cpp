@@ -659,8 +659,8 @@ void FUN_00e5ff70(float dt) {
 }
 
 // @ 0x00e53660
-// Turns one of the mission-complete flags (1 or 2) on or off, then brings the HUD button, its tooltip, the three render
-// objects and the listeners in line with the flags that remain.
+// SP::sSetPause: turns one of the two pause reasons (1 or 2) on or off, then brings the pause button, its tooltip, the
+// three render objects and the listeners in line with the reasons that remain.
 void FUN_00e53660(int flag, bool enable) {
   int state = CellGame17()->mField_515c;
   int flags;
