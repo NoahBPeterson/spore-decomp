@@ -3,7 +3,7 @@
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  _IO_ReadInt32  00692740  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  _IO_Fwd_B  00692760  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  _IO_WriteValue  00692780  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPLoadSaveHelp.cpp  ?IO_WriteUint16@@YAXPAXG0@Z  006927a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  ?IO_WriteUint16@@YA_NPAVIStream@IO@EA@@GH@Z  006927a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  _IO_WriteUint32_006927c0  006927c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  _IO_Fwd_C  006927e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?apply_default_values@cVarListSerializer@SP@@QAEXXZ  00692c50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

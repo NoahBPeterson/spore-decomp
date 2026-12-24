@@ -337,7 +337,7 @@ struct Tree {
     RBNode* CloneTree(RBNode* pNode, RBNode* pParent);
     RBNode* AllocB(P_ecc0* src);
     RBNode* CopyB(RBNode* pNode, RBNode* pParent);
-    void Nuke(RBNode* pNode);
+    __declspec(noinline) void Nuke(RBNode* pNode);
     void Clear();
     Iter_s0069eb60* InsertHint_s0069eb60(Iter_s0069eb60* out, Iter_s0069eb60 pos, IDPair_s0069eb60* v, Tag_s0069eb60 t); // 0x0069e8f0
     inline Iter_s0069eb60 insert_s0069eb60(Iter_s0069eb60 pos, IDPair_s0069eb60* v);
@@ -412,7 +412,7 @@ struct CRCBuffer {          // eastl::vector<char>
 struct F_ec20 {
     void* mFields[0x15];
     CRCBuffer mCRCBuffer;   // +0x54
-    bool f(struct StreamIO* io, unsigned index, unsigned* outCRC);
+    __declspec(noinline) bool f(struct StreamIO* io, unsigned index, unsigned* outCRC);
 };
 CComSer* cCOMSerializer_Ctor(CComSer* self, void* param);          // 0x0069f840
 // ---- items of slice s0069e3a0 end
@@ -493,7 +493,8 @@ struct RBNodeBase {
     RBNodeBase* mpParent;    // +8
     uint8_t mColor;          // +0xc
 };
-void __cdecl RBTreeErase(RBNodeBase* n, RBNodeBase* anchor);    // 0x00921880
+namespace eastl { struct rbtree_node_base; void RBTreeErase(rbtree_node_base* n, rbtree_node_base* anchor); }   // 0x00921880
+static __forceinline void RBTreeErase(RBNodeBase* n, RBNodeBase* anchor) { eastl::RBTreeErase((eastl::rbtree_node_base*)n, (eastl::rbtree_node_base*)anchor); }
 struct RBIter {
     RBNodeBase* mpNode;
     RBIter() : mpNode(0) {}
@@ -1495,12 +1496,9 @@ CComSerObj::~CComSerObj()
         ((void(__thiscall*)(void*))(*(void***)p50)[4 / 4])(p50);
 }
 
-struct ClassInfoTreeCall {
-    void Nuke(RBNode* node); // 0x0069ee60
-};
 inline void Tree::Clear()
 {
-    reinterpret_cast<ClassInfoTreeCall*>(this)->Nuke(mpNodeParent);
+    Nuke(mpNodeParent);
     RBNode* anchor = reinterpret_cast<RBNode*>(&mpNodeLeft);
     mpNodeRight = anchor;
     mpNodeParent = 0;
@@ -1538,7 +1536,7 @@ struct IDMap_0069f1d0 {      // eastl::map<uint, cIDInfo>, 0x1c bytes
     IDMap_0069f1d0() { l = (RBNode_0069f1d0*)&l; r = (RBNode_0069f1d0*)&l; par = 0; col = 0; size = 0; }
     IDMap_0069f1d0(const IDMap_0069f1d0& o);   // 0x0069e880
     ~IDMap_0069f1d0() { NukeSubtree(par); }
-    void NukeSubtree(RBNode_0069f1d0* root);  // 0x00d0c930
+    void NukeSubtree(RBNode_0069f1d0* root) { ((Tree00d0c930*)this)->Erase((Node00d0c930*)root); }  // 0x00d0c930
 };
 struct ClassInfo_0069f1d0 { unsigned read, inst; IDMap_0069f1d0 map; };
 struct ClassPair_0069f1d0 {  // pair<const uint, cClassInfo>
@@ -1562,7 +1560,6 @@ struct CS8_0069f1d0 {
     bool LoadClassObjects(void* progress);
 };
 struct LoadSerializer_0069f1d0 {
-    bool g(void* io, unsigned maxLen, unsigned* outCRC);       // 0x0069ec20
     bool f(void** out, unsigned instanceID, unsigned classID); // 0x0069e9e0
 };
 static inline void ReadI32_0069f1d0(void* stream, void* dst)
@@ -1641,7 +1638,7 @@ bool CS8_0069f1d0::LoadClassObjects(void* progress)
                                     unsigned lim = *m;
                                     tmp = 0;
                                     LoadSerializer_0069f1d0* ser = (LoadSerializer_0069f1d0*)((char*)this - 8);
-                                    bool good = ser->g(x2, lim, &tmp);
+                                    bool good = ((F_ec20*)ser)->f((StreamIO*)x2, lim, &tmp);
                                     if (good) {
                                         ok = (expectedCRC == tmp);
                                         good = ok;

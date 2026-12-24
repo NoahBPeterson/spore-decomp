@@ -98,3 +98,6 @@ extern const unsigned int kTimeoutImmediate = 0;  // 0x014093b0
 namespace SP {
 extern const unsigned short gEmptyString[] = { 0 };  // 0x01409be8
 }
+#include "cSPVector3.h"
+extern const float kSPTwoPi = 6.2831855f;  // 0x016017a8
+extern const cSPVector3 kSPZero3(0.0f, 0.0f, 0.0f);  // 0x01601620

@@ -46,7 +46,7 @@ extern "C" __declspec(dllimport) int __cdecl sscanf(const char*, const char*, ..
 typedef unsigned int u32;
 
 // unnamed retail callees and globals (address in the comment)
-extern void* g_RegVtbl;
+extern "C" void* g_1403934[];                                                     // 0x01403934
 extern "C" char g_1667bae[];                                                         // 0x01667bae
 extern "C" char g_bTextFlag = 0;                                                  // 0x01600c5c
 extern "C" void* g_vtbl_1403970[];                                            // 0x01403970
@@ -54,20 +54,27 @@ extern "C" void* g_vtbl_1403970[];                                            //
 __declspec(noinline) long long ParseInt64Str(const char*, int, int);          // 0x0092d6f0
 __declspec(noinline) void* GetRegManager();                                   // 0x00920090
 
-__declspec(noalias) bool EA_IO_WriteUint32(void*, const void*, int, int); // 0x0093aa70
+namespace EA { namespace IO { class IStream; __declspec(noalias) bool WriteUint32(IStream*, unsigned int const*, unsigned int, int); } }  // 0x0093aa70
+static __forceinline bool EA_IO_WriteUint32(void* io, const void* p, int n, int e) { return EA::IO::WriteUint32((EA::IO::IStream*)io, (unsigned int const*)p, n, e); }
 
-extern "C" void EA_sprintf(void* dst, const char* fmt, ...);                  // 0x00472fe0
+struct BasicString8;
+BasicString8* StrSprintf(BasicString8*, const char*, ...);                     // 0x00472fe0
+static __forceinline BasicString8* Basic8(eastl::string8& s) { return (BasicString8*)&s; }
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);          // 0x00f473a0
 
 extern "C" bool WriteBool8(void* io, unsigned char v);                        // 0x00571f10
-extern "C" bool WriteUint8(void* io, unsigned char v);                        // 0x00692780
-extern "C" bool WriteUint16(void* io, unsigned short v, int p);               // 0x006927a0
+extern "C" bool IO_WriteValue(EA::IO::IStream* a, unsigned char value) throw(...);       // 0x00692780
+static __forceinline bool WriteUint8(EA::IO::IStream* io, unsigned char v) { return IO_WriteValue(io, v); }
+bool IO_WriteUint16(EA::IO::IStream* a, unsigned short b, int c);                        // 0x006927a0
+static __forceinline bool WriteUint16(EA::IO::IStream* io, unsigned short v, int p) { return IO_WriteUint16(io, v, p); }
 extern "C" bool WriteUint16_7(void* io, unsigned short v, int p);             // 0x006927a0
 extern "C" bool WriteUint16_8(void* io, unsigned short v, int p);             // 0x006927a0
 namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream*, unsigned int const*, unsigned int, int); } }  // 0x0093aa70
 extern "C" bool WriteFloat32(void* io, float v, int p);                       // 0x006927c0
-extern "C" bool WriteUint32Value(void* io, unsigned int v, int p);            // 0x006927c0
-extern "C" bool WriteUint64Parts(void* io, unsigned int a, unsigned int b, int p); // 0x006927e0
+extern "C" bool IO_WriteUint32_006927c0(EA::IO::IStream* a, unsigned int b, int c) throw(...);  // 0x006927c0
+static __forceinline bool WriteUint32Value(EA::IO::IStream* io, unsigned int v, int p) { return IO_WriteUint32_006927c0(io, v, p); }
+extern "C" bool IO_Fwd_C(EA::IO::IStream* a, unsigned int b, unsigned int c, int d) throw(...);  // 0x006927e0
+static __forceinline bool WriteUint64Parts(EA::IO::IStream* io, unsigned int a, unsigned int b, int p) { return IO_Fwd_C(io, a, b, p); }
 extern "C" bool WriteFloat64(void* io, double v, int p);                      // 0x006927e0
 bool WriteBlob32(EA::IO::IStream* pStream, const eastl::string8& value);       // 0x00692e00
 bool WriteBlob16(EA::IO::IStream* pStream, const eastl::string16& value);      // 0x00692e50
@@ -186,10 +193,15 @@ typedef bool (__thiscall* VFnB)(void*);
 // Variant I/O helpers
 extern "C" bool FUN_00694bd0(EA::IO::IStream* io, void* v) throw(...);                            // 0x00593840
 extern "C" bool ReadUint8IO(EA::IO::IStream* io, void* v);                            // 0x00593840
-extern "C" bool ReadUint16Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692720
-extern "C" bool ReadUint32Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692740
-extern "C" bool ReadUint64Val(EA::IO::IStream* io, void* v, int endian);              // 0x00692760
-extern "C" bool ReadString8IO(EA::IO::IStream* io, void* v);                          // 0x00693c70
+extern "C" bool IO_Fwd_A(EA::IO::IStream* a, void* b, int c) throw(...);                          // 0x00692720
+static __forceinline bool ReadUint16Val(EA::IO::IStream* io, void* v, int endian) { return IO_Fwd_A(io, v, endian); }
+extern "C" bool IO_ReadInt32(EA::IO::IStream* a, void* b, int c) throw(...);                      // 0x00692740
+static __forceinline bool ReadUint32Val(EA::IO::IStream* io, void* v, int endian) { return IO_ReadInt32(io, v, endian); }
+extern "C" bool IO_Fwd_B(EA::IO::IStream* a, unsigned __int64* b, int c) throw(...);   // 0x00692760
+static __forceinline bool ReadUint64Val(EA::IO::IStream* io, void* v, int endian) { return IO_Fwd_B(io, (unsigned __int64*)v, endian); }
+struct CString;
+extern "C" bool ReadCStringIO(void* io, CString* str);                                 // 0x00693c70
+static __forceinline bool ReadString8IO(EA::IO::IStream* io, void* v) { return ReadCStringIO(io, (CString*)v); }
 extern "C" bool ReadString16IO(EA::IO::IStream* io, void* v);                         // 0x00693890
 
 struct Big2 {
@@ -230,7 +242,9 @@ struct CharStringBuf : eastl::string8 {
   void DeallocateSelf() {
     if ((mpCapacity - mpBegin) > 1 && mpBegin) delete[] mpBegin;
   }
-  CharStringBuf& assign(const char* pBegin, const char* pEnd);                // 0x00454cb0
+  CharStringBuf& assign(const char* pBegin, const char* pEnd) {               // 0x00454cb0
+    return *(CharStringBuf*)((BasicString*)this)->assign(pBegin, pEnd);
+  }
   CharStringBuf& assign(const char* p) {
     return assign(p, p + eastl::CharStrlen(p));
   }
@@ -273,7 +287,6 @@ struct WStrTmp : eastl::string16 {
 };
 
 struct CharString : CharStringBuf {
-  CharString& sprintf(const char* fmt, ...);                                  // 0x00472fe0
 };
 static __forceinline WStrTmp ConvertToString16(const eastl::string8& s)      // EA::ConvertToString16 0x0093c6d0
 {
@@ -381,32 +394,32 @@ struct ProfileNodeTable {
 extern ProfileNodeTable gNodeTable;                                           // 0x0152d69c
 
 // @ 0x00692720
-extern "C" void IO_Fwd_A(void* a, void* b, void* c) throw(...)
-{ EA::IO::ReadUint16((EA::IO::IStream*)((EA::IO::IStream*)a), (unsigned short*)b, 1, (int)c); }
+extern "C" __declspec(noinline) bool IO_Fwd_A(EA::IO::IStream* a, void* b, int c) throw(...)
+{ return EA::IO::ReadUint16(a, (unsigned short*)b, 1, c); }
 
 // @ 0x00692740
-extern "C" void IO_ReadInt32(void* a, void* b, void* c) throw(...)
-{ EA::IO::ReadInt32((EA::IO::IStream*)a, (int*)b, 1, (int)c); }
+extern "C" __declspec(noinline) bool IO_ReadInt32(EA::IO::IStream* a, void* b, int c) throw(...)
+{ return EA::IO::ReadInt32(a, (int*)b, 1, c); }
 
 // @ 0x00692760
-extern "C" void IO_Fwd_B(EA::IO::IStream* a, unsigned __int64* b, int c) throw(...)
-{ EA::IO::ReadUint64(a, b, 1, c); }
+extern "C" __declspec(noinline) bool IO_Fwd_B(EA::IO::IStream* a, unsigned __int64* b, int c) throw(...)
+{ return EA::IO::ReadUint64(a, b, 1, c); }
 
 // @ 0x00692780
-extern "C" void IO_WriteValue(void* a, int value) throw(...)
-{ EA::IO::StreamWrite((EA::IO::IStream*)a, &value, 1); }
+extern "C" __declspec(noinline) bool IO_WriteValue(EA::IO::IStream* a, unsigned char value) throw(...)
+{ return EA::IO::StreamWrite(a, &value, 1); }
 
 // @ 0x006927a0
-void IO_WriteUint16(void* a, unsigned short b, void* c)
-{ EA::IO::WriteUint16((EA::IO::IStream*)a, (unsigned short const*)&b, 1, (int)c); }
+__declspec(noinline) bool IO_WriteUint16(EA::IO::IStream* a, unsigned short b, int c)
+{ return EA::IO::WriteUint16(a, &b, 1, c); }
 
 // @ 0x006927c0
-extern "C" void IO_WriteUint32_006927c0(void* a, unsigned int b, void* c) throw(...)
-{ EA_IO_WriteUint32(a, &b, 1, (int)c); }
+extern "C" __declspec(noinline) bool IO_WriteUint32_006927c0(EA::IO::IStream* a, unsigned int b, int c) throw(...)
+{ return EA_IO_WriteUint32(a, &b, 1, c); }
 
 // @ 0x006927e0
-extern "C" void IO_Fwd_C(EA::IO::IStream* a, void* b, void* c, int d) throw(...)
-{ EA::IO::WriteUint64(a, (const unsigned __int64*)&b, 1, d); }
+extern "C" __declspec(noinline) bool IO_Fwd_C(EA::IO::IStream* a, unsigned int b, unsigned int c, int d) throw(...)
+{ return EA::IO::WriteUint64(a, (const unsigned __int64*)&b, 1, d); }
 
 static inline bool SerializerValid_00692880(const SP::cDataSerializerGeneric* p) { return p->mpReadFunc != 0 && p->mpWriteFunc != 0; }
 static inline void FillInfo_00692880(SP::cDataSerializerGeneric* p, SP::cDataSerializationInfo* info)
@@ -676,7 +689,7 @@ void RegList_Release()
 // @ 0x00692f60
 cRegNode* cRegNode::Construct(void* data)
 {
-  mpVtbl = (void*)&g_RegVtbl;
+  mpVtbl = (void*)g_1403934;
   mpNext = 0;
   mpData = data;
   mState = 0;
@@ -1385,55 +1398,55 @@ Big2* Big2::init(void* a)
 
 // @ 0x00694ec0
 void FormatUInt64(eastl::string8& dest, void* pData)
-{ unsigned __int64* p = static_cast<unsigned __int64*>(pData); EA_sprintf(&dest, "%I64u", *p); }
+{ unsigned __int64* p = static_cast<unsigned __int64*>(pData); StrSprintf(Basic8(dest), "%I64u", *p); }
 
 // @ 0x00694ee0
 void FormatUInt32(eastl::string8& dest, void* pData)
-{ unsigned int* p = static_cast<unsigned int*>(pData); EA_sprintf(&dest, "%u", *p); }
+{ unsigned int* p = static_cast<unsigned int*>(pData); StrSprintf(Basic8(dest), "%u", *p); }
 
 // @ 0x00694f00
 void FormatInt32(eastl::string8& dest, void* pData)
-{ int* p = static_cast<int*>(pData); EA_sprintf(&dest, "%d", *p); }
+{ int* p = static_cast<int*>(pData); StrSprintf(Basic8(dest), "%d", *p); }
 
 // @ 0x00694f20
 void FormatInt16(eastl::string8& dest, void* pData)
-{ short* p = static_cast<short*>(pData); EA_sprintf(&dest, "%d", (int)*p); }
+{ short* p = static_cast<short*>(pData); StrSprintf(Basic8(dest), "%d", (int)*p); }
 
 // @ 0x00694f40
 void FormatUInt16(eastl::string8& dest, void* pData)
-{ unsigned short* p = static_cast<unsigned short*>(pData); EA_sprintf(&dest, "%d", (int)*p); }
+{ unsigned short* p = static_cast<unsigned short*>(pData); StrSprintf(Basic8(dest), "%d", (int)*p); }
 
 // @ 0x00694f60
 void FormatInt8(eastl::string8& dest, void* pData)
-{ signed char* p = static_cast<signed char*>(pData); EA_sprintf(&dest, "%d", (int)*p); }
+{ signed char* p = static_cast<signed char*>(pData); StrSprintf(Basic8(dest), "%d", (int)*p); }
 
 // @ 0x00694f80
 void FormatUInt8(eastl::string8& dest, void* pData)
-{ unsigned char* p = static_cast<unsigned char*>(pData); EA_sprintf(&dest, "%d", (int)*p); }
+{ unsigned char* p = static_cast<unsigned char*>(pData); StrSprintf(Basic8(dest), "%d", (int)*p); }
 
 // @ 0x00694fa0
 void FormatBool8(eastl::string8& dest, void* pData)
-{ unsigned char* p = static_cast<unsigned char*>(pData); EA_sprintf(&dest, "%d", (int)*p); }
+{ unsigned char* p = static_cast<unsigned char*>(pData); StrSprintf(Basic8(dest), "%d", (int)*p); }
 
 // @ 0x00694fc0
 void FormatFloat(eastl::string8& dest, void* pData)
-{ float* p = static_cast<float*>(pData); EA_sprintf(&dest, "%f", (double)*p); }
+{ float* p = static_cast<float*>(pData); StrSprintf(Basic8(dest), "%f", (double)*p); }
 
 // @ 0x00694fe0
 void FormatVector2(eastl::string8& dest, void* pData)
-{ float* p = static_cast<float*>(pData); EA_sprintf(&dest, "%f,%f", (double)p[0], (double)p[1]); }
+{ float* p = static_cast<float*>(pData); StrSprintf(Basic8(dest), "%f,%f", (double)p[0], (double)p[1]); }
 
 // @ 0x00695010
 void FormatVector3(eastl::string8& dest, void* pData)
-{ float* p = static_cast<float*>(pData); EA_sprintf(&dest, "%f,%f,%f", (double)p[0], (double)p[1], (double)p[2]); }
+{ float* p = static_cast<float*>(pData); StrSprintf(Basic8(dest), "%f,%f,%f", (double)p[0], (double)p[1], (double)p[2]); }
 
 // @ 0x00695040
 void FormatVector4(eastl::string8& dest, void* pData)
-{ float* p = static_cast<float*>(pData); EA_sprintf(&dest, "%f,%f,%f,%f", (double)p[0], (double)p[1], (double)p[2], (double)p[3]); }
+{ float* p = static_cast<float*>(pData); StrSprintf(Basic8(dest), "%f,%f,%f,%f", (double)p[0], (double)p[1], (double)p[2], (double)p[3]); }
 
 // @ 0x00695080
 void FormatColorRGB(eastl::string8& dest, void* pData)
-{ unsigned int* p = static_cast<unsigned int*>(pData); EA_sprintf(&dest, "0x%08x,0x%08x,0x%08x", p[0], p[2], p[1]); }
+{ unsigned int* p = static_cast<unsigned int*>(pData); StrSprintf(Basic8(dest), "0x%08x,0x%08x,0x%08x", p[0], p[2], p[1]); }
 
 static inline int Log2_006950b0(int n)
 {
@@ -1442,6 +1455,7 @@ static inline int Log2_006950b0(int n)
     n >>= 1;
   return i - 1;
 }
+
 
 // @ 0x006950b0
 void SortElemRange(Elem* first, Elem* last, volatile int cmp)
@@ -1585,7 +1599,7 @@ int VarListSerializer::Execute(FieldReport* report)
         ser->mpWriteStringFunc(value, ser->mpDataBinderFunc(ser));
         if (value.mpBegin != value.mpEnd) {
           CharString tagged;
-          tagged.sprintf("<%s>%s</%s>", name, value.mpBegin, name);
+          StrSprintf(Basic8(tagged), "<%s>%s</%s>", name, value.mpBegin, name);
           ((WStrTmpVec*)&report->mTexts)->push_back(ConvertToString16(tagged));
         }
       }
