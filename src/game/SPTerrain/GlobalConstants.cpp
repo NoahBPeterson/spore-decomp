@@ -112,3 +112,4 @@ extern const float kEighth = 0.125f;  // 0x01486d94
 extern const float kNegEighth = -0.125f;  // 0x01490898
 extern const float kPermEpsilon = 2e-6f;  // 0x014908cc
 extern const float kHeightStepScale = 0.002f;  // 0x013ffd60
+extern const float g145c3ec = 0.007843138f;  // 0x0145c3ec

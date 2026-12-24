@@ -10,6 +10,8 @@
 #include "SP/Accessor.h"
 #include "cSPUILayout.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "SP/cString.h"
+namespace EA { namespace Allocator { class cStreamBuffer { public: void destroy_shared(); void Free(void* p); }; } }   // 0x004bca10, 0x004bcab0
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace UTFWin { class IWindow; } }
 
@@ -18,7 +20,7 @@ static float g_164bee8 = 0.0f;
 extern "C" float DAT_01485720;  // 0x01485720
 extern float kColourScale;  // 0x013f2100
 extern float g_1471064;  // 0x01471064
-extern "C" char g_1417604[], g_14175e8[], g_14175d8[], g_13ec458[], g_13eb938[];
+extern "C" char g_1417604[], g_14175e8[], g_14175d8[], g_13ec458[], vtbl_cEditorResource[];
 #define VFN(p, off) (*(void***)(p))[((off) >> 2)]
 void SetComboAlpha(float v);  // 0x00969ae0
 struct RCObj { virtual void r0(); virtual void Release(); };
@@ -36,14 +38,13 @@ struct Dbg_s0080_2a30 {
 struct Dbg {
   char data[0x50];
   __declspec(noinline) void Show(bool show);  // 0x00802a30
-  __declspec(noinline) bool IsEnabled();      // 0x00802b20
+  __forceinline bool IsEnabled() { return ((Dbg_s0080_2a30*)this)->IsEnabled(); }
   void OnShow(bool a, int b);                 // 0x00802fd0
   void OnToggle(int a);                       // 0x00802ff0
 };
 struct IDbgWindow_00802b80;
 struct C_802b80 { char mReserved[0x2c]; IDbgWindow_00802b80* mpOutput; char mRest[0x20]; void f(); };
 struct DbgOut { void Output(const char* a, const char* b); void Forward(const char* a); };
-struct FixedBufferAlloc_803140 { void destroy_shared(); };          // 0x004bca10
 struct cSPUILayout_803140 { };                          // 0x00811fe0
 struct WStringVectorLayout {
   void* mpBegin; void* mpEnd;
@@ -267,13 +268,13 @@ void C_803140::Dtor()
 {
   char* p = (char*)this;
   void** alloc = *(void***)(p + 0x48);
-  *(void**)p = (void*)g_1417604;
-  *(void**)(p + 4) = (void*)g_14175e8;
-  *(void**)(p + 8) = (void*)g_14175d8;
+  *(void**)p = g_1417604;
+  *(void**)(p + 4) = g_14175e8;
+  *(void**)(p + 8) = g_14175d8;
   if (alloc) {
     void* bi = *alloc;
     if (bi && (*(uint32_t*)((char*)bi + 0x10) & 0x40000000))
-      ((FixedBufferAlloc_803140*)alloc)->destroy_shared();
+      ((EA::Allocator::cStreamBuffer*)alloc)->destroy_shared();
     *alloc = 0;
     operator delete[](alloc);
   }
@@ -285,15 +286,15 @@ void C_803140::Dtor()
   if (*(void**)(p + 0x2c)) ((RCObj*)*(void**)(p + 0x2c))->Release();
   if (*(void**)(p + 0x28)) ((RCObj*)*(void**)(p + 0x28))->Release();
   ((LayoutHelper*)(p + 0x10))->DestroyLayout();
-  *(void**)(p + 8) = (void*)g_13ec458;
-  *(void**)(p + 4) = (void*)g_13eb938;
-  *(void**)p = (void*)g_13eb938;
+  *(void**)(p + 8) = g_13ec458;
+  *(void**)(p + 4) = vtbl_cEditorResource;
+  *(void**)p = vtbl_cEditorResource;
 }
 
 // ---- items of slice s00831810 begin (stand-in for the console object)
 extern "C" char g_141a82c[];   // 0x0141a82c
 extern "C" char g_141a830[];   // 0x0141a830
-extern "C" char g_13ef094[];   // 0x013ef094
+extern "C" void* const kRefCountBaseVtbl[];   // 0x013ef094
 struct DebugConsole_s008320d0 {
   void* vptr0;       // +0x000
   void* vptr4;       // +0x004
@@ -312,12 +313,6 @@ extern "C" unsigned __cdecl wcslen(const wchar_t *);
 
 struct PropOut_s00832010 { uint32_t pad0; uint32_t *mpSlot; };   // *mpSlot receives the text pointer
 struct StrVal_s00832010 { uint32_t mInstance; uint32_t pad4; uint32_t mTable; };
-struct SPString_s00832010 {                                       // SP::cString (retail size 0x14)
-  uint32_t raw[5];
-  SPString_s00832010(unsigned table, unsigned instance, const wchar_t *text);  // 0x006b5770
-  ~SPString_s00832010();                                          // 0x006b5240
-  const wchar_t *GetText();                                       // 0x006b55c0
-};
 struct FixedBufferAllocatorStub {
   void Free(void *p);                                             // 0x004bcab0
   void *Malloc(unsigned size, unsigned align);                    // 0x004bfc40
@@ -327,13 +322,13 @@ struct FixedBufferAllocatorStub {
 bool DebugConsole_s008320d0::SetTextProperty(PropOut_s00832010 *out, int kind, const StrVal_s00832010 *val)
 {
   if (kind == 0x12) {
-    SPString_s00832010 s(val->mTable, val->mInstance, 0);
+    SP::cString s(val->mTable, val->mInstance, 0);
     FixedBufferAllocatorStub *fba = (FixedBufferAllocatorStub *)((char *)this + 0xc);
     fba->Free(mpText);
-    const wchar_t *t = s.GetText();
+    const wchar_t *t = s.c_str();
     unsigned len = wcslen(t);
     mpText = fba->Malloc(len * 2 + 2, 4);
-    const wchar_t *src = s.GetText();
+    const wchar_t *src = s.c_str();
     wchar_t *dst = (wchar_t *)mpText;
     wchar_t c;
     do {
@@ -352,11 +347,11 @@ bool DebugConsole_s008320d0::SetTextProperty(PropOut_s00832010 *out, int kind, c
 DebugConsole_s008320d0* DebugConsole_s008320d0::Ctor()
 {
   DebugConsole_s008320d0* self = this;
-  self->vptr4 = (void*)g_13ef094;
+  self->vptr4 = (void*)kRefCountBaseVtbl;
   self->r8 = 0;
   void* p = (char*)self + 0x10;
-  self->vptr0 = (void*)g_141a830;
-  self->vptr4 = (void*)g_141a82c;
+  self->vptr0 = g_141a830;
+  self->vptr4 = g_141a82c;
   self->mpAlloc = p;
   if (p) {
     *(uint32_t*)p = 0x86421357;
@@ -390,20 +385,20 @@ struct FixedBufInfo_s00832160 {
 };
 struct cStreamBuffer {
   FixedBufInfo_s00832160 *mpInfo;  // +0x00
-  void Free(void *p);              // 0x004bcab0
-  void destroy_shared();           // 0x004bca10
+  __forceinline void Free(void *p) { ((EA::Allocator::cStreamBuffer*)this)->Free(p); }
+  __forceinline void destroy_shared() { ((EA::Allocator::cStreamBuffer*)this)->destroy_shared(); }
 };
 
 // @ 0x00832160
 void DebugConsole_s008320d0::Dtor()
 {
   cStreamBuffer *alloc = reinterpret_cast<cStreamBuffer *>(&mpAlloc);
-  vptr0 = (void*)g_141a830;
-  vptr4 = (void*)g_141a82c;
+  vptr0 = g_141a830;
+  vptr4 = g_141a82c;
   alloc->Free(mpText);
   if (alloc->mpInfo != 0 && (alloc->mpInfo->mSignature & 0x40000000) != 0)
     alloc->destroy_shared();
   alloc->mpInfo = 0;
-  vptr4 = (void*)g_13ef094;
-  vptr0 = (void*)g_13eb938;
+  vptr4 = (void*)kRefCountBaseVtbl;
+  vptr0 = vtbl_cEditorResource;
 }
