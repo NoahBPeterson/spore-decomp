@@ -146,8 +146,8 @@ float g_16b39b4, g_16b39b8;  // 0x016b39b4 / 0x016b39b8
 extern int   g_1483c34[];           // 0x01483c34 level threshold table (stride 7 dwords)
 extern int   g_1483c14[];           // 0x01483c14 level value table
 extern int   g_1483e60;             // 0x01483e60 special (level 1000)
-extern float g_1550adc, g_1550af0, g_1550aec, g_1550ae0, g_1550ae4;
-int g_166c004; extern int g_1550a84, g_1550ad8;
+extern float g_01550adc, g_01550af0, g_01550aec, g_01550ae0, g_01550ae4;
+int g_166c004; extern int g_1550a84, g_01550ad8;
 float g_16b3bf0, g_16b3bec;
 float g_16b3be8, g_16b3be4, g_16b3be0;
 int   g_16b3bfc, g_16b3bf8, g_16b3bf4;
@@ -2857,7 +2857,8 @@ void  FUN_00e7df40(int a, int b, int c, float d);               // 0x00e7df40
 void  FUN_00e7dd90(int a, int b, int c, int d, float e);        // 0x00e7dd90
 void  FUN_00e7dbd0(int a, int b, int c, int d, float e);        // 0x00e7dbd0
 void  FUN_00e7a160(int a);                                      // 0x00e7a160
-void  FUN_00e7cbb0(char a1, char a2, int* obj);                 // 0x00e7cbb0
+struct CinematicObject;
+void  FUN_00e7cbb0(char a1, char a2, CinematicObject* obj);     // 0x00e7cbb0
 void  FUN_00e50400(void* obj, char a);                          // 0x00e50400
 void  FUN_00e50940(float a, char b);                            // 0x00e50940
 void  FUN_00e72ac0(void);                                       // 0x00e72ac0
@@ -2882,8 +2883,8 @@ extern "C" void  sUpdateInteraction(void* self, float dt) throw(...);           
 // ---- items of slice s00e7f630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_16b3be0, g_16b3be4, g_16b3be8, g_16b3bec, g_16b3bf0;
 extern int   g_16b3bf4, g_16b3bf8, g_16b3bfc;
-extern float g_1550adc, g_1550ae0, g_1550ae4, g_1550aec, g_1550af0;
-extern int   g_1550a84, g_1550ad8, g_166c004;
+extern float g_01550adc, g_01550ae0, g_01550ae4, g_01550aec, g_01550af0;
+extern int   g_1550a84, g_01550ad8, g_166c004;
 struct Manager_s00e7_f630 {                         // the +0x54 runtime object registry
     void* GetObj(int id);                // 0x00b721d0
     void* Next(int* cursor) { return ((cObjectPool*)this)->cObjectPool::Next(cursor); }
@@ -3119,22 +3120,22 @@ int FUN_00e4efb0(void* self, int arg)
 // @ 0x00e4f550
 __declspec(noinline) void FUN_00e4f550()
 {
-    g_16b3bf0 = g_1550adc;
-    g_16b3bec = g_1550af0;
-    g_16b3be8 = g_1550aec;
-    g_16b3be4 = g_1550ae0;
-    g_16b3be0 = g_1550ae4;
-    g_1550adc = 10.0f;
-    g_1550af0 = 11.0f;
-    g_1550aec = 90.0f;
+    g_16b3bf0 = g_01550adc;
+    g_16b3bec = g_01550af0;
+    g_16b3be8 = g_01550aec;
+    g_16b3be4 = g_01550ae0;
+    g_16b3be0 = g_01550ae4;
+    g_01550adc = 10.0f;
+    g_01550af0 = 11.0f;
+    g_01550aec = 90.0f;
     g_16b3bfc = g_166c004;
-    g_1550ae0 = 1.0f;
+    g_01550ae0 = 1.0f;
     g_16b3bf8 = g_1550a84;
-    g_16b3bf4 = g_1550ad8;
+    g_16b3bf4 = g_01550ad8;
     g_166c004 = 1;
     g_1550a84 = 0;
-    g_1550ad8 = 1;
-    g_1550ae4 = 1.7f;
+    g_01550ad8 = 1;
+    g_01550ae4 = 1.7f;
 }
 
 // @ 0x00e4f660
@@ -4680,9 +4681,9 @@ int FUN_00e58e30()
   t.Release();
   return result;}
 
-// A cell world's advection entries. The member names and offsets are those of retail's own reflection data ("world"
-// and "cAdvectEntry"), which leaves the numbered ones unnamed. An entry's playerSize is a level's size key, or -1 for
-// the entry used when no other fits.
+// A cell world's advection entries. The names playerSize, strength, variance and advect are in retail's own reflection
+// data ("cAdvectEntry"); period, numAdvect and the numbered members are named here. An entry's playerSize is a level's
+// size key, or -1 for the entry used when no other fits.
 struct cAdvectEntry {
   int   field_00;
   int   playerSize;   // +0x04
@@ -10980,7 +10981,6 @@ void FUN_00e7ce10(int add, char flag)
     }
 }
 
-// @ 0x00e7d070
 // Whether eating this definition shows the plant growth effect (an item without a definition does).
 static __forceinline bool IsPlantFood(const SP::cSPCellData* definition, int kind)
 {
@@ -10996,6 +10996,7 @@ static __forceinline bool IsPlantFood(const SP::cSPCellData* definition, int kin
     return definition->cellType == SP::kLiquid;
 }
 
+// @ 0x00e7d070
 void FUN_00e7d070(int handle, int kind, float arg)
 {
     if (gspCellGame->mAvatarCellIndex == 0)
@@ -11556,7 +11557,7 @@ __declspec(noinline) void sDoEnd(SP::cCellInteraction* self, float dt, char a2, 
         FUN_00e50400(self->pparam1, a2);
         break;
     case SP::I_HATCH_EGG:
-        FUN_00e7cbb0(a2, a3, (int*)self->pparam1);
+        FUN_00e7cbb0(a2, a3, (CinematicObject*)self->pparam1);
         break;
     case SP::I_BOMB: {
         void* h = self->pparam1;
@@ -11840,14 +11841,14 @@ void FUN_00e7fc00(void)
 {
     FUN_00e53580();
 
-    g_1550adc = g_16b3bf0;
-    g_1550af0 = g_16b3bec;
+    g_01550adc = g_16b3bf0;
+    g_01550af0 = g_16b3bec;
     g_1550a84 = g_16b3bf8;
     g_166c004 = g_16b3bfc;
-    g_1550ad8 = g_16b3bf4;
-    g_1550aec = g_16b3be8;
-    g_1550ae0 = g_16b3be4;
-    g_1550ae4 = g_16b3be0;
+    g_01550ad8 = g_16b3bf4;
+    g_01550aec = g_16b3be8;
+    g_01550ae0 = g_16b3be4;
+    g_01550ae4 = g_16b3be0;
 
     int cursor = gspCellGame->Interactions().Begin();
     while (SP::cCellInteraction* interaction = (SP::cCellInteraction*)gspCellGame->Interactions().Next(&cursor))

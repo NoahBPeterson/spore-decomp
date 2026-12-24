@@ -26,9 +26,8 @@ __declspec(noinline) void FUN_00e50400(void* object, char stop)
     cinematic->Release();
 }
 
-__declspec(noinline) void FUN_00e7cbb0(char stop, char quiet, int* object)
+__declspec(noinline) void FUN_00e7cbb0(char stop, char quiet, CinematicObject* cinematic)
 {
-    CinematicObject* const cinematic = (CinematicObject*)object;
     GetTriggerMgr()->GoStop();
     if (stop)
         cinematic->Stop(1);
@@ -46,7 +45,7 @@ void keep_alive(void** objects, float* dt, char* flags)
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
     FUN_00e50400(objects[0], flags[0]);
-    FUN_00e7cbb0(flags[0], flags[1], (int*)objects[0]);
+    FUN_00e7cbb0(flags[0], flags[1], (CinematicObject*)objects[0]);
     sDoEnd((SP::cCellInteraction*)objects[1], *dt, flags[0], flags[1]);
 }
 

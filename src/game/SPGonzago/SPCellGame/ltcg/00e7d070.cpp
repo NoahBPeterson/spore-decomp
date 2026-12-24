@@ -1,4 +1,6 @@
-// Link-time setup for 0x00e7d070 (tools/matching/ltcg.py).
+// Link-time stubs for 0x00e7d070 (tools/matching/ltcg.py). The original linked these functions together with /LTCG:
+// this one takes its handle in eax. The body of 0x00e53460 below only repeats that callee's register use: it is a
+// stub, not a decompilation.
 #pragma comment(linker, "/EXPORT:?FUN_00e7df40@@YAXHHHM@Z")
 
 // The original stores the address of this global elsewhere, so a store through a pointer may change it.
@@ -20,7 +22,7 @@ void keep_alive_00e53460(int* state)
 }
 
 // Some functions of the original's link have 16-byte aligned locals. With one in the link the compiler passes no
-// argument in ebx, so that a1 stays on the stack.
+// argument in ebx.
 struct __declspec(align(16)) AlignedVector { float v[4]; };
 void FillAlignedVector(AlignedVector* out);
 float keep_alignment()
