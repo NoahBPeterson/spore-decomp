@@ -21,6 +21,7 @@ extern "C" char g_168bd4c[];
 
 #include "game/types.h"
 #include "SP/cAnimatingCreature.h"
+#include "map_index.h"
 #include "SP/cCity.h"
 #include "SP/cCityWalls.h"
 #include "SP/cCivilization.h"
@@ -4981,7 +4982,7 @@ public:
     float      f748;                        // +0x748
     int        f74c;                        // +0x74c
 
-    void  sub_be9850(int a1, float a2);             // 0x00be9850
+    void  sub_be9850(uint32_t a1, float a2);             // 0x00be9850
     void  sub_be9980(int a1);                       // 0x00be9980
     void  sub_be9cb0(int a1, int a2, int a3, int a4);// 0x00be9cb0
     float FUN00be9250(int a1);                      // 0x00be9250
@@ -7686,31 +7687,61 @@ Vector3* cCity_s00bd_91e0::GetWallsCenter(Vector3* pOut)
     return pOut;
 }
 
+// the city's own vtable: only the slot used below is named
+struct cCityPlace_bd94a0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual cSPVector3 GetPlanetPosition() const;           // +0x58
+};
+static inline Vector3 Difference_bd94a0(const cSPVector3& a, const cSPVector3& b)
+{
+    Vector3 d;
+    d.x = a.x - b.x;
+    d.y = a.y - b.y;
+    d.z = a.z - b.z;
+    return d;
+}
 // @ 0x00bd94a0
 void cCity_s00bd_91e0::UpdateTurretLayout(void* pOwner)
 {
     float fRadius = mpCityWalls->mRadius;
-    Vector3 facing;
-    mTurretsLayout.SetAtCenter(mSpatial.GetPosition(), fRadius, mSpatial.v5c(&facing), 0.0f);
+    {
+        Vector3 facing;
+        mTurretsLayout.SetAtCenter(mSpatial.GetPosition(), fRadius, mSpatial.v5c(&facing), 0.0f);
+    }
     mTurretsLayout.EmitCopy(pOwner, kEmitScale);
     int32_t nCount = (int32_t)mTurrets.size();
     for (int32_t i = 0; i < nCount; ++i) {
         cTurret* pTurret = mTurrets[i];
         cLayoutSlot* pSlot = mTurretsLayout.FindSlotAt(pTurret->mObject34.GetPosition());
-        if (!pSlot)
-            continue;
-        pSlot->Reserve((cGameData*)pTurret);
-        Vector3 slotPosition = pSlot->mPosition;
-        pTurret->mObject34.SetPosition(&slotPosition);
-        Vector3 planetKey;
-        Vector3* pPlanetPosition = (Vector3*)mpVtbl->pGetPlanetPosition(this, &planetKey);
-        Vector3 delta;
-        delta.x = slotPosition.x - pPlanetPosition->x;
-        delta.y = slotPosition.y - pPlanetPosition->y;
-        delta.z = slotPosition.z - pPlanetPosition->z;
-        Quaternion orientation;
-        PlanetModel()->BuildSurfaceOrientation2(&orientation, &delta, &slotPosition);
-        pTurret->mObject34.SetOrientation(&orientation);
+        if (pSlot) {
+            pSlot->Reserve((cGameData*)pTurret);
+            cSPVector3 slotPosition = *(const cSPVector3*)&pSlot->mPosition;
+            pTurret->mObject34.SetPosition(&slotPosition);
+            const cSPVector3 delta(Difference_bd94a0(slotPosition, ((cCityPlace_bd94a0*)this)->GetPlanetPosition()));
+            Quaternion orientation;
+            pTurret->mObject34.SetOrientation(PlanetModel()->BuildSurfaceOrientation2(&orientation, &slotPosition, &delta));
+        }
     }
 }
 
@@ -8986,46 +9017,63 @@ void CStub::FUN_00bdb3b0(int b, int a)
     }
 }
 
+struct RepairCombatant_bdb470 {                          // SP::cCombatant
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10();
+    virtual void Repair(bool immediate);               // slot 11
+    int FUN_008e7f80();                                // 0x008e7f80 GetDamageState ret 0
+};
+struct RepairTurretBase_bdb470 { virtual void v0(); char pad04[0x588 - 0x04]; };
+struct RepairTurret_bdb470 : RepairTurretBase_bdb470, RepairCombatant_bdb470 {};
+struct RepairBuildingBase_bdb470 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13();
+    virtual int GetNounID();                           // slot 14
+    char pad04[0x120 - 0x04];
+};
+struct RepairBuilding_bdb470 : RepairBuildingBase_bdb470, RepairCombatant_bdb470 {};
+template <class T> struct RepairVector_bdb470 {
+    T** mpBegin; T** mpEnd;
+    int size() const { return mpEnd - mpBegin; }
+    T* operator[](int i) const { return mpBegin[i]; }
+};
 // @ 0x00bdb470
 u8 CStub::FUN_00bdb470(int key)
 {
-    int i = 0;
-    if (key == 0x436f315) {
-        int n = (int)((char*)m358 - (char*)m354) >> 2;
-        if (n > 0) {
-            do {
-                int obj = (int)m354[i];
-                void* c = obj ? (void*)(obj + 0x588) : 0;
-                if (((DamageStub*)c)->FUN_008e7f80() == 2) {
-                    (**(void(__thiscall**)(void*, int))(vpt(c) + 0x2c))(c, 0);
-                    if (m2f0 == 0)
-                        return 1;
-                    ActivePlanetStub* pl = (ActivePlanetStub*)FUN_01021260();
-                    m2f0->FUN_00ff2810(this, pl->m13c);
-                    return 1;
+    if (key == 0x436f315 /* turrets */) {
+        RepairVector_bdb470<RepairTurret_bdb470>& turrets = *(RepairVector_bdb470<RepairTurret_bdb470>*)&m354;
+        int count = turrets.size();
+        for (int i = 0; i < count; i++) {
+            RepairCombatant_bdb470* combatant = turrets[i];
+            if (combatant->FUN_008e7f80() == 2) {
+                combatant->Repair(false);
+                if (m2f0 != 0) {
+                    ActivePlanetStub* planet = (ActivePlanetStub*)FUN_01021260();
+                    m2f0->FUN_00ff2810(this, planet->m13c);
                 }
-                ++i;
-            } while (i < n);
+                return true;
+            }
         }
+        return false;
     } else {
-        int n = (int)((char*)m344 - (char*)m340) >> 2;
-        if (n > 0) {
-            do {
-                void* p = (void*)m340[i];
-                if ((**(int(__thiscall**)(void*))(vpt(p) + 0x38))(p) == key &&
-                    ((DamageStub*)((char*)p + 0x120))->FUN_008e7f80() == 2) {
-                    (**(void(__thiscall**)(void*, int))(vpt((char*)p + 0x120) + 0x2c))((char*)p + 0x120, 0);
-                    if (m2f0 == 0)
-                        return 1;
-                    ActivePlanetStub* pl = (ActivePlanetStub*)FUN_01021260();
-                    m2f0->FUN_00ff2810(this, pl->m13c);
-                    return 1;
+        RepairVector_bdb470<RepairBuilding_bdb470>& buildings = *(RepairVector_bdb470<RepairBuilding_bdb470>*)&m340;
+        int count = buildings.size();
+        for (int i = 0; i < count; i++) {
+            RepairBuilding_bdb470* building = buildings[i];
+            if (building->GetNounID() == key && building->FUN_008e7f80() == 2) {
+                building->Repair(false);
+                if (m2f0 != 0) {
+                    ActivePlanetStub* planet = (ActivePlanetStub*)FUN_01021260();
+                    m2f0->FUN_00ff2810(this, planet->m13c);
                 }
-                ++i;
-            } while (i < n);
+                return true;
+            }
         }
     }
-    return 0;
+    return false;
 }
 
 // @ 0x00bdb590
@@ -9577,48 +9625,103 @@ extern "C" void __stdcall FUN_00bdc800(int unused, int payload)
     m->vt->Release(m);
 }
 
+// the city's own vtable and the game view manager: only the slots used below are named
+struct cCityReaction_bdc8a0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual int GetPoliticalID();                                    // +0x4c
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual cSPVector3 GetEffectPosition(const cSPVector3& offset);  // +0x5c
+};
+struct cCitySpatial_bdc8a0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual const Vector3& GetPosition();                            // +0x2c
+};
+struct cViewEffects_bdc8a0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void PlayEffect(u32 id, const cSPVector3& position);     // +0x60
+};
+extern const cSPVector3 kZeroVector_bdc8a0;                          // 0x0168bd70
+extern const float kGrowthChance_bdc8a0;                           // 0x01471064 (0.5)
+extern EA::Random::RandomLinearCongruential gCityRandom_bdc8a0;      // 0x01601760
 // @ 0x00bdc8a0
 void __thiscall SelfB::FUN_00bdc8a0(u64 delta)
 {
-    SelfB* self = this;
-    if (self->m2cc == 2 || self->m2d0 < 1) {
-        if (self->m2cc != 0 && self->m2d0 == 0)
-            self->m2cc = 0;
-    } else {
-        if (self->m64c <= self->m2d0) {
-            self->m2cc = 2;
-            int empire = ((int (__thiscall*)(void*))
-                          (*(void***)self)[0x4c / 4])(self);
-            if (empire != SP::GetPlayerEmpireID()) {
-                float f = ((RelationshipMgr*)SP::RelationshipManager())
-                          ->RecordEvent(((int (__thiscall*)(void*))
-                                         (*(void***)self)[0x4c / 4])(self),
-                                        SP::GetPlayerEmpireID(), 0x526e52d, 1.0f);
-                Vector3* pos = ((Vector3* (__thiscall*)(void*))
-                                (*(void***)&self->m120Vtbl)[0x2c / 4])
-                               (&self->m120Vtbl);
-                SP_DoCommunityReaction(self, f, *pos);
-                ((CStub*)self)->FUN_00bdbf10();
+    if (m2cc != 2 && m2d0 > 0) {
+        if (m2d0 >= m64c) {
+            m2cc = 2;
+            cCityReaction_bdc8a0* city = (cCityReaction_bdc8a0*)this;
+            if (city->GetPoliticalID() != SP::GetPlayerEmpireID()) {
+                float reaction = ((RelationshipMgr*)SP::RelationshipManager())->RecordEvent(city->GetPoliticalID(), SP::GetPlayerEmpireID(), 0x526e52d, 1.0f);
+                SP_DoCommunityReaction(this, reaction, ((cCitySpatial_bdc8a0*)&m120Vtbl)->GetPosition());
+                ((CStub*)this)->FUN_00bdbf10();
             }
-            void* obj = FUN_00b3d240();
-            char buf[12];
-            void* value = ((void* (__thiscall*)(void*, char*, void*))
-                           (*(void***)self)[0x5c / 4])(self, buf,
-                                                       (void*)0x0168bd70);
-            ((void (__thiscall*)(void*, u32, void*))
-             (*(void***)obj)[0x60 / 4])(obj, 0x2df3697, value);
+            ((cViewEffects_bdc8a0*)FUN_00b3d240())->PlayEffect(0x2df3697, city->GetEffectPosition(kZeroVector_bdc8a0));
         }
-        if (self->m2cc == 1) {
-            double r = ((EA::Random::RandomLinearCongruential*)0x01601760)->RandomDoubleUniform();
-            if (r < *(float*)0x01471064)
-                ++self->m2d0;
+        if (m2cc == 1) {
+            if (gCityRandom_bdc8a0.RandomDoubleUniform() < kGrowthChance_bdc8a0)
+                m2d0 += 1;
         }
+    } else if (m2cc != 0 && m2d0 == 0) {
+        m2cc = 0;
     }
 
-    if (self->m220 > 0.0f)
-        self->m220 -= (float)delta * 0.001f;
-    if (self->m220 < 0.0f)
-        self->m220 = 0.0f;
+    if (m220 > 0.0f)
+        m220 -= (float)delta * 0.001f;
+    if (m220 < 0.0f)
+        m220 = 0.0f;
 }
 
 // Declarations the functions below use (from _at_00bd0000.cpp).
@@ -15770,25 +15873,22 @@ bool City_s00be_88d0__g7::F_be92e0(int newId, int a3, int a4, char a5, int a6)
 }
 
 // @ 0x00be9850
-void Sim::sub_be9850(int a1, float a2)
+void Sim::sub_be9850(uint32_t a1, float a2)
 {
-    int id = VGETID(this->p590);
-    if (a1 == id)
-        return;
-    cCivilization_s00be_9850* noun = (cCivilization_s00be_9850*)((SP::cGameNounManager*)GetNounManager())->GetCivilizationById(a1);
-    if (a2 == 0.0f)
-        a2 = this->FUN00be9250(a1);
-    if (0.0f > a2)
-        return;
-    if (((SP::cCivilization_s00be_eb70*)noun)->GetMoney() < a2)
-        return;
-    ((SP::cCivilization_s00be_eb70*)noun)->SpendMoney(a2);
-    this->map1.clear();
-    this->map2.clear();
-    this->map3.clear();
-    int v = this->f64c;
-    this->map1[a1] = v;
-    this->sub_be92e0(a1, 2, 0, 0, 0);
+    uint32_t ownerId = VGETID(p590);
+    if (a1 != ownerId) {
+        SP::cCivilization_s00be_eb70* civ = (SP::cCivilization_s00be_eb70*)((SP::cGameNounManager*)GetNounManager())->GetCivilizationById(a1);
+        float cost = a2 != 0.0f ? a2 : FUN00be9250(a1);
+        if (!(0.0f > cost) && civ->GetMoney() >= cost) {
+            civ->SpendMoney(cost);
+            map1.clear();
+            map2.clear();
+            map3.clear();
+            int price = f64c;
+            (*(MapIndex::Map<uint32_t, int>*)&map1)[a1] = price;
+            sub_be92e0(a1, 2, 0, 0, 0);
+        }
+    }
 }
 
 // @ 0x00be9980

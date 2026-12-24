@@ -3897,21 +3897,30 @@ void FUN_00e567c0()
     *(float*)(p + 0xc) = 0.0f;
 }
 
+// A direction or point as this function copies it: the copy constructor moves plain data, assignment goes by member.
+struct CellAxis {
+    float x, y, z;
+    CellAxis() {}
+    CellAxis(float a, float b, float c) : x(a), y(b), z(c) {}
+    CellAxis& operator=(const CellAxis& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    CellAxis operator-() const { return CellAxis(-x, -y, -z); }
+    CellAxis operator*(float f) const { return CellAxis(x * f, y * f, z * f); }
+    CellAxis operator+(const CellAxis& v) const { return CellAxis(x + v.x, y + v.y, z + v.z); }
+};
+extern const CellAxis kCellAxisX;                 // 0x015a7c28 unit X axis
 // @ 0x00e577a0
-void FUN_00e577a0(int unused, float* dir, float* origin, float* nearPt, float* farPt)
+void FUN_00e577a0(int, const float* dir, const CellAxis* origin, CellAxis* nearPt, CellAxis* farPt)
 {
-  float d[3];
-  if (*dir > 0.0f) {
-    d[0] = kf15a7c28; d[1] = kf15a7c2c; d[2] = kf15a7c30;
-  } else {
-    d[0] = -kf15a7c28; d[1] = -kf15a7c2c; d[2] = -kf15a7c30;
-  }
-  nearPt[0] = origin[0] + d[0] * kf14007f4;
-  nearPt[1] = origin[1] + d[1] * kf14007f4;
-  nearPt[2] = origin[2] + d[2] * kf14007f4;
-  farPt[0] = origin[0] + d[0] * kf13ebc5c;
-  farPt[1] = origin[1] + d[1] * kf13ebc5c;
-  farPt[2] = origin[2] + d[2] * kf13ebc5c;
+    CellAxis d;
+    if (*dir > 0.0f) {
+        const CellAxis axis = kCellAxisX;
+        d = axis;
+    } else {
+        d = -kCellAxisX;
+    }
+    *nearPt = *origin + d * 15.0f;
+    const float farDistance = kf13ebc5c;
+    *farPt = *origin + d * farDistance;
 }
 
 // @ 0x00e57890

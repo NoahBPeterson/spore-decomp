@@ -145,3 +145,4 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e780a0@@YAXHEMH@Z  00e780a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?sCreatePlant_Type2@SP@@YAHHHHH@Z  00e78570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e7b0a0@@YA_NHHPAXPAMHM@Z  00e7b0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e577a0@@YAXHPBMPBUCellAxis@@PAU1@2@Z  00e577a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
