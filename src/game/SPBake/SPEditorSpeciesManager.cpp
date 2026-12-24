@@ -334,7 +334,8 @@ inline bool GetUInt32_s004d_06e0(const PropertyList_s004d_06e0* pPropList, uint3
     return false;
 }
 }
-App::cPropertyManager* PropertyManager_s004d_06e0();                            // 0x0067DE30
+namespace SP { class cIPropertyManager; cIPropertyManager* PropertyManager(); }   // 0x0067de30
+__forceinline App::cPropertyManager* PropertyManager_s004d_06e0() { return (App::cPropertyManager*)::SP::PropertyManager(); }
 struct Vector2 {
     float x, y;
     Vector2(const Vector2& v) { x = v.x; y = v.y; }
@@ -374,9 +375,10 @@ struct IResourceManager {
 };
 }
 }
+namespace SP { EA::ResourceMan::Manager* ResourceManager(); }   // 0x0067dcd0
 namespace EA {
 namespace ResourceMan {
-IResourceManager* GetManager();  // 0x0067dcd0
+__forceinline IResourceManager* GetManager() { return (IResourceManager*)::SP::ResourceManager(); }
 }
 }
 template <class T> struct ResourcePtr {
@@ -421,8 +423,14 @@ inline bool GetUInt32(PropertyList* pList, uint32_t propertyID, uint32_t& dst)
     return false;
 }
 }
+namespace SP { class cPropertyList;
+bool GetPropertyAsUint32Array(cPropertyList const* p, unsigned int id, unsigned int& count, unsigned int*& values);   // 0x006a0840
+bool GetPropertyAsFloatArray(cPropertyList const* p, unsigned int id, int* pCount, float** ppData);                   // 0x006a08b0
+bool GetPropertyAsKeyInstance(cPropertyList const* p, unsigned int id, unsigned int* pOut);                           // 0x006a12a0
+extern "C" bool GetPropertyAsVector2Array_006a0920(cPropertyList const* p, unsigned int id, int* pCount, void** ppData);
+}
 namespace SP {
-bool GetPropertyAsUint32Array(App::PropertyList* pList, uint32_t propertyID, int* pCount, uint32_t** ppValues);  // 0x006a0840
+__forceinline bool GetPropertyAsUint32Array(App::PropertyList* p, uint32_t id, int* pCount, uint32_t** ppData) { return ::SP::GetPropertyAsUint32Array((::SP::cPropertyList const*)p, id, *(unsigned int*)pCount, *ppData); }
 }
 namespace eastl {
 template <class T> struct sp_vector {
@@ -544,9 +552,9 @@ struct cCreatureSummary {
     uint32_t m618;
     uint32_t m61c;
 };
-int FUN_00556140(EA::ResourceMan::Key* pKey, uint32_t id);                           // 0x00556140 (returns an asset pointer or 0)
-bool FUN_00556210_Has(EA::ResourceMan::Key* pKey, uint32_t id);                       // 0x00556210
-bool FUN_005580e0_Check(EA::ResourceMan::ResourceObject* pDB, uint32_t id, bool b);  // 0x005580e0
+namespace SP { namespace W1G2_55 { struct Key; unsigned int FindModelPart(Key* key, unsigned int id); bool KeyHasAxis(Key* key, void* axis); } }   // 0x00556140, 0x00556210
+
+namespace SP { struct cCreationResource; bool FUN_005580e0_Check(cCreationResource* resource, unsigned int id, bool b); }  // 0x005580e0
 using SP::FunctionalMatch::DeclareParam;
 const float kParamEpsilon = 1.5258789e-05f;  // 0x013f07bc
 // ---- items of slice s004d15c0 end
@@ -573,8 +581,8 @@ float sTuning_150c89c = 100.0f;               // 0x57634c7f
 float sTuning_150c8a0 = 100.0f;               // 0x57634c78
 float sTuning_150c8a4 = 100.0f;               // 0x57634c79
 float sTuning_150c8a8 = 100.0f;               // 0x57634c7a
-float sTuning_150c8ac = 50.0f;               // 0xb6ec210b
-float sTuning_150c8b0 = 500.0f;               // 0x71c653b2
+float gHealthPerLevel = 50.0f;               // 0xb6ec210b
+float gMaxHealthBonus = 500.0f;               // 0x71c653b2
 float sTuning_150c8b4 = 10.0f;               // 0xffb2d688
 float sTuning_150c8b8 = 120.0f;               // 0x49c7436e
 float sTuning_150c8bc = 17.0f;               // 0x0a97c583
@@ -596,7 +604,7 @@ float sTuning_150c8d0 = 2.0f;               // 0x81275d0a
 extern uint32_t sTuning_150c8d8;            // 0x32ca0de1 (seconds -> ms)
 float sTuning_150c8dc = 1.0f;               // 0x3e7cf53b
 uint32_t sTuning_150c8e0 = 0x11170;            // 0x0435d996 (seconds -> ms)
-extern float sTuning_150c904;               // 0x5c74d18b
+float gFoodPerVolume = 1000.0f;             // 0x5c74d18b
 enum PropertyType {
     kPropBool = 1,
     kPropUInt32 = 10,
@@ -650,7 +658,7 @@ inline void ReadPropertyBool(PropertyList_s004d_2450* pList, uint32_t id, bool& 
         dst = *((const EA::Variant*)prop)->GetBool();
 }
 namespace SP {
-IPropManager* PropertyManager();                                                        // 0x0067DE30
+cIPropertyManager* PropertyManager();
 }
 namespace SP {
 
@@ -662,7 +670,7 @@ namespace SP {
 extern "C" bool GetPropertyAsVector2(PropertyList_s004d_2450* p, uint32_t id, RwVector2* pOut);                 // 0x006A10C0
 }
 namespace SP {
-bool GetPropertyAsFloatArray(PropertyList_s004d_2450* p, uint32_t id, int* pCount, float** ppData);      // 0x006A08B0
+__forceinline bool GetPropertyAsFloatArray(PropertyList_s004d_2450* p, uint32_t id, int* pCount, float** ppData) { return GetPropertyAsFloatArray((cPropertyList const*)p, id, pCount, ppData); }
 }
 namespace SP { class cPropertyList; bool GetFloatProperty(cPropertyList const* p, uint32_t id, float& out); bool GetPropertyAsUint32(cPropertyList const* p, uint32_t id, uint32_t* pOut); }
 namespace SP {
@@ -682,19 +690,20 @@ struct Vector3Vector {
     uint32_t mAllocator;
     void resize(uint32_t n);                                        // 0x004548D0
 };
-extern RwVector2 sTuning_15d9834;             // 0xb237e271
-extern RwVector2 sTuning_15d9764;             // 0xf237e2d7
-extern RwVector2 sTuning_15d9a68;             // 0x5237e2d8
-extern RwVector2 sTuning_15d992c;             // 0x036ad587
-extern FloatVector sTuning_15d976c;         // 0x0610d73b
-extern Vector3Vector sTuning_15d96fc;       // 0x53d75041
-extern Vector3Vector sTuning_15d99fc;       // 0xf3d75063
-extern Vector3Vector sTuning_15d97fc;       // 0x33f6c3c4
+RwVector2 sTuning_15d9834;             // 0xb237e271
+RwVector2 sTuning_15d9764;             // 0xf237e2d7
+RwVector2 sTuning_15d9a68;             // 0x5237e2d8
+RwVector2 sTuning_15d992c;             // 0x036ad587
+FloatVector sTuning_15d976c;         // 0x0610d73b
+Vector3Vector sTuning_15d96fc;       // 0x53d75041
+Vector3Vector sTuning_15d99fc;       // 0xf3d75063
+Vector3Vector sTuning_15d97fc;       // 0x33f6c3c4
 // ---- items of slice s004d2450 end
 
 // ---- items of slice s004d34f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kOne;
-extern wchar_t gEmptyWStr[2];   // 0x01667bac
+extern wchar_t gEmptyString16[];   // 0x01667bac
+
 void LoadSpeciesTuning(uint32_t which);
 #include "SP/SpeciesTuningStandIns.h"
 struct MapNode { uint32_t key; uint32_t v[5]; MapNode* next; };
@@ -720,16 +729,17 @@ struct CapsMap {
 struct ColorRGB { float r, g, b; ColorRGB() { ScratchSlots_s004d_34f0<7>(); } };
 struct ResKey { uint32_t instanceID, typeID; int groupID; ResKey() { instanceID = 0; typeID = 0; groupID = 0; } };
 struct ProfWStr { wchar_t* b; wchar_t* e; wchar_t* c; uint32_t alloc;
-    ProfWStr() { b = 0; e = 0; c = 0; b = gEmptyWStr; e = b; c = b + 1; } };
+    ProfWStr() { b = 0; e = 0; c = 0; b = gEmptyString16; e = b; c = b + 1; } };
 struct ProfVec3 { uint32_t* b; uint32_t* e; uint32_t* c; ProfVec3() { b = 0; e = 0; c = 0; } };
 struct ProfObjA {
     uint32_t d[0x1a];
     ProfObjA();   // 0x004e0500
 };
 struct SubTag { SubTag() {} };
+struct Obj { Obj* FUN_00540470(int unused); };   // SPBake/_at_00540000.cpp
 struct ObjAB {
     uint32_t d[0x1a];
-    void SubInit(const SubTag&);   // 0x00540470
+    __forceinline void SubInit(const SubTag& tag) { ((Obj*)this)->FUN_00540470((int)&tag); }   // 0x00540470
     void Init();                   // 0x004e07d0
     ObjAB() { SubTag t; SubInit(t); Init(); }
 };
@@ -886,6 +896,9 @@ struct SpeciesProfile {
 // ---- items of slice s004d92b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "SP/CreatureAbilityStandIns.h"
 extern "C" bool GetPropertyAsKey_006a1250(PropertyList_s004d_92b0* p, uint32_t id, InstanceTypeGroupKey* pOut);  // 0x006A1250
+__forceinline bool GetPropertyAsUint32Array(PropertyList_s004d_92b0* p, uint32_t id, int* pCount, uint32_t** ppData) { return ::SP::GetPropertyAsUint32Array((::SP::cPropertyList const*)p, id, *(unsigned int*)pCount, *ppData); }
+__forceinline bool GetPropertyAsFloatArray(PropertyList_s004d_92b0* p, uint32_t id, int* pCount, float** ppData) { return ::SP::GetPropertyAsFloatArray((::SP::cPropertyList const*)p, id, pCount, ppData); }
+__forceinline bool GetPropertyAsKeyInstance(PropertyList_s004d_92b0* p, uint32_t id, uint32_t* pOut) { return ::SP::GetPropertyAsKeyInstance((::SP::cPropertyList const*)p, id, pOut); }
 namespace link_c { extern "C" bool GetPropertyAsText(PropertyList_s004d_92b0* p, uint32_t id, LocalizedString* pOut); }  // 0x006A1360
 // ---- items of slice s004d92b0 end
 
@@ -916,7 +929,7 @@ namespace SP {
 static const float kMaxFloat = 3.402823466e+38F;   // FLT_MAX (named constant: /Od copies it into the inline ctor's params)
 }
 namespace SP {
-extern wchar_t gEmptyWideString[];                 // 0x01667BAC (eastl empty-string sentinel)
+
 }
 namespace SP {
 struct SpAllocatorTag { SpAllocatorTag() {} };
@@ -937,7 +950,7 @@ struct WideString_s004d_a440
 	StringAllocator mAllocator;
 	explicit WideString_s004d_a440(const SpAllocatorTag& tag) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(tag)
 	{
-		mpBegin = gEmptyWideString;
+		mpBegin = gEmptyString16;
 		mpEnd = mpBegin;
 		mpCapacity = mpBegin + 1;
 	}
@@ -1113,20 +1126,20 @@ struct PaintSystem {
 // ---- items of slice s004db1b0 end
 
 // ---- items of slice s004db6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t gEmptyWStr[];            // 0x01667bac, eastl empty-string sentinel
-extern wchar_t gNewlineW[];                                  // L"\n" at 0x013f0ce0
+
+wchar_t gNewlineW[] = L"\n";                                  // 0x013f0ce0
 #pragma intrinsic(strcmp)
 void operator delete[](void* p);       // 0x00f47380
 struct WString16 {                        // eastl::basic_string<wchar_t>, 12 bytes (+ empty allocator)
     wchar_t* b; wchar_t* e; wchar_t* cap;
-    WString16() { b = 0; e = 0; cap = 0; b = gEmptyWStr; e = b; cap = b + 1; }
+    WString16() { b = 0; e = 0; cap = 0; b = gEmptyString16; e = b; cap = b + 1; }
     void FreeBuffer();                  // 0x004237d0
     void Ctor(const wchar_t* s, char* tag);   // 0x0041df50
     void Append(const wchar_t* pBegin, const wchar_t* pEnd);   // 0x00429580
 };
 struct CString {                        // eastl::basic_string<char>
     char* b; char* e; char* cap;
-    CString() { b = 0; e = 0; cap = 0; b = (char*)gEmptyWStr; e = b; cap = b + 1; }
+    CString() { b = 0; e = 0; cap = 0; b = (char*)gEmptyString16; e = b; cap = b + 1; }
     void assign(const char* pBegin, const char* pEnd);   // 0x00454cb0
     void Dtor();                        // 0x00530670
     void InlineFree() { if ((cap - b) > 1 && b) operator delete[](b); }
@@ -1141,19 +1154,20 @@ struct VecF {                           // eastl::vector<float>
     void Dtor();                        // 0x00425990
     void push_back(const float& v);     // 0x004547f0
 };
+struct VectorU32 { bool empty() const; };   // 0x00526430 (SPBake/SPEditorResource.cpp)
 struct VecK {                           // eastl::vector<Item12>
     Item12* b; Item12* e; Item12* cap;
     uint32_t alloc;
     void AllocCtor(char* tag);          // 0x00429360
     void Ctor(char* tag);               // 0x00540470
     void Reserve(uint32_t n);           // 0x0041e4d0
-    bool Empty();                       // 0x00526430 (shared instantiation)
+    __forceinline bool Empty() { return ((const ::VectorU32*)this)->empty(); }   // 0x00526430 (shared instantiation)
     void Dtor();                        // 0x005156b0
 };
 struct VecC {                           // eastl::vector<FunctionalMatch::Constraint>
     uint32_t* b; uint32_t* e; uint32_t* cap;
     void Ctor(char* tag);               // 0x00540470
-    bool Empty();                       // 0x00526430
+    __forceinline bool Empty() { return ((const ::VectorU32*)this)->empty(); }   // 0x00526430
     void PushBack(void* constraint);    // 0x004e18e0
     void Dtor();                        // 0x004e1780 (applied to the Constraint's inner vector)
 };
@@ -1169,11 +1183,12 @@ struct RbIter {                         // rbtree_iterator
     FloatVecNode* Deref();              // 0x00564f50
     void Inc();                         // 0x00422c50
 };
+namespace mig_s004e3e10 { struct Node_s004e_3e10; struct RbMap { void DoNuke(Node_s004e_3e10* root); }; }
 struct RbMap {                          // eastl::map<Item12, vector<float>>
     uint32_t pad[7];
     void Ctor(char* tag);               // 0x004b5980
     VecF* Index(Item12* key);           // 0x004e1a90
-    void DoNuke(void* root);            // 0x004e4170
+    __forceinline void DoNuke(void* root) { ((::mig_s004e3e10::RbMap*)this)->DoNuke((::mig_s004e3e10::Node_s004e_3e10*)root); }   // 0x004e4170
 };
 struct IFileStream {
     virtual void v0();
@@ -1212,14 +1227,15 @@ struct IResourceManagerFull {
 struct ParamDef { uint32_t id; const char* name; };
 extern ParamDef gSpeciesParams[26];     // 0x013f07e8
 extern "C" IObjectTemplateDB* ObjectTemplateDB_0067cb40();          // 0x0067cb40
-IResourceManagerFull* GetManager_s004d_b6e0();             // 0x0067dcd0
+__forceinline IResourceManagerFull* GetManager_s004d_b6e0() { return (IResourceManagerFull*)::SP::ResourceManager(); }
 void  ArgScriptOutput(void* parser, const char* fmt, ...);   // EA::ArgScript::Output 0x00841000
 void  AppendFormat(WString16* s, const wchar_t* fmt, ...);     // 0x004e0850 (append sprintf)
 void  Format(WString16* s, const wchar_t* fmt, ...);           // 0x0041e050 (sprintf)
 extern "C" void GetDirString(uint32_t id, WString16* out, int flag);      // 0x00688830
 extern "C" void* FUN_006abeb0(uint32_t size);                              // 0x006abeb0
 WString16* ConvertToString16(WString16* out, const char* s, int n);   // EA::ConvertToString16 0x0093c5a0
-CString* ConvertToString8(CString* out, WString16* s);              // EA::ConvertToString8  0x0093c570
+namespace EA { eastl::basic_string<char, eastl::allocator>* ConvertToString8(eastl::basic_string<char, eastl::allocator>* out, const eastl::basic_string<wchar_t, eastl::allocator>& s); }   // 0x0093c570
+__forceinline CString* ConvertToString8(CString* out, WString16* s) { return (CString*)::EA::ConvertToString8((eastl::basic_string<char, eastl::allocator>*)out, *(const eastl::basic_string<wchar_t, eastl::allocator>*)s); }
 void  OpenFile(const wchar_t* path);                         // EA::Process::OpenFile 0x00935e60
 namespace SP {
 struct cSpeciesCheat_s004d_b6e0 {
@@ -1320,6 +1336,7 @@ template <class P> struct use_first_s004e_01d0 {};
 namespace eastl {
 struct true_type {};
 }
+struct PoolRehashPolicy { int GetNextBucketCount(unsigned int key); int GetBucketCount(int key); };   // UTFSpore_Win32/_at_00920000.cpp
 namespace eastl {
 struct prime_rehash_policy_s004e_01d0 {
     float mfMaxLoadFactor;
@@ -1327,8 +1344,8 @@ struct prime_rehash_policy_s004e_01d0 {
     uint32_t mnNextResize;
     prime_rehash_policy_s004e_01d0(float fMaxLoadFactor = 1.f) : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(2.f), mnNextResize(0) {}
     static uint32_t GetPrevBucketCountOnly(uint32_t nBucketCountHint);   // 0x00921340
-    uint32_t GetNextBucketCount(uint32_t nBucketCountHint) const;        // 0x00921360
-    uint32_t GetBucketCount(uint32_t nElementCount) const;               // 0x009213C0
+    __forceinline uint32_t GetNextBucketCount(uint32_t nBucketCountHint) const { return ((::PoolRehashPolicy*)this)->GetNextBucketCount(nBucketCountHint); }   // 0x00921360
+    __forceinline uint32_t GetBucketCount(uint32_t nElementCount) const { return ((::PoolRehashPolicy*)this)->GetBucketCount((int)nElementCount); }   // 0x009213C0
 };
 }
 namespace eastl {
@@ -1448,7 +1465,7 @@ public:
     void set_max_load_factor(float fMaxLoadFactor);
     void rehash_policy(const prime_rehash_policy_s004e_01d0& rehashPolicy) {
         mRehashPolicy = rehashPolicy;
-        const uint32_t nBuckets = rehashPolicy.GetBucketCount((uint32_t)mnElementCount);
+        const uint32_t nBuckets = (uint32_t)((::PoolRehashPolicy*)&rehashPolicy)->GetBucketCount((int)mnElementCount);
         if (nBuckets > mnBucketCount)
             DoRehash(nBuckets);
     }
@@ -1827,8 +1844,8 @@ struct prime_rehash_policy_s004c_d1b0 {
     uint32_t mnNextResize;
     prime_rehash_policy_s004c_d1b0(float fMaxLoadFactor = 1.f) : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(2.f), mnNextResize(0) {}
     static uint32_t GetPrevBucketCountOnly(uint32_t nBucketCountHint);   // 0x00921340
-    uint32_t GetNextBucketCount(uint32_t nBucketCountHint) const;        // 0x00921360
-    uint32_t GetBucketCount(uint32_t nElementCount) const;               // 0x009213C0
+    __forceinline uint32_t GetNextBucketCount(uint32_t nBucketCountHint) const { return ((::PoolRehashPolicy*)this)->GetNextBucketCount(nBucketCountHint); }   // 0x00921360
+    __forceinline uint32_t GetBucketCount(uint32_t nElementCount) const { return ((::PoolRehashPolicy*)this)->GetBucketCount((int)nElementCount); }   // 0x009213C0
 };
 }
 namespace eastl {
@@ -1875,7 +1892,7 @@ public:
     void set_max_load_factor(float fMaxLoadFactor);
     void rehash_policy(const prime_rehash_policy_s004c_d1b0& rehashPolicy) {
         mRehashPolicy = rehashPolicy;
-        const uint32_t nBuckets = rehashPolicy.GetBucketCount((uint32_t)mnElementCount);
+        const uint32_t nBuckets = (uint32_t)((::PoolRehashPolicy*)&rehashPolicy)->GetBucketCount((int)mnElementCount);
         if (nBuckets > mnBucketCount)
             DoRehash(nBuckets);
     }
@@ -2256,7 +2273,7 @@ inline void fill(T* first, T* last, const T& value)
 }
 }
 namespace eastl {
-Word32* uninitialized_copy_ext(const Word32* first, const Word32* last, Word32* result);   // 0x00511F70
+template <class InputIterator, class InputSentinel, class ForwardIterator> ForwardIterator uninitialized_copy_ptr(InputIterator first, InputSentinel last, ForwardIterator result);   // 0x00511F70
 }
 namespace eastl {
 template <class T> __forceinline void destruct_s004c_f770(T* first, T* last)
@@ -2436,7 +2453,7 @@ template <class T> struct Vec_s004ccb70 {
     T* begin() const { return mpBegin; }
     T* end() const { return mpEnd; }
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    bool empty() const;                              // 0x00526430
+    __forceinline bool empty() const { return ((const ::VectorU32*)this)->empty(); }   // 0x00526430
     T& operator[](uint32_t i) { return mpBegin[i]; }
 };
 
@@ -2453,7 +2470,7 @@ struct NodeWeightVector_s004ccb70 {
     NodeWeightAllocator_s004ccb70 mAllocator;
     NodeWeightVector_s004ccb70(const AllocTag_s004ccb70& tag = AllocTag_s004ccb70()) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(tag) {}
     ~NodeWeightVector_s004ccb70();                   // 0x004CDDD0
-    bool empty() const;                              // 0x00526430
+    __forceinline bool empty() const { return ((const ::VectorU32*)this)->empty(); }   // 0x00526430
     int size() const { return (int)(mpEnd - mpBegin); }
 };
 
@@ -3037,8 +3054,9 @@ FixedVectorPtr4::FixedVectorPtr4()
 }
 
 // @ 0x004cea40
+__declspec(dllimport) void* __cdecl ImportedMemmove(void* dst, const void* src, unsigned int n);   // the CRT import
 namespace vp_e770 {
-__declspec(dllimport) void* __cdecl ImportedMemmove(void* dst, const void* src, unsigned int n);   // the CRT import (string.h memmove under /MD)
+
 
 struct true_type { true_type() {} };
 
@@ -3313,7 +3331,7 @@ extern "C" void __cdecl FUN_004d0d40(...);
 
 
 
-extern "C" void __cdecl FUN_00f47380(...);
+
 struct S3 { int m0; int m1; int m2; };
 struct D_004cf2c0 { void FUN_004cf2c0(int a4, int a8, int a12); };
 // ---- items of slice s004cf2c0 end
@@ -3449,7 +3467,7 @@ void D_004cf2c0::FUN_004cf2c0(int a4, int a8, int a12)
         if (v_l344_11 != 0) {
             if ((int)*(int*)((char*)v_l344_11 - 4) != 0) {
                 v_l340_24 = v_l344_11;
-                FUN_00f47380((unsigned int)v_l340_24);
+                operator delete[]((void*)v_l340_24);
             }
         }
         *(int*)(char*)(int)this = v_l80_20;
@@ -3506,7 +3524,7 @@ extern "C" void __cdecl FUN_004d0a80(...);
 extern "C" void __cdecl FUN_004d0dd0(...);
 extern "C" void __cdecl FUN_004d0e90(...);
 
-struct C_00501290 { void FUN_00501290(unsigned int); };
+struct Vec4f { Vec4f& operator=(const Vec4f& o); };   // 0x00501290 (UTFSpore_Win32/_at_00500000.cpp)
 struct S5 { int m0; int m1; int m2; int m3; int m4; };
 struct D_004cf770 { void FUN_004cf770(int a4, int a8, int a12); };
 // ---- items of slice s004cf770 end
@@ -3567,7 +3585,7 @@ void D_004cf770::FUN_004cf770(int a4, int a8, int a12)
         if ((unsigned int)a8 > (unsigned int)0) {
             v_l28_g = (int)(int)*(int*)(char*)a12;
             v_l56_a = (int)&v_l24;
-            ((C_00501290*)v_l56_a)->FUN_00501290((unsigned int)(a12 + 4));
+            *(Vec4f*)v_l56_a = *(const Vec4f*)(a12 + 4);
             v_l32_p = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 20);
             v_l8 = (int)(int)*(int*)((char*)(int)this + 4);
             if ((unsigned int)a8 < (unsigned int)v_l32_p) {
@@ -3629,7 +3647,7 @@ void D_004cf770::FUN_004cf770(int a4, int a8, int a12)
         if (v_l264_16 != 0) {
             if ((int)*(int*)((char*)v_l264_16 - 4) != 0) {
                 v_l260 = v_l264_16;
-                FUN_00f47380((unsigned int)v_l260);
+                operator delete[]((void*)v_l260);
             }
         }
         *(int*)(char*)(int)this = v_l48;
@@ -3770,7 +3788,7 @@ template <> template <> void vector_s004c_f770<Word32>::DoAssignFromIterator<con
     } else {
         const Word32* position = first + (mpEnd - mpBegin);
         eastl::copy(first, position, mpBegin);
-        mpEnd = eastl::uninitialized_copy_ext(position, last, mpEnd);
+        mpEnd = (Word32*)eastl::uninitialized_copy_ptr<unsigned int*, unsigned int*, unsigned int*>((unsigned int*)position, (unsigned int*)last, (unsigned int*)mpEnd);
         ScratchSlots<17>();
     }
 }
@@ -4160,12 +4178,12 @@ void BuildParameters(cCreatureSummary* pSummary, eastl::sp_vector<DeclareParam>&
                     if (SP::GetPropertyAsUint32Array(pEntry->GetPropList(), 0x88ec8f6c, &numKeys, &pKeys) && numKeys > 0) {
                         bPass = false;
                         if ((pSummary->mArchetype == 0x65672ade || pSummary->mArchetype == 0x4178b8e8) &&
-                            FUN_00556140(&pSummary->mKey, 0x2db6dad3) == 0) {
+                            ::SP::W1G2_55::FindModelPart((::SP::W1G2_55::Key*)&pSummary->mKey, 0x2db6dad3) == 0) {
                             bPass = true;
                         } else {
                             for (int k = 0; k < numKeys; ++k) {
                                 uint32_t key = pKeys[k];
-                                if (FUN_00556210_Has(&pSummary->mKey, key)) {
+                                if (::SP::W1G2_55::KeyHasAxis((::SP::W1G2_55::Key*)&pSummary->mKey, (void*)key)) {
                                     bPass = true;
                                     break;
                                 }
@@ -4185,7 +4203,7 @@ void BuildParameters(cCreatureSummary* pSummary, eastl::sp_vector<DeclareParam>&
                                 pDB = pResource.mpObject;
                             ScratchSlots<4>();
                         }
-                        bPass = pDB && FUN_005580e0_Check(pDB, databaseKey, true);
+                        bPass = pDB && ::SP::FUN_005580e0_Check((::SP::cCreationResource*)pDB, databaseKey, true);
                     }
                     break;
                 }
@@ -4214,7 +4232,7 @@ void LoadSpeciesTuning(bool force)
     if (force || !sSpeciesTuningLoaded) {
         sSpeciesTuningLoaded = true;
 
-        IPropManager* propManager = PropertyManager();
+        IPropManager* propManager = (IPropManager*)PropertyManager();
         PropertyListPtr propList;
         if (propManager->GetGlobalPropertyList(0x236f18f2, propList.AsPPTypeParam())) {
             ReadPropertyUInt32(propList.mpObject, 0x1368995d, gSpeciesSummarizerVersion);
@@ -4238,8 +4256,8 @@ void LoadSpeciesTuning(bool force)
             ReadPropertyFloat(propList.mpObject, 0x57634c78, sTuning_150c8a0);
             ReadPropertyFloat(propList.mpObject, 0x57634c79, sTuning_150c8a4);
             ReadPropertyFloat(propList.mpObject, 0x57634c7a, sTuning_150c8a8);
-            ReadPropertyFloat(propList.mpObject, 0xb6ec210b, sTuning_150c8ac);
-            ReadPropertyFloat(propList.mpObject, 0x71c653b2, sTuning_150c8b0);
+            ReadPropertyFloat(propList.mpObject, 0xb6ec210b, gHealthPerLevel);
+            ReadPropertyFloat(propList.mpObject, 0x71c653b2, gMaxHealthBonus);
             ReadPropertyFloat(propList.mpObject, 0xffb2d688, sTuning_150c8b4);
             ReadPropertyFloat(propList.mpObject, 0x49c7436e, sTuning_150c8b8);
             ReadPropertyFloat(propList.mpObject, 0x0a97c583, sTuning_150c8bc);
@@ -4276,7 +4294,7 @@ void LoadSpeciesTuning(bool force)
 
             ::SP::GetPropertyAsUint32((const ::SP::cPropertyList*)propList.mpObject, 0x0435d996, &sTuning_150c8e0);
             sTuning_150c8e0 *= 1000;
-            ::SP::GetFloatProperty((const ::SP::cPropertyList*)propList.mpObject, 0x5c74d18b, sTuning_150c904);
+            ::SP::GetFloatProperty((const ::SP::cPropertyList*)propList.mpObject, 0x5c74d18b, gFoodPerVolume);
 
             int numVectors;
             Vector3* source;
@@ -4640,13 +4658,14 @@ void SpeciesDB_Op2(void* self)
 { (void)self; }
 
 // ---- items of slice s004d4ad0 begin (byte-exact lifted body; callee call shapes kept as in the lift)
-extern "C" unsigned char g_01601760[];
+namespace EA { namespace Random { class RandomLinearCongruential; } }
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 struct C_00454860 { void FUN_00454860(unsigned int); };
 template <class T, int N> struct vector_s0047_3e40 { unsigned int size() const; };  // 0x004746a0
 
 struct C_004e07d0 { void FUN_004e07d0(); };
 struct C_004e1bf0 { void FUN_004e1bf0(); };
-struct C_00540470 { void FUN_00540470(unsigned int); };
+
 struct C_00a68fb0 { int FUN_00a68fb0(unsigned int); };
 #pragma pack(push, 1)
 struct Fr0_004d4ad0 {
@@ -4665,7 +4684,7 @@ void D_004d4ad0::FUN_004d4ad0()
 {
     Fr0_004d4ad0 fb;
     Fr1_004d4ad0 fa;
-    ((C_00540470*)(int)((int*)((char*)&fb + 168)))->FUN_00540470((unsigned int)(int)((int*)((char*)&fb + 135)));
+    ((Obj*)(int)((int*)((char*)&fb + 168)))->FUN_00540470((int)((int*)((char*)&fb + 135)));
     ((C_004e07d0*)(int)((int*)((char*)&fb + 168)))->FUN_004e07d0();
     (*((int*)((char*)&fb + 120))) = (int)this + 1520;
     (*((int*)((char*)&fb + 124))) = (int)this + 1516;
@@ -4707,7 +4726,7 @@ void D_004d4ad0::FUN_004d4ad0()
         ((C_00454860*)(int)((int*)((char*)&fb + 168)))->FUN_00454860((unsigned int)(int)((int*)((char*)&fb + 152)));
     }
     (*((int*)((char*)&fb + 40))) = (*((int*)((char*)&fb + 172))) - (*((int*)((char*)&fb + 168))) >> 2;
-    (*((int*)((char*)&fb + 36))) = (int)((C_00a68fb0*)(int)g_01601760)->FUN_00a68fb0((unsigned int)((*((int*)((char*)&fb + 40))) - 1));
+    (*((int*)((char*)&fb + 36))) = (int)((C_00a68fb0*)(int)&::SP::sMathRandom)->FUN_00a68fb0((unsigned int)((*((int*)((char*)&fb + 40))) - 1));
     *(int*)((char*)(int)this + 1568) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 168))) + (*((int*)((char*)&fb + 36))) * 4);
     ((UIntVecOut*)(int)((int*)((char*)&fb + 168)))->erase((unsigned int*)(*((int*)((char*)&fb + 168))), (unsigned int*)(*((int*)((char*)&fb + 172))));
     if ((int)*(int*)((char*)(int)this + 1492) == (*((int*)((char*)&fb + 276)))) {
@@ -4728,7 +4747,7 @@ void D_004d4ad0::FUN_004d4ad0()
     }
     if ((unsigned int)((*((int*)((char*)&fb + 172))) - (*((int*)((char*)&fb + 168))) >> 2) > (unsigned int)0) {
         (*((int*)((char*)&fb + 0))) = ((vector_s0047_3e40<unsigned int, 4>*)(int)((int*)((char*)&fb + 168)))->size() - 1;
-        (*((int*)((char*)&fa + 0))) = (int)((C_00a68fb0*)(int)g_01601760)->FUN_00a68fb0((unsigned int)(*((int*)((char*)&fb + 0))));
+        (*((int*)((char*)&fa + 0))) = (int)((C_00a68fb0*)(int)&::SP::sMathRandom)->FUN_00a68fb0((unsigned int)(*((int*)((char*)&fb + 0))));
         *(int*)((char*)(int)this + 1572) = (int)(int)*(int*)((char*)(*((int*)((char*)&fb + 168))) + (*((int*)((char*)&fa + 0))) * 4);
     } else {
         *(int*)((char*)(int)this + 1572) = 30;
@@ -4866,7 +4885,7 @@ struct IResourceManager {
     virtual bool GetResource(const ResourceKey& key, ResourceObject** ppOut,
                              int a, int b, int c, int d);              // slot 3
 };
-IResourceManager* GetManager();                                         // 0x0067DCD0
+__forceinline IResourceManager* GetManager() { return (IResourceManager*)::SP::ResourceManager(); }
 cAssetMetadata* GetAssetMetadata(ResourceObjectPtr* p);                  // 0x00421F60
 
 struct PropertyList {
@@ -4885,7 +4904,7 @@ struct PropertyListSource_s004d5020 {
     virtual PropertyList* GetPropertyList(uint32_t instanceID, uint32_t groupID);  // slot 22
 };
 PropertyListSource* GetPropertyListSource();                           // 0x00401010
-void* PropertyManager();                                                // 0x0067DE30
+__forceinline void* PropertyManager() { return ::SP::PropertyManager(); }
 
 namespace SP { namespace cTribeTool {
 
@@ -4893,9 +4912,9 @@ namespace SP { namespace cTribeTool {
 
 
 
-bool GetPropertyAsUint32Array(PropertyList* p, uint32_t id, int* pCount, uint32_t** ppData);  // 0x006A0840
-bool GetPropertyAsVector2Array(PropertyList* p, uint32_t id, int* pCount, Vector2** ppData);  // 0x006A0920
-bool GetPropertyAsVector2(PropertyList* p, uint32_t id, Vector2* pOut); // 0x006A10C0
+__forceinline bool GetPropertyAsUint32Array(PropertyList* p, uint32_t id, int* pCount, uint32_t** ppData) { return ::SP::GetPropertyAsUint32Array((::SP::cPropertyList const*)p, id, *(unsigned int*)pCount, *ppData); }
+__forceinline bool GetPropertyAsVector2Array(PropertyList* p, uint32_t id, int* pCount, Vector2** ppData) { return ::SP::GetPropertyAsVector2Array_006a0920((::SP::cPropertyList const*)p, id, pCount, (void**)ppData); }
+__forceinline bool GetPropertyAsVector2(PropertyList* p, uint32_t id, Vector2* pOut) { return ::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)p, id, (RwVector2*)pOut); }
 
 struct cCreatureAbility_s004d5020 {
     uint32_t pad0[2];
@@ -4955,12 +4974,9 @@ struct AbilityPtrVector {
     cCreatureAbility** begin() { return mpBegin; }
     cCreatureAbility** end() { return mpEnd; }
 };
-extern AbilityPtrVector gCreatureAbilities;   // 0x015D9780
+AbilityPtrVector gCreatureAbilities;   // 0x015D9780
 
 // Tuning globals.
-extern float gFoodPerVolume;      // 0x0150C904 (1000.0)
-extern float gHealthPerLevel;     // 0x0150C8AC (50.0)
-extern float gMaxHealthBonus;     // 0x0150C8B0 (500.0)
 
 // Per-capability accumulator (value of the capsInfos fixed_hash_map).
 struct PartLayout {
@@ -5985,9 +6001,9 @@ inline void ReadPropertyUInt32(PropertyList* pList, uint32_t id, uint32_t& dst)
         dst = *((const EA::Variant*)prop)->GetUint32();
 }
 
-bool GetPropertyAsVector2(PropertyList* p, uint32_t id, Vector2* pOut);
-bool GetPropertyAsVector2Array(PropertyList* p, uint32_t id, int* pCount, Vector2** ppData);
-bool GetPropertyAsUint32Array(PropertyList* p, uint32_t id, int* pCount, uint32_t** ppData);
+__forceinline bool GetPropertyAsVector2(PropertyList* p, uint32_t id, Vector2* pOut) { return ::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)p, id, (RwVector2*)pOut); }
+__forceinline bool GetPropertyAsVector2Array(PropertyList* p, uint32_t id, int* pCount, Vector2** ppData) { return ::SP::GetPropertyAsVector2Array_006a0920((::SP::cPropertyList const*)p, id, pCount, (void**)ppData); }
+__forceinline bool GetPropertyAsUint32Array(PropertyList* p, uint32_t id, int* pCount, uint32_t** ppData) { return ::SP::GetPropertyAsUint32Array((::SP::cPropertyList const*)p, id, *(unsigned int*)pCount, *ppData); }
 bool GetPropertyFloatRange(PropertyList* p, uint32_t id, float* pMin, float* pMax);
 bool GetPropertyVector3Range(PropertyList* p, uint32_t id, Vector3* pRange);
 float RandomInRange(const Vector2& range);
@@ -6055,14 +6071,14 @@ struct AbilityVector_s004dd060 {
     AutoRefCount<cCreatureAbility>* mpEnd;
     AutoRefCount<cCreatureAbility>* mpCapacity;
     uint32_t mAllocator;
-    bool empty();
+    __forceinline bool empty() { return ((const ::VectorU32*)this)->empty(); }
     void reserve(uint32_t n);
     void push_back(const AutoRefCount<cCreatureAbility>& v);
 };
-extern AbilityVector gCreatureAbilities;
+static AbilityVector& gCreatureAbilities = *(AbilityVector*)&::s004d5020::gCreatureAbilities;
 
 namespace SP {
-IPropManager* PropertyManager();
+__forceinline IPropManager* PropertyManager() { return (IPropManager*)::SP::PropertyManager(); }
 bool ReadAbilityData(cCreatureAbility* pAbility, PropertyList* pList);
 namespace { void LoadSpeciesTuning(bool force); }
 }
@@ -6802,7 +6818,7 @@ bool SP::cSPEditorSpeciesManager_s004d_c660::HandleMessage(int msgId, void* payl
 namespace SP {
 float RandomInRange(const TuningRange& range)
 {
-    return (float)RandomRange(&sMathRandom, range[0], range[1]);
+    return (float)RandomRange((RandomLinearCongruential*)&::SP::sMathRandom, range[0], range[1]);
 }
 }  // namespace SP
 
