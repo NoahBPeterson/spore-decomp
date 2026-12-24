@@ -28,3 +28,4 @@
 ../src/game/UTFSpore_Win32/truetype.cpp  _FF_GetUPEM  008cf450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 ../src/game/UTFSpore_Win32/truetype.cpp  ?GetFontWideOutlineMetrics@s008cef90@@YAXPAUsfntClass@1@PAUMetrics@1@1@Z  008cf460  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/truetype.cpp  ?FF_SortMapRecords@s008cef90@@YAXPAURec@1@H@Z  008cfac0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/truetype.cpp  ?New_kernClass@s008cfd50@@YAPAUkernClass@1@PAUtsiMemObject@1@PAUInputStream@1@@Z  008cd6f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

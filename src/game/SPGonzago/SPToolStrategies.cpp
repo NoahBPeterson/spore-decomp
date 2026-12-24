@@ -2405,9 +2405,9 @@ public:
     AutoRefCount() : mpObject(0) {}
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
     __forceinline AutoRefCount& operator=(T* pObject) {
-        if (mpObject != pObject) {
-            if (pObject) pObject->AddRef();
+        if (pObject != mpObject) {
             T* pOld = mpObject;
+            if (pObject) pObject->AddRef();
             mpObject = pObject;
             if (pOld) pOld->Release();
         }
@@ -2508,7 +2508,7 @@ namespace SP {
 bool __stdcall StartTool_568b0(cSPToolStrategy_s0105_93e0* self, const Vector3_s0105_93e0& position, int flags);  // 0x010568b0
 }
 namespace SP {
-void __stdcall CreatePanicBubbleForTool(cSPToolStrategy_s0105_93e0* self, Vector3_s0105_93e0 position);           // 0x01059170
+void __cdecl CreatePanicBubbleForTool(cSPToolStrategy_s0105_93e0* self, Vector3_s0105_93e0 position);           // 0x01059170
 }
 namespace SP {
 cSPPieMenu* FUN_00b3d3c0_s0105_93e0();                                     // 0x00b3d3c0
@@ -4031,19 +4031,23 @@ bool cSPDeepSpaceProjectileToolStrategy::StartTool(cSpaceToolData_s0105_54c0__to
     bool bResult = false;
     if (pDirection->x != gZeroVector.x || pDirection->y != gZeroVector.y
         || pDirection->z != gZeroVector.z) {
-        cSPNoun_s0105_54c0__tools* pNoun = NounManager_s0105_54c0__tools()->CreateNoun(0x24270c7);
+        cGameNounManager_s0105_54c0__tools* pNounManager = NounManager_s0105_54c0__tools();
+        cSPNoun_s0105_54c0__tools* pNoun = pNounManager->CreateNoun(0x24270c7);
         void* pProjectile = (pNoun != 0) ? pNoun->Slot0c(0x24270c6) : 0;
 
-        float fInv = 1.0f / sqrtf(pDirection->x * pDirection->x
-                                  + pDirection->y * pDirection->y
-                                  + pDirection->z * pDirection->z);
+        float fInv = 1.0f / sqrtf(pDirection->y * pDirection->y
+                                  + (pDirection->x * pDirection->x
+                                     + pDirection->z * pDirection->z));
         Vector3 velocity;
-        velocity.x = pDirection->x * fInv * 2000.0f;
-        velocity.y = pDirection->y * fInv * 2000.0f;
-        velocity.z = pDirection->z * fInv * 2000.0f;
+        velocity.x = pDirection->x * fInv;
+        velocity.y = pDirection->y * fInv;
+        velocity.z = pDirection->z * fInv;
+        velocity.x *= 2000.0f;
+        velocity.y *= 2000.0f;
+        velocity.z *= 2000.0f;
 
         LaunchProjectile(pTool, pProjectile, &velocity, pDirection);
-        return true;
+        bResult = true;
     }
     return bResult;
 }
@@ -5821,21 +5825,20 @@ bool cSPDefaultBeamTool_s0105_93e0::StartTool(cSPToolStrategy_s0105_93e0* self, 
 
     IRefCounted_s0105_93e0* pItem = self->mpTargetItem;
     IRefCounted_s0105_93e0* pCasted = pItem ? (IRefCounted_s0105_93e0*)pItem->vb8((const void*)0x13f94d4) : 0;
+    AutoRefCount<cBeamTarget> pTarget;
     if (!pCasted)
         return true;
 
     Vector3_s0105_93e0 positionCopy = position;
-    AutoRefCount<cBeamTarget> pTarget;
     pTarget = self->mBeamTarget;
-    if (pTarget) {
-        if (pTarget->IsValid()) {
-            v48(self, &positionCopy);
-            pTarget = self->mBeamTarget;
-            if (((::SpaceToolData_s0104_cd50*)self)->HasFlag())
-                FUN_00b3d3c0_s0105_93e0()->SetSomething(7);
-        }
-        pTarget->mb154 = 1;
+    if (!pTarget || pTarget->IsValid()) {
+        v48(self, &positionCopy);
+        pTarget = self->mBeamTarget;
+        if (((::SpaceToolData_s0104_cd50*)self)->HasFlag())
+            FUN_00b3d3c0_s0105_93e0()->SetSomething(7);
     }
+    if (pTarget)
+        pTarget->mb154 = 1;
 
     CreatePanicBubbleForTool(self, position);
     return true;

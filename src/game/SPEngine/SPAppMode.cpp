@@ -8,6 +8,8 @@ extern "C" char g_13eb90c[];          // 0x013eb90c RefBaseA22 vtable
 extern "C" char vtbl_SlotMessage[];          // 0x013eb844 slot message vtable
 
 #include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cError.h"
 #include "game/types.h"
 #include "EA/Messaging/IHandlerRC.h"
 #include <string.h>
@@ -120,7 +122,6 @@ struct CheatCmd : CmdBase {
 };
 
 IAppViewer* CreateCameraManager();      // 0x007c7700
-void ErrorNoSuchMode(const char* fmt);
 struct cAppModeInfoC;
 namespace eastl { template <typename T> T* uninitialized_copy_ptr(T* first, T* last, T* dest); }
 static __forceinline void* AppModeInfoUninitializedCopy(void* first, void* last, void* dest) // 0x007d8890
@@ -262,12 +263,33 @@ class cApp { public:
     bool Shutdown();                                         // @ 0x007d9120
 };
 
-struct cAppModeCheat {
-    void* mVtbl;                        // +0x00
-    void* mOutput;                      // +0x04
-    int   mReserved[2];                 // +0x08
-    void* mManager;                     // +0x10
-    void Execute(void* args);           // @ 0x007d8ab0
+// The app as the console command sees it: its mode list.
+struct cAppModeList {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual unsigned AppModeID(int index);      // +0x34
+    virtual unsigned ActiveAppModeID();         // +0x38
+    virtual int NumAppModes();                  // +0x3c
+    virtual bool SetAppModeByIndex(int index);  // +0x40
+    virtual void Slot44();
+    virtual const char* AppModeName(int index); // +0x48
+};
+
+struct cAppModeCheat : EA::ArgScript::cCommandBase {
+    int mField0c;                               // +0x0c
+    cAppModeList* mManager;                     // +0x10
+    void Execute(EA::ArgScript::cArguments* args); // @ 0x007d8ab0
 };
 }
 
@@ -639,60 +661,46 @@ SP::cAppModeInfo* cAppModeInfoAssignBackward(SP::cAppModeInfo* first, SP::cAppMo
     return dest;
 }
 
-static inline void* CheatParseArgs(void* args, void** argv, int a, int b)
-{
-    return ((void*(__thiscall*)(void*, void**, int, int))0x838020)(args, argv, a, b);
-}
-static inline void CheatPrintStr(void* out, const char* fmt, const char* s)
-{
-    ((void(__cdecl*)(void*, const char*, const char*))0x841000)(out, fmt, s);
-}
-static inline void CheatPrintHex(void* out, const char* fmt, unsigned v)
-{
-    ((void(__cdecl*)(void*, const char*, unsigned))0x841000)(out, fmt, v);
-}
+// Console output of the argument script parser: printf style.
+extern "C" void __cdecl Output_00841000(EA::ArgScript::cIParser* parser, const char* format, ...) throw(...);   // 0x00841000
 
 // @ 0x007d8ab0
-void SP::cAppModeCheat::Execute(void* args)
+void SP::cAppModeCheat::Execute(EA::ArgScript::cArguments* args)
 {
-    void* argv = 0;
-    int argc = 0;
-    const char** list = (const char**)CheatParseArgs(args, &argv, 0, 1);
-    void** mvt = *(void***)mManager;
-    int n = ((int(__thiscall*)(void*))mvt[0x3c / 4])(mManager);
+    int argc;
+    const char* const* argv = args->MainArguments(&argc, 0, 1);
     if (argc > 0) {
-        for (int i = 0; i < n; ++i) {
-            const char* s = ((const char*(__thiscall*)(void*, int))mvt[0x48 / 4])(mManager, i);
-            if (s != 0 && _stricmp(s, *list) == 0) {
-                ((void(__thiscall*)(void*, int))mvt[0x40 / 4])(mManager, i);
+        int i = 0;
+        for (int n = mManager->NumAppModes(); i < n; ++i) {
+            const char* name = mManager->AppModeName(i);
+            if (name && _stricmp(name, argv[0]) == 0) {
+                mManager->SetAppModeByIndex(i);
                 return;
             }
         }
-        ErrorNoSuchMode("no such mode");
-        return;
+        throw EA::ArgScript::cError("no such mode");
     }
-    int hasList = ((int(__thiscall*)(void*, const char*))mvt[0x38 / 4])(mManager, "list");
-    if (hasList) {
-        for (int i = 0; i < n; ++i) {
-            const char* s = ((const char*(__thiscall*)(void*, int))mvt[0x48 / 4])(mManager, i);
-            if (s != 0)
-                CheatPrintStr(mOutput, "  %s\n", s);
+    else if (args->HasFlag("list")) {
+        int i = 0;
+        for (int n = mManager->NumAppModes(); i < n; ++i) {
+            if (mManager->AppModeName(i))
+                Output_00841000(mParser, "  %s\n", mManager->AppModeName(i));
         }
-        return;
     }
-    unsigned cur = ((unsigned(__thiscall*)(void*))mvt[0x38 / 4])(mManager);
-    for (int i = 0; i < n; ++i) {
-        unsigned id = ((unsigned(__thiscall*)(void*, int))mvt[0x34 / 4])(mManager, i);
-        if (id == cur) {
-            const char* s = ((const char*(__thiscall*)(void*, int))mvt[0x48 / 4])(mManager, i);
-            if (s != 0) {
-                CheatPrintStr(mOutput, "Current mode: %s\n", s);
-                return;
+    else {
+        unsigned current = mManager->ActiveAppModeID();
+        int i = 0;
+        for (int n = mManager->NumAppModes(); i < n; ++i) {
+            if (mManager->AppModeID(i) == current) {
+                if (mManager->AppModeName(i)) {
+                    Output_00841000(mParser, "Current mode: %s\n", mManager->AppModeName(i));
+                    return;
+                }
+                break;
             }
-            break;
         }
+        Output_00841000(mParser, "Current mode: 0x%08x\n", current);
     }
-    CheatPrintHex(mOutput, "Current mode: 0x%08x\n", cur);
 }
 
 // @ 0x007d8c30

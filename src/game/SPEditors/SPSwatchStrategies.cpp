@@ -297,13 +297,17 @@ struct Key {
   uint32_t mInstance, mType, mGroup;
 };
 }
+namespace EA {
+class RectT_s005f_4310;
+struct Point2D;
+}
 namespace SW {
 class IWindow {
  public:
   virtual int AddRef();
   virtual int Release();
   PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
-  virtual const float* GetArea();  // +0x38
+  virtual const EA::RectT_s005f_4310& GetArea();  // +0x38
   PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
   PV(30)
   virtual void SetFlag(int flag, bool value);    // +0x7c
@@ -2471,7 +2475,7 @@ class cUIViewport_s005f_4310;
 }
 namespace SW {
 void SizeViewportToWindowAndRemainOnScreen(cUIViewport_s005f_4310* viewport, IWindow_s005f_4310* window, float scale,
-                                           float x, float y);  // 0x005f2390
+                                           Point2D center);  // 0x005f2390
 }
 namespace SP {
  class cRenderManager_s005f_4310; 
@@ -4111,18 +4115,18 @@ int cSPSwatchPlanner::Contains(const float* point)
 
 // @ 0x005f2390
 namespace SW {
-void SizeViewportToWindowAndRemainOnScreen(SP::cViewer* viewport, IWindow* window, float scale, float cx, float cy)
+void SizeViewportToWindowAndRemainOnScreen(SP::cViewer* viewport, IWindow* window, float scale, EA::Point2D center)
 {
   if (viewport && window) {
     EA::RectT<int> screen = ((SW::cAppLike*)SP::App())->GetViewer()->GetViewport();
-    const float* const area = window->GetArea();
-    const float halfW = ((area[2] - area[0]) * scale) * 0.5f;
-    const float halfH = ((area[3] - area[1]) * scale) * 0.5f;
+    const EA::RectT_s005f_4310 area = window->GetArea();
+    const float halfH = ((area.bottom - area.top) * scale) * 0.5f;
+    const float halfW = ((area.right - area.left) * scale) * 0.5f;
     EA::RectT<int> r;
-    r.mLeft = (int)(cx - halfW);
-    r.mTop = (int)(cy - halfH);
-    r.mRight = (int)(cx + halfW);
-    r.mBottom = (int)(cy + halfH);
+    r.mLeft = (int)(center.x - halfW);
+    r.mTop = (int)(center.y - halfH);
+    r.mRight = (int)(center.x + halfW);
+    r.mBottom = (int)(center.y + halfH);
     if (r.mLeft < screen.mLeft) {
       const int d = screen.mLeft - r.mLeft;
       r.mLeft = r.mLeft + d;
@@ -4940,7 +4944,7 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::Init(Key_s005f_4310* key, void* a
     viewport = m3DView.mTexture->FUN_0080d5f0();
   if (viewport != 0)
     SW::SizeViewportToWindowAndRemainOnScreen(viewport, mModelWindow, mTargetViewportScale,
-                                              mActualViewportCenter.x, mActualViewportCenter.y);
+                                              mActualViewportCenter);
 
   if (mInfo != 0) {
     mDisplay3DModel = mInfo->mUseModelKey;

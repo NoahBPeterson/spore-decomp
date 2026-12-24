@@ -7,6 +7,7 @@
 #include <math.h>
 #include <stddef.h>
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "nSPCreatureAnim/gait_record_static_data.h"
 #include <string.h>
 inline void* operator new(unsigned int, void* p) { return p; }
@@ -4796,9 +4797,8 @@ namespace mig_s009f3390 {
 // structs), so the layouts below come from the disassembly; member names follow the dev PDB
 // where the order lines up, and the ones marked "(name guessed)" are not confirmed.
 //
-// 009f3390 and 009f4100 read one of their arguments from a register (eax / edx) instead of the
-// stack, so the prototypes on those two are illustrative only; only 009f3af0, 009f3e20 and
-// 009f3f40 have a stack ABI that the compilers here reproduce.
+// 009f3390 reads one of its arguments from a register (eax) instead of the stack, so its
+// prototype is illustrative only; 009f3af0, 009f3e20, 009f3f40 and 009f4100 have a stack ABI.
 //
 // Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 
@@ -5319,7 +5319,7 @@ creature_body_instance_data_s009f_3390* AddSerialSpineConstraint(
 // ---------------------------------------------------------------------------
 // Split the spine chain that starts at `body` into arcs of at most
 // g_IKMaxSerialConstraintCount bodies and build a constraint for each.
-// `creature` arrives in edx / on the stack, `constraints` (this) in ecx.
+// Returns false when there is no chain above `body`. Both arguments are on the stack.
 // ---------------------------------------------------------------------------
 // @ 0x009f4100
 bool AddSerialSpineConstraints(eastl::vector_s009f_3390<ik_constraint_s009f_3390, eastl::sp_vector_allocator_s009f_3390>* constraints,
@@ -5327,31 +5327,31 @@ bool AddSerialSpineConstraints(eastl::vector_s009f_3390<ik_constraint_s009f_3390
 {
     int count = 0;
     creature_body_instance_data_s009f_3390* last = body;
-    creature_body_instance_data_s009f_3390* next = body->parent;
-    while ((body->static_data->ik_goals.TypeAndFlags & 2) != 0 && next != 0)
+    for (creature_body_instance_data_s009f_3390* next = body->parent;
+         (next->ik_goals.TypeAndFlags & 2) != 0 && next->parent != 0;
+         next = last->parent)
     {
         last = next;
-        next = next->parent;
         ++count;
     }
-    if (last->parent != 0)
+    if (last->parent->parent != 0)
     {
         last = last->parent;
         ++count;
     }
 
-    if (body == last)
-        return false;
+    if (body != last)
+    {
+        const int maxCount = g_IKMaxSerialConstraintCount;
+        const int segments = SseCeilToInt((float)count / (float)maxCount);
 
-    int segments = (int)((float)count / (float)g_IKMaxSerialConstraintCount);
-    if ((float)segments < (float)count / (float)g_IKMaxSerialConstraintCount)
-        ++segments;
+        creature_body_instance_data_s009f_3390* walk = body;
+        for (int i = 0; i < segments; ++i)
+            walk = AddSerialSpineConstraint(constraints, walk, last, maxCount);
 
-    creature_body_instance_data_s009f_3390* walk = body;
-    for (int i = 0; i < segments; ++i)
-        walk = AddSerialSpineConstraint(constraints, walk, last, g_IKMaxSerialConstraintCount);
-
-    return true;
+        return true;
+    }
+    return false;
 }
 
 } // namespace nSPCreatureAnim

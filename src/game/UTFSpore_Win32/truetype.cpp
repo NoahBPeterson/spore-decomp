@@ -711,25 +711,6 @@ struct slocClass {
     int32 f14;              // +0x14
 };
 
-// @ 0x008cd6f0
-static kernClass* New_kernClass(tsiMemObject* mem, InputStream* in)
-{
-    int32 flag = 0;
-    kernClass* k = (kernClass*)tsi_AllocMem(mem, 0x10);
-    k->mem = mem;
-    k->version = ReadInt16(in);
-    k->nTables = ReadInt16(in);
-    if (k->version == 1 && k->nTables == 0) {
-        k->nTables = ReadInt32(in);
-        flag = 1;
-    }
-    k->tables = (kernSubTable**)tsi_AllocMem(mem, k->nTables * 4);
-    for (int32 i = 0; i < k->nTables; i++) {
-        k->tables[i] = (kernSubTable*)New_kernSubTable(mem, flag, in);
-    }
-    return k;
-}
-
 // @ 0x008cd790
 extern "C" void Delete_kernClass(kernClass* k)
 {
@@ -1067,7 +1048,6 @@ extern "C" int32 FF_SLOC_MapIndexToOffset(slocClass* s, InputStream* in, int32 i
 }
 
 // Stand-in callers keep the TU-local helpers referenced so cl emits them.
-void* s008cd6f0_kern(tsiMemObject* mem, InputStream* in) { return New_kernClass(mem, in); }
 void* s008cd6f0_hhea(tsiMemObject* mem, InputStream* in) { return New_hheaClass(mem, in); }
 void* s008cd6f0_hmtx(tsiMemObject* mem, InputStream* in, int32 count, int32 count2) { return New_hmtxClass(mem, in, count, count2); }
 void* s008cd6f0_ttcf(tsiMemObject* mem, InputStream* in) { return New_ttcfClass(mem, in); }
@@ -1972,6 +1952,7 @@ static kernSubTable* New_kernSubTable(tsiMemObject* mem, int appleFormat, InputS
     }
     return t;
 }
+// @ 0x008cd6f0
 static kernClass* New_kernClass(tsiMemObject* mem, InputStream* in)
 {
     int i;

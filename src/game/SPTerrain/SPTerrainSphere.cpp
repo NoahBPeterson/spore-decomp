@@ -40,6 +40,10 @@
 #include "SP/cJob.h"
 #include "SP/cITerrainSphere.h"
 #include "SP/cJobManager.h"
+#include "SP/cILayer.h"
+#include "SP/cIModelManager.h"
+#include "SP/cIModelWorld.h"
+#include "EA/Swarm/cIEffectsManager.h"
 #include "sse_helpers.h"
 using SP::cViewer;
 using SP::cDirectPropertyList;
@@ -3659,44 +3663,28 @@ struct cDirectPropertyList_s006a_22a0 {
 }
 namespace SP {
 struct cTerrainSphere_s00f9_fef0 {
-    __forceinline void InitializeStaticRTTTextures() { FUN_00f96b40(this); }                     // 0x00f96b40
+    // retail calls it with nothing in ecx; the definition in this file carries an unused self parameter
+    static __forceinline void InitializeStaticRTTTextures() { ((void (__fastcall*)())&FUN_00f96b40)(); }   // 0x00f96b40
 };
 }
 namespace SP {
 }
-__forceinline void* EffectsManagerPtr_s00f9_fef0() { return SP::EffectsManager(); }   // 0x0067ddd0
-struct RegVtbl {
-    void* mpad00[0x4c / 4];      // +0x00 .. +0x48
-    void* mpfnAddEntry;          // +0x4c
-    void* mpad50;                // +0x50
-    void* mpad54;                // +0x54
-    void* mpfnFindEntry;         // +0x58
+// The renderer as this function sees it: retail's layer slots are one past the development build's cIRenderer.
+struct RegObj {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18();
+    virtual void SetLayer(SP::cILayer* layer, int index, int flags);   // +0x4c
+    virtual void v20(); virtual void v21();
+    virtual SP::cILayer* Layer(int index);                             // +0x58
 };
-struct RegObj { RegVtbl* mpVtbl; };
-struct ModelMgrVtbl {
-    void* mpad00[0x1c / 4];                                    // +0x00 .. +0x18
-    void* (__thiscall* mGetInstance)(void* self, void* key);    // +0x1c
+struct EffectWorld_s00f9_fef0 {
+    virtual void v00(); virtual void v01(); virtual void v02();
+    virtual void Method0c(int a);                                      // +0x0c
 };
-struct ModelMgrObj { ModelMgrVtbl* mpVtbl; };
-struct ModelInstVtbl {
-    void* mpad00[0x134 / 4];                                    // +0x00 .. +0x130
-    void  (__thiscall* mSetActive)(void* self, int a);          // +0x134
-    void* mpad38;                                               // +0x138
-    void* (__thiscall* mGetHandle)(void* self, int a, int b);   // +0x13c
-};
-struct ModelInstObj { ModelInstVtbl* mpVtbl; };
-struct EffectMgrVtbl {
-    void* mpad00[0x54 / 4];                                    // +0x00 .. +0x50
-    void* (__thiscall* mGetInstance)(void* self, void* key);    // +0x54
-};
-struct EffectMgrObj { EffectMgrVtbl* mpVtbl; };
-struct EffectInstVtbl {
-    void* mpad00[3];                                           // +0x00 .. +0x08
-    void  (__thiscall* mApply)(void* self, int a);              // +0x0c
-};
-struct EffectInstObj { EffectInstVtbl* mpVtbl; };
-struct TerrainSphereReg {
-    char pad00[4];
+struct TerrainSphereReg : SP::cITerrainSphere /* +0x0 */, SP::cILayer /* +0x4 */ {
     void Register(RegObj* obj);   // 0x00f9fef0
 };
 // ---- items of slice s00f9fef0 end
@@ -9042,34 +9030,24 @@ void cTerrainSphere8::RefreshTerraform()
 }
 
 // @ 0x00f9fef0
-void TerrainSphereReg::Register(RegObj* obj)
+void TerrainSphereReg::Register(RegObj* renderer)
 {
-    void* self = this;
-    void* handle = (self == 0) ? 0 : (char*)self + 4;
-
-    void* found = ((void* (__thiscall*)(void*, int))obj->mpVtbl->mpfnFindEntry)(obj, 8);
-    if (found != handle) {
-        SP::cDirectPropertyList_s006a_22a0* props =
-            *(SP::cDirectPropertyList_s006a_22a0**)0x015fd918;   // _sAppProperties
-        bool cVar2 = props->GetDescription(0x201a4e50);
-        bool cVar3 = props->GetDescription(0xe13ce337);
-        if (cVar2) {
-            ((SP::cTerrainSphere_s00f9_fef0*)props)->InitializeStaticRTTTextures();
-            if (cVar3)
-                ((cScatterHost*)self)->RebuildEffects();
+    if (renderer->Layer(8) != this) {
+        SP::cDirectPropertyList_s006a_22a0* props = (SP::cDirectPropertyList_s006a_22a0*)g_sAppProps;
+        bool bTextures = props->GetDescription(0x201a4e50);
+        bool bEffects = props->GetDescription(0xe13ce337);
+        if (bTextures) {
+            SP::cTerrainSphere_s00f9_fef0::InitializeStaticRTTTextures();
+            if (bEffects)
+                ((cScatterHost*)this)->RebuildEffects();
         }
-        void* add = obj->mpVtbl->mpfnAddEntry;
-        ((void (__thiscall*)(void*, void*, int, int))add)(obj, handle, 7, 0);
-        ((void (__thiscall*)(void*, void*, int, int))add)(obj, handle, 8, 0);
-        ((void (__thiscall*)(void*, void*, int, int))add)(obj, handle, 0x21, 0);
-        ModelMgrObj* mm = (ModelMgrObj*)SP::ModelManager();
-        ModelInstObj* mi = (ModelInstObj*)mm->mpVtbl->mGetInstance(mm, (void*)0x03fbae24);
-        void* h = mi->mpVtbl->mGetHandle(mi, 10, 0);
-        ((void (__thiscall*)(void*, void*))add)(obj, h);
-        mi->mpVtbl->mSetActive(mi, 1);
-        EffectMgrObj* em = (EffectMgrObj*)EffectsManagerPtr_s00f9_fef0();
-        EffectInstObj* ei = (EffectInstObj*)em->mpVtbl->mGetInstance(em, (void*)0x03fbae24);
-        ((void (__thiscall*)(void*, int))ei->mpVtbl->mApply)(ei, 0);
+        renderer->SetLayer(this, 7, 0);
+        renderer->SetLayer(this, 8, 0);
+        renderer->SetLayer(this, 0x21, 0);
+        SP::cIModelWorld* world = SP::ModelManager()->GetModelWorld(0x03fbae24);
+        renderer->SetLayer(world->AsLayer(), 10, 0);
+        world->SetActive(true);
+        ((EffectWorld_s00f9_fef0*)((EA::Swarm::cIEffectsManager*)EffectsManagerPtr())->World(0x03fbae24))->Method0c(0);
     }
 }
 

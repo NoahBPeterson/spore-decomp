@@ -59,3 +59,4 @@
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ??1ThumbnailLayerJob@@UAE@XZ  007b4cd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?DrawFilteredThumbnail@@YGXABUcRenderTargetRectID@SP@@0PAUcRenderStats@2@M@Z  007b97d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Init@cSplatJob_s007c_13f0@SPL@@QAEXABURefVectorA@2@PAXABURefVectorB@2@ABUSplatParams@2@ABUElem24Vector@2@PBURectID_s007c_13f0@2@1ABUXformVector@2@PAUFilterChainJob@2@@Z  007c1b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?MeshBoundingSphere@@YGXPAUMeshVec@@PAUVector3_s007b_55f0@@PAM@Z  007b5c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -512,37 +512,51 @@ void ProjectBehindPlane(const Vector4* plane, const Vector4* p, Vector4* out)
     }
 }
 
+// The ray FUN_00b66ed0 casts: origin, unit direction, length, and an optional hit filter.
+struct cRayQuery {
+    Vector4 mFrom;          // +0x00
+    Vector4 mDir;           // +0x10
+    float   mLength;        // +0x20
+    void*   mpPredicate;    // +0x24
+};
+
 // @ 0x00af86c0
 void ProjectRayToSurface(const Vector4* from, const Vector4* to, void* surface, Vector4* out)
 {
-    Vector4 fromCopy;
-    fromCopy.x = from->x;
-    fromCopy.y = from->y;
-    fromCopy.z = from->z;
-    fromCopy.w = from->w;
+    cRayQuery ray;
+    ray.mLength = 0.0f;
+    ray.mpPredicate = 0;
+    ray.mFrom.x = from->x;
+    ray.mFrom.y = from->y;
+    ray.mFrom.z = from->z;
+    ray.mFrom.w = from->w;
+    float inv = 0.0f;   // declared ahead of d: the multiply operand order below depends on it
+    Vector4 d;
+    d.x = to->x - from->x;
+    d.y = to->y - from->y;
+    d.z = to->z - from->z;
+    d.w = to->w - from->w;
 
-    Vector4 dir;
-    dir.x = to->x - from->x;
-    dir.y = to->y - from->y;
-    dir.z = to->z - from->z;
-    dir.w = to->w - from->w;
-
-    float lenSq = dir.x * dir.x + dir.y * dir.y + dir.z * dir.z;
+    float lenSq = d.x * d.x + d.y * d.y + d.z * d.z;
     if (lenSq > 1.0e-06f)
     {
-        float len = sqrtf(lenSq);
-        float inv = 1.0f / len;
-        dir.x *= inv;
-        dir.y *= inv;
-        dir.z *= inv;
-        dir.w *= inv;
+        ray.mLength = sqrtf(lenSq);
+        inv = 1.0f / ray.mLength;
+        d.x *= inv;
+        d.y *= inv;
+        d.z *= inv;
+        d.w *= inv;
+        ray.mDir.x = d.x;
+        ray.mDir.y = d.y;
+        ray.mDir.z = d.z;
+        ray.mDir.w = d.w;
 
         cContactRecord res;
         res.mpPoint = 0;
         res.pad24 = 0;
         res.mpOwner = 0;
         res.mpEntity = 0;
-        FUN_00b66ed0((float const*)&fromCopy, surface, 6, (C103*)&res);
+        FUN_00b66ed0((float const*)&ray, surface, 6, (C103*)&res);
         if (res.mType != 0)
         {
             out->x = res.mPoint.x;

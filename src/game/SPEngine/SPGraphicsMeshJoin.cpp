@@ -6867,7 +6867,7 @@ void MeshAdj::Build()
 }
 
 
-extern "C" const int g_140d018[];   // 0x0140d018: per-width value masks
+extern "C" const int g_140d01c[];   // 0x0140d01c: value masks for 1..4 byte elements
 // @ 0x0071fe10
 // Copy src's elements into dst at dstIdx, masked to the src format and offset
 // by `add` (a per-width case; the equal-stride fast path is a plain memcpy).
@@ -6880,22 +6880,21 @@ void CopyEltArrayAdd(SP::cEltArrayRef* src, SP::cEltArrayRef* dst, int dstIdx, i
                src->mEltSize * src->mNumElts);
         return;
     }
-    const int* mask = g_140d018;
     switch (dst->mEltSize) {
     case 1:
         for (int i = 0; i < src->mNumElts; ++i)
             *(char*)((char*)dst->mData + dst->mEltStride * (dstIdx + i)) =
-                (char)(((uint8_t)mask[src->mEltSize] & *(const uint8_t*)((char*)src->mData + src->mEltStride * i)) + add);
+                (char)(((uint8_t)g_140d01c[src->mEltSize - 1] & *(const uint8_t*)((char*)src->mData + src->mEltStride * i)) + add);
         break;
     case 2:
         for (int i = 0; i < src->mNumElts; ++i)
             *(short*)((char*)dst->mData + dst->mEltStride * (dstIdx + i)) =
-                (short)(((uint16_t)mask[src->mEltSize] & *(const uint16_t*)((char*)src->mData + src->mEltStride * i)) + add);
+                (short)(((uint16_t)g_140d01c[src->mEltSize - 1] & *(const uint16_t*)((char*)src->mData + src->mEltStride * i)) + add);
         break;
     case 4:
         for (int i = 0; i < src->mNumElts; ++i)
             *(int*)((char*)dst->mData + dst->mEltStride * (dstIdx + i)) =
-                (mask[src->mEltSize] & *(const int*)((char*)src->mData + src->mEltStride * i)) + add;
+                (g_140d01c[src->mEltSize - 1] & *(const int*)((char*)src->mData + src->mEltStride * i)) + add;
         break;
     }
 }

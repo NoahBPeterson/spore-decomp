@@ -776,7 +776,7 @@ static inline void AssignRef(RefObj*& dst, RefObj* src) {
 // ---- items of slice s00b3cf00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 unsigned char g_167ece0 = 0;      // 0x0167ece0
 extern float g_167ec2c, g_167ec30, g_167ec34; // 0x0167ec2c
-extern float g_167eb8c, g_167eb90, g_167eb94; // 0x0167eb8c
+extern Vector3 g_167eb8c;                       // 0x0167eb8c (zero vector)
 float g_15695fc = 100.0f;              // 0x015695fc
 #define G0  virtual void z00();
 #define G1  G0  virtual void z01();
@@ -974,7 +974,7 @@ struct cSpatialProxy
     Vector3  mAngularVelocity;             // +0x28
     bool     mMovableBodyType;             // +0x34
     bool     mAlwaysActive;                // +0x35
-    bool     mVelocityChanged;             // +0x36
+    uint8_t  mVelocityChanged;             // +0x36
     bool     mRefreshPending;              // +0x37
     char     mReserved38[8];
     union
@@ -6566,37 +6566,48 @@ void cSpatialProxy::GetDirectionTo(float* out, int idx, cSpatialProxy* other)
     }
 }
 
+static inline int Differs(const Vector3& a, const Vector3& b)
+{
+    if (a.x == b.x && a.y == b.y && a.z == b.z)
+        return 0;
+    return 1;
+}
+
 // @ 0x00b3dbb0
 void cSpatialProxy::Refresh()
 {
     mRefreshPending = false;
     switch (mState) {
-    case 0: {
+    case 0:
         mVelocityChanged = false;
-        float* v = ((float*)((Loco_s00d2_0610*)mpBody)->GetVelocity());
-        mVelocity.x = v[0]; mVelocity.y = v[1]; mVelocity.z = v[2];
-        v = ((Obj40_s00c4_1d50*)mpBody)->GetBounding();
-        mAngularVelocity.x = v[0]; mAngularVelocity.y = v[1]; mAngularVelocity.z = v[2];
+        mVelocity = *(const Vector3*)((Loco_s00d2_0610*)mpBody)->GetVelocity();
+        mAngularVelocity = *(const Vector3*)((Obj40_s00c4_1d50*)mpBody)->GetBounding();
         switch (mpBody->mBodyType) {
-        case 0: case 1: case 6: case 7:
+        case 0:
             mMovableBodyType = true;
-            return;
+            break;
+        case 1:
+            mMovableBodyType = true;
+            break;
+        case 6:
+            mMovableBodyType = true;
+            break;
+        case 7:
+            mMovableBodyType = true;
+            break;
         default:
             mMovableBodyType = false;
-            return;
+            break;
         }
-    }
+        break;
     case 1:
-        if (mVelocity.x == g_167eb8c && mVelocity.y == g_167eb90 && mVelocity.z == g_167eb94)
-            mVelocityChanged = false;
-        else
-            mVelocityChanged = true;
-        return;
+        mVelocityChanged = Differs(mVelocity, g_167eb8c);
+        break;
     case 2:
         mVelocityChanged = false;
-        mVelocity.x = g_167eb8c; mVelocity.y = g_167eb90; mVelocity.z = g_167eb94;
-        mAngularVelocity.x = g_167eb8c; mAngularVelocity.y = g_167eb90; mAngularVelocity.z = g_167eb94;
-        return;
+        mVelocity = g_167eb8c;
+        mAngularVelocity = g_167eb8c;
+        break;
     }
 }
 
