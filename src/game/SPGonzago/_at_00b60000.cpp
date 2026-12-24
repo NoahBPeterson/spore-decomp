@@ -3,8 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1687348[];
-extern "C" char g_16c7aa4[];
+extern "C" void* gpGlobalUI;   // 0x016c7aa4
 extern "C" char g_146494c[];
 extern "C" char g_14613b8[];
 
@@ -142,7 +141,7 @@ extern "C" char gSig2;   // 0x0156ad88
 extern "C" __declspec(dllimport) unsigned __stdcall IsDlgButtonChecked(void* hwnd, int id);
 extern "C" __declspec(dllimport) void     __stdcall CheckDlgButton(void* hwnd, int id, unsigned check);
 extern void* gVtbl63BD0;   // 0x0145e9a8
-extern void* gMapEmpty;    // 0x0154df28
+namespace eastl { extern void* gpEmptyBucketArray[]; }  // 0x0154df28
 
 // ---- items of slice s00b634d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  uint;
@@ -171,7 +170,7 @@ struct Obj63BD0 {
     Obj63BD0* Init();         // 0x00b63bd0
 };
 extern void* gVtbl63BD0;   // 0x0145e9a8
-extern void* gMapEmpty;    // 0x0154df28
+namespace eastl { extern void* gpEmptyBucketArray[]; }  // 0x0154df28
 struct Obj63B60 { void F(); };
 struct Obj63A20 { uchar F(void* p); };                      // 0x00b63a20
 struct Obj63C70 { void F(void* menu, int x, int y, int w, int h, void* text); };  // 0x00b63c70
@@ -180,8 +179,8 @@ struct Obj63D50 { void F(void* menu, int x, int y, int w, int h, void* text); };
 
 // ---- items of slice s00b64470 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned long g_hkThreadMemoryTls;       // 0x016E4174
-extern signed char g_PrimTab84[12];     // 0x0140cf84
-extern signed char g_PrimTab90[12];     // 0x0140cf90
+extern const signed char kPrimCountBias[];     // 0x0140cf84
+extern const signed char kPrimCountDivisor[];  // 0x0140cf90
 extern const uint32_t g_FormatMask[];   // 0x01464904
 extern uint8_t g_hkClassHull[];                        // 0x016E5700
 extern uint8_t g_hkClassMesh[];                        // 0x016E5214
@@ -443,7 +442,7 @@ struct hkMemoryAllocator {
     PV4
     virtual void* alloc(int numBytes, int memClass);   // +0x10
 };
-extern hkMemoryAllocator* g_hkMemoryInstance;          // 0x016E4178
+class hkMemory { public: static hkMemory* s_instance; };  // 0x016E4178
 struct hkShapeBuilderMap {
     void Init();                                       // 0x0107DE00 (hkPointerMapBase ctor)
     void insert(void* key, void* value);               // 0x0107DE70
@@ -935,9 +934,9 @@ extern "C"
 	extern float DAT_01687950;                        // 0x01687950
 	extern float DAT_01687954;                        // 0x01687954
 	extern int   DAT_01687958;                        // 0x01687958
-	extern float DAT_01687940;                        // 0x01687940
-	extern float DAT_01687944;                        // 0x01687944
-	extern float DAT_01687948;                        // 0x01687948
+	float DAT_01687940;                               // 0x01687940
+	float DAT_01687944;                               // 0x01687944
+	float DAT_01687948;                               // 0x01687948
 	extern const float DAT_01485720;                  // 0x01485720  1.0
 	extern const float DAT_013f6b64;                  // 0x013f6b64
 	extern const float DAT_01464988;                  // 0x01464988
@@ -947,7 +946,6 @@ extern "C"
 	extern char DAT_01654c02;                         // 0x01654c02
 	extern char DAT_01654c05;                         // 0x01654c05
 	extern char DAT_01654c10;                         // 0x01654c10
-	extern void* g_pLabelMgr;                         // 0x01687348
 }
 // ---- items of slice s00b677e0 end
 
@@ -1157,8 +1155,8 @@ static int ModeFromValue(int v)
 // ---- items of slice s00b6a420 end
 
 // ---- items of slice s00b6b1a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t       gEmptyString16;    // 0x01667bac eastl::gEmptyString16 (L"")
-extern const wchar_t gStr013ec468;      // 0x013ec468 default text key/name
+extern wchar_t       gEmptyString16[];  // 0x01667bac eastl::gEmptyString16 (L"")
+extern const wchar_t kEmptyString16[];  // 0x013ec468 default text key/name
 float kFloat100 = 100.0f;         // 0x013ec4d0 100.0f
 extern float         kFloat50;          // 0x013f1cac  50.0f
 #pragma warning(disable : 4100)
@@ -1181,20 +1179,7 @@ struct WString {
             delete[] (wchar_t*)mBegin;
     }
 };
-struct cString_s00b6_b1a0 {
-    u32 m00;        // +0x00
-    u32 m04;        // +0x04
-    u32 m08;        // +0x08
-    u32 m0c;        // +0x0c
-    u16 m10;        // +0x10
-    u16 m12;        // +0x12
 
-    cString_s00b6_b1a0();                                         // 0x006b5060
-    cString_s00b6_b1a0(u32 a, u32 b, const wchar_t* text);        // 0x006b5770
-    u8  Load(u32 a, u32 b, int c);                     // 0x006b54b0
-    const wchar_t* GetText();                          // 0x006b55c0
-    ~cString_s00b6_b1a0();                                        // 0x006b5240
-};
 struct EStr {
     wchar_t* mBegin;    // +0x00
     wchar_t* mEnd;      // +0x04
@@ -1232,7 +1217,7 @@ struct cTextObj {
     virtual void v24();
     virtual void v28();
     virtual void v2c();
-    virtual void v30(cString_s00b6_b1a0* out, u32* key, int flag); // +0x30
+    virtual void v30(SP::cString* out, u32* key, int flag); // +0x30
 };
 struct cUIWindow {
     virtual void       w00();
@@ -1357,8 +1342,7 @@ cLivingUniverse*  SP_GetActivePlanet();                 // 0x01021260
 // ---- items of slice s00b6b1a0 end
 
 // ---- items of slice s00b6baf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const wchar_t gEmptyStr[];       // 0x013EC468 (L"")
-extern void* gEmptyRep;                 // 0x01667BAC (shared empty string rep)
+extern const wchar_t kEmptyString16[];  // 0x013EC468 (L"")
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 struct cVar {
     uint32_t mData[0x58 / 4];
@@ -1369,25 +1353,16 @@ struct Str12 {
     wchar_t* mpEnd;
     wchar_t* mpCapacityEnd;
     Str12() {
-        mpBegin = (wchar_t*)&gEmptyRep;
-        mpEnd = (wchar_t*)&gEmptyRep;
-        mpCapacityEnd = (wchar_t*)((char*)&gEmptyRep + 2);
+        mpBegin = gEmptyString16;
+        mpEnd = gEmptyString16;
+        mpCapacityEnd = gEmptyString16 + 1;
     }
     ~Str12() {
         if ((((int)((char*)mpCapacityEnd - (char*)mpBegin)) & -2) > 2 && mpBegin)
             operator delete[](mpBegin);
     }
 };
-class cString_s00b6_baf0 {
-public:
-    cString_s00b6_baf0();                                                                  // 0x006B5060
-    cString_s00b6_baf0(uint32_t tableID, int instanceID, const wchar_t* defaultText);      // 0x006B5770
-    ~cString_s00b6_baf0();                                                                 // 0x006B5240
-    bool Load(uint32_t tableID, uint32_t instanceID, const wchar_t* pDefault);  // 0x006B54B0
-    const wchar_t* GetText();                                                   // 0x006B55C0
-private:
-    uint32_t mData[5];
-};
+
 struct NameSub {                         // sub-object with a vtable at +0x34 of "named" things
     virtual void n0();
     virtual const wchar_t* GetName();    // +0x04
@@ -1492,9 +1467,8 @@ struct RecMgr {
 struct Globals {
     char pad[0x74]; RecMgr* m74;
 };
-extern Globals* gGlobals16c7aa4;                                // 0x016C7AA4
 struct TableRow {
-    char pad[0x68]; cString_s00b6_baf0 str;
+    char pad[0x68]; SP::cString str;
 };
 TableRow* LookupRow(int idx);                                   // 0x00C9CEC0
 struct Planet {
@@ -1672,7 +1646,7 @@ struct UICtx {
 struct UIMgr {
     int    CurrentKey();                                         // 0x00E31100
 };
-extern UIMgr* gUIMgr;                                            // 0x01687348
+UIMgr* gUIMgr;                                                   // 0x01687348
 void* SporeAlloc(int size, const wchar_t* pName, int a, int b, int c, int d);   // 0x00F473A0
 int   FindOrCreateKey(int key);                                                  // 0x00B687D0
 Vec3  GetSimulatorPos(VObj* pObj);                                               // 0x00B677E0
@@ -1729,9 +1703,9 @@ static void ReleaseRefSlot(RefObj*& pSlot)
 // ---- items of slice s00b6baf0 end
 
 // ---- items of slice s00b6d3c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const wchar_t kEmptyStr[];                               // 0x013ec468
-extern uint32_t g_slot01687968;                                 // 0x01687968 (last handed out slot id)
-extern char g_slots0168795c[];                                  // 0x0168795c (occupied flags, 12 entries)
+extern const wchar_t kEmptyString16[];                          // 0x013ec468
+uint32_t g_slot01687968;                                        // 0x01687968 (last handed out slot id)
+bool g_used[12];                                                // 0x0168795c (occupied flags, 12 entries)
 extern int g_flag0156b0cc;                                      // 0x0156b0cc
 extern SP::cDataSerializerGeneric g_dataset0156b0d8;            // 0x0156b0d8 (cSPIdentity's serialized fields)
 #undef PV
@@ -1909,7 +1883,7 @@ extern SimState_s00b6_d3c0* g_pSimState;                                   // 0x
         else {                                                           \
             index = 0;                                                   \
         }                                                                \
-        if (g_slots0168795c[index] == 0)                                 \
+        if (g_used[index] == 0)                                 \
             return;                                                      \
     } while (0)
 struct cSimUIObject {
@@ -1918,8 +1892,6 @@ struct cSimUIObject {
 // ---- items of slice s00b6d3c0 end
 
 // ---- items of slice s00b6e3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t kEmptyW[2];  // @ 0x1667bac
-extern unsigned int g_x1687968;  // @ 0x1687968
 extern unsigned int g_x156b018;  // @ 0x156b018
 extern bool g_used[12];          // @ 0x168795c
 void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -1936,21 +1908,14 @@ struct wstr {
   wchar_t* mpCapacity;
   int mAlloc;
   wstr(const wchar_t* text) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(text); }
-  wstr() : mpBegin(kEmptyW), mpEnd(kEmptyW), mpCapacity(kEmptyW + 1) {}
+  wstr() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
   ~wstr() {
     if ((((int)mpCapacity - (int)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin);
   }
   wstr& append(const wchar_t* p);                    // @ 0x5c3d90
   wstr& operator=(const wstr& o);                    // @ 0x57cb60
 };
-struct cString_s00b6_e3d0 {
-  unsigned int pad[5];  // 0x14 bytes: the ctor writes bytes +0x10/+0x11
-  cString_s00b6_e3d0();                                                                // @ 0x6b5060
-  cString_s00b6_e3d0(unsigned int tbl, unsigned int key, const wchar_t* def);          // @ 0x6b5770
-  void Load(unsigned int tbl, unsigned int key, const wchar_t* def);        // @ 0x6b54b0
-  const wchar_t* GetText();                                                 // @ 0x6b55c0
-  ~cString_s00b6_e3d0();                                                               // @ 0x6b5240
-};
+
 struct ColorNode : rbtree_node_base {
   unsigned int key;  // +0x10
   cSPColorRGB val;   // +0x14
@@ -2109,7 +2074,7 @@ struct ColorTranslator : cStringTokenTranslator {
   virtual ~ColorTranslator() {}
   virtual bool Translate(const wchar_t* token, wstr* out);
 };
-extern ColorTranslator* g_translator;  // @ 0x1687978
+ColorTranslator* g_translator;         // @ 0x1687978
 struct UIMgr_s00b6_e3d0 {
   virtual void v0();
   virtual void v1();
@@ -2132,7 +2097,7 @@ struct UIMgrHolder {
   virtual void v7();
   virtual UIMgr_s00b6_e3d0* GetMgr();  // +0x20
 };
-extern Vec3F g_defaultColor;      // @ 0x168796c
+Vec3F g_defaultColor;             // @ 0x168796c
 void RGBToHSL(Vec3 rgb, float* h, float* s, float* l);                // @ 0x67ff30
 Vec3* HSLToRGB(Vec3* out, float h, float s, float l);                 // @ 0x67fe30
 struct cColorSet {
@@ -2163,7 +2128,7 @@ extern float g_1687940, g_1687944, g_1687948;
 float g_20000 = 20000.0f;                       // 0x01464c14 = 20000.0f
 float g_half = 0.5f;                        // 0x01471064 = 0.5f
 extern float g_0f;                          // 0x01485378 = 0.0f
-extern float g_1f;                          // 0x01485720 = 1.0f
+extern const float gkOne;                   // 0x01485720 = 1.0f
 float g_neg05 = -0.5f;                       // 0x013ec488 = -0.5f
 float g_11f = 11.0f;                         // 0x0140c7a4 = 11.0f
 extern float g_neg1;                        // 0x013eb1bc = -1.0f
@@ -2265,14 +2230,10 @@ extern "C" const Vec3 kDir;                     // 0x0156af14 = (0,0,1)
 // ---- moved from slices s00b5f040 and s00b60110 ----
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_1462d70[];      // 0x01462d70 vftable
-extern "C" char g_13ef094[];      // 0x013ef094
+extern "C" void* const kRefCountBaseVtbl[];  // 0x013ef094
 extern "C" char g_1462e24[];      // 0x01462e24 vftable
 extern "C" char g_1462f2c[];      // 0x01462f2c vftable
 extern "C" char g_1463220[];      // 0x01463220 vftable
-extern "C" char g_1667bac[];      // 0x01667bac eastl::gEmptyString16
-extern "C" char g_emptyString[];  // 0x01667bac eastl::gEmptyString16
-extern "C" char g_143d498[];      // 0x0143d498 "no"
-extern "C" char g_143d49c[];      // 0x0143d49c "yes"
 extern const float g_0145c12c;    // 0x0145c12c 2000.0f
 extern const char* g_sEnglishTable[];  // 0x01569d50 (stride 2 pointers)
 extern const char* g_sEnUsTable[];     // 0x01569e18 (stride 2 pointers)
@@ -2290,10 +2251,10 @@ int* __fastcall FUN_00b60070(int* self)
     _ReadWriteBarrier();
     self[4] = z;
     self[5] = z;
-    int d = (int)g_1667bac;
+    int d = (int)gEmptyString16;
     self[6] = d;
     self[7] = d;
-    self[8] = (int)(g_1667bac + 1);
+    self[8] = (int)((char*)gEmptyString16 + 1);
     return self;
 }
 
@@ -2317,7 +2278,7 @@ void __fastcall FUN_00b600a0(int* self)
     int* obj = (int*)self[4];
     if (obj != 0)
         ((Thunk0_s00b6_0100)VTSLOT_s00b6_0100(obj, 4))(obj);
-    self[0] = (int)g_13ef094;
+    self[0] = (int)kRefCountBaseVtbl;
 }
 
 // ---- s00b60110 infrastructure ----
@@ -2343,7 +2304,6 @@ struct PlayerStateGlobal_s00b60110 {
     char  pad00[0x18];
     void* m18;                        // +0x18
 };
-extern PlayerStateGlobal_s00b60110* g_p016c7aa4;   // 0x016c7aa4
 
 namespace EA {
 namespace ArgScript {
@@ -2524,7 +2484,7 @@ void App::cPauseUIVisibleCommand::FUN_00b603b0(EA::ArgScript::cArguments* args)
 
     bool visible = frame->IsVisible();
     EA::ArgScript::Output(mParser, "pause ui visible: %s\n",
-                          visible ? g_143d498 : g_143d49c);
+                          visible ? "no" : "yes");
 }
 
 // @ 0x00b60550
@@ -2661,7 +2621,7 @@ void App::cAdventureLook::FUN_00b60920(EA::ArgScript::cArguments* args)
     values[1] = 0;
     values[2] = 0;
     values[0] = 0;
-    PObj_s00b60110* target = (PObj_s00b60110*)g_p016c7aa4->m18;
+    PObj_s00b60110* target = (PObj_s00b60110*)((PlayerStateGlobal_s00b60110*)gpGlobalUI)->m18;
 
     if (FUN_00b5b800() == 0x01654c10u) {
         unsigned int flags = *(volatile unsigned int*)&mSpec.mFlags;
@@ -2761,9 +2721,9 @@ void SimulatorCommand_s00b60110::FUN_00b60110(EA::ArgScript::cArguments*)
         sim->vtbl = (void**)0x01462d70;
         sim->m10 = 0;
         sim->m14 = 0;
-        sim->m18.begin = g_emptyString;
-        sim->m18.end = g_emptyString;
-        sim->m18.cap = g_emptyString + 1;
+        sim->m18.begin = (char*)gEmptyString16;
+        sim->m18.end = (char*)gEmptyString16;
+        sim->m18.cap = (char*)gEmptyString16 + 1;
         ((void(__thiscall*)(void*))sim->vtbl[1])(sim);
     } else {
         sim = 0;
@@ -3234,8 +3194,8 @@ cInitF* GetInitF();                           // 0x010408b0
 
 struct cSimObj1bc { cSimObj1bc(); uint32_t mData[0x1bc / 4]; };  // 0x00c38c50
 struct cSimObj30  { cSimObj30();  uint32_t mData[0x30 / 4]; };   // 0x0107bcc0
-extern cSimObj1bc* g_168df68;
-extern cSimObj30*  g_16e394c;
+cSimObj1bc* g_168df68;
+cSimObj30*  g_16e394c;
 
 void InitMisc_b6eee0();                       // 0x00b6eee0
 void InitMisc_b5cc80();                       // 0x00b5cc80
@@ -3491,7 +3451,6 @@ struct cSPAdventureCreatureLargeView : cAdvPrefix, ILargeAssetView {  // 0x120, 
 struct cViewSrcPrefix { virtual void Fn(); uint32_t mPad[4]; };
 struct cViewSourceImpl : cViewSrcPrefix, IAssetViewSource {};
 struct cSporepediaGlobals { uint32_t mPad[7]; cViewSourceImpl* mpViewSource; };   // +0x1c
-extern cSporepediaGlobals* g_16c7aa4;
 }
 
 struct cStarManagerUI { void Setup(); };        // 0x00c2e4e0
@@ -3813,7 +3772,7 @@ bool cSimulatorSystem::Initialize()
         pBrowser->AddLargeView(0xe27ddad4, pScenarioView.get());
 
         pBrowser->AddLargeView(0x4178b8e8, SP_NEW("UI/cSPAdventureCreatureLargeView") Sporepedia::cSPAdventureCreatureLargeView());
-        pBrowser->AddViewSource(0x366a930d, Sporepedia::g_16c7aa4->mpViewSource);
+        pBrowser->AddViewSource(0x366a930d, ((Sporepedia::cSporepediaGlobals*)gpGlobalUI)->mpViewSource);
         pBrowser->Finish();
     }
 
@@ -3884,11 +3843,11 @@ Obj63BD0* __thiscall Obj63BD0::Init()
     *(uint*)((char*)self + 0x1124) = 0;
     *(uint*)((char*)self + 0x1130) = 0;
     _ReadWriteBarrier();
-    *(void**)((char*)self + 0x111c) = &gMapEmpty;
+    *(void**)((char*)self + 0x111c) = eastl::gpEmptyBucketArray;
     *(float*)((char*)self + 0x1148) = 1.0f;
     *(float*)((char*)self + 0x114c) = 2.0f;
     *(uint*)((char*)self + 0x1140) = 1;
-    *(void**)((char*)self + 0x113c) = &gMapEmpty;
+    *(void**)((char*)self + 0x113c) = eastl::gpEmptyBucketArray;
     *(uint*)((char*)self + 0x1144) = 0;
     *(uint*)((char*)self + 0x1150) = 0;
     return self;
@@ -3921,7 +3880,7 @@ hkBoxShape_s00b63e30* __cdecl FUN_00b63e30(const hkBoxShape_s00b63e30* src, floa
     half.y *= s;
     half.z *= s;
     half.w *= s;
-    hkBoxShape_s00b63e30* box = (hkBoxShape_s00b63e30*)g_hkMemoryInstance->alloc(0x20, 0x24);
+    hkBoxShape_s00b63e30* box = (hkBoxShape_s00b63e30*)((hkMemoryAllocator*)hkMemory::s_instance)->alloc(0x20, 0x24);
     box->m_memSizeAndFlags = 0x20;
     return box->construct(half, src->m_radius);
 }
@@ -3954,7 +3913,7 @@ class hkShape_s00b63eb0 : public hkReferencedObject_s00b63eb0 {
 public:
     void* operator new(size_t nbytes)
     {
-        hkReferencedObject_s00b63eb0* b = (hkReferencedObject_s00b63eb0*)g_hkMemoryInstance->alloc((int)nbytes, 0x24);
+        hkReferencedObject_s00b63eb0* b = (hkReferencedObject_s00b63eb0*)((hkMemoryAllocator*)hkMemory::s_instance)->alloc((int)nbytes, 0x24);
         b->m_memSizeAndFlags = (unsigned short)nbytes;
         return b;
     }
@@ -4054,7 +4013,7 @@ struct hkSbRegistry {
     virtual void s0c();
     virtual hkSbClassLookup* GetClassLookup();             // +0x10
 };
-extern hkSbRegistry* g_hkSbRegistry;                       // 0x016e60a8
+hkSbRegistry* g_hkSbRegistry;                              // 0x016e60a8
 struct hkSbBool {
     char mBool;
     operator bool() const { return mBool != 0; }
@@ -4115,7 +4074,7 @@ __declspec(noinline) void __cdecl FUN_00b64390(void* a, int* b, int* c)
                 if (t == 9)
                     q = t - 8;
                 else
-                    q = (g_PrimTab84[t] - p->mStart + p->mEnd) / g_PrimTab90[t];
+                    q = (kPrimCountBias[t] - p->mStart + p->mEnd) / kPrimCountDivisor[t];
             } else
                 q = 0;
         } else
@@ -4129,7 +4088,7 @@ hkShapeBuilderMap* GetShapeBuilderMap()
 {
     if (g_hkShapeBuilders)
         return g_hkShapeBuilders;
-    hkShapeBuilderMap* map = (hkShapeBuilderMap*)g_hkMemoryInstance->alloc(0xc, 0x19);
+    hkShapeBuilderMap* map = (hkShapeBuilderMap*)((hkMemoryAllocator*)hkMemory::s_instance)->alloc(0xc, 0x19);
     g_hkShapeBuilders = map ? (map->Init(), map) : 0;
     g_hkShapeBuilders->insert(g_hkClassHull, (void*)&FUN_00b63eb0);
     g_hkShapeBuilders->insert(g_hkClassMesh, (void*)&FUN_00b64040);
@@ -4279,7 +4238,7 @@ bool CollectLayerGeometry(Sec* p, int idx, bool useParent, int maxCount, const c
                                     if (t == 9)
                                         cnt = 1;
                                     else
-                                        cnt = (g_PrimTab84[t] - pr->mStart + pr->mEnd) / g_PrimTab90[t];
+                                        cnt = (kPrimCountBias[t] - pr->mStart + pr->mEnd) / kPrimCountDivisor[t];
                                 } else {
                                     cnt = 0;
                                 }
@@ -4369,7 +4328,7 @@ u32 __cdecl FUN_00b653d0(u32 p1, u32 p2, u32 p3, float* p4, u32 p5)
         local_5c = 0; local_58 = 0; local_54 = 0x80000000u;
         FUN_010edf70(&local_68, &local_50, &local_5c, 1);
 
-        void* mem = g_hkMemoryInstance->alloc(0x50, 0x24);
+        void* mem = ((hkMemoryAllocator*)hkMemory::s_instance)->alloc(0x50, 0x24);
         *(u16*)((char*)mem + 4) = 0x50;
 
         float ftmp = g_15ba104;
@@ -5307,7 +5266,7 @@ int __cdecl FUN_00b67610(int key)
 // @ 0x00b676a0
 void __cdecl FUN_00b676a0(void)
 {
-    char* p = *(char**)g_1687348;
+    char* p = (char*)gUIMgr;
     if (p)
         p[0x30] = (char)(p[0x30] == 0);
 }
@@ -5316,7 +5275,7 @@ void __cdecl FUN_00b676a0(void)
 u32 __cdecl FUN_00b677a0(u32 key)
 {
     if (SP::GetCurrentGameMode() == 0x1654c10) {
-        ModeObj* o = *(ModeObj**)g_16c7aa4;
+        ModeObj* o = (ModeObj*)gpGlobalUI;
         ModeTable* t = (ModeTable*)o->m_table;
         u32 k = key;
         int icon = t->FUN_00f3e900(k);
@@ -5888,7 +5847,7 @@ float FUN_00b685e0(Obj* o)
 // @ 0x00b686a0
 static void FUN_00b686a0(int* entry)
 {
-	int* e = (int*)((LabelMgr*)g_pLabelMgr)->Func_b721d0(entry);
+	int* e = (int*)((LabelMgr*)gUIMgr)->Func_b721d0(entry);
 	if (e == 0 || e[0x50 / 4] == 0)
 		return;
 
@@ -6549,7 +6508,7 @@ static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* out, Vec2* out2)
 {
     if (ctx->CtxE30()) return 0;
     float r[6];
-    r[0] = g_neg05; r[1] = g_neg05; r[2] = 0.0f; r[3] = g_half; r[4] = g_half; r[5] = g_1f;
+    r[0] = g_neg05; r[1] = g_neg05; r[2] = 0.0f; r[3] = g_half; r[4] = g_half; r[5] = gkOne;
     unsigned flags = *(unsigned*)((char*)ctx + 0x50);
     float* pv;
     if ((flags & 0x10) && !(flags & 0x20))
@@ -6577,8 +6536,8 @@ static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* out, Vec2* out2)
         if (cv) {
             Vector4 area;
             GetMainWindowArea(&area);
-            out->x = ((cur.x + g_1f) * area.z) * g_half;
-            out->y = ((g_1f - cur.y) * area.w) * g_half;
+            out->x = ((cur.x + gkOne) * area.z) * g_half;
+            out->y = ((gkOne - cur.y) * area.w) * g_half;
             if (out2) { out2->x = out->x; out2->y = out->y; }
             if (!vis) {
                 pos.x = ux * h + dx;
@@ -6589,8 +6548,8 @@ static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* out, Vec2* out2)
                     Vector4 a2;
                     GetMainWindowArea(&a2);
                     Vec2 t;
-                    t.x = ((out->x + g_1f) * a2.z) * g_half;
-                    t.y = ((g_1f - out->y) * a2.w) * g_half;
+                    t.x = ((out->x + gkOne) * a2.z) * g_half;
+                    t.y = ((gkOne - out->y) * a2.w) * g_half;
                     Vec2* q = FUN_00b69bd0(&t, &cur, (Vec2*)out);
                     out->x = q->x;
                     out->y = q->y;
@@ -6604,8 +6563,8 @@ static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* out, Vec2* out2)
                 if (vis) {
                     Vector4 a3;
                     GetMainWindowArea(&a3);
-                    out2->x = ((cur.x + g_1f) * a3.z) * g_half;
-                    out2->y = ((g_1f - cur.y) * a3.w) * g_half;
+                    out2->x = ((cur.x + gkOne) * a3.z) * g_half;
+                    out2->y = ((gkOne - cur.y) * a3.w) * g_half;
                 }
             }
             return cv;
@@ -6626,7 +6585,7 @@ static bool FUN_00b69cf0(IV_s00b6_94a0* ctx, Vec2* out, Vec2* out2)
         if (0.0f > s) { cv = 0; continue; }
         Vec2 t;
         ((Camera*)cam)->Transform(&t, &pos);
-        if (!(g_1f >= t.x && t.x >= g_neg1 && g_1f >= t.y && t.y >= g_neg1)) { cv = 0; continue; }
+        if (!(gkOne >= t.x && t.x >= g_neg1 && gkOne >= t.y && t.y >= g_neg1)) { cv = 0; continue; }
         cur = t;
         cv = 1;
     }
@@ -6667,8 +6626,8 @@ bool FUN_00b6a200(IV_s00b6_94a0* o, Vec2* out)
     if (sum < 0.0f) return false;
     Vector4 area;
     GetMainWindowArea(&area);
-    out->x = ((q.x + g_1f) * area.z) * g_half;
-    out->y = ((g_1f - q.y) * area.w) * g_half;
+    out->x = ((q.x + gkOne) * area.z) * g_half;
+    out->y = ((gkOne - q.y) * area.w) * g_half;
     return true;
 }
 
@@ -6776,14 +6735,12 @@ uint32_t FeedbackMgr_s00b6a6e0::GetEvent(uint32_t key)
 
 // @ 0x00b6a700
 struct Glyph_s00b6a700 { char pad[4]; void* a; void* b; void* c; };
-extern "C" char g_1667bac[];   // 0x01667bac
-extern "C" char g_1667bae[];   // 0x01667bae
 Glyph_s00b6a700* __fastcall FUN_00b6a700(Glyph_s00b6a700* p)
 {
-    void* c = (void*)g_1667bac;
+    void* c = gEmptyString16;
     p->a = c;
     p->b = c;
-    p->c = (void*)g_1667bae;
+    p->c = gEmptyString16 + 1;
     return p;
 }
 
@@ -6840,9 +6797,9 @@ static __declspec(noinline) void FUN_00b6a720(Label* l, const Vec2* pos, char sh
 struct LabelText : eastl::string16 {
     __forceinline LabelText()
     {
-        mpBegin = &gEmptyString16;
-        mpEnd = &gEmptyString16;
-        mpCapacity = &gEmptyString16 + 1;
+        mpBegin = gEmptyString16;
+        mpEnd = gEmptyString16;
+        mpCapacity = gEmptyString16 + 1;
     }
     LabelText& operator+=(const wchar_t* p);   // 0x00599bb0
     __forceinline ~LabelText()
@@ -7017,9 +6974,9 @@ void FUN_00b6b0a0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* n
 void FUN_00b6b1a0(cConvSelf* self, cConvTarget* obj)
 {
     WString text;
-    text.mBegin = &gEmptyString16;
-    text.mEnd   = &gEmptyString16;
-    text.mCap   = &gEmptyString16 + 1;
+    text.mBegin = gEmptyString16;
+    text.mEnd   = gEmptyString16;
+    text.mCap   = gEmptyString16 + 1;
 
     if (obj != 0) {
         wchar_t buf[0x28];
@@ -7053,14 +7010,14 @@ void FUN_00b6b1a0(cConvSelf* self, cConvTarget* obj)
         if (caption != 0) {
             ((cCivRefTable*)gToolGate)->SetField0C((SP::cCivilization_s00cf_e160*)obj);
             {
-                cString_s00b6_b1a0 s;
+                SP::cString s;
                 s.Load(0xdc351566, 0x68c71fb, 0);
                 {
                     WString cap;
                     cap.mBegin = 0;
                     cap.mEnd   = 0;
                     cap.mCap   = 0;
-                    ((cWString*)&cap)->RangeInitialize(s.GetText());
+                    ((cWString*)&cap)->RangeInitialize(s.c_str());
                     caption->w80(cap.mBegin);
                 }
             }
@@ -7112,9 +7069,9 @@ extern "C" EStr* FUN_00b6b810(EStr* result, void* obj) throw(...)
         creature = (cCreature*)((cObjBase*)obj)->b0c(0x4f176642);
 
     WString name;
-    name.mBegin = &gEmptyString16;
-    name.mEnd   = &gEmptyString16;
-    name.mCap   = &gEmptyString16 + 1;
+    name.mBegin = gEmptyString16;
+    name.mEnd   = gEmptyString16;
+    name.mCap   = gEmptyString16 + 1;
 
     u32 key = 0xcb37547d;
     if (&creature->mName != &name)
@@ -7122,16 +7079,16 @@ extern "C" EStr* FUN_00b6b810(EStr* result, void* obj) throw(...)
 
     do {
         if (creature->IsLeader()) {
-            cString_s00b6_b1a0 s(0xf71fa311, 0x4bd540b, name.mBegin);
+            SP::cString s(0xf71fa311, 0x4bd540b, name.mBegin);
             cTextObj* t = StatusDisplay()->r20();
             t->v30(&s, &key, 1);
-            result->Construct(s.GetText());
+            result->Construct(s.c_str());
         } else if (creature->FUN_00c0b770() == 0) {
             key = 0xcaa303ac;
-            cString_s00b6_b1a0 s(0xad56080c, 0xb32fe522, L"~Baby");
+            SP::cString s(0xad56080c, 0xb32fe522, L"~Baby");
             cTextObj* t = StatusDisplay()->r20();
             t->v30(&s, &key, 1);
-            result->Construct(s.GetText());
+            result->Construct(s.c_str());
         } else {
             u32 sub;
             switch (creature->FUN_00c22dc0()) {
@@ -7149,10 +7106,10 @@ extern "C" EStr* FUN_00b6b810(EStr* result, void* obj) throw(...)
                 continue;
             }
             {
-                cString_s00b6_b1a0 s(0xf71fa311, sub, name.mBegin);
+                SP::cString s(0xf71fa311, sub, name.mBegin);
                 cTextObj* t = StatusDisplay()->r20();
                 t->v30(&s, &key, 1);
-                result->Construct(s.GetText());
+                result->Construct(s.c_str());
             }
         }
     } while (0);
@@ -7167,9 +7124,9 @@ extern "C" EStr* FUN_00b6ba50(EStr* result, void* obj) throw(...)
         cConvInfo* info = (cConvInfo*)((cObjBase*)obj)->b0c(0x4e3faaf);
         if (info != 0) {
             u32 id = info->mId;
-            cString_s00b6_b1a0 s;
+            SP::cString s;
             if (s.Load(0x2db6dad3, id, 0)) {
-                result->Construct((unsigned short const*)(s.GetText()));
+                result->Construct((unsigned short const*)(s.c_str()));
                 return result;
             }
         }
@@ -7182,7 +7139,7 @@ extern "C" EStr* FUN_00b6ba50(EStr* result, void* obj) throw(...)
     result->mEnd   = base;
     result->mBegin = base;
     base[0]        = 0;
-    result->Init(&gStr013ec468, &gStr013ec468);
+    result->Init(kEmptyString16, kEmptyString16);
     return result;
 }
 
@@ -7191,7 +7148,7 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
 {
     if (SP::GetCurrentGameMode() == 0x1654c10)
     {
-        Rec* rec = gGlobals16c7aa4->m74->Find(obj);
+        Rec* rec = ((Globals*)gpGlobalUI)->m74->Find(obj);
         Str12 v;
         if (rec && rec->Get(&v))
             return cVar(v.mpBegin);
@@ -7212,11 +7169,11 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
             Civ* e = ((StarMgr_s00b6_baf0*)SP::StarManager())->GetEmpireByID(id);
             if (e)
                 return cVar(*e->GetNamePtr());
-            cString_s00b6_baf0 s;
+            SP::cString s;
             if ((((Creature*)p)->m714 == 0xb && s.Load(0x2db6dad3, 0x6749c10, 0)) ||
                 s.Load(0x2db6dad3, 0x678cddf, 0))
-                return cVar(s.GetText());
-            return cVar(gEmptyStr);
+                return cVar(s.c_str());
+            return cVar(kEmptyString16);
         }
 
         case 0xee9b2232:
@@ -7231,7 +7188,7 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
         {
             VObj* a = obj->Cast(0x116d858);
             TableRow* r = LookupRow(a->GetIndex());
-            return cVar(r->str.GetText());
+            return cVar(r->str.c_str());
         }
 
         case 0x137e8e0:
@@ -7262,15 +7219,15 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
                 if (((Terrain*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->Check(0x514a219, &k))
                 {
                     if (GetDesiredAvatarHerd(false) == c->m128)
-                        return cVar(cString_s00b6_baf0(0xad56080c, 0x658f2d1, L"~New Nest").GetText());
+                        return cVar(SP::cString(0xad56080c, 0x658f2d1, L"~New Nest").c_str());
                     if (c->m128->b84)
-                        return cVar(cString_s00b6_baf0(0xad56080c, 0x658f2d2, L"~Old Nest").GetText());
+                        return cVar(SP::cString(0xad56080c, 0x658f2d2, L"~Old Nest").c_str());
                 }
                 else if (c->m128->b84)
-                    return cVar(cString_s00b6_baf0(0xad56080c, 0x658f2d0, L"~Home Nest").GetText());
+                    return cVar(SP::cString(0xad56080c, 0x658f2d0, L"~Home Nest").c_str());
             }
             if (!(c->b124 & 1))
-                return cVar(cString_s00b6_baf0(0xad56080c, 0x658f2d3, L"~Unknown Species").GetText());
+                return cVar(SP::cString(0xad56080c, 0x658f2d3, L"~Unknown Species").c_str());
             return cVar(c->m128->ma4->mpName);
         }
 
@@ -7327,7 +7284,7 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
     if (key == 0)
     {
         if (checkNamed && !x)
-            return cVar(gEmptyStr);
+            return cVar(kEmptyString16);
         return cVar(x->sub.GetName());
     }
 
@@ -7368,7 +7325,7 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
         TableOwner* t = civ ? civ->Cast(0x5593a1a) : 0;
         const wchar_t* text;
         if (bNoCiv)
-            text = gEmptyStr;
+            text = kEmptyString16;
         else
         {
             uint32_t k = key;
@@ -8145,7 +8102,7 @@ void ProcessLabelEvents(float dt)
             break;
         }
         case 0:
-            FUN_00b6a970(e, flag, &pos, 0.0f, kEmptyStr, *(const LColor*)&kLabelColor, 0, 0, dt);
+            FUN_00b6a970(e, flag, &pos, 0.0f, kEmptyString16, *(const LColor*)&kLabelColor, 0, 0, dt);
             break;
         case 10: {
             Obj_s00b6_d3c0* o = e->mpObj;
@@ -8358,7 +8315,7 @@ void FUN_00b6e050()
 // @ 0x00b6e1e0
 char FUN_00b6e1e0(int index)
 {
-    return g_slots0168795c[index];
+    return g_used[index];
 }
 
 // @ 0x00b6e210
@@ -8561,15 +8518,15 @@ ColorNode** ColorMap::DoInsertValueImpl(ColorNode** out, ColorNode* parent, cons
 }
 
 // @ 0x00b6ec50
-extern "C" void LoadColorNames(wstr* out, unsigned int key, unsigned int idx, cString_s00b6_e3d0* str) throw(...)
+extern "C" void LoadColorNames(wstr* out, unsigned int key, unsigned int idx, SP::cString* str) throw(...)
 {
-  cString_s00b6_e3d0 s;
+  SP::cString s;
   s.Load(0xcdf005ab, key, L"!!!Color Name");
   wstr tmp;
   tmp.mpBegin = 0;
   tmp.mpEnd = 0;
   tmp.mpCapacity = 0;
-  ((cWString*)&tmp)->RangeInitialize(s.GetText());
+  ((cWString*)&tmp)->RangeInitialize(s.c_str());
   if (&tmp != &g_translator->mText0) ((eastl::basic_string<wchar_t, eastl::allocator>*)&g_translator->mText0)->assign(tmp.mpBegin, tmp.mpEnd);
   if (out != &g_translator->mText1) ((eastl::basic_string<wchar_t, eastl::allocator>*)&g_translator->mText1)->assign(out->mpBegin, out->mpEnd);
   str->Load(0xcdf005ab, idx, L"!!!Entity Name");
@@ -8641,10 +8598,10 @@ void InitColorManager()
         c.z = v.z;
       }
     }
-    g_x1687968 = 0x53dbcf2;
+    g_slot01687968 = 0x53dbcf2;
     g_x156b018 = 0x53dbcf3;
     {
-      cString_s00b6_e3d0 nm(0xcdf005ab, 0x53dbcf2, L"!!!Color 0");
+      SP::cString nm(0xcdf005ab, 0x53dbcf2, L"!!!Color 0");
       ColorTranslator* t = new ("Simulator", 0, 0, 0, 0) ColorTranslator;
       ColorTranslator* old = g_translator;
       if (t != old) {
@@ -8727,7 +8684,6 @@ unsigned int SP::cSPIdentity::GetIDColorAsPackARGB() const
 namespace port_00688ad0 {
 void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
-extern char gEmptyString[2];                          // 0x01667bac
 // eastl::string16
 struct WideString {
     wchar_t* mpBegin;
@@ -8736,7 +8692,7 @@ struct WideString {
     int      mAllocator;
     __forceinline WideString()
     {
-        mpBegin = (wchar_t*)gEmptyString;
+        mpBegin = ::gEmptyString16;
         mpEnd = mpBegin;
         mpCapacity = mpBegin + 1;
     }
@@ -8831,14 +8787,14 @@ static __inline int TextLength(const wchar_t* text) {
 // @ 0x00b6f380
 void cColorSet::LoadNames(wstr* out)
 {
-  cString_s00b6_e3d0 s;
+  SP::cString s;
   s.Load(0xcdf005ab, mKey, L"!!!Color Name");
-  wstr tmp(s.GetText());
+  wstr tmp(s.c_str());
   if (&tmp != &g_translator->mText0) ((eastl::basic_string<wchar_t, eastl::allocator>*)&g_translator->mText0)->assign(tmp.mpBegin, tmp.mpEnd);
   if (out != &g_translator->mText1) ((eastl::basic_string<wchar_t, eastl::allocator>*)&g_translator->mText1)->assign(out->mpBegin, out->mpEnd);
   for (unsigned int i = 0; i < 0x12; i++) {
     s.Load(0xcdf005ab, i, L"!!!Entity Name");
-    const wchar_t* text = s.GetText();
+    const wchar_t* text = s.c_str();
     eastl::basic_string<wchar_t, eastl::allocator>& name = (eastl::basic_string<wchar_t, eastl::allocator>&)((port_00688ad0::Map&)mNames)[i];
     name.assign(text, text + TextLength(text));
   }
