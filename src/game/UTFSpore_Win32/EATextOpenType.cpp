@@ -24,12 +24,21 @@ bool ReadInt16(IStream* pIS, int16_t& value, Endian endianSource);
 
 }}  // namespace EA::IO
 
-extern "C" int __cdecl FUN_0093a700(...);
-
 // ---------------------------------------------------------------------------
 // EA::Allocator -- the bump allocator the OTF readers carve from.
 // ---------------------------------------------------------------------------
 namespace EA { namespace Allocator {
+
+struct Block_s0092_8b00;
+
+class LinearAllocator
+{
+public:
+    void Init(Block_s0092_8b00* pBlock, unsigned int blockSize,
+              void* (__cdecl* alloc)(unsigned int, unsigned int*, void*),
+              void (__cdecl* free)(void*, void*), void* ctx);    // 0x00928b00
+    bool AllocateNewBlock(unsigned int nSize);                   // 0x00928ba0
+};
 
 class StackAllocator
 {
@@ -41,7 +50,10 @@ public:
     char*   mpCurrentObjectEnd;     // +0x10
 
     // AllocateNewBlock @ 0x00928ba0
-    bool AllocateNewBlock(size_t nSize);
+    __forceinline bool AllocateNewBlock(size_t nSize)
+    {
+        return reinterpret_cast<LinearAllocator*>(this)->AllocateNewBlock(nSize);
+    }
 
     void* Malloc(size_t nSize, bool bBoundsCheck = true)
     {
@@ -532,13 +544,12 @@ struct il2c_vc0 {
     virtual void s0();
     virtual void s1();
 };
-extern "C" unsigned char g_0089ed20[];
-extern "C" unsigned char g_0089ed40[];
+extern "C" void __cdecl FUN_0089ed20(int a4, int a8, int a12);    // 0x0089ed20
+namespace EA { namespace Text { void StackAllocatorCoreFree(void* p, void* pAllocator); } }  // 0x0089ed40
 struct C_0089edb0 { int FUN_0089edb0(); };
 struct C_0089eed0 { void FUN_0089eed0(); };
 struct C_008a0ef0 { int FUN_008a0ef0(); };
-struct C_008a1350 { void FUN_008a1350(); };
-namespace EA { namespace Allocator { struct LinearAllocator { void Init(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); }; }} using ::EA::Allocator::LinearAllocator;
+using ::EA::Allocator::LinearAllocator;
 
 // @ 0x0089ed70
 bool EA::Text::OTF::ReadUint16(uint16_t* pValue)
@@ -547,16 +558,9 @@ bool EA::Text::OTF::ReadUint16(uint16_t* pValue)
 }
 
 // @ 0x0089ed90
-extern "C" void __fastcall FUN_0089ed90(char* self, int edx_unused, int a4, int a8)
+__declspec(noinline) bool EA::Text::OTF::ReadUint16(uint16_t* pValueArray, EA::IO::size_type count)
 {
-    int t1000;
-    int t1001;
-    int t1003;
-    t1000 = (int)((int)(a8));
-    t1001 = (int)((int)(a4));
-    t1003 = (int)(*(int*)((char*)((int)(self)) + 308));
-    FUN_0093a700((unsigned int)(t1003), (unsigned int)(t1001), (unsigned int)(t1000), (unsigned int)((int)0));
-    return;
+    return EA::IO::ReadUint16(mpStream, pValueArray, count, EA::IO::kEndianBig);
 }
 
 // @ 0x0089f000
@@ -1065,7 +1069,7 @@ OTFWordVector* OTFWordVector::Reset(uint32_t n, const uint16_t* pValue)
 }
 
 // @ 0x008a1350
-bool EA::Text::OTF::ReadGdef()
+__declspec(noinline) bool EA::Text::OTF::ReadGdef()
 {
   if (mGdefTableOffset != 0)
   {
@@ -1160,7 +1164,7 @@ extern "C" bool __fastcall FUN_008a1600(char* self, int edx_unused, int a4)
         t1003 = (int)(*(int*)((char*)(t1002) + 348));
         t1004 = (int)(t1002 + (int)312);
         *(unsigned char*)((char*)(t1002) + 304) = (unsigned char)((int)1);
-        ((LinearAllocator*)(t1004))->Init((unsigned int)((int)0), (unsigned int)((int)512), (unsigned int)((int)g_0089ed20), (unsigned int)((int)g_0089ed40), (unsigned int)(t1003));
+        ((LinearAllocator*)(t1004))->Init(0, 512, (void* (__cdecl*)(unsigned int, unsigned int*, void*))FUN_0089ed20, EA::Text::StackAllocatorCoreFree, (void*)(t1003));
         t1008 = (int)((int)(a4));
         *(int*)((char*)(t1002) + 308) = (int)(t1008);
         ((il2c_vc0*)(t1008))->s1();
@@ -1170,7 +1174,7 @@ extern "C" bool __fastcall FUN_008a1600(char* self, int edx_unused, int a4)
             t1018 = (int)(t1002);
             ((C_0089eed0*)(t1018))->FUN_0089eed0();
             t1022 = (int)(t1002);
-            ((C_008a1350*)(t1022))->FUN_008a1350();
+            ((EA::Text::OTF*)(t1022))->ReadGdef();
             t1026 = (int)(t1002);
             ((C_008a0ef0*)(t1026))->FUN_008a0ef0();
             t1030 = true;
