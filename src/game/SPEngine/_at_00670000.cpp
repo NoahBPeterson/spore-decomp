@@ -2366,6 +2366,7 @@ void DequeBaseB4::DoInit(uint32_t n)
 
 // ===== migrated from match/slices/s006783c0/s006783c0.cpp =====
 #include <math.h>
+#include "sse_helpers.h"   // X87RoundToInt64 (0x0067ad00)
 #pragma intrinsic(sqrt, atan2, fabs)
 
 namespace mig_006783c0 {
@@ -2844,51 +2845,168 @@ uint32_t __cdecl PackColor_67ac80(uint32_t a, uint32_t r, uint32_t g, uint32_t b
 }
 
 // ---- [0x0067ad00] cUIHints::UpdateVisibleHint ------------------------
-struct LayoutD_s67ad00 { void* FindWindowByID(unsigned int id, int mode); };  // 0x008105b0
+struct HintWindowD {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual unsigned GetShadeColor();                            // +0x30
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void SetShadeColor(unsigned color);                  // +0x5c
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void Invalidate();                                   // +0x90
+};
+struct HintRootWindowD {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void vac();
+    virtual void vb0();
+    virtual void vb4();
+    virtual void vb8();
+    virtual void vbc();
+    virtual void vc0();
+    virtual void vc4();
+    virtual void vc8();
+    virtual void vcc();
+    virtual void vd0();
+    virtual void vd4();
+    virtual void vd8();
+    virtual void vdc();
+    virtual void ve0();
+    virtual void ve4();
+    virtual void ve8();
+    virtual void vec();
+    virtual HintWindowD* FindWindowByID(unsigned id, int mode);  // +0xf0
+};
+struct HintWindowManagerD {
+    virtual void v00();
+    virtual HintRootWindowD* GetRootWindow();                    // +0x04
+};
+// field names are guesses
+struct VisibleHintD {
+    char     pad00[0x54];
+    float    mFadeInTime;    // +0x54
+    float    mFadeOutTime;   // +0x58
+    char     pad5c[0x10];
+    unsigned mWindowID;      // +0x6c
+    char     pad70[0x20];
+    int      mState;         // +0x90
+    float    mStateTime;     // +0x94
+};
+struct LayoutD_s67ad00 { HintWindowD* FindWindowByID(unsigned id, int mode); };  // 0x008105b0
 struct cUIHintsD {
     char pad0[0x3c];
-    LayoutD_s67ad00* p3c;   // +0x3c
+    LayoutD_s67ad00* mpLayout;      // +0x3c
     char pad40[0xc];
-    void* p4c;              // +0x4c
-    float f50;              // +0x50
-    float f54;              // +0x54
-    float f58;              // +0x58
-    void update(int b, float dt);
+    const VisibleHintD* mpFlashing; // +0x4c
+    float mFlashTime;               // +0x50
+    void update(const VisibleHintD* hint, float dt);
 };
 
 #pragma float_control(precise, off, push)
 // @ 0x0067ad00
-void cUIHintsD::update(int b, float dt)
+void cUIHintsD::update(const VisibleHintD* hint, float dt)
 {
-    if (p4c && *(void**)((char*)p4c + 0x6c)) {
-        void* m = GetManager();
-        void* sub = ((void* (__thiscall*)(void*))VT(m)[1])(m);
-        void* win = ((void* (__thiscall*)(void*, void*, int))VT(sub)[0xf0 / 4])
-                        (sub, *(void**)((char*)p4c + 0x6c), 1);
-        if (win) {
-            dt = f50 + dt;
-            f50 = dt;
-            float s = (float)sin((double)(dt * g_1473c70));
-            int alpha = (int)(((s + g_1485720) * g_1471064) * g_13f2100);
-            unsigned arg = (unsigned)((unsigned char)alpha << 24) | 0xffffff;
-            ((void (__thiscall*)(void*, unsigned))VT(win)[0x5c / 4])(win, arg);
-            ((void (__thiscall*)(void*))VT(win)[0x90 / 4])(win);
+    if (mpFlashing && mpFlashing->mWindowID) {
+        HintWindowManagerD* const manager = (HintWindowManagerD*)GetManager();
+        HintWindowD* const window = manager->GetRootWindow()->FindWindowByID(mpFlashing->mWindowID, 1);
+        if (window) {
+            mFlashTime += dt;
+            const float pulse = ((float)sin(mFlashTime * 10.0f) + 1.0f) * 0.5f;
+            const unsigned char alpha = (unsigned char)(pulse * 255.0f);
+            window->SetShadeColor(((unsigned)alpha << 24) | 0xffffff);
+            window->Invalidate();
         }
     }
-    float f = g_1485720;
-    int t = *(int*)(b + 0x90);
-    if (t == 4)
-        f = *(float*)(b + 0x94) / *(float*)(b + 0x54);
-    else if ((unsigned)(t - 6) < 2)
-        f = g_1485720 - *(float*)(b + 0x94) / *(float*)(b + 0x58);
-    unsigned hi = (unsigned)_mm_cvtss_si32(_mm_set_ss(f * g_13f2100)) << 24;
-    void* w1 = p3c->FindWindowByID(0x52432e0, 1);
-    void* w2 = p3c->FindWindowByID(0x5244c68, 1);
-    void* w3 = p3c->FindWindowByID(0x5244c08, 1);
-    unsigned col = (((unsigned (__thiscall*)(void*))VT(w1)[0x30 / 4])(w1) & 0xffffff) | hi;
-    ((void (__thiscall*)(void*, unsigned))VT(w1)[0x5c / 4])(w1, col);
-    ((void (__thiscall*)(void*, unsigned))VT(w2)[0x5c / 4])(w2, col);
-    ((void (__thiscall*)(void*, unsigned))VT(w3)[0x5c / 4])(w3, col);
+
+    float opacity = 1.0f;
+    switch (hint->mState) {
+    case 4:
+        opacity = hint->mStateTime / hint->mFadeInTime;
+        break;
+    case 6:
+    case 7:
+        opacity = 1.0f - hint->mStateTime / hint->mFadeOutTime;
+        break;
+    }
+    const unsigned alpha = (unsigned)X87RoundToInt64(opacity * 255.0f) << 24;
+
+    HintWindowD* const first = mpLayout->FindWindowByID(0x52432e0, 1);
+    HintWindowD* const second = mpLayout->FindWindowByID(0x5244c68, 1);
+    HintWindowD* const third = mpLayout->FindWindowByID(0x5244c08, 1);
+    const unsigned color = first->GetShadeColor();
+    first->SetShadeColor((color & 0xffffff) | alpha);
+    second->SetShadeColor((color & 0xffffff) | alpha);
+    third->SetShadeColor((color & 0xffffff) | alpha);
 }
 #pragma float_control(pop)
 

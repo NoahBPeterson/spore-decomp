@@ -380,6 +380,16 @@ struct hkArrayUint {
 };
 }
 namespace SP {
+struct ListenerIdArray : hkArrayUint {
+  ListenerIdArray() { m_data = 0; m_size = 0; m_capacityAndFlags = (int)0x80000000; }
+  int getCapacity() const { return m_capacityAndFlags & 0x3fffffff; }
+  void reserve(int n) { if (getCapacity() < n) hkArrayUtil::_reserveExactly(this, n, 4); }
+};
+struct ListenerVtable {
+  void* p;
+  ListenerVtable() : p(&g_vftableA) {}
+  void operator=(void* v) { p = v; }
+};
 class cEntityListener {
  public:
   bool m0;                    // +0x0
@@ -396,14 +406,15 @@ class cEntityListener {
   char _pad4b;
   int m4c;                    // +0x4c
   float m50, m54, m58, m5c;   // +0x50
-  void* m_vtbl;               // +0x60
+  ListenerVtable m_vtbl;      // +0x60
   cEntityListener* m64;       // +0x64
   void* m68;                  // +0x68
   char _pad6c[4];             // +0x6c
   float m70, m74, m78, m7c;   // +0x70
   float m80, m84, m88, m8c;   // +0x80
   float m90, m94, m98;        // +0x90
-  hkArrayUint m9c;            // +0x9c
+  ListenerIdArray m9c;        // +0x9c
+  char _pada8[4];             // +0xa8
   float mac;                  // +0xac
   int mb0, mb4;               // +0xb0
 
@@ -710,28 +721,27 @@ void SP::cEntityListener::RemoveId(unsigned int id)
     m9c.removeAt(i);
 }
 
+inline void SetAngle(float& angle, float& cosine, float value)
+{
+  angle = value;
+  cosine = (float)cos((double)value);
+}
 // @ 0x00af9b50
 SP::cEntityListener::cEntityListener()
 {
-  float one = g_fOne;
-  float twohundred = g_f200;
-  m_vtbl = &g_vftableA;
-  m9c.m_data = 0;
-  m9c.m_size = 0;
-  m9c.m_capacityAndFlags = (int)0x80000000;
   m0 = false;
   m10 = m14 = m18 = m1c = 0.0f;
   m20 = m24 = m28 = m2c = 0.0f;
-  m30 = one;
-  m34 = one;
+  m30 = 1.0f;
+  m34 = 1.0f;
   m38 = 0.0f;
   m3c = true;
   m40 = 0.0f;
-  m44 = twohundred;
+  m44 = g_f200;
   m4c = 0;
   m50 = 0.0f;
   m54 = 0.0f;
-  m58 = one;
+  m58 = 1.0f;
   m5c = 0.0f;
   m64 = this;
   m68 = 0;
@@ -740,12 +750,10 @@ SP::cEntityListener::cEntityListener()
   m48 = 0;
   m49 = 0;
   m4a = 0;
-  m90 = g_fPiOver3;
-  m94 = (float)cos(g_fPiOver3);
+  SetAngle(m90, m94, g_fPiOver3);
   m98 = 0.0f;
-  if ((m9c.m_capacityAndFlags & 0x3fffffff) < g_n16)
-    hkArrayUtil::_reserveExactly(&m9c, g_n16, 4);
-  mac = one;
+  m9c.reserve(g_n16);
+  mac = 1.0f;
   mb0 = 0;
   mb4 = 0;
 }

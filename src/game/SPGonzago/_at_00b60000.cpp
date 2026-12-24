@@ -4450,28 +4450,31 @@ void __cdecl FUN_00b65660_moved(C103* a, C103* b, C103* dst)
     }
 }
 
-// @ 0x00b65710
-void __cdecl FUN_00b65710_moved(float* out, float* in)
+struct __declspec(align(16)) SurfaceQuaternion {
+    float x, y, z, w;
+    SurfaceQuaternion() {}
+    SurfaceQuaternion(const SurfaceQuaternion& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+    SurfaceQuaternion(float fX, float fY, float fZ, float fW) : x(fX), y(fY), z(fZ), w(fW) {}
+};
+extern const SurfaceQuaternion gSurfaceIdentity;              // 0x0156ae70
+inline float SurfaceDot3(const SurfaceQuaternion& q) { return q.z * q.z + q.x * q.x + q.y * q.y; }
+inline float SurfaceInverseLength(float lengthSquared)
 {
-    float x = in[0];
-    float y = in[1];
-    float z = in[2];
-    float w = in[3];
-    if (0.001f < (x * x + y * y) + z * z) {
-        float len2 = (x * x + y * y) + z * z;
-        float r = 0.0f;
-        if (len2 != 0.0f)
-            r = 1.0f / sqrtf(len2);   // x87 fld/fsqrt/fld1/fdivrp rewritten in C (no inline asm)
-        out[0] = r * x;
-        out[1] = r * y;
-        out[2] = r * z;
-        out[3] = r * w;
-    } else {
-        out[0] = *(float*)0x156ae70;
-        out[1] = *(float*)0x156ae74;
-        out[2] = *(float*)0x156ae78;
-        out[3] = *(float*)0x156ae7c;
+    float inverse = 0.0f;
+    if (lengthSquared != 0.0f)
+        inverse = 1.0f / (float)sqrt(lengthSquared);
+    return inverse;
+}
+// @ 0x00b65710
+SurfaceQuaternion __cdecl FUN_00b65710_moved(const SurfaceQuaternion& in)
+{
+    if (SurfaceDot3(in) > 0.001f) {
+        const SurfaceQuaternion q(in);
+        const float inverse = SurfaceInverseLength(SurfaceDot3(q));
+        const SurfaceQuaternion result(inverse * q.x, inverse * q.y, inverse * q.z, inverse * q.w);
+        return result;
     }
+    return gSurfaceIdentity;
 }
 
 // @ 0x00b65820
@@ -4899,9 +4902,8 @@ static __declspec(noinline) void MergeHits(C103* param_2, C103* g1, C103* dest, 
         float dz = param_2->m_pos[2] - pt[2];
         float dx = param_2->m_pos[0] - pt[0];
         float dy = param_2->m_pos[1] - pt[1];
-        float n[4];
-        FUN_00b65710_moved(n, pt);
-        float dot = (n[0] * dx + n[1] * dy) + n[2] * dz;
+        const SurfaceQuaternion n = FUN_00b65710_moved(*(const SurfaceQuaternion*)pt);
+        float dot = (n.x * dx + n.y * dy) + n.z * dz;
         if (pt[4] >= dot && dot >= pt[5]) {
             dest->m655f0(param_2);
             return;
@@ -8417,23 +8419,26 @@ bool SP::cSPIdentity::Write(SP::cIObjectDatabaseOStream& stream) const
     return serializer.Serialize(stream);
 }
 
+inline float ColorDistance(const cSPColorRGB& a, const cSPColorRGB& b)
+{
+  cSPColorRGB d;
+  d.x = a.x - b.x;
+  d.y = a.y - b.y;
+  d.z = a.z - b.z;
+  return (float)sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+}
 // @ 0x00b6e3d0
 unsigned int SP::cSPIdentity::GetIDColorIDFromColor(const cSPColorRGB& c)
 {
-  static const unsigned int kMaxBits = 0x7f7fffff;
-  float best = *(const float*)&kMaxBits;
+  const cSPColorRGB color(c);
+  float best = 3.402823466e+38f;
   unsigned int bestKey = 0x53dbcf3;
-  float x = c.x, y = c.y, z = c.z;
-  for (rbtree_node_base* n = g_colorMap.mAnchor.mpNodeLeft; n != &g_colorMap.mAnchor; n = (rbtree_node_base*)RBTreeIncrement((RBNode*)n)) {
-    ColorNode* cn = (ColorNode*)n;
-    Vec3 d;
-    d.x = cn->val.x - x;
-    d.y = cn->val.y - y;
-    d.z = cn->val.z - z;
-    float dist = (float)sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
-    if (dist < best) {
-      bestKey = cn->key;
-      best = dist;
+  for (ColorNode* n = (ColorNode*)g_colorMap.mAnchor.mpNodeLeft; n != &g_colorMap.mAnchor; n = (ColorNode*)RBTreeIncrement((RBNode*)n)) {
+    const cSPColorRGB entry(n->val);
+    const float distance = ColorDistance(entry, color);
+    if (distance < best) {
+      bestKey = n->key;
+      best = distance;
     }
   }
   return bestKey;

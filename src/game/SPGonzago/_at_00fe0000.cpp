@@ -390,9 +390,15 @@ virtual void a24();
 struct Brush {
     unsigned char b00;
     char  pad01[3];
-    float f04, f08, f0c, f10, f14, f18, f1c, f20;
+    cSPVector3 mUp;          // +0x04
+    float f10;
+    cSPVector3 mAxis;        // +0x14
+    float f20;
     float f24, f28, f2c, f30, f34, f38, f3c;
-    float f40, f44, f48, f4c, f50, f54, f58, f5c, f60, f64;
+    float f40;
+    cSPVector3 mDirection;   // +0x44, mAxis normalised
+    cSPVector3 mSide;        // +0x50
+    cSPVector3 mOffset;      // +0x5c
 
     void f8450();
 };
@@ -1363,49 +1369,33 @@ static NOINLINE bool f8380(float* value, const Brush* p, float p1, float p2)
     return false;
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> VectorBase;
+inline cSPVector3& cSPVector3::operator=(rw::math::fpu::Vector3Template<float, 0> const& o) { x = o.x; y = o.y; z = o.z; return *this; }
+inline float VectorLength(const VectorBase& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline cSPVector3 VectorCross(const VectorBase& a, const VectorBase& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+inline VectorBase operator*(const VectorBase& v, const float& s) { VectorBase r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+inline VectorBase operator*(const float& s, const VectorBase& v) { VectorBase r; r.x = s * v.x; r.y = s * v.y; r.z = s * v.z; return r; }
+inline cSPVector3 VectorNormalized(const cSPVector3& v) { return cSPVector3(v * (1.0f / VectorLength(v))); }
 // @ 0x00fe8450
 void Brush::f8450()
 {
-    if (b00 != 0)
+    if (b00)
         return;
-
-    float v10 = f10;
-    f3c = v10 * v10;
-
-    float mag = sqrtf(f14 * f14 + f18 * f18 + f1c * f1c);
-    float r   = mag / (DAT_01485720 - v10);
-    f24 = r;
-
-    float r2 = r * r;
-    float rv = r * v10;
-    f34 = rv;
-    f38 = rv * rv;
-    f28 = r2;
-
-    float side = sqrtf(r2 - rv * rv);
-    f2c = side;
-    f30 = side * side;
-    f40 = (side * side + r2) * DAT_015b44f8;
-
-    // the unit axis is normalised again from the raw components (a fresh 1/sqrt), while the
-    // tail below scales by 1/mag taken from the length computed above
-    float invLen = 1.0f / sqrtf(f14 * f14 + f18 * f18 + f1c * f1c);
-    float nx = f14 * invLen;
-    float ny = f18 * invLen;
-    float nz = f1c * invLen;
-    f44 = nx;
-    f48 = ny;
-    f4c = nz;
-    float inv = DAT_01485720 / mag;
-
-    f50 = f4c * f08 - f48 * f0c;
-    f54 = f44 * f0c - f04 * f4c;
-    f58 = f04 * f48 - f44 * f08;
-
-    float q = f34;
-    f5c = q * (f14 * inv);
-    f60 = q * (f18 * inv);
-    f64 = q * (f1c * inv);
+    const float length = VectorLength(mAxis);
+    f24 = length / (1.0f - f10);
+    f28 = f24 * f24;
+    f3c = f10 * f10;
+    f34 = f24 * f10;
+    f38 = f34 * f34;
+    f2c = (float)sqrt(f28 - f38);
+    f30 = f2c * f2c;
+    f40 = (f30 + f28) * DAT_015b44f8;
+    mDirection = VectorNormalized(mAxis);
+    mSide = VectorCross(mUp, mDirection);
+    mOffset = f34 * (mAxis * (1.0f / length));
 }
 
 // @ 0x00fe8630

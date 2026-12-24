@@ -40,7 +40,7 @@ struct CreatureBase_s00c0_45a0 {
   void  SetHerd(SP::cHerd* herd);  // 0x00c045a0 (CreatureBase::SetHerd)
   int   GetAbilitiesCount();  // 0x00c045f0 (CreatureBase::GetAbilitiesCount)
   int   GetAbility(unsigned);  // 0x00c04670 (CreatureBase::GetAbility)
-  float CalculateScale(char, float);  // 0x00c049f0 (CreatureBase::CalculateScale)
+  float CalculateScale(char);  // 0x00c049f0 (CreatureBase::CalculateScale)
   void  OnJumpLand();
   void  OnStartSwimming();  // 0x00c14e10 (CreatureBase::OnStartSwimming)
   void  Sub50b0();

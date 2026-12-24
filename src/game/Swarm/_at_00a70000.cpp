@@ -1160,7 +1160,7 @@ __declspec(noinline) void sincosf_fast(float angle, float* outSin, float* outCos
 } }
 
 // @ 0x00a78d90
-__declspec(noinline) long double FastAtan2(float y, float x)
+inline __declspec(noinline) long double FastAtan2(float y, float x)
 {
     float ay = (float)fabs(y) + 1e-10f;
     float ax = (float)fabs(x);
@@ -1230,25 +1230,27 @@ __declspec(noinline) double RandomRangeAboutZero(float range)
 }
 } }
 
+namespace EA { namespace Swarm {
+extern const float kPolarHalfPi;                                // 0x01554b58
+inline float PolarSquare(float f) { return f * f; }
+} }
 // @ 0x00a78fd0
 namespace EA { namespace Swarm {
 __declspec(noinline) void PolarAnglesFromVector(const Vector3& v, float* outTheta, float* outGamma)
 {
     const float x = v.x;
     const float y = v.y;
-    float d = x * x + y * y;
+    const float d = x * x + y * y;
     if (d < 1e-6f) {
-        float half = 1.5707964f;
         *outTheta = 0.0f;
-        if (v.z >= 0.0f)
-            *outGamma = half;
+        if (v.z < 0.0f)
+            *outGamma = -kPolarHalfPi;
         else
-            *outGamma = -half;
-        return;
+            *outGamma = kPolarHalfPi;
+    } else {
+        *outTheta = (float)FastAtan2(y, x);
+        *outGamma = (float)asin(v.z / (float)sqrt((double)(PolarSquare(v.z) + d)));
     }
-    *outTheta = (float)FastAtan2(y, x);
-    float z = v.z;
-    *outGamma = (float)asin(z / sqrt(z * z + d));
 }
 } }
 

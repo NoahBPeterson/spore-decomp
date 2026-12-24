@@ -32,5 +32,6 @@
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?RemoveDead@Selection@port_00d164d0@@QAEXXZ  00d164d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ??$quick_sort@PAIUcPropertyListNameSort_s00d1_78a0@@@eastl@@YAXPAI0UcPropertyListNameSort_s00d1_78a0@@@Z  00d1a180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ??$sort@PAIUcPropertyListNameSort_s00d1_78a0@@@eastl@@YAXPAI0UcPropertyListNameSort_s00d1_78a0@@@Z  00d1a250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?FUN_00d15440@cGameEditInputStrategy_s00d1_5440@SP@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00d15440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?GetGameplayMarkerClassId@@YAII@Z  00d15b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ??RcStrCmp@@QAE_NII@Z  00d16760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

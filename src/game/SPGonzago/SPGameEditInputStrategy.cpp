@@ -2865,6 +2865,11 @@ void FUN_00d15350(cNoun* pNoun, int32_t nIndex, int32_t nType, const wchar_t* pV
     }
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> TargetVector;
+inline float TargetLength(const TargetVector& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline TargetVector TargetScaled(const TargetVector& v, const float& s) { TargetVector r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+inline TargetVector TargetDifference(const TargetVector& a, const TargetVector& b) { TargetVector r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+inline cSPVector3 TargetNormalized(const cSPVector3& v) { return cSPVector3(TargetScaled(v, 1.0f / TargetLength(v))); }
 // @ 0x00d15440
 void SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15440(Vector3* pTarget)
 {
@@ -2873,21 +2878,12 @@ void SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15440(Vector3* pTarget)
         return;
 
     void* o2 = ((Fn_p_p)VTSLOT(mpNoun, 0x58))(mpNoun);
-    Vector3* p = ((Obj*)o2)->m_position();
-    float dx = pTarget->x - p->x;
-    float dy = pTarget->y - p->y;
-    float dz = pTarget->z - p->z;
-    float inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz);
-    mVecC4.x = inv * dx;
-    mVecC4.y = inv * dy;
-    mVecC4.z = inv * dz;
+    Vector3* p = (Vector3*)((Fn_p_p)VTSLOT(o2, 0x2c))(o2);
+    *(cSPVector3*)&mVecC4 = cSPVector3(TargetNormalized(TargetDifference(*(const cSPVector3*)pTarget, *(const cSPVector3*)p)));
 
     void* o3 = ((Fn_p_p)VTSLOT(mpNoun, 0x58))(mpNoun);
-    float* q = (float*)((Obj*)o3)->m_slot30();
-    mQuatD0[0] = q[0];
-    mQuatD0[1] = q[1];
-    mQuatD0[2] = q[2];
-    mQuatD0[3] = q[3];
+    float* q = (float*)((Fn_p_p)VTSLOT(o3, 0x30))(o3);
+    *(Quaternion*)mQuatD0 = *(const Quaternion*)q;
 }
 
 // @ 0x00d15550

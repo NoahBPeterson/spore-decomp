@@ -17,6 +17,7 @@
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?RefreshNumbers_72b0@@YAXXZ  00fe72b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?Brush_f86d0@@YAPAMPAUBrush_s00fe_8630@@MPAM@Z  00fe86d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?f7b80@CBr@@QAEPAXXZ  00fe7b80  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00fe0000.cpp  ?f8450@Brush@@QAEXXZ  00fe8450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?f8380@@YA_NPAMPBUBrush@@MM@Z  00fe8380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00fe0000.cpp  ??0cCachedEventData@@QAE@XZ  00fe68a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?ShouldGrow@GrowthState@@QAE_NXZ  00fe8990  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

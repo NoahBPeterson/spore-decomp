@@ -569,24 +569,24 @@ public:
 
     // (defined below, 0x009e5f50)
     // Post-multiply by a rotation about the Y axis: this = this * Ry(angle).
-    void ConcatenateYRotation(float angle);
+    matrix_3x3_s009e_5f50& ConcatenateYRotation(float angle);
 };
 
 // @ 0x009e5f50
-void matrix_3x3_s009e_5f50::ConcatenateYRotation(float angle)
+matrix_3x3_s009e_5f50& matrix_3x3_s009e_5f50::ConcatenateYRotation(float angle)
 {
-    float s = (float)sin(angle);
-    float c = (float)cos(angle);
-    float m0 = el[0];
-    float m1 = el[1];
-    float m2 = el[2];
-
-    el[0] = m0 * c + el[6] * s;
-    el[6] = el[6] * c - m0 * s;
-    el[1] = m1 * c + el[7] * s;
-    el[2] = m2 * c + el[8] * s;
-    el[7] = el[7] * c - m1 * s;
-    el[8] = el[8] * c - m2 * s;
+    const float s = (float)sin(angle);
+    const float c = (float)cos(angle);
+    const float n0 = el[6] * c - el[0] * s;
+    const float n1 = el[7] * c - el[1] * s;
+    const float n2 = el[8] * c - el[2] * s;
+    el[0] = el[0] * c + el[6] * s;
+    el[1] = el[1] * c + el[7] * s;
+    el[2] = el[2] * c + el[8] * s;
+    el[6] = n0;
+    el[7] = n1;
+    el[8] = n2;
+    return *this;
 }
 } // namespace checkerlib
 } // namespace mig_s009e5f50

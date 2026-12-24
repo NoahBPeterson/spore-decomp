@@ -4596,40 +4596,47 @@ void FUN_00ffa690()
 
 // @ 0x00ffa780
 namespace SP {
+struct NounVectorA7 {
+    void** mpBegin;
+    void** mpEnd;
+    void** begin() const { return mpBegin; }
+    void** end() const { return mpEnd; }
+};
+inline RwVector3 NounDifferenceA7(const RwVector3& a, const RwVector3& b) { RwVector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+inline float NounLengthA7(const RwVector3& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
 void cSPSimPlanetHighLOD_s00ff_a2c0::CreateReplacement()
 {
-    void* avatar = ((SP::cGameNounManager*)FUN_01021240())->GetAvatar();
-    cEmpire_s00ff_a2c0* empire = ((cEmpire_s00ff_a2c0*)((::cStarManager_s00ba_8830*)GetStarMgrA2())->GetEmpireByID((int)avatar));
-    if (!empire) return;
+    const int avatar = (int)((SP::cGameNounManager*)FUN_01021240())->GetAvatar();
+    cEmpire_s00ff_a2c0* const empire = (cEmpire_s00ff_a2c0*)((::cStarManager_s00ba_8830*)StarManager())->GetEmpireByID(avatar);
+    if (empire) {
+        const int key = empire->GetUFOKey();
+        cStarRecord_s00ff_a2c0* record = empire->m84;
+        cSPGameDataUFO_s00ff_a2c0* const ufo = CreateUFO(6, &record, key);
 
-    int key = empire->GetUFOKey();
-    cStarRecord_s00ff_a2c0* rec = empire->m84;
-    cSPGameDataUFO_s00ff_a2c0* ufo = CreateUFO(6, &rec, key);
+        Inventory* const inventory = (Inventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
+        const RwVector3* const position = inventory->m34.Slot2C();
 
-    Inventory* inv = ((Inventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
-    RwVector3* base = inv->m34.Slot2C();
-
-    Entity* best = 0;
-    float bestD = 0.0f;
-    GdVector* gv = GetNounMgrA2()->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, (void*)0x18c43e8);
-    if (gv->m04 != gv->m08) {
-        for (void** pp = (void**)gv->m04; pp != (void**)gv->m08; pp++) {
-            Entity* e = (Entity*)*pp;
-            RwVector3* p2 = e->m120.Slot2C();
-            float dy = p2->y - base->y;
-            float dz = p2->z - base->z;
-            float dx = p2->x - base->x;
-            float d = (float)sqrt(dy * dy + (dz * dz + dx * dx));
-            if (d > bestD) { bestD = d; best = e; }
+        Entity* best = 0;
+        float farthest = 0.0f;
+        const NounVectorA7& nouns = *(const NounVectorA7*)&GetNounMgrA2()->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, (void*)0x18c43e8)->m04;
+        for (void** it = nouns.begin(); it != nouns.end(); ++it) {
+            Entity* const noun = (Entity*)*it;
+            const RwVector3 difference = NounDifferenceA7(*noun->m120.Slot2C(), *position);
+            const float distance = NounLengthA7(difference);
+            if (distance > farthest) {
+                farthest = distance;
+                best = noun;
+            }
         }
         if (best) {
-            RwVector3 v;
-            FUN_00bd7f70(&v, &bestD);
-            float len = (float)sqrt(v.x * v.x + (v.z * v.z + v.y * v.y));
-            ufo->FUN_00c3be70(&v);
-            ((UFO*)ufo)->func3daa0(len);
+            RwVector3 target;
+            u32 unused;
+            ((::cCity*)best)->FUN_00bd7f70((::Vec3*)&target, &unused);
+            const float distance = NounLengthA7(target);
+            ufo->FUN_00c3be70(&target);
+            ((UFO*)ufo)->func3daa0(distance);
             ((::cSPGameDataUFO*)ufo)->PopToDestination();
-            ((UFO*)ufo)->func3daa0(len + 35.0f);
+            ((UFO*)ufo)->func3daa0(distance + 35.0f);
         }
     }
 }

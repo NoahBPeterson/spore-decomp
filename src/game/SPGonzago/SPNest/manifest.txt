@@ -50,3 +50,5 @@
 ../src/game/SPGonzago/SPNest.cpp  ?Validate@cSpeciesObject_69420@mig_c69420@@QAEDXZ  00c69ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ?FUN_00c6ab90@mig_c6ab90@@YIXPADH@Z  00c6ab90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ??1cHerd_s00c6_b660@SP@@QAE@XZ  00c6bde0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ?GuardLocation@cHerd_s00c6_b660@SP@@QAE?AUGuardVector@@H@Z  00c6b660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ?ClaimEmptyGuardLocation@cHerd_s00c6_b660@SP@@QAEHMPAUVec3@2@@Z  00c6b8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

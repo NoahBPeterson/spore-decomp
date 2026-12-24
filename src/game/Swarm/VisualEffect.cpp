@@ -731,37 +731,26 @@ void VisualEffectRetail::SelectDescriptionState(int idx)
     }
 }
 
+inline const float& PrerollMin(const float& a, const float& b) { return b < a ? b : a; }
+inline bool PrerollFlag(uint32_t flags, int bit) { return ((flags >> bit) & 1) != 0; }
 // @ 0x00a825c0
 void VisualEffectRetail::PrerollEffect(int unused, int* stats)
 {
-    float step = g_prerollTimeStep;
+    const float step = g_prerollTimeStep;
     float t = mDesc->mTimestepPreroll;
-    if (!(t > 0.0f))
-        return;
-    union { int* mIntStats; EA::Swarm::cComponentStats* mComponentStats; } statsAlias;
-    statsAlias.mIntStats = stats;
-    do {
-        float dt = (step > t) ? t : step;
-        ComponentRecLayout* end = mComponentRecs.mpEnd;
-        for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec) {
+    while (t > 0.0f) {
+        const float dt = PrerollMin(step, t);
+        for (ComponentRecLayout *rec = mComponentRecs.mpBegin, *end = mComponentRecs.mpEnd; rec != end; ++rec) {
             EA::Swarm::cIComponent* cmpt = rec->Component();
-            stats[2]++;
+            ++stats[2];
             if (cmpt->IsRunning()) {
-                uint32_t fl = rec->Flags();
-                float lodLerp;
-                stats[3]++;
-                if (!(fl & 0x80))
-                    lodLerp = mCurrentLODLerp;
-                else if (!(fl & 0x100))
-                    lodLerp = 1.0f;
-                else
-                    lodLerp = 0.0f;
-                float amount = rec->mTimeScale * dt;
-                cmpt->ApplyEffect(amount, lodLerp, statsAlias.mComponentStats);
+                ++stats[3];
+                const uint32_t fl = rec->Flags();
+                cmpt->ApplyEffect(rec->mTimeScale * dt, PrerollFlag(fl, 7) ? (PrerollFlag(fl, 8) ? 0.0 : 1.0) : mCurrentLODLerp, (EA::Swarm::cComponentStats*)stats);
             }
         }
         t -= dt;
-    } while (t > 0.0f);
+    }
 }
 
 // @ 0x00a826c0

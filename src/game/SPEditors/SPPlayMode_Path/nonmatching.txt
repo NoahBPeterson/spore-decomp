@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
-0062dce0 252 BlockCircle: complete; orig mixes SSE subtract with x87 sqrt via stack temps, schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+0062dce0 252 BlockCircle: complete; orig mixes SSE subtract with x87 sqrt via stack temps, schedule differs flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0062de30 18 GetNextPathPoint: complete; load/add order of x,y differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

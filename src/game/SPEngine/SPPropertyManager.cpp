@@ -1041,16 +1041,19 @@ extern const float g_13f9428;   // 0.001f
 // @ 0x006a3430
 extern "C" float* EulerFromMatrix(float* out, const float* m) throw(...)
 {
-    double len = sqrt((double)(m[0] * m[0] + m[1] * m[1]));
+    const float m1 = m[1];
+    const float m0 = m[0];
+    const float len = (float)sqrt((double)(m0 * m0 + m1 * m1));
     if (len > g_13f9428) {
         out[0] = (float)atan2((double)m[5], (double)m[8]);
-        out[1] = (float)atan2((double)-m[2], len);
-        out[2] = (float)atan2((double)m[1], (double)m[0]);
+        out[1] = (float)atan2((double)-m[2], (double)len);
+        out[2] = (float)atan2((double)m[1], (double)m0);
         return out;
     }
+    const float y = -m[7];
     out[2] = 0.0f;
-    out[0] = (float)atan2((double)-m[7], (double)m[4]);
-    out[1] = (float)atan2((double)-m[2], len);
+    out[0] = (float)atan2((double)y, (double)m[4]);
+    out[1] = (float)atan2((double)-m[2], (double)len);
     return out;
 }
 #pragma float_control(pop)

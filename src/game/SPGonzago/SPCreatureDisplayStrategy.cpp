@@ -307,14 +307,14 @@ public:
 class cCreatureData {
 public:
     uint8_t mPad000[0x5c8];                     // 0x000
-    int32_t mnHealth;                           // 0x5c8
+    uint32_t mnMaxHealth;                       // 0x5c8
 };
 class cCreature_s00d2_bd00 {
 public:
     uint8_t mPad000[0xb20];                     // 0x000
     cCreatureData* mpData;                      // 0xb20
     uint8_t mPadB24[0x90];                      // 0xb24
-    int32_t mnMaxHealth;                        // 0xbb4
+    uint32_t mnHealth;                          // 0xbb4
 };
 class cCreatureDisplayStrategy {
 public:
@@ -657,7 +657,7 @@ extern const float gDefaultMin;                              // 0x01470f1c
 // ---- items of slice s00d2cea0 end
 
 // ---- items of slice s00d2dd20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static const float kTwoPow32 = 4.2949673e+09f;        // 0x013f4fd0  4.2949673e+09f (int -> float, negative)
+float kTwoPow32 = 4.2949673e+09f;        // 0x013f4fd0  4.2949673e+09f (int -> float, negative)
 static const float kInv10000 = 0.0001f;        // 0x013ebca0  0.0001f
 static const float kHundred = 100.0f;         // 0x013ec4d0  100.0f
 static const float kInv100 = 0.01f;          // 0x013eb960  0.01f
@@ -1489,7 +1489,7 @@ void cCreatureTimerBar::Update(cAvatar* pAvatar, void* pCreature)
 
     cUIWindow* pBar;
 
-    if (!mbVisible || (!((cAvatar_s00c0_c120*)pAvatar)->IsDisplayMode() && !mFadeTimer.IsRunning())) {
+    if (!mbVisible || (!((cAvatar_s00c0_c120*)pCreature)->IsDisplayMode() && !mFadeTimer.IsRunning())) {
         pBar = (cUIWindow*)((cSPUILayout*)mpLayout)->FindWindowByID(0x738ff863, 1);
         if ((pBar->IsShown() & 1) != 0) {
             mFadeTimer.Start();
@@ -1503,33 +1503,26 @@ void cCreatureTimerBar::Update(cAvatar* pAvatar, void* pCreature)
         cCreature_s00d2_bd00* pCreatureData = (cCreature_s00d2_bd00*)pCreature;
         cCreatureData* pData = pCreatureData->mpData;
 
-        float fFraction;
-        if (pData->mnHealth > 0) {
-            fFraction = (float)pCreatureData->mnMaxHealth - (float)pData->mnHealth;
-            fFraction = fFraction / (float)pCreatureData->mnMaxHealth;
-            if (fFraction < 0.0f)
-                fFraction = 0.0f;
-            if (fFraction > g_fOne)
-                fFraction = g_fOne;
-        }
-        else {
-            fFraction = 0.0f;
-        }
+        const float fMaxHealth = (float)pData->mnMaxHealth;
+        float fFraction = 0.0f;
+        if (fMaxHealth > 0.0f)
+            fFraction = SseClamp((fMaxHealth - (float)pCreatureData->mnHealth) / fMaxHealth, 0.0f, 1.0f);
 
         cUIWindow* pFill = (cUIWindow*)((cSPUILayout*)mpLayout)->FindWindowByID(0x938ff6d1, 1);
 
+        const float fRight = mafFillRect[2];
         cSPFillRect rect;
         rect.x = mafFillRect[0];
         rect.y = mafFillRect[1];
-        rect.x2 = (mafFillRect[2] - mafFillRect[0]) * fFraction + mafFillRect[0];
         rect.y2 = mafFillRect[3];
+        rect.x2 = (fRight - rect.x) * fFraction + rect.x;
         pFill->SetRect(&rect);
 
         if (!mFadeTimer.IsRunning())
             return;
 
-        if (((cAvatar_s00c0_c120*)pAvatar)->IsDisplayMode()) {
-            mFadeTimer.Start();
+        if (((cAvatar_s00c0_c120*)pCreature)->IsDisplayMode()) {
+            ResetBarFade(&mFadeTimer);
             return;
         }
 

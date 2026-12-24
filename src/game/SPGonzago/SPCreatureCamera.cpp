@@ -940,7 +940,7 @@ struct cAvatarVisual {
 };
 struct cGameAvatar {
     uint8_t pad00[0xc0];
-    IAvatarSub*   mpSub;                                     // +0xc0
+    IAvatarSub    mBody;                                     // +0xc0 (embedded: retail passes its address)
     uint8_t padC4[0x135 - 0xc4];
     uint8_t mb135;                                            // +0x135
     uint8_t pad136[0xb54 - 0x136];
@@ -2329,46 +2329,60 @@ void SP::cCreatureCamera_s00d2_5ac0::FUN_00d25e00()
     UpdateCamera(mFieldFC);
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> AvatarVector;
+inline cSPVector3& cSPVector3::operator=(rw::math::fpu::Vector3Template<float, 0> const& o) { x = o.x; y = o.y; z = o.z; return *this; }
+inline AvatarVector AvatarRotated(const AvatarVector& v, const Matrix3& m)
+{
+  AvatarVector r;
+  r.x = m.zAxis.x * v.z + m.yAxis.x * v.y + m.xAxis.x * v.x;
+  r.y = m.zAxis.y * v.z + m.yAxis.y * v.y + m.xAxis.y * v.x;
+  r.z = m.zAxis.z * v.z + m.yAxis.z * v.y + m.xAxis.z * v.x;
+  return r;
+}
+inline AvatarVector AvatarScaled(const AvatarVector& v, const float& s)
+{
+  AvatarVector r;
+  r.x = s * v.x;
+  r.y = s * v.y;
+  r.z = s * v.z;
+  return r;
+}
+inline AvatarVector AvatarSum(const AvatarVector& a, const AvatarVector& b)
+{
+  AvatarVector r;
+  r.x = a.x + b.x;
+  r.y = a.y + b.y;
+  r.z = a.z + b.z;
+  return r;
+}
+inline AvatarVector AvatarDifference(const AvatarVector& a, const AvatarVector& b)
+{
+  AvatarVector r;
+  r.x = a.x - b.x;
+  r.y = a.y - b.y;
+  r.z = a.z - b.z;
+  return r;
+}
+inline cSPVector3 AvatarTransformed(const cTransform_s00d2_5ac0& t, const cSPVector3& v)
+{
+  cSPVector3 r(v);
+  if (t.mFlags & 2) r = AvatarRotated(v, t.mRotation);
+  return cSPVector3(AvatarSum(*(const AvatarVector*)&t.mTranslation, AvatarScaled(r, t.mScale)));
+}
+inline float AvatarLength(const cSPVector3& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
 // @ 0x00d25e10
 void SP::cCreatureCamera_s00d2_5ac0::UpdateAvatarAlpha()
 {
-    float k0 = gCameraZeroVec.x;
-    float k1 = gCameraZeroVec.y;
-    float k2 = gCameraZeroVec.z;
-
-    if (mCameraToWorld.mFlags & 2) {
-        const Matrix3& r = mCameraToWorld.mRotation;
-        k0 = r.zAxis.x * gCameraZeroVec.z + r.yAxis.x * gCameraZeroVec.y + r.xAxis.x * gCameraZeroVec.x;
-        k1 = r.zAxis.y * gCameraZeroVec.z + r.yAxis.y * gCameraZeroVec.y + r.xAxis.y * gCameraZeroVec.x;
-        k2 = r.zAxis.z * gCameraZeroVec.z + r.yAxis.z * gCameraZeroVec.y + r.xAxis.z * gCameraZeroVec.x;
-    }
-
-    float px = mCameraToWorld.mTranslation.x + mCameraToWorld.mScale * k0;
-    float py = mCameraToWorld.mTranslation.y + mCameraToWorld.mScale * k1;
-    float pz = mCameraToWorld.mTranslation.z + mCameraToWorld.mScale * k2;
-
+    const cSPVector3 cameraPosition = AvatarTransformed(mCameraToWorld, *(const cSPVector3*)&gCameraZeroVec);
     cGameAvatar* avatar = (cGameAvatar*)SP::NounManager()->GetAvatar();
-    if (avatar == nullptr || avatar->mb135 == 0)
+    if (avatar == 0 || avatar->mb135 == 0)
         return;
-
-    float dx = px - mVa0.x;
-    float dy = py - mVa0.y;
-    float dz = pz - mVa0.z;
-
-    float r1 = avatar->mpSub->GetRadius();
-    float dist = (float)sqrt((dz * dz + dy * dy) + dx * dx) - r1;
-
-    float r2 = avatar->mpSub->GetRadius();
-    float denom = mMinCameraPhi - r2;
-    float t = dist / denom;
-
-    if (t < 0.0f) t = 0.0f;
-    if (t > 1.0f) t = 1.0f;
-
-    float out = (t <= kAvatarHideRatio) ? 0.0f : g_1485720;
-    avatar->mpVisual->mAlpha = out;
-
-    if (out < g_1485720)
+    const float distance = AvatarLength(cSPVector3(AvatarDifference(cameraPosition, *(const AvatarVector*)&mVa0))) - avatar->mBody.GetRadius();
+    const float range = mMinCameraPhi - avatar->mBody.GetRadius();
+    const float ratio = SseClamp(distance / range, 0.0f, 1.0f);
+    const float alpha = ratio > kAvatarHideRatio ? 1.0f : 0.0f;
+    avatar->mpVisual->mAlpha = alpha;
+    if (alpha < g_1485720)
         avatar->mFlagsB58 |= 0x800;
     else
         avatar->mFlagsB58 &= ~0x800u;

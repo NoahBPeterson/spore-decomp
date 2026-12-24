@@ -1343,38 +1343,42 @@ void __cdecl FUN_00c04960(void** first, int topPosition, int heapSize, int posit
 }
 
 
+struct CreatureScaleOps {
+  float GetBaseScale(char flag);                          // 0xc0c1c0
+};
+typedef bool (__thiscall *FnBool)(void*);
+inline float ExtentsLength(const Vector3& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
 // @ 0x00c049f0
-float __thiscall CreatureBase_s00c0_45a0::CalculateScale(char param_2, float param_3)
+float CreatureBase_s00c0_45a0::CalculateScale(char useVariation)
 {
-  float v = FUN_00c0c1c0(this, param_2);
-  if (FUN_00c0c2d0(this)) {                              // IsDefaultSpecies
-    v = FUN_00d2e800(this);
+  float v = ((CreatureScaleOps*)this)->GetBaseScale(useVariation);
+  if (((FnBool)(*(void***)this)[0xd0 / 4])(this)) {                              // IsDefaultSpecies
+    v *= FUN_00d2e800(this);
   } else {
-    void* e = mpE84;
-    if (e != 0) {
-      float d = *(float*)((char*)e + 0x33c);
-      if (d > 0.0f) {
-        SpeciesProfile* sp = (SpeciesProfile*)mpSpeciesProfile;
-        float x = sp->aabb_extents.x, y = sp->aabb_extents.y, z = sp->aabb_extents.z;
-        v = d / (float)sqrt((double)(z * z + y * y + x * x));
-      }
+    if (mpE84 != 0) {
+      const float d = *(float*)((char*)mpE84 + 0x33c);
+      if (d > 0.0f)
+        v *= d / ExtentsLength(((SpeciesProfile*)mpSpeciesProfile)->aabb_extents);
     }
   }
-  if (SubB770() || param_2 != 0) {
-    if ((((unsigned)mFlags0b58 >> 9) & 1) == 0)
-      v = v * (float)RandomRange(gF_15d992c, gF_15d9930);
+  if (SubB770() || useVariation != 0) {
+    if (!GetBit(mFlags0b58, 9))
+    {
+      const float low = gF_15d992c;
+      const float high = gF_15d9930;
+      v *= RandomRange(low, high);
+    }
     char* h = (char*)mpHerd1674;
     if (h != 0)
       v = *(float*)(h + 0x150) * v;
     if ((mFlags0b58 & 1) != 0)
       v = gF_150c8d0 * v;
   }
-  FUN_00401090();
-  if ((void*)mpSpeciesProfile == FUN_004df420()) {
+  if ((void*)mpSpeciesProfile == FUN_004df420_fc(FUN_00401090())) {
     cGameNounManagerStub* nm = (cGameNounManagerStub*)SP_NounManager();
     GameThing* av = (GameThing*)nm->GetAvatar();
     if (av != 0)
-      return v * SP::GetCreatureScaleForBrainLevel(av->GetProfile()) * gF_1582df0;
+      v *= SP::GetCreatureScaleForBrainLevel(((FnPtr)(*(void***)av)[0xd8 / 4])(av));
   }
   return v * gF_1582df0;
 }
