@@ -1547,9 +1547,6 @@ struct HotSpotRow {
   cFishingHotSpot mSpot;      // 0x08
 };
 cFishingHotSpot* findHotSpot(u32 key);
-void __cdecl PartitionPositions(RwVector3* first, RwVector3* last,
-                                float px, float py, float pz,
-                                float qx, float qy, float qz);
 struct cSub34 { void** mpVtable; };                 // embedded at cTribe+0x34
 struct cSpatial120Base {
   void** mpVtable;          // 0x000
@@ -7067,43 +7064,50 @@ void ElemVec14::insert(Elem14* pos, u32 count, const Elem14* value)
     InsertValues14((InsertVec14*)this, (InsertElem14*)pos, count, *(const InsertElem14*)value);
 }
 
-// @ 0x00c940d0
-void __cdecl PartitionPositions(RwVector3* first, RwVector3* last, float px, float py, float pz, float qx, float qy, float qz)
+// The rw::math vector and the game's vector over it, both with a copy constructor that assigns member by member.
+struct RwPoint_c940d0 {
+    float x, y, z;
+    RwPoint_c940d0() {}
+    RwPoint_c940d0(const RwPoint_c940d0& v) { x = v.x; y = v.y; z = v.z; }
+};
+struct Point_c940d0 : public RwPoint_c940d0 {
+    Point_c940d0() {}
+    Point_c940d0(const Point_c940d0& v) { x = v.x; y = v.y; z = v.z; }
+};
+inline Point_c940d0 operator-(const RwPoint_c940d0& a, const RwPoint_c940d0& b)
 {
-  float dx = qx - px;
-  float dy = qy - py;
-  float dz = qz - pz;
-
-  for (;;) {
-    for (;;) {
-      float ax = qx - first->x;
-      float ay = qy - first->y;
-      float az = qz - first->z;
-      if (dx * dx + dy * dy + dz * dz <= ax * ax + ay * ay + az * az)
-        break;
-      ++first;
+    Point_c940d0 result;
+    result.x = a.x - b.x;
+    result.y = a.y - b.y;
+    result.z = a.z - b.z;
+    return result;
+}
+inline float LengthSquared(RwPoint_c940d0 v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+// orders points by their squared distance from a reference point
+struct NearerTo_c940d0 {
+    Point_c940d0 mCenter;
+    bool operator()(const Point_c940d0& a, const Point_c940d0& b) const
+    {
+        return LengthSquared(mCenter - a) < LengthSquared(mCenter - b);
     }
-    do {
-      --last;
-      float bx = qx - last->x;
-      float by = qy - last->y;
-      float bz = qz - last->z;
-      if (dx * dx + dy * dy + dz * dz >= bx * bx + by * by + bz * bz)
-        break;
-    } while (true);
+};
 
-    if (last <= first)
-      break;
-
-    float tx = first->x, ty = first->y, tz = first->z;
-    first->x = last->x;
-    first->y = last->y;
-    first->z = last->z;
-    last->x = tx;
-    last->y = ty;
-    last->z = tz;
-    ++first;
-  }
+// @ 0x00c940d0
+// eastl::get_partition
+Point_c940d0* PartitionPositions(Point_c940d0* first, Point_c940d0* last, Point_c940d0 pivot, NearerTo_c940d0 compare)
+{
+    for (;; ++first) {
+        while (compare(*first, pivot))
+            ++first;
+        --last;
+        while (compare(pivot, *last))
+            --last;
+        if (first >= last)
+            return first;
+        const Point_c940d0 temp(*first);
+        *first = *last;
+        *last = temp;
+    }
 }
 
 void __cdecl FUN_00c938f0(V3_c92e20* first, V3_c92e20* last, DistCmp_c92e20 compare);   // 0x00c938f0 eastl::make_heap
