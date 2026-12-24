@@ -14799,6 +14799,9 @@ u8 __cdecl FUN_00d89030(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, void* node)
     return 1;
 }
 
+static __forceinline const uint32_t& MaxCount(const uint32_t& a, const uint32_t& b) { return a > b ? a : b; }
+static __forceinline double ClampStopDistance(double x, double lo, double hi) { return x >= hi ? hi : (lo > x ? lo : x); }
+
 // @ 0x00d89430
 namespace SP {
 bool FIND_STUFF_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, uint32_t actionId, FindStuffBlock* st, cOrderNodeDesc** ppNode)
@@ -14809,61 +14812,42 @@ bool FIND_STUFF_Activate(cSPCreatureBase_s00d8_9430* c, int, int, int, uint32_t 
 
     void* fn = 0;
     const char* name = 0;
-    if (actionId == 0x435cfe8) {
+    switch (actionId) {
+    case 0x435cfe8:
         fn = (void*)&::FUN_00d7a700;
         name = "Forage";
-    }
-    else if (actionId == 0x435dd79) {
+        break;
+    case 0x435dd79:
         fn = (void*)&::FUN_00d7be30;
         name = "FindFood";
-    }
-    else if (actionId == 0x44d4fef) {
+        break;
+    case 0x44d4fef:
         fn = (void*)&::FUN_00d7bea0;
         name = "FoodRaid";
+        break;
     }
 
     if (node == 0) {
         if (fn != 0)
-            node = GetOrderManager()->FindNode(actionId, fn, c);
+            node = (cOrderNodeDesc*)((::cAgentOrderManager*)::GetOrderManager())->FindNode(actionId, (bool (*)(void*, void*))fn, c);
         if (node == 0) {
             cForageRadiusSource* src = c->GetForageRadiusSource();
-            float lo = src != 0 ? src->mf394 : g_1486110_s00d8_9430;
-            float hi = src != 0 ? src->mf398 : g_1473c70_s00d8_9430;
-            int count = max((int)RandomRange(lo, hi), 1);
-            node = GetOrderManager()->CreateNode(actionId, count, g_orderNodeType, name);
+            float groupSize = src != 0 ? RandomRange(src->mf394, src->mf398) : RandomRange(5.0f, 10.0f);
+            uint32_t count = SseRoundToInt(groupSize);
+            count = MaxCount(count, 1);
+            node = (cOrderNodeDesc*)((VignetteList*)::GetOrderManager())->Insert((const char*)actionId, count, 0x018eb45e, (int)name);
             node->mSpawnPos = *c->mLoco.GetPosition();
         }
     }
 
     c->mpBehavior->Attach(node, c, st, fn);
-    st->mTimer = g_1473c70_s00d8_9430;
+    st->mTimer = 10.0f;
     st->mState = c->mpBehavior->IsSourceAtEnd() ? 0 : 2;
 
-    double spread = g_random_s00d8_9430.RandomDoubleUniform() * g_13f5650 + g_13f5628;
-    st->mStopDistance = min(max(spread, g_13f5628), g_147c060);
+    double spread = g_random_s00d8_9430.RandomDoubleUniform() * 4.0 + 3.0;
+    st->mStopDistance = (float)ClampStopDistance(spread, 3.0, 7.0);
 
-    LocoRequest req;
-    req.mDirection.x = g_169f03c;
-    req.mDirection.y = g_169f040;
-    req.mDirection.z = g_169f044;
-    req.mf20 = g_1485720;
-    req.mf60 = g_1470f1c;
-    req.mf64 = g_13ec4b4;
-    req.mpData = 0;
-    req.mpEnd = 0;
-    req.mpCap = 0;
-    req.m24 = 0;
-    req.mb4c = 0;
-    req.mf50 = 0.0f;
-    req.mf54 = 0.0f;
-    req.mf58 = 0.0f;
-    req.m5c = 0;
-    req.mf68 = g_147c030;
-    req.mf6c = 0.0f;
-    req.m70 = 0;
-    c->mLoco.NavRequest(&req);
-    FreeOwnedBuffer_s00d8_9430(req.mpData);
-
+    ((cLocoRequestTarget*)&c->mLoco)->IssueRequest(cDefaultLocoRequest());
     c->Notify(0, 0, 0);
     c->Hover(1);
     return true;
