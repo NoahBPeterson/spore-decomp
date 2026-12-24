@@ -4056,7 +4056,24 @@ struct PaintHandle {
     uint32_t mValue;
     PaintHandle() : mValue(0) {}
 };
-struct PaintMgr : PaintHandlerBase, SP::cGonzagoSubsystem {
+// SP::cGonzagoSubsystem under the global name src/game defines its constructor and destructor by
+// (SPGonzago/cGonzagoSubsystem.h); PaintMgr stores its own two vtables over the base's.
+struct IPaintSubsystem {
+    virtual void InitGonzagoSubsystem() = 0;
+};
+struct PaintSubsystemRefCount {
+    virtual void DeleteSelf() = 0;
+    int mnRefCount;                                      // +0x04
+};
+struct cGonzagoSubsystem : IPaintSubsystem, PaintSubsystemRefCount {
+    cGonzagoSubsystem();                                 // 0x00b5b960
+    ~cGonzagoSubsystem();                                // 0x00b5b9a0
+    SP::eGameMode mPreModeTransitionState;               // +0x0c
+    SP::eGameMode mPostModeTransitionState;              // +0x10
+    SP::eGameMode mCurrentTransition;                    // +0x14
+    int mCurrentTransitionPhase;                         // +0x18
+};
+struct PaintMgr : PaintHandlerBase, cGonzagoSubsystem {
     PaintAutoHandler mAutoHandler;                       // +0x0020
     PaintPoolA mPoolA;                                   // +0x0034
     PaintPoolB mPoolB;                                   // +0x8080

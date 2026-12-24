@@ -6687,6 +6687,9 @@ void StringOwner::FUN_00ca7250(char* text)
     }
 }
 
+extern "C" int __fastcall FUN_00af9cf0(char* self, int edx_unused, int a4, float a8, int a12, float a16);  // 0x00af9cf0
+typedef void (__thiscall* ActionCircleInitFn)(SP::cActionCircle*, const cSPVector3&, float, const cSPVector3&, float);
+
 // @ 0x00ca72a0
 // Moves a vehicle that stands on terrain it cannot occupy to the nearest spot around it that it can, or else to the
 // spawn point of the nearest city of its civilization.
@@ -6697,7 +6700,7 @@ __declspec(noinline) void VehicleObject::PopToNearestValidSpot()
         return;
 
     SP::cActionCircle circle;
-    circle.Init(position, g_1400a58, GetFacing(), 0.0f);
+    ((ActionCircleInitFn)FUN_00af9cf0)(&circle, position, g_1400a58, GetFacing(), 0.0f);
     circle.SetPacking(SP::cActionCircle::kHexPacking, GetSlotSpacing());
 
     int count = (int)(circle.mSlots.mpEnd - circle.mSlots.mpBegin);

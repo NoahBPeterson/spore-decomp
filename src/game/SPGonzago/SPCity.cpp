@@ -6607,9 +6607,16 @@ struct NounMgrCreate_s00bd70b0 {
     __forceinline void* CreateNoun(unsigned id) { return (void*)NounsOf(this)->CreateNoun((EA::COM::ClassId)(unsigned int)id); }                                  // 0x00b20c60
     int*  GetGameDataVector(void* make, void* fn1, void* fn2, void* fn3, unsigned id); // 0x00b21340
 };
-struct Matrix44_s00bd70b0 {
-    float m[16];
-    explicit Matrix44_s00bd70b0(const float* rows);          // 0x0045dca0
+namespace rw { namespace math { namespace fpu {
+template <class T, int kDummy> class Matrix44Template_s0045_df90 {  // defined in SPGonzago/SPCinematicManager.cpp
+public:
+    Matrix44Template_s0045_df90(const Matrix44Template_s0045_df90& rows);   // 0x0045dca0
+    T m[16];
+};
+} } }
+struct Matrix44_s00bd70b0 : rw::math::fpu::Matrix44Template_s0045_df90<float, 0> {
+    typedef rw::math::fpu::Matrix44Template_s0045_df90<float, 0> Rows;
+    explicit Matrix44_s00bd70b0(const float* rows) : Rows(*(const Rows*)rows) {}
     // v rotated by the rows, plus the translation row and origin.
     __forceinline cSPVector3 Transform(const cSPVector3& v, const cSPVector3& origin) const {
         return cSPVector3(origin.x + (m[0xc] + (v.x * m[0] + (v.y * m[4] + v.z * m[8]))),
@@ -11594,6 +11601,8 @@ struct CandidateSlotLinks {
 };
 static inline float InverseLength(const Vector3& v) { return 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + kSqrtEpsilon_s00bd_a190); }
 static inline cSPVector3 Times(float s, const Vector3& v) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+// SP::cPlanetModel::BuildSurfaceOrientation(position, direction), 0x00b7f250, by the name SPPlanetModel.cpp defines it
+typedef cSPQuaternion (cPlanetModel_s00b7_ea80::*SurfaceOrientationFn)(const cSPVector3&, const cSPVector3&) const;
 // @ 0x00bdfb00
 bool __fastcall DamageCombatantsInRadius(CStub* self, void* edx, cNoun* entity, cQuat* outTransform)
 {
@@ -11623,7 +11632,7 @@ bool __fastcall DamageCombatantsInRadius(CStub* self, void* edx, cNoun* entity, 
     cNoun* pChosen = (cNoun*)candidates.mpBegin[::SP::sMathRandom.RandomUint32Uniform(candidates.size())];
     Vector3 offset = Difference_bd94a0(*pChosen->mSpatial.GetPosition(), position);
     cSPVector3 direction(Times(InverseLength(offset), offset));
-    *(rw::math::fpu::QuaternionTemplate<float, 0>*)outTransform = SP::PlanetModel()->BuildSurfaceOrientation(position, direction);
+    *(rw::math::fpu::QuaternionTemplate<float, 0>*)outTransform = (((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->*(SurfaceOrientationFn)&cPlanetModel_s00b7_ea80::BuildSurfaceOrientation2)(position, direction);
     return true;
 }
 
@@ -15668,7 +15677,7 @@ void cCity_s00be_7bf0::Setup(const cSPVector3& pos, float radius, int citizens, 
     if (orientation)
         spatial->SetOrientation(*orientation);
     else
-        spatial->SetOrientation(SP::PlanetModel()->BuildSurfaceOrientation(((SP::cSpatialObject*)Spatial())->GetPosition(), DirectionFromPosition(((SP::cSpatialObject*)Spatial())->GetPosition())));
+        spatial->SetOrientation((((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->*(SurfaceOrientationFn)&cPlanetModel_s00b7_ea80::BuildSurfaceOrientation2)(((SP::cSpatialObject*)Spatial())->GetPosition(), DirectionFromPosition(((SP::cSpatialObject*)Spatial())->GetPosition())));
 
     Initialize(initArg1, initArg2, GetCurrentGameMode() != kGameCiv, initArg4);
     if (!mpCivilization)
