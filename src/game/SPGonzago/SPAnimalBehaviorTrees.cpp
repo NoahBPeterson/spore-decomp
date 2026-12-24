@@ -15140,6 +15140,31 @@ void OFFER_ITEM_Deactivate(cSPCreatureBase_s00d8_9430* c, int, int, int, int, Of
 }
 }  // namespace SP
 
+static __forceinline SP::cSPVector3 Scaled(const SP::cSPVector3& v, float f)
+{
+    SP::cSPVector3 vOut;
+    vOut.x = v.x * f;
+    vOut.y = v.y * f;
+    vOut.z = v.z * f;
+    return vOut;
+}
+static __forceinline SP::cSPVector3 Sum(const SP::cSPVector3& a, const SP::cSPVector3& b)
+{
+    float3 v;
+    v.x = a.x + b.x;
+    v.y = a.y + b.y;
+    v.z = a.z + b.z;
+    return SP::cSPVector3(v.x, v.y, v.z);
+}
+static __forceinline SP::cSPVector3 Negated(const SP::cSPVector3& a)
+{
+    float3 v;
+    v.x = -a.x;
+    v.y = -a.y;
+    v.z = -a.z;
+    return SP::cSPVector3(v.x, v.y, v.z);
+}
+
 // @ 0x00d89fb0
 namespace SP {
 bool FUN_00d89fb0(cSPCreatureBase_s00d8_9430* c, int, int, int, int, ReceiveItemBlock* st)
@@ -15162,22 +15187,23 @@ bool FUN_00d89fb0(cSPCreatureBase_s00d8_9430* c, int, int, int, int, ReceiveItem
 
     st->mTargetIndex = c->mpE40[idx * 9];
 
-    Loco_s00d8_9430* ll = &c->mLoco;
+    // stand in front of the giver, both bodies' lengths away, and face it
+    float reach = c->mLoco.GetHeight() + st->mpGiver.mpObject->GetHeight();
     cSPCreatureBase_s00d8_9430* giver = st->mpGiver.mpObject;
-    float speed = ll->GetHeight() + giver->GetHeight();
-
     cSPVector3 forward;
-    const cSPVector3* fwd = giver->GetForward(&forward);
-    cSPVector3 off(fwd->x * speed, fwd->y * speed, fwd->z * speed);
-    const cSPVector3* gp = giver->GetPosition();
-    cSPVector3 spot(gp->x + off.x, gp->y + off.y, gp->z + off.z);
-
-    cSPVector3 surf;
-    cPlanetModel_s00d8_9430* planet = ((cPlanetModel_s00d8_9430* (__cdecl*)(cSPVector3*, const cSPVector3*))::SP::PlanetModel)(&surf, &spot);
-    st->mDesiredPos = *planet->DirectionToSurfacePosition(&surf, &spot);
-
-    cSPVector3 facing(-fwd->x, -fwd->y, -fwd->z);
-    c->MoveToPointAndFacingAtSpeed(2, &st->mDesiredPos, &facing, speed, g_1470f1c);
+    cSPVector3 off = Scaled(*giver->GetForward(&forward), reach);
+    cSPVector3 spot = Sum(*giver->GetPosition(), off);
+    {
+        cSPVector3 surface;
+        st->mDesiredPos = *(const cSPVector3*)((const ::SP::cPlanetModel_s00b8_15a0__match*)::SP::PlanetModel())
+                               ->DirectionToSurfacePosition((::cSPVector3*)&surface, (const ::cSPVector3*)&spot);
+    }
+    float speed = c->mLoco.GetHeight();
+    {
+        cSPVector3 giverForward;
+        cSPVector3 facing = Negated(*st->mpGiver.mpObject->GetForward(&giverForward));
+        c->MoveToPointAndFacingAtSpeed(2, &st->mDesiredPos, &facing, speed, g_1470f1c);
+    }
 
     st->mOverallReceiveTime = 0.0f;
     st->mHeldOutItemTime = 0.0f;
