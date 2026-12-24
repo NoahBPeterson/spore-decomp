@@ -29,6 +29,7 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/cIObjectDatabaseIStream.h"
+#include "eastl/bitset.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
 #include <math.h>
@@ -829,13 +830,11 @@ bool GetPropertyAsVector2Array(const cPropertyList* list, unsigned int id,
                                int* pCount, Vector2** pArray);   // 0x006a0920
 class cVarListSerializer_s00d2_dd20 {
 public:
-    cVarListSerializer_s00d2_dd20(void* source, const void* desc, unsigned int id);  // 0x00692f90
-    bool Serialize(unsigned int version);                                 // 0x00693e10
-    bool Load(unsigned int version);                                      // 0x00d2e9b0
+    bool Load(unsigned int version);   // 0x00d2e9b0; the argument is the SP::cIObjectDatabaseIStream*
 
     unsigned char    mPad00[0x30];
     unsigned __int64 mMask30;      // +0x30
-    unsigned int     mBits38[3];   // +0x38  (0x58-bit result mask)
+    eastl::bitset<0x58> mBits38;   // +0x38  (result mask)
     unsigned char    mTail[0xa14 - 0x44];
 };
 void  SetGlobalProperty(unsigned int id, float value);   // 0x005ca880
@@ -4340,24 +4339,18 @@ void ResetCreatureModeState()
 // @ 0x00d2e9b0
 bool cVarListSerializer_s00d2_dd20::Load(unsigned int version)
 {
-    mBits38[0] = 0;
-    mBits38[1] = 0;
-    mBits38[2] = 0;
-    memset(&gCreatureModeState, 0, 0x50);
-    gCreatureModeState.mFlags38 |= 0x40000000;
-    gCreatureModeState.mFlags3c |= 0x20;
-    gCreatureModeState.mMode = 1;
+    memset(mBits38.mWord, 0, sizeof(mBits38.mWord));
+    ResetCreatureModeState();
 
-    cVarListSerializer_s00d2_dd20 s(this, &g_015829b8, 0x1a80d26);
-    bool ok = s.Serialize(version);
+    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)&g_015829b8, 0x1a80d26);
+    bool ok = serializer.Serialize(*(SP::cIObjectDatabaseIStream*)version);
 
     if (g_0145f8d4 < 0x25 || (g_0145f8d4 == 0x25 && g_0145f8d8 < 1)) {
-        for (int i = 0; i < 0x40; ++i) {
-            if ((mMask30 & ((unsigned __int64)1 << i)) != 0) {
-                if (i < 0x58)
-                    mBits38[i >> 5] |= 1u << (i & 0x1f);
-            }
-        }
+        int i = 0;
+        do {
+            if ((mMask30 & ((unsigned __int64)1 << i)) != 0)
+                mBits38.set(i);
+        } while (++i < 0x40);
     }
     return ok;
 }

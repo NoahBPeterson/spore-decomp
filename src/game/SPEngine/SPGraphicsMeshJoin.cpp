@@ -248,7 +248,7 @@ struct MeshAdj {
     void* mCbArg;
     bool mFlag;
     void AddTri(int a, int n, int c, int* in, Pair16* out, int d);
-    void LinkRec(Pair16 p, int val);
+    __declspec(noinline) void LinkRec(Pair16 p, int val);
     void Build();
 };
 
@@ -6845,26 +6845,23 @@ void FillSections(SectionRecord* first, SectionRecord* last, const SectionRecord
 void MeshAdj::Build()
 {
     for (int i = 0; i < mCount; i++) {
-        int node = mPairs[i].first;
-        int idx  = mPairs[i].second;
-        while (node >= 0) {
-            Rec18* rec = &mRecords[node];
-            if (rec->f2 != 0) {
+        Pair16 cur = mPairs[i];
+        while (cur.first >= 0) {
+            if (mRecords[cur.first].f2 != 0) {
+                Rec18* rec = &mRecords[cur.first];
                 int c = mCounter++;
-                int mod = rec->f5;
-                int pos = idx + 1;
-                if (pos % mod == 0)
-                    pos = pos - mod;
+                int after = cur.second + 1;
+                int pos = (after % rec->f5 == 0) ? after - rec->f5 : after;
                 rec->f2[pos] = c;
                 Pair16* q = &rec->f1[pos];
                 if (q->first >= 0)
                     LinkRec(*q, c);
             }
-            Pair16* e = &mRecords[node].f1[idx];
-            node = e->first;
-            idx  = e->second;
+            Pair16* e = &mRecords[cur.first].f1[cur.second];
+            Pair16 next = *e;
             e->first = -1;
             e->second = -1;
+            cur = next;
         }
     }
 }

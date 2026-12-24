@@ -622,46 +622,45 @@ int* FUN_00e655c0(unsigned key, int a) {
 }
 
 // generic 12-byte triple returned by value
-struct Key3 { int a, b, c; };
+struct Key3 {
+  int mInstance, mType, mGroup;
+  Key3() {}
+  // The body order (type, group, instance) is what gives retail's load order.
+  Key3(int instance, int type, int group) { mType = type; mGroup = group; mInstance = instance; }
+};
+struct LootEntry { int _0; int mKind; int _8; int mArg; int mInstance; char _14[0x14]; };   // 0x28
+struct LootList { char _0[0x14]; LootEntry* mpEntries; int mCount; };
+struct CellDef { char _0[0x10]; Key3 mKey; Key3 GetKey() const { return mKey; } };
+inline Key3 MakeKey(int instance, int type, int group) {
+  Key3 k;
+  k.mInstance = instance;
+  k.mType = type;
+  k.mGroup = group;
+  return k;
+}
+struct ScopedRef : Ref { ScopedRef() { Init(); } ~ScopedRef() { Release(); } };
 
-// ------------------------------------------------------------------
 // @ 0x00e65640
 //  SP::sGetCreatureKey
 Key3 FUN_00e65640(int a) {
-  Ref t1; t1.Init();
+  ScopedRef t1;
   int* p = (int*)FUN_00e823a0(a, &t1);
-  Ref t2; t2.Init();
-  char* li = (char*)FUN_00e823a0(*p, &t2);
-  Key3 r;
-  int n = *(int*)(li + 0x18);
-  char* e = *(char**)(li + 0x14);
-  bool found = false;
-  for (int i = 0; i < n && !found; ++i, e += 0x28) {
-    found = true;
-    int kind = *(int*)(e + 4);
-    if (kind == 3) {
-      r.a = *(int*)(e + 0x10);
-      r.b = 0x3d97a8e4;
-      r.c = *(int*)&k15a7d0c;
-    } else if (kind == 4) {
-      int* q = FUN_00e655c0(*p, *(int*)(e + 0xc));
-      r.a = q[0]; r.b = q[1]; r.c = q[2];
-    } else if (kind == 5) {
-      char* d = *(char**)(G + 0x5190);
-      r.a = *(int*)(d + 0x10);
-      r.b = *(int*)(d + 0x14);
-      r.c = *(int*)(d + 0x18);
-    } else {
-      found = false;
+  ScopedRef t2;
+  LootList* li = (LootList*)FUN_00e823a0(*p, &t2);
+  for (int i = 0; i < li->mCount; ++i) {
+    LootEntry& e = li->mpEntries[i];
+    if (e.mKind == 3) {
+      Key3 k(e.mInstance, 0x3d97a8e4, *(int*)&k15a7d0c);
+      return k;
     }
+    if (e.mKind == 4) {
+      Key3 k = *(Key3*)FUN_00e655c0(*p, e.mArg);
+      return k;
+    }
+    if (e.mKind == 5)
+      return (*(CellDef**)(G + 0x5190))->GetKey();
   }
-  if (!found) {
-    r.a = gKeyDefaultA;
-    r.b = gKeyDefaultB;
-    r.c = gKeyDefaultC;
-  }
-  t2.Release(); t1.Release();
-  return r;
+  return MakeKey(gKeyDefaultA, gKeyDefaultB, gKeyDefaultC);
 }
 
 // ------------------------------------------------------------------

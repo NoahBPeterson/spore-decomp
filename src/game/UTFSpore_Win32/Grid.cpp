@@ -558,6 +558,14 @@ static inline KeyNode* FindKey(RBTree_s0097_7e50* t, int key)
 }
 struct FmtOuter { RBNode b; int f10; int pad14; RBTree_s0097_7e50 inner; };
 struct FmtInner { RBNode b; int f10; int pad14; CellFormatExtra v; };
+// eastl::list<CellCoordinates> of selected cells: circular, the anchor is the list itself.
+struct SelectionNode { SelectionNode* mpNext; SelectionNode* mpPrev; int mnColumn; int mnRow; };
+struct SelectionList {
+    SelectionNode* mpNext;
+    SelectionNode* mpPrev;
+    SelectionNode* begin() { return mpNext; }
+    SelectionNode* end() { return (SelectionNode*)this; }
+};
 struct WinGridView {
     void InvalidateView() { VCALL0_s0097_7e50(void, (char*)this - 0x208, 0x90); }             // window 0x90
     void* vptr;                                  // +0
@@ -565,7 +573,10 @@ struct WinGridView {
     bool mbDirty;                                // +0x08
     char pad09[0x9c - 0x09];
     int mExtraDataType;                          // +0x9c
-    char pada0[0xb4 - 0xa0];
+    int mnSelectionRule;                         // +0xa0
+    int mnMaxSelectionCount;                     // +0xa4
+    SelectionList mSelectionList;                // +0xa8
+    char padb0[0xb4 - 0xb0];
     SparseMatrixFmt   mColFormats;               // +0xb4
     SparseMatrixFmt   mRowFormats;               // +0xe4
     SparseMatrixCells mCells;                    // +0x114
@@ -2828,6 +2839,22 @@ struct CellData_s0097_4c60 {
 }
 namespace EA {
 namespace UTFWinControls {
+// Text held by a type-2 cell: an eastl wide string (the eastl/string.h header declares no destructor).
+struct CellString_s0097_4c60 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    ~CellString_s0097_4c60()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            ::operator delete(mpBegin);
+    }
+};
+// Object held by a type-4 cell; only Release (vtable slot 1) is used here.
+struct ICellObject_s0097_4c60 {
+    virtual void AddRef();
+    virtual void Release();
+};
 struct IWindowBase {
 PV_s0097_4c60(0);
 PV_s0097_4c60(1);
@@ -3157,7 +3184,7 @@ class WinGrid_s0097_4c60 { public:
     IWinGrid_s0097_4c60* Grid() { return (IWinGrid_s0097_4c60*)((char*)this + 0x20c); }
 
     bool AddCellToSelection(int col, int row, bool bSelect);  // 0x00975b30 (EA::UTFWinControls::WinGrid::AddCellToSelection)
-    bool DisposeOfCellData(int col, int row, CellData_s0097_4c60** ppData, bool bDelete);  // 0x00975c50 (EA::UTFWinControls::WinGrid::DisposeOfCellData)
+    bool DisposeOfCellData(int col, int row, CellData_s0097_4c60* pData, bool bDelete);  // 0x00975c50 (EA::UTFWinControls::WinGrid::DisposeOfCellData)
     void DoWindowRemoval(int col, int row, void* pWin);  // 0x00974a60 (EA::UTFWinControls::WinGrid::DoWindowRemoval)
     float CalculateCellHeight(int col, int row, CellData_s0097_4c60** ppData);  // 0x00974fc0 (EA::UTFWinControls::WinGrid::CalculateCellHeight)
     float CalculateCellWidth(int col, int row, CellData_s0097_4c60** ppData);  // 0x00975180 (EA::UTFWinControls::WinGrid::CalculateCellWidth)
@@ -5885,20 +5912,19 @@ void WinGridView::SetGridFlags(unsigned flags)
 // @ 0x00973160
 bool WinGridView::GetCellIsSelected(int col, int row)
 {
-    RBNode* head = (RBNode*)((char*)this + 0xa8);
-    switch (FLD(int, this, 0xa0)) {
+    switch (mnSelectionRule) {
     case 0:
-        for (RBNode* n = head->right; n != head; n = n->right)
-            if (col == FLD(int, n, 8)) return true;
-        return false;
+        for (SelectionNode* n = mSelectionList.begin(); n != mSelectionList.end(); n = n->mpNext)
+            if (col == n->mnColumn) return true;
+        break;
     case 1:
-        for (RBNode* n = head->right; n != head; n = n->right)
-            if (row == FLD(int, n, 0xc)) return true;
-        return false;
+        for (SelectionNode* n = mSelectionList.begin(); n != mSelectionList.end(); n = n->mpNext)
+            if (row == n->mnRow) return true;
+        break;
     case 2:
-        for (RBNode* n = head->right; n != head; n = n->right)
-            if (col == FLD(int, n, 8) && row == FLD(int, n, 0xc)) return true;
-        return false;
+        for (SelectionNode* n = mSelectionList.begin(); n != mSelectionList.end(); n = n->mpNext)
+            if (col == n->mnColumn && row == n->mnRow) return true;
+        break;
     }
     return false;
 }
@@ -7129,51 +7155,44 @@ bool EA::UTFWinControls::IWinGrid_s0097_4c60::AddCellToSelection(int col, int ro
 }
 
 // @ 0x00975c50
-bool EA::UTFWinControls::WinGrid_s0097_4c60::DisposeOfCellData(int col, int row, EA::UTFWinControls::CellData_s0097_4c60** ppData, bool bDelete)
+bool EA::UTFWinControls::WinGrid_s0097_4c60::DisposeOfCellData(int col, int row, EA::UTFWinControls::CellData_s0097_4c60* pData, bool bDelete)
 {
-    EA::UTFWinControls::CellData_s0097_4c60* pData = ppData ? *ppData : 0;
     if (pData == 0) {
-        void** pOut = 0;
-        if (!EA::UTFWinControls::CellMatrix(this)->GetCellPtr(col, row, &pOut))
-            return false;
-        pData = (EA::UTFWinControls::CellData_s0097_4c60*)pOut;
-        if (pData == 0)
-            return false;
+        EA::UTFWinControls::CellData_s0097_4c60** ppFound;
+        if (EA::UTFWinControls::CellMatrix(this)->GetCellPtr(col, row, (void***)&ppFound))
+            pData = *ppFound;
     }
 
-    switch (pData->mType) {
-    case 1:
-        if (pData->mpText)
-            DoWindowRemoval(col, row, pData->mpText);
-        break;
-    case 2:
-        if (pData->mpText) {
-            unsigned* p = (unsigned*)pData->mpText;
-            unsigned first = p[0];
-            if ((int)((p[2] - first) & 0xfffffffe) > 2 && first != 0)
-                ::operator delete((void*)first);
-            ::operator delete(pData->mpText);
+    if (pData) {
+        switch (pData->mType) {
+        case 1:
+            if (pData->mpText)
+                DoWindowRemoval(col, row, pData->mpText);
+            pData->mpText = 0;
+            break;
+        case 2:
+            delete (EA::UTFWinControls::CellString_s0097_4c60*)pData->mpText;
+            pData->mpText = 0;
+            break;
+        case 4:
+            if (pData->mpText)
+                ((EA::UTFWinControls::ICellObject_s0097_4c60*)pData->mpText)->Release();
+            pData->mpText = 0;
+            break;
         }
-        break;
-    case 4:
-        if (pData->mpText)
-            (*(void(**)(void*))(*(unsigned*)pData->mpText + 4))(pData->mpText);
-        break;
-    default:
-        break;
-    }
-    pData->mpText = 0;
 
-    if (pData->_pad10) {
-        ::operator delete((void*)pData->_pad10);
-        pData->_pad10 = 0;
-    }
-    if (pData->mUnknown14)
-        pData->mUnknown14 = 0;
+        if (pData->_pad10) {
+            ::operator delete((void*)pData->_pad10);
+            pData->_pad10 = 0;
+        }
+        if (pData->mUnknown14)
+            pData->mUnknown14 = 0;
 
-    if (bDelete)
-        ::operator delete(pData);
-    return true;
+        if (bDelete)
+            ::operator delete(pData);
+        return true;
+    }
+    return false;
 }
 
 extern "C" void* __cdecl memmove(void* pDest, const void* pSource, unsigned n);

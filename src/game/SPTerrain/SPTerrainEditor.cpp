@@ -23,6 +23,9 @@ extern "C" char g_148f598[];
 #include "EA/RectT.h"
 #include "eastl/allocator.h"
 #include "rw/graphics/Raster.h"
+#include "rw/graphics/VertexBuffer.h"
+#include "rw/graphics/VertexDescriptor.h"
+#include "rw/graphics/IndexBuffer.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cViewer.h"
 #include "SP/cRenderTargetRectID.h"
@@ -951,19 +954,13 @@ struct VertexDescriptor_s011f21a0 {
 };
 inline int RWVertexDescriptorAreEqual(void* a, void* b) { return VertexDescriptor_s011f21a0::AreEqual(*(VertexDescriptor_s011f21a0*)a, *(VertexDescriptor_s011f21a0*)b); }
 void __fastcall GlobalState_D3D9SetActiveVertexDescriptor(VertexDescriptor_s011f2bc0 *vd);   // 0x011f2bc0
-struct VBi {
-    void*    mpBuffer;    // +0x00  byte +0x0f is the stride
-    int32_t  mPad04;      // +0x04
-    int32_t  mOffset;     // +0x08
-    int32_t  mCount;      // +0x0c
-    unsigned Lock(unsigned pool, unsigned offset, unsigned size);  // 0x011f3620
+struct IDirect3DIndexBuffer9_;
+struct IDirect3DIndexBuffer9Vtbl_ {   // COM, C form: only Lock is used
+    void* mSlots[11];
+    long (__stdcall* Lock)(IDirect3DIndexBuffer9_* self, unsigned offset, unsigned size, int* ppData, unsigned flags);  // +0x2c
 };
-struct IBuf {
-    int LockIndex(IBuf* self, int offset, int count, int* out, unsigned flags);  // 0x2c slot
-};
-struct IBufWrap {
-    IBuf*   mpObject;     // +0x00
-    int32_t mBase;        // +0x04
+struct IDirect3DIndexBuffer9_ {
+    IDirect3DIndexBuffer9Vtbl_* lpVtbl;
 };
 struct SpriteRaster {
     bool FillSpriteTexture(void* dst, unsigned rowHint, unsigned level);  // 0x011f0440
@@ -2400,41 +2397,39 @@ bool SP::cDistCellMesh::LockItems(int* pOut, void* unused, int count, int param)
 // @ 0x00f66f80
 char TerrainDraw::BuildIndexed(unsigned* pa, void* unused, int vertCount, int* pd, int indexCount, void* param)
 {
-    int base = mCount0;
     unsigned pool = 10;
-    if (mStart0 - base < vertCount) {
+    int base = mCount0;
+    if (vertCount > mStart0 - base) {
         pool = 6;
         base = 0;
     }
     *pa = 0;
     *pd = 0;
 
-    VBi* vb = (VBi*)mpIb;                       // +0x08
-    int n = vertCount;
-    if (vertCount == 0)
-        n = vb->mCount;
-    unsigned char stride = *(unsigned char*)((char*)vb->mpBuffer + 0xf);
-    void* p = (void*)vb->Lock(pool, (vb->mOffset + base) * stride, stride * n);
+    rw::graphics::VertexBuffer* buffer = (rw::graphics::VertexBuffer*)mpIb;   // +0x08
+    int num = vertCount;
+    if (!num)
+        num = buffer->m_numVertices;
+    unsigned char stride = buffer->m_desc->m_stride;
+    void* p = buffer->D3D9Lock(pool, (buffer->m_base + base) * buffer->m_desc->m_stride, stride * num);
     if (!p)
         return 0;
 
     int vbase = mCount1;
     unsigned pool2 = 0x1000;
-    if (mStart1 - vbase < indexCount) {
+    if (indexCount > mStart1 - vbase) {
         pool2 = 0;
         vbase = 0;
     }
-    IBufWrap* wrap = (IBufWrap*)mpIb2;          // +0x0c
-    IBuf* obj = wrap->mpObject;
-    void** vt = *(void***)obj;
-    int r = ((int(__thiscall*)(IBuf*, IBuf*, int, int, int*, unsigned))vt[0x2c / 4])(
-        obj, obj, (wrap->mBase + vbase) * 2, indexCount, pd, pool2);
-    if (r < 0)
+    rw::graphics::IndexBuffer* indexBuffer = (rw::graphics::IndexBuffer*)mpIb2;   // +0x0c
+    IDirect3DIndexBuffer9_* obj = (IDirect3DIndexBuffer9_*)indexBuffer->m_d3dIB;
+    unsigned off = (indexBuffer->m_base + vbase) * 2;
+    if (obj->lpVtbl->Lock(obj, off, indexCount, pd, pool2) < 0)
         return 0;
 
-    mpParam = param;
     mCount0 = base;
     mBase0 = vertCount;
+    mpParam = param;
     mLockState = 1;
     *pa = (unsigned)p;
     mCount1 = vbase;

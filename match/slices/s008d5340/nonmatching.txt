@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 008d5340  1882  Parse: complete; inline/register-allocation differences (this spilled to stack in original); flags /O2 /MD /Gy /TP
-008d5fe0  189  SetLocation: complete; retail takes a third unused stack argument (ret 0xc) that the modelled signature omits, and cl15 duplicates the return-false epilogue per site where the original shares one block

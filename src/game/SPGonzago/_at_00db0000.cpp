@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <math.h>
 #include "SP/cSPCreatureBase.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cGameNounManager.h"
@@ -360,7 +361,6 @@ struct BehaviourState {
 #define FLAG_BIT12 0x1000u
 struct BehaviourCalls { bool f_00c37890(void* t, int a); void f_00c3a930(void* t, int a); };   // 0x00c37890, 0x00c3a930 (thiscall, ret 8)
 void*  __cdecl f_00c389c0(Behaviour* o, int a, int b); // 0x00c389c0
-void*  __cdecl f_00cc26a0(float x, float y, float z); // 0x00cc26a0
 struct StimuliCalls { };          // 0x00d997e0 behaviour_stimuli::GetAny (thiscall)
 void*  __cdecl f_0102c340(Behaviour* o, int a);       // 0x0102c340
 extern "C" void*  __cdecl FUN_0102bc90(Behaviour* o, int a, int b) throw(...);   // 0x0102bc90 SP::GetBestUFOTarget
@@ -693,33 +693,61 @@ extern "C" float __cdecl FUN_00dbf390(int a4)
     return 0.0f;
 }
 
+struct Vector3f {
+    float x, y, z;
+    Vector3f() {}
+    Vector3f(const Vector3f& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct SpatialObject {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28();
+    virtual const Vector3f& GetPosition();            // +0x2c
+};
+struct CreatureInterface {                            // Cast(0xee9b2232)
+    char pad000[0x120];
+    SpatialObject mSpatial;                           // +0x120
+};
+// The creature returned by the search below, as far as this file uses it.  The stimulus records the subobject at
+// +0x508; retail's address arithmetic there is that of an upcast to a second base.
+struct CreatureFront {
+    char pad000[0x34];
+    SpatialObject mSpatial;                           // +0x34
+    char pad038[0x508 - 0x38];
+};
+struct CreatureStimulusBase { uint32_t mUnknown; };
+struct NearestCreature : CreatureFront, CreatureStimulusBase {};
+NearestCreature* __cdecl f_00cc26a0(Vector3f pos, bool bBabies, bool bAdults); // 0x00cc26a0 nearest creature
+extern float g_159d570;                               // 0x0159d570
+
 // @ 0x00dbf3c0
 float f_00dbf3c0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, uint8_t* out)
 {
     (void)a2; (void)a3;
-    Component* c = ((Behaviour_s00c3_8b00*)self)->GetTargetComponent();
-    if (c == 0)
-        return 0.0f;
-    void* obj = c->Cast(0xee9b2232);
-    if (obj == 0)
-        return 0.0f;
-
-    Handle120* h = (Handle120*)((char*)obj + 0x120);
-    const float* mine = h->Pose((flags >> 12) & 1, (flags >> 14) & 1);
-    void* target = f_00cc26a0(mine[0], mine[1], mine[2]);
-    if (target == 0)
-        return 0.0f;
-
-    const float* theirs = ((Spatial*)((char*)target + 0x34))->Slot2c();
-    float dx = theirs[0] - mine[0];
-    float dy = theirs[1] - mine[1];
-    float dz = theirs[2] - mine[2];
-    if (MathSqrt(dx * dx + dy * dy + dz * dz) < 1000.0f) {
-        if (stimuli != 0)
-            ((behavior_stimuli*)stimuli)->GetAny();
-        *(void**)((char*)stimuli + 4) = (char*)target + 0x508;
-        *out = 1;
-        return 1.0f;
+    Behaviour_s00c3_8b00* b = (Behaviour_s00c3_8b00*)self;
+    Component* c = b->GetTargetComponent();
+    if (c != 0) {
+        CreatureInterface* obj = (CreatureInterface*)c->Cast(0xee9b2232);
+        if (obj != 0) {
+            bool bBabies = (flags >> 12) & 1;
+            bool bAdults = (flags >> 14) & 1;
+            NearestCreature* target = f_00cc26a0(obj->mSpatial.GetPosition(), bBabies, bAdults);
+            if (target != 0) {
+                const Vector3f& mine = obj->mSpatial.GetPosition();
+                const Vector3f& theirs = target->mSpatial.GetPosition();
+                float dx = theirs.x - mine.x;
+                float dy = theirs.y - mine.y;
+                float dz = theirs.z - mine.z;
+                if (sqrtf(dx * dx + dy * dy + dz * dz) < g_159d570) {
+                    behavior_stimuli* s = (behavior_stimuli*)stimuli;
+                    if (s != 0)
+                        s->GetAny();
+                    s->mField04 = static_cast<CreatureStimulusBase*>(target);
+                    *out = 1;
+                    return 1.0f;
+                }
+            }
+        }
     }
     return 0.0f;
 }

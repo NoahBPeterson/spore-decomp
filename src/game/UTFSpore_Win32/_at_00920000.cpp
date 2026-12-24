@@ -200,6 +200,7 @@ struct SymbolNode {
     void*       mpOwner;    // +8
     SymbolNode* mpNext;     // +0xc
 };
+struct FalseType_00920b30 {};   // eastl::false_type: the multimap insert's by-value tag
 struct HashTable {
     void*        mpUnknown0;    // +0
     HashNode**   mpBuckets;     // +4
@@ -207,6 +208,7 @@ struct HashTable {
     unsigned     mnSize;        // +0xc
     PoolRehashPolicy  mRangeMap;     // +0x10
     HashIter     insert(const HashValue& value, bool bFlag);  // @ 009205e0
+    HashIter     FUN_009205e0(const HashValue& value, FalseType_00920b30); // insert, with its by-value tag
     void         rehash(unsigned newSize);                    // 0x920340
     void         find(HashIter* out, const char* const* key); // 0x920560
     HashIter     erase(HashIter pos);                         // 0xb4f930
@@ -220,6 +222,7 @@ struct SymbolHashTable {
     unsigned     mnSize;        // +0xc
     PoolRehashPolicy  mRangeMap;     // +0x10
     SymbolIter   insert(const SymbolValue& value, bool bFlag); // 0x920490
+    SymbolIter   FUN_00920490(const SymbolValue& value, FalseType_00920b30); // insert, with its by-value tag
     SymbolIter   erase(SymbolIter pos);                        // 0x6859b0
 };
 struct EapdStream {
@@ -632,32 +635,34 @@ unsigned HashTable::find2(unsigned key, unsigned* out)
     return r;
 }
 
+// volatile: retail keeps the guard's lock pointer in memory across the loop, not in a register.
+struct EapdAutoLock_00920b30 {
+    EapdLock* volatile mpLock;
+    EapdAutoLock_00920b30(EapdLock& lock) : mpLock(&lock) { lock.Lock(2, (void*)g_143d820); }
+    ~EapdAutoLock_00920b30() { mpLock->Unlock(); }
+};
 // @ 0x00920b30
 bool EapdSymbolTable::LoadGroups(EapdStream* stream, void* owner)
 {
-    mLock.Lock(2, (void*)g_143d820);
+    EapdAutoLock_00920b30 lock(mLock);
     unsigned keys[0x80];
     unsigned count = stream->Read(keys, 0x80);
     for (unsigned i = 0; i < count; ++i) {
-        unsigned key = keys[i];
         SymbolValue sv;
-        sv.mKey = key;
+        sv.mKey = keys[i];
         sv.mpStream = stream;
         sv.mpOwner = owner;
-        bool bSymFlag = false;
-        symbols.insert(sv, bSymFlag);
-        const char* name = stream->GetName(key);
+        symbols.FUN_00920490(sv, FalseType_00920b30());
+        const char* name = stream->GetName(keys[i]);
         if (name != 0) {
             HashValue gv;
+            gv.mKey = keys[i];
             gv.mpName = name;
             gv.mpStream = stream;
             gv.mpOwner = owner;
-            gv.mKey = key;
-            bool bGroupFlag = false;
-            groups.insert(gv, bGroupFlag);
+            groups.FUN_009205e0(gv, FalseType_00920b30());
         }
     }
-    mLock.Unlock();
     return true;
 }
 
@@ -1421,34 +1426,34 @@ Semaphore_s00922500* Semaphore_s00922500::Create(Semaphore_s00922500* p)
 // @ 0x00922940
 RetailThread::Status RetailThread::WaitForEnd(const unsigned& timeout, int* pValue)
 {
-    int* pOut = pValue;
-    while (mpData == 0) {
+    if (mpData) {
+        if (mpData->mhThread != 0) {
+            unsigned t = timeout;
+            if (t != 0xffffffff && t != 0) {
+                unsigned now = GetThreadTime();
+                t = (timeout > now) ? timeout - now : 0;
+            }
+            if (WaitForSingleObject(mpData->mhThread, t) == 0x102)
+                return kStatusRunning;
+            CloseHandle(mpData->mhThread);
+            mpData->mhThread = 0;
+            mpData->mnStatus = kStatusComplete;
+        }
+        if (pValue != 0)
+            *pValue = mpData->mnReturnValue;
+        return kStatusComplete;
+    } else {
+        // Begin has not filled mpData yet: poll, then wait again (tail recursion, no return value).
         while ((mpData == 0 || mpData->mhThread == 0) && GetThreadTime() < timeout) {
             unsigned ms = 1;
             EA::Thread::ThreadSleep(*(const unsigned int*)&ms);
         }
-        if (mpData == 0)
-            return kStatusNone;
-        pOut = 0;
-        if (mpData == 0)
-            continue;
-    }
-    if (mpData->mhThread != 0) {
-        unsigned t = timeout;
-        if (t != 0xffffffff && t != 0) {
-            unsigned now = GetThreadTime();
-            t = (now < timeout) ? timeout - now : 0;
+        if (mpData) {
+            _ReadWriteBarrier(); // mpData is re-read by the next call
+            return WaitForEnd(timeout, 0);
         }
-        unsigned r = WaitForSingleObject(mpData->mhThread, t);
-        if (r == 0x102)
-            return kStatusRunning;
-        CloseHandle(mpData->mhThread);
-        mpData->mhThread = 0;
-        mpData->mnStatus = kStatusComplete;
     }
-    if (pOut != 0)
-        *pOut = mpData->mnReturnValue;
-    return kStatusComplete;
+    return kStatusNone;
 }
 
 // @ 0x00922a80

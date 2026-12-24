@@ -1,8 +1,6 @@
 00762f30  79   regalloc: 2026-12-19: 12 differing lines left. Earlier: complete: operator new + copy {a,b} + locked 0-store; cl reloads src after the call instead of keeping it in edi
-00763490  86   complete: arena fixup callback; original shares the false epilogue and reloads the arena ptr in the loop
 00762d70  303  complete: two-level light-array teardown (dedupe set + per-item add-ref/release + vector push) rewritten in full; original has an SEH/fs:[0] frame and inlines a std::vector, cl emits neither; equiv WEAK 23.1% coverage
 00762fa0  296  complete: lock-free map insert rewritten with AtomicRead64/AtomicExchange64 (__fastcall, 0x68c140/0x68c1b0) and a cmpxchg8b retry loop; the atomic node/value layout cannot be recovered exactly, so the 64-bit counter update differs; equiv FAIL
 00763130  162  complete: lock-free map append (Insert + cmpxchg8b counter bump on this+8) modelled on the disasm; same atomic-layout limitation; equiv FAIL (98.4% coverage)
 007637d0  167  complete: load-header + create-raster wrapper; original SEH frame and scratch-vector alloc differ; build order of the two early-return checks also differs; equiv FAIL (call-trace differs at depth 1)
-00763b80  320  complete: raster draw/upload (texture vfn 0x48, object vfn 0x30, device vfns 0x90/0x80, vfn 0x34, memcpy, three vfn-8 releases) rewritten with explicit vtable thunks; cl's vcall arg materialisation and frame differ; equiv UNSUPPORTED (0/400 valid: all inputs fault on read)
 

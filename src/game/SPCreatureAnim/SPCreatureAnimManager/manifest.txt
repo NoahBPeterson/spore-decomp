@@ -164,3 +164,5 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ??0Rec@@QAE@ABU0@@Z  00a093b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?saUninitializedCopyClips@@YA?AUClipCopyIterator@@U1@00UClipCopyTag@@@Z  00a0c090  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?saFillClips@@YAXUClipIterator_00a0ade0@@IPBUsaClip@@@Z  00a0ade0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a047d0@cAnimatingCreature_s00a0_3da0@@QAEXE@Z  00a047d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a03da0@@YAPBMPAXPBM1M@Z  00a03da0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

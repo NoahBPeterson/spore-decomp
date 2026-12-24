@@ -21,7 +21,7 @@ namespace EA { namespace IO {
 void __cdecl FUN_00930dd0(const wchar_t* path, const wchar_t** outDir,
                           const wchar_t** outName, const wchar_t** outExt); // 0x00930dd0
 }}
-uint32_t __cdecl RemoveDirectoryRecursive(const wchar_t* path, char recursive); // 0x00932890
+bool __cdecl RemoveDirectoryRecursive(const wchar_t* path, char recursive); // 0x00932890
 
 bool CreateDirectoryPath(const wchar_t* path);  // 0x00932960
 
@@ -503,7 +503,7 @@ bool DeleteDirectoryContents(wchar_t* path, uint32_t len)
 }
 
 // @ 0x00932890
-uint32_t RemoveDirectoryRecursive(const wchar_t* path, char recursive) throw(...)
+bool RemoveDirectoryRecursive(const wchar_t* path, char recursive) throw(...)
 {
     wchar_t buf[260];
     if (recursive != 0) {
@@ -511,24 +511,17 @@ uint32_t RemoveDirectoryRecursive(const wchar_t* path, char recursive) throw(...
         wchar_t* d = buf;
         while ((*d++ = *s++) != 0)
             ;
-        const wchar_t* q = buf;
-        while (*q)
-            q++;
-        return DeleteDirectoryContents(buf, (int)(q - buf));
+        return DeleteDirectoryContents(buf, (uint32_t)wcslen(buf));
     }
-    const wchar_t* p = path;
-    while (*p)
-        p++;
-    wchar_t c = p[-1];
-    if (c != L'\\' && c != L'/' && c != L':') {
-        int r = RemoveDirectoryW(path);
-        return (uint32_t)(r != 0);
+    int last = path[wcslen(path) - 1];
+    if (last == L'\\' || last == L'/' || last == L':') {
+        // The original scans the string again here and does not use the result.
+        const wchar_t* q = path;
+        while (*q++)
+            ;
+        return RemoveDirectoryW(path) != 0;
     }
-    const wchar_t* q = path;
-    while (*q)
-        q++;
-    int r = RemoveDirectoryW(path);
-    return (uint32_t)(r != 0);
+    return RemoveDirectoryW(path) != 0;
 }
 
 // @ 0x00932960

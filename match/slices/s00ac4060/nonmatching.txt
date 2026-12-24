@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ac4f50  126  complete: CAStar::drain over the request free list at +0x40 (unlinks req->[4] and pushes it back on the allocator list at +0x3c[0x10]; inlines an 8-byte erase when the popped node is the queue head); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv UNSUPPORTED (0/400 valid inputs: both sides exceed the instruction budget walking the intrusive list)

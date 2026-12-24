@@ -122,6 +122,91 @@ using rw::core::arena::ArenaIterator;
 using rw::graphics::EmbeddedState;
 using rw::graphics::Raster;
 
+// The d3d9 COM methods used here, at their d3d9.h vtable slots. <d3d9.h> itself is not included: its
+// windows.h IStream collides with EA::IO::IStream in this file.
+struct D3DSURFACE_DESC {
+    uint32_t Format, Type, Usage, Pool, MultiSampleType, MultiSampleQuality, Width, Height;
+};
+struct D3DLOCKED_RECT { int Pitch; void* pBits; };
+struct IDirect3DSurface9 {
+    virtual void __stdcall slot0();
+    virtual void __stdcall slot1();
+    virtual uint32_t __stdcall Release();                                   // 0x08
+    virtual void __stdcall slot3();
+    virtual void __stdcall slot4();
+    virtual void __stdcall slot5();
+    virtual void __stdcall slot6();
+    virtual void __stdcall slot7();
+    virtual void __stdcall slot8();
+    virtual void __stdcall slot9();
+    virtual void __stdcall slot10();
+    virtual void __stdcall slot11();
+    virtual long __stdcall GetDesc(D3DSURFACE_DESC* desc);                  // 0x30
+    virtual long __stdcall LockRect(D3DLOCKED_RECT* locked, const void* rect, uint32_t flags);  // 0x34
+    virtual long __stdcall UnlockRect();                                    // 0x38
+};
+struct IDirect3DCubeTexture9 {
+    virtual void __stdcall slot0();
+    virtual void __stdcall slot1();
+    virtual void __stdcall slot2();
+    virtual void __stdcall slot3();
+    virtual void __stdcall slot4();
+    virtual void __stdcall slot5();
+    virtual void __stdcall slot6();
+    virtual void __stdcall slot7();
+    virtual void __stdcall slot8();
+    virtual void __stdcall slot9();
+    virtual void __stdcall slot10();
+    virtual void __stdcall slot11();
+    virtual void __stdcall slot12();
+    virtual void __stdcall slot13();
+    virtual void __stdcall slot14();
+    virtual void __stdcall slot15();
+    virtual void __stdcall slot16();
+    virtual void __stdcall slot17();
+    virtual long __stdcall GetCubeMapSurface(int face, uint32_t level, IDirect3DSurface9** surface);  // 0x48
+};
+struct IDirect3DDevice9 {
+    virtual void __stdcall slot0();
+    virtual void __stdcall slot1();
+    virtual void __stdcall slot2();
+    virtual void __stdcall slot3();
+    virtual void __stdcall slot4();
+    virtual void __stdcall slot5();
+    virtual void __stdcall slot6();
+    virtual void __stdcall slot7();
+    virtual void __stdcall slot8();
+    virtual void __stdcall slot9();
+    virtual void __stdcall slot10();
+    virtual void __stdcall slot11();
+    virtual void __stdcall slot12();
+    virtual void __stdcall slot13();
+    virtual void __stdcall slot14();
+    virtual void __stdcall slot15();
+    virtual void __stdcall slot16();
+    virtual void __stdcall slot17();
+    virtual void __stdcall slot18();
+    virtual void __stdcall slot19();
+    virtual void __stdcall slot20();
+    virtual void __stdcall slot21();
+    virtual void __stdcall slot22();
+    virtual void __stdcall slot23();
+    virtual void __stdcall slot24();
+    virtual void __stdcall slot25();
+    virtual void __stdcall slot26();
+    virtual void __stdcall slot27();
+    virtual void __stdcall slot28();
+    virtual void __stdcall slot29();
+    virtual void __stdcall slot30();
+    virtual void __stdcall slot31();
+    virtual long __stdcall GetRenderTargetData(IDirect3DSurface9* src, IDirect3DSurface9* dst);  // 0x80
+    virtual void __stdcall slot33();
+    virtual void __stdcall slot34();
+    virtual void __stdcall slot35();
+    virtual long __stdcall CreateOffscreenPlainSurface(uint32_t width, uint32_t height, uint32_t format,
+        int pool, IDirect3DSurface9** surface, void* sharedHandle);         // 0x90
+};
+
 // ============================================================================
 // External retail globals & functions
 // ============================================================================
@@ -133,11 +218,11 @@ static const float g_14853e0 = 4.0f;
 static const float g_one_01485720 = 1.0f;                // 0x01485720
 unsigned char g_flags1630180 = 0;        // 0x01630180
 extern void* g_sAppProperties;              // 0x015fd918
-void* g_arena16303f0 = 0;                // 0x016303f0
-void* g_arena16303f4 = 0;                // 0x016303f4
+EA::IO::IStream* g_arena16303f0 = 0;      // 0x016303f0
+uint32_t* g_arena16303f4 = 0;             // 0x016303f4
 int g_word160077c = 0;                   // 0x0160077c
 extern const char kZeroPadding[0x20] = {};   // 0x0140e00c
-extern void* g_dev16f89d0;                  // 0x016f89d0
+extern IDirect3DDevice9* g_dev16f89d0;      // 0x016f89d0
 void* g_texStageRaster0 = 0;             // 0x016303f8
 void* g_texStageRaster1 = 0;             // 0x016303fc
 uint32_t g_texStageCreate[3];        // 0x016304d4
@@ -362,7 +447,6 @@ struct ArenaExportRec { uint32_t type; void* obj; };
 struct ArenaView {
     int GetNumExportedObjects();                                                // 0x011e23a0
     void GetExportedObjectByIndex(uint32_t i, ArenaExportRec* out);             // 0x011e28e0
-    unsigned char WriteToStream(const void* addr, unsigned n);
 };
 
 struct EmbeddedStateView {
@@ -1716,29 +1800,26 @@ void Owner763470::Release()
 }
 
 // @ 0x00763490
-unsigned char __cdecl ArenaWrite(void* buf, int n, unsigned total)
+int __cdecl ArenaWrite(const void* buf, uint32_t n, uint32_t total)
 {
-    unsigned char ok = 1;
-    if (g_arena16303f0 == 0)
-        return 0;
-    if (g_arena16303f4 != 0)
-        *(int*)g_arena16303f4 += n + total;
-    if (total != 0) {
-        while (total != 0) {
-            unsigned chunk = total;
-            if (total > 0x20)
-                chunk = 0x20;
-            ok = ((ArenaView*)g_arena16303f0)->WriteToStream(kZeroPadding, chunk);
-            total -= chunk;
-            if (!ok)
-                return 0;
+    bool ok = true;
+    if (g_arena16303f0 != 0) {
+        if (g_arena16303f4 != 0)
+            *g_arena16303f4 += n + total;
+        if (total != 0) {
+            while (ok && total > 0) {
+                uint32_t chunk = total;
+                if (total > 0x20)
+                    chunk = 0x20;
+                ok = g_arena16303f0->Write(kZeroPadding, chunk);
+                total -= chunk;
+            }
         }
-        if (!ok)
-            return 0;
+        if (ok && n > 0)
+            ok = g_arena16303f0->Write(buf, n);
+        return ok;
     }
-    if (n != 0)
-        ok = ((ArenaView*)g_arena16303f0)->WriteToStream(buf, n);
-    return ok;
+    return false;
 }
 
 // @ 0x00763520
@@ -1929,7 +2010,7 @@ bool __stdcall WriteResourceArena(int* res, int flags)
         return false;
     }
     while (F_11e34d0(scope)) {}
-    g_arena16303f0 = arena;
+    g_arena16303f0 = (EA::IO::IStream*)arena;
     if (!F_11e3c50(scope, (void*)0x763490)) {
         F_11e2690(scope);
         return false;
@@ -1944,25 +2025,23 @@ bool __stdcall WriteResourceArena(int* res, int flags)
 // @ 0x00763b80
 bool __cdecl DrawRaster(void* a, int b, int c, unsigned char d)
 {
+    IDirect3DSurface9* surface = 0;
     Raster* r = (Raster*)a;
-    void* tex = r->m_d3dTexture;
-    int v0 = 0;
-    ((void(__thiscall*)(void*, int, int, int))((*(void***)tex)[0x48 / 4]))(
-        tex, r->m_face, (int)d, (int)&v0);
-    void* obj = (void*)v0;
-    int width = r->m_width;
-    int height = r->m_height;
-    char local[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-    ((void(__thiscall*)(void*, void*))((*(void***)obj)[0x30 / 4]))(obj, local);
-    void* dev = *(void**)g_dev16f89d0;
-    ((void(__thiscall*)(void*, int, int, int, int, int))((*(void***)dev)[0x90 / 4]))(
-        dev, width, height, *(int*)local, 2, (int)local);
-    ((void(__thiscall*)(void*, int))((*(void***)dev)[0x80 / 4]))(dev, v0);
-    ((void(__thiscall*)(void*, void*, int, int))((*(void***)obj)[0x34 / 4]))(obj, local, 0, 0x10);
-    F_11e0744((void*)b, (void*)*(int*)(local + 4), *(int*)local * height);
-    ((void(__thiscall*)(void*))((*(void***)obj)[0x38 / 4]))(obj);
-    ((void(__thiscall*)(void*))((*(void***)obj)[8 / 4]))((void*)v0);
-    ((void(__thiscall*)(void*))((*(void***)tex)[8 / 4]))(tex);
+    IDirect3DCubeTexture9* tex = (IDirect3DCubeTexture9*)r->m_d3dTexture;
+    tex->GetCubeMapSurface(r->m_face, d, &surface);
+    unsigned short width = r->m_width;
+    uint32_t height = r->m_height;
+    D3DSURFACE_DESC desc;
+    surface->GetDesc(&desc);
+    IDirect3DSurface9* copy;
+    g_dev16f89d0->CreateOffscreenPlainSurface(width, height, desc.Format, 2 /* D3DPOOL_SYSTEMMEM */, &copy, 0);
+    g_dev16f89d0->GetRenderTargetData(surface, copy);
+    D3DLOCKED_RECT locked;
+    copy->LockRect(&locked, 0, 0x10 /* D3DLOCK_READONLY */);
+    memcpy((void*)b, locked.pBits, locked.Pitch * height);
+    copy->UnlockRect();
+    copy->Release();
+    surface->Release();
     (void)c;
     return true;
 }

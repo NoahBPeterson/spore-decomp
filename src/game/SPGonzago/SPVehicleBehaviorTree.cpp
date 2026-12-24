@@ -3562,7 +3562,7 @@ struct OutBF0_s57a0 { int32_t i0; float f4; Vec3f_s57a0 v8; float f14; };
 struct OutCE0_s57a0 { int32_t u0; float f4; float f8; uint8_t bC; uint8_t padD[0x3]; float f10; float f14; float f18; };
 struct Out6070_s57a0 { float f0; Obj_s57a0* mTarget; };
 struct Out6140_s57a0 { int32_t i0; Obj_s57a0* mTarget; };
-struct Out6160_s57a0 { float f0; Obj_s57a0* mTarget; };
+struct Out6160_s57a0 { float f0; EA::AutoRefCount<SP::cCombatant> mTarget; };
 struct Ctx6070_s57a0 { int32_t i0; Obj_s57a0* mpTarget; };
 struct PtrVec_s57a0 { void** mpBegin; void** mpEnd; };
 typedef void  (__thiscall *Vfn0_s57a0)(void*);
@@ -4003,40 +4003,31 @@ char FUN_00dc6160(Obj_s57a0* self, void* a1, void* a2, void* a3, void* a4,
     out->f0 = out->f0 - delta;
 
     Obj_s57a0* c = self ? (Obj_s57a0*)&self->mSub508 : 0;
-    if (!FUN_00dc4e20(c, out->mTarget))
+    if (!FUN_00dc4e20(c, (Obj_s57a0*)out->mTarget.get()))
         return 0;
 
-    Obj_s57a0* t = 0;
-    if (out->mTarget)
-        t = (Obj_s57a0*)((VfnPI_s57a0)out->mTarget->mpVtbl->mSlots[kVt5C_s57a0])(out->mTarget,
-                                                                                 (void*)0x1186577);
+    SP::cSpatialObject* t = out->mTarget
+        ? (SP::cSpatialObject*)out->mTarget->AsInterface((EA::COM::InterfaceId)0x1186577)
+        : 0;
     if (t)
     {
-        Sub_s57a0*   s34 = &self->mSub34;
-        Vec3f_s57a0* p1  = (Vec3f_s57a0*)((VfnP_s57a0)s34->mpVtbl->mSlots[kVt2C_s57a0])(s34);
-        Vec3f_s57a0* p2  = (Vec3f_s57a0*)((VfnP_s57a0)t->mpVtbl->mSlots[kVt2C_s57a0])(t);
+        const cSPVector3& p1 = ((SP::cSpatialObject*)&self->mSub34)->GetPosition();
+        const cSPVector3& p2 = t->GetPosition();
 
-        float dz = p2->z - p1->z;
-        float dy = p2->y - p1->y;
-        float dx = p2->x - p1->x;
-        out->f0 = sqrtf((dz * dz + dy * dy) + dx * dx);
-
-        float lim = FUN_00f264b0(self);
-        if (lim < out->f0)
+        float dx = p2.x - p1.x;
+        float dy = p2.y - p1.y;
+        float dz = p2.z - p1.z;
+        float dist = sqrtf((dy * dy + dx * dx) + dz * dz);
+        if (dist > FUN_00f264b0(self))
         {
-            Obj_s57a0* q = self->mpObjB7c;
-            if (q)
-            {
-                self->mpObjB7c = 0;
-                ((Vfn0_s57a0)q->mpVtbl->mSlots[kVtC0_s57a0])(q);
-            }
+            *(EA::AutoRefCount<SP::cSpatialObject>*)&self->mpObjB7c = 0;
             return 0;
         }
     }
 
     if (out->f0 < 0.0f)
     {
-        self->C4d00((void*)t);
+        self->C4d00(t);
         return 0;
     }
     return 1;

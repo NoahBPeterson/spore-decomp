@@ -437,22 +437,15 @@ struct AnimBody
 	void FUN_009b3b20(void* a, void* b, int c);             // 0x009b3b20
 	void FUN_009b3920(const float* pos, const float* quat); // 0x009b3920
 };
-struct Mgr193
-{
-	char pad00[0x1c];
-	void* m_field1c;   // +0x1c
-};
 struct Node50
 {
 	char pad00[0x50];
-	void* m_field50;   // +0x50
+	SP::cPropertyList* m_field50;   // +0x50
 };
-struct SceneTarget   // object returned by the scene chain virtual call
+struct Mgr193
 {
-	char pad00[0x10];
-	unsigned char m_field10;   // +0x10
-	char pad11[0x12 - 0x11];
-	unsigned short m_kind;     // +0x12
+	char pad00[0x1c];
+	Node50* m_field1c; // +0x1c
 };
 struct LookupEntry
 {
@@ -5518,18 +5511,34 @@ void BuildBoxVertices_00a02da0(float *out,float *m,float *pos,float *lo,float *h
 }
 
 // @ 0x00a03da0
+// GlobalState: soft-state dirty bits, transform type, current transform and its local copy.
+extern "C" uint32_t g_16f9528;
+extern "C" uint32_t g_16f96a0;
+extern "C" void* g_16fa380;
+extern "C" __m128 g_16fa4f0[4];
+struct TransformRows { __m128 r[4]; };
+// One row of the transposed transform; w repeats x.
+static __forceinline __m128 MakeRow(float x, float y, float z) { return _mm_set_ps(x, z, y, x); }
 const float* FUN_00a03da0(void* target, const float* m, const float* pos, float scale)
 {
-	(void)target;
-	g_softStateDirty |= 1;
-	g_transformType = 2;
-	g_transformPtr = g_transformLocal;
+	__m128 right = MakeRow(m[0] * scale, m[3] * scale, m[6] * scale);
+	__m128 forward = MakeRow(m[1] * scale, m[4] * scale, m[7] * scale);
+	__m128 up = MakeRow(m[2] * scale, m[5] * scale, m[8] * scale);
+	__m128 position = MakeRow(pos[0], pos[1], pos[2]);
 
-	float* d = g_transformLocal;
-	d[0] = m[0] * scale; d[1] = m[3] * scale; d[2] = m[6] * scale; d[3] = m[0] * scale;
-	d[4] = m[1] * scale; d[5] = m[4] * scale; d[6] = m[7] * scale; d[7] = m[1] * scale;
-	d[8] = m[2] * scale; d[9] = m[5] * scale; d[10] = m[8] * scale; d[11] = m[2] * scale;
-	d[12] = pos[0]; d[13] = pos[1]; d[14] = pos[2]; d[15] = pos[0];
+	TransformRows t;
+	t.r[0] = right;
+	t.r[1] = forward;
+	t.r[2] = up;
+	t.r[3] = position;
+
+	g_16f9528 |= 1;
+	g_16f96a0 = 2;
+	g_16fa380 = g_16fa4f0;
+	g_16fa4f0[0] = t.r[0];
+	g_16fa4f0[1] = t.r[1];
+	g_16fa4f0[2] = t.r[2];
+	g_16fa4f0[3] = t.r[3];
 	return m;
 }
 
@@ -5730,31 +5739,14 @@ void FUN_00a04630(cAnimatingCreature_s00a0_3da0* self, unsigned char param2, uns
 }
 
 // @ 0x00a047d0
+extern "C" const double g_1448b20;
 void cAnimatingCreature_s00a0_3da0::FUN_00a047d0(unsigned char param2)
 {
-	AnimBody* body = m_body;
+	m_body->FUN_009b3b20(m_frame04, m_frame10, 0);
+	m_body->FUN_009b3920(&m_body->m_px, &m_body->m_qw);
+	FUN_009bc580((CreatureInst*)m_body, (float)(param2 ? g_1448b20 : 0.0));
 
-	body->FUN_009b3b20(m_frame04, m_frame10, 0);
-	body->FUN_009b3920(&body->m_px, &body->m_qw);
-	FUN_009bc580((CreatureInst*)body, param2 ? (float)g_blendConst : 0.0f);
-
-	Mgr193* m193 = m_scene190;
-	Node50* node = (Node50*)m193->m_field1c;
-	void* obj = node->m_field50;
-	SceneTarget* target = (SceneTarget*)((void*(__thiscall*)(void*, uint32_t))((void**)*(void***)obj)[0x28 / 4])(obj, 0xe0e98b25);
-
-	unsigned short kind = target->m_kind;
-	if (kind == 1 || kind == 0x10)
-	{
-		if (target->m_field10 & 0x30)
-			FUN_00a04630(this, *(unsigned char*)*(void**)target, 0);
-		else
-			FUN_00a04630(this, *(unsigned char*)(size_t)(-(int)(kind != 0) & (int)target), 0);
-	}
-	else
-	{
-		FUN_00a04630(this, g_sceneKindDefault, 0);
-	}
+	FUN_00a04630(this, *PropOf(m_scene190->m_field1c->m_field50, 0xe0e98b25).GetValueBool(&gDefaultBoolValue), 0);
 }
 
 // @ 0x00a048b0

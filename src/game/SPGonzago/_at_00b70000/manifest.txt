@@ -104,3 +104,4 @@
 ../src/game/SPGonzago/_at_00b70000.cpp  ?UninitializedCopyPieEntries@@YAPAUPieStringEntry@@PBU1@0PAU1@@Z  00b7d000  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ??0cSPMissionManagerBase@@QAE@XZ  00b70820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?Advance@C764e0@@QAE?AUIt8@@U2@0@Z  00b764e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b70000.cpp  ?FUN_00b76d20@@YIXPADHPAMMHDD@Z  00b76d20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
