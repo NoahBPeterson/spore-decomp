@@ -12834,44 +12834,33 @@ bool __cdecl EPIC_BITE_HELD_CREATURE_Activate(cSPCreatureBase_s00d8_4c50* pCreat
     return true;
 }
 
+static __forceinline Vector3 Negated(const Vector3& v)
+{
+    Vector3 vOut;
+    vOut.x = -v.x;
+    vOut.y = -v.y;
+    vOut.z = -v.z;
+    return vOut;
+}
+
 // @ 0x00d84dc0
 bool __cdecl FUN_00d84dc0(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint32_t, uint32_t, uint32_t, tEpicCtx* pCtx)
 {
     bool bResult = !pCreature->IsAnimFinished(pCtx->mn00);
-
-    if (pCtx->mb04)
-        return bResult;
-
     int32_t nEvent = 0;
-    if (!pCreature->WaitForAnimEventOrEnd(g_1590c3c, &nEvent, -1, 0, 1))
-        return bResult;
-
-    pCtx->mb04 = true;
-
-    void* pObj = pCreature->FUN_00c0f8a0(pCtx->mn08);
-    if (pObj == 0)
-        return bResult;
-
-    void* pDamage = ((void*(__thiscall*)(void*, uint32_t))(
-                        (*(void***)pObj)[0xb8 / 4]))(pObj, 0x13f94d4);
-    if (pDamage == 0)
-        return bResult;
-
-    void* pSim = (pCreature != 0) ? ((char*)pCreature + 0x5a8) : 0;
-
-    Vector3 vDir;
-    pCreature->mLoco.v5c(&vDir);
-
-    Vector3 vNeg;
-    vNeg.x = -vDir.x;
-    vNeg.y = -vDir.y;
-    vNeg.z = -vDir.z;
-
-    float fDamage = ((float(__thiscall*)(void*, int32_t, int32_t, Vector3*, void*))(
-                        (*(void***)pDamage)[0x58 / 4]))(pDamage, -1, 2, &vNeg, pSim);
-    ((void(__thiscall*)(void*, float))(
-        (*(void***)pDamage)[0x18 / 4]))(pDamage, fDamage * g_kQuarter);
-
+    if (!pCtx->mb04 && pCreature->WaitForAnimEventOrEnd(g_1590c3c, &nEvent, -1, 0, 1)) {
+        pCtx->mb04 = true;
+        ::SP::cSpatialObject* pBitten = (::SP::cSpatialObject*)pCreature->FUN_00c0f8a0(pCtx->mn08);
+        if (pBitten) {
+            ::SP::cCombatant* pTarget = (::SP::cCombatant*)pBitten->AsInterface((::EA::COM::InterfaceId)0x13f94d4);
+            if (pTarget) {
+                ::SP::cCombatant* pSelf = pCreature ? (::SP::cCombatant*)&pCreature->mCombatant : 0;
+                // the bite pushes the target away from the way the epic faces
+                pTarget->TakeHit(pTarget->GetMaxHealthPoints() * 0.25f, (unsigned int)-1, ::SP::cCombatant::kMelee,
+                                 Negated(((::SP::cSpatialObject*)&pCreature->mLoco)->GetFacing()), pSelf);
+            }
+        }
+    }
     return bResult;
 }
 
