@@ -398,6 +398,7 @@ struct EffectStartNotifyMsg {
     VisualEffectRetail* mpEffect;
     int mField14;
     int mReserved;
+    int mField1c;
 };
 
 static inline void SetCursorActiveFlag(uint32_t& flags, VisualEffectRetail* self, bool on)
@@ -766,47 +767,46 @@ bool EffectParamsRetail::GetIntParam(int idx, int** outPtr, uint32_t* outCount)
     return false;
 }
 
+inline bool TestEffectFlag(const uint32_t& flags, int bit) { return ((flags >> bit) & 1) != 0; }
+inline void SetEffectFlag(uint32_t& flags, uint32_t mask) { flags |= mask; }
+inline void ClearEffectFlag(uint32_t& flags, uint32_t mask) { flags &= ~mask; }
 // @ 0x00a82700
 void VisualEffectRetail::Start(int param)
 {
-    const EA::Swarm::cVisualEffectDescription* desc = mDesc;
-    if (!desc)
+    if (!mDesc)
         return;
-    uint32_t f = mFlags;
-    if ((f & 0x2000) && !(f & 0x10))
+    if (TestEffectFlag(mFlags, 13) && !TestEffectFlag(mFlags, 4))
         return;
-    if ((f & 0x200) && !(f & 0x400))
+    if (TestEffectFlag(mFlags, 9) && !TestEffectFlag(mFlags, 10))
         return;
-    if (desc->mTimestepPreroll > 0.0f && param == 1) {
-        mFlags |= 0x1000;
+    if (mDesc->mTimestepPreroll > 0.0f && param == 1) {
+        SetEffectFlag(mFlags, 0x1000);
         mStartTransition = 0;
     } else {
         mStartTransition = param;
     }
     if (mSeed)
         sRandom.SetSeed(mSeed);
-    ComponentRecLayout* end = mComponentRecs.mpEnd;
-    for (ComponentRecLayout* rec = mComponentRecs.mpBegin; rec != end; ++rec)
+    for (ComponentRecLayout *rec = mComponentRecs.mpBegin, *end = mComponentRecs.mpEnd; rec != end; ++rec)
         rec->Component()->Start(param);
     if (mNotifyMessageID) {
         EA::Messaging::Server* srv = EA::Messaging::GetServer();
         if (srv) {
             EffectStartNotifyMsg msg;
             msg.mUserData = mNotifyMessageUserData;
+            msg.mReserved = 0;
             msg.mEventType = 1;
             msg.mpEffect = this;
-            msg.mReserved = 0;
             srv->MessageSend(mNotifyMessageID, &msg, 0);
         }
     }
-    uint32_t f2 = mFlags;
-    if (!(f2 & 0x200) && (f2 & 8)) {
+    if (!TestEffectFlag(mFlags, 9) && TestEffectFlag(mFlags, 3)) {
         SelectDescriptionState(0);
-        mFlags &= ~8;
+        ClearEffectFlag(mFlags, 8);
     }
-    mFlags |= 0x200;
-    mFlags &= ~0x480;
-    mFlags |= 0x100;
+    SetEffectFlag(mFlags, 0x200);
+    ClearEffectFlag(mFlags, 0x480);
+    SetEffectFlag(mFlags, 0x100);
 }
 
 // @ 0x00a82830

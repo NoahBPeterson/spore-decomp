@@ -87,6 +87,7 @@ class hkArray { public:
     T*  m_data;                 // +0x0
     int m_size;                 // +0x4
     int m_capacityAndFlags;     // +0x8
+    __forceinline hkArray() : m_data(0), m_size(0), m_capacityAndFlags((int)0x80000000) {}
     int getSize()     const { return m_size; }
     int getCapacity() const { return m_capacityAndFlags & 0x3fffffff; }
     T& operator[](int i) { return m_data[i]; }
@@ -152,6 +153,7 @@ class hkCriticalSection { public:
     hkUint8 m_section[0x18];
     int     m_ownerLo;           // +0x18
     int     m_ownerHi;           // +0x1c
+    __forceinline hkCriticalSection(int spinCount) { InitializeCriticalSectionAndSpinCount(this, spinCount); }
     void enter();                // 0x0107f820
     __forceinline void leave()
     {
@@ -161,15 +163,23 @@ class hkCriticalSection { public:
     }
 };
 
+// Havok's hkBool (a char with a bool constructor): returned by value through a hidden pointer
+class hkBool
+{
+public:
+    hkBool() {}
+    hkBool(bool b) : m_bool(b ? 1 : 0) {}
+    operator bool() const { return m_bool != 0; }
+    hkBool& operator=(bool b) { m_bool = b ? 1 : 0; return *this; }
+private:
+    char m_bool;
+};
+
 struct hkWorldOperationQueue {
-    hkWorldOperation* m_ops;             // +0x0
-    int               m_numOps;          // +0x4
-    int               m_opsCapacityFlags;// +0x8
+    hkArray<hkWorldOperation> m_ops;         // +0x0
     void*             m_ctx;             // +0xc
-    hkWorldOperation* m_delayedOps;      // +0x10
-    int               m_numDelayedOps;   // +0x14
-    int               m_delayCapacityFlags; // +0x18
-    hkUint8           m_deferring;       // +0x1c
+    hkArray<hkWorldOperation> m_delayedOps;  // +0x10
+    hkBool            m_deferring;       // +0x1c
     hkUint8           pad1d[3];
     hkCriticalSection m_criticalSection; // +0x20
 
@@ -347,15 +357,6 @@ void hkRefBase::removeReference()
     }
 }
 
-// Havok's hkBool (a char with a bool constructor): returned by value through a hidden pointer
-class hkBool
-{
-public:
-    hkBool() {}
-    hkBool(bool b) : m_bool(b ? 1 : 0) {}
-private:
-    char m_bool;
-};
 
 // The 16-bit broadphase key of the handle a step record reaches through its slot at `slot` (+4 or +8).
 static inline hkUint16 HandleKey(const hkUint8* record, int slot)
@@ -416,12 +417,12 @@ void hkWorldOperationQueue::push(const hkWorldOperation& op)
 
     self->m_criticalSection.enter();
 
-    if (self->m_numOps == (self->m_opsCapacityFlags & 0x3fffffff))
+    if (self->m_ops.m_size == (self->m_ops.m_capacityAndFlags & 0x3fffffff))
         hkArrayUtil_reserveMore(&self->m_ops, 0x14);
 
-    int idx = self->m_numOps;
-    hkWorldOperation* base = self->m_ops;
-    self->m_numOps = idx + 1;
+    int idx = self->m_ops.m_size;
+    hkWorldOperation* base = self->m_ops.m_data;
+    self->m_ops.m_size = idx + 1;
     ++*(int*)((char*)self->m_ctx + 0x88);
 
     hkWorldOperation* dst = base + idx;
@@ -462,17 +463,17 @@ void hkWorldOperationQueue::push(const hkWorldOperation& op)
     case 0xc:
         hkWorldObject_addRef((hkWorldObject*)dst->m_p1);
         hkWorldObject_addRef((hkWorldObject*)dst->m_p2);
-        if (self->m_deferring != 0) {
-            if (self->m_numDelayedOps == (self->m_delayCapacityFlags & 0x3fffffff))
+        if (self->m_deferring) {
+            if (self->m_delayedOps.m_size == (self->m_delayedOps.m_capacityAndFlags & 0x3fffffff))
                 hkArrayUtil_reserveMore(&self->m_delayedOps, 0x14);
-            hkWorldOperation* d = self->m_delayedOps + self->m_numDelayedOps;
+            hkWorldOperation* d = self->m_delayedOps.m_data + self->m_delayedOps.m_size;
             *(hkUint32*)((char*)d + 0)  = *(hkUint32*)((char*)dst + 0);
             *(hkUint32*)((char*)d + 4)  = *(hkUint32*)((char*)dst + 4);
             *(hkUint32*)((char*)d + 8)  = *(hkUint32*)((char*)dst + 8);
             *(hkUint32*)((char*)d + 0xc) = *(hkUint32*)((char*)dst + 0xc);
             *(hkUint32*)((char*)d + 0x10) = *(hkUint32*)((char*)dst + 0x10);
-            ++self->m_numDelayedOps;
-            --self->m_numOps;
+            ++self->m_delayedOps.m_size;
+            --self->m_ops.m_size;
         }
         break;
 
@@ -499,7 +500,7 @@ void hkWorldOperationQueue::push(const hkWorldOperation& op)
     case 0x1e:
         ((hkRefBase*)dst->m_p1)->removeReference();
 dec_counters:
-        --self->m_numOps;
+        --self->m_ops.m_size;
         --*(int*)((char*)self->m_ctx + 0x88);
         break;
 
@@ -512,29 +513,23 @@ dec_counters:
 
 // @ 0x0109b3e0
 hkWorldOperationQueue::hkWorldOperationQueue(void* ctx)
+    : m_criticalSection(4000)
 {
-    m_opsCapacityFlags = (int)0x80000000;
-    m_ops = 0;
-    m_numOps = 0;
-    m_delayCapacityFlags = (int)0x80000000;
-    m_delayedOps = 0;
-    m_numDelayedOps = 0;
-    InitializeCriticalSectionAndSpinCount(&m_criticalSection, 4000);
     m_ctx = ctx;
-    m_deferring = 0;
+    m_deferring = false;
 }
 // @ 0x0109b420
 hkWorldOperationQueue::~hkWorldOperationQueue()
 {
     DeleteCriticalSection(&m_criticalSection);
-    if ((m_delayCapacityFlags & 0x80000000) == 0) {
+    if ((m_delayedOps.m_capacityAndFlags & 0x80000000) == 0) {
         hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-        mem->deallocateChunk(m_delayedOps,
-            ((m_delayCapacityFlags & 0x3fffffff) * 5) * 4, 0x14);
+        mem->deallocateChunk(m_delayedOps.m_data,
+            ((m_delayedOps.m_capacityAndFlags & 0x3fffffff) * 5) * 4, 0x14);
     }
-    if ((m_opsCapacityFlags & 0x80000000) == 0) {
+    if ((m_ops.m_capacityAndFlags & 0x80000000) == 0) {
         hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-        mem->deallocateChunk(m_ops,
-            ((m_opsCapacityFlags & 0x3fffffff) * 5) * 4, 0x14);
+        mem->deallocateChunk(m_ops.m_data,
+            ((m_ops.m_capacityAndFlags & 0x3fffffff) * 5) * 4, 0x14);
     }
 }

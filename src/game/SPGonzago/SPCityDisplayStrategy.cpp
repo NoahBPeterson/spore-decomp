@@ -2006,31 +2006,104 @@ void Simulator::cCityDisplayStrategy::SelectVehicle(void* vehicle, int bSetEnabl
     }
 }
 
+// The vehicle parts this function reads: a spatial object at +0x34 that knows where it is.
+struct Spatial_s00ce9c30 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void* GetPosition();                     // +0x2c
+};
+struct Vehicle_s00ce9c30 {
+    char pad00[0x34];
+    Spatial_s00ce9c30 mSpatial;                      // +0x34
+    char pad38[0xb1c - 0x38];
+    int  mContinent;                                 // +0xb1c
+    int  mCivIndex;                                  // +0xb20
+};
+struct PosseItem_s00ce9c30 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void vac();
+    virtual void vb0();
+    virtual void vb4();
+    virtual void SetState(int state);                // +0xb8
+};
+struct VehicleIterator_s00ce9c30 {                   // eastl::rbtree_iterator
+    Node_s00ce9b70* mpNode;
+    VehicleIterator_s00ce9c30(NodeBase_s00ce9b70* node) : mpNode((Node_s00ce9b70*)node) {}
+    Node_s00ce9b70* operator->() const { return mpNode; }
+    VehicleIterator_s00ce9c30& operator++() { mpNode = (Node_s00ce9b70*)RBTreeIncrement((RBNode*)mpNode); return *this; }
+    bool operator!=(const VehicleIterator_s00ce9c30& x) const { return mpNode != x.mpNode; }
+};
+
 // @ 0x00ce9c30
 void Simulator::cCityDisplayStrategy::RefreshVehicleIcons(cGameData* vehicle)
 {
-    int idx = vehicle->mCivIndex;
-    if (mPosses[idx] == 0) return;
-    VehiclePosseMap::Node* node = (VehiclePosseMap::Node*)mVehiclePosseMaps[idx].mAnchor.mpNodeLeft;
-    cPlanetModel_s00ce_90c0* pm;
-    for (; node != (void*)&mVehiclePosseMaps[idx].mAnchor; node = (VehiclePosseMap::Node*)RBTreeIncrement((RBNode*)node)) {
-        cGameData* other = (cGameData*)node->mValue.first;
-        int second = (int)(node->mValue.second);
-        void* item = ((::cSPUIPosse_s00e2_4700*)mPosses[idx])->FindItem(second);
-        if (other == 0 || item == 0) continue;
-        if (other->mContinent != vehicle->mContinent) continue;
-        pm = (cPlanetModel_s00ce_90c0*)SP::PlanetModel();
-        if (pm == 0) continue;
-        if (other->mContinent == 0) {
-            Sub34* sa = &((MapValue*)vehicle)->mSub34;
-            Sub34* sb = &((MapValue*)other)->mSub34;
-            void* ka = ((void*(__thiscall*)(void*))(((void**)sa->mpVtbl)[0x2c / 4]))(sa);
-            void* volatile cb = pm->GetContinent(ka);
-            void* kb = ((void*(__thiscall*)(void*))(((void**)sb->mpVtbl)[0x2c / 4]))(sb);
-            void* cc = pm->GetContinent(kb);
-            if (cc != cb) continue;
+    Vehicle_s00ce9c30* const target = (Vehicle_s00ce9c30*)vehicle;
+    const int civ = target->mCivIndex;
+    if (mPosses[civ]) {
+        for (VehicleIterator_s00ce9c30 it((NodeBase_s00ce9b70*)mVehiclePosseMaps[civ].mAnchor.mpNodeLeft), end((NodeBase_s00ce9b70*)&mVehiclePosseMaps[civ].mAnchor); it != end; ++it) {
+            Vehicle_s00ce9c30* const other = (Vehicle_s00ce9c30*)it->first;
+            const int id = it->second;
+            PosseItem_s00ce9c30* const item = (PosseItem_s00ce9c30*)((::cSPUIPosse_s00e2_4700*)mPosses[civ])->FindItem(id);
+            if (other && item && other->mContinent == target->mContinent) {
+                cPlanetModel_s00ce_90c0* const planet = (cPlanetModel_s00ce_90c0*)SP::PlanetModel();
+                if (planet) {
+                    if (other->mContinent != 0
+                        || planet->GetContinent(other->mSpatial.GetPosition()) == planet->GetContinent(target->mSpatial.GetPosition()))
+                        item->SetState(2);
+                }
+            }
         }
-        ((void(__thiscall*)(void*, int))(*(void**)(*(char**)item + 0xb8)))(item, 2);
     }
 }
 

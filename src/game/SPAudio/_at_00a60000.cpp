@@ -45,7 +45,6 @@ namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
 namespace EA { namespace Audio { namespace Eapd {  } } }  // 0x00a49570
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
 namespace EA { namespace Audio { namespace Eapd { ::EA::Audio::Eapd::t_glist* canvas_getcurrent(); } } }  // 0x00a4a430
-extern "C" void sys_vgui_00a671b0(unsigned int, unsigned int, unsigned int) throw(...);  // 0x00a671b0
 namespace EA { namespace Audio { namespace Eapd { void freebytes(void*, unsigned int); } } }  // 0x00a49650
 namespace EA { namespace Audio { namespace Eapd { extern "C" void* getbytes(int, char const*) throw(...); } } }  // 0x00a49610
 namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
@@ -149,6 +148,7 @@ extern "C" bool      pd_bind(void* x, t_symbol name) throw(...);                
 }
 namespace Eapd {
 extern "C" void*     EapdBindRemove(t_symbol s) throw(...);                                 // 0x00a671d0
+extern "C" void      sys_vgui_00a671b0(void* x, t_symbol name) throw(...);                  // 0x00a671b0
 }
 namespace Eapd {
 }
@@ -1114,7 +1114,6 @@ struct t_table {
     EA::Random::RandomLinearCongruential x_random;      // +0x3c: only a weighted random table has it
 };
 
-static __forceinline void Unbind(void* x, t_symbol s) { sys_vgui_00a671b0((uint)x, s.mHash, (uint)s.mpName); }
 
 // A named table of atoms, all 0 at first; also answers to the shared table symbol
 void* table_new(t_symbol s, int argc, t_menuatom* argv)
@@ -1154,7 +1153,7 @@ void* table_new(t_symbol s, int argc, t_menuatom* argv)
                         pd_bind(x, x->x_name);
                     void* pThing = EapdBindRemove(sHashA);
                     if (pThing)
-                        Unbind(pThing, sHashA);
+                        sys_vgui_00a671b0(pThing, sHashA);
                     pd_bind(x, sHashA);
                 } else
                     EA::Audio::Eapd::freebytes(atoms, maxsize * 4);
@@ -1169,14 +1168,12 @@ void* table_new(t_symbol s, int argc, t_menuatom* argv)
 namespace Eapd {
 void table_free(TX* x)
 {
-    if (*(uint*)((char*)x + 0x28) != gEmptySymbol.mHash)
-        sys_vgui_00a671b0((uint)x, *(uint*)((char*)x + 0x28), *(uint*)((char*)x + 0x2c));
-    void* r = EapdBindRemove(sHashA);
-    if (r == x)
-        sys_vgui_00a671b0((uint)x, sHashA.mHash, (uint)sHashA.mpName);
-    int n = *(int*)((char*)x + 0x34);
-    void* buf = *(void**)((char*)x + 0x38);
-    EA::Audio::Eapd::freebytes(buf, n * 4);
+    t_table* table = (t_table*)x;
+    if (table->x_name.mHash != gEmptySymbol.mHash)
+        sys_vgui_00a671b0(table, table->x_name);
+    if (EapdBindRemove(sHashA) == table)
+        sys_vgui_00a671b0(table, sHashA);
+    EA::Audio::Eapd::freebytes(table->x_atoms, table->x_maxsize * 4);
 }
 }  // namespace Eapd
 
@@ -2183,7 +2180,9 @@ struct RegRec24 {
 };
 extern RegRec24 g_RegA[32];        // 0x01675a00
 struct RegRec20 {
-    void* pf0; uint32_t pad4; uint32_t pad8; uint16_t w0c; uint16_t padE; uint32_t pad10[4];
+    void* pf0;
+    int (__cdecl* mpLookup)(void* context, int object, struct LookupValue* out, int count);   // +0x04
+    uint32_t pad8; uint16_t w0c; uint16_t padE; uint32_t pad10[4];
 };
 extern RegRec20 g_RegB[64];        // 0x01675ec0
 
@@ -2201,51 +2200,75 @@ struct Ctx {
     bool Serialize(void* stream);                                  // 0x00a69630
 };
 
+struct LookupPair { uint32_t mLow, mHigh; };
+struct LookupValue {               // 0x10 bytes
+    LookupPair mPair;              // +0x00
+    uint32_t mType;                // +0x08
+    uint32_t mPad;
+};
+struct LookupEntry {               // 0x84 bytes
+    uint32_t mKind;                // +0x00
+    char     pad04[0x7c];
+    void*    mpData;               // +0x80
+};
+struct LookupRecord {              // 0x58 bytes
+    char         pad00[0x44];
+    LookupEntry* mpBegin;          // +0x44
+    LookupEntry* mpEnd;            // +0x48
+    char         pad4c[0xc];
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct LookupContext {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual int  ResolveObject(void* data, uint32_t kind);                       // slot 0x20
+    virtual void v09(); virtual void v0a();
+    virtual int  LookupDirect(void* data, LookupValue* out, int count);          // slot 0x2c
+    char          pad04[0x30];
+    LookupRecord* mpRecords;       // +0x34
+    char          pad38[0x50];
+    LookupPair*   mpPairs;         // +0x88
+};
 // @ 0x00a691c0
 int Ctx::DispatchLookup(uint32_t key, uint32_t* out, int count)
 {
-    char* self = (char*)this;
+    LookupContext* self = (LookupContext*)this;
     int result = 0;
     if ((key & 0xff000000) == 0x7f000000) {
-        uint32_t* tab = *(uint32_t**)(self + 0x88);
-        uint32_t lo = tab[(key & 0xffffff) * 2];
-        uint32_t hi = tab[(key & 0xffffff) * 2 + 1];
-        if ((lo & hi) != 0xffffffff) {
+        LookupPair pair = self->mpPairs[key & 0xffffff];
+        if ((pair.mHigh & pair.mLow) != 0xffffffff) {
             result = 1;
             if (count > 0) {
-                out[0] = lo;
-                out[1] = hi;
-                out[2] = 0x12;
+                ((LookupValue*)out)->mPair = pair;
+                _ReadWriteBarrier();
+                ((LookupValue*)out)->mType = 0x12;
             }
         }
-    } else {
-        char* rec = *(char**)(self + 0x34) + key * 0x58;
-        int n = (*(int*)(rec + 0x48) - *(int*)(rec + 0x44)) / 0x84;
-        int idx = 0;
-        if (n > 0) {
-            int off = 0;
-            do {
-                char* elem = (char*)(off + *(int*)(rec + 0x44));
-                uint32_t k = *(uint32_t*)elem;
-                int val = *(int*)(elem + 0x80);
-                int wrote = 0;
-                if (k == 0) {
-                    wrote = ((VtWrap*)self)->v0b((void*)val, out, count);
-                } else if (*(void**)((char*)0x01675ec4 + k * 32) != 0) {
-                    int a = ((VtWrap*)self)->v08((void*)val, (void*)k);
-                    wrote = (*(int(__cdecl*)(void*, int, uint32_t*, int))(*(void**)((char*)0x01675ec4 + k * 32)))(self, a, out, count);
-                }
-                result += wrote;
-                if (out != 0) {
-                    count -= wrote;
-                    out += wrote * 4;
-                    if (count < 1)
-                        return result;
-                }
-                off += 0x84;
-                ++idx;
-            } while (idx < n);
-        }
+        return result;
+    }
+    LookupRecord& record = self->mpRecords[key];
+    int index = 0;
+    int entryCount = record.size();
+    if (entryCount > 0) {
+        do {
+            uint32_t kind = record.mpBegin[index].mKind;
+            void* data = record.mpBegin[index].mpData;
+            int found = 0;
+            if (kind == 0) {
+                found = self->LookupDirect(data, (LookupValue*)out, count);
+            } else if (g_RegB[kind].mpLookup != 0) {
+                int object = self->ResolveObject(data, kind);
+                found = g_RegB[kind].mpLookup(self, object, (LookupValue*)out, count);
+            }
+            result += found;
+            if (out != 0) {
+                out += found * 4;
+                count -= found;
+                if (count <= 0)
+                    return result;
+            }
+            ++index;
+        } while (index < entryCount);
     }
     return result;
 }
@@ -3617,21 +3640,28 @@ void  __cdecl FillRange(void* first, void* last, const void* value);     // 0x00
 struct EString_s00a6_b650 { char* mpBegin; char* mpEnd; char* mpCap; void* mpAlloc; void assign(const char* first, const char* last); };
 struct IRefObj_s00a6_b650 { virtual void v00(); virtual void Release2(); };
 struct HTNode_s00a6_b650 { EString_s00a6_b650 mKey; unsigned mHash; HTNode_s00a6_b650* mpNext; };
-struct HashTableS_s00a6_b650 {
-    unsigned mx00; HTNode_s00a6_b650** mpBuckets; unsigned muBucketCount; unsigned muSize;
-    float mfMaxLoad; float mfGrowth; unsigned muNextResize; unsigned muPolicyCount;
+struct HashBase_s00a6_b650 { unsigned mx00; HTNode_s00a6_b650** mpBuckets; unsigned muBucketCount; unsigned muSize; };
+struct HashPolicy_s00a6_b650 {
+    float mfMaxLoad; float mfGrowth; unsigned muNextResize;
+    HashPolicy_s00a6_b650(float maxLoad = 1.0f) : mfMaxLoad(maxLoad), mfGrowth(2.0f), muNextResize(0) {}
+};
+struct HashTableS_s00a6_b650 : HashBase_s00a6_b650, HashPolicy_s00a6_b650 {
+    HashTableS_s00a6_b650() { muBucketCount = 1; mpBuckets = (HTNode_s00a6_b650**)gEmptyBuckets; muSize = 0; muNextResize = 0; }
+    unsigned muPolicyCount;
     void DoFreeNodes(HTNode_s00a6_b650** buckets, unsigned bucketCount);
 };
-struct HashTableK_s00a6_b650 {
-    unsigned mx00; HTNode_s00a6_b650** mpBuckets; unsigned muBucketCount; unsigned muSize;
-    float mfMaxLoad; float mfGrowth; unsigned muNextResize; unsigned muPolicyCount;
+struct HashTableK_s00a6_b650 : HashBase_s00a6_b650, HashPolicy_s00a6_b650 {
+    HashTableK_s00a6_b650() { muBucketCount = 1; mpBuckets = (HTNode_s00a6_b650**)gEmptyBuckets; muSize = 0; muNextResize = 0; }
+    unsigned muPolicyCount;
     void DoFreeNodes(HTNode_s00a6_b650** buckets, unsigned bucketCount);
 };
 struct Slot20_s00a6_b650 {
     int* mpBegin; int* mpEnd; int* mpCap; unsigned m10, m14;
     void DestroyRange(int* first, int* last);
 };
+struct EffectAlloc_s00a6_b650 { EffectAlloc_s00a6_b650() {} };
 struct SlotVec_s00a6_b650 {
+    SlotVec_s00a6_b650(unsigned n, void* alloc) { init(n, alloc); }
     Slot20_s00a6_b650* mpBegin; Slot20_s00a6_b650* mpEnd; Slot20_s00a6_b650* mpCap; void* mAlloc[2];
     SlotVec_s00a6_b650* init(unsigned n, void* alloc);
     void insert_n(Slot20_s00a6_b650* pos, unsigned count, const Slot20_s00a6_b650* value);
@@ -3672,6 +3702,7 @@ struct BigRec_s00a6_b650 {
     void DestroyRec58();
 };
 struct Rec58Vec_s00a6_b650 {
+    Rec58Vec_s00a6_b650() : mpBegin(0), mpEnd(0), mpCap(0) {}
     BigRec_s00a6_b650* mpBegin; BigRec_s00a6_b650* mpEnd; BigRec_s00a6_b650* mpCap; void* mAlloc[2];
     void insert_n(BigRec_s00a6_b650* pos, unsigned count, const BigRec_s00a6_b650* value);
     void Resize(unsigned n);
@@ -3685,7 +3716,11 @@ struct Rec24Vec_s00a6_b650 {
     void Grow(Rec24_s00a6_b650* pos, const Rec24_s00a6_b650* value);
 };
 struct RefCounted_s00a6_b650 { virtual int AddRef() = 0; virtual int Release() = 0; };
-struct GmeRefCount_s00a6_b650 { virtual int AddRef() = 0; virtual int Release() = 0; };
+struct GmeRefCount_s00a6_b650 {
+    virtual int AddRef() = 0; virtual int Release() = 0;
+    GmeRefCount_s00a6_b650() : mRefCount(0) {}
+    int mRefCount;                 // +0x04
+};
 class EffectDb_s00a6_b650 : public RefCounted_s00a6_b650, public GmeRefCount_s00a6_b650 {
 public:
     EffectDb_s00a6_b650();
@@ -3693,7 +3728,6 @@ public:
     virtual void Clear();
     virtual void FindByWildcard(Rec24Vec_s00a6_b650* pOut, const char* pattern);
     virtual unsigned AppendEffect(const BigRec_s00a6_b650& value);
-    int m08;
     SlotVec_s00a6_b650 mSlots0c;
     SlotVec_s00a6_b650 mSlots20;
     Rec58Vec_s00a6_b650 mRecs;
@@ -3750,29 +3784,12 @@ void EffectDb_s00a6_b650::FindByWildcard(Rec24Vec_s00a6_b650* pOut, const char* 
 
 // @ 0x00a6b8a0
 EffectDb_s00a6_b650::EffectDb_s00a6_b650()
+    : mSlots0c(0x40, &EffectAlloc_s00a6_b650())
+    , mSlots20(0x20, &EffectAlloc_s00a6_b650())
+    , mp88(0)
+    , m8c(0)
+    , m90(0)
 {
-    char allocStorage;
-    m08 = 0;
-    mSlots0c.init(0x40, &allocStorage);
-    mSlots20.init(0x20, &allocStorage);
-    mRecs.mpBegin = 0;
-    mRecs.mpEnd   = 0;
-    mRecs.mpCap   = 0;
-    mHt48.mpBuckets     = (HTNode_s00a6_b650**)gEmptyBuckets;
-    mHt48.muBucketCount = 1;
-    mHt48.muSize        = 0;
-    mHt48.mfMaxLoad     = 1.0f;
-    mHt48.mfGrowth      = 2.0f;
-    mHt48.muNextResize  = 0;
-    mHt68.mpBuckets     = (HTNode_s00a6_b650**)gEmptyBuckets;
-    mHt68.muBucketCount = 1;
-    mHt68.muSize        = 0;
-    mHt68.mfMaxLoad     = 1.0f;
-    mHt68.mfGrowth      = 2.0f;
-    mHt68.muNextResize  = 0;
-    mp88 = 0;
-    m8c  = 0;
-    m90  = 0;
 }
 
 struct EastlEmptyTag_s00a6_b650 { EastlEmptyTag_s00a6_b650() {} };

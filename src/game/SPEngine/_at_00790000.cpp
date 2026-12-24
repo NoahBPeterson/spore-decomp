@@ -753,26 +753,45 @@ struct cBoundTransformB { uint8_t mFlags; char mPad01[0xf]; float mScale; char m
 struct cResSlot { void* mpObj; void* mpDispatch; void* mpAux; void Reset(); void Commit(); };
 struct Vec4f { float x, y, z, w; };
 
+#include <xmmintrin.h>
+struct Matrix_7965c0 {
+    __m128 x, y, z, w;
+    void SetIdentity()
+    {
+        x = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+        _mm_store_ps((float*)&y, _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f));
+        _mm_store_ps((float*)&z, _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f));
+        _mm_store_ps((float*)&w, _mm_setzero_ps());
+    }
+    static Matrix_7965c0 Identity()
+    {
+        Matrix_7965c0 m;
+        m.SetIdentity();
+        return m;
+    }
+};
+struct Pose_7965c0 {
+    Matrix_7965c0 mA;
+    Matrix_7965c0 mB;
+    int m80;
+    int m84;
+    void (*m88)();
+    int m8c;
+    int m90;
+    bool m94;
+};
 // @ 0x007965c0
 int *__fastcall FUN_007965c0(int *pPose)
 {
-    float *p = (float *)pPose;
-    int i;
-    for (i = 0; i < 32; ++i) {
-        p[i] = 0.0f;
-    }
-    p[0] = 1.0f;
-    p[5] = 1.0f;
-    p[10] = 1.0f;
-    p[16] = 1.0f;
-    p[21] = 1.0f;
-    p[26] = 1.0f;
-    pPose[0x20] = 0;
-    pPose[0x21] = 0;
-    pPose[0x22] = 0xc2e4e0;
-    pPose[0x23] = 0;
-    pPose[0x24] = 0;
-    *(char *)(pPose + 0x25) = 0;
+    Pose_7965c0* p = (Pose_7965c0*)pPose;
+    p->mA.SetIdentity();
+    p->mB.SetIdentity();
+    p->m80 = 0;
+    p->m84 = 0;
+    p->m88 = NoOp;
+    p->m8c = 0;
+    p->m90 = 0;
+    p->m94 = false;
     return pPose;
 }
 

@@ -68,3 +68,7 @@
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?Write@cGameNounManager@SP@@UBE_NAAVcIObjectDatabaseOStream@2@@Z  00b20280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?ReadClassMap@@YAXPAUISerializer_s00b2_1e60@@PAUClsMap@@@Z  00b21e60  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?RemoveNoun@cGameNounManager@SP@@QAEXPAVcGameData@2@@Z  00b225d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  ?FUN_00b21da0@ListSeg@@QAEXPAU1@@Z  00b21da0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  ?RemoveNounsOfType@cGameNounManager@@QAEXH@Z  00b22650  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  ?RemoveNounsWithInterface@cGameNounManager@@QAEXI@Z  00b227c0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  ?Cleanup@cGameNounManager@@QAEXXZ  00b22bc0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

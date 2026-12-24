@@ -440,43 +440,37 @@ int __cdecl FindMeshStreamIndex(const Model* m, int meshIndex, int semantic, int
     return -1;
 }
 
+template<class T> struct Vec_71e110 {
+    T* mpBegin;
+    T* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const T& operator[](int i) const { return mpBegin[i]; }
+};
 // @ 0x0071e110
 bool __cdecl FindMeshStreams(const Model* m, int meshIndex, int count, const int* semantics, const int* usageIndex, const int* formats, int* outIdx)
 {
-    const Mesh_s0071_d550* mesh = m->mMeshesBegin + meshIndex;
-    const StreamRef* ref = mesh->mStreamMap;
-    int nRefs = (int)(mesh->mStreamMapEnd - ref);
-    const ModelStreamEntry* streams = m->mStreamsBegin;
+    const Vec_71e110<StreamRef>& refs = *(const Vec_71e110<StreamRef>*)&m->mMeshesBegin[meshIndex].mStreamMap;
+    const Vec_71e110<ModelStreamEntry>& streams = *(const Vec_71e110<ModelStreamEntry>*)&m->mStreamsBegin;
+    const int nRefs = refs.size();
     int found = 0;
-    if (count > 0) {
-        int k = 0;
-        do {
-            bool matched = false;
-            if (nRefs < 1) {
-                outIdx[k] = -1;
-                ++k;
-            } else {
-                int i = 0;
-                do {
-                    const ModelStreamEntry* e = &streams[ref[i].stream];
-                    if ((semantics == 0 || semantics[k] == 0 || e->semantic == semantics[k]) &&
-                        (formats == 0 || formats[k] == 0 || e->number == formats[k]) &&
-                        (usageIndex == 0 || usageIndex[k] == -1 || e->usageIdx == usageIndex[k])) {
-                        outIdx[k] = i;
-                        ++found;
-                        ++k;
-                        matched = true;
-                        if (k == count)
-                            break;
-                    }
-                    ++i;
-                } while (i < nRefs);
-                if (!matched) {
-                    outIdx[k] = -1;
-                    ++k;
-                }
+    for (int k = 0; k < count; ) {
+        bool matched = false;
+        for (int i = 0; i < nRefs; ++i) {
+            const ModelStreamEntry& e = streams[refs[i].stream];
+            if ((!semantics || !semantics[k] || e.semantic == semantics[k]) &&
+                (!formats || !formats[k] || e.number == formats[k]) &&
+                (!usageIndex || usageIndex[k] == -1 || e.usageIdx == usageIndex[k])) {
+                ++found;
+                outIdx[k] = i;
+                matched = true;
+                if (++k == count)
+                    break;
             }
-        } while (k < count);
+        }
+        if (!matched) {
+            outIdx[k] = -1;
+            ++k;
+        }
     }
     return found == count;
 }

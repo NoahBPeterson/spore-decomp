@@ -272,8 +272,7 @@ struct cPlayerCityMusic_s00ea_d1a0 {
     u8    mPad_06c[0x74 - 0x6c];
     int*  mp_074;                        // +0x074
     u8    mPad_078[0x94 - 0x78];
-    int** mpp_094;                       // +0x094
-    u8    mPad_098[0xd0 - 0x98];
+    int*  mpTransitions[15];             // +0x094  [previous note][note] allowed flags
     void* mp_0d0;                        // +0x0d0
     void* mp_0d4;                        // +0x0d4
     void* mp_0d8;                        // +0x0d8
@@ -310,6 +309,14 @@ struct cPlayerCityMusic_s00ea_d1a0 {
     void Start(int arg);  // 0x00ead6f0 (SP::Audio::cPlayerCityMusic::Start)
     void Stop();  // 0x00ead7b0 (SP::Audio::cPlayerCityMusic::Stop)
     void SetNotePitch(int idx, int pitch);  // 0x00ead870 (SP::Audio::cPlayerCityMusic::SetNotePitch)
+    int GetNoteState(int i)
+    {
+        if (mp_13c[i] == -1)
+            return 2;
+        if (i == 0)
+            return 0;
+        return mpTransitions[mp_13c[i - 1]][mp_13c[i]] == 0;
+    }
     void SelectAmbience(int state, u32* outIndex);  // 0x00eadd60 (SP::Audio::cPlayerCityMusic::SelectAmbience)
     ~cPlayerCityMusic_s00ea_d1a0();
 };
@@ -1651,38 +1658,16 @@ void cPlayerCityMusic_s00ea_d1a0::SetNotePitch(int idx, int pitch)
     t->mp_1cc[idx] = pitch;
     unsigned rem = ((unsigned)t->mp_1cc[idx] - (unsigned)mn_068) % 12u;
     int found = -1;
-    int* tab = mp_074;
-    unsigned i = 0;
-    for (; i < 7; ++i, ++tab) {
-        if ((unsigned)*tab == rem) { found = (int)i; break; }
+    for (unsigned i = 0; i < 7; ++i) {
+        if (rem == (unsigned)mp_074[i]) {
+            found = (int)i;
+            break;
+        }
     }
     mp_13c[idx] = found;
-    int val;
-    if (mp_13c[idx] == -1) {
-        val = 2;
-    } else if (idx == 0) {
-        val = 0;
-    } else {
-        int* oct = mp_13c;
-        int* arr = (int*)mpp_094[oct[idx - 1]];
-        val = (arr[oct[idx]] == 0);
-    }
-    mp_128[idx] = val;
-    int i2 = idx + 1;
-    if ((unsigned)i2 < (((char*)mp_12c - (char*)mp_128) >> 2)) {
-        int v2;
-        if (mp_13c[i2] == -1) {
-            v2 = 2;
-        } else if (i2 == 0) {
-            v2 = 0;
-        } else {
-            int* oct = mp_13c;
-            int* arr = (int*)mpp_094[oct[i2 - 1]];
-            v2 = (arr[oct[i2]] == 0);
-        }
-        mp_128[i2] = v2;
-    }
-
+    mp_128[idx] = GetNoteState(idx);
+    if ((unsigned)(idx + 1) < (unsigned)(mp_12c - mp_128))
+        mp_128[idx + 1] = GetNoteState(idx + 1);
     void* sys = GetSystemAT();
     if (sys) {
         (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);

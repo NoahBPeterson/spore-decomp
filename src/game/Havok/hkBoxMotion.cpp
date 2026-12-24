@@ -581,67 +581,103 @@ hkBoxMotion_s0109_8120* hkBoxMotion::clone() const
     return (hkBoxMotion_s0109_8120*)m;
 }
 
+static __forceinline void hkSetSub(hkVector4_s00ae_f610& v, const hkVector4_s00ae_f610& a, const hkVector4_s00ae_f610& b)
+{
+    v.x = a.x - b.x;
+    v.y = a.y - b.y;
+    v.z = a.z - b.z;
+    v.w = a.w - b.w;
+}
+
+static __forceinline void hkSetCross(hkVector4_s00ae_f610& v, const hkVector4_s00ae_f610& a, const hkVector4_s00ae_f610& b)
+{
+    const float cx = a.y * b.z - a.z * b.y;
+    const float cy = a.z * b.x - a.x * b.z;
+    const float cz = a.x * b.y - a.y * b.x;
+    v.x = cx;
+    v.y = cy;
+    v.z = cz;
+    v.w = 0.0f;
+}
+
+static __forceinline void hkSetRotatedInverseDir(hkVector4_s00ae_f610& v, const hkVector4_s00ae_f610* rotation, const hkVector4_s00ae_f610& a)
+{
+    const float x = a.x;
+    const float y = a.y;
+    const float z = a.z;
+    const float rx = x * rotation[0].x + (y * rotation[0].y + z * rotation[0].z);
+    const float ry = x * rotation[1].x + (y * rotation[1].y + z * rotation[1].z);
+    const float rz = x * rotation[2].x + (y * rotation[2].y + z * rotation[2].z);
+    v.x = rx;
+    v.y = ry;
+    v.z = rz;
+    v.w = 0.0f;
+}
+
+static __forceinline void hkSetRotatedDir(hkVector4_s00ae_f610& v, const hkVector4_s00ae_f610* rotation, const hkVector4_s00ae_f610& a)
+{
+    const float x = a.x;
+    const float y = a.y;
+    const float z = a.z;
+    float rx = z * rotation[2].x;
+    rx += y * rotation[1].x;
+    rx += x * rotation[0].x;
+    float ry = z * rotation[2].y;
+    ry += y * rotation[1].y;
+    ry += x * rotation[0].y;
+    float rz = z * rotation[2].z;
+    rz += y * rotation[1].z;
+    rz += x * rotation[0].z;
+    v.x = rx;
+    v.y = ry;
+    v.z = rz;
+    v.w = 0.0f;
+}
+
+static __forceinline void hkMul4(hkVector4_s00ae_f610& v, const hkVector4_s00ae_f610& a)
+{
+    v.x = v.x * a.x;
+    v.y = v.y * a.y;
+    v.z = v.z * a.z;
+    v.w = v.w * a.w;
+}
+
+// v = a + b in x, y and z; w comes from b unchanged.
+static __forceinline void hkAdd3(hkVector4_s00ae_f610& v, const hkVector4_s00ae_f610& a, const hkVector4_s00ae_f610& b)
+{
+    v.w = b.w;
+    v.x = a.x + b.x;
+    v.y = a.y + b.y;
+    v.z = a.z + b.z;
+}
+
 // @ 0x010985b0
 void hkBoxMotion::applyPointImpulse(const hkVector4_s00ae_f610& imp, const hkVector4_s00ae_f610& p)
 {
-    // linear velocity += impulse * massInv
-    float mInv = m_massInv;
-    m_linearVelocity.x = mInv * imp.x + m_linearVelocity.x;
-    m_linearVelocity.y = mInv * imp.y + m_linearVelocity.y;
-    m_linearVelocity.z = mInv * imp.z + m_linearVelocity.z;
-    m_linearVelocity.w = mInv * imp.w + m_linearVelocity.w;
+    hkAddScaled4(m_linearVelocity, m_massInv, imp);
 
-    // torque arm measured from the centre of mass
-    float rx = p.x - m_motionState.m_sweptTransform.m_centerOfMass1.x;
-    float ry = p.y - m_motionState.m_sweptTransform.m_centerOfMass1.y;
-    float rz = p.z - m_motionState.m_sweptTransform.m_centerOfMass1.z;
-    float cx = ry * imp.z - rz * imp.y;
-    float cy = rz * imp.x - rx * imp.z;
-    float cz = rx * imp.y - ry * imp.x;
+    __declspec(align(16)) hkVector4_s00ae_f610 arm;
+    hkSetSub(arm, p, m_motionState.m_sweptTransform.m_centerOfMass1);
+    __declspec(align(16)) hkVector4_s00ae_f610 torque;
+    hkSetCross(torque, arm, imp);
 
-    // rotate the torque into world space through the inertia inverse (each column product stays on the
-    // FPU stack), then apply to the angular velocity
-    float lx = (cx * m_motionState.m_transform.m_rotation[0].x +
-                (cy * m_motionState.m_transform.m_rotation[0].y + cz * m_motionState.m_transform.m_rotation[0].z)) *
-               m_inertiaAndMassInv.x;
-    float ly = (cx * m_motionState.m_transform.m_rotation[1].x +
-                (cy * m_motionState.m_transform.m_rotation[1].y + cz * m_motionState.m_transform.m_rotation[1].z)) *
-               m_inertiaAndMassInv.y;
-    float lz = (cx * m_motionState.m_transform.m_rotation[2].x +
-                (cy * m_motionState.m_transform.m_rotation[2].y + cz * m_motionState.m_transform.m_rotation[2].z)) *
-               m_inertiaAndMassInv.z;
-    m_angularVelocity.x = lx * m_motionState.m_transform.m_rotation[0].x +
-                          (ly * m_motionState.m_transform.m_rotation[1].x + lz * m_motionState.m_transform.m_rotation[2].x) +
-                          m_angularVelocity.x;
-    m_angularVelocity.y = lx * m_motionState.m_transform.m_rotation[0].y +
-                          (ly * m_motionState.m_transform.m_rotation[1].y + lz * m_motionState.m_transform.m_rotation[2].y) +
-                          m_angularVelocity.y;
-    m_angularVelocity.z = lx * m_motionState.m_transform.m_rotation[0].z +
-                          (ly * m_motionState.m_transform.m_rotation[1].z + lz * m_motionState.m_transform.m_rotation[2].z) +
-                          m_angularVelocity.z;
+    const hkVector4_s00ae_f610* const rotation = m_motionState.m_transform.m_rotation;
+    __declspec(align(16)) hkVector4_s00ae_f610 local, world;
+    hkSetRotatedInverseDir(local, rotation, torque);
+    hkMul4(local, m_inertiaAndMassInv);
+    hkSetRotatedDir(world, rotation, local);
+    hkAdd3(m_angularVelocity, world, m_angularVelocity);
 }
 
 // @ 0x01098720
 void hkBoxMotion::applyAngularImpulse(const hkVector4_s00ae_f610& imp)
 {
-    float lx = (imp.x * m_motionState.m_transform.m_rotation[0].x +
-                (imp.y * m_motionState.m_transform.m_rotation[0].y + imp.z * m_motionState.m_transform.m_rotation[0].z)) *
-               m_inertiaAndMassInv.x;
-    float ly = (imp.x * m_motionState.m_transform.m_rotation[1].x +
-                (imp.y * m_motionState.m_transform.m_rotation[1].y + imp.z * m_motionState.m_transform.m_rotation[1].z)) *
-               m_inertiaAndMassInv.y;
-    float lz = (imp.x * m_motionState.m_transform.m_rotation[2].x +
-                (imp.y * m_motionState.m_transform.m_rotation[2].y + imp.z * m_motionState.m_transform.m_rotation[2].z)) *
-               m_inertiaAndMassInv.z;
-    m_angularVelocity.x = lx * m_motionState.m_transform.m_rotation[0].x +
-                          (ly * m_motionState.m_transform.m_rotation[1].x + lz * m_motionState.m_transform.m_rotation[2].x) +
-                          m_angularVelocity.x;
-    m_angularVelocity.y = lx * m_motionState.m_transform.m_rotation[0].y +
-                          (ly * m_motionState.m_transform.m_rotation[1].y + lz * m_motionState.m_transform.m_rotation[2].y) +
-                          m_angularVelocity.y;
-    m_angularVelocity.z = lx * m_motionState.m_transform.m_rotation[0].z +
-                          (ly * m_motionState.m_transform.m_rotation[1].z + lz * m_motionState.m_transform.m_rotation[2].z) +
-                          m_angularVelocity.z;
+    const hkVector4_s00ae_f610* const rotation = m_motionState.m_transform.m_rotation;
+    __declspec(align(16)) hkVector4_s00ae_f610 local, world;
+    hkSetRotatedInverseDir(local, rotation, imp);
+    hkMul4(local, m_inertiaAndMassInv);
+    hkSetRotatedDir(world, rotation, local);
+    hkAdd3(m_angularVelocity, world, m_angularVelocity);
 }
 
 // @ 0x01098810

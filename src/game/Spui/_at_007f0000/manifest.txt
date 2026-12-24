@@ -24,3 +24,4 @@
 ../src/game/Spui/_at_007f0000.cpp  @FUN_007f5410@12  007f5410  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_007f0000.cpp  ?FUN_007ff970@@YAXPAUV_007ff970@@H@Z  007ff970  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/_at_007f0000.cpp  ?SPUICreateAnimationSequence@@YAPAXPAUFactory_007f9340@@PAPAUSeq_007f9340@@@Z  007f9340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?M5A60@IAnimatedIcon@@QAE_NPAX@Z  007f5a60  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

@@ -163,7 +163,10 @@ struct EffRec {
     float   mRadius;         // +0x0c  bounding-sphere radius
     EffRec* mParent;         // +0x10  parent / free-list link
     EffRec* mChildA;         // +0x14  tree child A
-    EffRec* mChildB;         // +0x18  tree child B
+    union {
+        EffRec* mChildB;     // +0x18  tree child B
+        int     mData;       // +0x18  payload of a leaf
+    };
 };
 struct EffPool {
     int     mCount;          // +0x00  live records
@@ -182,8 +185,9 @@ struct EffTree {
 void  FUN_00e86930(SphereTree* t, Node* n);                                     // 0x00e86930
 void  FUN_00e86bb0(const Vector3_s00e8_5dc0* a, float aR, const Vector3_s00e8_5dc0* b, float bR,
                    Vector3_s00e8_5dc0* out, float* outR);                       // 0x00e86bb0
-bool  IntersectRaySphere_s00b82470(const float* a, const float* b, const float* c,
-                         float r, float* out);                                  // 0x005a9c40
+struct Vector3_s005a_8d20;   // three floats
+bool  IntersectRaySphere(const Vector3_s005a_8d20& origin, const Vector3_s005a_8d20& direction, const Vector3_s005a_8d20& center,
+                         float radius, float* pDistance);                       // 0x005a9c40
 
 // ---- items of slice s00e86d40 end
 
@@ -733,30 +737,27 @@ void treeRemove(EffTree* t, EffRec* n, const float* pos, float radius)
 }
 
 // @ 0x00e87100
-void collectSphereRec(EffRec* n, const float* a, const float* b, void** out, int* count, int max, float segLen)
+void collectSphereRec(EffRec* n, const float* a, const float* b, int* out, int* count, int max, float segLen)
 {
     int i = *count;
     if (i == max)
         return;
-    float dx = n->mCenter[0] - a[0];
-    float dy = n->mCenter[1] - a[1];
-    float dz = n->mCenter[2] - a[2];
-    if (!(dx * dx + dy * dy + dz * dz <= n->mRadius * n->mRadius)) {
+    const Vector3_s00e8_5dc0 delta = *(const Vector3_s00e8_5dc0*)n->mCenter - *(const Vector3_s00e8_5dc0*)a;
+    if (delta.z * delta.z + delta.y * delta.y + delta.x * delta.x > n->mRadius * n->mRadius) {
         float hit;
-        if (!IntersectRaySphere_s00b82470(a, b, n->mCenter, n->mRadius, &hit))
-            return;
-        if (hit > segLen)
+        if (!IntersectRaySphere(reinterpret_cast<const Vector3_s005a_8d20&>(*a), reinterpret_cast<const Vector3_s005a_8d20&>(*b),
+                                          reinterpret_cast<const Vector3_s005a_8d20&>(*n->mCenter), n->mRadius, &hit) || hit > segLen)
             return;
     }
     if (n->mChildA == 0) {
-        out[i] = n->mChildB;
-        *count = i + 1;
+        out[i] = n->mData;
+        ++*count;
         return;
     }
-    EffRec** p = &n->mChildA;
-    for (int k = 2; k != 0; k--) {
-        collectSphereRec(*p, a, b, out, count, max, segLen);
-        p++;
+    EffRec** child = &n->mChildA;
+    for (int k = 2; k != 0; --k) {
+        collectSphereRec(*child, a, b, out, count, max, segLen);
+        ++child;
     }
 }
 
@@ -768,12 +769,12 @@ int collectSphere(EffTree* t, const float* a, const float* b, void** out, int ma
     if (t->mpPending == 0)
         return 0;
     int count = 0;
-    collectSphereRec(t->mpPending, a, b, out, &count, max, segLen);
+    collectSphereRec(t->mpPending, a, b, (int*)out, &count, max, segLen);
     return count;
 }
 
 // @ 0x00e87260
-extern "C" int collectSphereBFS(EffTree* t, float* pos, float radius, void** out, int max, EffRec** out2) throw(...)
+extern "C" int collectSphereBFS(EffTree* t, float* pos, float radius, int* out, int max, EffRec** out2) throw(...)
 {
     if (t->mpToRemove != 0)
         treeInsert(t);
@@ -785,30 +786,27 @@ extern "C" int collectSphereBFS(EffTree* t, float* pos, float radius, void** out
     queue[0] = root;
     int n = 1;
     int k = 0;
-    for (;;) {
-        EffRec* node = queue[n - 1];
-        n--;
-        float dx = pos[0] - node->mCenter[0];
-        float dy = pos[1] - node->mCenter[1];
-        float dz = pos[2] - node->mCenter[2];
-        float r = node->mRadius + radius;
-        if (dx * dx + dy * dy + dz * dz < r * r) {
-            if (node->mChildA == 0) {
-                out[k] = node->mChildB;
+    while (n > 0) {
+        EffRec* node = queue[--n];
+        const float dx = pos[0] - node->mCenter[0];
+        const float dy = pos[1] - node->mCenter[1];
+        const float dz = pos[2] - node->mCenter[2];
+        const float d2 = dx * dx + dy * dy + dz * dz;
+        const float r = node->mRadius + radius;
+        if (d2 < r * r) {
+            EffRec* child = node->mChildA;
+            if (child == 0) {
+                out[k] = node->mData;
                 if (out2 != 0)
                     out2[k] = node;
                 k++;
                 if (k == max)
                     break;
             } else {
-                queue[n] = node->mChildA;
-                n++;
-                queue[n] = node->mChildB;
-                n++;
+                queue[n++] = child;
+                queue[n++] = node->mChildB;
             }
         }
-        if (n <= 0)
-            break;
     }
     return k;
 }
@@ -827,7 +825,7 @@ int collectCylinder(EffTree* t, const float* a, const float* b, float r1, float 
     mid[2] = a[2] + b[2] * DAT_01471064;
 
     EffRec* list[513];
-    int count = collectSphereBFS(t, mid, sqrtf(r2 * r2 + r1 * r1), out, max, list + 1);
+    int count = collectSphereBFS(t, mid, sqrtf(r2 * r2 + r1 * r1), (int*)out, max, list + 1);
     for (int i = 0; i < count; i++) {
         EffRec* node = list[i + 1];
         float nr = node->mRadius;

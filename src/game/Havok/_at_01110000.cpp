@@ -3027,69 +3027,67 @@ hkBool_s0111_5400 sortByW(const HullPlane& a, const HullPlane& b)
 // @ 0x01115a50
 void quickSortHullPlane(HullPlane* base, int lo, int hi, HullPlaneLess less)
 {
-    int i;
-    int j;
     do
     {
-        HullPlane pivot = base[(lo + hi) >> 1];
-        i = lo;
-        j = hi;
+        int i = hi;
+        int j = lo;
+        __declspec(align(16)) HullPlane pivot = base[(lo + hi) >> 1];
         do
         {
-            while (less(base[i], pivot))
-                ++i;
-            while (less(pivot, base[j]))
-                --j;
-            if (j < i)
+            while (less(base[j], pivot))
+                ++j;
+            while (less(pivot, base[i]))
+                --i;
+            if (i < j)
                 break;
-            if (j != i)
+            if (i != j)
             {
-                HullPlane t = base[j];
-                base[j] = base[i];
-                base[i] = t;
+                __declspec(align(16)) HullPlane swapped = base[i];
+                base[i] = base[j];
+                base[j] = swapped;
             }
-            --j;
-            ++i;
-        } while (i <= j);
-
-        if (lo < j)
-            quickSortHullPlane(base, lo, j, less);
-        lo = i;
-    } while (hi > i);
+            --i;
+            ++j;
+        } while (j <= i);
+        if (lo < i)
+            quickSortHullPlane(base, lo, i, less);
+        if (j >= hi)
+            return;
+        lo = j;
+    } while (true);
 }
 
 // @ 0x01115bf0
 void quickSortWeightedNeighbour(WeightedNeighbour* base, int lo, int hi, WeightedNeighbourLess less)
 {
-    int i;
-    int j;
     do
     {
-        WeightedNeighbour pivot = base[(lo + hi) >> 1];
-        i = lo;
-        j = hi;
+        int i = hi;
+        int j = lo;
+        __declspec(align(16)) WeightedNeighbour pivot = base[(lo + hi) >> 1];
         do
         {
-            while (less(base[i], pivot))
-                ++i;
-            while (less(pivot, base[j]))
-                --j;
-            if (j < i)
+            while (less(base[j], pivot))
+                ++j;
+            while (less(pivot, base[i]))
+                --i;
+            if (i < j)
                 break;
-            if (j != i)
+            if (i != j)
             {
-                WeightedNeighbour t = base[j];
-                base[j] = base[i];
-                base[i] = t;
+                WeightedNeighbour swapped = base[i];
+                base[i] = base[j];
+                base[j] = swapped;
             }
-            --j;
-            ++i;
-        } while (i <= j);
-
-        if (lo < j)
-            quickSortWeightedNeighbour(base, lo, j, less);
-        lo = i;
-    } while (hi > i);
+            --i;
+            ++j;
+        } while (j <= i);
+        if (lo < i)
+            quickSortWeightedNeighbour(base, lo, i, less);
+        if (j >= hi)
+            return;
+        lo = j;
+    } while (true);
 }
 
 // @ 0x01115d00
@@ -4771,7 +4769,7 @@ public:
 	};
 
 	static void remapEdges(const hkGeomHull_s0111_9e00& hull, char flag, hkGeomHull_s0111_9e00& mergedHull, hkArray_s0111_9e00<uint16_t>& remap);   // 0x01119E00
-	static void emitFaceCandidates(hkGeomHull_s0111_9e00& hull, hkArray_s0111_9e00<uint32_t>& faces);   // 0x01119FA0
+	static void emitFaceCandidates(hkGeomHull_s0111_9e00& hull, struct hkGeomFaceOutput_s0111_9e00& output);   // 0x01119FA0
 	static hkBool_s0111_8f50 buildPlaneEquations(const hkGeomConvexHullTolerances_s0111_9e00& tolerances, hkGeomHull_s0111_9e00& hull,
 		const hkArray_s0111_9e00<hkVector4_s0111_9e00>& usedVertices, hkArray_s0111_9e00<hkVector4_s0111_9e00>& planeEquations);                          // 0x0111A060
 	static void removeUnusedVertices(hkGeomHull_s0111_9e00& hull, hkArray_s0111_9e00<hkVector4_s0111_9e00>& usedVertices);                       // 0x0111A0F0
@@ -4825,38 +4823,38 @@ void hkGeomConvexHullBuilder_s0111_9e00::remapEdges(const hkGeomHull_s0111_9e00&
 	(void)flag;
 }
 
-// @ 0x01119fa0
-void hkGeomConvexHullBuilder_s0111_9e00::emitFaceCandidates(hkGeomHull_s0111_9e00& hull, hkArray_s0111_9e00<uint32_t>& faces)
+// The builder's output as emitFaceCandidates sees it: the triangle list is the second array.
+struct hkGeomFaceCandidate_s0111_9e00
 {
-	const hkGeomEdge_s0111_9e00* edges = hull.m_edges.m_data;
-	int i;
-	for (i = 0; i < hull.m_edges.getSize(); i++)
+	uint32_t m_vertices[3];
+};
+struct hkGeomFaceOutput_s0111_9e00
+{
+	hkArray_s0111_9e00<hkVector4_s0111_9e00>          m_usedVertices;   // +0
+	hkArray_s0111_9e00<hkGeomFaceCandidate_s0111_9e00> m_faces;         // +0xc
+};
+
+// @ 0x01119fa0
+void hkGeomConvexHullBuilder_s0111_9e00::emitFaceCandidates(hkGeomHull_s0111_9e00& hull, hkGeomFaceOutput_s0111_9e00& output)
+{
+	const hkGeomEdge_s0111_9e00* edges = hull.m_edges.begin();
+	for (int i = 0; i < hull.m_edges.getSize(); i++)
 	{
-		uint32_t n0 = *(const uint32_t*)((const char*)edges + i * 8);
-		uint16_t n1 = *(const uint16_t*)((const char*)edges + i * 8 + 4);
-		if (i < (int)n1)
+		const hkGeomEdge_s0111_9e00 edge = hull.m_edges[i];
+		const int next = edge.m_next;
+		if (i < next)
 		{
-			uint16_t n2 = *(const uint16_t*)((const char*)edges + (int)n1 * 8 + 4);
-			if (i < (int)n2)
+			const int last = edges[next].m_next;
+			if (i < last)
 			{
-				uint16_t v0 = *(const uint16_t*)((const char*)edges + (int)n1 * 8);
-				uint16_t v1 = *(const uint16_t*)((const char*)edges + (int)n2 * 8);
-				uint32_t f0 = n0;
-				uint32_t* out;
-				int idx = faces.m_size;
-				int need = faces.m_size + 1;
-				if (faces.getCapacity() < need)
-				{
-					int newCap = faces.getCapacity() + faces.getCapacity();
-					if (newCap <= need)
-						newCap = need;
-					hkArrayUtil_s0107::_reserveExactly(&faces, newCap, 12);
-				}
-				out = faces.m_data + idx * 3;
-				faces.m_size = need;
-				out[0] = f0 & 0xffff;
-				out[1] = (unsigned)v1;
-				out[2] = (unsigned)v0;
+				hkGeomFaceCandidate_s0111_9e00 face;
+				face.m_vertices[0] = edge.m_vertex;
+				face.m_vertices[2] = edges[next].m_vertex;
+				face.m_vertices[1] = edges[last].m_vertex;
+				hkGeomFaceCandidate_s0111_9e00& out = output.m_faces.expandOne();
+				out.m_vertices[0] = face.m_vertices[0];
+				out.m_vertices[1] = face.m_vertices[1];
+				out.m_vertices[2] = face.m_vertices[2];
 			}
 		}
 	}
@@ -7893,37 +7891,36 @@ void hkMoppCompiler_01103670::freeNode(MoppChainNode_s0111_e2c0* node)
 }
 
 // @ 0x0111faa0
-void MoppSortRecs_s0111_f260(MoppPrimRec_s0111_f260* base, int lo, int hi, MoppLess_s0111_f260 unused)
+void MoppSortRecs_s0111_f260(MoppPrimRec_s0111_f260* base, int lo, int hi, MoppLess_s0111_f260 less)
 {
-	MoppPrimRec_s0111_f260 tmp;
-	int i;
-	int j;
-	do
-	{
-		MoppPrimRec_s0111_f260 pivot = base[(lo + hi) >> 1];
-		i = lo;
-		j = hi;
-		do
-		{
-			for (; base[i].m_key < pivot.m_key; i++)
-				;
-			for (; pivot.m_key < base[j].m_key; j--)
-				;
-			if (j < i)
-				break;
-			if (j != i)
-			{
-				tmp = base[j];
-				base[j] = base[i];
-				base[i] = tmp;
-			}
-			j--;
-			i++;
-		} while (i <= j);
-		if (lo < j)
-			MoppSortRecs_s0111_f260(base, lo, j, unused);
-		lo = i;
-	} while (i < hi);
+    do
+    {
+        int i = hi;
+        int j = lo;
+        __declspec(align(16)) MoppPrimRec_s0111_f260 pivot = base[(lo + hi) >> 1];
+        do
+        {
+            while (base[j] < pivot)
+                ++j;
+            while (pivot < base[i])
+                --i;
+            if (i < j)
+                break;
+            if (i != j)
+            {
+                MoppPrimRec_s0111_f260 swapped = base[i];
+                base[i] = base[j];
+                base[j] = swapped;
+            }
+            --i;
+            ++j;
+        } while (j <= i);
+        if (lo < i)
+            MoppSortRecs_s0111_f260(base, lo, i, less);
+        if (j >= hi)
+            return;
+        lo = j;
+    } while (true);
 }
 
 // @ 0x0111f4c0

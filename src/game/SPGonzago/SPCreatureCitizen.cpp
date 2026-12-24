@@ -2665,34 +2665,43 @@ bool cSPCreatureCitizen::IsBefriended() const
     return explicitlyBefriended || befriended;
 }
 
+struct Vector3_00c23e90 {
+    int x, y, z;
+    Vector3_00c23e90() : x(0), y(0), z(0) {}
+};
+struct cAttackVictim_00c23e90 {
+    bool Flag388();                                    // 0x00c0c0e0
+};
+struct cAttackTarget_00c23e90 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22();
+    virtual cAttackVictim_00c23e90* Cast(unsigned id);  // +0x5c
+};
+struct cAttackOwner_00c23e90 {
+    char mReserved000[0x234];
+    int mnField234;                                    // +0x234
+};
+struct cAttacker_00c23e90 {
+    bool ApplyAttackEffect(void* pTarget, void* pAttack, void* pContext);   // 0x00c20230
+};
+void* __fastcall FUN_00c0bc00(void* pCreature);        // 0x00c0bc00
+void __cdecl FUN_00e398e0(unsigned id, void* pSource, void* pTarget, Vector3_00c23e90* pOffset, int a, int b, int c);   // 0x00e398e0
 // @ 0x00c23e90
 char cCreatureBase::ApplyAttack(void* pTarget, void* pAttack, void* pContext)
 {
-    float fDamage = GetRandomFloat(0.0f, 1.0f);
-    char bApplied = ApplyAttackEffect(pTarget, pAttack, pContext);
-    if (bApplied == 0 || fDamage <= 0.0f)
-        return bApplied;
-
-    if (SP::GetCurrentGameMode() != SP::kTribeMode)
-        return bApplied;
-    if (!(**(uint8_t (__stdcall***)(void))((uint8_t*)this + 0x58))())
-        return bApplied;
-    if (pTarget == nullptr)
-        return bApplied;
-
-    int nKey = (**(int (__stdcall***)(uint32_t))(*(uint8_t**)pTarget + 0x5c))(0xce9f6639);
-    if (nKey == 0)
-        return bApplied;
-    if (GetCreatureType(pTarget) == 0)
-        return bApplied;
-
-    Vec3 offset;
-    offset.mX = 0.0f;
-    offset.mY = 0.0f;
-    offset.mZ = 0.0f;
-    uint32_t nEffect = (uint32_t)(intptr_t)GetCreatureChain((void*)&offset);
-    RunCreatureAttackEffect((void*)(intptr_t)nEffect);
-    ReportInteraction(0x7ae0330du, (void*)(intptr_t)nEffect);
+    bool bAlive = ((SP::cCombatant*)pTarget)->GetHealthPointPercent() > 0.0f;
+    bool bApplied = ((cAttacker_00c23e90*)this)->ApplyAttackEffect(pTarget, pAttack, pContext);
+    if (bApplied && bAlive && SP::GetCurrentGameMode() == SP::kTribeMode &&
+        ((cLocomotiveObject*)&mpIdentityColorSource)->lo58() && pTarget != 0) {
+        cAttackVictim_00c23e90* pVictim = ((cAttackTarget_00c23e90*)pTarget)->Cast(0xce9f6639);
+        if (pVictim != 0 && pVictim->Flag388()) {
+            int nOwner = (*(cAttackOwner_00c23e90**)((char*)this + 0x1014))->mnField234;
+            Vector3_00c23e90 offset;
+            FUN_00e398e0(0x7ae0330d, FUN_00c0bc00(this), FUN_00c0bc00(pVictim), &offset, nOwner, 0, 0);
+        }
+    }
     return bApplied;
 }
 
@@ -2944,35 +2953,35 @@ bool CitizenCall::FUN_00c24430()
                       : mpFieldf54 && ((cSubOwner_4430*)mpFieldf54)->GetSub()->v58();
 }
 
+static inline const float& Min_00c24480(const float& a, const float& b)
+{
+    return b < a ? b : a;
+}
 // @ 0x00c24480
 i32 CitizenCall::FUN_00c24480()
 {
-    if (!mpField1014)
-        return 0;
-    f32 t = (f32)(((SP::cCombatant*)((u8*)this + 0x5a8))->GetHealthPointPercent() * (f64)kFloat100);
-    f32* cmp;
-    if (t <= mNoAttackTimer)
-        cmp = &mNoAttackTimer;
-    else
-        cmp = &t;
-    f32 v = *cmp;
-    i32 id = *(i32*)((u8*)mpFieldb4c + 0x1d8);
-    u8 b = (u8)(id == 0x5218bb3 || id == 0x462854e);
-    i32 state;
-    if (mFieldb5e != 0 || b)
-        state = 0;
-    else if (v > gF_01687a0c)
-        state = 1;
-    else if (v > DAT_01687a10)
-        state = (mNoAttackTimer <= t) ? 2 : 4;
-    else
-        state = (mNoAttackTimer <= t) ? 3 : 5;
-    if (state != mLastMotiveState)
-    {
-        mLastMotiveState = state;
-        mFieldb61 = 1;
+    if (mpField1014) {
+        f32 t = ((SP::cCombatant*)((u8*)this + 0x5a8))->GetHealthPointPercent() * kFloat100;
+        f32 v = Min_00c24480(t, mFieldbbc);
+        i32 id = *(i32*)((u8*)mpFieldb4c + 0x1d8);
+        bool b = id == 0x5218bb3 || id == 0x462854e;
+        i32 state;
+        if (mFieldb5e != 0 || b)
+            state = 0;
+        else if (v > gF_01687a0c)
+            state = 1;
+        else if (v > DAT_01687a10)
+            state = (mFieldbbc > t) ? 4 : 2;
+        else
+            state = (mFieldbbc > t) ? 5 : 3;
+        if (state != mLastMotiveState)
+        {
+            mLastMotiveState = state;
+            mFieldb61 = 1;
+        }
+        return mLastMotiveState;
     }
-    return mLastMotiveState;
+    return 0;
 }
 
 // @ 0x00c24560
@@ -3969,39 +3978,42 @@ bool SP::cSPCreatureCitizen::ApplyToolOrder(unsigned int nToolMask, bool bInterr
     return ApplyOrder(0, bInterrupt);
 }
 
+struct cOrderFlags_00c26d10 {
+    char mReserved000[0x5fc];
+    int mnFlags;                                   // +0x5fc
+    int GetFlags() const { return mnFlags; }
+    void SetFlags(int n) { mnFlags = n; }
+};
+struct cBehaviorIface_00c26d10 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void SetActive(int nActive);           // +0x14
+};
+struct cCitizenSelf_00c26d10 {
+    bool IsAdult();                                // 0x00c0b770
+    void ForceOrdersUpdate();                      // 0x00c26450
+};
+extern cCitizenQueue g_159d3f0;                   // 0x0159d3f0
 // @ 0x00c26d10
 void cCreatureCitizen::UpdateSelectionFlags()
 {
-    if (mpOwnerTribe == nullptr && mbFieldB5E == 0)
+    if (mpOwnerTribe == 0 && mbFieldB5E == 0)
         return;
 
     if (!g_bCitizenQueueInitialized) {
-        Grid_HasValidIndex(&g_citizenQueue);
+        Grid_HasValidIndex(&g_159d3f0);
         g_bCitizenQueueInitialized = 1;
     }
-    ((cVarListEditor*)mpFieldB4C)->SetListObject((VarSource*)&g_citizenQueue);
+    ((cVarListEditor*)mpFieldB4C)->SetListObject((VarSource*)&g_159d3f0);
 
-    cFlagOwner* pFlags = (cFlagOwner*)mpFieldB4C;
-    int32_t nHidden = mLocomotion.IsHidden();
-    int32_t nFlags = pFlags->mnFlags;
-    pFlags->mnFlags = nFlags | (nHidden != 0 ? 1 : 0);
+    ((cOrderFlags_00c26d10*)mpFieldB4C)->mnFlags = ((cOrderFlags_00c26d10*)mpFieldB4C)->mnFlags | (((cLocomotiveObject*)&mLocomotion)->lo58() ? 1 : 0);
+    ((cOrderFlags_00c26d10*)mpFieldB4C)->mnFlags = ((cOrderFlags_00c26d10*)mpFieldB4C)->mnFlags | (((cCitizenSelf_00c26d10*)this)->IsAdult() ? 2 : 0);
 
-    nFlags = pFlags->mnFlags;
-    int32_t nAlive = UpdateCitizenEffects() != 0 ? 2 : 0;
-    pFlags->mnFlags = nFlags | nAlive;
+    cCommunity* pCommunity = (cCommunity*)(mpOwnerCity != 0 ? mpOwnerCity : mpOwnerTribe);
+    bool bLeader = pCommunity ? pCommunity->GetLeader() == this : false;
+    ((cOrderFlags_00c26d10*)mpFieldB4C)->mnFlags = ((cOrderFlags_00c26d10*)mpFieldB4C)->mnFlags | (bLeader ? 0x20 : 0);
 
-    bool bLeader;
-    if (mpOwnerCity != nullptr || mpOwnerTribe != nullptr) {
-        cCommunity* pCommunity = (cCommunity*)(mpOwnerCity != nullptr ? mpOwnerCity : mpOwnerTribe);
-        bLeader = pCommunity->GetLeader() == this;
-    }
-    else {
-        bLeader = false;
-    }
-    pFlags->mnFlags |= bLeader ? 0x20 : 0;
-
-    mAgent.SetActive(1);
-    ForceOrdersUpdate(this);
+    ((cBehaviorIface_00c26d10*)&mAgent)->SetActive(1);
+    ((cCitizenSelf_00c26d10*)this)->ForceOrdersUpdate();
 }
 
 // @ 0x00c26e00

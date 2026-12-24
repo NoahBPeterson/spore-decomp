@@ -1,4 +1,3 @@
 00844270 707 SubstituteParameters: complete; allocation/string-build scheduling differs (inline string8 range ctor, throw paths); difftest WEAK (204 valid, 5.8% coverage: random text rarely contains a well-formed &name; no mismatch)
-00844780 122 cIfCommand::Execute: complete; vcall arg setup / BoolVec push_back scheduling differs
 00844c40 373 cDefineCommand::Execute: complete; name reloaded from MainArguments in original, inline ctor scheduling
 00844fb0 449 cParser::InstantiateMacro: complete incl. try/catch rethrow; funclet layout/sizes differ

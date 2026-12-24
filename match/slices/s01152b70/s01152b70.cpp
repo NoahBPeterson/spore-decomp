@@ -292,25 +292,25 @@ uint32_t __cdecl FUN_01153060(int self, int ctx)
 // ---------------------------------------------------------------------------
 struct Pan3D
 {
+    char mPad00[0x9c];
+    float mA1, mA2;                          // +0x9c
+    float mB0, mB1, mB2;                     // +0xa4
+
     void FUN_011531c0(float ang, float q);   // 0x011531c0
     void FUN_01153460(float ang);            // 0x01153460
 };
 
 void Pan3D::FUN_011531c0(float ang, float q)
 {
-    float c = X87Cos(ang);
-    float sq = X87Sqrt(q);
-    float A = sq - 1.0f;
-    float B = sq + 1.0f;
-    float Ac = A * c;
-    float Bc = B * c;
-    float f2 = X87F2(q, ang);
-    float inv = 1.0f / ((B + Ac) + f2);
-    *(float*)((char*)this + 0x9c) = ((Bc + A) * inv) * -2.0f;
-    *(float*)((char*)this + 0xa0) = ((B + Ac) - f2) * inv;
-    *(float*)((char*)this + 0xa4) = (((B - Ac) + f2) * inv) * sq;
-    *(float*)((char*)this + 0xa8) = (((A - Bc) * inv) * sq) * 2.0f;
-    *(float*)((char*)this + 0xac) = (((B - Ac) - f2) * inv) * sq;
+    const float cosine = cosf(ang);
+    const float alpha = sinf(ang) * 0.70710653f;
+    const float A = sqrtf(q);
+    const float a0 = (A + 1.0f) + ((A - 1.0f) * cosine) + 2.0f * sqrtf(A) * alpha;
+    mA1 = -2.0f * ((A - 1.0f) + ((A + 1.0f) * cosine)) / a0;
+    mA2 = ((A + 1.0f) + ((A - 1.0f) * cosine) - 2.0f * sqrtf(A) * alpha) / a0;
+    mB0 = A * ((A + 1.0f) - ((A - 1.0f) * cosine) + 2.0f * sqrtf(A) * alpha) / a0;
+    mB1 = 2.0f * A * ((A - 1.0f) - ((A + 1.0f) * cosine)) / a0;
+    mB2 = A * ((A + 1.0f) - ((A - 1.0f) * cosine) - 2.0f * sqrtf(A) * alpha) / a0;
 }
 
 // ---------------------------------------------------------------------------

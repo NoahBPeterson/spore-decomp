@@ -3,3 +3,4 @@
 ../src/game/SPEngine/_at_00790000.cpp  ?SetGlobalTriple@@YAXPAX00@Z  00796680  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ?Reset@cResSlot@@QAEXXZ  007966a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00790000.cpp  ??1SplitRecord@@QAE@XZ  0079aeb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00790000.cpp  ?FUN_007965c0@@YIPAHPAH@Z  007965c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

@@ -393,7 +393,9 @@ struct cFixedBoolVector {
 
     void DoInsertValue(bool* pPosition, const bool* pValue);         // 0x00843bc0
 
-    void push_back(bool v)
+    bool empty() const { return mpBegin == mpEnd; }
+    bool& back() { return mpEnd[-1]; }
+    void push_back(const bool& v)
     {
         bool* p = mpEnd;
         if (p < mpCapacity) {
@@ -2590,8 +2592,9 @@ inline EA::ArgScript::StringMap::~StringMap()
 void cIfCommand::ExecuteRef(cArguments& args)
 {
     mParser->StartMetaBlock(this, "endif");
-    bool value = mParser->ParseBool(*args.MainArguments(1));
-    bool parentActive = mConditions.mpBegin == mConditions.mpEnd || mConditions.mpEnd[-1] != 0;
+    const char* const* a = args.MainArguments(1);
+    bool value = mParser->ParseBool(*a);
+    bool parentActive = mConditions.empty() || mConditions.mpEnd[-1] != 0;
     mConditions.push_back(value && parentActive);
     mTaken.push_back(value || !parentActive);
 }

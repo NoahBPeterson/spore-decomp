@@ -11,3 +11,4 @@ slices/s01152b70/s01152b70.cpp  ?FUN_011532b0@@YAIHH@Z  011532b0  /O2 /MD /Gy /T
 slices/s01152b70/s01152b70.cpp  ?FUN_01153500@@YAIHH@Z  01153500  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s01152b70/s01152b70.cpp  ?FUN_01153460@Pan3D@@QAEXM@Z  01153460  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s01152b70/s01152b70.cpp  ?FUN_011537e0@@YAIHH@Z  011537e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s01152b70/s01152b70.cpp  ?FUN_011531c0@Pan3D@@QAEXMM@Z  011531c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

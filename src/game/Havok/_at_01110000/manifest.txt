@@ -65,3 +65,7 @@
 ../src/game/Havok/_at_01110000.cpp  ?splitBuckets@hkMoppCompiler_01103670@@QAEXPAPAUMoppPrimRec_s0111_f260@@00000PAUMoppBucketState_s0111_f260@@@Z  0111fc30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?snapBounds@MoppChunk_s0111_c7f0@@QAEXXZ  0111ce00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?addPropertiesIfNeeded@MoppAssembler_s0111_c7f0@@QAEXPBHPBX1@Z  0111d140  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?quickSortHullPlane@@YAXPAUHullPlane@@HHP6A?AUhkBool_s0111_5400@@ABU1@1@Z@Z  01115a50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?quickSortWeightedNeighbour@@YAXPAUWeightedNeighbour@@HHP6A?AUhkBool_s0111_5400@@ABU1@1@Z@Z  01115bf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?emitFaceCandidates@hkGeomConvexHullBuilder_s0111_9e00@@SAXAAVhkGeomHull_s0111_9e00@@AAUhkGeomFaceOutput_s0111_9e00@@@Z  01119fa0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?MoppSortRecs_s0111_f260@@YAXPAUMoppPrimRec_s0111_f260@@HHUMoppLess_s0111_f260@@@Z  0111faa0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

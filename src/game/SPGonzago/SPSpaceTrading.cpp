@@ -839,7 +839,7 @@ struct cPaletteHost {
     u8         m00[0x48];
     void**     mVec48Begin;   // +0x48
     void**     mVec48End;     // +0x4c
-    u8         m50[0x28];     // +0x50 .. +0x74
+    u8         m50[0x24];     // +0x50 .. +0x74
     SpRefVec   mV74;          // +0x74
     u8         m80[0x08];     // +0x80 .. +0x88
     SpRefVec   mV88;          // +0x88
@@ -2607,29 +2607,51 @@ uint T540::scan(void* p)
     return result;
 }
 
+struct ITool_0103a630 { virtual void z0(); virtual int AddRef(); virtual int Release(); };
+struct ToolPtr_0103a630
+{
+    ITool_0103a630* mpObject;
+    ToolPtr_0103a630() : mpObject(0) {}
+    ~ToolPtr_0103a630() { if (mpObject) mpObject->Release(); }
+    ITool_0103a630** AsPPTypeParam() { if (mpObject) { mpObject->Release(); mpObject = 0; } return &mpObject; }
+    ITool_0103a630** operator&() { return &mpObject; }
+};
+struct Key_0103a630
+{
+    int x, y, z;
+    Key_0103a630() : x(0), y(0), z(0) {}
+};
+struct IKeyed_0103a630
+{
+    virtual void z0(); virtual void z1(); virtual void z2(); virtual void* Cast(uint32_t id);
+};
+struct IKeyProperty_0103a630
+{
+    virtual void z0(); virtual void z1(); virtual void z2(); virtual void z3();
+    virtual void z4(); virtual void z5(); virtual const Vec3i* GetKey();
+    Key_0103a630 Get();
+};
+struct TToolMgr_0103a630 { bool createTool(const Key_0103a630& key, ITool_0103a630** out); };   // 0x0104e340
+struct ToolSource_0103a630 { char pad[0xc]; IKeyed_0103a630 mKeyed; };
 // @ 0x0103a630
 bool A630::f_0103a630(void* item, Vec3i pos)
 {
-    if (item == 0) return false;
-    Vec3i* pi = (Vec3i*)((HashObj*)(*(void**)((char*)item + 0xc)))->v3(0x707459f0);
-    if (pi == 0) return false;
-    Vec3i tmp = { 0, 0, 0 };
-    Vec3i* r = (Vec3i*)((HPosition*)pi)->get(&tmp);
-    Vec3i key;
-    key.x = r->x;
-    key.y = r->y;
-    key.z = r->z;
-    IUnk* local = 0;
+    if (item) {
+    IKeyProperty_0103a630* pi = (IKeyProperty_0103a630*)((ToolSource_0103a630*)item)->mKeyed.Cast(0x707459f0);
+    if (pi) {
+    Key_0103a630 key;
+    key = pi->Get();
     if (key.x != kNoKey.instance || key.y != kNoKey.type || key.z != kNoKey.group) {
-        if (((TToolMgr*)(void*)(SP::ToolManager()))->createTool(&key, (void**)&local)) {
-            bool r2 = f_0103a630(item, pos);
-            if (local) local->Release();
-            return r2;
+        ToolPtr_0103a630 tool;
+        if (((TToolMgr_0103a630*)(void*)SP::ToolManager())->createTool(key, tool.AsPPTypeParam())) {
+            return f_0103a630(tool.mpObject, pos);
         }
     }
-    if (local) local->Release();
-    Vec3i* v = ((V6*)pi)->get();
+    const Vec3i* v = pi->GetKey();
     return v->x == pos.x && v->y == pos.y && v->z == pos.z;
+    }
+    }
+    return false;
 }
 
 // @ 0x0103a760
@@ -4187,23 +4209,35 @@ extern "C" int __fastcall FUN_0103d9b0(char* self, int edx_unused, float a4, int
 }
 // ---- items of lifted function 0x0103d9b0 end ----
 
+template <class T> struct PaletteVec_0103dbd0
+{
+    T** mpBegin;
+    T** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T*& operator[](int i) const { return mpBegin[i]; }
+};
+struct PaletteKey_0103dbd0
+{
+    u32 mInstance, mType, mGroup;
+    PaletteKey_0103dbd0() : mInstance(0), mType(0), mGroup(0) {}
+};
 // @ 0x0103dbd0
 void cPaletteHost::FUN_0103dbd0(u8 param_2)
 {
     mV74.erase(mV74.mpBegin, mV74.mpEnd);
     mV88.erase(mV88.mpBegin, mV88.mpEnd);
 
-    int n = (char*)mVec48End - (char*)mVec48Begin;
-    if (param_2 != 0 && (n & 0xfffffffc) > 0) {
-        for (int i = 0; i < n >> 2; i++) {
+    PaletteVec_0103dbd0<cPaletteGroup>& groups = *(PaletteVec_0103dbd0<cPaletteGroup>*)&mVec48Begin;
+    if (param_2 != 0) {
+        for (int i = 0; i < groups.size(); i++) {
             cPaletteGroup* g = (cPaletteGroup*)mVec48Begin[i];
-            int m = ((char*)g->mpEnd38 - (char*)g->mpBegin34) >> 2;
+            PaletteVec_0103dbd0<cPaletteItem>& items = *(PaletteVec_0103dbd0<cPaletteItem>*)&g->mpBegin34;
+            int m = items.size();
             for (int j = 0; j < m; j++) {
-                u32 key[3];
-                key[0] = 0; key[1] = 0; key[2] = 0;
-                cPaletteItem* it = (cPaletteItem*)g->mpBegin34[j];
-                GetPropertyAsKey(it->m30, 0x34f1a4fu, key);
-                if (key[0] == 0x7ecbe6f5u || key[0] == 0xb978c47au)
+                PaletteKey_0103dbd0 key;
+                cPaletteItem* it = items[j];
+                GetPropertyAsKey(it->m30, 0x34f1a4fu, &key);
+                if (key.mInstance == 0x7ecbe6f5u || key.mInstance == 0xb978c47au)
                     it->m10 = 0;
             }
         }

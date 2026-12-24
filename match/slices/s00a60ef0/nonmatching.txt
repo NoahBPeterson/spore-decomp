@@ -15,4 +15,3 @@
 
 
 
-00a61e50  table_free        size 100 vs 101, 42 diff. Equivalence UNSUPPORTED (pd globals unpopulated). Diff is entirely register choice / global-load order for sys_vgui and EapdBindRemove plus a 1-byte branch displacement.

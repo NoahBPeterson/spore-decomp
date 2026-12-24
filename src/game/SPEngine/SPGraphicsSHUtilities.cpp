@@ -533,7 +533,7 @@ extern "C" void SP_AddGroundBounce(int order, float* sh, const float* lit, const
 {
     int n = order * order;
     float consts[7];
-    float basis[103];
+    float basis[100];
     float work[100];
 
     CalcHemisphereZH(consts);
@@ -541,7 +541,7 @@ extern "C" void SP_AddGroundBounce(int order, float* sh, const float* lit, const
 
     for (int i = 0; i < order; ++i) {
         int idx = (i + 1) * i;
-        _mm_store_ps(work + idx * 4, _mm_set1_ps(consts[i]));
+        _mm_store_ps(work + idx * 4, _mm_set_ps(consts[i], consts[i], consts[i], consts[i]));
     }
 
     switch (order) {
@@ -550,25 +550,14 @@ extern "C" void SP_AddGroundBounce(int order, float* sh, const float* lit, const
     case 5: SP_MultiplySH(0x19, sh, work, basis, kBasisTriples5); break;
     }
 
-    if (0 < n) {
-        float* dst = sh;
-        float* src = basis;
-        for (int i = n * 4; i != 0; --i)
-            *dst++ = *src++;
-    }
+    for (int i = 0; i < n; ++i)
+        ((__m128*)sh)[i] = ((const __m128*)basis)[i];
 
     SP_MirrorSHInZ(order, sh);
     SP_ApplyDiffuseReflection(order, lit, diff, sh);
 
-    if (0 < n) {
-        float* d = sh;
-        float* s = basis;
-        for (int i = n; i != 0; --i) {
-            _mm_store_ps(d, _mm_add_ps(_mm_load_ps(s), _mm_load_ps(d)));
-            d += 4;
-            s += 4;
-        }
-    }
+    for (int i = 0; i < n; ++i)
+        ((__m128*)sh)[i] = _mm_add_ps(((__m128*)sh)[i], ((__m128*)basis)[i]);
 }
 
 // @ 0x00784560

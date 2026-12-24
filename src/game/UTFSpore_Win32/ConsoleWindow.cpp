@@ -288,7 +288,7 @@ struct ConsoleWindow : public WindowLayout, public ConsoleWindowIWindow {
   void UpdateScrollbarPos();                                               // 0x00969d40
   __declspec(noinline) void UpdateScrollbarValue(char invalidate);         // 0x00969e30
   bool DoMessage(const EA::UTFWin::Message& msg);                          // 0x00969f00
-  int OnMouseWheel(int, int, char flags, int amount);                      // 0x00969f80
+  bool OnMouseWheel(int, int, int flags, int amount);                      // 0x00969f80
   bool Init();                                                             // 0x0096a670
   void LayoutLines();                                                      // 0x0096a790
   void AppendW(unsigned short* str, uint32_t color);                       // 0x0096a860
@@ -426,13 +426,11 @@ void ConsoleWindow::UpdateScrollbarPos()
 void ConsoleWindow::UpdateScrollbarValue(char invalidate)
 {
   if (mScrollbar.mpObject != 0) {
-    volatile float viewHeight = ((mArea.mBottom - mArea.mTop) - mMargins.mTop) - mMargins.mBottom;
-    int visibleHeight = SseTruncToInt(viewHeight);
-    int total = mTotalHeight;
-    EA::UTFWinControls::IWinScrollbar* sb = mScrollbar.mpObject;
-    sb->SetMaximumValue(total, true);
-    sb->SetVisibleRange(visibleHeight, true);
-    sb->SetValue((total - visibleHeight) - mScrollPos, false);
+    int visibleHeight = SseTruncToInt(((mArea.mBottom - mArea.mTop) - mMargins.mTop) - mMargins.mBottom);
+    int range = mTotalHeight - visibleHeight;
+    mScrollbar.mpObject->SetMaximumValue(mTotalHeight, true);
+    mScrollbar.mpObject->SetVisibleRange(visibleHeight, true);
+    mScrollbar.mpObject->SetValue(range - mScrollPos, false);
   }
   if (invalidate != 0) {
     AsIWindow()->Invalidate();
@@ -472,36 +470,34 @@ bool ConsoleWindow::DoMessage(const EA::UTFWin::Message& msg)
   return true;
 }
 
+static __forceinline void Scroll_969f80(int& pos, unsigned int avg, int amount)
+{
+  pos += static_cast<int>(static_cast<float>(avg) * amount * g_MouseWheelScrollScale);
+}
 // @ 0x00969f80
-int ConsoleWindow::OnMouseWheel(int, int, char flags, int amount)
+bool ConsoleWindow::OnMouseWheel(int, int, int flags, int amount)
 {
   EA::UTFWinControls::IWinScrollbar* sb = mScrollbar.mpObject;
-  int visibleRange = sb->GetVisibleRange();
-  int maxValue = sb->GetMaximumValue();
-  if (visibleRange < maxValue) {
-    int delta = amount;
-    if (flags & 1) delta += delta;
-    if (flags & 2) delta += delta;
-    if (flags & 4) delta += delta;
-    int avgHeight = mTotalHeight / mLineCount;
-    float scaled = static_cast<float>(static_cast<unsigned int>(avgHeight)) *
-                   static_cast<float>(delta) * g_MouseWheelScrollScale;
-    mScrollPos += static_cast<int>(scaled);
-
+  if (sb->GetMaximumValue() > sb->GetVisibleRange()) {
+    if (flags & 1) amount += amount;
+    if (flags & 2) amount += amount;
+    if (flags & 4) amount += amount;
+    unsigned int avgHeight = static_cast<unsigned int>(mTotalHeight) / mLineCount;
+    Scroll_969f80(mScrollPos, avgHeight, amount);
     float viewHeight = ((mArea.mBottom - mArea.mTop) - mMargins.mTop) - mMargins.mBottom;
-    int visibleHeight = static_cast<int>(viewHeight);
+    int visibleHeight = SseTruncToInt(viewHeight);
     if (mScrollPos < 0) {
       mScrollPos = 0;
       UpdateScrollbarValue(1);
-      return 1;
+      return true;
     }
-    int limit = sb->GetMaximumValue() - visibleHeight;
+    int limit = mScrollbar.mpObject->GetMaximumValue() - visibleHeight;
     if (mScrollPos > limit) {
-      mScrollPos = sb->GetMaximumValue() - visibleHeight;
+      mScrollPos = mScrollbar.mpObject->GetMaximumValue() - visibleHeight;
     }
     UpdateScrollbarValue(1);
   }
-  return 1;
+  return true;
 }
 
 // @ 0x0096a0a0
