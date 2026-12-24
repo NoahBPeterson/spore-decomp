@@ -19,6 +19,7 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 #include "SP/cIApp.h"
 #include "SP/cCellGame.h"
 #include "SP/cCellGlobals.h"
+#include "SP/cSPCellData.h"
 #include "SP/cCellGfx.h"
 #include "SP/cPartGfx.h"
 #include "cSPTransform.h"
@@ -3914,27 +3915,28 @@ void FUN_00e577a0(int unused, float* dir, float* origin, float* nearPt, float* f
 void FUN_00e57890(char* hud, char* cell)
 {
   int mode = *(int*)(*(int*)((char*)gspCellGame + 0x5190) + 0x7c);
-  char* sel;
+  SP::cSPCellData* definition = reinterpret_cast<SP::cSPCellData*>(cell);
+  const SP::cAIData* selectedAI;
   switch (mode) {
     case 0:
-      sel = cell + 0x248;
-      if (*(int*)sel == -1) sel = cell + 0xe0;
+      selectedAI = &definition->ai_easy;
+      if (selectedAI->type == -1) selectedAI = &definition->ai;
       break;
     case 2:
-      sel = cell + 0x194;
-      if (*(int*)sel == -1) sel = cell + 0xe0;
+      selectedAI = &definition->ai_hard;
+      if (selectedAI->type == -1) selectedAI = &definition->ai;
       break;
     case 1:
-      sel = cell + 0xe0;
+      selectedAI = &definition->ai;
       break;
     default:
-      sel = cell + 0xe0;
+      selectedAI = &definition->ai;
       break;
   }
-  if (0.0f < *(float*)(sel + 0x88)) {
+  if (0.0f < selectedAI->chaseRestTime) {
     *(float*)(hud + 0x230) = 0.0f;
-    char* r = FUN_00e52910((int)cell);
-    *(float*)(hud + 0x224) = *(float*)(r + 0x88);
+    const SP::cAIData* currentAI = reinterpret_cast<const SP::cAIData*>(FUN_00e52910((int)cell));
+    *(float*)(hud + 0x224) = currentAI->chaseRestTime;
     *(float*)(hud + 0x238) = 0.0f;
   }
 }
@@ -4183,8 +4185,8 @@ void sDropsWhichParts(unsigned int cellId, bool *const outParts)
   if (*(int*)(p + 0x358) != SmallerOf(LargerOf(range[1], range[0]), range[2])) {
     char holder2[4];
     ((ObjHolder*)holder2)->Init();
-    char* q = (char*)FUN_00e823a0_s00e5_9640(*(int*)(p + 0x108), holder2);
-    int s = *(int*)(q + 0xd4);
+    const SP::cSPCellData* definition = reinterpret_cast<const SP::cSPCellData*>(FUN_00e823a0_s00e5_9640(*(int*)(p + 0x108), holder2));
+    int s = reinterpret_cast<int>(definition->keyLoot);
     if (s != 0) FUN_00e50680(s, outParts);
     ((ObjHolder*)holder2)->Cleanup();
   }
@@ -5036,12 +5038,12 @@ int FUN_00e59d90(int id)
   if (c) {
     char obj[4];
     ((ObjHolder*)obj)->Init();
-    char* r = (char*)FUN_00e823a0_s00e5_9640(*(int*)(c + 0x108), obj);
-    int v = *(int*)(r + 0xc0);
+    const SP::cSPCellData* definition = reinterpret_cast<const SP::cSPCellData*>(FUN_00e823a0_s00e5_9640(*(int*)(c + 0x108), obj));
+    int v = definition->soundType;
     if (v != 0) {
       result = v;
     } else {
-      switch (*(int*)(r + 0xb4)) {
+      switch (definition->cellType) {
         case 1: result = 3; break;
         case 2: result = 1; break;
         case 3: result = 2; break;
@@ -6562,8 +6564,8 @@ void FUN_00e67be0(float dt)
 int FUN_00e67c40(int cell, int other)
 {
   if (*(int*)(cell + 0xfc) == 0) return 1;
-  if (*(int*)(FUN_00e52910(other) + 0x10) != 0) {
-    return *(int*)(FUN_00e52910(other) + 0x10);
+  if (reinterpret_cast<const SP::cAIData*>(FUN_00e52910(other))->movementStyle != 0) {
+    return reinterpret_cast<const SP::cAIData*>(FUN_00e52910(other))->movementStyle;
   }
   char* r = (char*)FUN_00e679e0(*(CellKey*)(cell + 0xfc));
   return *(int*)(r + 0x1254);
@@ -6850,28 +6852,28 @@ char FUN_00e68630(int cell)
 double FUN_00e695f0(int param_1, ObjRef ref)
 {
     int iVar2 = *(int*)(*(int*)(g_CellGame + 0x5190) + 0x7c);
-    int* slot;
+    const SP::cAIData* slot;
     switch (iVar2) {
     case 0:
-        slot = (int*)(param_1 + 0x248);
-        if (*slot == -1) slot = (int*)(param_1 + 0xe0);
+        slot = &reinterpret_cast<const SP::cSPCellData*>(param_1)->ai_easy;
+        if (slot->type == -1) slot = &reinterpret_cast<const SP::cSPCellData*>(param_1)->ai;
         break;
     case 1:
-        slot = (int*)(param_1 + 0xe0);
+        slot = &reinterpret_cast<const SP::cSPCellData*>(param_1)->ai;
         break;
     case 2:
-        slot = (int*)(param_1 + 0x194);
-        if (*slot == -1) slot = (int*)(param_1 + 0xe0);
+        slot = &reinterpret_cast<const SP::cSPCellData*>(param_1)->ai_hard;
+        if (slot->type == -1) slot = &reinterpret_cast<const SP::cSPCellData*>(param_1)->ai;
         break;
     default:
-        slot = (int*)(param_1 + 0xe0);
+        slot = &reinterpret_cast<const SP::cSPCellData*>(param_1)->ai;
         break;
     }
     float minus1 = -1.0f;
-    float f = *(float*)((char*)slot + 0xac);
+    float f = slot->electricRechargeVsSmall;
     if (f == minus1) {
-        int iVar3 = (int)FUN_00e52910(param_1);
-        f = *(float*)(iVar3 + 0xa8);
+        const SP::cAIData* defaultAI = reinterpret_cast<const SP::cAIData*>(FUN_00e52910(param_1));
+        f = defaultAI->electricRecharge;
         if (f == minus1 && ref.a != 0) {
             int iVar4 = (int)FUN_00e679e0(*(CellKey*)&ref);
             f = *(float*)(iVar4 + 0x125c);
@@ -6884,24 +6886,24 @@ double FUN_00e695f0(int param_1, ObjRef ref)
 double FUN_00e696a0(int owner, ObjRef ref)
 {
     int mode = *(int*)(*(int*)(g_CellGame + 0x5190) + 0x7c);
-    int* block;
+    const SP::cAIData* block;
     switch (mode) {
     case 0:
-        block = (int*)(owner + 0x248);
-        if (*block == -1) block = (int*)(owner + 0xe0);
+        block = &reinterpret_cast<const SP::cSPCellData*>(owner)->ai_easy;
+        if (block->type == -1) block = &reinterpret_cast<const SP::cSPCellData*>(owner)->ai;
         break;
     case 1:
-        block = (int*)(owner + 0xe0);
+        block = &reinterpret_cast<const SP::cSPCellData*>(owner)->ai;
         break;
     case 2:
-        block = (int*)(owner + 0x194);
-        if (*block == -1) block = (int*)(owner + 0xe0);
+        block = &reinterpret_cast<const SP::cSPCellData*>(owner)->ai_hard;
+        if (block->type == -1) block = &reinterpret_cast<const SP::cSPCellData*>(owner)->ai;
         break;
     default:
-        block = (int*)(owner + 0xe0);
+        block = &reinterpret_cast<const SP::cSPCellData*>(owner)->ai;
         break;
     }
-    float f = *(float*)((char*)block + 0xa8);
+    float f = block->electricRecharge;
     if (f == -1.0f && ref.a != 0) {
         int other = (int)FUN_00e679e0_s00e6_95f0(ref);
         f = *(float*)(other + 0x1260);
@@ -6913,24 +6915,24 @@ double FUN_00e696a0(int owner, ObjRef ref)
 double FUN_00e69740(int owner, ObjRef ref)
 {
     int mode = *(int*)(*(int*)(g_CellGame + 0x5190) + 0x7c);
-    int* block;
+    const SP::cAIData* block;
     switch (mode) {
     case 0:
-        block = (int*)(owner + 0x248);
-        if (*block == -1) block = (int*)(owner + 0xe0);
+        block = &reinterpret_cast<const SP::cSPCellData*>(owner)->ai_easy;
+        if (block->type == -1) block = &reinterpret_cast<const SP::cSPCellData*>(owner)->ai;
         break;
     case 1:
-        block = (int*)(owner + 0xe0);
+        block = &reinterpret_cast<const SP::cSPCellData*>(owner)->ai;
         break;
     case 2:
-        block = (int*)(owner + 0x194);
-        if (*block == -1) block = (int*)(owner + 0xe0);
+        block = &reinterpret_cast<const SP::cSPCellData*>(owner)->ai_hard;
+        if (block->type == -1) block = &reinterpret_cast<const SP::cSPCellData*>(owner)->ai;
         break;
     default:
-        block = (int*)(owner + 0xe0);
+        block = &reinterpret_cast<const SP::cSPCellData*>(owner)->ai;
         break;
     }
-    float f = *(float*)((char*)block + 0xb0);
+    float f = block->electricDischarge;
     if (f == 0.0f && ref.a != 0) {
         int other = (int)FUN_00e679e0_s00e6_95f0(ref);
         f = *(float*)(other + 0x1264);
@@ -7296,8 +7298,8 @@ extern "C" bool FUN_00e6b500(void* cell) throw(...)
         if (r == 1 || r == 0) {
             Handle h;
             h.ctor();
-            void* a = FUN_00e4cc40((int)I(cell, 0x108), &h);
-            int b4 = I(a, 0xb4);
+            const SP::cSPCellData* definition = static_cast<const SP::cSPCellData*>(FUN_00e4cc40(I(cell, 0x108), &h));
+            int b4 = definition->cellType;
             if (B_s00e6_b370(res, 0x1251) != 0 && b4 == 3) {
                 h.dtor();
                 return true;
@@ -9333,12 +9335,12 @@ void sDropLoot(int a1, void* key, int a3, float* pos, float radius, int lvl, int
                 IterObj it2buf[2];
                 IterObj* const it2 = it2buf;
                 it2->Init();
-                int* slot = (int*)FUN_00e4cc40(e[1], it2);
-                if (I(slot, 0xb4) != 6) {
+                const SP::cSPCellData* definition = static_cast<const SP::cSPCellData*>(FUN_00e4cc40(e[1], it2));
+                if (definition->cellType != 6) {
                     it2->Release();
                     skip = true;
                 } else {
-                    int sub = I(slot, 0xb8);
+                    int sub = definition->unlockType;
                     it2->Release();
                     if (sub == 0) {
                         skip = true;
@@ -10008,11 +10010,11 @@ int FUN_00e7a4a0(int* cell, int p2, int p3, int p4, int p5, float p6)
         char raw[0x10];
         cLayerCtx* ctx = (cLayerCtx*)raw;
         ctx->Begin();
-        void* e = FUN_00e4cc40(*(int*)((char*)cell + 0x108), raw);
+        const SP::cSPCellData* definition = static_cast<const SP::cSPCellData*>(FUN_00e4cc40(*(int*)((char*)cell + 0x108), raw));
         int lvl = SP::sGetSourceLevel();
         int v   = *(int*)((char*)cell + 0x358);
         if (v > lvl - 1 && v < lvl + 2) {
-            int u = SP::sLevelAdd(v, -1, *(int*)((char*)e + 0xd4), p6, 0, 0);
+            int u = SP::sLevelAdd(v, -1, reinterpret_cast<int>(definition->keyLoot), p6, 0, 0);
             SP::sDropLoot(*(int*)((char*)cell + 0x108), (int)((char*)cell + 0xfc),
                           *(int*)((char*)cell + 0x35c), (float*)((char*)cell + 0x4c),
                           *(float*)((char*)cell + 0x58), u, p5, p6, 0, 0);
