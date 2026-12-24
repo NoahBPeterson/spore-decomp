@@ -13,6 +13,9 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/GonzagoPhysicsHelpers.h"
 #include "rw/graphics/EmbeddedState.h"
+#include "rw/graphics/CompiledState.h"
+#include "SP/cDirectPropertyList.h"
+#include <string.h>
 struct GroupIn_s38e90;
 void NormalizeGroup(void *, void *, void *, GroupIn_s38e90 *);
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
@@ -30,7 +33,7 @@ struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
 namespace SP { struct ModelPtrVector {  // defined in SPEngine/SmallFunctions.cpp
-    void FUN_00758ee0(int);  // 0x00758ee0
+    void resize(int);  // 0x00758ee0
 }; } using ::SP::ModelPtrVector;
 struct cCellList {  // defined in SPEngine/_at_00700000.cpp
     cCellList* Construct();  // 0x007004d0
@@ -42,10 +45,6 @@ void operator delete[](void*) throw();  // 0x00f47380
 struct FloatVector {  // defined in SPBake/_at_004b0000.cpp
     void DoInsertValues(float*, unsigned int, float const*);  // 0x004b0a10
 };
-namespace SP {
-struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
-    bool BoolProp(unsigned int) const;  // 0x006a25a0
-}; }
 struct Model {  // defined in SPEngine/SPGraphicsMeshData.cpp
     int sumSection();  // 0x0071dcc0
 };
@@ -56,16 +55,18 @@ static const char g_EASTLAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBu
 static const char g_GraphicsTag[] = "Graphics";      // 0x013eb8a4
 static const float g_fltMax = 3.4028234663852886e+38f;                  // 0x0140da1c
 static const float g_negFltMax = -3.402823466e+38f;               // 0x013f51ac
-float g_morphDefaultX = 0.0f;           // 0x0162f028
-float g_morphDefaultY = 0.0f;           // 0x0162f02c
-float g_morphDefaultZ = 0.0f;           // 0x0162f030
+struct BlendPoint_00759280 {
+    float x, y, z;
+    BlendPoint_00759280() {}
+    BlendPoint_00759280(const BlendPoint_00759280& o) : x(o.x), y(o.y), z(o.z) {}
+};
+BlendPoint_00759280 g_morphDefaultPosition;   // 0x0162f028
 static const float g_morphDefaultW = 1.0f;           // 0x01485720
 float g_morphWeightEpsilon = 0.0f;      // 0x0162f0e8
 extern char g_vtbl_Holder841_0[];       // 0x0140da88
 extern char g_vtbl_Holder841_1[];       // 0x0140da84
 extern char g_vtbl_cCreatureAbility[];  // 0x013ef094
 
-__declspec(dllimport) void __cdecl memmove(void*, const void*, unsigned);
 void* __cdecl operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void __cdecl operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
@@ -88,12 +89,32 @@ static inline void RCRelease(RCObj* p) {
   ((void (__thiscall*)(RCObj*, int))(*(void***)p)[0])(p, 1);
 }
 
+namespace mig_s00424010 {
+struct Ref;
+struct RefVec { void DoInsertValue(Ref*, Ref const&); };   // defined in SPGonzago/_at_00420000.cpp
+}
+struct RefVector {   // defined in SPGonzago/_at_00410000.cpp
+  void* mb;
+  void* me;
+  void* mc;
+  int a0c, a10;
+  ~RefVector();               // 0x0041eb80
+  void resize(unsigned n);    // 0x0041ee90
+};
+namespace eastl {
+template <class T> struct vector_s004c_d1b0 { void resize(unsigned n); };   // defined in SPBake/SPEditorSpeciesManager.cpp
+}
+struct FloatVec { FloatVec& operator=(const FloatVec& x); };   // defined in UTFSpore_Win32/instantiate.cpp
+struct ShaderDataVec { void Push(); };   // defined in SPEngine/_at_00770000.cpp
+
 struct RCArray {
   RCObj** mBegin;
   RCObj** mEnd;
   RCObj** mCap;
   void Init(int n, void* src);
-  void DoInsertValue(RCObj** end, RCObj** src);   // 0x006ec4a0
+  __forceinline void DoInsertValue(RCObj** end, RCObj** src) {
+    ((mig_s00424010::RefVec*)this)->DoInsertValue((mig_s00424010::Ref*)end, *(mig_s00424010::Ref*)src);
+  }
 };
 
 extern rw::math::fpu::Matrix33Template<float, 0> g_m3MorphIdentity;   // 0x0162f16c
@@ -135,14 +156,6 @@ struct MorphBuilder {
 };
 
 struct MorphBuilder;
-struct Ctor7ff0 {
-  virtual void Slot0();
-  char storage[0x24];
-  Ctor7ff0(MorphBuilder* a2, At6* a3);  // 0x00757ff0
-  static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line);  // 0x00f473a0
-  static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
-};
-
 struct Holder841 {
   void* vt0;
   void* vt1;
@@ -152,11 +165,6 @@ struct Holder841 {
   Holder841* Ctor(int* src);  // 0x007583e0
 };
 
-struct Holder841New {
-  char storage[0x20];
-  Holder841New(int* src);     // 0x007583e0
-};
-
 struct Holder841Iface {
   virtual void Slot0();
 };
@@ -164,12 +172,7 @@ struct Holder841Base {
   virtual void Slot0();
   ~Holder841Base() {}
 };
-struct Holder841Vector {
-  void* mBegin;
-  void* mEnd;
-  void* mCap;
-  ~Holder841Vector();
-};
+struct Holder841Vector : RefVector {};
 struct Holder841Obj : Holder841Iface, Holder841Base {
   void* p08;
   Holder841Vector vec;
@@ -189,7 +192,7 @@ struct IntVec {
   int* mEnd;
   int* mCap;
   void resize(int n);                              // 0x004afc80
-  void clear(int n);                               // 0x004cd3c0
+  __forceinline void clear(int n) { ((eastl::vector_s004c_d1b0<void*>*)this)->resize(n); }   // 0x004cd3c0
   void Init(int n, void* alloc);                   // 0x004aa350
   int* DoInit(unsigned n, int* first, int* last);  // 0x00758630
   void Insert(int* pos, unsigned n, int* val);     // 0x00758680
@@ -221,6 +224,17 @@ struct IVecIt {
   bool operator!=(const IVecIt& o) const { return p != o.p; }
 };
 
+struct false_type {
+  false_type() {}
+};
+template <class T> struct generic_iterator_s0047c400 {
+  T* mIterator;
+  generic_iterator_s0047c400(T* const& x) : mIterator(x) {}
+};
+struct AtomicRef;
+template <class T> generic_iterator_s0047c400<T> uninitialized_copy_impl(generic_iterator_s0047c400<T> first, generic_iterator_s0047c400<T> last, generic_iterator_s0047c400<T> dest, false_type);   // 0x0047c800
+typedef generic_iterator_s0047c400<AtomicRef> AtomicRefIt;
+
 struct Elem14 {
   int* begin;
   int* end;
@@ -237,8 +251,10 @@ struct Elem14d {
   int* cap;
   int a, b;
   void Init(int n, void* src);                     // 0x00733070
-  Elem14d* OpAssign(Elem14d* o);                   // 0x0050d4e0
-  void Resize(unsigned n);                         // 0x004cd3c0
+  __forceinline Elem14d* OpAssign(Elem14d* o) {    // 0x0050d4e0
+    return (Elem14d*)&(*(FloatVec*)this = *(const FloatVec*)o);
+  }
+  __forceinline void Resize(unsigned n) { ((eastl::vector_s004c_d1b0<void*>*)this)->resize(n); }   // 0x004cd3c0
 };
 
 struct Elem50 {
@@ -250,13 +266,11 @@ struct Elem50 {
   void Rebuild(void* source);                      // 0x0075a140
 };  // size 0x50
 
-struct Sub9100 {
-  void f();
-};
+struct MorphWeightList;
 
 struct At6Holder {
   uint32_t mReserved[3];  // +0x00
-  Sub9100* mp0c;          // +0x0c
+  MorphWeightList* mp0c;          // +0x0c
   At6 m10;                // +0x10
   bool Get(At6* out);     // 0x007591f0
 };
@@ -349,6 +363,10 @@ struct Val7ff0Obj : Val7ff0Iface, Val7ff0Base {
   Val7ff0RefB p10;  // +0x10
   int f14, f18, f1c, f20, f24;
   Val7ff0Obj(RCObj* a2, int* a3);  // 0x00757ff0
+  static __forceinline void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line) {
+    return ::operator new[](n, pName, flags, (unsigned)debugFlags, pFile, line);
+  }
+  static __forceinline void operator delete(void* p, const char*, int, int, const char*, int) { ::operator delete[](p); }
 };
 
 struct MaterialObj {
@@ -396,7 +414,7 @@ struct MorphDrawParams;
 struct MorphShaderParams;
 struct AppPropertyList {
 };
-extern AppPropertyList* g_AppProperties;                 // 0x015fd918
+namespace SP { extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
 
 struct MorphWeightList {
   uint32_t mReserved00[3];  // +0x00
@@ -494,19 +512,19 @@ struct MorphObj70 {
 
 // ---- External callees ----
 
+extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, size_t);
+
 extern "C" {
   bool __cdecl SearchDescriptorVector(void* a, void* b, void* c);        // 0x00732220
-  void __cdecl UninitCopyPtrs(void** out, void* first, void* last, void* dest, void* tag); // 0x0047c800
   extern "C" void __cdecl ComputeMeshBounds(void* self, void* out, void* flag) throw(...); // 0x00729c60
   extern "C" void __cdecl FUN_0072fff0(void* in, void* out) throw(...);                   // 0x0072fff0
-  void __fastcall ShaderDataStatePush(void* p);                           // 0x007789d0
   void __fastcall SetActiveIndexBuffer(void* p);                          // 0x011f9710
-  void __fastcall CompiledState_Dispatch(void* state);                  // 0x011ee580
   bool __cdecl VertexDescriptor_AreEqual(const void* a, const void* b); // 0x011f2e70
-  extern void* g_16f65a0;      // 0x016f65a0 (the active vertex descriptor)
-  extern uint32_t g_16f9110;   // 0x016f9110 (dirty-state flags)
+  extern void* g_vertexDescriptor;   // 0x016f65a0 (the active vertex descriptor)
   void __cdecl MorphObj70_Ctor(void* p);                                // 0x00759c80
 }
+
+extern unsigned int g_softStateUpdated;   // 0x016f9110
 
 // C++ (mangled) global functions declared in other translation units.
 void __cdecl TeardownLightArrays(int count, void** arrays);  // 0x00762d70 (defined in SPEngine/_at_00760000.cpp)
@@ -518,9 +536,9 @@ Val7e20* Val7e20::Ctor(Val7e20* src, RCObj* a2, RCObj* a3)
 {
   this->w00 = 0;
   this->w02 = 0;
-  this->f04 = g_morphDefaultX;
-  this->f08 = g_morphDefaultY;
-  this->f0c = g_morphDefaultZ;
+  this->f04 = g_morphDefaultPosition.x;
+  this->f08 = g_morphDefaultPosition.y;
+  this->f0c = g_morphDefaultPosition.z;
   this->f10 = g_morphDefaultW;
   this->m14.Assign(g_m3MorphIdentity);
   this->w38 = src->w00;
@@ -539,7 +557,7 @@ Val7e20* Val7e20::Ctor(Val7e20* src, RCObj* a2, RCObj* a3)
 }
 
 // @ 0x00757ff0
-Val7ff0Obj::Val7ff0Obj(RCObj* a2, int* a3)
+__declspec(noinline) Val7ff0Obj::Val7ff0Obj(RCObj* a2, int* a3)
   : p0c((IVal7ff0Ref*)a2), p10((RCObj*)a3[0])
 {
   f14 = a3[1];
@@ -588,22 +606,14 @@ bool MorphBuilder::Build(void* arg, void** out)
 {
   At6Guard g;
   if (SearchDescriptorVector(&g.v, &mMeshes, arg)) {
-    Ctor7ff0* p = new ("Graphics", 0, 0, 0, 0) Ctor7ff0(this, &g.v);
+    Val7ff0Obj* p = new ("Graphics", 0, 0, 0, 0) Val7ff0Obj((RCObj*)this, (int*)&g.v);
     *out = p;
-    p->Slot0();
+    ((Val7ff0Iface*)p)->Slot0();
     return true;
   }
   return false;
 }
 
-struct Tag_007583e0 {
-  Tag_007583e0() {}
-};
-struct GRef_007583e0 {
-  RCObj** mIterator;
-  GRef_007583e0(RCObj** const& x) : mIterator(x) {}
-};
-extern GRef_007583e0 __cdecl UninitCopyPtrs_007583e0(GRef_007583e0 first, GRef_007583e0 last, GRef_007583e0 dest, Tag_007583e0 tag);
 
 struct __declspec(novtable) Holder841Iface_007583e0 {
   virtual void Slot0() = 0;
@@ -622,12 +632,13 @@ struct Holder841Vec_007583e0 {
   void Init(int n, void* src);
   Holder841Vec_007583e0(int* src) {
     Init((src[1] - src[0]) >> 2, src + 3);
-    GRef_007583e0 r = UninitCopyPtrs_007583e0(GRef_007583e0((RCObj**)src[0]), GRef_007583e0((RCObj**)src[1]), GRef_007583e0(mBegin), Tag_007583e0());
-    mEnd = r.mIterator;
+    AtomicRefIt r = uninitialized_copy_impl<AtomicRef>(AtomicRefIt((AtomicRef*)src[0]), AtomicRefIt((AtomicRef*)src[1]), AtomicRefIt((AtomicRef*)mBegin), false_type());
+    mEnd = (RCObj**)r.mIterator;
   }
 };
 struct Holder841Ctor_007583e0 : Holder841Iface_007583e0, Holder841Base_007583e0 {
   Holder841Vec_007583e0 vec;
+  int mPad1c;
   virtual void Slot0();
   Holder841Ctor_007583e0(int* src);
 };
@@ -668,7 +679,7 @@ Holder841Obj::~Holder841Obj()
 // @ 0x007585c0
 Holder841* __cdecl CreateMorphDynamicDraw(int* src)
 {
-  return (Holder841*)new (g_GraphicsTag, 0, 0, 0, 0) Holder841New(src);
+  return (Holder841*)new (g_GraphicsTag, 0, 0, 0, 0) Holder841Ctor_007583e0(src);
 }
 
 // EASTL int-vector insert helpers (0x00758680)
@@ -736,8 +747,10 @@ void IntVec::Insert(int* pos, unsigned n, int* val)
   }
 }
 
+struct InsertTag_s00759540 {};
+
 // @ 0x00758860
-IVecIt IVecUninitCopy(IVecIt first, IVecIt last, IVecIt dest)
+__declspec(noinline) IVecIt IVecUninitCopy(IVecIt first, IVecIt last, IVecIt dest, InsertTag_s00759540)
 {
   IVecIt result(dest);
   for (; first != last; ++first, ++result)
@@ -746,7 +759,7 @@ IVecIt IVecUninitCopy(IVecIt first, IVecIt last, IVecIt dest)
 }
 
 // @ 0x00758950
-void IVecFillN(IVecIt first, unsigned n, const IVec& value)
+__declspec(noinline) void IVecFillN(IVecIt first, unsigned n, const IVec& value, InsertTag_s00759540)
 {
   IVecIt cur(first);
   for (; 0 < n; --n, ++cur)
@@ -804,7 +817,7 @@ struct MorphRecord_00758b60 {
     MorphRecord_00758b60(const MorphRecord_00758b60& other);
 };
 // @ 0x00758b60
-MorphRecord_00758b60::MorphRecord_00758b60(const MorphRecord_00758b60& other)
+__declspec(noinline) MorphRecord_00758b60::MorphRecord_00758b60(const MorphRecord_00758b60& other)
     : mFirst(other.mFirst), mSecond(other.mSecond), mThird(other.mThird), mWeights(other.mWeights)
 {
 }
@@ -916,9 +929,9 @@ void MorphWeightList::Iterate()
       Elem50* q = &mpCacheBegin[i];
       if (q->a.begin != q->a.end) {
         TeardownLightArrays((int)(q->a.end - q->a.begin), (void**)q->a.begin);
-        ((ModelPtrVector*)&q->a)->FUN_00758ee0(0);
-        ((ModelPtrVector*)&q->c)->FUN_00758ee0(0);
-        ((ModelPtrVector*)&q->b)->FUN_00758ee0(0);
+        ((ModelPtrVector*)&q->a)->resize(0);
+        ((ModelPtrVector*)&q->c)->resize(0);
+        ((ModelPtrVector*)&q->b)->resize(0);
         q->d.Resize(0);
       }
       mpFrameCounts[i] = 0;
@@ -929,7 +942,7 @@ void MorphWeightList::Iterate()
 // @ 0x007591f0
 bool At6Holder::Get(At6* out)
 {
-  mp0c->f();
+  mp0c->Iterate();
   *out = m10;
   return true;
 }
@@ -982,38 +995,30 @@ struct Ref_00759280 {
     }
     T* operator->() const { return mpObject; }
 };
-struct BlendPoint_00759280 {
-    float x, y, z;
-    BlendPoint_00759280(const BlendPoint_00759280& o) : x(o.x), y(o.y), z(o.z) {}
-};
-extern "C" const BlendPoint_00759280 g_162f028;   // 0x0162f028
-extern "C" const rw::math::fpu::Matrix33Template<float, 0> g_162f16c;   // 0x0162f16c
 struct BlendTransform_00759280 {
     unsigned short mnFlags;   // +0x00
     unsigned short mnCount;   // +0x02
     BlendPoint_00759280 mPosition;   // +0x04
     float mfScale;   // +0x10
     rw::math::fpu::Matrix33Template<float, 0> mRotation;   // +0x14
-    BlendTransform_00759280() : mnFlags(0), mnCount(0), mPosition(g_162f028), mfScale(1.0f) {
-        mRotation.Assign(g_162f16c);
+    BlendTransform_00759280() : mnFlags(0), mnCount(0), mPosition(g_morphDefaultPosition), mfScale(1.0f) {
+        mRotation.Assign(g_m3MorphIdentity);
     }
 };
-struct BlendParts_00759280 {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
-    int mAllocator[2];
-    BlendParts_00759280() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~BlendParts_00759280();   // 0x0041eb80
+struct BlendParts_00759280 : RefVector {
+    BlendParts_00759280() { mb = 0; me = 0; mc = 0; }
 };
 struct Tmp7c {
     int mData[0x1f];
     Tmp7c(const BlendTransform_00759280& transform, void* source, int flags);   // 0x00757e20
     ~Tmp7c();   // 0x0041f2d0
 };
-struct BlendEntries_00759280 {
-    int mData[5];
-    void push_back(const Tmp7c& entry);   // 0x0041f650
+template <class T> struct Vec {   // defined in SPGonzago/_at_00410000.cpp
+    T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t alloc;
+    void push_back(const T& entry);   // 0x0041f650
+};
+struct BlendEntries_00759280 : Vec<Tmp7c> {
+    int mData;
 };
 struct BlendDraw_00759280 {
     virtual void AddRef();
@@ -1032,7 +1037,7 @@ struct BlendModel_00759280 {
     int m13c;
     BlendModel_00759280();   // 0x007004d0
     static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
+    static void operator delete(void* memory, const char*) { ::operator delete[](memory); }
 };
 // @ 0x00759280
 MorphBlendModel* __cdecl CreateCPUBlendModel(void* param)
@@ -1059,7 +1064,7 @@ struct MorphIntVecD_00759420 {
   int* mBegin;
   int* mEnd;
   int* mCap;
-  void clear(int n);                               // 0x004cd3c0
+  __forceinline void clear(int n) { ((eastl::vector_s004c_d1b0<void*>*)this)->resize(n); }   // 0x004cd3c0
   ~MorphIntVecD_00759420() { if (mBegin && mBegin[-1] != 0) operator delete[](mBegin); }
 };
 struct MorphChannelsD_00759420 {
@@ -1071,21 +1076,20 @@ struct MorphChannelsD_00759420 {
 };
 
 // @ 0x00759420
-MorphChannelsD_00759420::~MorphChannelsD_00759420()
+__declspec(noinline) MorphChannelsD_00759420::~MorphChannelsD_00759420()
 {
   int* last = a.end;
   int* first = a.begin;
   if (first != last) {
     TeardownLightArrays((int)(last - first), (void**)first);
-    ((ModelPtrVector*)&a)->FUN_00758ee0(0);
-    ((ModelPtrVector*)&c)->FUN_00758ee0(0);
-    ((ModelPtrVector*)&b)->FUN_00758ee0(0);
+    ((ModelPtrVector*)&a)->resize(0);
+    ((ModelPtrVector*)&c)->resize(0);
+    ((ModelPtrVector*)&b)->resize(0);
     d.clear(0);
   }
 }
 
 // ---- EASTL vector<Elem14> / vector<Elem50> instantiations (moved from slices/s00759540) ----
-extern "C" void __fastcall FUN_00759420(void* self);   // 0x00759420
 
 struct InsertBuffer_s00759540 {
   int *mpBegin, *mpEnd, *mpCapacity;
@@ -1094,10 +1098,6 @@ struct InsertBuffer_s00759540 {
   ~InsertBuffer_s00759540() { if (mpBegin && mpBegin[-1] != 0) operator delete[](mpBegin); }
 };
 struct InsertVec_s00759540 { InsertBuffer_s00759540 *mpBegin, *mpEnd, *mpCapacity; };
-struct InsertIter_s00759540 { InsertBuffer_s00759540* mpCurrent; InsertIter_s00759540() : mpCurrent(0) {} };
-struct InsertTag_s00759540 {};
-InsertIter_s00759540 InsertUninitCopy14_s00759540(const InsertBuffer_s00759540* first, const InsertBuffer_s00759540* last, InsertBuffer_s00759540* dest, InsertTag_s00759540);   // 0x00758860
-void InsertUninitFillN14_s00759540(InsertBuffer_s00759540* dest, unsigned n, const InsertBuffer_s00759540* value, InsertTag_s00759540);   // 0x00758950
 void InsertCopyBackward14_s00759540(InsertBuffer_s00759540* first, InsertBuffer_s00759540* last, InsertBuffer_s00759540* destEnd);   // 0x00758b20
 void InsertFill14_s00759540(InsertBuffer_s00759540* first, InsertBuffer_s00759540* last, const InsertBuffer_s00759540* value);   // 0x00758f40
 static __forceinline InsertBuffer_s00759540* InsertUninitMove14_s00759540(InsertBuffer_s00759540* first, InsertBuffer_s00759540* last, InsertBuffer_s00759540* dest)
@@ -1107,13 +1107,13 @@ static __forceinline InsertBuffer_s00759540* InsertUninitMove14_s00759540(Insert
 static __forceinline InsertBuffer_s00759540* UninitCopyTail14_s00759540(InsertBuffer_s00759540* first, InsertBuffer_s00759540* last, InsertBuffer_s00759540* dest)
 {
   InsertTag_s00759540 tag;
-  const InsertIter_s00759540 i(InsertUninitCopy14_s00759540(first, last, dest, tag));
-  return i.mpCurrent;
+  const IVecIt i(IVecUninitCopy(IVecIt((IVec*)first), IVecIt((IVec*)last), IVecIt((IVec*)dest), tag));
+  return (InsertBuffer_s00759540*)i.p;
 }
 static __forceinline void UninitFillTail14_s00759540(InsertBuffer_s00759540* dest, unsigned n, const InsertBuffer_s00759540* value)
 {
   InsertTag_s00759540 tag;
-  InsertUninitFillN14_s00759540(dest, n, value, tag);
+  IVecFillN(IVecIt((IVec*)dest), n, *(const IVec*)value, tag);
 }
 static __forceinline InsertBuffer_s00759540* UninitMoveTail14_s00759540(InsertBuffer_s00759540* first, InsertBuffer_s00759540* last, InsertBuffer_s00759540* dest) { return InsertUninitMove14_s00759540(first, last, dest); }
 static __forceinline void InsertValues14_s00759540(InsertVec_s00759540* v, InsertBuffer_s00759540* position, unsigned n, const InsertBuffer_s00759540& value)
@@ -1160,7 +1160,7 @@ struct Elem14Vec_s00759540 {
 };
 
 // @ 0x00759540
-void Elem14Vec_s00759540::InsertN(void* posv, unsigned n, void* valv)
+__declspec(noinline) void Elem14Vec_s00759540::InsertN(void* posv, unsigned n, void* valv)
 {
   InsertValues14_s00759540((InsertVec_s00759540*)this, (InsertBuffer_s00759540*)posv, n, *(const InsertBuffer_s00759540*)valv);
 }
@@ -1174,12 +1174,14 @@ struct Elem14Vector_s007597d0 {
   EmptyElem14_s007597d0* mpBegin; EmptyElem14_s007597d0* mpEnd; EmptyElem14_s007597d0* mpCapacity;
   unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
   void Resize(unsigned n);
-  void DoInsertValues(EmptyElem14_s007597d0* position, unsigned n, const EmptyElem14_s007597d0& value);   // 0x00759540
+  __forceinline void DoInsertValues(EmptyElem14_s007597d0* position, unsigned n, const EmptyElem14_s007597d0& value) {   // 0x00759540
+    ((Elem14Vec_s00759540*)this)->InsertN(position, n, (void*)&value);
+  }
   EmptyElem14_s007597d0* erase(EmptyElem14_s007597d0* first, EmptyElem14_s007597d0* last);   // 0x007594f0
 };
 
 // @ 0x007597d0
-void Elem14Vector_s007597d0::Resize(unsigned n)
+__declspec(noinline) void Elem14Vector_s007597d0::Resize(unsigned n)
 {
   if (n > (unsigned)(mpEnd - mpBegin))
     DoInsertValues(mpEnd, n - (unsigned)(mpEnd - mpBegin), EmptyElem14_s007597d0());
@@ -1200,7 +1202,7 @@ Elem50_s00759540* Elem50Vec_s00759540::EraseN(Elem50_s00759540* first, Elem50_s0
 {
   Elem50_s00759540* p = (Elem50_s00759540*)CopyElem50Range((Elem50 *)last, (Elem50 *)mEnd, (Elem50 *)first);
   while (p < mEnd) {
-    FUN_00759420(p);
+    ((MorphChannelsD_00759420*)p)->~MorphChannelsD_00759420();
     p = (Elem50_s00759540*)((char*)p + 0x50);
   }
   mEnd = (Elem50_s00759540*)((char*)mEnd + ((char*)last - (char*)first));
@@ -1209,8 +1211,10 @@ Elem50_s00759540* Elem50Vec_s00759540::EraseN(Elem50_s00759540* first, Elem50_s0
 
 struct InsertBuffer50_s00759540 {
   char m[0x50];
-  InsertBuffer50_s00759540(const InsertBuffer50_s00759540& o);   // 0x00758b60
-  ~InsertBuffer50_s00759540();   // 0x00759420
+  __forceinline InsertBuffer50_s00759540(const InsertBuffer50_s00759540& o) {   // 0x00758b60
+    ((MorphRecord_00758b60*)this)->MorphRecord_00758b60::MorphRecord_00758b60(*(const MorphRecord_00758b60*)&o);
+  }
+  __forceinline ~InsertBuffer50_s00759540() { ((MorphChannelsD_00759420*)this)->~MorphChannelsD_00759420(); }   // 0x00759420
   static void* operator new(size_t, void* q) throw() { return q; }
 };
 struct InsertVec50_s00759540 { InsertBuffer50_s00759540 *mpBegin, *mpEnd, *mpCapacity; };
@@ -1296,7 +1300,7 @@ void Elem50Vec_s00759540::ResizeN(unsigned n)
   if (have < n) {
     Elem50_s00759540 value = {};
     InsertN(mEnd, n - have, &value);
-    FUN_00759420(&value);
+    ((MorphChannelsD_00759420*)&value)->~MorphChannelsD_00759420();
   } else {
     EraseN(mBegin + n, mEnd);
   }
@@ -1304,10 +1308,8 @@ void Elem50Vec_s00759540::ResizeN(unsigned n)
 
 // the 0x70-byte mesh-cache object built by the 0x00759c80 constructor
 struct VecP_s00759c80 { void** mBegin; void** mEnd; void** mCap; int x, y; };
-struct RefVec_s00759c80 { void** mBegin; void** mEnd; void** mCap; void resize(unsigned n);  // 0x0041ee90
-};
-struct Elem14Vec_s00759c80 { Elem14* mBegin; Elem14* mEnd; Elem14* mCap; int x, y; void ResizeN(unsigned n);  // 0x007597d0
-};
+struct RefVec_s00759c80 { void** mBegin; void** mEnd; void** mCap; };
+struct Elem14Vec_s00759c80 { Elem14* mBegin; Elem14* mEnd; Elem14* mCap; int x, y; };
 struct Elem50Vec_s00759c80 { Elem50* mBegin; Elem50* mEnd; Elem50* mCap; int x, y; void ResizeN(unsigned n);  // 0x00759ba0
 };
 struct VecI_s00759c80 { int* mBegin; int* mEnd; int* mCap; int x, y; };
@@ -1326,8 +1328,6 @@ struct C59e80_s00759c80 {
 extern char g_vtbl_s00759c80_0140dab0[];  // 0x0140dab0
 extern char g_vtbl_s00759c80_0140daac[];  // 0x0140daac
 extern char g_vtbl_s00759c80_013eb8d0[];  // 0x013eb8d0
-extern "C" void __fastcall FUN_0041ee90(void* self, int, int n);  // 0x0041ee90
-extern "C" void __fastcall FUN_004cd3c0(void* self, int, int n);  // 0x004cd3c0
 
 // @ 0x00759c80
 MorphObj70::MorphObj70(void* srcArg)
@@ -1340,17 +1340,16 @@ MorphObj70::MorphObj70(void* srcArg)
   p->vt2 = g_vtbl_s00759c80_0140daac;
   int n = (src[1] - src[0]) >> 2;
   ((Elem14*)&p->v0c)->Init(n, src + 3);
-  void* out = 0;
-  UninitCopyPtrs(&out, (void*)src[0], (void*)src[1], p->v0c.mBegin, 0);
-  p->v0c.mEnd = (void**)out;
+  p->v0c.mEnd = (void**)uninitialized_copy_impl<AtomicRef>(AtomicRefIt((AtomicRef*)src[0]), AtomicRefIt((AtomicRef*)src[1]),
+                                                         AtomicRefIt((AtomicRef*)p->v0c.mBegin), false_type()).mIterator;
   p->m20.mBegin = 0; p->m20.mEnd = 0; p->m20.mCap = 0;
   p->v34.mBegin = 0; p->v34.mEnd = 0; p->v34.mCap = 0;
   p->v48.mBegin = 0; p->v48.mEnd = 0; p->v48.mCap = 0;
   p->v5c.mBegin = 0; p->v5c.mEnd = 0; p->v5c.mCap = 0;
-  FUN_0041ee90(&p->m20.mBegin, 0, n);
-  p->v34.ResizeN(n);
+  ((RefVector*)&p->m20)->resize(n);
+  ((Elem14Vector_s007597d0*)&p->v34)->Resize(n);
   ((Elem50Vec_s00759540*)&p->v48)->ResizeN(n);
-  FUN_004cd3c0(&p->v5c.mBegin, 0, n);
+  ((eastl::vector_s004c_d1b0<void*>*)&p->v5c)->resize(n);
   for (int i = 0; i < n; ++i) {
     Node58_s00759c80* node = (Node58_s00759c80*)operator new[](0x58, g_GraphicsTag, 0, 0, 0, 0);
     if (node) {
@@ -1407,16 +1406,16 @@ void MeshCacheEntry::Dispatch(MaterialMap* matMap, void* shaderData)
     pushShaderDataNull();
     if (matEntry != 0) {
       SP::SetShaderData((rw::graphics::EmbeddedState *)matEntry->mpData);
-      CompiledState_Dispatch(matEntry->mpData);
+      ((rw::graphics::CompiledState*)matEntry->mpData)->Dispatch();
     }
     if (matVal != 0)
-      ShaderDataStatePush(matVal);
+      ((ShaderDataVec*)matVal)->Push();
     if (shaderData != 0)
-      ShaderDataStatePush(shaderData);
+      ((ShaderDataVec*)shaderData)->Push();
     if (vertDesc != 0) {
-      if (g_16f65a0 == 0 || !VertexDescriptor_AreEqual(g_16f65a0, vertDesc))
-        g_16f9110 |= 0x100000;
-      g_16f65a0 = vertDesc;
+      if (g_vertexDescriptor == 0 || !VertexDescriptor_AreEqual(g_vertexDescriptor, vertDesc))
+        g_softStateUpdated |= 0x100000;
+      g_vertexDescriptor = vertDesc;
       GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0 *)vertDesc);
     }
     if (indexBuf != 0)
@@ -1445,7 +1444,7 @@ bool MorphWeightList::CollectMaterials(RCArray* out)
         if (slot)
           *slot = material;
       } else {
-        out->DoInsertValue(out->mEnd, &material);
+        ((S8*)out)->m4a0((int*)out->mEnd, (int*)&material);
       }
       data += e.mB;
     }
@@ -1470,9 +1469,9 @@ void Elem50::Rebuild(void* source)
 {
   if (a.begin != a.end) {
     TeardownLightArrays((int)(a.end - a.begin), (void**)a.begin);
-    ((ModelPtrVector*)&a)->FUN_00758ee0(0);
-    ((ModelPtrVector*)&c)->FUN_00758ee0(0);
-    ((ModelPtrVector*)&b)->FUN_00758ee0(0);
+    ((ModelPtrVector*)&a)->resize(0);
+    ((ModelPtrVector*)&c)->resize(0);
+    ((ModelPtrVector*)&b)->resize(0);
     d.Resize(0);
   }
   BuildMeshRenderware(source, 0, &a, &b, 0, 0, 0, 0, -1);
@@ -1508,7 +1507,7 @@ void Elem50::Rebuild(void* source)
 // @ 0x0075a260
 void MorphWeightList::Dispatch(MorphDrawParams* params, MorphShaderParams* shader, int stream)
 {
-  if (!((SP::cDirectPropertyList*)g_AppProperties)->BoolProp(0x26edb8f))
+  if (!SP::sAppProperties->BoolProp(0x26edb8f))
     return;
   pushShaderDataNull();
   void* shaderData = shader->mpShaderData;
@@ -1536,9 +1535,9 @@ void MorphWeightList::Dispatch(MorphDrawParams* params, MorphShaderParams* shade
       Elem50* entry = &mpCacheBegin[i];
       if (entry->a.begin != entry->a.end) {
         TeardownLightArrays((int)(entry->a.end - entry->a.begin), (void**)entry->a.begin);
-        ((ModelPtrVector*)&entry->a)->FUN_00758ee0(0);
-        ((ModelPtrVector*)&entry->c)->FUN_00758ee0(0);
-        ((ModelPtrVector*)&entry->b)->FUN_00758ee0(0);
+        ((ModelPtrVector*)&entry->a)->resize(0);
+        ((ModelPtrVector*)&entry->c)->resize(0);
+        ((ModelPtrVector*)&entry->b)->resize(0);
         entry->d.Resize(0);
       }
       mpFrameCounts[i] = 0;
@@ -1598,7 +1597,7 @@ bool MorphWeightList::CopyTo(RCArray* out)
 }
 
 // ---- ClassX destruction view (moved from slices/s0075a550) ----
-struct CXVec_s0075a550 { void* d[5]; ~CXVec_s0075a550(); };   // 0x0041eb80
+struct CXVec_s0075a550 : RefVector {};   // 0x0041eb80
 struct CXVecOps_s0075a550 { void DestroyRange(void* b, void* e) throw(); };   // 0x01023030
 struct CXVecVec_s0075a550 {
   void* mBegin; void* mEnd; void* mCap; void* d[2];

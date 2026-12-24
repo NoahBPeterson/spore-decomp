@@ -11,7 +11,22 @@
 struct Ref;
 struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
     void push_back(Ref const&);  // 0x0041ef20
+    ~RefVector();                // 0x0041eb80
 };
+namespace mig_s00424010 {
+struct Ref;
+struct RefVec { void DoInsertValue(Ref*, Ref const&); };   // defined in SPGonzago/_at_00420000.cpp
+}
+struct Tmp7c { ~Tmp7c(); };              // defined in SPGonzago/_at_00410000.cpp
+struct RecordEntry;
+template <class T> struct Vec { void push_back(const T& value); };   // defined in SPGonzago/_at_00410000.cpp
+namespace SP { class cArenaResource; }
+bool HasAnimatedMeshExport(SP::cArenaResource* res);   // 0x00757d20
+struct ResKey;
+void SetKeyKind(ResKey* key, unsigned char kind, unsigned char flags);   // 0x0068c6d0
+struct Elem20;
+extern "C" void PushElem20(void* self, Elem20* src) throw(...);   // 0x007756b0
+extern "C" int __cdecl BakeToArena(int baker) throw(...);        // 0x0076fb10
 struct D_004c0570 {  // defined in SPBake/_at_004c0570.cpp
     int FUN_004c0570(int, int);  // 0x004c0570
 };
@@ -26,6 +41,7 @@ struct Obj13 {  // defined in SPEngine/SPGraphicsMeshData.cpp
 namespace SP {
 struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
     bool GetMeshes(void*);  // 0x0073eb90
+    int GetArenaResource();  // 0x0073d160
 }; }
 namespace SP {
 struct cModelAnimData {  // defined in SPEngine/SPGraphicsModelInstance.cpp
@@ -82,9 +98,10 @@ struct Mesh : RCObj {
 struct RefVec {                                               // vector of intrusive refs
     RCObj** b; RCObj** e; RCObj** cap;
     RefVec() : b(0), e(0), cap(0) {}
-    ~RefVec() { sub_41eb80(); }
-    void sub_41eb80();
-    void sub_424430(RCObj** pos, RCObj** val);                // DoInsertValue, ret 8
+    ~RefVec() { ((RefVector*)this)->~RefVector(); }
+    __forceinline void sub_424430(RCObj** pos, RCObj** val) {   // DoInsertValue, ret 8
+        ((mig_s00424010::RefVec*)this)->DoInsertValue((mig_s00424010::Ref*)pos, *(mig_s00424010::Ref*)val);
+    }
 };
 __forceinline void PushBack(RefVec* v, RCObj** src) {
     RCObj** e = v->e;
@@ -116,22 +133,18 @@ struct ArenaRes {                                             // GetArenaResourc
 };
 struct Inst {
     char pad[0xf0]; Drawer* draw;
-    ArenaRes* sub_73d160();                                   // GetArenaResource
+    __forceinline ArenaRes* sub_73d160() { return (ArenaRes*)((SP::cModelInstanceRetail*)this)->GetArenaResource(); }
     void sub_73ba50(void (*fn)());                            // ret 4
 };
 struct Builder { };                // ret 4
 extern Builder g_builder_1630b68;
 extern "C" void FUN_007740f0() throw(...);
 extern "C" int FUN_006ac0a0(int a, void* p) throw(...);
-bool FUN_00757d20(void* p);
 extern "C" void FUN_0072fff0(void* p, RefVec* out) throw(...);
 int FUN_0071ddc0(void* m, int a, int b, int c, int d);
-BakeRec* FUN_0076fb10(void* p);
 void FUN_0076fc90(SkelInfo* a, void* idx, int n, int m, void* b, void* c, void* d);
 void FUN_00774110(SInfo* s, void* a, void* rec, int k);
 bool FUN_0073a110(void* d, void* mesh, GmeObj* o);
-void FUN_007756b0(void* a, SInfo* s);
-void SetKeyKind(ResKey3* key, int kind, int flags);           // 0x0068c6d0
 // ---- items of slice s00775760 end
 
 // ---- items of slice s0076ed30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -181,7 +194,7 @@ struct Elem20 {
     void* mpRef;         // +0x0c (copied start; full 0x20 layout below)
 };
 struct Vec20 {
-    void push_back(const Elem20& value);
+    __forceinline void push_back(const Elem20& value) { ((Vec<RecordEntry>*)this)->push_back(*(const RecordEntry*)&value); }   // 0x0041f7d0
 };
 struct FixVec14 {
     int* mpBegin;     // +0x00
@@ -191,7 +204,7 @@ struct FixVec14 {
     int* mpFixed;     // +0x10
     int mAux14;       // +0x14
     int mInline[0x140 / 4];   // +0x18 .. +0x158 inline storage (16 x 0x14 elements)
-    void init_range(void* first, void* last);   // @ 0x00774f10
+    __forceinline void init_range(void* first, void* last);   // @ 0x00774f10
     ~FixVec14() {
         if (mpBegin != 0 && mpBegin != mpFixed)
             operator delete[](mpBegin);
@@ -370,7 +383,7 @@ struct Baker_0076fb10 {
     Arena_0076fb10* mpArena;   // +0x18
 };
 // @ 0x0076fb10
-extern "C" int __cdecl BakeToArena(int baker) throw(...)
+extern "C" __declspec(noinline) int __cdecl BakeToArena(int baker) throw(...)
 {
     if (!baker)
         return 0;
@@ -840,13 +853,18 @@ struct Vec14Fixed : Vec14FixedBase {
 };
 
 // @ 0x00774f10
-Vec14Fixed::Vec14Fixed(const Elt14* first, const Elt14* last)
+__declspec(noinline) Vec14Fixed::Vec14Fixed(const Elt14* first, const Elt14* last)
     : Vec14FixedBase(mBuffer)
 {
     mpBegin = mpEnd = mBuffer;
     mpCapacity = mpBegin + 16;
     IterTag_774f10 tag;
     DoAssignFromIterator(first, last, tag);
+}
+
+__forceinline void FixVec14::init_range(void* first, void* last)
+{
+    ((Vec14Fixed*)this)->Vec14Fixed::Vec14Fixed((const Elt14*)first, (const Elt14*)last);
 }
 
 // @ 0x00774f80
@@ -1020,7 +1038,7 @@ bool BuildElementIndex(void* arg1, void* arg2)
 }
 
 // @ 0x007756b0
-extern "C" void PushElem20(void* self, Elem20* src) throw(...)
+extern "C" __declspec(noinline) void PushElem20(void* self, Elem20* src) throw(...)
 {
     Elem20Full tmp(src);
     ((Vec20*)((char*)self + 8))->push_back(*(const Elem20*)&tmp);
@@ -1039,7 +1057,7 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
     if (!res.p) return 1;
     IRefObj* sub = (IRefObj*)res.p->GetSub(0x2f4e681b);
     if (!sub) return 1;
-    if (FUN_00757d20(sub)) return 2;
+    if (HasAnimatedMeshExport((SP::cArenaResource*)sub)) return 2;
 
     RefVec v1;
     RefVec v2;
@@ -1063,9 +1081,9 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
         }
     }
 
-    BakeRec* r1 = FUN_0076fb10(sub);
+    BakeRec* r1 = (BakeRec*)BakeToArena((int)sub);
     SkelInfo* rb = (r1 && r1->valid) ? r1->rec : 0;
-    BakeRec* r2 = FUN_0076fb10(inst->sub_73d160());
+    BakeRec* r2 = (BakeRec*)BakeToArena((int)inst->sub_73d160());
     SkelInfo* arena;
     int N;
     if (r2 && r2->valid) {
@@ -1098,7 +1116,7 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
             inst->sub_73ba50(FUN_007740f0);
             ((RuntimeModelBuilder*)&g_builder_1630b68)->BuildCellArray(out4);
             Obj15_20070(&S);
-            FUN_00774110(&S, *out4, FUN_0076fb10(sub), arg8);
+            FUN_00774110(&S, *out4, (BakeRec*)BakeToArena((int)sub), arg8);
         } else {
             ((SP::cModelAnimData*)inst->draw)->GetBoneTransforms((SP::cMDBoneTransform*)D.b);
         }
@@ -1118,7 +1136,7 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
     for (int i = 0; i < n; ++i) {
         void* m = v1.b[i];
         BuildElementIndex(v3.b[i], m);
-        if (S.count) FUN_007756b0(m, &S);
+        if (S.count) PushElem20(m, (Elem20*)&S);
     }
     for (int i = 0; i < n; ++i)
         PushBack(outMeshes, &v1.b[i]);
@@ -1163,13 +1181,13 @@ struct TransformPose {
 struct BuilderOut;
 
 struct Elem7c {
-    void Destroy();                                           // 0x0041f2d0
+    __forceinline void Destroy() { ((Tmp7c*)this)->~Tmp7c(); }   // 0x0041f2d0
     char bytes[0x7c];
 };
 
 struct ElemVec {
     Elem7c* begin; Elem7c* end; Elem7c* cap;
-    void PushBack(Elem7c* elem);                              // 0x0041f650
+    __forceinline void PushBack(Elem7c* elem) { ((Vec<Tmp7c>*)this)->push_back(*(const Tmp7c*)elem); }   // 0x0041f650
 };
 
 struct MeshObj {
@@ -1210,7 +1228,7 @@ extern "C" int FUN_007760a0(Inst* inst, void** out, ResKey3 key, int arg8) throw
             key.inst = arena->keyInst;
             key.type = arena->keyType;
             key.group = arena->keyGroup;
-            SetKeyKind(&key, 0x61, 0);
+            SetKeyKind((ResKey*)&key, 0x61, 0);
         }
     }
     int res = FUN_00775760(inst, &meshes, &out3, &out4, key, arg8);
@@ -1264,7 +1282,7 @@ int FUN_00776320(int instArg, int outMeshesArg, int out3Arg, int out4Arg, int ar
             key.inst = arena->keyInst;
             key.type = arena->keyType;
             key.group = arena->keyGroup;
-            SetKeyKind(&key, 0x61, 0);
+            SetKeyKind((ResKey*)&key, 0x61, 0);
             return FUN_00775760(inst, (RefVec*)outMeshesArg, (void**)out3Arg, (void**)out4Arg, key, arg8);
         }
     }
