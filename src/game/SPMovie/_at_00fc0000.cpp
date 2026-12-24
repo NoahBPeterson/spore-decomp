@@ -1155,40 +1155,45 @@ extern "C" void FUN_00fcd9e0(int self)
         ((void (*)(int, int, int))p[5])(p[7], n, p[6]);
 }
 
+// VP6-style bool decode of one equiprobable bit.
+static __forceinline u32 DecodeHalfBit(BitState* s)
+{
+    u32 range = s->range;
+    u32 value = s->value;
+    int bits = s->bits;
+    u32 split = (range + 1) >> 1;
+    u32 bigSplit = split << 24;
+    u32 bit;
+    if (value >= bigSplit) {
+        range = (range - split) << 1;
+        value = (value - bigSplit) << 1;
+        bit = 1;
+    } else {
+        range = split << 1;
+        value = value << 1;
+        bit = 0;
+    }
+    if (--bits == 0) {
+        bits = 8;
+        value |= s->buf[s->pos];
+        s->pos++;
+    }
+    s->bits = bits;
+    s->value = value;
+    s->range = range;
+    return bit;
+}
+
 // @ 0x00fcefe0
 u32 ReadBits(BitState* s, int count)
 {
-    count--;
     u32 out = 0;
-    if (count < 0)
-        return 0;
-    do {
-        u32 range = s->range;
-        u32 value = s->value;
-        int bits = s->bits;
-        u32 half = (range + 1) >> 1;
-        u32 bit;
-        if (value >= (half << 24)) {
-            range -= half;
-            value -= half << 24;
-            bit = 1;
-        } else {
-            range = half;
-            bit = 0;
-        }
-        range += range;
-        value += value;
-        if (--bits == 0) {
-            value |= s->buf[s->pos];
-            s->pos++;
-            bits = 8;
-        }
-        s->bits = bits;
-        out |= bit << count;
-        s->range = range;
-        s->value = value;
-        count--;
-    } while (count >= 0);
+    int i = count - 1;
+    // Taking the address (no code) makes i a memory-homed local, as retail has it.
+    int* pi = &i;
+    (void)pi;
+    for (; i >= 0; i--)
+        out |= DecodeHalfBit(s) << i;
     return out;
 }
 

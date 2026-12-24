@@ -4,3 +4,4 @@
 ../src/game/SPGonzago/SPCellFluid.cpp  ?FUN_00e4dde0@@YAXPBUFluidVec3Local@@PAUFluidPartGridLocal@@0PBMH@Z  00e4dde0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellFluid.cpp  _FluidParticlesUpdate  00e4ebe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellFluid.cpp  ?FUN_00e4e170@@YAXMHHPAHPAM10@Z  00e4e170  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellFluid.cpp  ?sPartitionGetNeighbors@@YAHPAUFluidPartGridLocal@@PAMPAPAUFluidPartEntryLocal@@PAH@Z  00e4e340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

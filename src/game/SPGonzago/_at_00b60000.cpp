@@ -4429,29 +4429,25 @@ void C103::m655f0(C103* src)
     m_entity = src->m_entity;
 }
 
+__forceinline float LengthSquared3(const float* v)
+{
+    return v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+}
 // @ 0x00b65660
 void __cdecl FUN_00b65660_moved(C103* a, C103* b, C103* dst)
 {
-    if (a->m_status == 0) {
-        if (b->m_status != 0) {
+    if (a->m_status != 0 && b->m_status != 0) {
+        if (LengthSquared3(a->m_pos) > LengthSquared3(b->m_pos))
+            dst->m655f0(a);
+        else
             dst->m655f0(b);
-            return;
-        }
-        dst->m_status = 0;
-        return;
-    }
-    if (b->m_status == 0) {
-        dst->m655f0(a);
-        return;
-    }
-    float ax = a->m_pos[0], ay = a->m_pos[1], az = a->m_pos[2];
-    float bx = b->m_pos[0], by = b->m_pos[1], bz = b->m_pos[2];
-    float ma = (ax * ax + ay * ay) + az * az;
-    float mb = (bx * bx + by * by) + bz * bz;
-    if (ma <= mb)
+    } else if (b->m_status != 0) {
         dst->m655f0(b);
-    else
+    } else if (a->m_status != 0) {
         dst->m655f0(a);
+    } else {
+        dst->m_status = 0;
+    }
 }
 
 // @ 0x00b65710

@@ -14,3 +14,4 @@
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?introsort_loop@@YAXPAUSortElem@@0HP6A_NABU1@1@Z@Z  00774290  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?resize@VecM34@@QAEXI@Z  00774cc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ??0Vec14Fixed@@QAE@PBUElt14@@0@Z  00774f10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?HelperFC20@@YA_NPAUFC20A@@PAUFC20B@@PAPAH@Z  0076fc20  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

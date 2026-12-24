@@ -89,3 +89,4 @@
 ../src/game/SPGonzago/_at_00b60000.cpp  _UpdateSimulatorUI  00b6c870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6a720@@YAXPAULabel@@PBUVec2@@DPB_WPBUVec3@@HH@Z  00b6a720  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b693b0@@YAXPAUIV@@0MM@Z  00b693b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b65660_moved@@YAXPAUC103@@00@Z  00b65660  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

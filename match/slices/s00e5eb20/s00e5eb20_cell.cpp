@@ -450,19 +450,29 @@ int __cdecl sAttach(int type, int index, int parent, const void* xform, char fla
 }
 
 // @ 0x00e5f4d0
-static void sPull(int handle, float dist, float from, float to, const Vector3* target) {
-  if (dist == 0.0f)
+// Moves the cell part of the way to the target: the fraction is FUN_01041cd0(0, maxTime, time),
+// and nothing happens at time 0.
+static void sPull(int handle, float time, float maxTime, const Vector3* target) {
+  if (time == 0.0f)
     return;
   cObjectPool& cells = gspCellGame->mCells;
   cCell* cell = (cCell*)cells.Get(handle);
-  const float t = FUN_01041cd0(0.0f, to, from);
-  const float cx = cell->mPosition.x;
-  const float cy = cell->mPosition.y;
-  const float cz = cell->mPosition.z;
+  const float t = FUN_01041cd0(0.0f, maxTime, time);
+  Vector3 from;
+  from.x = cell->mPosition.x;
+  from.y = cell->mPosition.y;
+  from.z = cell->mPosition.z;
+  Vector3 to;
+  to.x = target->x;
+  to.y = target->y;
+  to.z = target->z;
+  from.x += (to.x - from.x) * t;
+  from.y += (to.y - from.y) * t;
+  from.z += (to.z - from.z) * t;
   Vector3 pos;
-  pos.x = cx + (target->x - cx) * t;
-  pos.y = cy + (target->y - cy) * t;
-  pos.z = cz + (target->z - cz) * t;
+  pos.x = from.x;
+  pos.y = from.y;
+  pos.z = from.z;
   sCellSetPosition(cell, &pos);
 }
 
@@ -564,7 +574,7 @@ bool __cdecl sCellHelpersAnchor(int handle, float dist, int flags, int level,
                                 cCellSpawnParams* params, int handleB, const Vector3* target) {
   bool r = sCellBeginSpawn(handle);
   r = sCellSpawn44(handle, dist) || r;
-  sPull(handle, dist, dist, dist, target);
+  sPull(handle, dist, params->mField1c, target);
   // A 16-byte aligned local anywhere in the file makes cl 15 stop passing static helpers' arguments in
   // ebx (docs/codegen.md section 18). Retail's sCalcBoxExtents takes its four out pointers on the stack.
   __declspec(align(16)) Quaternion orient = {0.0f, 0.0f, 0.0f, 1.0f};

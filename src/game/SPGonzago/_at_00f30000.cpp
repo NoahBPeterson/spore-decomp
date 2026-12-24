@@ -42,6 +42,7 @@ template <class T> struct Vec {
     int size() const { return (int)(mpEnd - mpBegin); }
     T* begin() const { return mpBegin; }
     bool empty() const { return mpBegin == mpEnd; }
+    T& operator[](int n) const { return mpBegin[n]; }
 };
 
 struct IPropertyBus {
@@ -133,8 +134,7 @@ struct cSphere {
     cResettable* mp190;      // +0x190
     char pad12[4];
     cScenarioNode* mp198;    // +0x198
-    cIndexEntry* mp19c;      // +0x19c  begin
-    cIndexEntry* mp1a0;      // +0x1a0  end
+    Vec<cIndexEntry> mEntries;   // +0x19c
     char pad13[0x1b9 - 0x1a4];
     char m1b9;               // +0x1b9
     char m1ba;               // +0x1ba
@@ -371,43 +371,34 @@ void cSphere::OnPlanetEvent(cPlanetInfo* info)
 // @ 0x00f329e0
 cIndexEntry* cSphere::FindEntry(int id)
 {
-    if (mp19c == mp1a0) {
+    if (mEntries.empty()) {
         g_lastIndex = -1;
         return 0;
     }
     int idx = g_lastIndex;
     if (idx >= 0) {
-        if (idx >= (int)(mp1a0 - mp19c) || mp19c[idx].mId != id)
+        if (idx >= mEntries.size() || mEntries[idx].mId != id)
             idx = -1;
     }
-    unsigned start = idx + 1;
+    unsigned i = idx + 1;
+    unsigned count = mEntries.size();
     int found = -1;
-    if (start < (unsigned)(mp1a0 - mp19c)) {
-        unsigned i = start;
-        do {
-            if (mp19c[i].mId == id) {
-                found = (int)i;
-                break;
-            }
-            i++;
-        } while (i < (unsigned)(mp1a0 - mp19c));
+    for (; i < count; i++) {
+        if (mEntries[i].mId == id) {
+            found = i;
+            break;
+        }
     }
     if (found < 0) {
-        unsigned j = 0;
-        if (j < start) {
-            do {
-                if (mp19c[j].mId == id) {
-                    found = (int)j;
-                    break;
-                }
-                j++;
-            } while (j < start);
+        for (unsigned j = 0; j < idx + 1; j++) {
+            if (mEntries[j].mId == id) {
+                found = j;
+                break;
+            }
         }
     }
     g_lastIndex = found;
-    if (found < 0)
-        return 0;
-    return &mp19c[found];
+    return found >= 0 ? &mEntries[found] : 0;
 }
 
 // @ 0x00f32ac0

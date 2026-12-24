@@ -2220,7 +2220,11 @@ virtual void m24();
 virtual void m28();
     virtual void m2c(void*, int, int);
 };
-struct VecErase { void erase(void*, void*); };
+struct VecErase {
+    int* mpBegin;
+    int* mpEnd;
+    void erase(void*, void*);
+};
 struct cSPCreatureBase_s00d9_fb20 {
     int  FUN_00c22dc0();                                        // 0x00c22dc0
     int  InterruptAnimation(int nId, int nUnused, int nFlags);  // 0x00c12310
@@ -3697,29 +3701,26 @@ void X::FUN_00d9ff00()
 // @ 0x00da0070
 void X::FUN_00da0070(int* pCreature)
 {
-    char* self = (char*)this;
+    VecErase* v = (VecErase*)((char*)this + 0x64);
+    int* end = v->mpEnd;
     int mgr = *(int*)(*(int*)((char*)pCreature + 0xb4c) + 0x600);
-    int* begin = *(int**)(self + 0x64);
-    int* end = *(int**)(self + 0x68);
-    int* it = begin;
-    while (it != end) {
-        if (*it == (int)pCreature)
-            break;
+    int* it = v->mpBegin;
+    while (it != end && *it != (int)pCreature)
         ++it;
-    }
+    IRefLite** __restrict pp = (IRefLite**)&pCreature;
     if (it != end)
-        it = (int*)FUN_00b6f4f0((ARCObj*)(it + 1), (ARCObj*)end, (ARCObj*)it, (IRefLite**)&pCreature);
-    ((VecErase*)(self + 0x64))->erase(it, end);
+        it = (int*)FUN_00b6f4f0((ARCObj*)(it + 1), (ARCObj*)end, (ARCObj*)it, pp);
+    v->erase(it, end);
     Poly* p = (Poly*)((VObj*)pCreature)->p3(0x4f176642);
     if (p != 0) {
         SP::cSPCreatureCitizen* c = (SP::cSPCreatureCitizen*)p;
         if (c->IsLeader())
             ((X*)mgr)->FUN_00bc9b60();
     }
-    if (*(int*)(self + 0x64) == *(int*)(self + 0x68))
+    if (v->mpBegin == v->mpEnd)
         ((X*)mgr)->FUN_00bc9b60();
     *(int*)((char*)pCreature + 0xb58) &= 0xffffffdf;
-    ((SP::cGonzagoPhysics*)FUN_00b3d310())->EnableCreatureCollisions((SP::cSpatialObject*)((PosSub*)((char*)pCreature + 0xc0)));
+    ((SP::cGonzagoPhysics*)FUN_00b3d310())->EnableCreatureCollisions((SP::cSpatialObject*)(SP::cSPCreatureCitizen*)pCreature);
 }
 
 // @ 0x00da0120
