@@ -198,3 +198,5 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?CanHear@cSPCreatureBase@SP@@QBE_NPBV12@MM@Z  00c0d560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?GetOverheadPosition@cSPCreatureBase@SP@@QBE?AUcSPVector3@@XZ  00c0d860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?GetHeadPosition@cSPCreatureBase@SP@@QBE?AUcSPVector3@@XZ  00c0d660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c1cc80@cSPCreatureBase_s00c1_c9f0@@QAE_N_N@Z  00c1cc80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c1c9f0@cSPCreatureBase_s00c1_c9f0@@QAEXD@Z  00c1c9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

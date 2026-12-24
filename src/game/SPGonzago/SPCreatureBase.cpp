@@ -3143,6 +3143,16 @@ public:
     virtual void  d60();
     virtual void  d64();                 // +0x64
 };
+struct TargetRef {                       // EA::AutoRefCount<SP::cCombatant>: Release is slot 25 (+0x64)
+    void Reset() {
+        if (mpObject != 0) {
+            cDetach* old = mpObject;
+            mpObject = 0;
+            old->d64();
+        }
+    }
+    cDetach* mpObject;                   // +0x00
+};
 class cPHTable {
 public:
     void* FUN_00b76460(u32* pKey);       // 0x00b76460
@@ -3170,42 +3180,58 @@ struct cRBTree {
     cRBNode  mAnchor;                    // +0x04
     u32      mnSize;                     // +0x14
 };
+extern "C" void* __cdecl copy_705250(const void* a, const void* b, void* c) throw(...);   // 0x00705250
 template<class T>
 class cVec {
 public:
-    void FUN_00c53690(i32 n);            // 0x00c53690
-    void FUN_00c19d10(T* pEnd, const T* pSrc); // 0x00c19d10
-    void clear() { mpEnd = mpBegin; }
-    void push_back(const T& v) {
-        if (mpEnd < mpCapacity) {
-            if (mpEnd != 0)
-                *mpEnd = v;
-            ++mpEnd;
-        } else {
-            FUN_00c19d10(mpEnd, &v);
-        }
+    void FUN_00c53690(i32 n);            // 0x00c53690 reserve
+    // eastl::vector::DoInsertValue; it only touches the vector and copies the value.
+    __declspec(noalias) void FUN_00c19d10(T* position, const T& value); // 0x00c19d10
+    i32  size() const { return mpEnd - mpBegin; }
+    T&   operator[](u32 i) { return mpBegin[i]; }
+    T*   erase(T* first, T* last) {
+        copy_705250(last, mpEnd, first);
+        mpEnd -= last - first;
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const T& value) {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
+            FUN_00c19d10(mpEnd, value);
     }
     T* mpBegin;                          // +0x00
     T* mpEnd;                            // +0x04
     T* mpCapacity;                       // +0x08
 };
-class cVec2 {
+class cVec2 {                            // a vector of ints: erase copies the tail with memcpy
 public:
-    void clear() { mpEnd = mpBegin; }
-    void* mpBegin;                       // +0x00
-    void* mpEnd;                         // +0x04
+    i32* erase(i32* first, i32* last) {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    i32* mpBegin;                        // +0x00
+    i32* mpEnd;                          // +0x04
 };
-struct cAbilityState_s00c1_c9f0 {
-    u8  mbActive;                        // +0x00
-    u8  mbEnabled;                       // +0x01
-    u16 mwFlags;                         // +0x02
-    f32 mfWeight;                        // +0x04
-    u32 mGroupId;                        // +0x08
-    u32 mInstanceId;                     // +0x0c
+// The defaults of a new ability: not in use, out of range, fully charged; refresh is left unset.
+struct NewAbilityState : SP::cSPCreatureBase::tAbilityState {
+    NewAbilityState() { charge_level = 1.0f; applied = false; in_range = false; }
+};
+struct AbilityBitset {                     // eastl::bitset of three words, one bit per ability
+    u32 mWords[3];
+    void reset() { mWords[0] = 0; mWords[1] = 0; mWords[2] = 0; }
+    bool any() const {
+        for (u32 i = 0; i < 3; ++i)
+            if (mWords[i] != 0)
+                return true;
+        return false;
+    }
 };
 cEffectsMgr* __cdecl EffectsManagerPtr();                 // 0x0067ddd0
 void* __cdecl FUN_00b76460(u32* pKey);                    // 0x00b76460
-extern "C" void* __cdecl copy_705250(const void* a, const void* b, void* c) throw(...);   // 0x00705250
 class cMatrix3_s00c1_c9f0 {
 public:
     void Assign(void* pSrc);             // 0x0041cb40
@@ -3214,8 +3240,8 @@ public:
 class cSPCreatureBase_s00c1_c9f0 : public cVObj {
 public:
     // ---- slice targets ----
-    void   FUN_00c1c9f0(char a);
-    bool   FUN_00c1cc80(char a);
+    void   FUN_00c1c9f0(char keepState);
+    bool   FUN_00c1cc80(bool force);
     void   FUN_00c1cdd0(i32 a);  // 0x00c1cdd0 (cSPCreatureBase::FUN_00c1cdd0)
     void   FUN_00c1cf20();
     cVObj* FUN_00c1d120(u32 a, u32 b);
@@ -3240,9 +3266,10 @@ public:
 
     // ---- fields (offsets are exact) ----
     u8   mPad_004[0xbc];                 // 0x004 .. 0x0bf
-    cVObj mSub_0c0;                      // +0x0c0
-    u8   mPad_0c4[0x4c];                 // 0x0c4 .. 0x10f
-    u32  mdw_110;                        // +0x110
+    struct SpatialObject : cVObj {
+        u8  mPad_004[0x4c];
+        u32 mFlags;                      // +0x050
+    } mSub_0c0;                          // +0x0c0
     u8   mPad_114[0x214];                // 0x114 .. 0x327
     u8   mb_328;                         // +0x328
     u8   mPad_329[0x27f];                // 0x329 .. 0x5a7
@@ -3263,7 +3290,7 @@ public:
     u8   mPad_b60[3];                    // 0xb60 .. 0xb62
     u8   mb_b63;                         // +0x0b63
     u8   mPad_b64[0x10];                 // 0xb64 .. 0xb73
-    f32  mf_b74;                         // +0x0b74
+    i32  mIntentionTowardsTarget;        // +0x0b74
     f32  mf_b78;                         // +0x0b78
     f32  mf_b7c;                         // +0x0b7c
     f32  mf_b80;                         // +0x0b80
@@ -3271,21 +3298,15 @@ public:
     u8   mPad_b88[0x29];                 // 0xb88 .. 0xbb0
     u8   mb_bb1;                         // +0x0bb1
     u8   mPad_bb2[2];                    // 0xbb2 .. 0xbb3
-    cVObj* mp_bb4;                       // +0x0bb4
+    u32  mSprintTime;                    // +0x0bb4
     u8   mPad_bb8[4];                    // 0xbb8 .. 0xbbb
     f32  mf_bbc;                         // +0x0bbc
     u8   mPad_bc0[0x2c];                 // 0xbc0 .. 0xbeb
-    u32  mdw_bec;                        // +0x0bec
-    u32  mdw_bf0;                        // +0x0bf0
-    u32  mdw_bf4;                        // +0x0bf4
-    u32  mdw_bf8;                        // +0x0bf8
-    u32  mdw_bfc;                        // +0x0bfc
-    u32  mdw_c00;                        // +0x0c00
-    u32  mdw_c04;                        // +0x0c04
-    u32  mdw_c08;                        // +0x0c08
-    u32  mdw_c0c;                        // +0x0c0c
+    AbilityBitset mInUseAbilityBits;       // +0x0bec
+    AbilityBitset mRechargingAbilityBits;  // +0x0bf8
+    AbilityBitset mInUseRangedAttackBits;  // +0x0c04
     u8   mPad_c10[0x18];                 // 0xc10 .. 0xc27
-    cVec<cAbilityState_s00c1_c9f0> mAbilities;      // +0x0c28
+    cVec<NewAbilityState> mAbilities;       // +0x0c28
     u8   mPad_c34[0x94];                 // 0xc34 .. 0xcc7
     cPHTable mTable_cc8;                 // +0x0cc8
     u8   mPad_cd8[0x90];                 // 0xcd8 .. 0xd67
@@ -3298,14 +3319,14 @@ public:
     f32  mf_e58;                         // +0x0e58
     f32  mf_e5c;                         // +0x0e5c
     u8   mPad_e60[0x1c];                 // 0xe60 .. 0xe7b
-    cDetach* mp_e7c;                     // +0x0e7c
+    TargetRef mTargetObject;             // +0x0e7c
     u8   mPad_e80[0xc];                  // 0xe80 .. 0xe8b
     u32  mdw_e8c;                        // +0x0e8c
     u32  mdw_e90;                        // +0x0e90
     f32  mf_e94;                         // +0x0e94
     cVec2 mVec_e98;                      // +0x0e98
     u8   mPad_ea0[0xc];                  // 0xea0 .. 0xeab
-    cVObj* mp_eac;                       // +0x0eac
+    i32  mSimulationLOD;                 // +0x0eac
 };
 // ---- items of slice s00c1c9f0 end
 
@@ -14340,122 +14361,82 @@ void cSPCreatureBase_s00c1_bad0::Shutdown()
 }
 
 // @ 0x00c1c9f0
-void cSPCreatureBase_s00c1_c9f0::FUN_00c1c9f0(char a)
+void cSPCreatureBase_s00c1_c9f0::FUN_00c1c9f0(char keepState)
 {
-    if (a == 0) {
+    if (!keepState) {
         mSub_5a8.v2c(1);
         mf_bbc = DAT_01687a00;
         mf_b84 = FUN_00c0bb20();
     }
 
-    mp_eac = 0;
+    mSimulationLOD = 0;
     SetStealthed(0, 0);
     SetSprinting(0);
+    mSprintTime = 0;
     mf_b78 = 0.0f;
-    mp_bb4 = 0;
 
-    mdw_bec = 0;
-    mdw_bf0 = 0;
-    mdw_bf4 = 0;
-    mdw_c04 = 0;
-    mdw_c08 = 0;
-    mdw_c0c = 0;
-
-    if (a == 0) {
-        u32* p = &mdw_bf8;
-        for (i32 i = 0; i < 3; ++i) {
-            if (p[i] != 0) {
-                for (cAbilityState_s00c1_c9f0* q = mAbilities.mpBegin; q != mAbilities.mpEnd; ++q)
-                    q->mfWeight = 1.0f;
-                mdw_bf8 = 0;
-                mdw_bfc = 0;
-                mdw_c00 = 0;
-                break;
-            }
-        }
+    mInUseAbilityBits.reset();
+    mInUseRangedAttackBits.reset();
+    if (!keepState && mRechargingAbilityBits.any()) {
+        cVec<NewAbilityState>& abilities = mAbilities;
+        const i32 abilityCount = abilities.size();
+        for (u32 i = 0; i < abilityCount; ++i)
+            abilities[i].charge_level = 1.0f;
+        mRechargingAbilityBits.reset();
     }
 
-    mdw_110 &= 0xffffff7f;
-    mdw_b58 &= 0xffff778f;
-
+    SpatialObject& spatial = mSub_0c0;
+    spatial.mFlags &= ~0x80u;
+    mdw_b58 &= ~0x8870u;
     mb_b5f = 0;
     mb_b5c = 0;
     mb_b63 = 0;
 
-    if (mp_e7c != 0) {
-        cDetach* p = mp_e7c;
-        mp_e7c = 0;
-        p->d64();
-    }
+    mTargetObject.Reset();
 
+    mIntentionTowardsTarget = 0;
+    mf_b80 = DAT_0150c8c0;
     ((State44*)mp_b48)->ClearAll();
 
-    mf_b74 = 0.0f;
-    mf_b80 = DAT_0150c8c0;
-
-    if (a == 0)
+    if (!keepState)
         mb_b5e = 0;
 
     mdw_e8c = 0xffffffff;
     mdw_e90 = 0xffffffff;
     mf_e94 = 0.0f;
-
     mVec_e98.clear();
     mVec_e98.clear();
 
     mb_328 = 1;
-    mSub_0c0.FUN_00c41d60(&gCreatureZeroVector);
+    spatial.FUN_00c41d60(&gCreatureZeroVector);
 
     if (mp_b54 != 0)
         ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x02481de5, -1, 0);
 
     FUN_00c0d3a0(this);
     ((cVarListEditor*)mp_b4c)->SetListObject((VarSource*)(*(void**)mp_b4c));
-    mSub_0c0.vEc();
+    spatial.vEc();
 }
 
 // @ 0x00c1cc80
-bool cSPCreatureBase_s00c1_c9f0::FUN_00c1cc80(char a)
+bool cSPCreatureBase_s00c1_c9f0::FUN_00c1cc80(bool force)
 {
-    if (mp_b20 == 0)
-        return false;
+    if (mp_b20 != 0 && (force || mp_b20->mnSequence != mdw_b24)) {
+        const u32 abilityCount = vB0();
+        mAbilities.clear();
+        mAbilities.FUN_00c53690(abilityCount);
+        mRechargingAbilityBits.reset();
+        mInUseAbilityBits.reset();
+        mInUseRangedAttackBits.reset();
+        for (u32 i = 0; i < abilityCount; ++i)
+            mAbilities.push_back(NewAbilityState());
 
-    if (a == 0 && mp_b20->mnSequence == mdw_b24)
-        return false;
-
-    i32 n = vB0();
-
-    cAbilityState_s00c1_c9f0* pEnd = mAbilities.mpEnd;
-    copy_705250(pEnd, pEnd, mAbilities.mpBegin);
-    mAbilities.mpEnd = mAbilities.mpBegin;
-    mAbilities.FUN_00c53690(n);
-
-    mdw_bec = 0;
-    mdw_bf0 = 0;
-    mdw_bf4 = 0;
-    mdw_c04 = 0;
-    mdw_c08 = 0;
-    mdw_c0c = 0;
-    mdw_bf8 = 0;
-    mdw_bfc = 0;
-    mdw_c00 = 0;
-
-    for (i32 i = n; i != 0; --i) {
-        cAbilityState_s00c1_c9f0 e;
-        e.mbActive = 0;
-        e.mbEnabled = 0;
-        e.mwFlags = 0;
-        e.mfWeight = 1.0f;
-        mAbilities.push_back(e);
+        ((CCB_s00c0_ce80*)this)->d9b0();
+        mdw_b24 = mp_b20->mnSequence;
+        mf_e58 = mf_e5c = mp_b20->mf_644;
+        return true;
     }
-
-    ((CCB_s00c0_ce80*)this)->d9b0();
-
-    mdw_b24 = mp_b20->mnSequence;
-    f32 f = mp_b20->mf_644;
-    mf_e5c = f;
-    mf_e58 = f;
-    return true;
+    return false;
 }
 
 // @ 0x00c1cdd0
