@@ -300,9 +300,12 @@ struct CellGame {
     void* mpFluidParticles;              // 0x4108
     char pad410c[0x411c - 0x410c];
     int mAvatarCellIndex;                // 0x411c
-    char pad4120[0x5168 - 0x4120];
+    char pad4120[0x5158 - 0x4120];
+    int mState;                          // 0x5158
+    char pad515c[0x5168 - 0x515c];
     bool mbTutorial;                     // 0x5168
-    char pad5169[0x5190 - 0x5169];
+    bool mbLeaving;                      // 0x5169
+    char pad516a[0x5190 - 0x516a];
     cCellSerializableData* mpSerializableData;   // 0x5190
     int mDeathInteraction;               // 0x5194
 
@@ -1917,7 +1920,7 @@ extern "C" int   g_15a7c4c_s00e7_2430, g_15a7c50, g_15a7c54, g_15a7c58;  // defa
 extern "C" float g_1486d94 = 0.125f;     // 0.125f
 extern "C" void  __cdecl FUN_00e59710(int, int, int, float, float, int);
 namespace SP { float __fastcall sGetCellSize(void* self, int v); }          // CellLevel_GetRatio
-namespace SP { void  __cdecl sCellChangeSize(float); }
+extern "C" void FUN_00e57170_s00e7_ce10(int id, float v);                 // 0x00e57170 SP::sCellChangeSize
 extern "C" void  __cdecl FUN_00e53580();
 extern "C" void  __cdecl FUN_00e53130();
 extern "C" void  __cdecl FUN_00e82c10(void*, int, int, int);
@@ -8558,20 +8561,21 @@ void FUN_00e72ac0()
 // @ 0x00e72b40
 static void FUN_00e72b40(int* self)
 {
-    void* e = gspCellGame_s00e7_2430->mCells.Get(*self);
-    float v = FUN_00e6d200((cCell*)e, 0, 0x1d, *(int*)((char*)e + 0x1b0));
-    if (v == 0.0f) {
-        gspCellGame_s00e7_2430->mCells.GetSafe(*self);
+    int id = *self;
+    void* e = gspCellGame->Cells().Get(id);
+    float f = FUN_00e6d200((cCell*)e, 0, 0x1d, *(int*)((char*)e + 0x1b0));
+    if (f == 0.0f) {
+        gspCellGame->Cells().GetSafe(*self);
         return;
     }
-    void* lvl = *(void**)(gspCG + 0x5190);
-    SP::sCellChangeSize(SP::sGetCellSize(lvl, *(int*)((char*)lvl + 0x1c)));
+    FUN_00e57170_s00e7_ce10(*self, SP::sGetCellSize(0, gspCellGame->mpSerializableData->mLevel));
 
-    int h = gspCellGame_s00e7_2430->mEffects.Alloc();
-    EvRec* r = (EvRec*)gspCellGame_s00e7_2430->mEffects.Get(h);
-    r->f1c = v;
-    r->f20 = v;
-    r->f28 = *self;
+    int v = *self;
+    int h = gspCellGame->Interactions().Alloc();
+    EvRec* r = (EvRec*)gspCellGame->Interactions().Get(h);
+    r->f1c = f;
+    r->f20 = f;
+    r->f28 = v;
     r->f2c = 0;
     r->f38 = 0;
     r->f3c = 0;
@@ -8595,35 +8599,36 @@ static void FUN_00e72b40(int* self)
 // @ 0x00e72c80
 void FUN_00e72c80()
 {
-    int* e = (int*)gspCellGame_s00e7_2430->mCells.GetSafe(*(int*)(gspCG + 0x411c));
+    int id = gspCellGame->mAvatarCellIndex;
+    int* e = (int*)gspCellGame->Cells().GetSafe(id);
     if (!e) return;
     if (*(char*)((char*)e + 0x113) == 1) return;
     if (*(char*)((char*)e + 0x112) == 1) return;
 
-    *(uint8_t*)(gspCG + 0x5169) = 1;
-    if (*(int*)(gspCG + 0x5158) == 3) return;
+    gspCellGame->mbLeaving = true;
+    if (gspCellGame->mState == 3) return;
 
     FUN_00e53580();
-    *(int*)(gspCG + 0x5158) = 3;
+    gspCellGame->mState = 3;
     FUN_00e53130();
     FUN_00e6d600();
 
-    int* e2 = (int*)gspCellGame_s00e7_2430->mCells.GetSafe(*(int*)(gspCG + 0x411c));
+    id = gspCellGame->mAvatarCellIndex;
+    int* e2 = (int*)gspCellGame->Cells().GetSafe(id);
     int pos[3] = {0, 0, 0};
     if (e2) {
         pos[0] = *(int*)((char*)e2 + 0xfc);
         pos[1] = *(int*)((char*)e2 + 0x100);
         pos[2] = *(int*)((char*)e2 + 0x104);
     }
-    int* lvl = *(int**)(gspCG + 0x5190);
-    FUN_00e82c10(pos, *(int*)((char*)lvl + 0x74), *(int*)((char*)lvl + 0x70),
-                 *(int*)((char*)lvl + 0x6c));
+    cCellSerializableData* data = gspCellGame->mpSerializableData;
+    FUN_00e82c10(pos, data->mTime, data->mDeaths, data->mCellsKilled);
     FUN_00e4f660(1);
 
-    void* e3 = gspCellGame_s00e7_2430->mCells.Get(*(int*)(gspCG + 0x411c));
+    void* e3 = gspCellGame->Cells().Get(gspCellGame->mAvatarCellIndex);
     float f = FUN_00e6d200((cCell*)e3, 0, 0x2e, *(int*)((char*)e3 + 0x1b0));
-    int h = gspCellGame_s00e7_2430->mEffects.Alloc();
-    EvRec* r = (EvRec*)gspCellGame_s00e7_2430->mEffects.Get(h);
+    int h = gspCellGame->Interactions().Alloc();
+    EvRec* r = (EvRec*)gspCellGame->Interactions().Get(h);
     r->f1c = f;
     r->f20 = f;
     r->f24 = 0x1f;
@@ -8644,8 +8649,7 @@ void FUN_00e72c80()
     r->f78 = 0;
     r->f04 = 0;
     r->f08 = 0;
-    int* effectSlot = (int*)(gspCG + 0x5194);
-    *effectSlot = h;
+    gspCellGame->mDeathInteraction = h;
     FUN_00e59a30();
 }
 
