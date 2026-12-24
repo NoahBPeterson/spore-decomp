@@ -4614,7 +4614,7 @@ bool Node7390(cVehicle* self)
                 done = (*(bool(__thiscall**)(void*))VFn(isDone, 0x2c))(isDone);
             if (done || !o)
                 continue;
-            cSpatialObject* c2 = (cSpatialObject*)((cInteractable*)o)->CastType(0x13f94d4);
+            cSpatialObject* c2 = (cSpatialObject*)((cSpatialObject*)o)->IsType(0x13f94d4);
             if (!c2)
                 continue;
             cGameData* gd = ((cGameData*)c2)->GetSpatial() ? (cGameData*)c2 : 0;
