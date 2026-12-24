@@ -15,6 +15,9 @@
 #include "SP/cSpatialObject.h"
 #include "SP/cLocomotiveObject.h"
 #include "cSPVector3.h"
+#include "cSPBoundingBox.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
 #include "nSPBehaviorTree/behavior_memory_block.h"
 #include "nSPBehaviorTree/decider.h"
 #include "nSPBehaviorTree/decider_state.h"
@@ -14623,6 +14626,15 @@ void __cdecl FUN_00d88970(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, void* node)
     MOPS_s00d8_85a0(p1)->FUN_00c17350(0x12007c90, 0);
 }
 
+static __forceinline cSPVector3 VectorSumByAxis(const cSPVector3& a, const cSPVector3& b)
+{
+    float3 sum;
+    sum.x = a.x + b.x;
+    sum.y = a.y + b.y;
+    sum.z = a.z + b.z;
+    return cSPVector3(sum.x, sum.y, sum.z);
+}
+
 // @ 0x00d889b0
 namespace SP {
 bool JOIN_POSSE_Activate(void * p1, double a2, unsigned int a3, unsigned int a4, nSPBehaviorTree::behavior_memory_block * a5, nSPBehaviorTree::behavior_memory_block * a6)
@@ -14633,21 +14645,33 @@ bool JOIN_POSSE_Activate(void * p1, double a2, unsigned int a3, unsigned int a4,
         ((void (__thiscall*)(void*, void*, u32, u32))VT(p1)[0x84 / 4])(p1, (u8*)avatar + 0x5a8, 1, 0);
     MOPS_s00d8_85a0(p1)->FUN_00c12310(0xb225328f, -1, 0);
 
-    void* effect = 0;
-    void* em = ((void*)::SP::EffectsManager());
-    if (effect != 0) {
-        void* tmp = effect;
-        effect = 0;
-        ((void (__thiscall*)(void*))VT(tmp)[1])(tmp);
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+    if (((EA::Swarm::cIEffectsManager*)::SP::EffectsManager())->CreateVisualEffect(0x33adb87, 0, effect.AsPPTypeParam())) {
+        ::SP::cSpatialObject* spatial = (::SP::cSpatialObject*)((u8*)p1 + 0xc0);
+        // stand the effect just above the creature, turned the way it faces
+        ::cSPVector3 up = VectorNormalized(spatial->GetPosition());
+        const ::cSPVector3* top = &spatial->GetLocalExtents().mMax;
+        float height = top->z + 0.2f;
+        ::cSPVector3 above = VectorSumByAxis(spatial->GetPosition(), VectorTimes(up, height));
+        cSPTransform_s00d8_bd30 where;
+        where.mFlags = 0;
+        where.mModificationCount = 0;
+        where.mTranslation.x = kSpec04;
+        where.mTranslation.y = kSpec08;
+        where.mTranslation.z = kSpec0c;
+        where.mScale = 1.0f;
+        ((cMatrix3*)&where.mRotation)->Assign(&gSpecMatrix);
+        where.mTranslation = *(const Vec3Pod*)&above;
+        where.mFlags |= 4;
+        where.mModificationCount++;
+        Matrix3 facing;
+        Matrix3FromQuaternion(&facing, (const Quaternion*)&spatial->GetOrientation());
+        where.mRotation = facing;
+        where.mFlags |= 2;
+        where.mModificationCount++;
+        effect->SetSourceTransform(*(const EA::Swarm::cTransform*)&where);
+        effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
     }
-    if (((bool (__thiscall*)(void*, u32, u32, void*))VT(em)[0x2c / 4])(em, 0x33adb87, 0, &effect)) {
-        if (effect != 0) {
-            ((void (__thiscall*)(void*, void*))VT(em)[0x18 / 4])(em, &effect);
-            ((void (__thiscall*)(void*))VT(effect)[8 / 4])(effect);
-        }
-    }
-    if (effect != 0)
-        ((void (__thiscall*)(void*))VT(effect)[1])(effect);
     return 1;
 }
 }  // namespace SP
