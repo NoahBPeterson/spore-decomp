@@ -93,7 +93,6 @@ using SP::cDataSerializationInfo;
 
 // ---- items of slice s00ff3190 begin (TODO(rewrite): local stubs, replace by canonical classes)
 char g_16daddc = 0;                      // 0x016daddc
-extern "C" char g_15b5ed8_s00ff_3190[];
 typedef unsigned int  u32;
 u32 gInventoryItemKeys[11][3];   // resource-key triples ToolSet-style holders test for, in order
 typedef unsigned char u8;
@@ -104,12 +103,15 @@ struct ToolObj                                     // ref-counted tool instance
     u8    pad04[0x28 - 0x04];
     u8    mb28;                       // +0x28
 };
+struct ToolInst_s0104_cbc0 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool HasFlag();  // 0x0104cbc0
+};
 struct ToolInst                                    // cSPToolInstance-like
 {
     void* mpVtbl;                     // +0x00
     u8    pad04[0x7c - 0x04];
     int   m7C;                        // +0x7c
-    char  HasFlag();                  // 0x104cbc0 (ret 0)
+    __forceinline char HasFlag() { return ((ToolInst_s0104_cbc0*)this)->HasFlag(); }  // 0x104cbc0
 };
 struct InvItem                                     // a sub-object with a +0x0c vtable
 {
@@ -117,9 +119,18 @@ struct InvItem                                     // a sub-object with a +0x0c 
     u8    pad04[0x0c - 0x04];
     void* mpVtblC;                    // +0x0c
 };
-struct cSpaceInventory
+class cSpaceInventoryItem;
+template <class T> struct AutoRefCount;
+namespace Simulator { class ISerializerReadStream; bool Read_00c95780(ISerializerReadStream* stream, void* data); bool Read_00bceb00_s01357f40(ISerializerReadStream* stream, void* data); }
+struct cSpaceInventory                             // +0x00 vptr
 {
-    void*   mpVtbl0;                  // +0x00
+    cSpaceInventory();                             // 0x00c87b20
+    virtual ~cSpaceInventory();                    // 0x00c87be0
+    virtual bool RemoveItem(cSpaceInventoryItem* pItem);                       // 0x00c87d80
+    virtual bool AddItem(cSpaceInventoryItem* pItem, cSpaceInventoryItem* pSlot, bool bAdd);  // 0x00c88060
+    virtual void AddCargoSlots(int count);         // 0x00c88310
+    bool TakeFromInventory(u32 index, AutoRefCount<cSpaceInventoryItem>* pOut, int amount);  // 0x00c87df0
+    bool Read(void* pStream);                      // 0x00c883d0
     void*   mpVtbl1;                  // +0x04
     u8      pad08[0x34 - 0x08];
     VecPtr  m34;                      // +0x34
@@ -136,8 +147,6 @@ struct cSpaceInventory
     ToolObj* m90;                     // +0x90
 
     bool Write(void *host);       // 0xc874f0 (ret 4)
-    void BaseDestroy();               // 0xc87be0 (ret 0)
-    void BaseAddCargoSlots(int n);    // 0xc88310 (ret 4)
 };
 struct ToolSet { void* mpVtbl; };     // receiver with vtable slots 0x68 / 0x74
 struct Tuning  { };// 0x102ff00
@@ -178,6 +187,11 @@ virtual void s1c();
     virtual void s20();
     virtual u8   s24(u32 id, void** out);   // 0x24
 };
+struct CToolObject;
+bool __fastcall FUN_0104feb0(CToolObject* pThis);  // 0x0104feb0, SPGonzago/SPToolManager.cpp
+struct cInvItem_s0104_ccd0 {  // defined in SPGonzago/SmallFunctions.cpp
+    bool FUN_0104ccd0();
+};
 struct cInvItem {
     virtual void  v00();                // 0x00
     virtual void  v04();                // 0x04  AddRef
@@ -199,8 +213,8 @@ struct cInvItem {
     u8          pad29[0x30 - 0x29];
     cSubObj30*  m30;                    // +0x30
     // direct (non-virtual) member callees
-    u8    FUN_0104feb0();               // 0x0104feb0
-    u8    FUN_0104ccd0();               // 0x0104ccd0
+    __forceinline u8 FUN_0104feb0() { return ::FUN_0104feb0((CToolObject*)this); }  // 0x0104feb0
+    __forceinline u8 FUN_0104ccd0() { return ((cInvItem_s0104_ccd0*)this)->FUN_0104ccd0(); }  // 0x0104ccd0
     u32*  FUN_0104be80(u32* out);       // 0x0104be80
 };
 struct PropertyValue {
@@ -231,11 +245,19 @@ virtual void q24();
 virtual void q28();
     virtual void q2c(u32 a, u32 b, void** out);  // 0x2c
 };
+struct Key;
+class cSPSpaceToolData_s0104_e060;
+class cSPToolManager {  // defined in SPGonzago/SPToolManager.cpp
+public:
+    bool CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_s0104_e060** ppOut);
+};
+struct CStrategyMap {  // the tool manager as SPGonzago/SPToolManager.cpp defines it
+    bool ActivateTool(CToolObject* pTool);
+};
 struct cToolMgr {                       // singleton from SP_ToolManager()
     virtual void r00();                 // AddRef
     virtual void r04();                 // Release
-    u8   CreateToolFromToolID(const void* entry, void** out);   // 0x0104e340
-    void ActivateTool(void* tool);                              // 0x0104fbb0
+    __forceinline u8 CreateToolFromToolID(const void* entry, void** out) { return ((cSPToolManager*)this)->CreateToolFromToolID((const Key*)entry, (cSPSpaceToolData_s0104_e060**)out); }  // 0x0104e340
     void DeactivateTool(void* tool);                            // 0x0104fc10
 };
 struct cMsgServer {
@@ -325,10 +347,13 @@ virtual void w8c();
     virtual void  w90();
     virtual void  w94(u32 a);                                       // 0x94
     // non-virtual callees implemented in the base classes
-    u8 RemoveItemBase(void* item);                                 // 0x00c87d80
-    u8 TakeFromInventory(u32 idx, u32 a, u32 b);                   // 0x00c87df0
-    u8 AddToInventoryBase(void* item, u32 a, u32 b);               // 0x00c88060
+    __forceinline u8 RemoveItemBase(void* item) { return ((cSpaceInventory*)this)->cSpaceInventory::RemoveItem((cSpaceInventoryItem*)item); }  // 0x00c87d80
+    __forceinline u8 TakeFromInventory(u32 idx, u32 a, u32 b) { return ((cSpaceInventory*)this)->TakeFromInventory(idx, (AutoRefCount<cSpaceInventoryItem>*)a, (int)b); }  // 0x00c87df0
+    __forceinline u8 AddToInventoryBase(void* item, u32 a, bool b) { return ((cSpaceInventory*)this)->cSpaceInventory::AddItem((cSpaceInventoryItem*)item, (cSpaceInventoryItem*)a, b); }  // 0x00c88060
 };
+struct Key_s00ff3d40;
+__declspec(noinline) void __fastcall FUN_00ff3e80(cSpaceInventory* ecx_this);
+__declspec(noinline) void* __fastcall GetToolFromToolID(cSpaceInventory* ecx_this, void* edx, const Key_s00ff3d40* pId);
 struct cSPPlayerInventory : cSpaceInvBase {
     u8        pad04[0x34 - 0x04];
     cItemVec  mInventoryItems;      // +0x34
@@ -356,8 +381,8 @@ struct cSPPlayerInventory : cSpaceInvBase {
     void FUN_00ff4b10(cInvItem* item);                 // 0x00ff4b10
     void UseToolSet(u32 set);                          // 0x00ff4b90
     // callees living elsewhere in the class
-    void  SetActiveTool();                             // 0x00ff3e80
-    void* GetToolFromToolID(u32* key);                 // 0x00ff3d40
+    __forceinline void SetActiveTool() { ::FUN_00ff3e80((cSpaceInventory*)this); }  // 0x00ff3e80
+    __forceinline void* GetToolFromToolID(u32* key) { return ::GetToolFromToolID((cSpaceInventory*)this, 0, (const Key_s00ff3d40*)key); }  // 0x00ff3d40
 };
 extern "C" cTranslator* g_16e0d08;   // 0x016e0d08
 u32 gToolKey[3];                 // 0x016dadec
@@ -365,22 +390,8 @@ u32 gCargoKey[3];                // 0x016daedc
 // ---- items of slice s00ff4120 end
 
 // ---- items of slice s00ff4d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_15b5ed8;      // [0x015b5ed8] variable-list table used when reading
 extern void* g_vtbl_cPlayerInventory;    // [0x01494d68]
 extern void* g_vtbl_cPlayerInventoryI;   // [0x01494d54]
-class cVarListSerializer_s00ff_4d50 {
-public:
-    cDataSerializationInfo mInfos[128];  // +0x0000
-    int      mSerializableVarCount;      // +0x0a00
-    int      mSerializedVarCount;        // +0x0a04
-    uint32_t mSignature;                 // +0x0a08
-    void*    mpObject;                   // +0x0a0c
-    void*    mpSerializerList;           // +0x0a10
-
-    cVarListSerializer_s00ff_4d50(void* obj, void* list, uint32_t sig); // 0x00692f90
-    bool __thiscall Serialize(SP::cIObjectDatabaseIStream* s);                   // 0x00692900
-    bool __thiscall SerializeRead(SP::cIObjectDatabaseIStream* s);               // 0x00693e10
-};
 struct cRefCounted;
 struct ToolVector {
     cRefCounted* mpBegin;                                    // +0x00
@@ -409,8 +420,6 @@ struct cSpaceInventory_s00c8_7be0 {
     cSpaceInventory_s00c8_7be0* __thiscall ctor();          // 0x00ff5190
     void __thiscall LoadToolData();               // 0x00ff4d50
     bool __thiscall Read(SP::cIObjectDatabaseIStream* s);             // 0x00ff50f0
-    void __thiscall BaseCtor();                   // 0x00c87b20
-    bool __thiscall ReadBase(void *s);         // 0x00c883d0
 };
 // ---- items of slice s00ff4d50 end
 
@@ -425,7 +434,7 @@ struct PropDesc {
     uint        f10;     // +0x10  (uninitialised in the original)
     uint        f14;     // +0x14  (uninitialised in the original)
     void*       f18;     // +0x18
-    void        (*f1c)(); // +0x1c  init hook (0x00ff3cf0 for mbHasAddedItem)
+    void        (*f1c)(CbObj*); // +0x1c  init hook (0x00ff3cf0 for mbHasAddedItem)
     void*       f20;     // +0x20
     void*       f24;     // +0x24
     void*       f28;     // +0x28
@@ -437,7 +446,6 @@ struct PropDesc {
 extern PropDesc g_props_99700[7];   // 0x15b5ed8  (stride 0x3c)
 extern "C" void FUN_00ac8750() throw(...);
 extern "C" void FUN_00ac8780() throw(...);
-void FUN_00bceb00();
 extern "C" void FUN_00c6adc0() throw(...);
 extern "C" void FUN_00c6c390() throw(...);
 extern "C" void FUN_00c6c4e0() throw(...);
@@ -447,8 +455,7 @@ struct RawPtrVec;
 extern "C" bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem) throw(...);  // 0x00c87090
 bool WriteItemList(void* pStream, RawPtrVec* pItems);                // 0x00c875f0
 void FUN_00c87f80();
-void FUN_00c95780();
-void FUN_00ff3cf0();
+void FUN_00ff3cf0(CbObj* pObj);
 struct Key_s00ff3d40 {
     u32 a, b, c;
     bool operator==(const Key_s00ff3d40& o) const { return a == o.a && b == o.b && c == o.c; }
@@ -471,7 +478,7 @@ static __forceinline void InvWriteUint32_ff3f20(EA::IO::IStream* stream, u32 val
 // @ 0x00ff3b30
 void __fastcall AddCargoSlots(cSpaceInventory* ecx_this, void* edx, int n)
 {
-    ecx_this->BaseAddCargoSlots(n);
+    ecx_this->cSpaceInventory::AddCargoSlots(n);
     int count = (int)((u32(__thiscall*)(void*))(*(void***)ecx_this)[0x88 / 4])(ecx_this);
     int local = count;
     MsgServer* ms = (MsgServer*)SP::MessageServer();
@@ -607,7 +614,7 @@ bool __fastcall FUN_00ff3f20(cSpaceInventory* ecx_this, void* edx, SP::cIObjectD
     InvWriteUint32_ff3f20(host->GetRecord()->GetStream(), 0x9073163b);
 
     char ok = ecx_this->Write(host);
-    SP::cVarListSerializer ser(ecx_this, (SP::cDataSerializerGeneric*)&g_15b5ed8, 0x1a80d26);
+    SP::cVarListSerializer ser(ecx_this, (SP::cDataSerializerGeneric*)g_props_99700, 0x1a80d26);
     if (ok != 0) {
         if (ser.Serialize(*host) != 0) {
             return true;
@@ -629,7 +636,7 @@ u32 __fastcall FUN_00ff3fb0(cSpaceInventory* ecx_this, void* edx, void* host)
 // @ 0x00ff3ff0
 void __fastcall FUN_00ff3ff0(cSpaceInventory* ecx_this)
 {
-    ecx_this->mpVtbl0 = (void*)g_1494d68;
+    *(void**)ecx_this = (void*)g_1494d68;
     ecx_this->mpVtbl1 = (void*)g_1494d54;
     _ReadWriteBarrier();
     ToolObj* p;
@@ -653,7 +660,7 @@ void __fastcall FUN_00ff3ff0(cSpaceInventory* ecx_this)
     }
     ((cVectorBase*)&ecx_this->m60)->DtorSharedLibVec();
     ((cVectorBase*)&ecx_this->m4C)->DtorSharedLibVec();
-    ecx_this->BaseDestroy();
+    ecx_this->cSpaceInventory::~cSpaceInventory();
 }
 
 // @ 0x00ff4090
@@ -665,7 +672,7 @@ int __fastcall WriteAsText(GameData* ecx_this, void* edx, void* host)
     int b = ((::VarListSerializer*)&s1)->GetFields((*(FieldVec*)(host)));
     int ab = a + b;
 
-    SP::cVarListSerializer s2(ecx_this, (SP::cDataSerializerGeneric*)g_15b5ed8_s00ff_3190, 0x1a80d26);
+    SP::cVarListSerializer s2(ecx_this, (SP::cDataSerializerGeneric*)g_props_99700, 0x1a80d26);
     int c = ((::VarListSerializer*)&s2)->GetFields((*(FieldVec*)(host)));
 
     return c + ab;
@@ -814,7 +821,7 @@ void cSPPlayerInventory::FUN_00ff4470(cInvItem* item)
     }
     target->m28 = one;
     ((cMsgServer*)SP::MessageServer())->m14(0x61dae5c, (u32)target, 0);
-    ((cToolMgr*)SP::ToolManager())->ActivateTool(target);
+    ((CStrategyMap*)SP::ToolManager())->ActivateTool((CToolObject*)target);
 }
 
 // @ 0x00ff4540
@@ -840,7 +847,7 @@ void cSPPlayerInventory::FUN_00ff4540(cInvItem* item)
 void cSPPlayerInventory::FUN_00ff45e0(cFillEntry* entry)
 {
     cInvItem* local = 0;
-    ((cToolMgr*)SP::ToolManager())->CreateToolFromToolID(entry, (void**)&local);
+    ((cSPToolManager*)SP::ToolManager())->CreateToolFromToolID((const Key*)entry, (cSPSpaceToolData_s0104_e060**)&local);
     if (local == 0) return;
     ((cSpaceInvBase*)this)->w80(local, 0, 1);
     cSubObj30* sub = local->m30;
@@ -1058,7 +1065,7 @@ u8 cSPPlayerInventory::AddToInventory(void* item_, u32 a, bool flag)
         }
     }
     int idx = w64(item->m14, item->v18());
-    u8 r = cSpaceInvBase::AddToInventoryBase(item, a, (u32)flag);
+    u8 r = cSpaceInvBase::AddToInventoryBase(item, a, flag);
     if (r == 0) return 0;
     if (tool != 0) {
         if (flag) {
@@ -1279,9 +1286,9 @@ bool __thiscall cSpaceInventory_s00c8_7be0::Read(SP::cIObjectDatabaseIStream* s)
     EA::IO::IStream* value = stream->GetStream();
     EA::IO::ReadInt32(value, &id, 1, 0);
 
-    char ok = ReadBase(s);
-    cVarListSerializer_s00ff_4d50 ser(this, &g_15b5ed8, 0x1a80d26);
-    if (ok && ser.SerializeRead(s))
+    char ok = ((cSpaceInventory*)this)->Read(s);
+    SP::cVarListSerializer ser(this, (SP::cDataSerializerGeneric*)g_props_99700, 0x1a80d26);
+    if (ok && ser.Serialize(*s))
         return true;
     return false;
 }
@@ -1289,7 +1296,7 @@ bool __thiscall cSpaceInventory_s00c8_7be0::Read(SP::cIObjectDatabaseIStream* s)
 // @ 0x00ff5190
 cSpaceInventory_s00c8_7be0* __thiscall cSpaceInventory_s00c8_7be0::ctor()
 {
-    BaseCtor();
+    ((cSpaceInventory*)this)->cSpaceInventory::cSpaceInventory();
     void* zero = 0;
     mpVtbl0 = &g_vtbl_cPlayerInventory;
     mpVtbl1 = &g_vtbl_cPlayerInventoryI;
@@ -1329,7 +1336,7 @@ void PropTableInit_99700()
 
     d.name = "mUpgradedToolIds"; d.hash = 0x6786ec4u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c95780;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::Read_00c95780;
     d.f28 = (void*)&FUN_00c6adc0; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)(bool (*)())&AlwaysValid<void*>;
     d.f38 = (void*)&FUN_00c6c4e0;
@@ -1338,7 +1345,7 @@ void PropTableInit_99700()
 
     d.name = "mpDropCargoTool"; d.hash = 0x61c7e21u;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00bceb00;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::Read_00bceb00_s01357f40;
     d.f28 = (void*)&Simulator::WriteObjectId_lookup; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteSingleItem;
     d.f38 = (void*)&Simulator::ToXmlObjectPtr;
@@ -1347,7 +1354,7 @@ void PropTableInit_99700()
 
     d.name = "mpActiveTool"; d.hash = 0x61c7e4au;
     d.f18 = 0; d.f1c = 0;
-    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00bceb00;
+    d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&Simulator::Read_00bceb00_s01357f40;
     d.f28 = (void*)&Simulator::WriteObjectId_lookup; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteSingleItem;
     d.f38 = (void*)&Simulator::ToXmlObjectPtr;
@@ -1385,4 +1392,5 @@ void PropTableInit_99700()
 }
 
 // globals this file uses, with the values the game starts with
+unsigned char g_didInit;    // 0x016daddc
 PropDesc g_props_99700[7];  // 0x015b5ed8
