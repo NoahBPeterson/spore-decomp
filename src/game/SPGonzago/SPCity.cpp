@@ -3479,7 +3479,22 @@ struct cGonzagoTimerT { void Write(void* stream); };             // 0x00b638d0
 struct cVarListSerializerT {
     void ctor(void* owner, void* a, uint32_t b);                 // 0x00692f90
 };
-struct cRBTT { void Insert(void* key, void* val, void* v); };    // 0x007d0850
+struct cRBTT {   // eastl::set<uint32_t>
+    struct InsertResult { void* mpNode; bool mbInserted; };          // eastl::pair<iterator, bool>
+    struct UniqueKeys {};                                            // eastl::true_type
+    InsertResult Insert(const uint32_t& value, UniqueKeys);          // 0x007d0850
+    __forceinline InsertResult insert(const uint32_t& value) { return Insert(value, UniqueKeys()); }
+};
+struct SavedKey {
+    uint32_t mInstance, mType, mGroup;
+    SavedKey() {}
+    SavedKey(uint32_t instance, uint32_t type, uint32_t group) : mInstance(instance), mType(type), mGroup(group) {}
+};
+struct SpeciesProfile {
+    char mPad000[0x504];
+    SavedKey mKey;                                                   // +0x504
+};
+extern "C" char g_156ea28[];                                         // 0x0156ea28, the variable list of cCity
 struct CityWrite {
     char pad000[0x120];
     cSpatialObjectT mSpatial120;                    // +0x120
@@ -3488,10 +3503,8 @@ struct CityWrite {
     char pad594[0x5f8 - 0x594];
     cGonzagoTimerT mTimer5f8;                       // +0x5f8
     char pad5f9[0x654 - 0x5f9];
-    void* mp654;                                    // +0x654
-    uint32_t m658;                                  // +0x658
-    uint32_t m65c;                                  // +0x65c
-    uint32_t m660;                                  // +0x660
+    SpeciesProfile* mpSpeciesProfile;               // +0x654
+    SavedKey mSpeciesKey;                           // +0x658
     char pad664[0x6a0 - 0x664];
     cGonzagoTimerT mTimer6a0;                       // +0x6a0
     char pad6a1[0x6c8 - 0x6a1];
@@ -3503,7 +3516,7 @@ struct CityWrite {
     char pad709[0x728 - 0x709];
     cGonzagoTimerT mTimer728;                       // +0x728
     char pad729[0x7b8 - 0x729];
-    cRBTT mRbt7b8;                                  // +0x7b8
+    cRBTT mSavedIds;                                // +0x7b8
     void Write(void* stream);
     void WGonzagoWrite0();
 };
@@ -11002,30 +11015,27 @@ extern "C" void __cdecl FUN_00bdf1a0(int a4, int a8, int a12)
 }
 // ---- item of slice s00bdf1a0 end
 
+static __forceinline void WriteTag(SubSerializer* sub, uint32_t tag)
+{
+    void* io = sub->GetIO();                               // vt[0x18]() -> EA::IO stream
+    EA_IO_WriteUint32(io, &tag, (void*)1, 0);
+}
 // @ 0x00bdf1f0
 void CityWrite::Write(void* stream)
 {
     Serializer* s = (Serializer*)stream;
-    void* sub = s->Resolve();                      // vt[0x20]() -> sub-serializer
-    uint32_t tag = 0xee9b2232;
-    SubSerializer* subser = (SubSerializer*)sub;
-    EA_IO_WriteUint32(subser->GetIO(), &tag, (void*)1, 0);   // vt[0x18]() -> EA::IO
+    SubSerializer* sub = (SubSerializer*)s->Resolve();     // vt[0x20]() -> sub-serializer
+    WriteTag(sub, 0xee9b2232);
 
     DataOf(this)->Write((IStreamB*)stream);
     mSpatial120.Write(stream);
-    ((Self00c005b0*)this)->Run(stream);            // 0x00c005b0
+    ((Self00c005b0*)this)->Run(stream);                    // 0x00c005b0
 
-    // Insert three map entries (1,2,3) into the cRBT at +0x7b8.
-    uint32_t zero = 0;
-    uint32_t one = 1;
-    mRbt7b8.Insert(&zero, &one, &one);
-    zero = 0; uint32_t two = 2;
-    mRbt7b8.Insert(&zero, &two, &two);
-    zero = 0; uint32_t three = 3;
-    mRbt7b8.Insert(&zero, &three, &three);
+    mSavedIds.insert(1);
+    mSavedIds.insert(2);
+    mSavedIds.insert(3);
 
-    // vt[0x2c](self[0x590]).
-    s->Send(mp590);
+    s->Send(mp590);                                        // vt[0x2c]
 
     mTimer5f8.Write(stream);
     mTimer6a0.Write(stream);
@@ -11034,22 +11044,13 @@ void CityWrite::Write(void* stream)
     mTimer708.Write(stream);
     mTimer728.Write(stream);
 
-    void* p654 = mp654;
-    if (p654 != 0) {
-        uint32_t* src = (uint32_t*)((char*)p654 + 0x504);
-        m658 = src[0];
-        m65c = src[1];
-        m660 = src[2];
-    } else {
-        m658 = 0;
-        m65c = 0;
-        m660 = 0;
-    }
+    if (mpSpeciesProfile)
+        mSpeciesKey = mpSpeciesProfile->mKey;
+    else
+        mSpeciesKey = SavedKey(0, 0, 0);
 
-    char serBuf[0xa18];
-    cVarListSerializerT* ser = (cVarListSerializerT*)serBuf;
-    ser->ctor(this, (void*)0x0156ea28, 0x01a80d26);
-    ((SP::cVarListSerializer*)ser)->Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)g_156ea28, 0x1a80d26);
+    serializer.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
 }
 
 // @ 0x00bdf380
