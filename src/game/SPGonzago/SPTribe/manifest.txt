@@ -112,3 +112,4 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?SetPlacementArea@cToolPlacement@@QAEXPAUcPlacementArea@@@Z  00c91800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?ChooseNewHutModel@cTribeToolView@SP@@QAEIXZ  00c91b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?PartitionPositions@@YAPAUPoint_c940d0@@PAU1@0U1@UNearerTo_c940d0@@@Z  00c940d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ??1cTribe_s00c9_7220@@QAE@XZ  00c97de0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
