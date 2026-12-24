@@ -7,12 +7,13 @@ typedef unsigned int uint;
 
 extern "C" void FUN_006ac6f0();
 extern "C" void FUN_006ac770();
-extern "C" void FUN_013bed40();
+void f_013bed40();
+extern "C" int __cdecl atexit(void (__cdecl*)());
 extern "C" char g_16032a8[];
 extern "C" char g_1531cb8[];
 extern "C" char g_1606c0c[];
 extern "C" float g_140a014;
-extern "C" float g_13f51ac;
+extern float const gNegFltMax;   // 0x013f51ac
 
 extern "C" void __stdcall lib_crt_ctor_array(void* base, unsigned int n, int sz,
                                               void (__cdecl* ctor)(void*),
@@ -55,7 +56,7 @@ void __cdecl RegList_Init()
     lib_crt_ctor_array((void*)g_16032a8, 0x150, 0xb,
                        (void (__cdecl*)(void*))FUN_006ac770,
                        (void (__cdecl*)(void*))FUN_006ac6f0);
-    lib_crt_atexit((void (__cdecl*)())FUN_013bed40);
+    atexit(f_013bed40);
 }
 
 // @ 0x012c7900
@@ -112,7 +113,7 @@ void __cdecl CopyVec3_AndMatrix()
 void __cdecl SetVec3Pair()
 {
     V3_1606ae0 = Make3(g_140a014);
-    V3_1606aec = Make3(g_13f51ac);
+    V3_1606aec = Make3(gNegFltMax);
 }
 
 // Globals this file owns
@@ -145,3 +146,12 @@ float DAT_01606d40;   // 0x01606d40
 float DAT_01606d48;   // 0x01606d48
 float DAT_01606d4c;   // 0x01606d4c
 float DAT_01606d50;   // 0x01606d50
+extern "C" char g_16032a8[0x150 * 0xb] = {0};   // 0x016032a8
+uint DAT_01604e60;   // 0x01604e60
+uint DAT_01604e68;   // 0x01604e68
+uint DAT_015301f0;   // 0x015301f0
+uint DAT_015301f8;   // 0x015301f8
+V3 V3_1606ae0;   // 0x01606ae0
+V3 V3_1606aec;   // 0x01606aec
+float g_dst_1606b48;   // 0x01606b48
+float DAT_01606d44;   // 0x01606d44

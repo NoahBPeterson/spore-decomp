@@ -15,6 +15,7 @@ int GetUniverseContext();                           // 0x01021080
 namespace SP { void* GetActivePlanet(); }
 namespace EA { class PropertyValue { public: bool* GetBool(); }; }
 struct RefObj4;
+struct MissionWideString;
 struct cMissionFindAliens_s00c4_5cf0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetTargetPlanet(RefObj4*);  // 0x00c45cf0
 };
@@ -26,6 +27,7 @@ struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
 }; }
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void TriggerUIUpdate();  // 0x00c47d80
+    void GetText(MissionWideString*, int);  // 0x00c487d0
 };
 
 // unnamed retail callees and globals (address in the comment)
@@ -89,7 +91,6 @@ public:
 };
 class MissionMessageListenerView : public EA::Messaging::IHandlerRC {
 public:
-    bool HandleMissionMessage(unsigned message, void* data); // 0x00c4a6b0
 };
 struct MissionContactMessage {
     uint8_t mHeader[8];
@@ -103,7 +104,8 @@ public:
     void* GetTargetRecord(uint32_t nType);
     void* UpdateBase(void* pParam);
     void BaseCtor();
-    void GetText(uint32_t nPropertyId, void* pParam); // 0x00c487d0
+    __forceinline void GetText(uint32_t nPropertyId, void* pParam)
+    { ((cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)nPropertyId, (int)pParam); }
     void GetUIMediumDescription(void* pParam);
     void GetUILongDescription(void* pParam);
     void GetUIShortDescription(eastl::string16* description);
@@ -345,15 +347,15 @@ extern "C" bool __fastcall FUN_00c55540(char* self, int edx_unused)
     unsigned char t1031;
     int t1032;
     bool t1036;
-    t1002 = (int)((int)(self));
+    t1002 = (int)(self);
     t1005 = (int)((C_00c4ad50*)((int)(self)))->FUN_00c4ad50();
     if ((unsigned char)(t1005) == (unsigned char)0) {
         return 0;
     }
     t1008 = (int)(*(int*)((char*)(t1002) + 384));
-    if (t1008 != (int)0) {
+    if (t1008 != 0) {
         t1011 = (int)((int)&v_l4);
-        t1014 = (int)((il2c_vc0*)(t1008))->s9((int)((int)(-115020801)), (int)(t1011));
+        t1014 = (int)((il2c_vc0*)(t1008))->s9((int)(-115020801), (int)(t1011));
         if ((unsigned char)(t1014) != (unsigned char)0) {
             t1015 = (int)(v_l4);
             if ((unsigned short)*(unsigned short*)((char*)(t1015) + 18) == (unsigned short)9) {
@@ -364,9 +366,9 @@ extern "C" bool __fastcall FUN_00c55540(char* self, int edx_unused)
         }
     }
     t1020 = (int)(*(int*)((char*)(t1002) + 384));
-    if (t1020 != (int)0) {
+    if (t1020 != 0) {
         t1023 = (int)((int)&v_l4);
-        t1026 = (int)((il2c_vc1*)(t1020))->s9((int)((int)(-115020800)), (int)(t1023));
+        t1026 = (int)((il2c_vc1*)(t1020))->s9((int)(-115020800), (int)(t1023));
         if ((unsigned char)(t1026) != (unsigned char)0) {
             t1027 = (int)(v_l4);
             if ((unsigned short)*(unsigned short*)((char*)(t1027) + 18) == (unsigned short)1) {
@@ -402,7 +404,7 @@ bool cMissionFindAliens::HandleMessage(unsigned message, void* data)
             }
         }
     }
-    return HandleMissionMessage(message, data);
+    return ((SP::cSPMission*)this)->SP::cSPMission::HandleMessage(message, data);
 }
 
 static inline void AssignMissionDescription(eastl::string16& destination, const eastl::string16& source)

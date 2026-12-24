@@ -1,3 +1,5 @@
 013eb938 vtbl_cEditorResource
 013ef094 kRefCountBaseVtbl
 016f65a0 g_vertexDescriptor
+016f85a8 g_primitiveType
+0162b1e0 gNodeAllocator

@@ -45,6 +45,47 @@ struct cSPEditorBlock_s004a_7c30;
 bool EntHasFlag(cSPEditorBlock_s004a_7c30*);  // 0x004a7dd0
 struct BlockVector_s004a_6690;
 struct cSPEditorBlock_s004a_6690;
+struct cSPEditorBlock_s004a_6f10;
+namespace SP { namespace EditorUtils {
+void DeleteInvalidBlocks(cSPEditorBlock_s004a_6f10*);   // 0x004a6f10
+} }
+struct cSPEditorBlock_s0049_fbd0;
+struct cSPVector3_s0049_fbd0;
+struct cSPMatrix3_s0049_fbd0;
+struct Vector3T_s0049_fbd0;
+void RepinBlockToTorso(cSPEditorBlock_s0049_fbd0*, cSPVector3_s0049_fbd0, cSPMatrix3_s0049_fbd0, bool);   // 0x0049fbd0
+namespace SP { namespace EditorUtils {
+bool SnapConnectors(cSPEditorBlock_s0049_fbd0*, void*, cSPVector3_s0049_fbd0, cSPVector3_s0049_fbd0, Vector3T_s0049_fbd0*);   // 0x004a0900
+} }
+void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30*, unsigned int, unsigned char);   // 0x004a7f30
+namespace SP {
+struct EditorBlockPlacementView {  // defined in SPBake/SPEditorBlock.cpp
+    void SetModelBasedOnSymmetrySign(int, bool, bool, bool, int);  // 0x00439110
+};
+}
+namespace SP {
+struct cSPEditorBlock_s004541f0;
+}
+struct BoundingBoxF;
+class RetailEditorBlock {  // defined in SPBake/SPEditorBlock.cpp
+public:
+    BoundingBoxF GetBBox(int, bool, bool);  // 0x0044ae00
+};
+namespace eastl {
+struct BlockVector {  // defined in SPBake/_at_00450000.cpp
+    EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* erase(EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*, EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*);  // 0x00454280
+};
+}
+namespace s004b8af0 { namespace SP {
+struct cSPEditorPhysicsWorld_s8af0 {  // defined in SPBake/_at_004b0000.cpp
+    void SetDefaultFloorFilter();   // 0x004b9470
+    void UpdateCollisionFilters();  // 0x004b9420
+};
+} }
+struct hkVector4_s00ae_f610;
+struct hkRigidBody_s00ae_f610 {  // defined in Havok/_at_01080000.cpp
+    void setPosition(hkVector4_s00ae_f610 const&);  // 0x01087820
+};
 void AssignCollisionGroups(cSPEditorBlock_s004a_6690*, BlockVector_s004a_6690*, int, int, bool);  // 0x004a6690
 
 // ---- items of slice s005bc0f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -185,7 +226,6 @@ class cSPEditorManipulationObject_s005b_c0f0 {
 }
 namespace SP {
 struct cSPPileList_s005b_c0f0 : eastl::sp_vector<EA::AutoRefCount_s005b_c0f0<cSPEditorBlock_s005b_c0f0> > {
-  void EraseOutOfLine(EA::AutoRefCount_s005b_c0f0<cSPEditorBlock_s005b_c0f0>* first, EA::AutoRefCount_s005b_c0f0<cSPEditorBlock_s005b_c0f0>* last);   // 0x00454280
 };
 class cSPEditorManipulationStackingSimple : public cSPEditorManipulationObject_s005b_c0f0, public EA::RefCountVTemplate_s005b_c0f0<int> {
  public:
@@ -222,10 +262,8 @@ class EditorAnimatedEventInfo {
 struct cUIHints_s005b_c0f0 {
 };
 cUIHints_s005b_c0f0* GetUIHints_s005b_c0f0();   // 0x0067cac0
-void SetSymmetricBlocksUIState_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile, int state);   // 0x004a7f30
 void BuildPileList_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile, int depth);               // 0x0048c790
 void RecordBlockAndPileHistory_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile);              // 0x004961d0
-void DeleteInvalidBlocks_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile);                    // 0x004a6f10
 void UpdatePostBlock_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block);                                    // 0x0049cfd0
 BlockRef_s005b_c0f0* RemoveCopyBlocks_s005b_c0f0(BlockRef_s005b_c0f0* first, BlockRef_s005b_c0f0* last, BlockRef_s005b_c0f0* result,
                                                 const BlockRef_s005b_c0f0* value);                    // 0x005aa740
@@ -253,7 +291,6 @@ struct hkRigidBody_s005b_ccc0 {
     char pad[0x1c];
     char collidable[0x3c];          // +0x1c
     hkMotionState* mpMotion;        // +0x58
-    void setPosition(const hkVector4& p);   // @ 0x01087820
 };
 struct hkLinearCastInput_s005b_ccc0 {          // at +0x90 of the frame
     hkVector4 to;
@@ -277,8 +314,6 @@ struct cSPEditorPhysicsWorld_s8af0 {
     char pad[0xc];
     int* mpFloorBody;               // +0xc
     hkWorld_s005b_ccc0* World();               // @ 0x004b91c0
-    void SetDefaultFloorFilter();   // @ 0x004b9470
-    void UpdateCollisionFilters();  // @ 0x004b9420
 };
 struct RefCountV {                  // EA::RefCountVTemplate<int> sub-object (vptr + count)
     virtual ~RefCountV() {}
@@ -324,27 +359,17 @@ namespace sp7a0 { struct Block_s005ab7a0 {
     char pad8[0xdc8 - 0x3e4];
     volatile unsigned int mFlagsA;   // +0xdc8
     volatile unsigned int mFlagsB;   // +0xdcc
-    void GetBBox(float* out6, int a, int b, int c);      // @ 0x0044ae00
     int GetSymmetryIndex();                                // @ 0x0044f220
     int CalculateSymmetrySign();                           // @ 0x0044f240
-    void SetModelBasedOnSymmetrySign(int sign, int a, int b, int c, int d);   // @ 0x00439110
     void RecursiveFlagA();                                 // @ 0x0044ede0
-    char Unk43bbc0(int a);                                 // @ 0x0043bbc0
     void DetachFrom(Block_s005ab7a0* b);                    // @ 0x00438a40 (called on the parent)
 }; } using ::sp7a0::Block_s005ab7a0;
 struct cIVisualEffect_s005b_ccc0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Update(int a); };  // slot 3 @ +0xc
 namespace EditorUtils {
-    void RepinBlockToTorso(Block_s005ab7a0* b, LimbVectorData pos, Mat3 rot, int flag);   // 0x0049fbd0
-}
-namespace EditorUtils {
-    void SetSymmetricBlocksUIState(Block_s005ab7a0* b, cSPEditorPileList* pile, int flag);   // 0x004a7f30
-}
-namespace EditorUtils {
     float GetAlignmentPosition(Block_s005ab7a0* b, cSPEditorPileList* pile, LimbVectorData start, Mat3 rot2,
                                LimbVectorData* cand, Mat3* local, char* flag, int one, Mat3 rot1);   // 0x00490a70
 }
-bool FUN_004a0900(Block_s005ab7a0* b, cSPEditorPileList* pile, LimbVectorData origin, LimbVectorData dir, LimbVectorData* out);   // 0x004a0900
-void* FUN_004a37f0(void* tmpVec, cSPEditorModel_s005b_ccc0* m, uint32_t id);                                   // 0x004a37f0
+extern "C" int __cdecl FUN_004a37f0(int, int, int);                                                             // 0x004a37f0
 extern "C" void FUN_004a6d20(Block_s005ab7a0* b, cSPEditorPileList* pile, int flag, int a, int c, int d, int e, int f) throw(...);   // 0x004a6d20
 void FUN_0049bcc0(sp7a0::Block_s005ab7a0 *b, LimbVectorData origin, LimbVectorData dir, LimbVectorData a, LimbVectorData b2, bool one);              // 0x0049bcc0
 void* FUN_0067cac0(uint32_t id, int a);                                                             // 0x0067cac0
@@ -364,7 +389,6 @@ struct cEffectVec_s005b_ccc0 {       // eastl::vector<cIVisualEffect*, sp_vector
     cIVisualEffect_s005b_ccc0** mpBegin;
     cIVisualEffect_s005b_ccc0** mpEnd;
     cIVisualEffect_s005b_ccc0** mpCapacity;
-    cEffectVec_s005b_ccc0& Assign(const cEffectVec_s005b_ccc0& o);   // 0x005bc9b0
 };
 struct cTempVec_s005b_ccc0 { cIVisualEffect_s005b_ccc0** mpBegin; cIVisualEffect_s005b_ccc0** mpEnd; cIVisualEffect_s005b_ccc0** mpCapacity; };
 namespace SP {
@@ -463,7 +487,7 @@ bool cSPEditorManipulationStackingSimple::OnMouseUp(unsigned int button, float x
       mEffectList[i]->Update(0);
   }
 
-  DeleteInvalidBlocks_s005b_c0f0(mBlock.mpObject, &mPileList);
+  ((void (*)(cSPEditorBlock_s005b_c0f0*, void*))&SP::EditorUtils::DeleteInvalidBlocks)(mBlock.mpObject, &mPileList);
   if (mBlock.mpObject->NeedPostUpdate())
     UpdatePostBlock_s005b_c0f0(mBlock.mpObject);
   return true;
@@ -535,7 +559,7 @@ bool cSPEditorManipulationStackingSimple::DoOnMouseDown(unsigned int button, flo
   if (model)
     model->AddRef();
 
-  mPileList.EraseOutOfLine(mPileList.mpBegin, mPileList.mpEnd);
+  ((eastl::BlockVector*)&mPileList)->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)mPileList.mpBegin, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)mPileList.mpEnd);
   BuildPileList_s005b_c0f0(mBlock.mpObject, &mPileList, 0);
 
   BlockRef_s005b_c0f0* first = mPileList.mpBegin;
@@ -544,7 +568,7 @@ bool cSPEditorManipulationStackingSimple::DoOnMouseDown(unsigned int button, flo
     ++first;
   if (first != last)
     first = RemoveCopyBlocks_s005b_c0f0(first + 1, last, first, &mBlock);
-  mPileList.EraseOutOfLine(first, last);
+  ((eastl::BlockVector*)&mPileList)->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)first, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)last);
 
   RecordBlockAndPileHistory_s005b_c0f0(mBlock.mpObject, &mPileList);
   if (!model->UsingSymmetry())
@@ -562,7 +586,7 @@ bool cSPEditorManipulationStackingSimple::DoOnMouseDown(unsigned int button, flo
       ((cUIHints*)GetUIHints_s005b_c0f0())->TriggerHint(0xf49e842);
   }
 
-  SetSymmetricBlocksUIState_s005b_c0f0(mBlock.mpObject, &mPileList, 0);
+  ((void (*)(cSPEditorBlock_s005b_c0f0*, void*, int))&::SetSymmetricBlocksUIState)(mBlock.mpObject, &mPileList, 0);
   mX = x;
   mY = y;
 
@@ -607,7 +631,7 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
     Block_s005ab7a0* oldParent = block->mpParent;
     uint32_t stacked = 0;
     LimbVectorData snapOffset;
-    bool attached = FUN_004a0900(block, &mPileList, origin, dir, &snapOffset);
+    bool attached = ((bool (*)(Block_s005ab7a0*, cSPEditorPileList*, LimbVectorData, LimbVectorData, LimbVectorData*))&SP::EditorUtils::SnapConnectors)(block, &mPileList, origin, dir, &snapOffset);
     bool bit12 = (flagsA >> 12) & 1;
 
     LimbVectorData cand;
@@ -623,8 +647,8 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
             block = mpBlock;
             if (TestFlagBit_s005b(block->mFlagsB, 12) || TestFlagBit_s005b(block->mFlagsB, 13)) {
                 cEffectVec_s005b_ccc0 tmp;
-                cEffectVec_s005b_ccc0* r = (cEffectVec_s005b_ccc0*)FUN_004a37f0(&tmp, block->mpModel, 0x6027fb5a);
-                mEffectList.Assign(*r);
+                cEffectVec_s005b_ccc0* r = (cEffectVec_s005b_ccc0*)((void* (*)(void*, cSPEditorModel_s005b_ccc0*, uint32_t))&FUN_004a37f0)(&tmp, block->mpModel, 0x6027fb5a);
+                reinterpret_cast<eastl::sp_vector<EA::Swarm::cIVisualEffect_s005b_c0f0*>&>(mEffectList) = *(eastl::sp_vector<EA::Swarm::cIVisualEffect_s005b_c0f0*>*)r;
                 if (tmp.mpBegin && ((int*)tmp.mpBegin)[-1])
                     operator delete[](tmp.mpBegin);
             }
@@ -636,7 +660,7 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
         hkRigidBody_s005b_ccc0* body = block->mpBody;
 
         float bbox[6];
-        block->GetBBox(bbox, 0, 0, 0);
+        (((RetailEditorBlock*)block)->*(void (RetailEditorBlock::*)(float*, int, int, int))&RetailEditorBlock::GetBBox)(bbox, 0, 0, 0);
         float cx = (bbox[0] + bbox[3]) * 0.5f - block->mPosition.x;
         float cy = (bbox[1] + bbox[4]) * 0.5f - block->mPosition.y;
         float cz = ((bbox[2] + bbox[5]) * 0.5f + 0.02f) - block->mPosition.z;
@@ -646,7 +670,7 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
         T.z = origin.z + cz;
         hkVector4 hp;
         hp.x = T.x; hp.y = T.y; hp.z = T.z; hp.w = 0.0f;
-        body->setPosition(hp);
+        ((::hkRigidBody_s00ae_f610*)body)->setPosition(*(const hkVector4_s00ae_f610*)&hp);
 
         hkLinearCastInput_s005b_ccc0 in;
         in.to.x = dir.x * 100.0f + T.x;
@@ -699,16 +723,16 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
             a.z = -n.z * s;
             FUN_0049bcc0(mpBlock, origin, dir, a, n, 1);
         } else {
-            EditorUtils::RepinBlockToTorso(mpBlock, cand, mpBlock->mBaseOrientation, 0);
+            ((void (*)(Block_s005ab7a0*, LimbVectorData, Mat3, int))&::RepinBlockToTorso)(mpBlock, cand, mpBlock->mBaseOrientation, 0);
         }
         cand = mpBlock->mPosition;
         ((rw::math::fpu::Matrix33Template<float, 0>*)&localRot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(mpBlock->mOrientation)));
-        char flagC = mpBlock->Unk43bbc0(0);
-        float score = EditorUtils::GetAlignmentPosition(mpBlock, &mPileList, startPos, mpBlock->mBaseOrientation, &cand, &localRot, &flagC, 1, mpBlock->mBaseOrientation);
+        char flagC = ((SP::EditorPart*)mpBlock)->IsPinnedOrLocked(0);
+        float score = ::EditorUtils::GetAlignmentPosition(mpBlock, &mPileList, startPos, mpBlock->mBaseOrientation, &cand, &localRot, &flagC, 1, mpBlock->mBaseOrientation);
         if (mpBlock->mpModel)
             mpBlock->mpModel->GetScale();
         if (score > -1.0f) {
-            EditorUtils::RepinBlockToTorso(mpBlock, cand, mpBlock->mBaseOrientation, 0);
+            ((void (*)(Block_s005ab7a0*, LimbVectorData, Mat3, int))&::RepinBlockToTorso)(mpBlock, cand, mpBlock->mBaseOrientation, 0);
             block = mpBlock;
             block->mbOnFloor = flagC;
             if (block->mpSymmetric)
@@ -722,13 +746,13 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
             mbFlag70 = 0;
         }
         ((SP::cSPEditorModel_s004a_c610*)model)->SetIndices(0);
-        model->GetWorld()->SetDefaultFloorFilter();
-        model->GetWorld()->UpdateCollisionFilters();
+        ((s004b8af0::SP::cSPEditorPhysicsWorld_s8af0*)model->GetWorld())->SetDefaultFloorFilter();
+        ((s004b8af0::SP::cSPEditorPhysicsWorld_s8af0*)model->GetWorld())->UpdateCollisionFilters();
         if (model->IsColliding()) {
             int symIdx = mpBlock->GetSymmetryIndex();
             int sign = mpBlock->CalculateSymmetrySign();
             if (sign != symIdx)
-                mpBlock->SetModelBasedOnSymmetrySign(sign, 1, 1, 0, 0);
+                ((SP::EditorBlockPlacementView*)mpBlock)->SetModelBasedOnSymmetrySign(sign, 1, 1, 0, 0);
         }
     } else {
         block = mpBlock;
@@ -754,7 +778,7 @@ bool cSPEditorManipulationStackingSimple_s005b_ccc0::DoOnMouseMove(float x, floa
             ((cUIHints*)FUN_0067cac0(0x25180ef4, 1))->UnTriggerHint(0x25180ef4, true);
     }
     mpBlock->RecursiveFlagA();
-    EditorUtils::SetSymmetricBlocksUIState(mpBlock, &mPileList, 0);
+    ((void (*)(Block_s005ab7a0*, cSPEditorPileList*, int))&::SetSymmetricBlocksUIState)(mpBlock, &mPileList, 0);
     FUN_004a6d20(mpBlock, &mPileList, stacked, 0, 0, 0, 1, 1);
     if (!mChangedObject)
         mChangedObject = 1;

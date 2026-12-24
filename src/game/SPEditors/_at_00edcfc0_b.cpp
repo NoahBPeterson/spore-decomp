@@ -17,7 +17,8 @@ using SP::cString;
 #define VCP3(vt,off,p,a,b) (((void*(__thiscall*)(void*,int,int))((void**)(vt))[(off)/4])((void*)(p),(int)(a),(int)(b)))
 
 
-struct Sink    { char pad[4]; int F00830d10(int); };
+// The drawable returned by Cast(0x53eb526); its method is called directly.
+struct SPUIStdDrawable { virtual unsigned int GetImageIconColor(unsigned int index); };
 
 // @ 0x00eddee0
 extern "C" int __cdecl f00eddee0(void* p, int param_2) throw(...)
@@ -28,7 +29,7 @@ extern "C" int __cdecl f00eddee0(void* p, int param_2) throw(...)
         if (q != 0) {
             void* r = VCP1(q, 0xc, 0x53eb526);
             if (r != 0)
-                return ((Sink*)r)->F00830d10(0);
+                return ((SPUIStdDrawable*)r)->SPUIStdDrawable::GetImageIconColor(0);
         }
     }
     return -1;

@@ -90,13 +90,12 @@ extern uint32_t g_015ee1bc;   // 0x015ee1bc
 extern uint32_t g_015ee154;   // 0x015ee154
 
 // part-id triple initializers (slice s01244f50 /O2 part)
-extern "C" uint32_t __cdecl FNV1_String8(const char* s, uint32_t hash, unsigned int mode);   // 0x00932e80
-
 struct PartIds_s01244f50
 {
     uint32_t mFirst;    // +0
     uint32_t mSecond;   // +4
     uint32_t mThird;    // +8
+    PartIds_s01244f50() {}
     PartIds_s01244f50(uint32_t second, uint32_t first, uint32_t third)
     {
         mFirst = first;
@@ -134,17 +133,19 @@ void FUN_01281440() { g_015e8850 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0
 // @ 0x012817b0
 void init_15e8840()
 {
-    new (&g_15e8840) PartIds_s01244f50(FNV1_String8("Cell", 0x811c9dc5, 1),
-                                       FNV1_String8("Eye", 0x811c9dc5, 1),
-                                       FNV1_String8("Ball", 0x811c9dc5, 1));
+    uint32_t third = EA::Hash::FNV1_String8("Ball", 0x811c9dc5, 1);
+    uint32_t first = EA::Hash::FNV1_String8("Eye", 0x811c9dc5, 1);
+    uint32_t second = EA::Hash::FNV1_String8("Cell", 0x811c9dc5, 1);
+    new (&g_15e8840) PartIds_s01244f50(second, first, third);
 }
 
 // @ 0x01281800
 void init_15e89f8()
 {
-    new (&g_15e89f8) PartIds_s01244f50(FNV1_String8("Cell", 0x811c9dc5, 1),
-                                       FNV1_String8("Eye", 0x811c9dc5, 1),
-                                       FNV1_String8("Stalk", 0x811c9dc5, 1));
+    uint32_t third = EA::Hash::FNV1_String8("Stalk", 0x811c9dc5, 1);
+    uint32_t first = EA::Hash::FNV1_String8("Eye", 0x811c9dc5, 1);
+    uint32_t second = EA::Hash::FNV1_String8("Cell", 0x811c9dc5, 1);
+    new (&g_15e89f8) PartIds_s01244f50(second, first, third);
 }
 
 // @ 0x01281b20
@@ -397,3 +398,11 @@ uint32_t g_015ededc;   // 0x015ededc
 uint32_t g_015edf44;   // 0x015edf44
 uint32_t g_015ee154;   // 0x015ee154
 uint32_t g_015ee1bc;   // 0x015ee1bc
+uint32_t g_015e99a4;   // 0x015e99a4
+uint32_t g_015e9a0c;   // 0x015e9a0c
+uint32_t g_015ea600;   // 0x015ea600
+uint32_t g_015ea668;   // 0x015ea668
+uint32_t g_015ea87c;   // 0x015ea87c
+uint32_t g_015ea8e4;   // 0x015ea8e4
+PartIds_s01244f50 g_15e8840;   // 0x015e8840
+PartIds_s01244f50 g_15e89f8;   // 0x015e89f8

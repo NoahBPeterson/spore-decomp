@@ -36,10 +36,10 @@ struct Resource;
 ArenaTypeReg* __cdecl FUN_011e21b0(uint32 typeId);           // rw_FindTypeReg
 ArenaTypeReg* __cdecl FUN_011e22c0(uint32 typeId);           // ArenaTypeRegGetType
 
-extern "C" void FUN_011eaa50();                      // 0x011eaa50 initialiser (ret 0)
-extern "C" void FUN_011eaa80();                      // 0x011eaa80 teardown (ret 0)
-extern "C" void FUN_011eaaa0();                      // 0x011eaaa0
-extern "C" void __cdecl FUN_011eaad0(...);                      // 0x011eaad0
+__declspec(noinline) void RegisterHooksA();          // 0x011eaa50
+__declspec(noinline) void UnregisterHooksA();        // 0x011eaa80
+__declspec(noinline) void RegisterHooksB();          // 0x011eaaa0
+__declspec(noinline) void UnregisterHooksB();        // 0x011eaad0
 
 extern uint32 g_atomInitFlag;       // 0x016f4b00
 extern uint32 g_atomInitFlag2;      // 0x016f4b04
@@ -53,7 +53,7 @@ struct RwResource_16f2974 {
     volatile int mnRefCount;                 // +0x00
 };
 
-extern RwResource_16f2974 g_rwResource_16f2974;      // 0x016f2974
+RwResource_16f2974 g_rwResource_16f2974;             // 0x016f2974
 
 struct Interp {
     Interp* AddRef();
@@ -63,7 +63,7 @@ struct Interp {
 Interp* Interp::AddRef()
 {
     if (g_rwResource_16f2974.mnRefCount++ == 0)
-        FUN_011eaa50();
+        RegisterHooksA();
     return this;
 }
 
@@ -71,11 +71,11 @@ Interp* Interp::AddRef()
 void InterpRelease_011e2030()
 {
     if (--g_rwResource_16f2974.mnRefCount == 0)
-        FUN_011eaa80();
+        UnregisterHooksA();
 }
 
 // @ 0x011e2050
-extern "C" int g_016f2978;
+extern "C" int g_016f2978 = 0;
 extern "C" void* __fastcall FUN_011e2050(void* p, int)
 {
     int oldCount = g_016f2978;
@@ -84,7 +84,7 @@ extern "C" void* __fastcall FUN_011e2050(void* p, int)
     _ReadWriteBarrier();
     g_016f2978 = static_cast<int>(updatedCount);
     if (oldCount == 0)
-        FUN_011eaaa0();
+        RegisterHooksB();
     return p;
 }
 
@@ -94,7 +94,7 @@ extern "C" void __cdecl FUN_011e2080()
     int count = g_016f2978 - 1;
     g_016f2978 = count;
     if (count == 0) {
-        FUN_011eaad0();
+        UnregisterHooksB();
         return;
     }
 }
@@ -329,8 +329,14 @@ void __cdecl rw_ArenaSectionExternalArenas_ser(ArenaSection_s011e4a20* section, 
     arena->Pad(section->count * 4);     // room for the arena pointers
 }
 
+struct ArenaOwner {
+    int FUN_011e3e10(int id);               // 0x011e3e10
+};
 struct ArenaRegistry {
-    ArenaObject* Find(ArenaObject* id);     // 0x011e3e10
+    __forceinline ArenaObject* Find(ArenaObject* id)
+    {
+        return (ArenaObject*)((ArenaOwner*)this)->FUN_011e3e10((int)id);
+    }
 };
 
 struct ArenaManagerData {
@@ -420,9 +426,11 @@ uint32 __cdecl rw_ArenaSectionAtoms_fixup(ArenaSectionSubReferences* section, Ar
 uint32 __cdecl rw_ArenaSectionManifest_Fixup(ArenaSection_s011e4a20* section, Arena_s011e4a20* arena);  // 0x011e52b0
 uint32 __cdecl rw_ArenaSectionAtoms_serialize(ArenaSection_s011e4a20* section, Arena_s011e4a20* arena); // 0x011e5610
 uint32 __cdecl rw_ArenaSectionAtoms_Fixup(ArenaSection_s011e4a20* section, Arena_s011e4a20* arena);     // 0x011e4d70
-Arena_s011e4a20* __cdecl Arena_FUN_011e4970(ArenaSection_s011e4a20* section, Arena_s011e4a20* arena);                 // 0x011e4970
-Arena_s011e4a20* __cdecl FUN_011e4670(ArenaSection_s011e4a20* section, Arena_s011e4a20* arena);                 // 0x011e4670
-void   __cdecl FUN_011e4680(ArenaSection_s011e4a20* section, uint32 param, Arena_s011e4a20* arena);   // 0x011e4680
+int __cdecl Arena_FUN_011e4970(int section, int arena);                                        // 0x011e4970
+void __cdecl Arena_FUN_011e4670(int section, int arena);                                       // 0x011e4670
+struct ArenaChunkSrc;
+namespace rw { namespace core { namespace arena { struct ArenaStream; } } }
+void __cdecl FUN_011e4680(const ArenaChunkSrc* src, int unused, rw::core::arena::ArenaStream* stream);         // 0x011e4680
 void __cdecl rw_section_manifest_walk(ArenaSection_s011e4a20* section, uint32 param, Arena_s011e4a20* arena);  // 0x011e5170
 Arena_s011e4a20* __cdecl rw_section_types_advance(ArenaSection_s011e4a20* section, Arena_s011e4a20* arena);     // 0x011e4b20
 Arena_s011e4a20* __cdecl rw_section_ext_advance(ArenaSection_s011e4a20* section, Arena_s011e4a20* arena);       // 0x011e4bb0
@@ -444,7 +452,7 @@ void __cdecl rw_register_section_fixups(void)
 void __cdecl rw_register_section_writers(void)
 {
     ArenaTypeReg* type = FUN_011e22c0(0x10004);
-    type->getDescriptor = Arena_FUN_011e4970;
+    type->getDescriptor = (Arena_s011e4a20* (__cdecl*)(ArenaSection_s011e4a20*, Arena_s011e4a20*))Arena_FUN_011e4970;
     type->write = rw_section_manifest_walk;
     type = FUN_011e22c0(0x10005);
     type->getDescriptor = rw_section_types_advance;
@@ -453,8 +461,8 @@ void __cdecl rw_register_section_writers(void)
     type->getDescriptor = rw_section_ext_advance;
     type->write = rw_ArenaSectionExternalArenas_ser;
     type = FUN_011e22c0(0x10007);
-    type->getDescriptor = FUN_011e4670;
-    type->write = FUN_011e4680;
+    type->getDescriptor = (Arena_s011e4a20* (__cdecl*)(ArenaSection_s011e4a20*, Arena_s011e4a20*))Arena_FUN_011e4670;
+    type->write = (void (__cdecl*)(ArenaSection_s011e4a20*, uint32, Arena_s011e4a20*))FUN_011e4680;
     type = FUN_011e22c0(0x10008);
     type->getDescriptor = rw_section_pad_advance;
     type->write = rw_ArenaSectionAtoms_Refix;
@@ -479,10 +487,11 @@ extern u32 g_rwFsStream;                 // 0x016f4b0c  the singleton StreamImpl
 void* StreamImpl_new(u32 size);                              // 0x011e6d20
 void  __fastcall filesys_init(void* self);                   // 0x011e5a10
 void  __fastcall filesys_reset(void* self);                  // 0x011e5af0
-void  __fastcall CriticalSection_enter(void* cs);            // 0x011ecdb0
-void  __fastcall CriticalSection_ctor(void* cs);             // 0x011ecd90 (this in ecx)
-void  __fastcall CriticalSection_ctorD(void* cs);            // 0x011ecdd0 (this in ecx; takes the lock)
-void  __fastcall CriticalSection_dele(void* cs);             // 0x011ecde0 (this in ecx; releases the lock)
+struct LockState { u32 m_state; u32 m_04[8]; LockState() : m_state(0) {} };   // flag + CRITICAL_SECTION
+__declspec(noinline) void __fastcall CriticalSection_ctor(LockState* cs);        // 0x011ecd90
+__declspec(noinline) void __fastcall CriticalSection_dtor(LockState* cs);        // 0x011ecdb0
+__declspec(noinline) void __fastcall CriticalSection_enter(LockState* cs);       // 0x011ecdd0
+__declspec(noinline) void __fastcall CriticalSection_leave(LockState* cs);       // 0x011ecde0
 
 // The allocator's free request: zero-initialised, then the object to free is set.
 struct RwFsFreeRequest_11e5d30 {
@@ -528,11 +537,10 @@ void* __fastcall ListHead_clear(void* self)
 // @ 0x011e64d0
 void __fastcall StreamImpl_resetLock(void* self)
 {
-    CriticalSection_enter((char*)self + 0x74);
+    CriticalSection_dtor(reinterpret_cast<LockState*>((char*)self + 0x74));
     st32(self, 0x6c, 0);
 }
 
-struct LockState { u32 m_state; u32 m_04[8]; LockState() : m_state(0) {} };
 struct LockFlags { u8 m_00, m_01, m_02, m_03, m_04, m_05; LockFlags() : m_00(0), m_01(0), m_02(0), m_03(0), m_04(0), m_05(0) {} };
 struct FileSystemState {
     u32  m_count;            // +0x00
@@ -556,7 +564,7 @@ FileSystemState::FileSystemState(const char* name, void* extra, u8 flags) : m_co
     for (u32 i = 0; i < 16; ++i)
         m_devices[i] = 0;
     if (extra != 0) {
-        CriticalSection_ctorD(&m_lock);
+        CriticalSection_enter(&m_lock);
         for (u32 n = 0; n < 16; ++n) {
             if (m_devices[n] == 0) {
                 m_devices[n] = (u32)extra;
@@ -564,7 +572,7 @@ FileSystemState::FileSystemState(const char* name, void* extra, u8 flags) : m_co
                 break;
             }
         }
-        CriticalSection_dele(&m_lock);
+        CriticalSection_leave(&m_lock);
     }
 }
 
@@ -614,8 +622,12 @@ float Stopwatch_s011e8440::GetElapsedTime()
 }
 
 // ------------------------------------------------------------------ rw::core::stdc / filesys support
-extern "C" void* RwAlloc(uint32_t size);                                // 0x011e6d20
-extern "C" void* ResolvePath(const char* path, int flags);              // 0x011e5ff0
+struct StreamSync;
+struct StreamFile;
+StreamSync* __cdecl DeviceGetInstance(const char* path, int flags);      // 0x011e5ff0
+struct StreamHandle {
+  StreamHandle* open(const char* path, int flags, StreamFile* record);   // 0x011ecdf0
+};
 extern "C" uint32_t HashString(const char* s, uint32_t seed);           // 0x011e4590
 
 extern "C" void RegA(void* p);   // 0x011ed320
@@ -643,14 +655,17 @@ struct FreeDesc {
 };
 
 // filesys stream handle (0x28 bytes); only the fields the two helpers read.
-struct FsHandle {
-  uint8_t  m00[0x08];   // +0x00
+struct StreamVtbl;
+struct FsHandle : StreamHandle {
+  int32_t  m00;         // +0x00
+  int32_t  m04;         // +0x04
   int32_t  m08;         // +0x08
-  uint8_t  m0c[0x0c];   // +0x0c
+  int32_t  m0c;         // +0x0c
+  StreamVtbl* mDevice;  // +0x10
+  int32_t  m14;         // +0x14
   uint64_t mSize;       // +0x18  stream size (two dwords in the original)
 
-  FsHandle* Construct(const char* path, int flags, void* resolved); // 0x011ecdf0
-  void Cleanup();                                                   // 0x011ecf40
+  __declspec(noinline) void Cleanup();                              // 0x011ecf40
 };
 
 struct RwFsAllocatorIface {            // the filesys allocator as retail calls it: slot 2 frees a FreeDesc
@@ -664,8 +679,8 @@ struct FreeRequest : FreeDesc {         // a descriptor that frees one block
 
 // @ 0x011ea7d0
 bool FileIsNonEmpty(const char* path) {
-  FsHandle* mem = (FsHandle*)RwAlloc(0x28);
-  FsHandle* h = mem != 0 ? mem->Construct(path, 0, ResolvePath(path, 0)) : 0;
+  FsHandle* mem = (FsHandle*)StreamImpl_new(0x28);
+  FsHandle* h = mem != 0 ? (FsHandle*)mem->open(path, 0, (StreamFile*)DeviceGetInstance(path, 0)) : 0;
   int size = h->m08;
   bool nonempty = size != 0;
   h->Cleanup();
@@ -676,8 +691,8 @@ bool FileIsNonEmpty(const char* path) {
 
 // @ 0x011ea850
 uint64_t FileSizePair(const char* path) {
-  FsHandle* mem = (FsHandle*)RwAlloc(0x28);
-  FsHandle* h = mem != 0 ? mem->Construct(path, 0, ResolvePath(path, 0)) : 0;
+  FsHandle* mem = (FsHandle*)StreamImpl_new(0x28);
+  FsHandle* h = mem != 0 ? (FsHandle*)mem->open(path, 0, (StreamFile*)DeviceGetInstance(path, 0)) : 0;
   int open = h->m08;
   uint64_t size = 0;
   if (open != 0)
@@ -818,8 +833,8 @@ void ArrayOwner::Init(void* alloc) {
 }
 
 // ------------------------------------------------------------------ rw::core::arena subreferences / handles
-extern "C" void* g_rwAllocFn;                              // 0x016f4ae4  rw::core::stdc alloc callback
-extern "C" void* g_rwFreeFn;                               // 0x016f4aec  rw::core::stdc free callback
+extern "C" void* g_rwAllocFn = 0;                            // 0x016f4ae4  rw::core::stdc alloc callback
+extern "C" void* g_rwFreeFn = 0;                             // 0x016f4aec  rw::core::stdc free callback
 
 // @ 0x011eb060
 void FUN_011eb060(int* p)
@@ -953,7 +968,7 @@ struct SYSTEM_INFO
 #define EXCEPTION_CONTINUE_EXECUTION (-1)
 #define EXCEPTION_EXECUTE_HANDLER 1
 
-void* FUN_006abeb0(unsigned int);                    // 0x006abeb0  thread-record allocator
+extern "C" void* FUN_006abeb0(unsigned int);         // 0x006abeb0  thread-record allocator
 
 extern "C" char g_16f4eb0[];   // 0x016f4eb0, table of thread records (stride 0x64)
 extern "C" char g_16f5b30[];   // 0x016f5b30, end of the table
@@ -1439,32 +1454,32 @@ void* ThreadStarter::createThread(int ctx, int arg, ThreadDesc* desc, int start)
 }
 
 // @ 0x011ecd90
-void __fastcall f_011ecd90(int* p)
+void __fastcall CriticalSection_ctor(LockState* p)
 {
-    InitializeCriticalSection((void*)(p + 1));
-    *p = 1;
+    InitializeCriticalSection((void*)p->m_04);
+    p->m_state = 1;
 }
 
 // @ 0x011ecdb0
-void __fastcall f_011ecdb0(int* p)
+void __fastcall CriticalSection_dtor(LockState* p)
 {
-    if (*p)
+    if (p->m_state)
     {
-        DeleteCriticalSection((void*)(p + 1));
-        *p = 0;
+        DeleteCriticalSection((void*)p->m_04);
+        p->m_state = 0;
     }
 }
 
 // @ 0x011ecdd0
-void __fastcall f_011ecdd0(int* p)
+void __fastcall CriticalSection_enter(LockState* p)
 {
-    if (*p) EnterCriticalSection((void*)(p + 1));
+    if (p->m_state) EnterCriticalSection((void*)p->m_04);
 }
 
 // @ 0x011ecde0
-void __fastcall f_011ecde0(int* p)
+void __fastcall CriticalSection_leave(LockState* p)
 {
-    if (*p) LeaveCriticalSection((void*)(p + 1));
+    if (p->m_state) LeaveCriticalSection((void*)p->m_04);
 }
 
 struct StreamVtbl {
@@ -1476,20 +1491,16 @@ struct StreamVtbl {
 };
 
 // @ 0x011ecf40
-extern "C" void __fastcall FUN_011ecf40(char* self, int edx_unused)
+void FsHandle::Cleanup()
 {
-    int t1002 = (int)self;
-    int t1003 = *(int*)(self + 8);
-    int t1005 = 0;
-    if (t1003 != t1005) {
-        int t1006 = *(int*)(self + 16);
-        ((StreamVtbl*)t1006)->s4(t1003);
-    }
-    *(int*)(self + 4) = t1005;
-    *(int*)(self + 8) = t1005;
-    *(int*)(self + 12) = t1005;
-    *(int*)(self + 16) = t1005;
-    *(int*)self = t1005;
+    int stream = m08;
+    if (stream != 0)
+        mDevice->s4(stream);
+    m04 = 0;
+    m08 = 0;
+    m0c = 0;
+    mDevice = 0;
+    m00 = 0;
 }
 
 // ------------------------------------------------------------------ rw::core::stdc / rw::graphics helpers
@@ -1558,7 +1569,8 @@ uint* rw::core::stdc::Memset32(uint* dst, uint value, uint size)
 }
 
 ushort MapShaderHandle(void* arena, ushort h);                        // 0x011f42c0
-extern "C" void __cdecl EmbeddedState_Fixup(void* a, char* b);        // 0x011f2e10
+struct VertexDescriptor_s011f21a0;
+bool VertexDescriptor_CreateWrapper(VertexDescriptor_s011f21a0* desc);   // 0x011f2e10
 
 // rw::core::arena::Arena::IdToObject is __thiscall (ecx = the arena's id table owner, one stack argument).
 struct ArenaSelf {
@@ -1586,7 +1598,7 @@ void EmbeddedStateFixup(char* state, void* arena)
                 p += 0x40;
         }
         if (flags & 0x100000) {
-            EmbeddedState_Fixup(p, (char*)arena);
+            ((bool(__cdecl*)(void*, char*))VertexDescriptor_CreateWrapper)(p, (char*)arena);
             p += (*(ushort*)(p + 0xc) + 2) * 0xc;
         }
         if (flags & 8) {
@@ -1660,9 +1672,10 @@ struct ShaderBlock
     ushort m_pad6;
 };
 
-extern "C" void __fastcall EmbeddedState_DestroyShader(void* p);   // 0x011f3130
+void __fastcall FUN_011f3130(void* desc);                          // 0x011f3130
+__forceinline void EmbeddedState_DestroyShader(void* p) { FUN_011f3130(p); }
 
-extern uint  g_shaderDataDirty[];       // 0x016f89f8  one bit per shader constant
+extern uint  g_shaderDirty[];           // 0x016f89f8  one bit per shader constant
 extern void* g_shaderData[];            // 0x016f65a8  current values of each shader constant
 
 __forceinline void SetDirtyBit(uint* words, uint index)
@@ -1695,7 +1708,7 @@ void __fastcall EmbeddedStateCleanupShaders(char* state)
                 if (g_shaderData[block->m_handle] == p) {
                     g_shaderData[block->m_handle] = 0;
                     reinterpret_cast<uint&>(g_softStateUpdated) |= 8;
-                    SetDirtyBit(g_shaderDataDirty, block->m_handle);
+                    SetDirtyBit(g_shaderDirty, block->m_handle);
                 }
                 p += block->m_size;
             } else

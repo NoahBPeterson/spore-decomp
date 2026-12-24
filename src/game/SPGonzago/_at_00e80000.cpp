@@ -18,6 +18,7 @@ using SP::cSpatialObject;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
 #include "EA/UTFWin/CustomWinProc.h"
+#include "SP/cDirectPropertyList.h"
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 struct cUIElement_s0081_2d90 {  // defined in Spui/SmallFunctions.cpp
     bool FUN_00812d90();  // 0x00812d90
@@ -31,7 +32,6 @@ extern int* gListSentinel;        // 0x016b44f0
 
 // ---- items of slice s00e819b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern int* gListSentinel;        // 0x016b44f0
-struct C006a17e0 { void FUN_006a17e0(int a, int b); };
 // ---- items of slice s00e819b0 end
 
 // ---- items of slice s00e84850 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -55,8 +55,9 @@ public:
 // ---- items of slice s00e84850 end
 
 // ---- items of slice s00e855e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void __cdecl ComputeCenterOfMass(int n, const Vector3* positions, const float* masses,
-                                 Vector3* center);
+struct Vector3_s00e8_5dc0;
+void ComputeCenterOfMass(int n, const Vector3_s00e8_5dc0* positions, const float* masses,
+                         Vector3_s00e8_5dc0* center);
 // ---- items of slice s00e855e0 end
 
 // ---- items of slice s00e85dc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -236,9 +237,9 @@ public:
 // ---- items of slice s00e8d0e0 end
 
 // @ 0x00e82500
-void FUN_00e82500(int a)
+void FUN_00e82500(bool value)
 {
-    ((C006a17e0*)((int*)SP::sAppProperties))->FUN_006a17e0(0x28, a);
+    SP::sAppProperties->SetBoolProperty(0x28, value);
 }
 
 // @ 0x00e85190
@@ -356,7 +357,7 @@ void FUN_00e855e0(int n, float* a)
 // @ 0x00e85a60
 void FUN_00e85a60(int n, const Vector3* pts, const float* masses, Vector3* centred, Vector3* centre, float* aqq)
 {
-    ComputeCenterOfMass(n, pts, masses, centre);
+    ComputeCenterOfMass(n, reinterpret_cast<const Vector3_s00e8_5dc0*>(pts), masses, reinterpret_cast<Vector3_s00e8_5dc0*>(centre));
 
     // shift the particles into centre-relative coordinates
     for (int i = 0; i < n; ++i) {

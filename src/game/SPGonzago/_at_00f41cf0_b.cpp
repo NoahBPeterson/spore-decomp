@@ -121,7 +121,11 @@ struct ScenarioRecords {
     ScenarioRecord* mpRecords;      // +0x2c10
 };
 
-struct ScenarioObj {
+namespace ns_f41dc0 {
+struct ScenarioObj { bool Eval427c0(); };   // 0x00f427c0, defined in SPTerrain/_at_00f40000.cpp
+}
+
+struct ScenarioObj : ns_f41dc0::ScenarioObj {
     char     pad00[0x10];           // +0x000
     ScenarioRecords* mpManager;     // +0x010
     char     pad14[0x8c - 0x14];    // +0x014
@@ -136,7 +140,6 @@ struct ScenarioObj {
     int      mFieldE0;              // +0x0e0
     int      mFieldE4;              // +0x0e4
 
-    bool Eval427c0();               // 0x00f427c0
     void Call41820(int param);      // 0x00f41820
     void Sub_00f41300();                // 0x00f41300
     void Sub_00f3c420();                // 0x00f3c420

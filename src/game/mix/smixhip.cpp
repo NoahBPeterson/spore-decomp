@@ -16,7 +16,8 @@ namespace Snd { int  FUN_01168580(Resampler* self); }             // 0x01168580
 namespace Snd { void FUN_011685b0(Resampler* self, int* values); } // 0x011685b0
 namespace rw { namespace audio { namespace core { struct MpegListNode; } } }
 namespace rw { namespace audio { namespace core { void MpegList_Insert(void**, rw::audio::core::MpegListNode*); } } }  // 0x011596d0
-void  MpegList_Unlink(void* dst, void* src);                       // 0x1159710
+struct MpegListNode_s01159630;
+void  MpegList_Unlink(void** head, MpegListNode_s01159630* node);  // 0x1159710
 // ---- items of slice s01156960 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -69,7 +70,7 @@ void MIX_sethighpass(int voice, int cutoff)
         HighpassState_01156a60* volatile& state = (HighpassState_01156a60* volatile&)mixVoice->mpHighpass;
         Snd::FUN_011685b0((Snd::Resampler*)state, &params.mnCutoff);
     } else if (mixVoice->mpHighpass) {
-        MpegList_Unlink(mixVoice->mFilters, mixVoice->mpHighpass);
+        MpegList_Unlink(mixVoice->mFilters, (MpegListNode_s01159630*)mixVoice->mpHighpass);
         rw::audio::core::gSystem->Free(mixVoice->mpHighpass, 0);
         mixVoice->mpHighpass = 0;
     }

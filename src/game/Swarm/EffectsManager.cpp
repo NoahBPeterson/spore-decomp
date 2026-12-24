@@ -12,7 +12,9 @@
 #include "types.h"
 #include <new>
 #include "assign_vector_range.h"
-struct BasicString;
+namespace eastl { extern void* gpEmptyBucketArray[]; }   // 0x0154df28
+namespace EA { namespace Swarm { bool __cdecl OpenEffectsFile(const char* path); } }   // 0x00a72f70
+struct BasicString { BasicString* assign(const char* first, const char* last); };   // 0x00454cb0
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 void InitializeSwarmFactories();
 void InitMaterialTable();
@@ -35,7 +37,6 @@ using EA::Stopwatch;
 using EA::Swarm::cGlobalParams;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" bool  OpenEffectsFile(const char* x);                                     // 0x00a72f70
 extern "C" void  cGlobalParams_ctor(void* p);                                        // 0x00a6cdb0
 struct SL71 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void v0a360(void* pos, void* value);  // 0x00a0a360
@@ -187,8 +188,12 @@ struct Ctx {
     void ForEachRegB(uint32_t arg); // 0x00a69380
 };
 
+// Placement form with no matching delete: retail has no unwind state around the construction.
+struct PlaceAt {};
+inline void* operator new(unsigned, void* p, PlaceAt) throw() { return p; }
+
 struct cDistributeWorldExt_00a92d90 {
-    cDistributeWorldExt_00a92d90* ctor(void* mgr, float* density); // 0x00a70780
+    cDistributeWorldExt_00a92d90(unsigned int flags, const void* params); // 0x00a70780
     void SelectEffects(int);  // 0x00a719c0
     void ResetVisualEffectDescriptions(int);  // 0x00a72010
     void RecreateActiveVisualEffects(int);  // 0x00a72060
@@ -299,7 +304,7 @@ struct ICollection : IRefCounted {
     uint32_t m04[25];                         // +0x04..+0x68
     CompMap  mCompMap;                        // +0x68
 
-    void ForEachRegB(void* mgr);              // 0x00a69380
+    __forceinline void ForEachRegB(void* mgr) { ((::Ctx*)this)->ForEachRegB((unsigned)mgr); }   // 0x00a69380
 };
 
 struct IValue : IRefCounted {
@@ -532,7 +537,7 @@ void Ctx::ForEachRegA(uint32_t arg)
 }
 
 // @ 0x00a69380
-void Ctx::ForEachRegB(uint32_t arg)
+__declspec(noinline) void Ctx::ForEachRegB(uint32_t arg)
 {
     for (int t = 0; t < 32; ++t) {
         if (g_RegA[t].pf4 != 0) {
@@ -557,7 +562,7 @@ struct RefVec {
 };
 
 // @ 0x00a693f0
-void RefVec::DestroyRange(RefObject** first, RefObject** last)
+__declspec(noinline) void RefVec::DestroyRange(RefObject** first, RefObject** last)
 {
     for (; first < last; ++first) {
         RefObject* o = *first;
@@ -585,8 +590,9 @@ struct InsertResult {
     uint8_t  mbInserted;    // +0x08
 };
 
-struct EString_s00a6_a2f0 { char* b; char* e; char* cap; void* alloc; BasicString *assign(char const *first, char const *last); };
+struct EString_s00a6_a2f0 { char* b; char* e; char* cap; void* alloc; __forceinline BasicString *assign(char const *first, char const *last) { return ((BasicString*)this)->assign(first, last); } };
 
+struct Hashtable_s00a6_9c80 { void find_as(void** out, const char** keyp, int a2, int a3); };   // 0x00a69c80
 struct HTNode { EString_s00a6_a2f0 mKey; unsigned mHash; HTNode* mpNext; HTNode* init(const EString_s00a6_a2f0* keyp); };
 
 struct HTInsertOut { HTNode* mpNode; HTNode** mpSlot; uint8_t mbInserted; };
@@ -597,7 +603,7 @@ struct RehashPolicy { void rehash(RehashResult* out, unsigned* pCount, unsigned 
 
 struct HashTable {
     unsigned mx00; HTNode** mpBuckets; unsigned muBucketCount; unsigned muSize; RehashPolicy mPolicy;
-    void find_as(void** out, const char** keyp, unsigned a2, unsigned a3);
+    __forceinline void find_as(void** out, const char** keyp, unsigned a2, unsigned a3) { ((Hashtable_s00a6_9c80*)this)->find_as(out, keyp, (int)a2, (int)a3); }
     HashTable* insert_node(HTInsertOut* out, const EString_s00a6_a2f0* keyp, unsigned unused);
     void rehashTail(unsigned newSize);
 };
@@ -677,17 +683,8 @@ struct HashTable {
 };
 }
 
-namespace port_00a6bd40 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
-}
 
-namespace port_00a6bd40 {
-extern const char kAllocatorName[];
-}
 
-namespace port_00a6bd40 {
-extern const char kAllocatorFile[];
-}
 
 extern const char kAllocatorFile[];
 
@@ -712,13 +709,13 @@ bool HashKeyMap::HasKey(EString_s00a6_a2f0* target, unsigned key)
 }
 
 // Declarations the functions below use (from _at_00a60000.cpp).
-void* __cdecl MoveBack12(void* first, void* last, void* dest);
+extern "C" void** CopyRefs_00d3b3c0(void** begin, void** end, void** out) throw(...);   // 0x00d3b3c0
 
 struct RefObject_s00a6_a2f0 { virtual void Release(int flag); virtual void Destroy(); int mnRefCount; };
 
 struct RefVec_s00a6_a2f0 {
     RefObject_s00a6_a2f0** b; RefObject_s00a6_a2f0** e; RefObject_s00a6_a2f0** cap;
-    void DestroyRange(RefObject_s00a6_a2f0** first, RefObject_s00a6_a2f0** last);
+    __forceinline void DestroyRange(RefObject_s00a6_a2f0** first, RefObject_s00a6_a2f0** last) { ((RefVec*)this)->DestroyRange((RefObject**)first, (RefObject**)last); }
     void insert(RefObject_s00a6_a2f0** pos, RefObject_s00a6_a2f0** value);
     void insert_n(RefObject_s00a6_a2f0** pos, unsigned n, RefObject_s00a6_a2f0** value);
     void Resize(unsigned n);
@@ -734,7 +731,7 @@ void RefVec_s00a6_a2f0::Resize(unsigned n)
     } else {
         RefObject_s00a6_a2f0** first = b + n;
         RefObject_s00a6_a2f0** last = e;
-        RefObject_s00a6_a2f0** res = (RefObject_s00a6_a2f0**)MoveBack12(last, e, first);
+        RefObject_s00a6_a2f0** res = (RefObject_s00a6_a2f0**)CopyRefs_00d3b3c0((void**)last, (void**)e, (void**)first);
         DestroyRange(res, e);
         e -= last - first;
     }
@@ -761,7 +758,7 @@ struct Rec84 {
 
 struct Tag_00a6af10 {};
 
-void __cdecl UninitCopy84_00a6af10(char** out, char* first, char* last, char* dest, Tag_00a6af10 tag);
+extern "C" void FUN_00a6a9c0();   // 0x00a6a9c0, the uninitialized copy of Rec84
 
 // @ 0x00a6af10
 VecRec84& VecRec84::assign(const VecRec84& o)
@@ -775,7 +772,7 @@ VecRec84& VecRec84::assign(const VecRec84& o)
     cap = buf + n * sizeof(Rec84);
     Tag_00a6af10 tag;
     char* end;
-    ((UninitializedCopyFn)UninitCopy84_00a6af10)(&end, Iter(o.b), Iter(o.e), Iter(buf), tag);
+    ((UninitializedCopyFn)FUN_00a6a9c0)(&end, Iter(o.b), Iter(o.e), Iter(buf), tag);
     e = end;
     return *this;
 }
@@ -895,7 +892,7 @@ static __forceinline void SlotInsert(SlotRecVec* v, SlotRecord* position, unsign
 }
 
 // @ 0x00a6b400
-void SlotVec::insert_n(Slot20* pos, unsigned count, const Slot20* value)
+__declspec(noinline) void SlotVec::insert_n(Slot20* pos, unsigned count, const Slot20* value)
 {
     SlotInsert((SlotRecVec*)this, (SlotRecord*)pos, count, *(const SlotRecord*)value);
 }
@@ -913,7 +910,8 @@ extern "C" unsigned char g_0145594c[];
 
 extern "C" unsigned char g_01455950[];
 
-struct HTable { void FUN_006a85b0(unsigned int, unsigned int); };
+struct HashStrNode;
+struct HTable { void DoFreeNodes(HashStrNode** pBucketArray, unsigned int n); };   // 0x006a85b0
 
 struct C_007611f0 { void FUN_007611f0(unsigned int, unsigned int); };
 
@@ -941,7 +939,7 @@ struct il2c_m2_00a6b650 {
         int t1019; int t1020; int t1026;
         t1019 = (int)(*(int*)((char*)this + 8));
         t1020 = (int)(*(int*)((char*)this + 4));
-        ((HTable*)((int)this))->FUN_006a85b0((unsigned int)(t1020), (unsigned int)(t1019));
+        ((HTable*)((int)this))->DoFreeNodes((HashStrNode**)(t1020), (unsigned int)(t1019));
         *(int*)((char*)((int)this) + 12) = (int)((int)0);
         if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)1) {
             t1026 = (int)(*(int*)((char*)((int)this) + 4));
@@ -1034,7 +1032,7 @@ extern "C" void __fastcall FUN_00a6b650(char* self, int edx_unused)
 
 // Declarations the functions below use (from _at_00a60000.cpp).
 // ---- slice s00a6a2f0 ----------------------------------------------------
-void  __cdecl UninitCopy84(void** out, void* first, void* last, void* dest, void* src);
+extern "C" void FUN_00a6a9c0();   // 0x00a6a9c0, the uninitialized copy of Rec84
 
 void  __cdecl Copy84(void* first, void* last, void* dest);
 
@@ -1092,7 +1090,7 @@ struct Calls_00a6b9a0 {
     static __forceinline void DestroyValues(void* v, Rec84_s00a6_b650* first, Rec84_s00a6_b650* last) { ((Rec84Vec_s00a6_b650*)v)->DestroyRange(first, last); }
     static __forceinline void Free(Rec84_s00a6_b650* p) { operator delete[](p); }
     static __forceinline Rec84_s00a6_b650* Copy(const Rec84_s00a6_b650* first, const Rec84_s00a6_b650* last, Rec84_s00a6_b650* dest) { return ((Rec84_s00a6_b650*(__cdecl*)(const Rec84_s00a6_b650*, const Rec84_s00a6_b650*, Rec84_s00a6_b650*))Copy84)(first, last, dest); }
-    static __forceinline void* UninitializedCopy() { return (void*)UninitCopy84; }
+    static __forceinline void* UninitializedCopy() { return (void*)FUN_00a6a9c0; }
 };
 
 namespace port_00a6bd40 {
@@ -1135,13 +1133,13 @@ Rec84Vec_s00a6_b650& Rec84Vec_s00a6_b650::operator=(const Rec84Vec_s00a6_b650& o
 // Declarations the functions below use (from _at_00a60000.cpp).
 struct Slot20_s00a6_b650 {
     int* mpBegin; int* mpEnd; int* mpCap; unsigned m10, m14;
-    void DestroyRange(int* first, int* last);
+    __forceinline void DestroyRange(int* first, int* last) { ((RefVec*)this)->DestroyRange((RefObject**)first, (RefObject**)last); }
 };
 
 struct SlotVec_s00a6_b650 {
     Slot20_s00a6_b650* mpBegin; Slot20_s00a6_b650* mpEnd; Slot20_s00a6_b650* mpCap; void* mAlloc[2];
     SlotVec_s00a6_b650* init(unsigned n, void* alloc);
-    void insert_n(Slot20_s00a6_b650* pos, unsigned count, const Slot20_s00a6_b650* value);
+    __forceinline void insert_n(Slot20_s00a6_b650* pos, unsigned count, const Slot20_s00a6_b650* value) { ((SlotVec*)this)->insert_n((Slot20*)pos, count, (const Slot20*)value); }
     void erase(Slot20_s00a6_b650* first, Slot20_s00a6_b650* last);
     void DestroySlots(Slot20_s00a6_b650* first, Slot20_s00a6_b650* last);
     void Resize(unsigned n);
@@ -1171,10 +1169,12 @@ extern float gRec34;
 
 extern float gRec38;
 
+struct FloatVec { FloatVec& operator=(const FloatVec& x); };   // 0x0050d4e0
+
 struct FloatVec_s00a6_b650 {
     float* mpBegin; float* mpEnd; float* mpCap; void* mAlloc[2];
     FloatVec_s00a6_b650() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    FloatVec_s00a6_b650& operator=(const FloatVec_s00a6_b650& o);
+    __forceinline FloatVec_s00a6_b650& operator=(const FloatVec_s00a6_b650& o) { *(FloatVec*)this = *(const FloatVec*)&o; return *this; }
 };
 
 struct Word5_s00a6_b650 { unsigned m0, m1, m2, m3, m4; };
@@ -1214,9 +1214,6 @@ BigRec_s00a6_b650& BigRec_s00a6_b650::operator=(const BigRec_s00a6_b650& o)
 }
 
 // Declarations the functions below use (from _at_00a60000.cpp).
-namespace port_00a6bd40 {
-void __cdecl Deallocate(void* p);
-}
 
 namespace port_00a6bd40 {
 Element* UninitializedMovePtrStart(Element* first, Element* last, Element* dest);
@@ -1289,12 +1286,12 @@ static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const
         const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
         const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
-        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), (const char*)kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
         T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
         UninitializedFillN(pNewEnd, n, &value);
         pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
         if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
-            Deallocate(self->mpBegin);
+            operator delete[](self->mpBegin);
         self->mpBegin = pNewData;
         self->mpEnd = pNewEnd;
         self->mpCapacity = pNewData + nNewSize;
@@ -1304,7 +1301,7 @@ static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const
 
 namespace port_00a6bd40 {
 // @ 0x00a6bd40
-void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+__declspec(noinline) void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
 {
     DoInsertValues(this, position, n, value);
 }
@@ -1315,7 +1312,7 @@ void __stdcall FreeRecs58Std(unsigned p, unsigned end);
 
 struct Rec58Vec_s00a6_b650 {
     BigRec_s00a6_b650* mpBegin; BigRec_s00a6_b650* mpEnd; BigRec_s00a6_b650* mpCap; void* mAlloc[2];
-    void insert_n(BigRec_s00a6_b650* pos, unsigned count, const BigRec_s00a6_b650* value);
+    __forceinline void insert_n(BigRec_s00a6_b650* pos, unsigned count, const BigRec_s00a6_b650* value) { ((port_00a6bd40::ElementVector*)this)->InsertValues((port_00a6bd40::Element*)pos, count, *(const port_00a6bd40::Element*)value); }
     void Resize(unsigned n);
     void erase(BigRec_s00a6_b650* first, BigRec_s00a6_b650* last);
     void FreeRecs58Std(BigRec_s00a6_b650* first, BigRec_s00a6_b650* last);
@@ -1399,11 +1396,11 @@ unsigned EffectDb_s00a6_b650::AppendEffect(const BigRec_s00a6_b650& value)
 }
 
 // Declarations the functions below use (from _at_00a60000.cpp).
-extern "C" void FUN_00ab2910();
+namespace SP { int FUN_00ab2910(); }
 
 extern "C" void FUN_00aa1bb0();
 
-extern "C" void FUN_00a97f10();
+void FUN_00a97f10();
 
 extern "C" void FUN_00aa2fa0();
 
@@ -1418,18 +1415,18 @@ extern "C" void FUN_00abcdf0();
 
 extern "C" void FUN_00abe7d0();
 
-extern "C" void FUN_00a984f0();
+void FUN_00a984f0();
 
 extern "C" void FUN_00a938d0();
 
-extern "C" void FUN_00abb5b0();
+void FUN_00abb5b0();
 
 
 
 // @ 0x00a6c750
 void __cdecl InitCodecH()
 {
-    FUN_00ab2910();
+    SP::FUN_00ab2910();
     FUN_00aa1bb0();
     FUN_00a97f10();
     FUN_00aa2fa0();
@@ -1668,21 +1665,21 @@ long long cEffectsManagerView::GetS1c(int t)
 bool __stdcall RangeNotEmpty(RangeDesc* range)
 {
     if (!range->path.empty())
-        return OpenEffectsFile(range->path.c_str());
+        return EA::Swarm::OpenEffectsFile(range->path.c_str());
     return false;
 }
 
 // @ 0x00a6cdb0
 extern float const kMinusOne;
-extern "C" unsigned char g_013ec5b4[];
+extern float gPropDefault;                                   // 0x013ec5b4 (1000.0f)
 extern float const kOne;
 extern "C" float g_1488874;
-extern "C" unsigned char g_016768c4[];
-extern "C" unsigned char g_016768c8[];
-extern "C" unsigned char g_016768cc[];
-extern "C" unsigned char g_016768ec[];
-extern "C" unsigned char g_016768f0[];
-extern "C" unsigned char g_016768f4[];
+float g_016768c4;   // 0x016768c4
+float g_016768c8;   // 0x016768c8
+float g_016768cc;   // 0x016768cc
+float g_016768ec;   // 0x016768ec
+float g_016768f0;   // 0x016768f0
+float g_016768f4;   // 0x016768f4
 extern "C" unsigned char g_01676930[];
 extern "C" unsigned char g_01676998[];
 struct C_0045dca0_s00a6cdb0 { void FUN_0045dca0(unsigned int); };
@@ -1720,7 +1717,7 @@ extern "C" int __fastcall FUN_00a6cdb0(char* self, int edx_unused)
     t1005 = (int)((int)0);
     *(float*)((char*)(t1004)) = (float)(t1000);
     *(float*)((char*)(t1004) + 4) = (float)(t1000);
-    t1006 = (float)((float)(*(float*)g_013ec5b4));
+    t1006 = (float)((float)(gPropDefault));
     t1007 = (int)(t1004 + (int)28);
     *(int*)((char*)(t1004) + 8) = (int)((int)20);
     *(float*)((char*)(t1004) + 12) = (float)(t1006);
@@ -1747,42 +1744,42 @@ extern "C" int __fastcall FUN_00a6cdb0(char* self, int edx_unused)
     *(unsigned char*)((char*)(t1004) + 176) = (unsigned char)((unsigned char)(t1005));
     *(int*)((char*)(t1004) + 180) = (int)(t1005);
     *(int*)((char*)(t1004) + 184) = (int)(t1005);
-    t1017 = (float)((float)(*(float*)g_016768ec));
+    t1017 = (float)((float)(g_016768ec));
     *(float*)((char*)(t1004) + 188) = (float)(t1017);
-    t1018 = (float)((float)(*(float*)g_016768f0));
+    t1018 = (float)((float)(g_016768f0));
     *(float*)((char*)(t1004) + 192) = (float)(t1018);
-    t1019 = (float)((float)(*(float*)g_016768f4));
+    t1019 = (float)((float)(g_016768f4));
     *(float*)((char*)(t1004) + 196) = (float)(t1019);
     *(float*)((char*)(t1004) + 200) = (float)(t1015);
-    t1020 = (float)((float)(*(float*)g_016768ec));
+    t1020 = (float)((float)(g_016768ec));
     *(float*)((char*)(t1004) + 204) = (float)(t1020);
-    t1021 = (float)((float)(*(float*)g_016768f0));
+    t1021 = (float)((float)(g_016768f0));
     *(float*)((char*)(t1004) + 208) = (float)(t1021);
-    t1022 = (float)((float)(*(float*)g_016768f4));
+    t1022 = (float)((float)(g_016768f4));
     *(float*)((char*)(t1004) + 212) = (float)(t1022);
     t1023 = (float)((float)(*(float*)(unsigned char*)&kMinusOne));
     *(float*)((char*)(t1004) + 216) = (float)(t1015);
     *(float*)((char*)(t1004) + 220) = (float)(t1015);
     *(float*)((char*)(t1004) + 224) = (float)(t1023);
     *(float*)((char*)(t1004) + 228) = (float)(t1015);
-    t1024 = (float)((float)(*(float*)g_016768ec));
+    t1024 = (float)((float)(g_016768ec));
     *(float*)((char*)(t1004) + 232) = (float)(t1024);
-    t1025 = (float)((float)(*(float*)g_016768f0));
+    t1025 = (float)((float)(g_016768f0));
     *(float*)((char*)(t1004) + 236) = (float)(t1025);
-    t1026 = (float)((float)(*(float*)g_016768f4));
+    t1026 = (float)((float)(g_016768f4));
     *(float*)((char*)(t1004) + 240) = (float)(t1026);
-    t1027 = (float)((float)(*(float*)g_016768c4));
+    t1027 = (float)((float)(g_016768c4));
     *(float*)((char*)(t1004) + 244) = (float)(t1027);
-    t1028 = (float)((float)(*(float*)g_016768c8));
+    t1028 = (float)((float)(g_016768c8));
     *(float*)((char*)(t1004) + 248) = (float)(t1028);
-    t1029 = (float)((float)(*(float*)g_016768cc));
+    t1029 = (float)((float)(g_016768cc));
     *(float*)((char*)(t1004) + 252) = (float)(t1029);
     *(float*)((char*)(t1004) + 256) = (float)(t1015);
-    t1030 = (float)((float)(*(float*)g_016768c4));
+    t1030 = (float)((float)(g_016768c4));
     *(float*)((char*)(t1004) + 260) = (float)(t1030);
-    t1031 = (float)((float)(*(float*)g_016768c8));
+    t1031 = (float)((float)(g_016768c8));
     *(float*)((char*)(t1004) + 264) = (float)(t1031);
-    t1032 = (float)((float)(*(float*)g_016768cc));
+    t1032 = (float)((float)(g_016768cc));
     *(float*)((char*)(t1004) + 268) = (float)(t1032);
     t1033 = (float)((float)(*(float*)(unsigned char*)&g_1488874));
     t1034 = (unsigned char)((int)1);
@@ -2563,10 +2560,7 @@ bool cEffectsManagerView::Init()
         IWorld* w;
         {
             void* mem = operator new[](0xa4, kSwarm, 0, 0, 0, 0);
-            if (mem != 0)
-                w = (IWorld*)((cDistributeWorldExt_00a92d90*)mem)->ctor(this, &mDensity);
-            else
-                w = 0;
+            w = (IWorld*)new (mem, PlaceAt()) cDistributeWorldExt_00a92d90((unsigned int)this, &mDensity);
         }
         w->v4c();
         w->v1c(mRenderer);
@@ -2623,10 +2617,7 @@ IWorld* cEffectsManagerView::CreateWorld(unsigned id, unsigned b)
     IWorld* w;
     {
         void* mem = operator new[](0xa4, kSwarm, 0, 0, 0, 0);
-        if (mem != 0)
-            w = (IWorld*)((cDistributeWorldExt_00a92d90*)mem)->ctor(this, &mDensity);
-        else
-            w = 0;
+        w = (IWorld*)new (mem, PlaceAt()) cDistributeWorldExt_00a92d90((unsigned int)this, &mDensity);
     }
     w->v4c();
     w->v1c(mRenderer);
@@ -2771,7 +2762,6 @@ struct ManagerCounters_00a6e1a0 {
             mValue[i] = 0;
     }
 };
-extern "C" void* g_154df28[2];   // 0x0154df28
 struct ManagerPolicy_00a6e1a0 {
     float mMaxLoad;
     float mGrowth;
@@ -2789,7 +2779,7 @@ struct ManagerTable_00a6e1a0 {
     void Reset()
     {
         mBucketCount = 1;
-        mBuckets = g_154df28;
+        mBuckets = ::eastl::gpEmptyBucketArray;
         mElementCount = 0;
         mPolicy.mNextResize = 0;
     }

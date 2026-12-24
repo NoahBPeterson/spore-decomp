@@ -13,11 +13,12 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void __cdecl VisitWindowTreeDepthFirst(void *, void *, void *); // 0x807d30
-extern "C" void __cdecl VisitCallback_30020();                             // 0x830020
+struct IShaderOwner;
+struct ScriptArg;
+bool __cdecl FUN_00830020(IShaderOwner* owner, ScriptArg* arg);             // 0x830020
 
 // ---- items of slice s0082f9a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void __cdecl VisitWindowTreeDepthFirst(void *, void *, void *); // 0x807d30
-extern "C" void __cdecl VisitCallback_30020();                             // 0x830020
 struct VisitCtx { uint8_t b; char pad[3]; uint32_t v; };
 struct W20 {
     void *vptr;         // +0
@@ -70,7 +71,7 @@ extern "C" void __cdecl FUN_00830080(int a4)
     t1009 = (int)((int)&v_l8);
     *(unsigned char *)&v_l8[0] = (unsigned char)(t1008);
     t1010 = (int)(*(int *)((char *)(t1006) + 32));
-    VisitWindowTreeDepthFirst((void *)(t1010), (void *)&VisitCallback_30020, (void *)(t1009));
+    VisitWindowTreeDepthFirst((void *)(t1010), (void *)&FUN_00830020, (void *)(t1009));
     t1014 = (int)(*(int *)((char *)(t1006) + 32));
     if (t1014 != (int)0) {
         *(int *)((char *)(t1006) + 32) = (int)((int)0);

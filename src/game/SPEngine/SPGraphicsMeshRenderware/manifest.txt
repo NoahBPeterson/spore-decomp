@@ -2,7 +2,7 @@
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?FormatSizeFromRwType@@YAHH@Z  007294d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?ToD3DDeclType@@YAHH@Z  00729560  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?ToRwDecl@@YAHHH@Z  007295f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?Init@KdBuildNode@@QAEPAU1@HPAMHH@Z  00729820  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?Init@BspNode@@QAEPAU1@PAU1@PAMHH@Z  00729820  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?Free@BspNodeBase@@QAEXXZ  00729870  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?LockIndexBufferData@@YAPAXPAUIBuf@@PAXPAPAX@Z  00729bd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?ReleaseSmallVector@@YIXPAH@Z  0072a180  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

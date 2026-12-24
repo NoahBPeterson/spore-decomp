@@ -39,11 +39,20 @@ void  InvokeVariantOpChecked(int a, void* b, void* c, void* d, void* e, void* f)
 
 // Variant ops for (a, b) with a or b >= 0x20 live in a sparse map keyed by
 // the 6-byte pair; the dense table covers the common small pairs.
+struct HashTableIter {                       // eastl::hashtable iterator
+    int*           mpNode;
+    unsigned int*  mpBucket;
+    HashTableIter(int* pNode, unsigned int* pBucket);
+    HashTableIter(unsigned int* pBucket);
+    HashTableIter(const HashTableIter& x);
+};
+struct HashTable {
+    HashTableIter Find(const void* key);     // 0x0093E3F0
+};
 struct VariantMap {
     int   m00;       // +0x00
     int*  mpBegin;   // +0x04
     int   mnCount;   // +0x08
-    void* Find(int* out, int* key);
     void* Insert(int* key);
     void  Clear(int* begin, int count);
 };
@@ -146,12 +155,18 @@ struct CacheNode {
     unsigned   value;     // +0x20
     unsigned   deadline;  // +0x24
 };
-// Inherits Unlock (0x922270) from EA::Thread::Mutex; the by-value Lock below
-// keeps this receiver's own calling convention at the retail boundary.
-struct MutexLike : public EA::Thread::Mutex {
-    void Lock(unsigned id);                         // 0x9221b0
-    MutexLike(const void* name, bool recursive);    // 0x9222a0
-    ~MutexLike();                                   // 0x922130
+namespace EA { namespace Thread {
+class Mutex_s0092_15c0 {                             // constructor view of EA::Thread::Mutex (eathread_mutex.cpp)
+public:
+    EAMutexData mMutexData;
+    Mutex_s0092_15c0(const MutexParameters* p, bool bDefault);    // 0x009222a0
+};
+}}
+struct MutexLike : public EA::Thread::Mutex_s0092_15c0 {
+    MutexLike(const EA::Thread::MutexParameters* p, bool bDefault) : Mutex_s0092_15c0(p, bDefault) {}
+    __forceinline ~MutexLike() { ((EA::Thread::Mutex*)this)->~Mutex(); }         // 0x00922130
+    int Lock(unsigned int const& timeout) { return ((EA::Thread::Mutex*)this)->Lock(timeout); }  // 0x009221b0
+    int Unlock() { return ((EA::Thread::Mutex*)this)->Unlock(); }                // 0x00922270
 };
 // NameLookup owns its cache tree before its mutex. The tree cleanup helper
 // is kept inline so destruction retains the member's receiver boundary.
@@ -185,9 +200,18 @@ struct NameLookupResolve {
     void          AddToCache(const char* name, unsigned int addr, int flags);    // 0x0094cf60 add to the cache
     LayoutTree*   Tree() { return reinterpret_cast<LayoutTree*>(&mCacheEntryMap); }
 };
-extern "C" char g_mutexTimeout_143f9c4[];                                   // 0x0143f9c4
-void  __cdecl RBTree1_eraseSys(void** out, void* node);      // 0x00812310
-void  __cdecl MapStrFind_Find(void** out, void* key);        // 0x00b20930
+extern "C" const unsigned int g_mutexTimeout_143f9c4[];                                   // 0x0143f9c4
+struct RBTreeIter1 {
+    void* mpNode;
+    RBTreeIter1(void* pNode) : mpNode(pNode) {}
+    RBTreeIter1(const RBTreeIter1& other) : mpNode(other.mpNode) {}
+};
+struct RBTree1 {
+    RBTreeIter1 eraseSys(RBTreeIter1 position);              // 0x00812310
+};
+struct MapStrFind {
+    void Find(void** out, void* key);                        // 0x00b20930
+};
 void* __cdecl operator_new(unsigned size);                   // 0x00f473a0
 struct LayoutKey { const char* mpBegin; const char* mpEnd; };   // the key's string view (begin, end)
 // eastl::rbtree<string,...> embedded at NameLookupResolve+0x0c.
@@ -229,10 +253,9 @@ void* GetVariantOp(int a, uint16_t b)
     int key[2];
     key[0] = a;
     *(uint16_t*)&key[1] = b;
-    int out[2];
-    g_variantMap.Find(out, key);
-    if (out[0] != g_variantMap.mpBegin[g_variantMap.mnCount])
-        return *(void**)(out[0] + 8);
+    HashTableIter out = ((HashTable*)&g_variantMap)->Find(key);
+    if ((int)out.mpNode != g_variantMap.mpBegin[g_variantMap.mnCount])
+        return (void*)out.mpNode[2];
     return (void*)&EA::VariantDefaultTypeProc;
 }
 
@@ -377,8 +400,8 @@ static inline int CompareStrings(const char* pBegin1, const char* pEnd1, const c
     const int cmp = CompareChars(pBegin1, pBegin2, (unsigned)nMin);
     return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
 }
-namespace eastl { void* __cdecl RBTreeDecrement(void* node); } using ::eastl::RBTreeDecrement;      // 0x009215c0
-bool  __cdecl FUN_00812210(void* keyA, void* keyB);   // 0x00812210
+namespace eastl { rbtree_node_base* __cdecl RBTreeDecrement(const rbtree_node_base* pNode); }      // 0x009215c0
+extern "C" bool __cdecl CompareStringSlices(const void* a, const void* b);   // 0x00812210
 
 // @ 0x0094ce40
 // eastl rbtree's find-or-insert lower_bound walk: compare the string key with
@@ -398,13 +421,13 @@ LayoutTree::InsertResult LayoutTree::FindInsert(const LayoutKey* pKey, TrueType)
     CacheNode* const pParent = pLowerBound;
     if (bValueLessThanNode) {
         if (pLowerBound != mpBegin)
-            pLowerBound = static_cast<CacheNode*>(RBTreeDecrement(pLowerBound));
+            pLowerBound = (CacheNode*)eastl::RBTreeDecrement((const eastl::rbtree_node_base*)pLowerBound);
         else {
             const Iterator it(DoInsertValueImpl(pLowerBound, pKey, false));
             return InsertResult(it.mpNode, true);
         }
     }
-    if (FUN_00812210(&pLowerBound->str, const_cast<LayoutKey*>(pKey))) {
+    if (CompareStringSlices(&pLowerBound->str, const_cast<LayoutKey*>(pKey))) {
         const Iterator it(DoInsertValueImpl(pParent, pKey, false));
         return InsertResult(it.mpNode, true);
     }
@@ -421,7 +444,7 @@ NameLookupResolve::~NameLookupResolve()
 void NameLookupResolve::AddToCache(const char* name, unsigned int value, int flags)
 {
     unsigned timeout = (unsigned)flags;
-    mMutex.Lock((unsigned)g_mutexTimeout_143f9c4);
+    mMutex.Lock(g_mutexTimeout_143f9c4[0]);
     if (timeout == 0)
         timeout = mSetTimeout;
     unsigned deadline = timeout + (unsigned)EAThread_GetThreadTime();
@@ -443,7 +466,7 @@ void NameLookupResolve::AddToCache(const char* name, unsigned int value, int fla
         *p = (char)tolower((unsigned char)*p);
 
     void* it = 0;
-    MapStrFind_Find(&it, dst);
+    ((MapStrFind*)&mCacheEntryMap)->Find(&it, dst);
     if (it == (void*)((char*)this + 0x10)) {
         unsigned* pair = (unsigned*)FUN_00e847f0_(&value, &it);
         Tree()->FindInsert((const LayoutKey*)pair, LayoutTree::TrueType());
@@ -458,7 +481,7 @@ void NameLookupResolve::AddToCache(const char* name, unsigned int value, int fla
 // Look up a live cache entry; expired entries are erased.
 unsigned int* NameLookupResolve::FindCached(const char* name)
 {
-    mMutex.Lock((unsigned)g_mutexTimeout_143f9c4);
+    mMutex.Lock(g_mutexTimeout_143f9c4[0]);
     const char* e = name;
     while (*e) ++e;
     unsigned len = (unsigned)(e - name);
@@ -475,14 +498,14 @@ unsigned int* NameLookupResolve::FindCached(const char* name)
         *p = (char)tolower((unsigned char)*p);
 
     void* it = 0;
-    MapStrFind_Find(&it, dst);
+    ((MapStrFind*)&mCacheEntryMap)->Find(&it, dst);
     if (it != (void*)((char*)this + 0x10) &&
         (unsigned)EAThread_GetThreadTime() < *(unsigned*)((char*)it + 0x24)) {
         mMutex.Unlock();
         return (unsigned int*)((char*)it + 0x20);
     }
     if (it != (void*)((char*)this + 0x10))
-        RBTree1_eraseSys(&it, it);
+        ((RBTree1*)&mCacheEntryMap)->eraseSys(it);
     mMutex.Unlock();
     return 0;
 }
@@ -499,7 +522,7 @@ unsigned int NameLookupResolve::Resolve(const char* name)
 {
     if (Sockets_IPIsValid(name))
         return Sockets_ParseAddress((char*)name);
-    mMutex.Lock((unsigned)g_mutexTimeout_143f9c4);
+    mMutex.Lock(g_mutexTimeout_143f9c4[0]);
     unsigned int* cached = FindCached(name);
     if (cached != 0) {
         unsigned int addr = *cached;
@@ -598,6 +621,6 @@ extern "C" { void* g_variantOps[1024]; }  // 0x016699c0
 
 // Globals this file owns
 extern "C" VariantMap g_variantMap;   // 0x0154eb4c
-
-// Globals this file owns
-extern "C" VariantMap g_variantMap;   // 0x0154eb4c
+extern "C" { void* g_opSetFn = (void*)SetVariantOpChecked; }        // 0x0154eb40
+extern "C" { void* g_opGetFn = (void*)GetVariantOpChecked; }        // 0x0154eb44
+extern "C" { void* g_opInvokeFn = (void*)InvokeVariantOpChecked; }  // 0x0154eb48
