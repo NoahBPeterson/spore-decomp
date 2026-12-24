@@ -2791,9 +2791,6 @@ struct cNounRecord {
     u8                       pad_00[0x0c];      // +0x00
     const SP::cPropertyList* mpProperties;      // +0x0c
 };
-struct cNounManager {
-    cNounRecord* Find(void* key, void* related);  // 0x00b21000 (pops 8)
-};
 struct cTriggerSlots {                          // sp_vector<cTriggerRec> of a cTriggersInfo
     cTriggerRec* mpBegin;                       // +0x00
     cTriggerRec* mpEnd;                         // +0x04
@@ -2832,7 +2829,7 @@ struct cTriggerMap {                            // eastl::hash_map<u32, cTrigger
     }
 };
 bool GetPropertyAsUint32Array(const SP::cPropertyList* prop, u32 key, i32& count, u32*& array); // 0x006a0840
-__forceinline cNounManager* SP_NounManager_s00d4_7630() { return (cNounManager*)::SP::NounManager(); }  // 0x00b3d300
+__forceinline Ht64Owner* SP_NounManager_s00d4_7630() { return (Ht64Owner*)::SP::NounManager(); }  // 0x00b3d300
 struct cCreatureTriggerSystem {
     u8        pad_00[8];                        // +0x00
     cTriggerMap mMap;                           // +0x08
@@ -2865,8 +2862,13 @@ struct cItemMap_s00d4_7630 {
         }
     }
 };
+namespace SP {
+struct SummaryMap;                              // the same map as cItemMap_s00d4_7630
+struct cCollectableItems_s0059_7230 {           // defined in SPEditors/SPCollectableItems.cpp
+    void BuildSetSummary(SummaryMap& summary, int maxLevel, const void* resourceKey);       // 0x00597f00
+};
+}
 struct cItemSource_s00d4_7630 {                 // SP::cCollectableItems
-    void BuildSetSummary(cItemMap_s00d4_7630& summary, int set, const void* key);           // 0x00597f00
     bool Unlock(void* unlocked, u64_s00d4_7630 item, int set);                              // 0x005976d0
 };
 struct cAppObj {
@@ -3656,6 +3658,9 @@ public:
     int  GetNumSlots(int arg);          // 0x00593a10 (ret 4)
     void AddTotal(int n);               // 0x005939b0 (ret 4)
 };
+struct cTerrainSphere_s00cd8070 {           // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00c79f00(int key, int value);   // 0x00c79f00 (stores value under key in the map at +0x698)
+};
 class cTerrainSphere_s00d4_8010
 {
 public:
@@ -3664,7 +3669,7 @@ public:
     uint32_t pad10ec[(0x10fc - 0x10ec) / 4];
     uint32_t mKind;                     // +0x10fc
 
-    void FUN_00c79f00(int key, int value);   // 0x00c79f00 (stores value under key in the map at +0x698)
+    __forceinline void SetState(int key, int value) { ((cTerrainSphere_s00cd8070*)this)->FUN_00c79f00(key, value); }
 };
 class cSporeCreature;
 struct CreatureCounters { char pad[0x608]; uint32_t count0; uint32_t count1; };   // at creature +0xb20
@@ -7702,7 +7707,7 @@ bool Scenario::EvaluateEvent(uint32_t eventID, ScenarioEvent* ev)
         if (gStrategy->mbDelayedTransitionFromCLG) {
             FUN_00d3fcf0();
             cTerrainSphere_s00d4_8010* sphere = NounManager_s00d4_8010()->GetCurrentTerrainSphere();
-            sphere->FUN_00c79f00(kLevelUpState, 3);
+            sphere->SetState(kLevelUpState, 3);
             return true;
         }
         state = 2;
@@ -7739,7 +7744,7 @@ bool Scenario::EvaluateEvent(uint32_t eventID, ScenarioEvent* ev)
     if (state) {
         cTerrainSphere_s00d4_8010* sphere = NounManager_s00d4_8010()->GetCurrentTerrainSphere();
         if (sphere && isAvatar)
-            sphere->FUN_00c79f00(kLevelUpState, state);
+            sphere->SetState(kLevelUpState, state);
         return true;
     }
     return false;
@@ -8132,7 +8137,7 @@ struct cAnimalVector_s00d40cc0 : public eastl::vector<cAnimalRef_s00d40cc0, east
             DoInsertValue(mpEnd, value);
     }
 };
-struct cPlayer_s00d40cc0 { void ClearFlag(u32 id); };                       // 0x00c77320
+struct Sphere_s00d40cc0 { void ClearFlag(unsigned int id); };               // 0x00c77320 (in SPGonzago/MoreSmallFunctions.cpp)
 struct cNounManager_s00d40cc0 {
     __forceinline SP::cSPCreatureAnimal* GetAvatar() { return (SP::cSPCreatureAnimal*)((::SP::cGameNounManager*)this)->GetAvatar(); }  // 0x00b1fdb0
     void SetAvatarHerd(SP::cHerd* herd);                 // 0x00b1fdc0
@@ -8166,7 +8171,7 @@ bool FUN_00d40cc0(SP::cNest* pNest)
         newHerd->mGeneration = oldHerd->mGeneration;
         newHerd->mScheduleIndex = 0;
         if (newHerd == (SP::cHerd*)GetDesiredAvatarHerd(true)) {
-            cPlayer_s00d40cc0* const player = (cPlayer_s00d40cc0*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
+            Sphere_s00d40cc0* const player = (Sphere_s00d40cc0*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
             player->ClearFlag(0x514a219);
             cVec3_s00d40cc0 a, b, c;
             FUN_00e39710(0xbd1d1b99, (RwVector3*)GetSpeciesKey_s00d40cc0(avatar), (RwVector3*)&c, (RwVector3*)&b, (RwVector3*)&a);
@@ -11678,9 +11683,9 @@ cTriggerRec* cCreatureTriggerSystem::GetTrigger(u32 eventType, cTriggerOwner* ow
 
         u32* ids = 0;
         i32 count = 0;
-        cNounManager* nounManager = SP_NounManager_s00d4_7630();
+        Ht64Owner* nounManager = SP_NounManager_s00d4_7630();
         if (owner->mpObj_28 != 0) {
-            cNounRecord* noun = nounManager->Find(owner->GetNounType(), owner->mpObj_28);
+            cNounRecord* noun = (cNounRecord*)nounManager->FUN_00b21000((int)owner->GetNounType(), (int)owner->mpObj_28);
             if (noun != 0 && noun->mpProperties != 0)
                 GetPropertyAsUint32Array(noun->mpProperties, 0x3d03b03, count, ids);
         }
@@ -11796,7 +11801,7 @@ bool cCreatureModeStrategy_s00d4_7630::UnlockItem(cItemSource_s00d4_7630* items,
     ::ShuffleEqualKeyRuns();
 
     cItemMap_s00d4_7630 summary;
-    items->BuildSetSummary(summary, set, key);
+    ((SP::cCollectableItems_s0059_7230*)items)->BuildSetSummary((SP::SummaryMap&)summary, set, key);
 
     u64_s00d4_7630 item;
     if ((::SP::sMathRandom.RandomDoubleUniform() < newSetChance && (item = FUN_00d3bfa0(summary, true, 1, set)) != kNone) ||

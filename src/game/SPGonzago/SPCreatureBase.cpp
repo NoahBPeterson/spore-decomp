@@ -1914,7 +1914,9 @@ struct cCombatantSlot {
 };
 RandomLinearCongruential RandomGet();
 cSPVector3 RotateVector(const cSPVector3& v, const RwQuaternion& q);   // 0x0059aed0
-bool IsVectorValid(const cSPVector3& v);                               // 0x0059ab70: every component is finite
+namespace sp7a0 { struct Vec_s005ab7a0; }
+// 0x0059ab70: every component is finite (defined in SPEditors/SPEditorAnimatedCreatureManager.cpp)
+int IsValidDirection_s005ab7a0(const sp7a0::Vec_s005ab7a0& v);
 extern const cSPVector3 gLookAtRestAxis;   // 0x0168db60
 extern float gLookAtBlend;                 // 0x01572044: 0.75, weight of the previous look-at point
 extern float gLookAtDistance;              // 0x01572048: 10
@@ -1930,9 +1932,9 @@ void CreaturePlayAttackAnimation();
 void HideCreature(bool bHide);
 void CreatureMoveStep(const Vec3* pDelta, int bFlag);
 // The first body part a ray hits (defined in SPCreatureAnim/creature.cpp).
-bool RayCastParts(const cSPVector3& origin, const cSPVector3& direction,
-                  const nSPCreatureAnim::RetailCreatureInstanceData* instance, uint32_t* partIndex, float* distance,
-                  RwVector3* hit, RwVector3* normal, int flags);   // 0x009b6450
+namespace RC { struct Owner; }   // the creature instance data
+bool RayCastParts(const float* origin, const float* direction, RC::Owner* instance, unsigned* partIndex,
+                  float* distance, float* hit, float* normal, int);   // 0x009b6450
 class Simulator_cCreatureBase : public cSpatialObject {
 public:
     uint8_t mPad04[0xbc];           // 0x04
@@ -9451,7 +9453,7 @@ void Simulator_cCreatureBase::UpdateLookAt(const LookAtTarget& target)
         const cSPVector3 axis = gLookAtRestAxis;
         cSPVector3 facing(-axis);
         SetVector(facing, RotateVector(facing, mpAnimatedCreature->mOrientation));
-        if (!IsVectorValid(facing))
+        if (!(unsigned char)IsValidDirection_s005ab7a0((const sp7a0::Vec_s005ab7a0&)facing))
             SetVector(facing, -axis);
         direction = facing;
     }
@@ -9612,7 +9614,7 @@ bool Simulator_cCreatureBase::TraceTo(const Vec3* pFrom, const Vec3* pTo, Vec3* 
     const cSPVector3 direction = SafeUnitVector(to - from);
     const cSPVector3 origin = from;
     nSPCreatureAnim::ZeroVec3 hit;
-    if (RayCastParts(origin, direction, InstanceOf((SP::cAnimatingCreature*)mpAnimatedCreature), 0, 0, &hit, 0, 0)) {
+    if (RayCastParts(&origin.x, &direction.x, (RC::Owner*)InstanceOf((SP::cAnimatingCreature*)mpAnimatedCreature), 0, 0, &hit.x, 0, 0)) {
         (RwVector3&)out = hit;
         if (Distance(from, out) <= Distance(from, to))
             return true;

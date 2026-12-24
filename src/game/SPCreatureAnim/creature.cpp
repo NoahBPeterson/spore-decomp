@@ -4821,8 +4821,9 @@ void CA::Creature::update_part_states()
   }
 }
 
+// Every caller in retail pushes an eighth argument (0), which the function does not read.
 // @ 0x009b6450
-bool RayCastParts(const float* org, const float* dir, RC::Owner* obj, unsigned* pIndex, float* pT, float* pHit, float* pNormal)
+bool RayCastParts(const float* org, const float* dir, RC::Owner* obj, unsigned* pIndex, float* pT, float* pHit, float* pNormal, int)
 {
   float bestT = FLT_MAX;
   float bestN[3] = {0.0f, 0.0f, 0.0f};
