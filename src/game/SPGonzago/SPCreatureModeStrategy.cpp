@@ -49,6 +49,7 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "eastl/allocator.h"
 #include "SP/cAnimState.h"
 #include "SP/cHerd.h"
+#include "SP/cNest.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cTexturePreload.h"
 #include "SP/cSpeciesProfile.h"
@@ -8048,84 +8049,60 @@ int GetDesiredAvatarHerd(uint8_t includeLoose)
 }
 
 // ---- stand-ins for 0x00d40cc0 (slice s00d40cc0) ----
-struct cHerd_s00d40cc0;
-struct cCreature_s00d40cc0 {
-    virtual void AddRef();
-    virtual void Release();
-    cHerd_s00d40cc0* GetHerd();                          // 0x00c04590
-    void SetHerd(cHerd_s00d40cc0* herd);                 // 0x00c045a0
-    char pad004[0x128 - 4];
-    EA::AutoRefCount<cHerd_s00d40cc0> mpHerd;            // +0x128
-};
-struct cCreatureVector_s00d40cc0 {
-    typedef EA::AutoRefCount<cCreature_s00d40cc0> value_type;
-    value_type* mpBegin;
-    value_type* mpEnd;
-    value_type* mpCapacity;
-    __declspec(noalias) void DoInsertValue(value_type* position, const value_type& value);   // 0x00aea5d0   (noalias: retail keeps the value in a register around it)
-    void push_back(const value_type& value)
+typedef EA::AutoRefCount<SP::cSPCreatureAnimal> cAnimalRef_s00d40cc0;
+struct cAnimalVector_s00d40cc0 : public eastl::vector<cAnimalRef_s00d40cc0, eastl::sp_vector_allocator> {
+    // noalias: retail keeps the value in a register around the call
+    __declspec(noalias) void DoInsertValue(cAnimalRef_s00d40cc0* position, const cAnimalRef_s00d40cc0& value);   // 0x00aea5d0
+    void push_back(const cAnimalRef_s00d40cc0& value)
     {
         if (mpEnd < mpCapacity)
-            ::new (mpEnd++) value_type(value);
+            ::new (mpEnd++) cAnimalRef_s00d40cc0(value);
         else
             DoInsertValue(mpEnd, value);
     }
 };
-struct cHerd_s00d40cc0 {
-    virtual void AddRef();
-    virtual void Release();
-    char pad004[0x3c];
-    cCreatureVector_s00d40cc0 mMembers;                  // +0x40
-    char pad04c[0x84 - 0x4c];
-    bool mbAvatarHerd;                                   // +0x84
-    char pad085[3];
-    u32  mField88;                                       // +0x88
-    char pad08c[4];
-    u32  mField90;                                       // +0x90
-    char pad094[0xf0 - 0x94];
-    u32  mFieldF0;                                       // +0xf0
-};
+struct cPlayer_s00d40cc0 { void ClearFlag(u32 id); };                       // 0x00c77320
 struct cNounManager_s00d40cc0 {
-    cCreature_s00d40cc0* GetAvatar();                    // 0x00b1fdb0
-    void SetAvatarHerd(cHerd_s00d40cc0* herd);           // 0x00b1fdc0
-    void* GetHerdManager();                              // 0x00f67d90
+    SP::cSPCreatureAnimal* GetAvatar();                  // 0x00b1fdb0
+    void SetAvatarHerd(SP::cHerd* herd);                 // 0x00b1fdc0
+    cPlayer_s00d40cc0* GetPlayer();                      // 0x00f67d90
 };
 struct cSpeciesManager_s00d40cc0 { void* GetAvatarProfile(); };             // 0x004df420
-struct cSphere_s00d40cc0 { void FUN_00c77320(u32 id); };                    // 0x00c77320
 struct cVec3_s00d40cc0 { float x, y, z; cVec3_s00d40cc0() { *(u32*)&x = 0; *(u32*)&y = 0; *(u32*)&z = 0; } };
 cSpeciesManager_s00d40cc0* __cdecl SpeciesManager_s00d40cc0();              // 0x00401090
 cNounManager_s00d40cc0* __cdecl NounManager_s00d40cc0();                    // 0x00b3d300
-bool __cdecl RemoveMember_s00d40cc0(cCreatureVector_s00d40cc0& members, cCreature_s00d40cc0* const& creature);   // 0x00acca00
-cHerd_s00d40cc0* __cdecl GetDesiredAvatarHerd_s00d40cc0(bool includeLoose); // 0x00d40b40
-void* __fastcall GetEffectTarget_s00d40cc0(cCreature_s00d40cc0* creature);  // 0x00c0bc00
+bool __cdecl RemoveMember_s00d40cc0(eastl::vector<cAnimalRef_s00d40cc0, eastl::sp_vector_allocator>& members,
+                                    SP::cSPCreatureAnimal* const& creature);   // 0x00acca00
+SP::cHerd* __cdecl GetDesiredAvatarHerd_s00d40cc0(bool includeLoose);       // 0x00d40b40
+void* __fastcall GetSpeciesKey_s00d40cc0(SP::cSPCreatureAnimal* creature);  // 0x00c0bc00
 
-// Moves the avatar into another creature's herd.
+// Moves the avatar into the herd of another nest.
 // @ 0x00d40cc0
-bool FUN_00d40cc0(cCreature_s00d40cc0* pCreature)
+bool FUN_00d40cc0(SP::cNest* pNest)
 {
     cSpeciesManager_s00d40cc0* const speciesManager = SpeciesManager_s00d40cc0();
     cNounManager_s00d40cc0* const nounManager = NounManager_s00d40cc0();
     speciesManager->GetAvatarProfile();
-    cCreature_s00d40cc0* const avatar = nounManager->GetAvatar();
-    cCreature_s00d40cc0* member = avatar;
-    cHerd_s00d40cc0* const oldHerd = avatar->GetHerd();
-    cHerd_s00d40cc0* const newHerd = pCreature ? pCreature->mpHerd : EA::AutoRefCount<cHerd_s00d40cc0>();
+    SP::cSPCreatureAnimal* const avatar = nounManager->GetAvatar();
+    SP::cSPCreatureAnimal* member = avatar;
+    SP::cHerd* const oldHerd = avatar->GetHerd();
+    SP::cHerd* const newHerd = pNest ? pNest->mpHerd : EA::AutoRefCount<SP::cHerd>();
 
     if (newHerd && newHerd != oldHerd) {
-        oldHerd->mbAvatarHerd = false;
-        RemoveMember_s00d40cc0(oldHerd->mMembers, member);
+        oldHerd->mOwnedByAvatar = false;
+        RemoveMember_s00d40cc0(oldHerd->mHerd, member);
         nounManager->SetAvatarHerd(newHerd);
-        newHerd->mMembers.push_back(avatar);
+        static_cast<cAnimalVector_s00d40cc0&>(newHerd->mHerd).push_back(avatar);
         avatar->SetHerd(newHerd);
-        newHerd->mbAvatarHerd = true;
-        newHerd->mField88 = oldHerd->mField88;
-        newHerd->mFieldF0 = oldHerd->mFieldF0;
-        newHerd->mField90 = 0;
+        newHerd->mOwnedByAvatar = true;
+        newHerd->mArchetype = oldHerd->mArchetype;
+        newHerd->mGeneration = oldHerd->mGeneration;
+        newHerd->mScheduleIndex = 0;
         if (newHerd == GetDesiredAvatarHerd_s00d40cc0(true)) {
-            cSphere_s00d40cc0* const sphere = (cSphere_s00d40cc0*)NounManager_s00d40cc0()->GetHerdManager();
-            sphere->FUN_00c77320(0x514a219);
+            cPlayer_s00d40cc0* const player = NounManager_s00d40cc0()->GetPlayer();
+            player->ClearFlag(0x514a219);
             cVec3_s00d40cc0 a, b, c;
-            FUN_00e39710(0xbd1d1b99, GetEffectTarget_s00d40cc0(avatar), &c, &b, &a);
+            FUN_00e39710(0xbd1d1b99, GetSpeciesKey_s00d40cc0(avatar), &c, &b, &a);
         }
         return true;
     }

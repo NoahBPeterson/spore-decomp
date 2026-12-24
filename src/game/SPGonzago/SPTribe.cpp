@@ -420,12 +420,14 @@ class cResultOwner {
 public:
     void FUN_00bc8400();                                    // 0x00bc8400
 };
-class cTribeTool_s00c8_ec60 {
+// What a tribe asks of the game objects it holds.  SP/cGameData.h has GetIsDestroyed one slot early (retail's getter
+// 0x00b183d0 is slot 11), so that header cannot be used for the call yet.
+class cHeldObject_s00c8_ec60 {
 public:
     virtual int AddRef();
     virtual int Release();
     virtual void v08();
-    virtual void SetActive(int32_t nA);                     // 0x00c
+    virtual void v0c(int32_t nA);
     virtual void v10();
     virtual void v14();
     virtual void v18();
@@ -433,7 +435,7 @@ public:
     virtual void v20();
     virtual void v24();
     virtual void v28();
-    virtual bool IsDestroyed();                             // 0x02c
+    virtual bool GetIsDestroyed() const;                    // 0x02c
 };
 class cBundleContainer_s00c8_ec60 : public cTransformNode {
 public:
@@ -537,10 +539,10 @@ virtual void vac();
     SP::cSpeciesProfile* mpSpecies[14];                     // 0x18cc
     cSpeciesKey* mpKeys;                                    // 0x1904
     uint8_t mPad1908[0xbc];                                 // 0x1908
-    EA::AutoRefCount<cTribeTool_s00c8_ec60> mpField19C4;          // 0x19c4
-    EA::AutoRefCount<cTribeTool_s00c8_ec60> mpField19C8;          // 0x19c8
-    EA::AutoRefCount<cTribeTool_s00c8_ec60> mpField19CC;          // 0x19cc
-    EA::AutoRefCount<cTribeTool_s00c8_ec60> mpField19D0;          // 0x19d0
+    EA::AutoRefCount<cHeldObject_s00c8_ec60> mpField19C4;          // 0x19c4
+    EA::AutoRefCount<cHeldObject_s00c8_ec60> mpField19C8;          // 0x19c8
+    EA::AutoRefCount<cHeldObject_s00c8_ec60> mpField19CC;          // 0x19cc
+    EA::AutoRefCount<cHeldObject_s00c8_ec60> mpField19D0;          // 0x19d0
 };
 class cTool {
 public:
@@ -5065,7 +5067,7 @@ void cTribe_FUN_00c8efc0(cTribe* pThis)
     }
 
     if (pThis->mpField19C4 != nullptr) {
-        pThis->mpField19C4->SetActive(1);
+        pThis->mpField19C4->v0c(1);
         pThis->mpField19C4.Reset();
     }
 }
@@ -5434,13 +5436,13 @@ bool cTribe::Write(SP::cIObjectDatabaseOStream* pStream)
             mpKeys[i] = EA::ResourceMan::Key();
     }
 
-    if (mpField19C4 && mpField19C4->IsDestroyed())
+    if (mpField19C4 && mpField19C4->GetIsDestroyed())
         mpField19C4.Reset();
-    if (mpField19C8 && mpField19C8->IsDestroyed())
+    if (mpField19C8 && mpField19C8->GetIsDestroyed())
         mpField19C8.Reset();
-    if (mpField19CC && mpField19CC->IsDestroyed())
+    if (mpField19CC && mpField19CC->GetIsDestroyed())
         mpField19CC.Reset();
-    if (mpField19D0 && mpField19D0->IsDestroyed())
+    if (mpField19D0 && mpField19D0->GetIsDestroyed())
         mpField19D0.Reset();
 
     SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)Simulator::cTribe_sAttributes,

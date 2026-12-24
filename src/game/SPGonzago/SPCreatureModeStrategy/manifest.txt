@@ -101,6 +101,6 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Load@cVarListSerializer_s00d2_dd20@@QAE_NI@Z  00d2e9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  _Fn_00d3ca90  00d3ca90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?EvaluateEvent@Scenario@@QAE_NIPAUScenarioEvent@@@Z  00d400e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d40cc0@@YA_NPAUcCreature_s00d40cc0@@@Z  00d40cc0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d40cc0@@YA_NPAVcNest@SP@@@Z  00d40cc0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Write@cCreatureModeStrategy_s00d39800@@QAE_NPAUISerializerStream_s00d39800@@@Z  00d39800  /O2 /Ob2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?GetTrigger@cCreatureTriggerSystem@@QAEPAUcTriggerRec@@IPAUcTriggerOwner@@@Z  00d47630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
