@@ -498,13 +498,27 @@ float __cdecl FluidParticlesSumScalar(FluidParticles_s00e4e590* fluid, const flo
     float g[2];
     FUN_00e4dd20(g, (float*)pos);
 
-    int ix, iy, dx = 0, dy = 0;
-    float wxa = 0.0f, wxb = 0.0f, wya = 0.0f, wyb = 0.0f;
-    FUN_00e4e170(g[0], 0, 0x14, &ix, &wxa, &wxb, &dx);
-    FUN_00e4e170(g[1], 0, 0xf, &iy, &wya, &wyb, &dy);
+    // Only the cell and its nearer neighbour on either axis count: the split's weights are not used.
+    int ix, dx, dy;
+    float weightY;
+    {
+        float weightX = 0.0f, neighborWeight;
+        dx = 0;
+        weightY = 0.0f;
+        dy = 0;
+        FUN_00e4e170(g[0], 0, 0x14, &ix, &weightX, &neighborWeight, &dx);
+    }
+    int iy;
+    float neighborWeight;
+    FUN_00e4e170(g[1], 0, 0xf, &iy, &weightY, &neighborWeight, &dy);
 
-    const float* v = fluid->mScalar;
-    return v[iy * 20 + ix + dx] + v[iy * 20 + ix] + v[(iy + dy) * 20 + ix] + v[(iy + dy) * 20 + ix + dx];
+    int cell = iy * 20 + ix;
+    int neighbor = (iy + dy) * 20 + ix;
+    float sum = fluid->mScalar[cell + dx];
+    sum += fluid->mScalar[cell];
+    sum += fluid->mScalar[neighbor];
+    sum += fluid->mScalar[neighbor + dx];
+    return sum;
 }
 
 // @ 0x00e4e660
