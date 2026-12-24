@@ -1938,16 +1938,17 @@ bool SP::cEgg_s00c6_a550::StateStep()
     case kWell:
     case kLaid:
         SetState(kCrack1);
-        return mState == kBroken;
+        break;
     case kCrack1:
         SetState(kCrack2);
-        return mState == kBroken;
+        break;
     case kCrack2:
         SetState(kBroken);
-        return mState == kBroken;
+        break;
     default:
-        return 0;
+        return false;
     }
+    return mState == kBroken;
 }
 }  // namespace SP
 

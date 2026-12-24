@@ -53,6 +53,7 @@ struct IWin;
 #include "rw/math/fpu/VectorTemplates.h"
 using SP::cGameNounManager;
 #include "EA/UTFWinControls/IWinText.h"
+#include "EA/UTFWinControls/IWinButton.h"
 using EA::UTFWinControls::IWinText;
 #include "EA/UTFWin/IWinProc.h"
 #include "SP/GameMode.h"
@@ -355,6 +356,7 @@ struct CommManager_6a40 {
 };
 struct GameObject {                    // a game object, passed by pointer as the `int param`
     int GetKind();                     // 0x00b8dab0
+    void* FUN_00b8de30();              // 0x00b8de30
 };
 struct TerraformingManager {
     int GetState();                    // 0x00bbc670
@@ -405,7 +407,7 @@ public:
     uint32_t UpdateCaptureBarsVisibility(int param);
     int      UpdateCaptureBarsVisibility(CGameNounManager* mgr);
     void     FUN_01067720(void* p, SPUIPos2 pos, char flag);  // 0x01067720 (cSPUISpace::FUN_01067720)
-    void     FUN_010677b0(CGameNounManager* mgr, float f1, float f2, char flag);  // 0x010677b0 (cSPUISpace::FUN_010677b0)
+    void     FUN_010677b0(CGameNounManager* mgr, SPUIPos2 pos, char flag);  // 0x010677b0 (cSPUISpace::FUN_010677b0)
     void*    FUN_01065ba0(int i);
 };  // namespace SP
 }
@@ -7119,28 +7121,36 @@ void FUN_01065f00(uint* out, void* planet)
     out[0] = a; out[1] = b; out[2] = c;
 }
 
+struct UfoInventory {                       // the player's ship: health, energy and the combatant part
+    char   pad0[0x508];
+    Inv508 mCombatant;                      // +0x508
+    char   pad50c[0x540 - 0x50c];
+    float  mHealth;                         // +0x540
+    char   pad544[0x7f4 - 0x544];
+    float  mEnergy;                         // +0x7f4
+    float  mMaxEnergy;                      // +0x7f8
+    bool   FUN_00c372c0();                  // 0x00c372c0 low health
+    bool   FUN_00c37300();                  // 0x00c37300 low energy
+};
+namespace EA { namespace Locale { void SetNumberString(__int64 value, wchar_t* out, int size); } }  // 0x00881ae0
 // @ 0x01065fe0
 void SPUISpace::UpdateGlobal()
 {
-    void* inv = ((SimSpaceGame*)GetUFOSimulator_s0106_5c30())->GetPlayerInventory();
-    float f = *(float*)((char*)inv + 0x540);
-    float div = ((Inv508*)((char*)inv + 0x508))->Get();
-    ((GlobalUI_s0106_5c30*)mGlobalUI)->SetProgress(0x1c404ac, f / div);
-    int n = (int)f;
-    if ((float)n < f) ++n;
-    void* layout = *(void**)((char*)mGlobalUI + 8);
-    Win* w = ((LayoutUI*)layout)->FindWindowByID(0x4d039a8, 1);
-    if (w) {
-        char buf[0x20];
-        EA_SetNumberString(n, n >> 31, buf, 0x20);
-        w->SetText(buf);
+    UfoInventory* inventory = (UfoInventory*)((SimSpaceGame*)GetUFOSimulator_s0106_5c30())->GetPlayerInventory();
+    float currentHealth = inventory->mHealth;
+    ((GlobalUI_s0106_5c30*)mGlobalUI)->SetProgress(0x1c404ac, currentHealth / inventory->mCombatant.Get());
+    int health = SseCeilToInt(inventory->mHealth);
+    EA::UTFWin::IWindow* text = ((LayoutHolder*)mGlobalUI)->GetBuffer()->FindWindowByID(0x4d039a8, 1);
+    if (text) {
+        wchar_t number[32];
+        EA::Locale::SetNumberString(health, number, 32);
+        text->SetText(number);
     }
-    char b1 = FUN_00c372c0(inv);
-    ((GlobalUI_s0106_5c30*)mGlobalUI)->FindWindowByID(0x6396b68)->SetShown(2, b1);
-    ((GlobalUI_s0106_5c30*)mGlobalUI)->SetProgress(0x5481520,
-        *(float*)((char*)inv + 0x7f4) / *(float*)((char*)inv + 0x7f8));
-    char b2 = FUN_00c37300(inv);
-    ((GlobalUI_s0106_5c30*)mGlobalUI)->FindWindowByID(0x6396b78)->SetShown(2, b2);
+    bool lowHealth = inventory->FUN_00c372c0();
+    ((GlobalUI_s0107_4bb0*)mGlobalUI)->FindWindowByID(0x6396b68)->SetFlag(2, lowHealth);
+    ((GlobalUI_s0106_5c30*)mGlobalUI)->SetProgress(0x5481520, inventory->mEnergy / inventory->mMaxEnergy);
+    bool lowEnergy = inventory->FUN_00c37300();
+    ((GlobalUI_s0107_4bb0*)mGlobalUI)->FindWindowByID(0x6396b78)->SetFlag(2, lowEnergy);
 }
 
 // @ 0x01066120
@@ -7753,24 +7763,24 @@ void SP::cSPUISpace_s0106_6a40::UpdateTerraformingBullseye()
 // @ 0x010673f0
 uint32_t SP::cSPUISpace_s0106_6a40::UpdateCaptureBarsVisibility(int param)
 {
+    uint32_t shown = 0;
     char active = ((CommManager_6a40*)FUN_00b3d4a0())->IsActive();
-    if (active == 0 && param != 0 && ((GameObject*)(size_t)param)->GetKind() == 5) {
-        int   local = -1;
-        float v     = ::FUN_00c8c7f0((void*)(size_t)param, &local);
-        if (local != -1) {
-            if (((struct StarManager*)SP::StarManager())->GetEmpireByID(local) == 0)
-                FUN_00c8b820(FUN_00b8de30((void*)(size_t)param, v), 0);
+    GameObject* planet = (GameObject*)(size_t)param;
+    if (active == 0 && planet != 0 && planet->GetKind() == 5) {
+        int   empireID = -1;
+        float v        = ::FUN_00c8c7f0(planet, &empireID);
+        if (empireID != -1 && ((struct StarManager*)SP::StarManager())->GetEmpireByID(empireID) == 0) {
+            FUN_00c8b820(planet->FUN_00b8de30(), (void*)(size_t)empireID);
         } else if (v > gF_1485378) {
             if (m5b4.mpMeter == 0) {
                 CivBar* obj  = (CivBar*)operator new[](0x50, g_allocName_13f6b3c, 0, 0, 0, 0);
-                void*   made = obj ? obj->Ctor(0, 0x3ffb28c, 0x4d428c1, gW_CivConversionBar, 0x6722122) : 0;
-                m5b4 = made;
-                m5b4.mpMeter->Init1((void*)(size_t)param);
+                m5b4 = obj ? obj->Ctor(0, 0x3ffb28c, 0x4d428c1, gW_CivConversionBar, 0x6722122) : 0;
+                m5b4.mpMeter->Init1(planet);
             }
-            return 1;
+            shown = 1;
         }
     }
-    if (m5b4.mpMeter != 0) {
+    if (shown == 0 && m5b4.mpMeter != 0) {
         m5b4.mpMeter->Shutdown(1);
         if (m5b4.mpMeter != 0) {
             SPUIMeter* old = m5b4.mpMeter;
@@ -7778,15 +7788,15 @@ uint32_t SP::cSPUISpace_s0106_6a40::UpdateCaptureBarsVisibility(int param)
             ((VF0)(*(void***)old)[1])(old);
         }
     }
-    return 0;
+    return shown;
 }
 
 // @ 0x01067510
 int SP::cSPUISpace_s0106_6a40::UpdateCaptureBarsVisibility(CGameNounManager* mgr)
 {
     int  count  = 0;
-    char haveAc = 0;
-    char haveUn = 0;
+    bool haveUn = false;
+    bool haveAc = false;
     char active = ((CommManager_6a40*)FUN_00b3d4a0())->IsActive();
     void* sysMgr = ((struct StarManager*)SP::StarManager())->GetSystemMgr();
     if (active == 0 && mgr != 0 && mgr->GetType() == 5) {
@@ -7799,14 +7809,13 @@ int SP::cSPUISpace_s0106_6a40::UpdateCaptureBarsVisibility(CGameNounManager* mgr
                 m5ac = made;
                 m5ac.mpMeter->Init0(mgr);
             }
-            haveAc = 1;
+            haveAc = true;
             count  = 1;
         }
         int   local = -1;
         float v     = FUN_00c8c5d0(mgr, &local);
-        if (local != -1) {
-            if (((struct StarManager*)SP::StarManager())->GetEmpireByID(local) == 0)
-                FUN_00c8b820(mgr, (void*)(size_t)local);
+        if (local != -1 && ((struct StarManager*)SP::StarManager())->GetEmpireByID(local) == 0) {
+            FUN_00c8b820(mgr, (void*)(size_t)local);
         } else if (v > gF_1485378) {
             if (m5b0.mpMeter == 0) {
                 CivBar* obj  = (CivBar*)operator new[](0x50, g_allocName_13f6b3c, 0, 0, 0, 0);
@@ -7815,10 +7824,10 @@ int SP::cSPUISpace_s0106_6a40::UpdateCaptureBarsVisibility(CGameNounManager* mgr
                 m5b0.mpMeter->Init0(mgr);
             }
             count++;
-            haveUn = 1;
+            haveUn = true;
         }
     }
-    if (m5ac.mpMeter != 0) {
+    if (!haveAc && m5ac.mpMeter != 0) {
         m5ac.mpMeter->Shutdown(1);
         if (m5ac.mpMeter != 0) {
             SPUIMeter* old = m5ac.mpMeter;
@@ -7826,7 +7835,7 @@ int SP::cSPUISpace_s0106_6a40::UpdateCaptureBarsVisibility(CGameNounManager* mgr
             ((VF0)(*(void***)old)[1])(old);
         }
     }
-    if (haveUn == 0 && m5b0.mpMeter != 0) {
+    if (!haveUn && m5b0.mpMeter != 0) {
         m5b0.mpMeter->Shutdown(1);
         if (m5b0.mpMeter != 0) {
             SPUIMeter* old = m5b0.mpMeter;
@@ -7853,7 +7862,7 @@ void SP::cSPUISpace_s0106_6a40::FUN_01067720(void* p, SPUIPos2 pos, char flag)
     meter->SetPos(pos);}
 
 // @ 0x010677b0
-void SP::cSPUISpace_s0106_6a40::FUN_010677b0(CGameNounManager* mgr, float f1, float f2, char flag)
+void SP::cSPUISpace_s0106_6a40::FUN_010677b0(CGameNounManager* mgr, SPUIPos2 pos, char flag)
 {
     if (mgr == 0)
         return;
@@ -7862,9 +7871,10 @@ void SP::cSPUISpace_s0106_6a40::FUN_010677b0(CGameNounManager* mgr, float f1, fl
         void* sysMgr = ((struct StarManager*)SP::StarManager())->GetSystemMgr();
         void* player = mgr->mpPlayer;
         void* avatar = ((SP::cGameNounManager*)mgr)->GetAvatar();
-        int   v      = (int)((SpaceTradeRouteManager*)sysMgr)->GetTradeRouteScore(player, avatar);
-        m5ac.mpMeter->SetValue(v, -1);
-        m5ac.mpMeter->SetPos(f1, f2);
+        float v      = ((SpaceTradeRouteManager*)sysMgr)->GetTradeRouteScore(player, avatar);
+        m5ac.mpMeter->SetValue((int)v, -1);
+        SPUIMeter* trade = m5ac.mpMeter;
+        trade->SetPos(pos);
         if (flag != 0)
             m5ac.mpMeter->PullToFront();
         n = 1;
@@ -7875,8 +7885,9 @@ void SP::cSPUISpace_s0106_6a40::FUN_010677b0(CGameNounManager* mgr, float f1, fl
         m5b0.mpMeter->SetValue((int)v, local);
         if (flag != 0)
             m5b0.mpMeter->PullToFront();
-        float off = (float)n * gF_149c1a0 + f2;
-        m5b0.mpMeter->SetPos(f1, off);
+        pos.y += (float)n * gF_149c1a0;
+        SPUIMeter* capture = m5b0.mpMeter;
+        capture->SetPos(pos);
     }
 }
 
@@ -9307,37 +9318,29 @@ void cSPUISpace_s0106_a0a0::FUN_0106aab0(u32 on)
 // @ 0x0106ab20
 void cSPUISpace_s0106_a0a0::FUN_0106ab20(int state)
 {
-    bool b = state != 0;
-    cUIWin_s0106_a0a0* w1 = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x4359752);
-    cUIWin_s0106_a0a0* w2 = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x562a141);
-    cUIWin_s0106_a0a0* w3 = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x453ef531);
-    cUIWin_s0106_a0a0* p = 0;
-    if (w3 != 0) p = (cUIWin_s0106_a0a0*)w3->w0c(0x8ed27e7a);
-    if (w1 == 0) return;
-    if (w2 == 0) return;
-    w1->w7c(2, b);
+    bool on = state != 0;
+    cUIWin_s0106_a0a0* slots = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x4359752);
+    cUIWin_s0106_a0a0* minimap = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x562a141);
+    cUIWin_s0106_a0a0* filters = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x453ef531);
+    EA::UTFWinControls::IWinButton* filterButton = filters ? (EA::UTFWinControls::IWinButton*)filters->w0c(0x8ed27e7a) : 0;
+    if (slots == 0 || minimap == 0)
+        return;
+    slots->w7c(2, on);
     ToggleSlotsUI();
-    w2->w7c(1, b);
+    minimap->w7c(1, on);
     ToggleMinimapUI();
-    u32 fill;
-    if (b) {
-        if (m5d2 == 0) fill = 1;
-        else fill = 0;
-    } else {
-        u32 v = p->w20();
-        m5d2 = ~(u8)(v >> 2) & 1;
-        fill = 0;
-    }
-    p->w28(4, fill);
+    if (!on)
+        m5d2 = !((filterButton->GetButtonState() >> 2) & 1);
+    filterButton->SetButtonStateFlag(4, on && !m5d2);
     UpdateStarMapFilters();
     if (state == 2 || state == 3) {
-        cUIWin_s0106_a0a0* w = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x4359752);
-        if (w != 0) {
-            w = (cUIWin_s0106_a0a0*)w->w0c(0x8ed27e7a);
-            if (w != 0) {
-                u32 v = w->w20();
-                if ((u8)((v >> 2) & 1) != (u8)(state == 3)) {
-                    w->w28(4, state);
+        bool wanted = state == 3;
+        cUIWin_s0106_a0a0* window = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x4359752);
+        if (window != 0) {
+            EA::UTFWinControls::IWinButton* button = (EA::UTFWinControls::IWinButton*)window->w0c(0x8ed27e7a);
+            if (button != 0) {
+                if (((button->GetButtonState() & 4) != 0) != wanted) {
+                    button->SetButtonStateFlag(4, wanted);
                     ToggleSlotsUI();
                 }
             }

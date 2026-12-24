@@ -42,3 +42,6 @@
 ../src/game/SPGonzago/_at_00dd0000.cpp  ??0Boid@@QAE@XZ  00dd9510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?UpdateEnumValue@AssetDiscovery_Data@@QAEXXZ  00dd07f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00ddc6d0@Swarm_s00dd_be40@@QAEXI@Z  00ddc6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00ddb0d0@Swarm_s00dd_be40@@QAE_NPAUBoid_s00dd_be40@@I@Z  00ddb0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00dda6d0@@YGXPAUBoid_s00dd_be40@@@Z  00dda6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00dd0000.cpp  ?ResetModelNode@@YAXPAUMapMgr@@PAUResource@@@Z  00ddaa20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -2388,26 +2388,89 @@ struct cDistributeTable_s00b2a8d0 {
     void* CreateNounFor(uint32_t index, void* pInfo);
 };
 
-// @ 0x00b2b090
-void cNounList_s00b2a8d0::RemoveNouns(bool bOnlyUnmarked)
-{
-    for (uint32_t i = 0; i < mnCount; ++i) {
-        void* pNoun = mpNouns[i];
-        if (!pNoun)
-            continue;
-        if (!bOnlyUnmarked && (mMarks[i >> 5] & (1u << (i & 0x1f))) != 0)
-            continue;
-        BeginObstacleQuery();
-        cAbilityObject_s00b2a8d0* pBody = (cAbilityObject_s00b2a8d0*)pNoun;
-        void* pObstacle = ObstacleManager_FindById(ObstacleIdKey((int32_t)pBody->m13c, 0, (int32_t)pBody->m140));
-        (void)pObstacle;
-        RemoveNoun(NounManager(), pNoun);
-        IRefCounted_s00b2a8d0* pObj = (IRefCounted_s00b2a8d0*)mpNouns[i];
-        if (pObj) {
-            mpNouns[i] = 0;
-            pObj->Release();
+namespace port_00b2b090 {
+struct Object { virtual int AddRef(); virtual int Release(); };
+struct ObjectPtr {
+    Object* mpObject;
+    ObjectPtr& operator=(Object* pObject)
+    {
+        if (mpObject != pObject) {
+            Object* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+    Object* get() const { return mpObject; }
+    void reset()
+    {
+        Object* const pTemp = mpObject;
+        if (pTemp) {
+            mpObject = 0;
+            pTemp->Release();
         }
     }
+};
+struct Creature : Object {
+    char     mPad04[0x138];
+    int      mnObstacleX;           // +0x13c
+    int      mnObstacleY;           // +0x140
+};
+struct Obstacle {
+    char mPad00[0x64];
+    int  mnUsers;                   // +0x64
+    void SetHidden(bool bHidden);   // 0x00b73de0
+    void SetActive(bool bActive);   // 0x00b725e0
+};
+struct ObstacleManager {
+    Obstacle* FindById(int x, int layer, int y);   // 0x00b74e90
+};
+struct NounManager {
+    void RemoveNoun(Object* pNoun);                // 0x00b225d0
+};
+void GamePlantManager();                           // 0x00b3d3b0
+ObstacleManager* GetObstacleManager();             // 0x00b3d3c0
+NounManager* GetNounManager();                     // 0x00b3d300
+struct Bits {
+    unsigned mWord[2];
+    struct reference {
+        unsigned* mpBitWord;
+        unsigned  mnBitIndex;
+        reference(Bits& x, unsigned i) : mpBitWord(&x.mWord[i >> 5]), mnBitIndex(i % 32) {}
+        operator bool() const { return (*mpBitWord & (1u << (mnBitIndex % 32))) != 0; }
+    };
+    reference operator[](unsigned i) { return reference(*this, i); }
+};
+struct NounList {
+    Bits        mMarks;
+    unsigned    mnCount;
+    ObjectPtr*  mpNouns;
+    void RemoveNouns(bool bKeepMarked);
+};
+// @ 0x00b2b090
+void NounList::RemoveNouns(bool bKeepMarked)
+{
+    for (uint32_t i = 0; i < mnCount; ++i) {
+        Object* pNoun = mpNouns[i].get();
+        if (!pNoun)
+            continue;
+        if (bKeepMarked && mMarks[i])
+            continue;
+        GamePlantManager();
+        Creature* pCreature = (Creature*)pNoun;
+        Obstacle* pObstacle = GetObstacleManager()->FindById(pCreature->mnObstacleX, 0, pCreature->mnObstacleY);
+        if (pObstacle) {
+            pObstacle->SetHidden(false);
+            if (pObstacle->mnUsers == 0)
+                pObstacle->SetActive(true);
+        }
+        GetNounManager()->RemoveNoun(pNoun);
+        mpNouns[i] = 0;
+    }
+}
 }
 
 // @ 0x00b2b1e0
@@ -5165,40 +5228,94 @@ void cCityDisplayStrategy_s00b2dac0::DrawLayer() {
         op_del_arr_s00b2dac0(vec.begin);
 }
 
+namespace port_00b2e830 {
+struct Object { virtual int AddRef(); virtual int Release(); };
+struct ObjectPtr {
+    Object* mpObject;
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    ObjectPtr& operator=(int)
+    {
+        Object* const pTemp = mpObject;
+        if (pTemp) {
+            mpObject = 0;
+            pTemp->Release();
+        }
+        return *this;
+    }
+    Object* get() const { return mpObject; }
+};
+struct Record {
+    int       mnId;
+    int       mnPad;
+    int       mnX;
+    int       mnY;
+    ObjectPtr mpNoun;
+    int       mnPad14;
+};
+Record* CopyRecords(Record* first, Record* last, Record* dest);   // 0x00b2b830
+struct RecordVector {
+    Record* mpBegin;
+    Record* mpEnd;
+    Record* mpCapacity;
+    int     mAllocator[2];
+    void DestroyRange(Record* first, Record* last);              // 0x00b2a8d0
+    Record* begin() { return mpBegin; }
+    Record* end() { return mpEnd; }
+    Record* erase(Record* first, Record* last)
+    {
+        Record* const position = CopyRecords(last, mpEnd, first);
+        DestroyRange(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct NodeBase {
+    NodeBase* mpNext;
+    NodeBase* mpPrev;
+};
+struct Node : NodeBase {
+    ObjectPtr mValue;
+};
+struct NounList {
+    NodeBase mNode;
+    void DoFreeNode(Node* p) { p->~Node(); operator delete[](p); }
+    void clear()
+    {
+        Node* p = (Node*)mNode.mpNext;
+        while (p != &mNode) {
+            Node* const pTemp = p;
+            p = (Node*)p->mpNext;
+            DoFreeNode(pTemp);
+        }
+        mNode.mpNext = &mNode;
+        mNode.mpPrev = &mNode;
+    }
+};
+ObstacleMgr* ObstacleManager();                                   // 0x00b3d3c0
+struct CityDisplay {
+    char         mPad00[0x15c];
+    RecordVector mRecords;          // +0x15c
+    NounList     mNouns;            // +0x170
+    void Clear();
+};
 // @ 0x00b2e830
-void cCityDisplayStrategy_s00b2dac0::FUN_00b2e830() {
-    for (CityRec_s00b2dac0* rec = mEntries.mBegin; rec != mEntries.mEnd;
-         rec = (CityRec_s00b2dac0*)((char*)rec + 0x18)) {
-        ObstacleMgr* mgr = GetObstacleMgr();
-        void* obj = mgr->FindById(rec->m8, rec->mC, rec->m0);
+void CityDisplay::Clear()
+{
+    for (Record* rec = mRecords.begin(); rec != mRecords.end(); ++rec) {
+        ObstacleMgr* mgr = ObstacleManager();
+        void* obj = mgr->FindById(rec->mnX, rec->mnY, rec->mnId);
         if (obj != 0) mgr->Remove(obj);
-        if (rec->mNoun != 0) {
-            ((s00b2dac0::cGameNounManager_s00b2_30b0*)::SP::NounManager())->RemoveNoun(rec->mNoun);
-            cGameModeManager* noun = (cGameModeManager*)rec->mNoun;
-            if (noun != 0) {
-                rec->mNoun = 0;
-                ((void (__thiscall *)(void*))(*(void***)noun)[1])(noun);
-            }
+        if (rec->mpNoun.get() != 0) {
+            ((s00b2dac0::cGameNounManager_s00b2_30b0*)::SP::NounManager())->RemoveNoun(rec->mpNoun.get());
+            rec->mpNoun = 0;
         }
     }
-    CityRec_s00b2dac0* first = mEntries.mBegin;
-    CityRec_s00b2dac0* last = mEntries.mEnd;
-    CityRec_s00b2dac0* keep = (CityRec_s00b2dac0*)s00b2a8d0::AssignRange((s00b2a8d0::cAbilityRecord_s00b2a8d0 *)first, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)last, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)last);
-    mEntries.FUN_00b2a8d0(mEntries.mEnd, keep);
-    mEntries.mEnd += (last - first);
-    CityMapNode_s00b2dac0* stop = (CityMapNode_s00b2dac0*)&mMap;
-    for (CityMapNode_s00b2dac0* n = mMap.mHead; n != stop; n = n->mNext)
-        ((s00b2dac0::cGameNounManager_s00b2_30b0*)::SP::NounManager())->RemoveNoun(n->mNoun);
-    CityMapNode_s00b2dac0* n = mMap.mHead;
-    while (n != stop) {
-        CityMapNode_s00b2dac0* next = n->mNext;
-        if (n->mNoun != 0)
-            ((void (__thiscall *)(void*))(*(void***)n->mNoun)[1])(n->mNoun);
-        op_del_arr_s00b2dac0(n);
-        n = next;
-    }
-    mMap.mTail = stop;
-    mMap.mHead = stop;
+    mRecords.clear();
+    for (NodeBase* it = mNouns.mNode.mpNext; it != &mNouns.mNode; it = it->mpNext)
+        ((s00b2dac0::cGameNounManager_s00b2_30b0*)::SP::NounManager())->RemoveNoun(((Node*)it)->mValue.get());
+    mNouns.clear();
+}
 }
 
 }  // namespace s00b2dac0

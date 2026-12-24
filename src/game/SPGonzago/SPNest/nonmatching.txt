@@ -2,7 +2,6 @@
 00c6ba20 572 cHerd::SetPosition: planet-surface snap via axis-permutation table; fabs/compare axis selection and the fild-composed grid indices are reproduced but the FP/register schedule differs. equ
 00c6c110 560 cHerd::cHerd: full field init; the member-store order and the inline eastl FixedAllocator rep-movsd slot copy are reproduced from the disassembly but the frame/store schedule differs. equ
 00c6a100 ~4 schedule: retail pushes edi after 'lea esi, [eax + 0x34]', ours before it (quick check: equivalent by register renaming / order of independent instructions)
-00c6a6e0 102 Complete egg state machine; residual is SetState scheduling order (mov eax,[esi+0x1f4] before store).
 00c6b040 567 Complete cEgg::Update hatch path; residual is large scheduling delta across vector/quat temps.
 00c6c8c0 62 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 802 bytes - cGameData::RemoveOwner not reconstructed. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00c6e710 478 /O2 /MD /Gy /TP /arch:SSE /fp:fast WEAK 13.3% coverage, equivalence-only (unresolved imports) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

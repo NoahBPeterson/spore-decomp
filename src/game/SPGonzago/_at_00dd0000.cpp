@@ -722,15 +722,10 @@ struct RandomLinearCongruential
 {
 };
 extern RandomLinearCongruential g_Random;                              // 0x01601760
-static __forceinline float RandInline(float lo, float hi)
+static __forceinline float RandInline(double lo, double hi)
 {
-    double dlo = lo;
-    double dhi = hi;
-    double u = ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform();
-    double r = u * (dhi - dlo) + dlo;
-    if (r < dhi)
-        return (float)(dlo > r ? dlo : r);
-    return (float)dhi;
+    double r = ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() * (hi - lo) + lo;
+    return (float)(r >= hi ? hi : lo > r ? lo : r);
 }
 namespace SP { class cPlanetImpostorManager
 { public:
@@ -757,11 +752,76 @@ static __declspec(noinline) void SplitKey(const Key* k, Key* a, Key* b)
         b->a = 0; b->b = 0; b->c = 0;
     }
 }
+extern Vector3 g_v0b0c;                                                   // 0x016a0b0c
+// A model's transform: cSPTransform's layout, with the identity constructor and setters retail inlines here.
+struct ModelTransform
+{
+    uint16_t   mFlags;                                                  // +0x00
+    uint16_t   mModificationCount;                                      // +0x02
+    cSPVector3 mTranslation;                                            // +0x04
+    float      mScale;                                                  // +0x10
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;                // +0x14
+
+    __forceinline ModelTransform() : mFlags(0), mModificationCount(0), mTranslation(g_v0b0c), mScale(1.0f)
+    {
+        mRotation.Assign(IdentityRotation());
+    }
+    static __forceinline const rw::math::fpu::Matrix33Template<float, 0>& IdentityRotation()
+    {
+        return *(const rw::math::fpu::Matrix33Template<float, 0>*)DAT_016a0b28;
+    }
+    void MakeIdentity()
+    {
+        mRotation = IdentityRotation();
+        mScale = 1.0f;
+        (Vector3&)mTranslation = g_v0b0c;
+        mFlags = 0;
+        mModificationCount = 0;
+    }
+    void SetTranslation(const Vector3& p) { (Vector3&)mTranslation = p; mFlags |= 4; ++mModificationCount; }
+    void SetScale(float s) { mScale = s; ++mModificationCount; }
+    void SetRotation(const rw::math::fpu::Matrix33Template<float, 0>& r) { mRotation = r; mFlags |= 2; ++mModificationCount; }
+    void FUN_0040cd80(const ModelTransform& parent);                    // 0x0040cd80
+    void FUN_006bac90(const cSPVector3& from, const cSPVector3& to);    // 0x006bac90
+};
+struct ModelNode { uint32_t pad[2]; float* mpMatrix; };                 // +8
+struct ModelNodes { ModelNode* mpFirst; };
+struct ModelInstance { uint32_t pad[2]; ModelNodes* mpNodes; };         // +8
+struct Boid_s00dd_be40;
+struct Behavior                                                         // one step of an element's script
+{
+    virtual void Start(Boid_s00dd_be40* b);
+    virtual bool Update(Boid_s00dd_be40* b, float seconds);
+};
+struct BehaviorList
+{
+    Behavior** mpBegin; Behavior** mpEnd; Behavior** mpCapacity;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    Behavior* at(uint32_t i) const { return mpBegin[i]; }
+    Behavior*& operator[](uint32_t i) { return mpBegin[i]; }
+};
+struct SwarmCreature                                                    // the actor an element in mode 2 moves
+{
+    uint32_t pad0;
+    Vector3  mPosition;                                                 // +0x04
+    Quat     mRotation;                                                 // +0x10
+    uint32_t pad20[7];
+    float    mScale;                                                    // +0x3c
+};
+struct SwarmView { void FUN_00eb4420(ModelTransform* transform); };     // 0x00eb4420
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>& mat, const rw::math::fpu::QuaternionTemplate<float, 0>& q); }  // 0x004a9b40
+extern "C" void AudioSetListener3(int, float, float, float) throw(...);  // 0x009fbc50
+static __forceinline cSPVector3 Scaled(const Vector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline Vector3& AddTo(Vector3& v, const Vector3& d) { v.x += d.x; v.y += d.y; v.z += d.z; return v; }
 struct IEff
 {
 virtual void Slot0();
 virtual void Slot1();
 virtual void Slot2(int a);
+virtual void Slot3();
+virtual void Slot4();
+virtual void Slot5();
+virtual void SetTransform(const ModelTransform& transform);             // +0x18
 };
 struct EffectsMgr
 {
@@ -789,7 +849,7 @@ struct Stopwatch                                                       // 0x18 b
     int      mUnits;            // +0x10 (1 = rdtsc, otherwise QueryPerformanceCounter)
     float    mScale;            // +0x14
 };
-struct Resource { uint32_t pad0; uint32_t mFlags; uint32_t pad[(0x40 - 8) / 4]; int mRef; };
+struct Resource { uint32_t pad0; uint32_t mFlags; ModelTransform mTransform; int mRef; };
 struct HolderObj;
 struct MapMgr
 {
@@ -835,6 +895,7 @@ virtual void v98();
 virtual void v9c();
 virtual void va0();
     virtual void Attach(Resource* r, HolderObj* h, int idx);           // +0xa4 (ret 0xc)
+    virtual ModelInstance* FindInstance(Resource* r, int idx);         // +0xa8 (ret 8)
 };
 template <class T> struct PtrVec
 {
@@ -896,7 +957,7 @@ struct Boid_s00dd_be40                                                          
     float     mE0;              // +0xe0
     uint32_t  pade4;            // +0xe4
     Vector3      mAxis;            // +0xe8
-    uint32_t  padf4;            // +0xf4
+    SwarmCreature* mpCreature;  // +0xf4
     void*     mpF8;             // +0xf8
     int       mFC;              // +0xfc
     Boid_s00dd_be40();                                                            // 0x00dd9510 (fastcall ctor)
@@ -906,20 +967,21 @@ extern Vector3 g_v0ba4;                                                   // 0x0
 extern const float g_13eb8b0;   // 0x013eb8b0 sign-bit mask
 extern const float g_1471064;   // 0x01471064 0.5f
 Vector3 g_axis;                                                    // 0x016a0c3c
+// @ 0x00dd93d0
 static __declspec(noinline) Vector3* RandomOffset(Vector3* out)
 {
     static float range = k_range50;
     static float minLen = k_min35;
+    float len;
     int i = 0;
     do
     {
-        out->x = RandInline(-range, range);
-        out->y = RandInline(-range, range);
+        out->x = (float)RandInline(-range, range);
+        out->y = (float)RandInline(-range, range);
         out->z = 0.0f;
-        float len = sqrtf((out->x * out->x + out->y * out->y) + out->z * out->z);
-        if (!(len < minLen && len > range))
-            break;
-    } while (i++ < 1000);
+        _ReadWriteBarrier();
+        len = sqrtf(out->x * out->x + out->y * out->y + out->z * out->z);
+    } while (len < minLen && len > range && i++ < 1000);
     return out;
 }
 struct ITimer;                                                         // defined with the gold7 block below
@@ -928,7 +990,8 @@ struct Swarm_s00dd_be40 : PtrVec<Boid_s00dd_be40*>
     uint32_t pad[2];
     MapMgr*  mpMgr;                                                    // +0x14
     MapMgr*  mpMgr2;                                                   // +0x18 (second resource manager; slot 0x0c = Create)
-    uint32_t pad1c[(0x70 - 0x1c) / 4];
+    uint32_t pad1c[(0x38 - 0x1c) / 4];
+    ModelTransform mTransform;                                         // +0x38 (parent of every element's model)
     ITimer*  mpTimer;                                                  // +0x70 (slot 0x24 takes the step + a flag)
     float    FindNearest(const Vector3* p, int group);                    // 0x00dda160 (ret 8)
     void     SpawnOne();                                               // 0x00ddbe40
@@ -2346,46 +2409,25 @@ void FUN_00dda500(void* edi)
 }
 
 // @ 0x00dda6d0
-void __stdcall FUN_00dda6d0(CObj* param_1)
+void __stdcall FUN_00dda6d0(Boid_s00dd_be40* boid)
 {
-    int n = 0;
-    float fx, fy;
-    unsigned z;
-    float local[3];
-    while (1) {
-        float* pf = FUN_00dd93d0();
-        fy = pf[1];
-        fx = pf[0];
-        z = 0xc4160000u;                // local[2] = -600.0f  (kept as raw bits below)
-        local[0] = fx;
-        local[1] = fy;
-        local[2] = *(float*)&z;
-        if (35.0f <= sqrt(pf[2] * pf[2] + fx * fx + fy * fy) &&
-            30.0f <= ((Swarm*)gpGalaxyStarLinks)->FUN_00dda160((Vec3 const*)local, 0))
-            break;
-        n = n + 1;
-        if (999 < n)
-            return;
-    }
-    if (n < 1000) {
-        double t = ((EA::Random::RandomLinearCongruential*)G_TIMER)->RandomDoubleUniform();
-        double v = (t + 1.0) * 20.0;
-        float f;
-        if (10.0 <= v)
-            f = 10.0f;
-        else if (5.0 <= v)
-            f = (float)v;
-        else
-            f = 5.0f;
-        param_1->e0 = f;
-        param_1->f0c = fx;
-        param_1->f10 = fy;
-        param_1->d5 = 0;
-        *(unsigned*)&param_1->f14 = z;
-        float r = RandomRange(DAT_016a0fd8, DAT_016a0fe8);
-        param_1->fa8 = r;
-        param_1->f98 = r;
-        param_1->dc = RandomRange(DAT_016a1028, DAT_016a1018);
+    int attempts = 0;
+    Vector3 position;
+    float length;
+    do {
+        Vector3 offset;
+        position = *RandomOffset(&offset);
+        length = sqrtf(position.z * position.z + (position.x * position.x + position.y * position.y));
+        position.z = -600.0f;
+    } while ((35.0f > length || 30.0f > ((Swarm*)gpGalaxyStarLinks)->FUN_00dda160((const Vec3*)&position, 0)) && ++attempts < 1000);
+    if (attempts < 1000) {
+        boid->mE0 = RandInline(0.0f, 20.0f);
+        boid->mD5 = 0;
+        boid->mPos = position;
+        float scale = RandomRange(DAT_016a0fd8, DAT_016a0fe8);
+        boid->mA8 = scale;
+        boid->m98 = scale;
+        boid->mDC = RandomRange(DAT_016a1028, DAT_016a1018);
     }
 }
 
@@ -2478,35 +2520,20 @@ void ObjA::FUN_00dda9a0()
 }
 
 // @ 0x00ddaa20
-void FUN_00ddaa20(void* self, void* arg)
+// Puts the model's first node back to the swarm's rest pose, x axis turned onto z.
+static __declspec(noinline) void ResetModelNode(MapMgr* models, Resource* model)
 {
-    if (arg == 0)
+    if (model == 0)
+        return;
+    ModelInstance* instance = models->FindInstance(model, -1);
+    if (instance == 0)
         return;
 
-    void* r = ((void*(__thiscall*)(void*, int, void*))VSLOT(self, 0xa8))(self, -1, arg);
-    if (r == 0)
-        return;
-
-    void* sub = *(void**)((char*)r + 8);
-
-    Q q;
-    q.a = 0;
-    q.b = 0;
-    q.x = DAT_016a0b0c;
-    q.y = DAT_016a0b10;
-    q.z = DAT_016a0b14;
-    q.w = 1.0f;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)q.m)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(DAT_016a0b28)));
-
-    Q q2;
-    q2.a = 0;
-    q2.b = 0;
-    q2.x = 0.0f;
-    q2.y = 0.0f;
-    q2.z = 0.0f;
-    q2.w = 1.0f;
-    ((Dest*)&q)->FUN_006bac90(&q2);
-    ((BasisM*)&q2)->Build((float*)sub);
+    float* matrix = instance->mpNodes->mpFirst->mpMatrix;
+    const cSPVector3 from(1.0f, 0.0f, 0.0f);
+    ModelTransform transform;
+    transform.FUN_006bac90(from, cSPVector3(0.0f, 0.0f, 1.0f));
+    ((BasisM*)&transform)->Build(matrix);
 }
 
 // @ 0x00ddab10
@@ -2559,7 +2586,7 @@ int __stdcall FUN_00ddada0(CObj* p, float dt)
     p->f54 = p->f54 * c - (f3 * d + f1 * a + f2 * b);
 
     if (p->e0 <= p->f14 && p->f14 != p->e0)
-        FUN_00dda6d0(p);
+        FUN_00dda6d0((Boid_s00dd_be40*)p);
     return 1;
 }
 
@@ -2601,6 +2628,91 @@ void* FUN_00ddaf70(void* param_1, int param_2)
             operator delete[](v.b);
     }
     return param_1;
+}
+
+// @ 0x00ddb0d0
+bool Swarm_s00dd_be40::FUN_00ddb0d0(Boid_s00dd_be40* b, uint32_t ticks)
+{
+    const float seconds = ticks * 0.001f;
+    bool alive = true;
+    if (b->mFC == 0)
+    {
+        ResetModelNode(mpMgr, b->mResA);
+        ResetModelNode(mpMgr, b->mResB);
+    }
+
+    BehaviorList* behaviors = (BehaviorList*)b->mpF8;
+    if (behaviors == 0)
+    {
+        alive = false;
+    }
+    else if (!behaviors->at(b->mCC)->Update(b, seconds))
+    {
+        ++b->mCC;
+        if ((uint32_t)b->mCC >= behaviors->size())
+            alive = false;
+        else
+            (*behaviors)[b->mCC]->Start(b);
+    }
+
+    AddTo(b->mV18, Scaled(b->mV24, seconds));
+    AddTo(b->mPos, Scaled(b->mV18, seconds));
+
+    if (b->mResA != 0)
+    {
+        b->mResA->mTransform.MakeIdentity();
+        b->mResA->mTransform.SetTranslation(b->mPos);
+        if (b->m98 < 0.001f)
+            b->m98 = 0.001f;
+        b->mResA->mTransform.SetScale(b->m98);
+        rw::math::fpu::Matrix33Template<float, 0> rotation;
+        b->mResA->mTransform.SetRotation(SP::QuaternionToMatrix(rotation, (const rw::math::fpu::QuaternionTemplate<float, 0>&)b->mRot));
+    }
+
+    if (b->mD4)
+    {
+        void* cameras = vc0_ret(vc0_ret(SP::App(), 0x50), 0x38);
+        SwarmView* view;
+        IvObj* camera;
+        if (cameras != 0)
+        {
+            view = (SwarmView*)vc1_ret(cameras, 0x0c, 0x7ba6612);
+            camera = (IvObj*)vc1_ret(cameras, 0x0c, 0x7ba65f3);
+        }
+        else
+        {
+            view = 0;
+            camera = 0;
+        }
+
+        ModelTransform transform;
+        if (camera != 0)
+        {
+            camera->FUN_00dde590(&transform);
+            b->mResA->mTransform.FUN_0040cd80(transform);
+        }
+        else if (view != 0)
+        {
+            view->FUN_00eb4420(&transform);
+            b->mResA->mTransform.FUN_0040cd80(transform);
+        }
+    }
+
+    if (b->mResA != 0)
+        b->mResA->mTransform.FUN_0040cd80(mTransform);
+    if (b->mResB != 0)
+        (cSPTransform&)b->mResB->mTransform = (const cSPTransform&)b->mResA->mTransform;
+    if (b->mEffect != 0)
+        b->mEffect->SetTransform(b->mResA->mTransform);
+    if (b->mD0 != 0)
+        AudioSetListener3(b->mD0, b->mPos.x, b->mPos.y, b->mPos.z);
+    if (b->mFC == 2)
+    {
+        b->mpCreature->mPosition = b->mPos;
+        b->mpCreature->mRotation = b->mRot;
+        b->mpCreature->mScale = b->m98;
+    }
+    return alive;
 }
 
 // @ 0x00ddbe40

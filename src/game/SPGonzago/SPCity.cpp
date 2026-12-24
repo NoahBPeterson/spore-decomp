@@ -1201,7 +1201,7 @@ struct CStub {
     u8    FUN_00bdb470(int key);                       // 0x00bdb470 ret 4
     int   FUN_00bdb590(int* key, int* out);            // 0x00bdb590 ret 8
     void  FUN_00bdb7f0(int obj, int kind);             // 0x00bdb7f0 ret 8
-    u8    FUN_00bdb880(int spec);                      // 0x00bdb880 ret 4
+    bool    FUN_00bdb880(int spec);                      // 0x00bdb880 ret 4
     u8    FUN_00bdb930(int spec, int arg);             // 0x00bdb930 ret 8
     float FUN_00bdb960();                              // 0x00bdb960
     float FUN_00bdba80();                              // 0x00bdba80
@@ -7019,37 +7019,43 @@ int __fastcall FUN_00bd8630(cCity* ecx_this, void* edx)
     return 0;
 }
 
+// The city's building vector (mBeg1f4 / mEnd1f8).
+struct CityBuildingVector_00bd8660
+{
+    cElem1f4** mpBegin;
+    cElem1f4** mpEnd;
+    cElem1f4** begin() const { return mpBegin; }
+    cElem1f4** end() const { return mpEnd; }
+    bool empty() const { return mpBegin == mpEnd; }
+};
+
 // @ 0x00bd8660
 IObj* __fastcall FUN_00bd8660(cCity* ecx_this, void* edx)
 {
-    ecx_this->mRegion38.mObj100.GetPosition();
     cElem1f4* found = 0;
+    ecx_this->mRegion38.mObj100.GetPosition();
+    CityBuildingVector_00bd8660& buildings = *(CityBuildingVector_00bd8660*)&ecx_this->mBeg1f4;
     int pass = 0;
     do {
         if (ecx_this->mBeg1f4 != ecx_this->mEnd1f8) {
             float bestD = kCityFloatMax;
-            for (cElem1f4** it = ecx_this->mBeg1f4; it != ecx_this->mEnd1f8; ++it) {
+            cElem1f4** end = buildings.end();
+            for (cElem1f4** it = buildings.begin(); it != end; ++it) {
                 cElem1f4* e = *it;
                 IX508* io = &e->mObj508;
-                if (io->GetFileCount() == 2) {
+                if (io->GetFileCount() == 2)
                     continue;
-                }
                 IX54* q = io->Slot54();
-                if ((q == 0 || q->Slot5c(0x3d5c477) == 0) && pass <= 0) {
+                if ((q == 0 || q->Slot5c(0x3d5c477) == 0) && pass <= 0)
                     continue;
-                }
                 float d = ((SP::cCombatant*)io)->GetHealthPointPercent();
                 if (bestD > d) {
                     bestD = d;
                     found = e;
                 }
             }
-            if (found != 0) {
-                return (IObj*)found;
-            }
         }
-        ++pass;
-    } while (pass < 2);
+    } while (found == 0 && ++pass < 2);
     return (IObj*)found;
 }
 
@@ -9186,24 +9192,18 @@ void CStub::FUN_00bdb7f0(int obj, int kind)
 }
 
 // @ 0x00bdb880
-u8 CStub::FUN_00bdb880(int spec)
+bool CStub::FUN_00bdb880(int spec)
 {
     switch (spec) {
-    case 2: {
-        bool b = m590->m298 >= 3;
-        return b;
-    }
+    case 2:
+        return m590->m298 >= 3;
     case 1:
-        if ((m32c != gOriginPosition.x || m330 != gOriginPosition.y || m334 != gOriginPosition.z) &&
-            m590->m298 >= 2)
-            return 1;
-        return 0;
-    case 0: {
-        bool b = m590->m298 >= 1;
-        return b;
+        return (m32c != gOriginPosition.x || m330 != gOriginPosition.y || m334 != gOriginPosition.z) &&
+            m590->m298 >= 2;
+    case 0:
+        return m590->m298 >= 1;
     }
-    }
-    return 0;
+    return false;
 }
 
 // @ 0x00bdb930
@@ -13609,17 +13609,24 @@ struct cObjFCC {
 
 void __cdecl FUN_00be2440(cRaidBeh* self, u32 a, u32 b);
 
+extern "C" char g_18ea2cc[];
+extern "C" char g_18eb106[];
 // @ 0x00be5130
 u32 __fastcall FUN_00be5130(cRaidBeh* self, void* dummy, u32 tag)
 {
+  u32 id;
   switch (tag) {
   case 0x1a55e4d:
-    return self->FUN_00be3420(0x1a56aba, tag);
+    id = 0x1a56aba;
+    break;
   case 0xecade42:
-    return self->FUN_00be3420(0x18ea2cc, tag);
+    id = (u32)g_18ea2cc;
+    break;
   default:
-    return self->FUN_00be3420(0x18eb106, tag);
+    id = (u32)g_18eb106;
+    break;
   }
+  return self->FUN_00be3420(id, tag);
 }
 
 // @ 0x00be5180

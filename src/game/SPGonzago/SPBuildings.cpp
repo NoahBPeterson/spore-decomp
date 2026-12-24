@@ -3807,11 +3807,17 @@ void cGameData_s00bd0140::FireAtTarget(IGameDataView_s00bd0140* view)
 
 // ---- items of slice s00bcf6f0/xform.cpp begin
 namespace port_00bd0390 {
-struct Vec3_s00bd0390 { float x, y, z; };
+struct Vec3_s00bd0390 {
+    float x, y, z;
+    Vec3_s00bd0390() {}
+    Vec3_s00bd0390(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3_s00bd0390& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00bd0390& operator+=(const Vec3_s00bd0390& o) { x += o.x; y += o.y; z += o.z; return *this; }
+};
 struct Quaternion_s00bd0390 { float x, y, z, w; };
 struct Matrix3_s00bd0390 {
     float m[9];
-    void Assign(const Matrix3_s00bd0390& src);    // 0x0041cb40
+    __declspec(noalias) void Assign(const Matrix3_s00bd0390& src);    // 0x0041cb40
 };
 Matrix3_s00bd0390& __cdecl FUN_0059c190(Matrix3_s00bd0390& out, const Quaternion_s00bd0390& q); // 0x0059c190
 extern const Matrix3_s00bd0390 g_identityMatrix_s00bd0390;  // 0x0168bc38
@@ -3824,6 +3830,15 @@ struct Xform_s00bd0390 {
     void SetRot(const Matrix3_s00bd0390& m) { rot = m; flags |= 2; }
     void SetPos(const Vec3_s00bd0390& p) { pos = p; flags |= 4; }
 };
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+inline void Mul(Vec3_s00bd0390& d, const Vec3_s00bd0390& v, const Matrix3_s00bd0390& r)
+{
+    float x = v.x * r.m[0] + v.y * r.m[3] + v.z * r.m[6];
+    float y = v.x * r.m[1] + v.y * r.m[4] + v.z * r.m[7];
+    float z = v.x * r.m[2] + v.y * r.m[5] + v.z * r.m[8];
+    _ReadWriteBarrier(); d.x = x; d.y = y; d.z = z;
+}
 struct UFOBase_s00bd0390 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -3855,21 +3870,10 @@ Vec3_s00bd0390* UFOSlice_s00bd0390::GetTransformedPosition(Vec3_s00bd0390* out)
     xf.SetRot(FUN_0059c190(tmp, base->GetRotation()));
     xf.SetPos(base->GetPosition());
 
-    if (xf.flags & 2) {
-        float px = out->x;
-        float py = out->y;
-        float pz = out->z;
-        float nx = px * xf.rot.m[0] + py * xf.rot.m[3] + pz * xf.rot.m[6];
-        float ny = px * xf.rot.m[1] + py * xf.rot.m[4] + pz * xf.rot.m[7];
-        float nz = px * xf.rot.m[2] + py * xf.rot.m[5] + pz * xf.rot.m[8];
-        out->x = nx;
-        out->y = ny;
-        out->z = nz;
-    }
-
-    out->x = out->x * xf.scale + xf.pos.x;
-    out->y = out->y * xf.scale + xf.pos.y;
-    out->z = out->z * xf.scale + xf.pos.y;
+    if (xf.flags & 2)
+        Mul(*out, *out, xf.rot);
+    *out *= xf.scale;
+    *out += xf.pos;
     return out;
 }
 }  // namespace port_00bd0390
