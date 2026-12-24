@@ -5714,7 +5714,7 @@ public:
 __forceinline cPlanetModel_s00be_7bf0* PlanetModel_s00be_7bf0() { return (cPlanetModel_s00be_7bf0*)SP::PlanetModel(); }                                             // 0x00b3d350
 bool IsPointBlocked(int kind, const Vector3_s00be_7bf0* pos);                       // 0x00c9e8e0
 uint32_t GetWallsModificationID(int level);                              // 0x00bebd00
-Vector3_s00be_7bf0 DirectionFromPosition(const Vector3_s00be_7bf0& pos);                       // 0x00bd8750
+cSPVector3 DirectionFromPosition(const cSPVector3& pos);                       // 0x00bd8750
 class cPlanetRecord_s00be_7bf0 { public: bool IsValid(); };                        // 0x00c308b0
 class cPlanet_s00be_7bf0 { public: cPlanetRecord_s00be_7bf0* GetRecord(); };                  // 0x00c71e30
 cPlanet_s00be_7bf0* GetActivePlanet();                                              // 0x01021260
@@ -5802,10 +5802,9 @@ virtual void c7c();
     virtual void Refresh();                                              // 0x84
 
     __forceinline cSpatialObject_s00be_7bf0* Spatial() { return this; }
-    void Initialize(int arg1, int arg2, int arg3, bool arg4);
-    void Setup(const Vector3_s00be_7bf0& pos, float radius, int citizens, int value670,
-               bool flag33C, int buildingCount, int initArg1, int initArg2,
-               const Vector3_s00be_7bf0* orientation, bool initArg4);
+    void Initialize(int arg1, int arg2, bool arg3, bool arg4);
+    void Setup(const cSPVector3& pos, float radius, int citizens, int value670, bool flag33C, int buildingCount,
+               int initArg1, int initArg2, const cSPQuaternion* orientation, bool initArg4);
     void InitCulturalTarget();
     __forceinline int GetCulturePointCount() { return ((int (__thiscall*)(void*))&::FUN_00bd8a00)(this); }                                          // 0x00bd8a00
     void AddCitizens(int count);                                         // 0x00be32f0
@@ -5846,7 +5845,7 @@ virtual void c7c();
     uint32_t pad594[(0x618 - 0x594) / 4];
     SpVector_s00be_7bf0<tCultureTargetInfo_s00be_7bf0> mCultureTargetInfo;                     // +0x618
     SpVector_s00be_7bf0<intrusive_ptr<cCulturalTarget_s00be_7bf0> > mCulturalTargets;          // +0x62c
-    uint32_t pad638[(0x670 - 0x638) / 4];
+    uint32_t pad640[(0x670 - 0x640) / 4];
     int field_670;                                                       // +0x670
     uint8_t pad674[0x761 - 0x674];
     bool field_761;                                                      // +0x761
@@ -15410,7 +15409,7 @@ void __thiscall InfoRecVec::Insert(InfoRec_s00be_6f90* pos, InfoRec_s00be_6f90* 
 }
 
 // @ 0x00be7bf0
-void cCity_s00be_7bf0::Initialize(int arg1, int arg2, int arg3, bool arg4)
+void cCity_s00be_7bf0::Initialize(int arg1, int arg2, bool arg3, bool arg4)
 {
     SetOwner(0);
     GetDirtyFlags()->Set();
@@ -15520,17 +15519,17 @@ void cCity_s00be_7bf0::Initialize(int arg1, int arg2, int arg3, bool arg4)
 }
 
 // @ 0x00be8680
-void cCity_s00be_7bf0::Setup(const Vector3_s00be_7bf0& pos, float radius, int citizens, int value670, bool flag33C, int buildingCount, int initArg1, int initArg2, const Vector3_s00be_7bf0* orientation, bool initArg4)
+void cCity_s00be_7bf0::Setup(const cSPVector3& pos, float radius, int citizens, int value670, bool flag33C, int buildingCount,
+                             int initArg1, int initArg2, const cSPQuaternion* orientation, bool initArg4)
 {
     field_33C = flag33C;
 
-    Spatial()->v38(PlanetModel_s00be_7bf0()->DirectionToSurfacePosition(pos));
+    SP::cSpatialObject* __restrict spatial = (SP::cSpatialObject*)Spatial();
+    spatial->SetPosition(SP::PlanetModel()->DirectionToSurfacePosition(pos));
     if (orientation)
-        Spatial()->v3c(*orientation);
-    else {
-        Vector3_s00be_7bf0 dir = DirectionFromPosition(Spatial()->GetPosition());
-        Spatial()->v3c(PlanetModel_s00be_7bf0()->BuildSurfaceOrientation2(Spatial()->GetPosition(), dir));
-    }
+        spatial->SetOrientation(*orientation);
+    else
+        spatial->SetOrientation(SP::PlanetModel()->BuildSurfaceOrientation(((SP::cSpatialObject*)Spatial())->GetPosition(), DirectionFromPosition(((SP::cSpatialObject*)Spatial())->GetPosition())));
 
     Initialize(initArg1, initArg2, GetCurrentGameMode() != kGameCiv, initArg4);
     if (!mpCivilization)
@@ -15543,28 +15542,39 @@ void cCity_s00be_7bf0::Setup(const Vector3_s00be_7bf0& pos, float radius, int ci
     mpCityHall->SetOwnerCity(this);
 
     if (flag33C) {
-        ResourceKey_s00be_7bf0 key = NounManager()->GetCurrentTerrainSphere()->mModelKey;
-        if (key.instanceID != 0) {
+        const cTerrainSphere_s00be_7bf0* sphere = ((cGameNounManager_s00be_7bf0*)SP::NounManager())->GetCurrentTerrainSphere();
+        ResourceKey_s00be_7bf0 key;
+        key.instanceID = sphere->mModelKey.instanceID;
+        key.typeID = sphere->mModelKey.typeID;
+        key.groupID = sphere->mModelKey.groupID;
+        if (key.instanceID != 0)
             mpCityHall->mSpatial.v94(key);
-        } else if (mpCivilization) {
-            cCivilization_s00be_7bf0* civKey = mpCivilization;
-            ResourceKey_s00be_7bf0* pKey = civKey->GetModelTypeKey(0x99e92f05);
-            if (pKey->instanceID == 0)
-                civKey->BuildConstraints(0x99e92f05);
-            mpCityHall->mSpatial.v94(*civKey->GetModelTypeKey(0x99e92f05));
+        else {
+            cCivilization_s00be_7bf0* civ = mpCivilization;
+            cBuilding_s00bd_68c0* cityHall = mpCityHall.get();
+            if (civ) {
+                if (civ->GetModelTypeKey(0x99e92f05)->instanceID == 0)
+                    civ->BuildConstraints(0x99e92f05);
+                cSpatialObject_s00be_7bf0* __restrict citySpatial = &cityHall->mSpatial;
+                citySpatial->v94(*civ->GetModelTypeKey(0x99e92f05));
+            }
         }
-    } else if (mpCivilization) {
-        cCivilization_s00be_7bf0* civKey = mpCivilization;
-        ResourceKey_s00be_7bf0* pKey = civKey->GetModelTypeKey(0x99e92f05);
-        if (pKey->instanceID == 0)
-            civKey->BuildConstraints(0x99e92f05);
-        mpCityHall->mSpatial.v94(*civKey->GetModelTypeKey(0x99e92f05));
+    } else {
+        cCivilization_s00be_7bf0* civ = mpCivilization;
+        cBuilding_s00bd_68c0* cityHall = mpCityHall.get();
+        if (civ) {
+            if (civ->GetModelTypeKey(0x99e92f05)->instanceID == 0)
+                civ->BuildConstraints(0x99e92f05);
+            cSpatialObject_s00be_7bf0* __restrict citySpatial = &cityHall->mSpatial;
+            citySpatial->v94(*civ->GetModelTypeKey(0x99e92f05));
+        }
     }
 
     field_670 = value670;
     UpdateTerrainAverage();
     for (int i = 0; i < buildingCount; i++) {
-        if ((field_358 - field_354) < GetWantedBuildingCount())
+        int existingCount = field_358 - field_354;
+        if (existingCount < GetWantedBuildingCount())
             SpawnBuilding();
     }
     field_761 = true;
