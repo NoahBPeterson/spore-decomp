@@ -4902,9 +4902,8 @@ static __declspec(noinline) void MergeHits(C103* param_2, C103* g1, C103* dest, 
         float dz = param_2->m_pos[2] - pt[2];
         float dx = param_2->m_pos[0] - pt[0];
         float dy = param_2->m_pos[1] - pt[1];
-        float n[4];
-        FUN_00b65710_moved(n, pt);
-        float dot = (n[0] * dx + n[1] * dy) + n[2] * dz;
+        const SurfaceQuaternion n = FUN_00b65710_moved(*(const SurfaceQuaternion*)pt);
+        float dot = (n.x * dx + n.y * dy) + n.z * dz;
         if (pt[4] >= dot && dot >= pt[5]) {
             dest->m655f0(param_2);
             return;
