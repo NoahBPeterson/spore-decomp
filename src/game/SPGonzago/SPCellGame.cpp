@@ -11071,8 +11071,23 @@ void FUN_00e7d760(void* self, int a, int b, float f)
     void* ent = (void*)FUN_00e4cc40(I(self, 0x108), ref);
     int* e = FUN_00e52910_s00e7_ce10((int)ent);
     switch (*e) {
-    case 0x1006:
+    case SP::kAIEater:
         SP::sOnEatEater(self, b, f);
+        break;
+    case SP::kAINone:
+    case SP::kAIPartsBased:
+    case SP::kAISlowSeek:
+    case SP::kAIOrbit:
+    case SP::kAIChomp:
+    case SP::kAICannon:
+    case SP::kAIParasite:
+    case SP::kAICaterpillar:
+    case SP::kAIWaterBalloon:
+    case SP::kAIMosquito:
+    case SP::kAIDragon:
+        // No reaction. Retail's switch table still tells these apart from the types it does not handle.
+        if (self == 0)
+            break;
         break;
     }
     FUN_00e82130(ref);
@@ -11285,15 +11300,15 @@ void FUN_00e7dd90(int a1, int a2, int a3, int a4, float a5)
 // @ 0x00e7df40
 void FUN_00e7df40(int a1, int a2, int a3, float a4)
 {
-    void* p = ((Registry_s00e7_dd90*)(gspCellGame_s00e7_dd90 + 0x1c))->Get(a1);
+    void* p = gspCellGame->Cells().GetSafe(a1);
     if (p != 0) {
-        FUN_00e7d760(a3, a4);
+        FUN_00e7d760(p, a3, 4, a4);
         if (I(p, 0x168) != 0) {
             FUN_00e59200(P(p, 0x168));
             I(p, 0x168) = 0;
         }
     }
-    void* q = ((Registry_s00e7_dd90*)(gspCellGame_s00e7_dd90 + 0x1c))->Get(a2);
+    void* q = gspCellGame->Cells().GetSafe(a2);
     if (q != 0) {
         int e = I(q, 0x358);
         int d = e - 1;
