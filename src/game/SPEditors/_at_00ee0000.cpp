@@ -9979,272 +9979,6 @@ bool __cdecl FUN_00eeea50(AssetRef* asset, EditorObject* outStr)
     return bl;
 }
 
-#if 0  // behavioural reconstructions moved to _at_00ee0000/ebd0_behaviour.h (included after the EASTL types)
-// ---- migrated from slice s00eeebd0 (behavioural reconstructions) ----
-extern "C" int   FUN_00c028b0_s00ee_ebd0(void* p, int a);
-extern "C" float FUN_00bcd420_s00ee_ebd0();
-extern "C" void  FUN_004e7610_s00ee_ebd0(ResEntryVec_s00ee_ebd0* in, ResEntryVec_s00ee_ebd0* out, float field18);
-extern "C" Vec3_s00ee_ebd0* FUN_0059aed0_s00ee_ebd0(Vec3_s00ee_ebd0* out, const int* tag, const Vec3_s00ee_ebd0* dir);
-extern "C" void FUN_006a0ae0_s00ee_ebd0(void* a, void* b, Key_s00ee_ebd0** outBegin, unsigned* outCount);
-extern "C" void* FUN_00ac0d80_s00ee_ebd0(void* first, void* last, void* key);
-extern "C" void FUN_006a0ee0_s00ee_ebd0(void* a, void* b, int n, void* p);
-extern "C" void FUN_00eee530_s00ee_ebd0(void* a, void* b);
-extern float g_16c7a04_s00ee_ebd0, g_16c7a14_s00ee_ebd0, g_16c79f4_s00ee_ebd0;
-extern int   g_16c7a4c_s00ee_ebd0, g_16c7a58_s00ee_ebd0;
-extern float g_16c78cc_s00ee_ebd0, g_16c78d0_s00ee_ebd0, g_16c78d4_s00ee_ebd0;
-extern float g_15ac960_s00ee_ebd0, g_15ac964_s00ee_ebd0, g_15ac968_s00ee_ebd0, g_15ac96c_s00ee_ebd0;
-
-struct Profile18_s00ee_ebd0 { char pad0[0x56c]; float mField56c; };
-struct ResourceHandle_s00ee_ebd0 { void* mpObj; };
-struct ResourceMgr18_s00ee_ebd0 {
-    virtual void slot0(); virtual void slot1(); virtual void slot2();
-    virtual void Lookup(const void* key, ResourceHandle_s00ee_ebd0* out, int a, int b, int c, int d);
-};
-struct EditorResEntry_s00ee_ebd0 { char pad0[0x18]; float mScale; char pad1c[0x24 - 0x1c]; uint32_t mTypeId; };
-struct ResEntryVec_s00ee_ebd0 { void** mpBegin; void** mpEnd; void** mpCapacity; };
-struct PlanetSurface18_s00ee_ebd0 {
-    Vec3_s00ee_ebd0* BuildPoint(Vec3_s00ee_ebd0* out, const Vec3_s00ee_ebd0* pos);
-    float* BuildFrame(Vec3_s00ee_ebd0* out, const Vec3_s00ee_ebd0* pos);
-};
-static float RoundUpToInt_s00ee_ebd0(float f) {
-    int i = (int)f;
-    if ((float)i < f) ++i;
-    return (float)i;
-}
-
-// @ 0x00eeebd0
-// Float "editor model value" lookup by resource-key hash.
-float FUN_00eeebd0_s00ee_ebd0(int a1, uint32_t key, int a3, float scale) {
-    (void)a3;
-    switch (key) {
-        case 0x476a98c7:
-            return RoundUpToInt_s00ee_ebd0(scale * 100.0f);
-        case 0x2399be55:
-            return RoundUpToInt_s00ee_ebd0(FUN_00bcd420_s00ee_ebd0() * scale);
-        case 0x2b978c46: {
-            Profile18_s00ee_ebd0* profile = (Profile18_s00ee_ebd0*)SP::GetSpeciesManagerInstance()->GetProfile(&a1);
-            if (profile) {
-                float v = GetSkinLevelValue(FUN_00c028b0_s00ee_ebd0(profile, 0)) + profile->mField56c;
-                return RoundUpToInt_s00ee_ebd0(v * scale);
-            }
-            break;
-        }
-        case 0x24682294: {
-            ResourceMgr18_s00ee_ebd0* mgr = (ResourceMgr18_s00ee_ebd0*)(void*)(SP::ResourceManager());
-            ResourceHandle_s00ee_ebd0 handle = {0};
-            mgr->Lookup(&a1, &handle, 0, 0, 0, 0);
-            if (!handle.mpObj)
-                break;
-            EditorResEntry_s00ee_ebd0* entry = (EditorResEntry_s00ee_ebd0*)QueryA(&handle);
-            float result = 10.0f;
-            if (entry) {
-                ResEntryVec_s00ee_ebd0 vec1 = {0, 0, 0};
-                m00432f10::ApplyOwnerEntries(entry, &vec1);
-                ResEntryVec_s00ee_ebd0 vec2 = {0, 0, 0};
-                FUN_004e7610_s00ee_ebd0(&vec1, &vec2, entry->mScale);
-                int count = int(vec2.mpEnd - vec2.mpBegin);
-                for (int i = 0; i < count; ++i) {
-                    EditorResEntry_s00ee_ebd0* e = (EditorResEntry_s00ee_ebd0*)vec2.mpBegin[i];
-                    if (e && e->mTypeId == 0x34d6bd1e) {
-                        result = RoundUpToInt_s00ee_ebd0(e->mScale * scale);
-                        break;
-                    }
-                }
-                ((void(__thiscall*)(void*))0x4b5440)(&vec2);
-                ((void(__thiscall*)(void*))0x4cddd0)(&vec1);
-            }
-            void** vt = *(void***)handle.mpObj;
-            ((void(__thiscall*)(void*))vt[1])(handle.mpObj);
-            return result;
-        }
-    }
-    return 10.0f;
-}
-
-struct Vec3List_s00ee_ebd0 {
-    Vec3_s00ee_ebd0* mpBegin;
-    Vec3_s00ee_ebd0* mpEnd;
-    Vec3_s00ee_ebd0* mpCapacity;
-    void* mAllocData[2];
-    uint32_t mExtra;
-    void PushBack(const Vec3_s00ee_ebd0& v) {
-        if (mpEnd >= mpCapacity) {
-            ((void(__thiscall*)(Vec3List_s00ee_ebd0*, Vec3_s00ee_ebd0*, const Vec3_s00ee_ebd0*))0x4b5ad0)(
-                this, mpEnd, &v);
-        } else {
-            Vec3_s00ee_ebd0* slot = mpEnd;
-            mpEnd = (Vec3_s00ee_ebd0*)((char*)slot + 12);
-            if (slot)
-                *slot = v;
-        }
-    }
-};
-struct ModelRecord_s00ee_ebd0 {
-    float mColor;
-    char pad04[0x1c - 0x04];
-    Vec3List_s00ee_ebd0 mPoints;
-};
-struct EditorModel_s00ee_ebd0 {
-    int mId;
-    Vec3_s00ee_ebd0 mBase, mDir;
-    char pad1c[0x20 - 0x1c];
-    float mField20;
-    char pad24[0x28 - 0x24];
-    ModelRecord_s00ee_ebd0* mpRecords;
-    char pad2c[0x1e8 - 0x2c];
-    Vec3_s00ee_ebd0 mSurfacePoint;
-    float mSurface1, mSurface2, mSurface3, mSurface4, mField204;
-};
-
-// @ 0x00eef170
-__declspec(noinline) void FUN_00eef170_s00ee_ebd0(void* modelRaw, int index) {
-    EditorModel_s00ee_ebd0* model = (EditorModel_s00ee_ebd0*)modelRaw;
-    ModelRecord_s00ee_ebd0* rec = (ModelRecord_s00ee_ebd0*)((char*)model->mpRecords + index * 0x34);
-    rec->mColor = g_16c7a04_s00ee_ebd0;
-    ModelMgr_s00ee_ebd0* mgr = (ModelMgr_s00ee_ebd0*)g_16c7aa4;
-    EditorResEntry_s00ee_ebd0* type = (EditorResEntry_s00ee_ebd0*)((void*(__thiscall*)(void*, int))0x00f3e8a0)(
-        mgr->mpSet, model->mId);
-    if (type && type->mTypeId == 0x24682294)
-        rec->mColor = g_16c7a14_s00ee_ebd0;
-    ((void(__thiscall*)(Vec3List_s00ee_ebd0*, Vec3_s00ee_ebd0*, Vec3_s00ee_ebd0*))0x50f740)(
-        &rec->mPoints, rec->mPoints.mpBegin, rec->mPoints.mpEnd);
-    const float s = g_16c79f4_s00ee_ebd0;
-    Vec3_s00ee_ebd0 tmp;
-    Vec3_s00ee_ebd0* d = FUN_0059aed0_s00ee_ebd0(&tmp, &g_16c7a4c_s00ee_ebd0, &model->mDir);
-    Vec3_s00ee_ebd0 p;
-    p.x = model->mBase.x + d->x * s;
-    p.y = model->mBase.y + d->y * s;
-    p.z = model->mBase.z + d->z * s;
-    rec->mPoints.PushBack(p);
-    d = FUN_0059aed0_s00ee_ebd0(&tmp, &g_16c7a4c_s00ee_ebd0, &model->mDir);
-    Vec3_s00ee_ebd0 p2;
-    p2.x = model->mBase.x + d->x * s;
-    p2.y = model->mBase.y + d->y * s;
-    p2.z = model->mBase.z + d->z * s;
-    model->mSurfacePoint = p2;
-    Vec3_s00ee_ebd0 out;
-    PlanetSurface18_s00ee_ebd0* surf = (PlanetSurface18_s00ee_ebd0*)(SP::PlanetModel());
-    surf->BuildPoint(&out, &model->mSurfacePoint);
-    model->mSurfacePoint = out;
-    surf = (PlanetSurface18_s00ee_ebd0*)(SP::PlanetModel());
-    float* frame = surf->BuildFrame(&out, &model->mSurfacePoint);
-    model->mSurface1 = frame[0];
-    model->mSurface2 = frame[1];
-    model->mSurface3 = frame[2];
-    model->mSurface4 = frame[3];
-    model->mField204 = model->mField20;
-}
-
-// @ 0x00eef330
-void FUN_00eef330_s00ee_ebd0(void* param_1, Key_s00ee_ebd0* key) {
-    Key_s00ee_ebd0* begin = 0;
-    unsigned count = 0;
-    FUN_006a0ae0_s00ee_ebd0(param_1, g_16c7a58_s00ee_ebd0, &begin, &count);
-    KeyVector_s00ee_ebd0 tmp;
-    tmp.mpBegin = tmp.mpEnd = tmp.mpCapacity = 0;
-    tmp.mAllocator.mData[0] = tmp.mAllocator.mData[1] = 0;
-    ((void(__thiscall*)(KeyVector_s00ee_ebd0*, Key_s00ee_ebd0*, Key_s00ee_ebd0*, Key_s00ee_ebd0*))0xeee970)(
-        &tmp, begin, begin + count, begin);
-    Key_s00ee_ebd0* found = (Key_s00ee_ebd0*)FUN_00ac0d80_s00ee_ebd0(tmp.mpBegin, tmp.mpEnd, key);
-    if (found != tmp.mpEnd)
-        tmp.erase(found);
-    else if (size_type_s00ee_ebd0(tmp.mpEnd - tmp.mpBegin) == 0x80)
-        tmp.erase(tmp.mpBegin);
-    if (tmp.mpEnd < tmp.mpCapacity)
-        *tmp.mpEnd++ = *key;
-    else
-        tmp.DoInsertValue(tmp.mpEnd, *key);
-    FUN_006a0ee0_s00ee_ebd0(param_1, g_16c7a58_s00ee_ebd0,
-                            int(tmp.mpEnd - tmp.mpBegin), tmp.mpBegin);
-    tmp.DoFree(tmp.mpBegin, size_type_s00ee_ebd0(tmp.mpCapacity - tmp.mpBegin));
-}
-
-// ---- migrated from slice s00eeebd0 (gadget application) ----
-struct Gadget_s00ee_ebd0 {
-    virtual void s0(); virtual void s1(); virtual void s2();
-    virtual void* Get(uint32_t id);
-    virtual void* s4(int); virtual void* s5(int); virtual void* s6(int);
-    virtual void* s7(int); virtual void* s8(int); virtual void* s9(int);
-    virtual void* s10(int);
-    virtual void* Select(void* x);
-    virtual void* Build(void* a, void* b, void* c, void* d);
-    char pad0[0x4c];
-    unsigned mFlags50;
-};
-static ModelRec238_s00ee_ebd0* RecordBegin_s00ee_ebd0(ModelSetColl_s00ee_ebd0* coll) {
-    if (coll->mIndex < 0x3fffffffu)
-        return coll->mpBegin + coll->mIndex;
-    return coll->mpEnd;
-}
-static ModelRec238_s00ee_ebd0* NextRecord_s00ee_ebd0(ModelRec238_s00ee_ebd0* r) {
-    for (;;) {
-        unsigned f = r->mFlags0;
-        ++r;
-        if (f & 0x40000000u)
-            return r;
-        if (r->mFlags0 & 0x80000000u)
-            continue;
-        return r;
-    }
-}
-
-// @ 0x00eef570
-void FUN_00eef570_s00ee_ebd0(void* modelRaw, EntryVector_s00ee_ebd0* vec) {
-    FUN_00eef4b0(vec);
-    ModelMgr_s00ee_ebd0* mgr = (ModelMgr_s00ee_ebd0*)g_16c7aa4;
-    ModelSet_s00ee_ebd0* set = mgr->mpSet;
-    ModelSetColl_s00ee_ebd0* coll = set->mpColl;
-    if (!modelRaw)
-        return;
-    int ok = ((int(__thiscall*)(void*))0x006c0200)(modelRaw);
-    void** vt = *(void***)modelRaw;
-    Gadget_s00ee_ebd0* gadget = (Gadget_s00ee_ebd0*)((void*(__thiscall*)(void*, int))vt[3])(modelRaw, 0x1186577);
-    if (!ok || !(gadget->mFlags50 & 0x2000))
-        return;
-    Vec3_s00ee_ebd0 a;
-    a.x = g_16c78cc_s00ee_ebd0;
-    a.y = g_16c78d0_s00ee_ebd0;
-    a.z = g_16c78d4_s00ee_ebd0;
-    float b[4] = {g_15ac960_s00ee_ebd0, g_15ac964_s00ee_ebd0, g_15ac968_s00ee_ebd0, g_15ac96c_s00ee_ebd0};
-    ModelRec238_s00ee_ebd0* begin = RecordBegin_s00ee_ebd0(coll);
-    ModelRec238_s00ee_ebd0* end = coll->mpEnd;
-    for (ModelRec238_s00ee_ebd0* r = begin; r != end; r = NextRecord_s00ee_ebd0(r)) {
-        if (!f00eedc10(&r->mPos, gadget))
-            continue;
-        void* built = gadget->Build(&r->mPos, &r->mDir, &a, b);
-        FUN_00eee530_s00ee_ebd0(gadget->Select(built), built);
-        Entry32_s00ee_ebd0 e;
-        e.mA = (uint32_t)&r->mPos;
-        e.mB = g_16c78cc_s00ee_ebd0;
-        e.mC = g_16c78d0_s00ee_ebd0;
-        e.mD = g_16c78d4_s00ee_ebd0;
-        e.mE = g_15ac960_s00ee_ebd0;
-        e.mF = g_15ac964_s00ee_ebd0;
-        e.mG = g_15ac968_s00ee_ebd0;
-        e.mH = g_15ac96c_s00ee_ebd0;
-        vec->push_back(e);
-        r->mbFlag208 = 1;
-    }
-    if (((ModelSelection_s00ee_ebd0*(__thiscall*)(void*))0x00ff3f00)(set)) {
-        ModelSelection_s00ee_ebd0* sel = (ModelSelection_s00ee_ebd0*)((ModelSelection_s00ee_ebd0*(__thiscall*)(void*))0x00ff3f00)(set);
-        if (!f00eedc10(sel, gadget))
-            return;
-        void* built = gadget->Build(&sel->mPos, &sel->mDir, &a, b);
-        FUN_00eee530_s00ee_ebd0(gadget->Select(built), built);
-        Entry32_s00ee_ebd0 e;
-        e.mA = (uint32_t)sel;
-        e.mB = g_16c78cc_s00ee_ebd0;
-        e.mC = g_16c78d0_s00ee_ebd0;
-        e.mD = g_16c78d4_s00ee_ebd0;
-        e.mE = g_15ac960_s00ee_ebd0;
-        e.mF = g_15ac964_s00ee_ebd0;
-        e.mG = g_15ac968_s00ee_ebd0;
-        e.mH = g_15ac96c_s00ee_ebd0;
-        vec->push_back(e);
-        sel->mbFlag208 = 1;
-    }
-}
-#endif
 
 // ---- migrated from slice s00eeebd0 (EASTL vector helpers) ----
 namespace eastl_ebd0 {
@@ -10526,7 +10260,292 @@ void FUN_00eef7d0(EditorModelList* list) {
         FUN_00eef170(list, i);
 }
 
-#include "_at_00ee0000/ebd0_behaviour.h"
+// ---- s00eeebd0 behavioural reconstructions (authoritative) ----
+struct ValueKey { uint32_t instance, type, group; };
+struct ResEntryVec;
+void BuildVerbIcons(ResEntryVec* in, ResEntryVec* out, int kind);  // 0x004e7610, C++ linkage (may throw)
+struct PlanetSurface18_s00ee_ebd0;
+struct Vec4_s00ee_ebd0;
+extern "C" Vec3_s00ee_ebd0* FUN_0059aed0(Vec4_s00ee_ebd0* out, const int* tag, const Vec3_s00ee_ebd0* dir);
+extern "C" void FUN_006a0ae0(void* a, void* b, Key_s00ee_ebd0** outBegin, unsigned* outCount);
+extern "C" void* FUN_00ac0d80(void* first, void* last, void* key);
+extern "C" void FUN_006a0ee0(void* a, void* b, int n, void* p);
+extern "C" void FUN_004b5440(void* p);  // 0x004b5440: destructor of vector<refcounted>
+extern float g_16c7a04, g_16c7a14, g_16c79f4;
+extern int   g_16c7a4c, g_16c7a58;
+extern float g_16c78cc, g_16c78d0, g_16c78d4;
+extern float g_15ac960, g_15ac964, g_15ac968, g_15ac96c;
+
+struct Profile18 { char pad0[0x56c]; float mField56c; };
+struct ResourceHandle { void* mpObj; };
+struct ResourceMgr18 {
+    virtual void slot0(); virtual void slot1(); virtual void slot2();
+    virtual void Lookup(const void* key, ResourceHandle* out, int a, int b, int c, int d);
+};
+struct EditorResEntry { char pad0[0x18]; float mScale; char pad1c[0x24 - 0x1c]; uint32_t mTypeId; };
+struct EditorResource { char pad0[0x18]; int mKind; };
+struct ResEntryVec { void** mpBegin; void** mpEnd; void** mpCapacity; };
+struct RefEntry { virtual int AddRef(); virtual int Release(); };
+struct ResourceRef : ResourceHandle {
+    ResourceRef() { mpObj = 0; }
+    ~ResourceRef() { if (mpObj) ((RefEntry*)mpObj)->Release(); }
+    ResourceHandle* put() {
+        if (mpObj) { RefEntry* old = (RefEntry*)mpObj; mpObj = 0; old->Release(); }
+        return this;
+    }
+};
+struct EntryVec20 : ResEntryVec {
+    uint32_t mAllocator[2];
+    EntryVec20() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~EntryVec20() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct RefVec20 : ResEntryVec {
+    uint32_t mAllocator[2];
+    RefVec20() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~RefVec20();
+};
+__declspec(noinline) RefVec20::~RefVec20() { FUN_004b5440(this); }
+struct Vec4_s00ee_ebd0 { float x, y, z, w; };
+struct PlanetSurface18_s00ee_ebd0 {
+    Vec3_s00ee_ebd0* FUN_00b816f0(Vec4_s00ee_ebd0* out, const Vec3_s00ee_ebd0* pos);
+    float* FUN_00b7f190(Vec4_s00ee_ebd0* out, const Vec3_s00ee_ebd0* pos);
+};
+struct ModelTypeEntry_s00ee_ebd0 { int pad0; uint32_t mTypeId; };
+struct CopyT_s00ee_ebd0 : Vec3_s00ee_ebd0 {
+    CopyT_s00ee_ebd0() {}
+    CopyT_s00ee_ebd0(const Vec3_s00ee_ebd0& v) { x = v.x; y = v.y; z = v.z; }
+};
+struct VecT_s00ee_ebd0 : Vec3_s00ee_ebd0 {
+    VecT_s00ee_ebd0() {}
+    VecT_s00ee_ebd0(float a, float b, float c) { x = a; y = b; z = c; }
+};
+static __forceinline VecT_s00ee_ebd0 Mul_s00ee_ebd0(const Vec3_s00ee_ebd0& v, float s) {
+    return VecT_s00ee_ebd0(v.x * s, v.y * s, v.z * s);
+}
+static __forceinline VecT_s00ee_ebd0 Add_s00ee_ebd0(const Vec3_s00ee_ebd0& a, const Vec3_s00ee_ebd0& b) {
+    return VecT_s00ee_ebd0(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+static __forceinline void Assign_s00ee_ebd0(Vec3_s00ee_ebd0& dst, const Vec3_s00ee_ebd0& v) {
+    dst.x = v.x; dst.y = v.y; dst.z = v.z;
+}
+struct Vec3List_s00ee_ebd0 {
+    Vec3_s00ee_ebd0* mpBegin;
+    Vec3_s00ee_ebd0* mpEnd;
+    Vec3_s00ee_ebd0* mpCapacity;
+    void* mAllocData[2];
+    uint32_t mExtra;
+    void FUN_0050f740(Vec3_s00ee_ebd0* first, Vec3_s00ee_ebd0* last);
+    void FUN_004b5ad0(Vec3_s00ee_ebd0* position, const Vec3_s00ee_ebd0* v);
+    __forceinline void PushBack(Vec3_s00ee_ebd0 v) {
+        Vec3_s00ee_ebd0* slot = mpEnd;
+        if (slot < mpCapacity) {
+            mpEnd = slot + 1;
+            if (slot)
+                ::new ((void*)slot) VecT_s00ee_ebd0(v.x, v.y, v.z);
+        } else {
+            FUN_004b5ad0(slot, &v);
+        }
+    }
+};
+struct ModelRecord_s00ee_ebd0 {
+    float mColor;
+    char pad04[0x1c - 0x04];
+    Vec3List_s00ee_ebd0 mPoints;
+};
+struct EditorModel_s00ee_ebd0 {
+    int mId;
+    Vec3_s00ee_ebd0 mBase, mDir;
+    char pad1c[0x20 - 0x1c];
+    float mField20;
+    char pad24[0x28 - 0x24];
+    ModelRecord_s00ee_ebd0* mpRecords;
+    char pad2c[0x1e8 - 0x2c];
+    Vec3_s00ee_ebd0 mSurfacePoint;
+    Vec4_s00ee_ebd0 mSurfaceFrame;
+    float mField204;
+};
+struct ModelSetEx_s00ee_ebd0 : ModelSet_s00ee_ebd0 {
+    void* FUN_00f3e8a0(int id);
+    ModelSelection_s00ee_ebd0* FUN_00ff3f00();
+};
+struct EntryVectorEx_s00ee_ebd0 : EntryVector_s00ee_ebd0 {
+    void FUN_00eef110(const Entry32_s00ee_ebd0& value);
+};
+struct Gadget_s00ee_ebd0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void* Get(uint32_t id);
+    virtual void* s4(int); virtual void* s5(int); virtual void* s6(int);
+    virtual void* s7(int); virtual void* s8(int); virtual void* s9(int);
+    virtual void* s10(int);
+    virtual void* GetFrame();
+    virtual void* GetOrigin();
+    char pad0[0x4c];
+    unsigned mFlags50;
+};
+struct ModelObject_s00ee_ebd0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual Gadget_s00ee_ebd0* GetGadget(uint32_t id);
+    int FUN_006c0200();
+};
+
+// @ 0x00eeebd0
+// Float "editor model value" lookup by resource-key hash.
+float FUN_00eeebd0(ValueKey key, float scale) {
+    switch (key.type) {
+        case 0x24682294: {
+            ResourceRef handle;
+            ResourceMgr18* mgr = (ResourceMgr18*)(void*)SP::ResourceManager();
+            mgr->Lookup(&key, handle.put(), 0, 0, 0, 0);
+            if (handle.mpObj) {
+                EditorResource* resource = (EditorResource*)QueryA((Unknown**)&handle);
+                if (resource) {
+                    EntryVec20 entries;
+                    m00432f10::ApplyOwnerEntries((m00432f10::Owner*)resource, (m00432f10::WeightVector*)&entries);
+                    RefVec20 icons;
+                    BuildVerbIcons(&entries, &icons, resource->mKind);
+                    int count = int(icons.mpEnd - icons.mpBegin);
+                    for (int i = 0; i < count; ++i) {
+                        EditorResEntry* e = (EditorResEntry*)icons.mpBegin[i];
+                        if (e && e->mTypeId == 0x34d6bd1e)
+                            return (float)SseCeilToInt(e->mScale * scale);
+                    }
+                }
+            }
+            break;
+        }
+        case 0x2399be55:
+            return (float)SseCeilToInt(FUN_00bcd420() * scale);
+        case 0x2b978c46: {
+            Profile18* profile = (Profile18*)SP::GetSpeciesManagerInstance()->GetProfile(*(const EA::ResourceMan::Key*)&key);
+            if (profile)
+                return (float)SseCeilToInt((GetSkinLevelValue((int)FUN_00c028b0(profile, 0)) + profile->mField56c) * scale);
+            break;
+        }
+        case 0x476a98c7:
+            return (float)SseCeilToInt(scale * 100.0f);
+    }
+    return 10.0f;
+}
+
+// @ 0x00eef170
+__declspec(noinline) void FUN_00eef170_s00ee_ebd0(void* modelRaw, int index) {
+    EditorModel_s00ee_ebd0* model = (EditorModel_s00ee_ebd0*)modelRaw;
+    ModelRecord_s00ee_ebd0* rec = (ModelRecord_s00ee_ebd0*)((char*)model->mpRecords + index * 0x34);
+    rec->mColor = g_16c7a04;
+    ModelMgr_s00ee_ebd0* mgr = (ModelMgr_s00ee_ebd0*)g_16c7aa4;
+    ModelSetEx_s00ee_ebd0* set = (ModelSetEx_s00ee_ebd0*)mgr->mpSet;
+    ModelTypeEntry_s00ee_ebd0* type = (ModelTypeEntry_s00ee_ebd0*)set->FUN_00f3e8a0(model->mId);
+    if (type && type->mTypeId == 0x24682294)
+        rec->mColor = g_16c7a14;
+    const float s = g_16c79f4;
+    Vec3List_s00ee_ebd0* pts = &rec->mPoints;
+    pts->FUN_0050f740(pts->mpBegin, pts->mpEnd);
+    Vec4_s00ee_ebd0 tmp;
+    Vec3_s00ee_ebd0* d = FUN_0059aed0(&tmp, &g_16c7a4c, &model->mDir);
+    const CopyT_s00ee_ebd0 scaled = Mul_s00ee_ebd0(*d, s);
+    const CopyT_s00ee_ebd0 p = Add_s00ee_ebd0(model->mBase, scaled);
+    rec->mPoints.PushBack(p);
+    d = FUN_0059aed0(&tmp, &g_16c7a4c, &model->mDir);
+    const CopyT_s00ee_ebd0 scaled2 = Mul_s00ee_ebd0(*d, s);
+    Assign_s00ee_ebd0(model->mSurfacePoint, Add_s00ee_ebd0(model->mBase, scaled2));
+    model->mSurfacePoint = *((PlanetSurface18_s00ee_ebd0*)SP::PlanetModel())->FUN_00b816f0(&tmp, &model->mSurfacePoint);
+    model->mSurfaceFrame = *(Vec4_s00ee_ebd0*)((PlanetSurface18_s00ee_ebd0*)SP::PlanetModel())->FUN_00b7f190(&tmp, &model->mSurfacePoint);
+    model->mField204 = model->mField20;
+}
+
+struct FixedKeyVector_s00ee_ebd0 : KeyVector_s00ee_ebd0 {
+    int mPad;
+    Key_s00ee_ebd0 mBuffer[128];
+    void FUN_00eee970(Key_s00ee_ebd0* a, Key_s00ee_ebd0* b, Key_s00ee_ebd0* c);
+    __forceinline Key_s00ee_ebd0* EraseInline(Key_s00ee_ebd0* position) {
+        Key_s00ee_ebd0* const pEnd = mpEnd;
+        if (position + 1 < pEnd) {
+            Key_s00ee_ebd0* dest = position;
+            Key_s00ee_ebd0* src = position + 1;
+            do {
+                *dest = *src;
+                ++src;
+                ++dest;
+            } while (src != pEnd);
+        }
+        --mpEnd;
+        return position;
+    }
+};
+
+// @ 0x00eef330
+void FUN_00eef330_s00ee_ebd0(void* param_1, Key_s00ee_ebd0* key) {
+    unsigned count = 0;
+    Key_s00ee_ebd0* begin = 0;
+    FUN_006a0ae0(param_1, (void*)g_16c7a58, &begin, &count);
+    FixedKeyVector_s00ee_ebd0 tmp;
+    tmp.mAllocator.mData[1] = tmp.mBuffer;
+    tmp.mpCapacity = tmp.mBuffer + 128;
+    tmp.mpEnd = tmp.mBuffer;
+    tmp.mpBegin = tmp.mBuffer;
+    tmp.FUN_00eee970(begin, begin + count, begin);
+    Key_s00ee_ebd0* pEnd = tmp.mpEnd;
+    Key_s00ee_ebd0* found = (Key_s00ee_ebd0*)FUN_00ac0d80(tmp.mpBegin, pEnd, key);
+    if (found != pEnd)
+        tmp.EraseInline(found);
+    else if (size_type_s00ee_ebd0(pEnd - tmp.mpBegin) == 0x80)
+        tmp.erase(tmp.mpBegin);
+    tmp.push_back(*key);
+    FUN_006a0ee0(param_1, (void*)g_16c7a58, int(tmp.mpEnd - tmp.mpBegin), tmp.mpBegin);
+    tmp.DoFree(tmp.mpBegin, size_type_s00ee_ebd0(tmp.mpCapacity - tmp.mpBegin));
+}
+
+// @ 0x00eef570
+void FUN_00eef570_s00ee_ebd0(void* modelRaw, EntryVector_s00ee_ebd0* vec) {
+    FUN_00eef4b0(vec);
+    ModelMgr_s00ee_ebd0* mgr = (ModelMgr_s00ee_ebd0*)g_16c7aa4;
+    ModelSet_s00ee_ebd0* set = mgr->mpSet;
+    ModelSetColl_s00ee_ebd0* coll = set->mpColl;
+    const ModelTable_s00ee_ebd0& table = *(const ModelTable_s00ee_ebd0*)&coll->mpBegin;
+    if (!modelRaw)
+        return;
+    ModelObject_s00ee_ebd0* object = (ModelObject_s00ee_ebd0*)modelRaw;
+    const int ok = object->FUN_006c0200();
+    Gadget_s00ee_ebd0* gadget = object->GetGadget(0x1186577);
+    if (!ok || !(gadget->mFlags50 & 0x2000))
+        return;
+    ModelIterator_s00ee_ebd0 it(table.begin());
+    for (ModelRec238_s00ee_ebd0* const end = table.end(); end != it.m_current; it.Next()) {
+        ModelSelection_s00ee_ebd0* xf = (ModelSelection_s00ee_ebd0*)((char*)it.m_current + 4);
+        if (!f00eedc10((cSpinPoint*)xf, gadget))
+            continue;
+        Entry32_s00ee_ebd0 e;
+        e.mA = (uint32_t)xf;
+        e.mB = g_16c78cc;
+        e.mC = g_16c78d0;
+        e.mD = g_16c78d4;
+        e.mE = g_15ac960;
+        e.mF = g_15ac964;
+        e.mG = g_15ac968;
+        e.mH = g_15ac96c;
+        FUN_00eee530((float*)gadget->GetFrame(), (float*)gadget->GetOrigin(), (float*)&xf->mPos, (float*)&xf->mDir, (float*)&e.mB, (float*)&e.mE);
+        ((EntryVectorEx_s00ee_ebd0*)vec)->FUN_00eef110(e);
+        xf->mbFlag208 = 1;
+    }
+    ModelSetEx_s00ee_ebd0* setEx = (ModelSetEx_s00ee_ebd0*)set;
+    if (setEx->FUN_00ff3f00()) {
+        ModelSelection_s00ee_ebd0* sel = setEx->FUN_00ff3f00();
+        if (!f00eedc10((cSpinPoint*)sel, gadget))
+            return;
+        Entry32_s00ee_ebd0 e;
+        e.mA = (uint32_t)sel;
+        e.mB = g_16c78cc;
+        e.mC = g_16c78d0;
+        e.mD = g_16c78d4;
+        e.mE = g_15ac960;
+        e.mF = g_15ac964;
+        e.mG = g_15ac968;
+        e.mH = g_15ac96c;
+        FUN_00eee530((float*)gadget->GetFrame(), (float*)gadget->GetOrigin(), (float*)&sel->mPos, (float*)&sel->mDir, (float*)&e.mB, (float*)&e.mE);
+        ((EntryVectorEx_s00ee_ebd0*)vec)->FUN_00eef110(e);
+        sel->mbFlag208 = 1;
+    }
+}
 
 // globals this file uses, with the values the game starts with
 extern "C" { Matrix3 g_16c7870; }  // 0x016c7870

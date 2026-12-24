@@ -1061,22 +1061,23 @@ BIGNUM* __cdecl BN_CTX_get(BN_CTX* ctx);
 void  __cdecl BN_CTX_end(BN_CTX* ctx);
 void  __cdecl BN_CTX_free(BN_CTX* ctx);
 
+// These OpenSSL entry points are C++-linked in the retail build (mangled names), as in the slices.
+void  __cdecl ERR_put_error(int lib, int func, int reason, const char* file, int line);
+int   __cdecl BN_num_bits(const BIGNUM* a);
+void* __cdecl CRYPTO_malloc(int num, const char* file, int line);
+void  __cdecl CRYPTO_free(void* ptr);
+int   __cdecl BN_set_word(BIGNUM* a, u32 w);
+int   __cdecl BN_copy(BIGNUM* a, const BIGNUM* b);
 extern "C" {
 int BN_sqr(BIGNUM* r, const BIGNUM* a, BN_CTX* ctx);
 int BN_ucmp(const BIGNUM* a, const BIGNUM* b);
-int BN_set_word(BIGNUM* a, u32 w);
-int BN_copy(BIGNUM* a, const BIGNUM* b);
-int BN_num_bits(const BIGNUM* a);
 int BN_reciprocal(BIGNUM* r, BIGNUM* d, int len, BN_CTX* ctx);
 int BN_rshift(BIGNUM* r, const BIGNUM* a, int n);
 int BN_mul(BIGNUM* r, const BIGNUM* a, const BIGNUM* b, BN_CTX* ctx);
 int BN_usub(BIGNUM* r, const BIGNUM* a, const BIGNUM* b);
 int BN_add_word(BIGNUM* a, u32 w);
-int ERR_put_error(int lib, int func, int reason, const char* file, int line);
 void ERR_clear_error(void);
 ulong ERR_peek_error(void);
-void* CRYPTO_malloc(int num, const char* file, int line);
-void CRYPTO_free(void* ptr);
 void OPENSSL_cleanse(void* ptr, unsigned long len);
 int sk_push(void* st, void* p);
 void* sk_new_null();
@@ -4408,9 +4409,10 @@ extern "C" int __cdecl ec_GFp_simple_set_compressed_coordinates(const EC_GROUP* 
 u32 __cdecl ec_GFp_simple_point2oct(const EC_GROUP* group, const EC_POINT* point, int form,
                                     u8* buf, u32 len, BN_CTX* ctx)
 {
-    u32      ret = 0;
+    u32      ret;
     BN_CTX*  new_ctx = 0;
     int      used_ctx = 0;
+    int      failed = 0;
     BIGNUM*  x, *y;
     u32      field_len, i, skip;
 
@@ -4435,18 +4437,16 @@ u32 __cdecl ec_GFp_simple_point2oct(const EC_GROUP* group, const EC_POINT* point
 
     if (buf != 0) {
         do {
+            failed = 1;
             if (len < ret) {
                 ERR_put_error(0x10, 0x68, 0x64, 0, 0);
-                ret = 0;
                 break;
             }
 
             if (ctx == 0) {
                 ctx = new_ctx = BN_CTX_new();
-                if (ctx == 0) {
-                    ret = 0;
-                    break;
-                }
+                if (ctx == 0)
+                    return 0;
             }
 
             BN_CTX_start(ctx);
@@ -4454,12 +4454,9 @@ u32 __cdecl ec_GFp_simple_point2oct(const EC_GROUP* group, const EC_POINT* point
             x = BN_CTX_get(ctx);
             y = BN_CTX_get(ctx);
             if (y == 0) {
-                ret = 0;
                 break;
             }
-
             if (!EC_POINT_get_affine_coordinates_GFp(group, point, x, y, ctx)) {
-                ret = 0;
                 break;
             }
 
@@ -4473,7 +4470,6 @@ u32 __cdecl ec_GFp_simple_point2oct(const EC_GROUP* group, const EC_POINT* point
             skip = field_len - BN_num_bytes(x);
             if (skip > field_len) {
                 ERR_put_error(0x10, 0x68, 0x44, 0, 0);
-                ret = 0;
                 break;
             }
             while (skip > 0) {
@@ -4484,7 +4480,6 @@ u32 __cdecl ec_GFp_simple_point2oct(const EC_GROUP* group, const EC_POINT* point
             i += skip;
             if (i != 1 + field_len) {
                 ERR_put_error(0x10, 0x68, 0x44, 0, 0);
-                ret = 0;
                 break;
             }
 
@@ -4492,7 +4487,6 @@ u32 __cdecl ec_GFp_simple_point2oct(const EC_GROUP* group, const EC_POINT* point
                 skip = field_len - BN_num_bytes(y);
                 if (skip > field_len) {
                     ERR_put_error(0x10, 0x68, 0x44, 0, 0);
-                    ret = 0;
                     break;
                 }
                 while (skip > 0) {
@@ -4505,10 +4499,16 @@ u32 __cdecl ec_GFp_simple_point2oct(const EC_GROUP* group, const EC_POINT* point
 
             if (i != ret) {
                 ERR_put_error(0x10, 0x68, 0x44, 0, 0);
-                ret = 0;
                 break;
             }
+            failed = 0;
         } while (0);
+    }
+
+    if (failed) {
+        if (used_ctx) BN_CTX_end(ctx);
+        if (new_ctx != 0) BN_CTX_free(new_ctx);
+        return 0;
     }
 
     if (used_ctx)
@@ -4675,6 +4675,7 @@ extern "C" int __cdecl ec_GFp_simple_points_make_affine(const EC_GROUP* group, u
     BIGNUM** heap = 0;
     u32      i;
     int      ret = 0;
+    bool     ok;
 
     if (num == 0)
         return 1;
@@ -4684,6 +4685,7 @@ extern "C" int __cdecl ec_GFp_simple_points_make_affine(const EC_GROUP* group, u
             return 0;
     }
     BN_CTX_start(ctx);
+    ok = true;
     do {
         tmp0 = BN_CTX_get(ctx);
         tmp1 = BN_CTX_get(ctx);
@@ -4699,17 +4701,21 @@ extern "C" int __cdecl ec_GFp_simple_points_make_affine(const EC_GROUP* group, u
         for (i = pow2 / 2 + num; i < pow2; i++) heap[i] = 0;
         for (i = pow2 / 2 - 1; i > 0; i--) {
             heap[i] = BN_new();
-            if (heap[i] == 0) break;
+            if (heap[i] == 0) { ok = false; break; }
             if (heap[2 * i] != 0) {
-                if (heap[2 * i + 1] == 0 || BN_is_zero(heap[2 * i + 1])) {
-                    if (!BN_copy(heap[i], heap[2 * i])) break;
-                } else if (BN_is_zero(heap[2 * i])) {
-                    if (!BN_copy(heap[i], heap[2 * i + 1])) break;
-                } else if (!group->meth->field_mul(group, heap[i], heap[2 * i], heap[2 * i + 1], ctx)) {
-                    break;
+                if ((heap[2 * i + 1] == 0) || BN_is_zero(heap[2 * i + 1])) {
+                    if (!BN_copy(heap[i], heap[2 * i])) { ok = false; break; }
+                } else {
+                    if (BN_is_zero(heap[2 * i])) {
+                        if (!BN_copy(heap[i], heap[2 * i + 1])) { ok = false; break; }
+                    } else {
+                        if (!group->meth->field_mul(group, heap[i], heap[2 * i], heap[2 * i + 1], ctx)) { ok = false; break; }
+                    }
                 }
             }
         }
+        if (!ok) break;
+
         if (!BN_is_zero(heap[1])) {
             if (!BN_mod_inverse(heap[1], heap[1], &group->field, ctx)) {
                 ERR_put_error(0x10, 0x89, 3, 0, 0);
@@ -4721,30 +4727,38 @@ extern "C" int __cdecl ec_GFp_simple_points_make_affine(const EC_GROUP* group, u
             if (!group->meth->field_encode(group, heap[1], heap[1], ctx)) break;
         }
         for (i = 2; i < pow2 / 2 + num; i += 2) {
-            if (heap[i + 1] != 0 && !BN_is_zero(heap[i + 1])) {
-                if (!group->meth->field_mul(group, tmp0, heap[i / 2], heap[i + 1], ctx)) break;
-                if (!group->meth->field_mul(group, tmp1, heap[i / 2], heap[i], ctx)) break;
-                if (!BN_copy(heap[i], tmp0)) break;
-                if (!BN_copy(heap[i + 1], tmp1)) break;
-            } else if (!BN_copy(heap[i], heap[i / 2])) {
-                break;
+            if ((heap[i + 1] != 0) && !BN_is_zero(heap[i + 1])) {
+                if (!group->meth->field_mul(group, tmp0, heap[i / 2], heap[i + 1], ctx)) { ok = false; break; }
+                if (!group->meth->field_mul(group, tmp1, heap[i / 2], heap[i], ctx)) { ok = false; break; }
+                if (!BN_copy(heap[i], tmp0)) { ok = false; break; }
+                if (!BN_copy(heap[i + 1], tmp1)) { ok = false; break; }
+            } else {
+                if (!BN_copy(heap[i], heap[i / 2])) { ok = false; break; }
             }
         }
+        if (!ok) break;
+
         for (i = 0; i < num; i++) {
             EC_POINT* p = points[i];
+
             if (!BN_is_zero(&p->Z)) {
-                if (!group->meth->field_sqr(group, tmp1, &p->Z, ctx)) break;
-                if (!group->meth->field_mul(group, &p->X, &p->X, tmp1, ctx)) break;
-                if (!group->meth->field_mul(group, tmp1, tmp1, &p->Z, ctx)) break;
-                if (!group->meth->field_mul(group, &p->Y, &p->Y, tmp1, ctx)) break;
+                if (!group->meth->field_sqr(group, tmp1, &p->Z, ctx)) { ok = false; break; }
+                if (!group->meth->field_mul(group, &p->X, &p->X, tmp1, ctx)) { ok = false; break; }
+
+                if (!group->meth->field_mul(group, tmp1, tmp1, &p->Z, ctx)) { ok = false; break; }
+                if (!group->meth->field_mul(group, &p->Y, &p->Y, tmp1, ctx)) { ok = false; break; }
+
                 if (group->meth->field_set_to_one != 0) {
-                    if (!group->meth->field_set_to_one(group, &p->Z, ctx)) break;
-                } else if (!BN_set_word(&p->Z, 1)) {
-                    break;
+                    if (!group->meth->field_set_to_one(group, &p->Z, ctx)) { ok = false; break; }
+                } else {
+                    if (!BN_set_word(&p->Z, 1)) { ok = false; break; }
                 }
+
                 p->Z_is_one = 1;
             }
         }
+        if (!ok) break;
+
         ret = 1;
     } while (0);
     BN_CTX_end(ctx);

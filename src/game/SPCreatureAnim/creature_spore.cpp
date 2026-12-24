@@ -35,8 +35,8 @@ void* operator new[](unsigned int, const char* pName, int flags, unsigned debugF
 void AudioSetFlag(void*, char);  // 0x009fbd10
 char AudioQueryA(int);  // 0x009fbdd0
 void AudioQueryB(int);  // 0x009fbe00
-extern "C" void AudioSetEvent1(void*, int) throw(...);  // 0x009fbd50
-extern "C" void AudioSetEvent10(void*, int) throw(...);  // 0x009fbcf0
+extern "C" void AudioSetEvent1(void*, float) throw(...);  // 0x009fbd50
+extern "C" void AudioSetEvent10(void*, float) throw(...);  // 0x009fbcf0
 extern "C" unsigned int FUN_004bb860(unsigned int) throw(...);  // 0x004bb860
 int FeedbackLookupName(char const*);  // 0x009fc0f0
 void AudioSetListener2(int, char);  // 0x009fbd70
@@ -1262,10 +1262,9 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
 {
     bool result = false;
     Vec3f pos;
-    IVisualEffectXform* fx = (IVisualEffectXform*)eff->effect.mpObject;
 
     if (eff->event_info_valid) {
-        if (fx && fx->IsPlaying())
+        if (eff->effect.mpObject && ((IVisualEffectXform*)eff->effect.mpObject)->IsPlaying())
             result = true;
         if (eff->sound_id && AudioQueryA(eff->sound_id))
             result = true;
@@ -1274,7 +1273,8 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
             (eff->ref54.mpObject && !eff->ref54.mpObject->mbReady))
             result = false;
         if (eff->ref78.mpObject && !eff->ref78.mpObject->mbReady) {
-            return false;
+            result = false;
+            return result;
         }
         if (result) {
             float scalar = 1.0f;
@@ -1287,7 +1287,10 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
             Quat4f colorQuat;
             uint32_t flags = eff->event_flags;
             if (flags & 0x105800) {
-                bUsePos2 = !((flags & 0x8000) && eff->orient_mode != 0);
+                if ((flags & 0x8000) && eff->orient_mode != 0)
+                    bUsePos2 = false;
+                else
+                    bUsePos2 = true;
                 ComputeEventLocationState(0, flags, eff->loc_flags, eff->event_data.i, this,
                                           eff->ref4c.mpObject, eff->source_pos_bidx, &pos,
                                           bUsePos2 ? &pos2 : 0,
@@ -1310,32 +1313,41 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
                                           eff->event_data.i, this, eff->ref78.mpObject,
                                           eff->dest_bidx, &colorPos, &colorPos2, &colorQuat,
                                           &alpha, &eff->dst_pos_rand, &colorPos, &colorPos2, 0);
-            if (fx) {
+            if (eff->effect.mpObject) {
                 if (eff->event_flags & 0x104800) {
                     XformMsg msg;
-                    fx->GetXform(&msg);
+                    ((IVisualEffectXform*)eff->effect.mpObject)->GetXform(&msg);
                     if (eff->event_flags & 0x800)
                         msg.SetPos(pos);
                     if (eff->event_flags & 0x4000) {
-                        Mat33f rotMatrix = QuaternionToMatrix(QuatConjugate(quat));
+                        Quat4f conj;
+                        conj.x = -quat.x;
+                        conj.y = -quat.y;
+                        conj.z = -quat.z;
+                        conj.w = quat.w;
+                        Mat33f rotMatrix = QuaternionToMatrix(conj);
                         msg.SetRot(rotMatrix);
                     }
                     if (eff->event_flags & 0x100000)
                         msg.SetScale(scalar);
-                    fx->SetXform(&msg);
+                    ((IVisualEffectXform*)eff->effect.mpObject)->SetXform(&msg);
                 }
                 if (eff->event_flags & 0x1000)
-                    AudioSetEvent1(fx, scalar);
+                    AudioSetEvent1(eff->effect.mpObject, scalar);
                 if (eff->event_flags & 0x2000) {
-                    AudioSetEvent9(fx, &colorPos);
-                    AudioSetEvent10(fx, 1.0f);
+                    AudioSetEvent9((IVisualEffectXform*)eff->effect.mpObject, &colorPos);
+                    AudioSetEvent10(eff->effect.mpObject, 1.0f);
                 }
             }
             if (eff->sound_id) {
                 if ((eff->event_flags & 0x800) &&
-                    Vec3Length2(Vec3Sub(pos, eff->last_sound_pos)) >= 0.25f) {
+                    ((pos.x - eff->last_sound_pos.x) * (pos.x - eff->last_sound_pos.x) +
+                     (pos.y - eff->last_sound_pos.y) * (pos.y - eff->last_sound_pos.y) +
+                     (pos.z - eff->last_sound_pos.z) * (pos.z - eff->last_sound_pos.z)) >= 0.25f) {
                     AudioSetListener3v(eff->sound_id, (float*)&pos);
-                    eff->last_sound_pos = pos;
+                    eff->last_sound_pos.x = pos.x;
+                    eff->last_sound_pos.y = pos.y;
+                    eff->last_sound_pos.z = pos.z;
                 }
                 uint32_t evFlags = eff->event_flags;
                 if ((evFlags & 0x400) && eff->source_pos_bidx < BoneCount()) {
@@ -1353,36 +1365,71 @@ bool RetailCreatureInstanceData::UpdateEffect(CreatureEffect* eff)
         Quat4f q;
         if (eff->bidx < BoneCount()) {
             RetailCreatureBone& b = mBonesBegin[eff->bidx];
-            pos = eff->local_pos;
-            if (eff->scale_with_creature)
-                pos = Vec3Scale(pos, scale);
-            Vec3f local = Vec3Add(b.pos, QuaternionVectorTransformVal(b.rot, pos));
-            pos = Vec3Add(QuaternionVectorTransformVal(rot, local), this->pos);
-            q = QuatProduct(QuatProduct(rot, b.rot), eff->local_rot);
+            pos.x = eff->local_pos.x;
+            pos.y = eff->local_pos.y;
+            pos.z = eff->local_pos.z;
+            if (eff->scale_with_creature) {
+                pos.x *= scale;
+                pos.y *= scale;
+                pos.z *= scale;
+            }
+            Vec3f rr = QuaternionVectorTransformVal(b.rot, pos);
+            Vec3f local;
+            local.x = b.pos.x + rr.x;
+            local.y = b.pos.y + rr.y;
+            local.z = b.pos.z + rr.z;
+            rr = QuaternionVectorTransformVal(rot, local);
+            pos.x = rr.x + this->pos.x;
+            pos.y = rr.y + this->pos.y;
+            pos.z = rr.z + this->pos.z;
+            Quat4f t;
+            t.x = ((b.rot.x * rot.w + b.rot.w * rot.x) - rot.z * b.rot.y) + rot.y * b.rot.z;
+            t.y = ((rot.y * b.rot.w + rot.z * b.rot.x) + b.rot.y * rot.w) - b.rot.z * rot.x;
+            t.z = ((rot.z * b.rot.w - rot.y * b.rot.x) + b.rot.z * rot.w) + b.rot.y * rot.x;
+            t.w = ((b.rot.w * rot.w - b.rot.x * rot.x) - rot.y * b.rot.y) - rot.z * b.rot.z;
+            q.x = ((eff->local_rot.x * t.w + eff->local_rot.w * t.x) - t.z * eff->local_rot.y) + t.y * eff->local_rot.z;
+            q.y = ((t.y * eff->local_rot.w + t.z * eff->local_rot.x) + eff->local_rot.y * t.w) - eff->local_rot.z * t.x;
+            q.z = ((t.z * eff->local_rot.w - t.y * eff->local_rot.x) + eff->local_rot.z * t.w) + eff->local_rot.y * t.x;
+            q.w = ((eff->local_rot.w * t.w - eff->local_rot.x * t.x) - t.y * eff->local_rot.y) - t.z * eff->local_rot.z;
         } else {
-            pos = Vec3Add(this->pos, QuaternionVectorTransformVal(rot, eff->local_pos));
-            q = QuatProduct(rot, eff->local_rot);
+            Vec3f rr = QuaternionVectorTransformVal(rot, eff->local_pos);
+            pos.x = this->pos.x + rr.x;
+            pos.y = this->pos.y + rr.y;
+            pos.z = this->pos.z + rr.z;
+            q.x = ((eff->local_rot.x * rot.w + eff->local_rot.w * rot.x) - rot.z * eff->local_rot.y) + rot.y * eff->local_rot.z;
+            q.y = ((rot.y * eff->local_rot.w + rot.z * eff->local_rot.x) + eff->local_rot.y * rot.w) - eff->local_rot.z * rot.x;
+            q.z = ((rot.z * eff->local_rot.w - rot.y * eff->local_rot.x) + eff->local_rot.z * rot.w) + eff->local_rot.y * rot.x;
+            q.w = ((eff->local_rot.w * rot.w - eff->local_rot.x * rot.x) - rot.y * eff->local_rot.y) - rot.z * eff->local_rot.z;
         }
-        Mat33f rotMatrix = QuaternionToMatrix(QuatConjugate(q));
+        Quat4f conj;
+        conj.x = -q.x;
+        conj.y = -q.y;
+        conj.z = -q.z;
+        conj.w = q.w;
+        Mat33f rotMatrix = QuaternionToMatrix(conj);
 
-        if (fx && fx->IsPlaying()) {
+        if (eff->effect.mpObject && ((IVisualEffectXform*)eff->effect.mpObject)->IsPlaying()) {
             result = true;
             XformMsg msg;
-            fx->GetXform(&msg);
+            ((IVisualEffectXform*)eff->effect.mpObject)->GetXform(&msg);
             msg.SetPos(pos);
             msg.SetRot(rotMatrix);
             if (eff->scale_with_creature)
                 msg.SetScale(scale * eff->scale);
-            fx->SetXform(&msg);
+            ((IVisualEffectXform*)eff->effect.mpObject)->SetXform(&msg);
         }
         if (eff->unknown.mpObject && eff->set_unknown_posrot &&
             eff->set_unknown_posrot(eff->unknown.mpObject, &pos, &rotMatrix))
             result = true;
         if (eff->sound_id && AudioQueryA(eff->sound_id)) {
             result = true;
-            if (Vec3Length2(Vec3Sub(pos, eff->last_sound_pos)) >= 0.25f) {
+            if ((pos.x - eff->last_sound_pos.x) * (pos.x - eff->last_sound_pos.x) +
+                (pos.y - eff->last_sound_pos.y) * (pos.y - eff->last_sound_pos.y) +
+                (pos.z - eff->last_sound_pos.z) * (pos.z - eff->last_sound_pos.z) >= 0.25f) {
                 AudioSetListener3v(eff->sound_id, (float*)&pos);
-                eff->last_sound_pos = pos;
+                eff->last_sound_pos.x = pos.x;
+                eff->last_sound_pos.y = pos.y;
+                eff->last_sound_pos.z = pos.z;
             }
         }
         if (eff->model.mpObject) {
@@ -1625,42 +1672,44 @@ void BodyStaticVec::insert(RetailBodyStaticData* position, unsigned long n, cons
 namespace nSPCreatureAnim {
 void WiggleStaticVec::insert(WiggleStaticData* position, unsigned long n, const WiggleStaticData& value)
 {
-    if ((unsigned long)(mpCapacity - mpEnd) < n) {
-        unsigned long size = mpEnd - mpBegin;
-        unsigned long newCap = size * 2;
-        if (size == 0) newCap = 1;
-        unsigned long want = size + n;
-        if (want > newCap) newCap = want;
-        WiggleStaticData* newBegin = newCap
-            ? (WiggleStaticData*)operator new[](newCap * sizeof(WiggleStaticData), "EASTL", 0, 0, (char const*)((int)kEastlAllocatorFile), 0xd1) : 0;
-        Elem28* mid = Elem28CopyFwd((Elem28*)mpBegin, (Elem28*)position, (Elem28*)newBegin);
-        Elem28FillN(mid, n, (const Elem28*)&value);
-        Elem28* newEnd = Elem28CopyFwd((Elem28*)position, (Elem28*)mpEnd, mid + n);
+    if (n <= (unsigned long)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            WiggleStaticData tmp;
+            tmp.key = value.key;
+            tmp.idx = value.idx;
+            tmp.scale = value.scale;
+            tmp.pos = value.pos;
+            tmp.rot = value.rot;
+            const unsigned long nExtra = (unsigned long)(mpEnd - position);
+            WiggleStaticData* const pEnd = mpEnd;
+            if (n < nExtra) {
+                WiggleMoveRange(pEnd, pEnd - n, pEnd);
+                mpEnd += n;
+                Elem28CopyBack((Elem28*)position, (Elem28*)(pEnd - n), (Elem28*)pEnd);
+                Elem28ConstructRange((Elem28*)position, (Elem28*)(position + n), (const Elem28*)&tmp);
+            } else {
+                Elem28FillN((Elem28*)pEnd, n - nExtra, (const Elem28*)&tmp);
+                mpEnd += n - nExtra;
+                WiggleMoveRange(mpEnd, position, pEnd);
+                mpEnd += nExtra;
+                Elem28ConstructRange((Elem28*)position, (Elem28*)pEnd, (const Elem28*)&tmp);
+            }
+        }
+    } else {
+        const unsigned long nPreviousSize = (unsigned long)(mpEnd - mpBegin);
+        const unsigned long nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned long nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        WiggleStaticData* const pNewData = nNewSize
+            ? (WiggleStaticData*)operator new[](nNewSize * sizeof(WiggleStaticData), "EASTL", 0, 0, (char const*)((int)kEastlAllocatorFile), 0xd1) : 0;
+        Elem28* pNewEnd = Elem28CopyFwd((Elem28*)mpBegin, (Elem28*)position, (Elem28*)pNewData);
+        Elem28FillN(pNewEnd, n, (const Elem28*)&value);
+        pNewEnd = Elem28CopyFwd((Elem28*)position, (Elem28*)mpEnd, pNewEnd + n);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator delete(mpBegin);
-        mpBegin = newBegin;
-        mpEnd = (WiggleStaticData*)newEnd;
-        mpCapacity = newBegin + newCap;
-        return;
+        mpBegin = pNewData;
+        mpEnd = (WiggleStaticData*)pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-    if (n == 0)
-        return;
-    WiggleStaticData tmp = value;
-    WiggleStaticData* oldEnd = mpEnd;
-    unsigned long roomAtEnd = mpEnd - position;
-    if (n < roomAtEnd) {
-        WiggleStaticData* split = oldEnd - n;
-        WiggleMoveRange(split, split, oldEnd);
-        mpEnd += n;
-        Elem28CopyBack((Elem28*)position, (Elem28*)split, (Elem28*)oldEnd);
-        Elem28ConstructRange((Elem28*)position, (Elem28*)split, (const Elem28*)&tmp);
-        return;
-    }
-    Elem28FillN((Elem28*)oldEnd, n - roomAtEnd, (const Elem28*)&tmp);
-    mpEnd += (n - roomAtEnd);
-    WiggleMoveRange(position, oldEnd - n, oldEnd);
-    mpEnd += roomAtEnd;
-    Elem28ConstructRange((Elem28*)position, (Elem28*)oldEnd, (const Elem28*)&tmp);
 }
 }  // namespace nSPCreatureAnim
 
@@ -1671,26 +1720,19 @@ CreatureEffect* RetailCreatureInstanceData::AllocateEffect(unsigned long key, bo
     EffectHashTable& t = effects;
     unsigned long k = key;
     EffectHashIterator it = t.find(k);
-    if (!bFlag) {
-        if (it.mpNode != t.mpBucketArray[t.mnBucketCount]) {
-            if (pOut) *pOut = it;
-            return 0;
-        }
+    if (!bFlag && it.mpNode != t.mpBucketArray[t.mnBucketCount]) {
+        if (pOut) *pOut = EffectHashIterator(t.mpBucketArray[t.mnBucketCount], &t.mpBucketArray[t.mnBucketCount]);
+        return 0;
     }
     EffectFreeList* fl = g_EffectFreeList;
     CreatureEffect* p;
     if (fl->mpBegin == fl->mpEnd) {
-        p = (CreatureEffect*)operator new[](sizeof(CreatureEffect), "Anim/cid/new_ce", 0, 0, 0, 0);
-        if (p)
-            p = new (p) CreatureEffect();
-        else
-            p = 0;
+        p = new ("Anim/cid/new_ce", 0, 0, 0, 0) CreatureEffect();
     } else {
-        p = *--fl->mpEnd;
+        p = *(fl->mpEnd - 1);
+        --fl->mpEnd;
     }
-    EffectPair v;
-    v.first = k;
-    v.second = p;
+    EffectPair v = { k, p };
     t.insert(&it, &v, false);
     if (pOut) *pOut = it;
     p->key = key;

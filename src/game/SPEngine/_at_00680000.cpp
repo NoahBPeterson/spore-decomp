@@ -114,6 +114,7 @@ struct S8 {
 struct N48 {
     uint32_t v[18];
     N48(const N48&);                        // 0x00680130-ish construct helpers
+    N48& operator=(const N48&);
     ~N48();
 };
 struct SStrA {
@@ -628,6 +629,7 @@ struct Obj2A10_s0068_3f80 {
     VV12_s0068_3f80 mVec;                                      // +0x3c
     Obj2A10_s0068_3f80() { padC = 0; b10 = b11 = b12 = b13 = b14 = 0;
                 w[0] = w[1] = w[2] = w[3] = 0; }
+    Obj2A10_s0068_3f80(const Obj2A10_s0068_3f80&);
 };
 struct NodeA { NodeA* mpRight; NodeA* mpLeft; NodeA* mpParent; uint32_t mColor; int mKey; Obj1700_s0068_3f80 mVal; };
 struct MapA {
@@ -646,9 +648,15 @@ struct ObjY {
     ObjY() {}
     ObjY(const ObjY& o);                            // 0x0683670 (out-of-slice)
 };
+struct Pair684980 {
+    int first;
+    ObjY second;
+    Pair684980(const int& k, const ObjY& v) : first(k), second(v) {}
+};
 struct NodeC;
 struct PairOutC { NodeC* first; bool second; };
 struct NodeC { NodeC* mpRight; NodeC* mpLeft; NodeC* mpParent; uint32_t mColor; int mKey; ObjY mVal; };
+struct IterC { NodeC* mpNode; IterC(NodeC* p) : mpNode(p) {} IterC(const IterC& x) : mpNode(x.mpNode) {} Pair684980* operator->() const { return (Pair684980*)&mpNode->mKey; } };
 struct MapC {
     void* pad0; NodeC* mpAnchor; NodeC* mpBegin; NodeC* mpRoot; uint32_t mColor; uint32_t mnSize; uint32_t mAlloc;
     NodeC* CreateNode(const void* pair);                        // 0x0684420
@@ -656,10 +664,30 @@ struct MapC {
     void InsertUnique(void* pairOut, const void* pair, char flag);           // 0x0684500
     void InsertHint(NodeC** out, NodeC* hint, const void* pair, char flag);  // 0x0684890
     ObjY* Idx(const int& key);                                  // 0x0684980
+    static bool IsLess(const int& a, const int& b) { return a < b; }
+    static const int& Key(const NodeC* p) { return ((const NodeC*)p)->mKey; }
+    IterC end() { return IterC((NodeC*)&mpAnchor); }
+    IterC lower_bound(const int& key) {
+        NodeC* cur = mpRoot;
+        NodeC* pos = (NodeC*)&mpAnchor;
+        while (cur) {
+            if (!IsLess(Key(cur), key)) { pos = cur; cur = cur->mpLeft; }
+            else cur = cur->mpRight;
+        }
+        return IterC(pos);
+    }
+    IterC insert(IterC position, const Pair684980& value) {
+        NodeC* n;
+        NodeC** out = &n;
+        InsertHint(out, position.mpNode, &value, 0);
+        return IterC(n);
+    }
     void FreeChain(NodeC* p);                                   // 0x0683160 (out-of-slice)
     ~MapC() { FreeChain(mpRoot); }
 };
 struct NodeB { NodeB* mpRight; NodeB* mpLeft; NodeB* mpParent; uint32_t mColor; int mKey; Obj2A10_s0068_3f80 mVal; };
+struct PairB { int first; Obj2A10_s0068_3f80 second; PairB(const int& k, const Obj2A10_s0068_3f80& v) : first(k), second(v) {} };
+struct IterB { NodeB* mpNode; IterB(NodeB* p) : mpNode(p) {} IterB(const IterB& x) : mpNode(x.mpNode) {} };
 struct MapB {
     void* pad0; NodeB* mpAnchor; NodeB* mpBegin; NodeB* mpRoot; uint32_t mColor; uint32_t mnSize; uint32_t mAlloc;
     NodeB* CreateNode(const void* pair);                        // 0x0683480
@@ -667,6 +695,16 @@ struct MapB {
     void InsertUnique(void* pairOut, const void* pair, char flag);           // 0x0683560
     void InsertHint(NodeB** out, NodeB* hint, const void* pair, char flag);  // 0x0684330
     Obj2A10_s0068_3f80* Idx(const int& key);                               // 0x0684610
+    IterB LowerBound(const int& key) {
+        NodeB* cur = mpRoot;
+        NodeB* pos = (NodeB*)&mpAnchor;
+        while (cur) {
+            if (!(cur->mKey < key)) { pos = cur; cur = cur->mpLeft; }
+            else cur = cur->mpRight;
+        }
+        return IterB(pos);
+    }
+    IterB insert(NodeB* pos, const PairB& value) { NodeB* n; InsertHint(&n, pos, &value, 0); return IterB(n); }
     void FreeNodes(NodeB* p);                                   // 0x0682800 (out-of-slice)
     ~MapB() { FreeNodes(mpRoot); }
 };
@@ -1887,40 +1925,29 @@ __declspec(noinline) ObjC30::ObjC30(const ObjC30& other)
 // @ 0x00680cc0
 void V48::insert(N48* pos, const N48& x)
 {
-    N48* xAdj = (N48*)&x;
     if (mpEnd != mpEndCap) {
-        if (xAdj >= pos && xAdj < mpEnd)
-            xAdj = (N48*)&x + 1;
-        N48* end = mpEnd;
-        if (end)
-            ((NC0*)end)->Fix((NC0*)(end - 1));
-        end = mpEnd;
-        MoveBack_300(pos, end - 1, end);
-        new (pos) N48(*xAdj);
-        mpEnd = end + 1;
+        const N48* pValue = &x;
+        if (pValue >= pos && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) N48(*(mpEnd - 1));
+        MoveBack_300(pos, mpEnd - 1, mpEnd);
+        *pos = *pValue;
+        ++mpEnd;
     } else {
-        int nElem = (int)(mpEnd - mpBegin) / 72;
-        int nNew;
-        if (nElem == 0)
-            nNew = 1;
-        else
-            nNew = nElem * 2;
-        N48* pNew = 0;
-        if (nNew)
-            pNew = (N48*)operator new[]((uint32_t)(nNew * 72), (char const*)g_allocTag, 0, 0, (char const*)g_fileEASTL, 0xd1);
-        N48* begin = mpBegin;
-        N48* pMid = (N48*)CopyN_1a0(begin, pos, pNew);
-        CopyN_230(begin, pos, pNew);
-        if (pMid)
-            ((NC0*)pMid)->Fix((NC0*)&x);
-        N48* const end = mpEnd;
-        N48* pMid2 = (N48*)CopyN_1a0(pos, end, pNew + 1);
-        CopyN_230(pos, end, pNew + 1);
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        N48* const pNewData = nNewSize ? (N48*)operator new[](nNewSize * sizeof(N48), (char const*)g_allocTag, 0, 0, (char const*)g_fileEASTL, 0xd1) : 0;
+        N48* pNewEnd = (N48*)CopyN_1a0(mpBegin, pos, pNewData);
+        CopyN_230(mpBegin, pos, pNewData);
+        ::new ((void*)pNewEnd) N48(x);
+        N48* const pDst = pNewEnd + 1;
+        pNewEnd = (N48*)CopyN_1a0(pos, mpEnd, pDst);
+        CopyN_230(pos, mpEnd, pDst);
         if (mpBegin && ((int*)mpBegin)[-1])
             EASTL_dealloc(mpBegin);
-        mpEnd = pMid2;
-        mpBegin = pNew;
-        mpEndCap = pNew + nNew;
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpEndCap = pNewData + nNewSize;
     }
 }
 
@@ -2414,29 +2441,35 @@ Iter1 Map1::InsertHint(Iter1 hintIt, const PairC30& value, TrueTag1)
     Node1* hint = hintIt.mpNode;
     int* key = (int*)&value.first;
     Node1* anchor = (Node1*)&mpAnchor;
-    Node1* pos = anchor;
-    int side = 0;
-    if (hint == mpBegin || hint == anchor) {
-        if (mnSize != 0 && *key > mpBegin->mKey) { pos = mpBegin; side = 0; }
-        else { pos = 0; side = 0; }
-    } else {
+    Node1* endNode = mpAnchor;
+    if (hint != endNode && hint != anchor) {
         Node1* next = (Node1*)RBTreeIncrement((RBNode*)hint);
-        if (*key > hint->mKey && next->mKey > *key) {
-            if (hint->mpRight != 0) { pos = next; side = 1; }
-            else { pos = hint; side = 0; }
-        } else { pos = 0; side = 0; }
-    }
-    if (pos == 0) {
+        if (hint->mKey < *key && *key < next->mKey) {
+            if (hint->mpRight) {
+                Node1* nNew = (Node1*)CreateNode1(key);
+                RBTreeInsert_009216a0(nNew, next, anchor, 0);
+                ++mnSize;
+                return Iter1(nNew);
+            }
+            Node1* nNew = 0;
+            ((MapV*)this)->InsertPair((RNode**)&nNew, (RNode*)hint, key, false);
+            return Iter1(nNew);
+        }
         PairOut2 pair;
-        pair.first = 0;
         ((MapV*)this)->InsertUnique((PairOut*)&pair, key, AllocArg());
         return Iter1((Node1*)pair.first);
     }
-    side = side || pos == anchor || *key < pos->mKey;
-    Node1* nNew = (Node1*)CreateNode1(key);
-    RBTreeInsert_009216a0(nNew, pos, anchor, side);
-    ++mnSize;
-    return Iter1(nNew);
+    if (mnSize && endNode->mKey < *key) {
+        int side = (endNode == anchor || *key < endNode->mKey) ? 0 : 1;
+        Node1* nNew = (Node1*)CreateNode1(key);
+        RBTreeInsert_009216a0(nNew, endNode, anchor, side);
+        ++mnSize;
+        return Iter1(nNew);
+    }
+    PairOut2 pair;
+    pair.first = 0;
+    ((MapV*)this)->InsertUnique((PairOut*)&pair, key, AllocArg());
+    return Iter1((Node1*)pair.first);
 }
 
 // VV12's copy constructor as eastl writes it: VectorBase(n, allocator) inline, then
@@ -3240,40 +3273,37 @@ void MapB::InsertHint(NodeB** out, NodeB* hint, const void* pair, char flag)
 {
     (void)flag;
     NodeB* anchor = (NodeB*)&mpAnchor;
+    NodeB* endNode = mpAnchor;
     int* key = (int*)pair;
-    bool unique = false;
-    if (hint == mpAnchor || hint == anchor) {
-        if (mnSize == 0 || *key <= mpAnchor->mKey) {
-            unique = true;
-        } else {
-            int bIns = (mpAnchor == anchor || *key < mpAnchor->mKey) ? 0 : 1;
-            NodeB* n = CreateNode(pair);
-            RBTreeInsert_009216a0(n, mpAnchor, anchor, bIns);
-            ++mnSize;
-            *out = n;
-            return;
-        }
-    } else {
+    if (hint != endNode && hint != anchor) {
         NodeB* next = (NodeB*)RBTreeIncrement((RBNode*)hint);
-        if (*key <= hint->mKey || next->mKey <= *key) {
-            unique = true;
-        } else if (hint->mpRight == 0) {
-            ((MapY*)this)->InsertPair((NodeY**)out, (NodeY*)hint, (int*)pair, 0);
-            return;
-        } else {
-            NodeB* n = CreateNode(pair);
-            RBTreeInsert_009216a0(n, next, anchor, 0);
-            ++mnSize;
-            *out = n;
+        if (hint->mKey < *key && *key < next->mKey) {
+            if (hint->mpRight) {
+                NodeB* n = CreateNode(pair);
+                RBTreeInsert_009216a0(n, next, anchor, 0);
+                ++mnSize;
+                *out = n;
+                return;
+            }
+            ((MapY*)this)->InsertPair((NodeY**)out, (NodeY*)hint, key, 0);
             return;
         }
-    }
-    if (unique) {
         void* p[2];
-        p[0] = 0;
         ((MapY*)this)->InsertUnique((PairOut*)p, (int const*)pair, 0);
         *out = (NodeB*)p[0];
+        return;
     }
+    if (mnSize && endNode->mKey < *key) {
+        int bIns = (endNode == anchor || *key < endNode->mKey) ? 0 : 1;
+        NodeB* n = CreateNode(pair);
+        RBTreeInsert_009216a0(n, endNode, anchor, bIns);
+        ++mnSize;
+        *out = n;
+        return;
+    }
+    void* p[2];
+    ((MapY*)this)->InsertUnique((PairOut*)p, (int const*)pair, 0);
+    *out = (NodeB*)p[0];
 }
 
 // @ 0x006844a0
@@ -3334,22 +3364,10 @@ void MapC::InsertUnique(void* pairOut, const void* pair, char)
 // @ 0x00684610
 Obj2A10_s0068_3f80* MapB::Idx(const int& key)
 {
-    NodeB* anchor = (NodeB*)&mpAnchor;
-    NodeB* pos = anchor;
-    NodeB* cur = mpRoot;
-    while (cur) {
-        if (cur->mKey < key) cur = cur->mpRight;
-        else { pos = cur; cur = cur->mpLeft; }
-    }
-    if (pos == anchor || key < pos->mKey) {
-        struct { int k; Obj2A10_s0068_3f80 v; } p;
-        p.k = key;
-        NodeB* n;
-        NodeB** out = &n;
-        InsertHint(out, pos, &p.k, 0);
-        return &(*out)->mVal;
-    }
-    return &pos->mVal;
+    IterB itLower(LowerBound(key));
+    if (itLower.mpNode == (NodeB*)&mpAnchor || key < itLower.mpNode->mKey)
+        itLower = insert(itLower.mpNode, PairB(key, Obj2A10_s0068_3f80()));
+    return &itLower.mpNode->mVal;
 }
 
 // @ 0x00684740
@@ -3391,61 +3409,46 @@ void MapC::InsertHint(NodeC** out, NodeC* hint, const void* pair, char flag)
 {
     (void)flag;
     NodeC* anchor = (NodeC*)&mpAnchor;
+    NodeC* endNode = mpAnchor;
     int* key = (int*)pair;
-    bool unique = false;
-    if (hint == mpAnchor || hint == anchor) {
-        if (mnSize == 0 || *key <= mpAnchor->mKey) {
-            unique = true;
-        } else {
-            int bIns = (mpAnchor == anchor || *key < mpAnchor->mKey) ? 0 : 1;
-            NodeC* n = CreateNode(pair);
-            RBTreeInsert_009216a0(n, mpAnchor, anchor, bIns);
-            ++mnSize;
-            *out = n;
-            return;
-        }
-    } else {
+    if (hint != endNode && hint != anchor) {
         NodeC* next = (NodeC*)RBTreeIncrement((RBNode*)hint);
-        if (*key <= hint->mKey || next->mKey <= *key) {
-            unique = true;
-        } else if (hint->mpRight == 0) {
+        if (hint->mKey < *key && *key < next->mKey) {
+            if (hint->mpRight) {
+                NodeC* n = CreateNode(pair);
+                RBTreeInsert_009216a0(n, next, anchor, 0);
+                ++mnSize;
+                *out = n;
+                return;
+            }
             ((Map844*)this)->insert((void**)out, hint, key, 0);
             return;
-        } else {
-            NodeC* n = CreateNode(pair);
-            RBTreeInsert_009216a0(n, next, anchor, 0);
-            ++mnSize;
-            *out = n;
-            return;
         }
-    }
-    if (unique) {
         void* p[2];
-        p[0] = 0;
         InsertUnique(p, pair, 0);
         *out = (NodeC*)p[0];
+        return;
     }
+    if (mnSize && endNode->mKey < *key) {
+        int bIns = (endNode == anchor || *key < endNode->mKey) ? 0 : 1;
+        NodeC* n = CreateNode(pair);
+        RBTreeInsert_009216a0(n, endNode, anchor, bIns);
+        ++mnSize;
+        *out = n;
+        return;
+    }
+    void* p[2];
+    InsertUnique(p, pair, 0);
+    *out = (NodeC*)p[0];
 }
 
 // @ 0x00684980
 ObjY* MapC::Idx(const int& key)
 {
-    NodeC* anchor = (NodeC*)&mpAnchor;
-    NodeC* pos = anchor;
-    NodeC* cur = mpRoot;
-    while (cur) {
-        if (cur->mKey < key) cur = cur->mpRight;
-        else { pos = cur; cur = cur->mpLeft; }
-    }
-    if (pos == anchor || key < pos->mKey) {
-        struct { int k; ObjY v; } p;
-        p.k = key;
-        NodeC* n;
-        NodeC** out = &n;
-        InsertHint(out, pos, &p.k, 0);
-        return &(*out)->mVal;
-    }
-    return &pos->mVal;
+    IterC it(lower_bound(key));
+    if (it.mpNode == end().mpNode || IsLess(key, it->first))
+        it = insert(it, Pair684980(key, ObjY()));
+    return &it->second;
 }
 
 // @ 0x00684a90
@@ -4804,26 +4807,25 @@ char Coder_s0068_e670::ReadData(void* io) {
 // @ 0x0068eb50
 char Coder_s0068_e670::OpenData(const char* path)
 {
-    char ok = path != 0;
-    f55 = ok;
-    if (!ok) return ok;
+    f55 = 0;
+    if (!path) return 0;
     Hinter q;
     ((::Stream*)&q)->AttachA((void*)(path));
     u32 frame;
-    ok = q.GetFrame(0x32, &frame) != 0;
+    char ok = q.GetFrame(0x32, &frame);
     if (ok && frame) {
         Entry* e = ((Entry*)((::Stream*)&q)->CallA(0));
         if (e) {
             if (e->bits == 0x18 || e->bits == 0x20) {
                 mWidth = e->width;
                 mHeight = e->height;
-                mStride = e->bits >> 3;
+                mStride = e->bits / 8;
                 mFlag = (e->f438 == 8);
-                int total = (int)mStride * (int)mHeight * (int)e->width;
+                u32 total = mStride * mHeight * e->width;
                 ((D_004c0410*)&mData)->FUN_004c0410(total);
                 f40 = 0;
                 mState = 0;
-                ok = q.Read(e, mData.mpBegin, (int)(mStride * mWidth)) != 0;
+                ok = q.Read(e, mData.mpBegin, (int)(mStride * mWidth));
                 if (ok) {
                     f40 = total;
                     if (e->type == 0x504e47 && ReadData((void*)path))

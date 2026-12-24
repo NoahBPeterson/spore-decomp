@@ -1058,39 +1058,49 @@ bool CheatMgr::RunCheat(const char* cmd)
 // @ 0x0067f0c0
 void StrTree::InsertKey(InsResult* out, const cString8* key, char)
 {
-    NodeHdr* parent = &a;
-    NodeHdr* n = a.parent;
-    bool less = true;
-    while (n) {
-        less = _stricmp(key->b, ((Node*)n)->v.k.b) < 0;
-        parent = n;
-        n = less ? n->left : n->right;
+    NodeHdr* pCurrent = a.parent;
+    NodeHdr* pLowerBound = &a;
+    bool bValueLessThanNode = true;
+    while (pCurrent) {
+        bValueLessThanNode = _stricmp(key->b, ((Node*)pCurrent)->v.k.b) < 0;
+        pLowerBound = pCurrent;
+        if (bValueLessThanNode)
+            pCurrent = pCurrent->left;
+        else
+            pCurrent = pCurrent->right;
     }
-    NodeHdr* pos = parent;
-    if (less) {
-        if (parent == a.left) {
-            int left;
-            if (parent != &a && _stricmp(key->b, ((Node*)parent)->v.k.b) >= 0) left = 1; else left = 0;
-            Node* nn = NewNodeFromKey(key);
-            RBTreeInsert_009216a0(nn, parent, &a, left);
+    NodeHdr* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound != a.left) {
+            pLowerBound = (NodeHdr*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)pLowerBound);
+        } else {
+            int side;
+            if (pLowerBound == &a || _stricmp(key->b, ((Node*)pLowerBound)->v.k.b) < 0)
+                side = 0;
+            else
+                side = 1;
+            Node* const pNodeNew = NewNodeFromKey(key);
+            RBTreeInsert_009216a0(pNodeNew, pLowerBound, &a, side);
             count += 1;
-            out->it = nn;
+            out->it = pNodeNew;
             out->ok = true;
             return;
         }
-        parent = (NodeHdr*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)parent);
     }
-    if (_stricmp(((Node*)parent)->v.k.b, key->b) < 0) {
-        int left;
-        if (pos != &a && _stricmp(key->b, ((Node*)pos)->v.k.b) >= 0) left = 1; else left = 0;
-        Node* nn = NewNodeFromKey(key);
-        RBTreeInsert_009216a0(nn, pos, &a, left);
+    if (_stricmp(((Node*)pLowerBound)->v.k.b, key->b) < 0) {
+        int side;
+        if (pParent == &a || _stricmp(key->b, ((Node*)pParent)->v.k.b) < 0)
+            side = 0;
+        else
+            side = 1;
+        Node* const pNodeNew = NewNodeFromKey(key);
+        RBTreeInsert_009216a0(pNodeNew, pParent, &a, side);
         count += 1;
-        out->it = nn;
+        out->it = pNodeNew;
         out->ok = true;
         return;
     }
-    out->it = parent;
+    out->it = pLowerBound;
     out->ok = false;
 }
 
@@ -1223,11 +1233,13 @@ bool CheatMgr::Shutdown()
 // @ 0x0067f470
 void* CheatMgr::FindCommand(const char* name)
 {
-    cString8 key(name);
-    NodeHdr* it;
-    mNames.find(&it, key);
-    if (it != &mNames.a)
-        return ((Node*)it)->v.v;
+    NodeHdr* pNode;
+    {
+        const cString8 key(name);
+        pNode = *mNames.find(&pNode, key);
+    }
+    if (pNode != &mNames.a)
+        return ((Node*)pNode)->v.v;
     return 0;
 }
 
@@ -1304,8 +1316,7 @@ int CheatMgr::FindMatches(const char* pat, PtrVec* out)
 // @ 0x0067f790
 NodeHdr** StrTree::InsertHint(NodeHdr** out, NodeHdr* pos, const PairB* val, int)
 {
-    NodeHdr* anchor = &a;
-    if (pos != a.right && pos != anchor) {
+    if (pos != a.right && pos != &a) {
         NodeHdr* next = (NodeHdr*)RBTreeIncrement((RBNode*)pos);
         if (_stricmp(((Node*)pos)->v.k.b, val->k.b) < 0 &&
             _stricmp(val->k.b, ((Node*)next)->v.k.b) < 0) {
@@ -1313,10 +1324,7 @@ NodeHdr** StrTree::InsertHint(NodeHdr** out, NodeHdr* pos, const PairB* val, int
                 InsertAt(out, pos, val, 0);
                 return out;
             }
-            Node* nn = NewNodeFromPair(val);
-            RBTreeInsert_009216a0(nn, next, anchor, 0);
-            count += 1;
-            *out = nn;
+            InsertAt(out, next, val, 1);
             return out;
         }
         InsResult r;
@@ -1325,13 +1333,7 @@ NodeHdr** StrTree::InsertHint(NodeHdr** out, NodeHdr* pos, const PairB* val, int
         return out;
     }
     if (count != 0 && _stricmp(((Node*)a.right)->v.k.b, val->k.b) < 0) {
-        NodeHdr* last = a.right;
-        int left;
-        if (last != anchor && _stricmp(val->k.b, ((Node*)last)->v.k.b) >= 0) left = 1; else left = 0;
-        Node* nn = NewNodeFromPair(val);
-        RBTreeInsert_009216a0(nn, last, anchor, left);
-        count += 1;
-        *out = nn;
+        InsertAt(out, a.right, val, 0);
         return out;
     }
     InsResult r;
@@ -1348,18 +1350,19 @@ CheatMgr::~CheatMgr()
 // @ 0x0067f9b0
 void CheatMgr::RemoveCommand(const char* name)
 {
-    if (mParser.p) TC1(void, mParser.p, 0x18, const char*, name);
-    NodeHdr* it;
+    void* const pListener = mParser.p;
+    if (pListener) TC1(void, pListener, 0x18, const char*, name);
+    NodeHdr* pNode;
     {
-        cString8 key(name);
-        mNames.find(&it, key);
+        const cString8 key(name);
+        mNames.find(&pNode, key);
     }
-    if (it != &mNames.a) {
+    if (pNode != &mNames.a) {
         mNames.count -= 1;
-        RBTreeIncrement((RBNode*)it);
-        eastl::RBTreeErase((eastl::rbtree_node_base*)it, (eastl::rbtree_node_base*)&mNames.a);
-        ((Node*)it)->v.~PairB();
-        operator delete(it);
+        RBTreeIncrement((RBNode*)pNode);
+        eastl::RBTreeErase((eastl::rbtree_node_base*)pNode, (eastl::rbtree_node_base*)&mNames.a);
+        ((Node*)pNode)->v.~PairB();
+        operator delete(pNode);
     }
 }
 

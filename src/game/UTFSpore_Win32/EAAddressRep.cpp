@@ -132,6 +132,7 @@ struct cAddressRepCache {
     cAddressRepCache();                                                 // 0x0091b2f0
     ~cAddressRepCache();                                                // 0x0091b090
     cAddressRepEntry* operator[](const void* const& pKey);              // 0x0091af40
+    void FUN_00ce0bf0(void** ppIter, const void* const& pKey) const;    // 0x00ce0bf0
     void DoFreeNodes(cHashNode** ppBuckets, uint32_t nBucketCount);     // 0x0091aeb0
     void DoInsert(void** ppIter, const cHashNode* pSource, uint32_t bFlag); // 0x0091ad30
     void DoRehash(uint32_t nBucketCount);                               // 0x0091a380
@@ -151,7 +152,6 @@ void* __fastcall FUN_00919510(void* pMem);                            // 0x00919
 void GetApplicationPath(wchar_t* buf);  // 0x00935d30
 void* FUN_00921150(const wchar_t* pText, const wchar_t* pToken,
                    const void* pTable);                               // 0x00921150
-void  FUN_00ce0bf0(void** ppIter, const void* const& pKey);           // 0x00ce0bf0
 void  __fastcall FUN_0091a4f0(cAddressRepEntry* pEntry);              // 0x0091a4f0
 void  __stdcall vector_ctor_iterator_00401930(cAddressRepEntry* pDst, int nSize, int nCount,
                              void* pCtor);                            // 0x00401930
@@ -467,25 +467,32 @@ cAddressRepEntry* cAddressRepCache::operator[](const void* const& pKey)
 {
     void* aIter[3];
     FUN_00ce0bf0(aIter, pKey);
-    if (aIter[0] != (void*)mpBucketArray[mnBucketCount]) {
-        cAddressRepEntry value;
-        for (int i = 0; i < 4; i++) {
-            value.mBlocks[i].mpBegin = (uint16_t*)gEmptyString16;
-            value.mBlocks[i].mpCapacityEnd = (uint16_t*)gEmptyString16;
-            value.mBlocks[i].mpEnd = (uint16_t*)gEmptyString16;
-            value.mBlocks[i].mpSSOBuffer = (uint16_t*)((const char*)gEmptyString16 + 1);
-        }
-        value.mFlags.mKind = 0;
-        value.mFlags.mInfo = 0;
-        value.mFlags.mExtra = 0;
+    if (aIter[0] != (void*)mpBucketArray[mnBucketCount])
+        return &((cHashNode*)aIter[0])->mValue;
 
-        cHashNode node(pKey, value);
-        *((uint8_t*)aIter + 8) = 0;
-        DoInsert(aIter, &node, *((uint8_t*)aIter + 8));
-        FUN_0091a4f0(&node.mValue);
-        FUN_0091a4f0(&value);
-    }
-    return (cAddressRepEntry*)((uint8_t*)aIter[0] + 4);
+    cAddressRepEntry value;
+    uint16_t* pEmpty = (uint16_t*)gEmptyString16;
+    uint16_t* pEmptyEnd = (uint16_t*)((const char*)gEmptyString16 + 1);
+    value.mBlocks[0].mpBegin = pEmpty;
+    value.mBlocks[0].mpCapacityEnd = pEmpty;
+    value.mBlocks[1].mpBegin = pEmpty;
+    value.mBlocks[1].mpCapacityEnd = pEmpty;
+    value.mBlocks[2].mpBegin = pEmpty;
+    value.mBlocks[2].mpCapacityEnd = pEmpty;
+    value.mBlocks[3].mpBegin = pEmpty;
+    value.mBlocks[3].mpCapacityEnd = pEmpty;
+    value.mBlocks[0].mpEnd = pEmptyEnd;
+    value.mBlocks[1].mpEnd = pEmptyEnd;
+    value.mBlocks[2].mpEnd = pEmptyEnd;
+    value.mBlocks[3].mpEnd = pEmptyEnd;
+    *(uint32_t*)&value.mFlags = 0;
+
+    cHashNode node(pKey, value);
+    *((uint8_t*)aIter + 8) = 0;
+    DoInsert(aIter, &node, *((uint8_t*)aIter + 8));
+    FUN_0091a4f0(&node.mValue);
+    FUN_0091a4f0(&value);
+    return &((cHashNode*)aIter[0])->mValue;
 }
 
 // @ 0x0091b000
