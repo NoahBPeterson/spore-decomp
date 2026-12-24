@@ -1,2 +1,0 @@
-00617130  623  frame: cFeedAssetTx::HandleResult; complete; dir/ok live in different registers and our frame is 0x14 where retail's is 0x18 (one 4-byte slot missing).
-006175c0  354  RemoveFeedFromAll (cdecl, hash-set walk): complete; iterator/begin() register choice and key zero-init scheduling differ

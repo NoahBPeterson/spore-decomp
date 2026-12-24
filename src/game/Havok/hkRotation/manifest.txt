@@ -1,1 +1,3 @@
 ../src/game/Havok/hkRotation.cpp  ?set@hkRotation_s0108_2350@@QAEXABVhkQuaternion_s0108_2350@@@Z  010824a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkRotation.cpp  ?toQuat@@YAXABVhkRotation_s0108_2350@@AAVhkQuaternion_s0108_2350@@@Z  01082350  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkRotation.cpp  ?set@hkQuaternion_s0108_2350@@QAEXABVhkRotation_s0108_2350@@@Z  01082490  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

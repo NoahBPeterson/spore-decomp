@@ -198,7 +198,8 @@ struct AvatarObj {
 struct CombatTuning {
 };
 struct StarMgr {
-    float field_1bc;
+    char  pad_000[0x1bc];
+    float field_1bc;           // +0x1bc
 };
 extern "C" CombatTuning* FUN_01029940();  // SP::GetSpaceCombatTuning
 class TerraformingManager;
@@ -893,27 +894,36 @@ void* StarGrid::FUN_00bb1340(void* nounMgr) {
 // @ 0x00bb14a0  __cdecl(void* writer, EAVec* vec)
 // Deserialize a list of star pointers into `vec`.
 // ---------------------------------------------------------------------------
-void* FUN_00bb14a0(void* writer, EAVec* vec) {
-  void* tmp;
-  void* (__thiscall* fn)(void*) = (void* (__thiscall*)(void*))(*(int**)writer)[8];
-  u32 count = 0;
-  void* s = fn(writer);
-  void* r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
+struct IWrStream_bb14a0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void* GetReader(); };
+struct IWriter_bb14a0 {
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+  virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+  virtual IWrStream_bb14a0* GetStream();
+  virtual void v9();
+  virtual void ReadObject(unsigned type, void** out, int flags);
+};
+struct PtrVec_bb14a0 {
+  IRef** mpBegin; IRef** mpEnd; void* mpCap;
+  void Erase(void* first, void* last);   // 0xe25bd0
+  void Grow(void* pos, int n, void* value);   // 0xbabb70
+};
+void* FUN_00bb14a0(void* pWriter, EAVec* pVec) {
+  IWriter_bb14a0* writer = (IWriter_bb14a0*)pWriter;
+  PtrVec_bb14a0* vec = (PtrVec_bb14a0*)pVec;
+  int count = 0;
+  void* r = writer->GetStream()->GetReader();
   FUN_0093a780(r, &count, 1, 0);
-
-  if (count > (u32)(((char*)vec->mpEnd - (char*)vec->mpBegin) >> 2)) {
-    tmp = 0;
-    vec->Grow(vec->mpEnd,
-              count - (u32)(((char*)vec->mpEnd - (char*)vec->mpBegin) >> 2), &tmp);
+  if ((unsigned)count > (unsigned)(vec->mpEnd - vec->mpBegin)) {
+    void* zero = 0;
+    vec->Grow(vec->mpEnd, count - (vec->mpEnd - vec->mpBegin), &zero);
   } else {
-    vec->Erase((char*)vec->mpBegin + count * 4, vec->mpEnd);
+    vec->Erase(vec->mpBegin + count, vec->mpEnd);
   }
-
-  for (int i = 0; i < (int)count; ++i) {
-    void** slot = (void**)((char*)vec->mpBegin + i * 4);
-    void* old = *slot;
-    if (old) { *slot = 0; ((IRef*)old)->Release(); }
-    ((void (__thiscall*)(void*, int, void**, int))(*(int**)writer)[10])(writer, 0x3e4353b, slot, 0);
+  for (int i = 0; i < count; ++i) {
+    IRef** slot = &vec->mpBegin[i];
+    IRef* old = *slot;
+    if (old) { *slot = 0; old->Release(); }
+    writer->ReadObject(0x3e4353b, (void**)slot, 0);
   }
   return writer;
 }
@@ -1010,126 +1020,129 @@ void FUN_00bb1660(void* reader, void* map) {
   ((void (__thiscall*)(void*))(*(int**)reader)[7])(reader);
 }
 
+// ---- 0x00bb1830 / 0x00bb19d0: vectors of eastl strings, read from a serializer stream
+extern "C" char g_13ebb38[];   // 0x013ebb38  eastl's allocator.h path
+extern "C" char g_13f09b4[];   // 0x013f09b4  "Simulator"
+
+struct StringSource {                         // holds the raw stream in slot +0x18
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+  virtual void* GetStream();                  // +0x18
+};
+struct StringListReader {                     // SP::ISerializerReadStream
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+  virtual void EndItem();                     // +0x1c
+  virtual StringSource* BeginItem();          // +0x20
+};
+void __cdecl FUN_00693c70(void* stream, void* out);    // 0x00693c70  read an 8-bit string
+void __cdecl FUN_00693890(void* stream, void* out);    // 0x00693890  read a 16-bit string
+
+template <typename Char>
+struct SavedString {                          // eastl::basic_string<Char>
+  Char* mpBegin;       // +0x00
+  Char* mpEnd;         // +0x04
+  Char* mpCapacity;    // +0x08
+  int   mAllocator;    // +0x0c
+
+  SavedString() { AllocateSelf(); }
+  SavedString(const SavedString& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+  ~SavedString() {
+    if ((mpCapacity - mpBegin) > 1 && mpBegin)
+      FUN_00f47380(mpBegin);
+  }
+
+  void AllocateSelf() {
+    mpBegin = (Char*)gEmptyString16;
+    mpEnd = (Char*)gEmptyString16;
+    mpCapacity = (Char*)gEmptyString16 + 1;
+  }
+  void AllocateSelf(u32 n) {
+    if (n > 1) {
+      mpBegin = (Char*)FUN_00f473a0(n * sizeof(Char), g_13f09b4, 0, 0, g_13ebb38, 0xd1);
+      mpEnd = mpBegin;
+      mpCapacity = mpBegin + n;
+    } else {
+      AllocateSelf();
+    }
+  }
+  static Char* CopyChars(Char* first, Char* last, Char* dest) {
+    FUN_011e0744(dest, first, (last - first) * sizeof(Char));
+    return dest + (last - first);
+  }
+  void RangeInitialize(Char* first, Char* last) {
+    AllocateSelf((u32)(last - first) + 1);
+    mpEnd = CopyChars(first, last, mpBegin);
+    *mpEnd = 0;
+  }
+};
+struct String8Vector {
+  SavedString<char>* mpBegin;       // +0x00
+  SavedString<char>* mpEnd;         // +0x04
+  SavedString<char>* mpCapacity;    // +0x08
+  void FUN_006a4950(void* first, void* last);                                  // 0x006a4950  destroy a range
+  void FUN_00b22de0(u32 n);                                                    // 0x00b22de0  reserve
+  void FUN_00554820(SavedString<char>* pos, const SavedString<char>& value);   // 0x00554820  DoInsertValue
+};
+struct String16Vector {
+  SavedString<wchar_t>* mpBegin;       // +0x00
+  SavedString<wchar_t>* mpEnd;         // +0x04
+  SavedString<wchar_t>* mpCapacity;    // +0x08
+  void FUN_00547e50(void* first, void* last);                                        // 0x00547e50  destroy a range
+  void FUN_00bae000(u32 n);                                                          // 0x00bae000  reserve
+  void FUN_00547e90(SavedString<wchar_t>* pos, const SavedString<wchar_t>& value);   // 0x00547e90  DoInsertValue
+};
+
 // ---------------------------------------------------------------------------
 // @ 0x00bb1830  __cdecl(void* reader, EAVec* vec)
 // Deserialize a list of eastl strings into `vec`.
 // ---------------------------------------------------------------------------
-void FUN_00bb1830(void* reader, EAVec* vec) {
-  char* b = (char*)vec->mpBegin;
-  char* e = (char*)vec->mpEnd;
-  void* tmp = FUN_007c8b70(e, e, b);
-  ((Helper*)vec)->CopyAssign(tmp, vec->mpEnd);
-  vec->mpEnd = (char*)vec->mpEnd + ((e - b) >> 4) * -0x10;
+void FUN_00bb1830(StringListReader* reader, String8Vector* strings) {
+  SavedString<char>* const oldBegin = strings->mpBegin;
+  SavedString<char>* const oldEnd = strings->mpEnd;
+  void* const pos = FUN_007c8b70(oldEnd, oldEnd, oldBegin);
+  strings->FUN_006a4950(pos, strings->mpEnd);
+  strings->mpEnd -= oldEnd - oldBegin;
 
   u32 count = 0;
-  void* s = ((void* (__thiscall*)(void*))(*(int**)reader)[8])(reader);
-  void* r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
-  FUN_0093a780(r, &count, 1, 0);
-  ((Helper*)vec)->ClearVec(vec);
+  void* const stream = reader->BeginItem()->GetStream();
+  FUN_0093a780(stream, &count, 1, 0);
+  strings->FUN_00b22de0(count);
 
   for (u32 i = 0; i < count; ++i) {
-    void* key[3];
-    key[0] = gEmptyString16;
-    key[1] = gEmptyString16;
-    key[2] = gEmptyString16 + 1;
-    s = ((void* (__thiscall*)(void*))(*(int**)reader)[8])(reader);
-    r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
-    FUN_00693c70(r);
-
-    if ((char*)vec->mpEnd < (char*)vec->mpCap) {
-      char* slot = (char*)vec->mpEnd;
-      vec->mpEnd = slot + 0x10;
-      if (slot) {
-        *(void**)slot = 0;
-        *(void**)(slot + 4) = 0;
-        *(void**)(slot + 8) = 0;
-        int n = (int)((char*)key[1] - (char*)key[0]) + 1;
-        if (n <= 1) {
-          *(void**)slot = gEmptyString16;
-          *(void**)(slot + 4) = gEmptyString16;
-          *(void**)(slot + 8) = gEmptyString16 + 1;
-        } else {
-          void* pp = FUN_00f473a0(n, "Simulator", 0, 0,
-                                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                                   0xd1);
-          *(void**)slot = pp;
-          *(void**)(slot + 4) = pp;
-          *(void**)(slot + 8) = (char*)pp + n;
-        }
-        char* d = (char*)*(void**)slot;
-        int nb = (int)((char*)key[1] - (char*)key[0]);
-        FUN_011e0744(d, key[0], nb);
-        *(void**)(slot + 4) = d + nb;
-        *(d + nb) = 0;
-      }
-    } else {
-      vec->GrowPush(vec->mpEnd, key);
-    }
-
-    if ((int)((char*)key[2] - (char*)key[0]) > 1 && key[0]) FUN_00f47380(key[0]);
+    SavedString<char> text;
+    FUN_00693c70(reader->BeginItem()->GetStream(), &text);
+    if (strings->mpEnd < strings->mpCapacity)
+      ::new (strings->mpEnd++) SavedString<char>(text);
+    else
+      strings->FUN_00554820(strings->mpEnd, text);
   }
-  ((void (__thiscall*)(void*))(*(int**)reader)[7])(reader);
+  reader->EndItem();
 }
 
 // ---------------------------------------------------------------------------
 // @ 0x00bb19d0  __cdecl(void* reader, EAVec* vec)
 // Deserialize a list of wstrings into `vec`.
 // ---------------------------------------------------------------------------
-void FUN_00bb19d0(void* reader, EAVec* vec) {
-  char* b = (char*)vec->mpBegin;
-  char* e = (char*)vec->mpEnd;
-  void* tmp = FUN_0084ab40(e, e, b);
-  ((Helper*)vec)->CopyAssignW(tmp, vec->mpEnd);
-  vec->mpEnd = (char*)vec->mpEnd + ((e - b) >> 4) * -0x10;
+void FUN_00bb19d0(StringListReader* reader, String16Vector* strings) {
+  SavedString<wchar_t>* const oldBegin = strings->mpBegin;
+  SavedString<wchar_t>* const oldEnd = strings->mpEnd;
+  void* const pos = FUN_0084ab40(oldEnd, oldEnd, oldBegin);
+  strings->FUN_00547e50(pos, strings->mpEnd);
+  strings->mpEnd -= oldEnd - oldBegin;
 
   u32 count = 0;
-  void* s = ((void* (__thiscall*)(void*))(*(int**)reader)[8])(reader);
-  void* r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
-  FUN_0093a780(r, &count, 1, 0);
-  ((Helper*)vec)->ClearVecW(vec);
+  void* const stream = reader->BeginItem()->GetStream();
+  FUN_0093a780(stream, &count, 1, 0);
+  strings->FUN_00bae000(count);
 
   for (u32 i = 0; i < count; ++i) {
-    void* key[3];
-    key[0] = gEmptyString16;
-    key[1] = gEmptyString16;
-    key[2] = gEmptyString16 + 1;
-    s = ((void* (__thiscall*)(void*))(*(int**)reader)[8])(reader);
-    r = ((void* (__thiscall*)(void*))(*(int**)s)[6])(s);
-    FUN_00693890(r);
-
-    if ((char*)vec->mpEnd < (char*)vec->mpCap) {
-      char* slot = (char*)vec->mpEnd;
-      vec->mpEnd = slot + 0x10;
-      if (slot) {
-        *(void**)slot = 0;
-        *(void**)(slot + 4) = 0;
-        *(void**)(slot + 8) = 0;
-        int n = (int)(((char*)key[1] - (char*)key[0]) >> 1) + 1;
-        if (n <= 1) {
-          *(void**)slot = gEmptyString16;
-          *(void**)(slot + 4) = gEmptyString16;
-          *(void**)(slot + 8) = gEmptyString16 + 1;
-        } else {
-          void* pp = FUN_00f473a0(n * 2, "Simulator", 0, 0,
-                                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                                   0xd1);
-          *(void**)slot = pp;
-          *(void**)(slot + 4) = pp;
-          *(void**)(slot + 8) = (char*)pp + n * 2;
-        }
-        char* d = (char*)*(void**)slot;
-        int nb = (int)((char*)key[1] - (char*)key[0]);
-        FUN_011e0744(d, key[0], nb);
-        *(void**)(slot + 4) = d + nb;
-        *(short*)(d + nb) = 0;
-      }
-    } else {
-      vec->GrowPushW(vec->mpEnd, key);
-    }
-
-    if ((int)((char*)key[2] - (char*)key[0]) > 2 && key[0]) FUN_00f47380(key[0]);
+    SavedString<wchar_t> text;
+    FUN_00693890(reader->BeginItem()->GetStream(), &text);
+    if (strings->mpEnd < strings->mpCapacity)
+      ::new (strings->mpEnd++) SavedString<wchar_t>(text);
+    else
+      strings->FUN_00547e90(strings->mpEnd, text);
   }
-  ((void (__thiscall*)(void*))(*(int**)reader)[7])(reader);
+  reader->EndItem();
 }
 
 }  // namespace n00bb0ca0
@@ -4376,6 +4389,8 @@ struct VecRows {
     sp_vector_allocator_s00bb5d80 mAllocator;
     VecRows() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~VecRows();                                              // 0x00ae6970
+    void FUN_00bb1bd0(void* end, uint n, VecRows& tmp);      // 0x00bb1bd0 (ret 0xc)
+    void FUN_00bb1b80(void* first, void* last);              // 0x00bb1b80 (ret 8)
     void resize(uint n);                                     // 0x00bb6740
 };
 void* operator new(size_t, const char* name, int flags, unsigned dbg, const char* file, int line);
@@ -4423,9 +4438,9 @@ void VecRows::resize(uint n)
 {
     if (n > (uint)(mpEnd - mpBegin)) {
         VecRows tmp;
-        FUN_00bb1bd0(mpEnd, n - (uint)(mpEnd - mpBegin), tmp);
+        this->FUN_00bb1bd0(mpEnd, n - (uint)(mpEnd - mpBegin), tmp);
     } else {
-        FUN_00bb1b80(mpBegin + n, mpEnd);
+        this->FUN_00bb1b80(mpBegin + n, mpEnd);
     }
 }
 
@@ -7082,100 +7097,84 @@ DrawObj* GetDrawObj();                                                          
 extern "C" int* GetActivePlanet2();                                             // 0x8414c0
 
 // @ 0x00bbb9d0
-void StarGridSiftList(const int* self, int slot, int index, char doCmp)
+void StarGridSiftList(const int* selfRaw, int slot, int index, char doCmp)
 {
-    const int* s = self;
-    const short* list = (const short*)s[9 + slot];
-    const short* a = (const short*)(s[5] + index * 0x14);
-
-    const short* e = list + (int)a[4 + slot] * 4;
-    const short* prev = e - 4;
-
-    while (prev >= list) {
-        const float prevm = *(const float*)(prev + 2);
-        const float em = *(const float*)(e + 2);
-        if (!(em < prevm))
+    using n00bbaa80::StarGrid3; using n00bbaa80::StarGridEdge; using n00bbaa80::StarGridHandle3; using n00bbaa80::StarGridPair;
+    StarGrid3* self = (StarGrid3*)selfRaw;
+    StarGridEdge* begin = self->mpEdges[slot];
+    StarGridHandle3* h = &self->mpHandles[index];
+    StarGridEdge* e = begin + h->mMin[slot];
+    StarGridEdge* p = e - 1;
+    for (; p >= begin; --p, --e) {
+        if (!(p->mPos > e->mPos))
             return;
-
-        if (*prev != (short)-2) {
-            const short* other = (const short*)s[5] + prev[1] * 10;
-
-            if (*prev == 1) {
-                if (doCmp != 0 && StarGridSlotCmp1((void*)self, slot, (int*)a, (int*)other)
-                    && s[2] != s[0]) {
-                    int x = *(const int*)a;
-                    int y = *(const int*)other;
+        if (p->mTag != -2) {
+            StarGridHandle3* other = &self->mpHandles[p->mHandle];
+            if (p->mTag == 1) {
+                if (doCmp && ::StarGridSlotCmp1(self, slot, (int*)h, (int*)other) && self->mnPairs != self->mPairMax) {
                     int lo, hi;
-                    if (x < y) { lo = x; hi = y; } else { lo = y; hi = x; }
-                    int* dst = (int*)(s[3] + s[2] * 8);
-                    dst[0] = lo;
-                    dst[1] = hi;
-                    ((int*)s)[2] = s[2] + 1;
+                    if (h->mId < other->mId) {
+                        lo = h->mId;
+                        hi = other->mId;
+                    } else {
+                        lo = other->mId;
+                        hi = h->mId;
+                    }
+                    StarGridPair* d = &self->mpPairs[self->mnPairs];
+                    d->mLo = lo;
+                    d->mHi = hi;
+                    ++self->mnPairs;
                 }
-                *(short*)((const char*)other + 0x0e + slot * 2) += 1;
+                ++other->mMax[slot];
             } else {
-                *(short*)((const char*)other + 0x08 + slot * 2) += 1;
+                ++other->mMin[slot];
             }
         }
-
-        *(short*)((const char*)a + 0x08 + slot * 2) -= 1;
-
-        int t0 = *(const int*)e;
-        int t1 = *(const int*)(e + 2);
-        *(int*)e = *(const int*)prev;
-        *(int*)(e + 2) = *(const int*)(prev + 2);
-        *(int*)prev = t0;
-        *(int*)(prev + 2) = t1;
-
-        e -= 4;
-        prev -= 4;
+        --h->mMin[slot];
+        StarGridEdge t = *e;
+        *e = *p;
+        *p = t;
     }
 }
 
 // @ 0x00bbbaf0
-void StarGridSiftListUp(const int* self, int slot, int index, char doCmp)
+void StarGridSiftListUp(const int* selfRaw, int slot, int index, char doCmp)
 {
-    const int* s = self;
-    const short* list = (const short*)s[9 + slot];
-    const short* end = list + s[8] * 4;
-    const short* a = (const short*)(s[5] + index * 0x14);
-
-    const short* e = list + (int)a[7 + slot] * 4;
-
-    while (e + 4 < end && *(const float*)(e + 6) < *(const float*)(e + 2)) {
-        const short* p = e + 4;
-
-        if (*p != (short)-2) {
-            const short* other = (const short*)s[5] + p[1] * 10;
-
-            if (*p == 0) {
-                if (doCmp != 0 && StarGridSlotCmp1((void*)self, slot, (int*)a, (int*)other)
-                    && s[2] != s[0]) {
-                    int x = *(const int*)a;
-                    int y = *(const int*)other;
+    using n00bbaa80::StarGrid3; using n00bbaa80::StarGridEdge; using n00bbaa80::StarGridHandle3; using n00bbaa80::StarGridPair;
+    StarGrid3* self = (StarGrid3*)selfRaw;
+    StarGridEdge* end = self->mpEdges[slot] + self->mnEdges;
+    StarGridHandle3* h = &self->mpHandles[index];
+    StarGridEdge* e = self->mpEdges[slot] + h->mMax[slot];
+    StarGridEdge* p = e + 1;
+    for (; p < end; ++p, ++e) {
+        if (!(e->mPos > p->mPos))
+            return;
+        if (p->mTag != -2) {
+            StarGridHandle3* other = &self->mpHandles[p->mHandle];
+            if (p->mTag == 0) {
+                if (doCmp && ::StarGridSlotCmp1(self, slot, (int*)h, (int*)other) && self->mnPairs != self->mPairMax) {
                     int lo, hi;
-                    if (x < y) { lo = x; hi = y; } else { lo = y; hi = x; }
-                    int* dst = (int*)(s[3] + s[2] * 8);
-                    dst[0] = lo;
-                    dst[1] = hi;
-                    ((int*)s)[2] = s[2] + 1;
+                    if (h->mId < other->mId) {
+                        lo = h->mId;
+                        hi = other->mId;
+                    } else {
+                        lo = other->mId;
+                        hi = h->mId;
+                    }
+                    StarGridPair* d = &self->mpPairs[self->mnPairs];
+                    d->mLo = lo;
+                    d->mHi = hi;
+                    ++self->mnPairs;
                 }
-                *(short*)((const char*)other + 0x08 + slot * 2) -= 1;
+                --other->mMin[slot];
             } else {
-                *(short*)((const char*)other + 0x0e + slot * 2) -= 1;
+                --other->mMax[slot];
             }
         }
-
-        *(short*)((const char*)a + 0x0e + slot * 2) += 1;
-
-        int t0 = *(const int*)e;
-        int t1 = *(const int*)(e + 2);
-        *(int*)e = *(const int*)p;
-        *(int*)(e + 2) = *(const int*)(p + 2);
-        *(int*)p = t0;
-        *(int*)(p + 2) = t1;
-
-        e += 4;
+        ++h->mMax[slot];
+        StarGridEdge t = *e;
+        *e = *p;
+        *p = t;
     }
 }
 
@@ -8448,45 +8447,36 @@ bool TerraformingManager::check_requirements(int param)
     return true;
 }
 
+template <typename T>
+static inline const T& MaxRef_bbe470(const T& a, const T& b) { return a < b ? b : a; }  // eastl::max
+
 // @ 0x00bbe470
 int TerraformingManager::unlocked_count(int param)
 {
-    unsigned count;
-    float len, scale;
-    float* m;
-    int sortval, other, av;
-
     if (param == 0)
         param = *(int*)((char*)FUN_01021260() + 0x13c);
 
-    sortval = ((CityHolder*)param)->fn_b8de30();
-    StarMgr* star = (StarMgr*)SP::StarManager();
-    other = ((::Obj_s0088_5c90*)star)->m_885c90();
-    av = ((int)((SP::cGameNounManager*)sortval)->GetAvatar());
-
-    if (av == other) {
-        StarMgr* star2 = (StarMgr*)SP::StarManager();
-        if (sortval == ((AvatarObj*)((cStarManager_s00ba_8830*)star2)->GetByFieldID())->fn_c30c60())
+    int empire = ((CityHolder*)param)->fn_b8de30();
+    if ((int)((SP::cGameNounManager*)empire)->GetAvatar() == ((::Obj_s0088_5c90*)SP::StarManager())->m_885c90()) {
+        if (empire == ((AvatarObj*)((cStarManager_s00ba_8830*)SP::StarManager())->GetByFieldID())->fn_c30c60())
             return 3;
 
-        float* cities = ((CityHolder*)((CityHolder*)param)->fn_b8de30())->GetCities();
-        len = (float)sqrt(cities[0] * cities[0] + cities[1] * cities[1] +
-                          cities[2] * cities[2]);
-        StarMgr* star3 = (StarMgr*)SP::StarManager();
-        scale = star3->field_1bc;
-        m = ((float*)((::Vec3Holder*)FUN_01029940())->f());
-        count = (len < m[0] * scale) ? 1u : 0u;
+        float* pos = ((CityHolder*)((CityHolder*)param)->fn_b8de30())->GetCities();
+        float len = (float)sqrt(pos[0] * pos[0] + pos[1] * pos[1] + pos[2] * pos[2]);
+        float scale = ((StarMgr*)SP::StarManager())->field_1bc;
+        float* m = (float*)((::Vec3Holder*)FUN_01029940())->f();
+        int count = 0;
+        if (len < m[0] * scale)
+            ++count;
         if (len < m[1] * scale)
-            count++;
+            ++count;
         if (len < m[2] * scale)
-            count++;
-    } else {
-        if ((*(unsigned*)(param + 0x2c) & 0x800) != 0)
-            return 0;
-        count = (unsigned)fn_bbce40(param);
+            ++count;
+        return MaxRef_bbe470(1, count);
     }
-
-    return (int)count > 1 ? (int)count : 1;
+    if ((*(unsigned*)(param + 0x2c) & 0x800) != 0)
+        return 0;
+    return MaxRef_bbe470(1, fn_bbce40(param));
 }
 
 // @ 0x00bbe5c0
@@ -8503,39 +8493,34 @@ int SimSelf::FUN_00bbe5f0(PlanetRecord* record)
     if (record == 0)
         record = GetActivePlanetRecord();
 
-    void* noun = ((void*)((::cBioElemSort*)record)->SortBanners());
-    void* star = SP::StarManager();
-    void* gang0 = ((void*)((::Obj_s0088_5c90*)star)->m_885c90());
-    void* avatar = ((SP::cGameNounManager*)noun)->GetAvatar();
-
-    if (avatar == gang0) {
-        void* civ = ((void*)((::cBioElemSort*)record)->SortBanners());
-        float* cities = (float*)((ViewCivData*)civ)->GetCities();
-        float fVar2 = (float)sqrt(cities[0] * cities[0] + cities[1] * cities[1] + cities[2] * cities[2]);
-        void* tm = SP::StarManager();
-        float fVar1 = *(float*)((char*)tm + 0x1bc);
-        GetSpaceCombatTuning();
-        float* lim = ((float*)((::Vec3Holder*)GetSpaceCombatTuning())->f());
-        int cVar10 = fVar2 < lim[0] * fVar1;
-        if (fVar2 < lim[1] * fVar1)
-            cVar10 += 1;
-        if (fVar2 < lim[2] * fVar1)
-            cVar10 += 1;
-        switch (cVar10) {
+    int empire = ((CityHolder*)record)->fn_b8de30();
+    if ((int)((SP::cGameNounManager*)empire)->GetAvatar() == ((::Obj_s0088_5c90*)SP::StarManager())->m_885c90()) {
+        float* pos = ((CityHolder*)((CityHolder*)record)->fn_b8de30())->GetCities();
+        float len = (float)sqrt(pos[0] * pos[0] + pos[1] * pos[1] + pos[2] * pos[2]);
+        float scale = ((StarMgr*)SP::StarManager())->field_1bc;
+        float* m = (float*)((::Vec3Holder*)FUN_01029940())->f();
+        int count = 0;
+        if (len < m[0] * scale)
+            ++count;
+        if (len < m[1] * scale)
+            ++count;
+        if (len < m[2] * scale)
+            ++count;
+        switch (count) {
         case 0: return 1;
         case 1: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT1Colony();
         case 2: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT2Colony();
         case 3: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT3Colony();
         }
     }
-
-    if ((record->flags2c & 0x800) != 0)
-        return 1;
-    int tier = ((ViewRecord*)record)->FUN_00bbce40();
-    if (tier == 1) return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT1Colony();
-    if (tier == 2) return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT2Colony();
-    if (tier != 3) return 1;
-    return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT3Colony();
+    if ((record->flags2c & 0x800) == 0) {
+        switch (((TerraformingManager*)this)->fn_bbce40((int)record)) {
+        case 1: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT1Colony();
+        case 2: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT2Colony();
+        case 3: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT3Colony();
+        }
+    }
+    return 1;
 }
 
 // @ 0x00bbe740

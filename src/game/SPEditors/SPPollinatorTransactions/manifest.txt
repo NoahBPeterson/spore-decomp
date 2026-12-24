@@ -74,3 +74,25 @@
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cYouTubeAuthenticationTransaction_s0061_8150@Pollen@SP@@QAE_NPAPAX@Z  006181c0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cYouTubeVideoURLTransaction_s0061_8150@Pollen@SP@@QAE_NPAPAX@Z  006184c0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cUploadTransactionRetail@Pollen@SP@@QAE_NPAPAX@Z  00618670  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cUserLookupTransaction_s0061_96c0@Pollen@SP@@QAE_NPAPAVHTTPRequest_s0061_96c0@Internet@EA@@@Z  0061abf0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cAssetRatingTransaction@Pollen@SP@@QAE_NPAPAVHTTPRequest_s0061_96c0@Internet@EA@@@Z  0061aa00  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cAssetFeedGetTransaction_s0061_96c0@Pollen@SP@@QAE_NPAPAVHTTPRequest_s0061_96c0@Internet@EA@@@Z  0061a650  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cGetFeedEntryImageTransaction@Pollen@SP@@QAE_NPAPAVHTTPRequest_s0061_96c0@Internet@EA@@@Z  0061bcf0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cYouTubeVideoUploadTransaction_s0061_8150@Pollen@SP@@QAE_NPAPAVHTTPRequest_s0061_96c0@Internet@EA@@@Z  0061b620  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cHandshakeTransaction_s0061_a650@Pollen@SP@@QAE_NPAPAVHTTPRequest_s0061_96c0@Internet@EA@@@Z  0061ad70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cGetAssetFeedTransaction_s0061_c350@Pollen@SP@@QAE_NPAPAVHTTPRequest_s0061_96c0@Internet@EA@@@Z  0061d380  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cEditFeedTransaction_s0061_a650@Pollen@SP@@QAE_NPAPAVHTTPRequest_s0061_96c0@Internet@EA@@@Z  0061d960  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cTelemetryUploadTransaction@Pollen@SP@@UAE_NPAPAVHTTPRequest@Internet@EA@@@Z  0061b0e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?HandleResult@cYouTubeVideoUploadTransaction@Pollen@SP@@UAE_NIPAVHTTPResponse@Internet@EA@@AAVcTransactionQueue@23@@Z  0061b9a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?HandleResult@cYouTubeAuthenticationTransaction@Pollen@SP@@UAE_NIPAVHTTPResponse@Internet@EA@@AAVcTransactionQueue@23@@Z  0061b3b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cGetFeedEntryThumbnailTransactionRetail@Pollen@SP@@QAE_NPAPAVHTTPRequest_s0061_96c0@Internet@EA@@@Z  00617010  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cGetFeedEntryAssetTransactionRetail@Pollen@SP@@QAE_NPAPAVHTTPRequest_s0061_96c0@Internet@EA@@@Z  00618f60  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?HandleResult@cGetAssetFeedTransaction_s0061_c350@Pollen@SP@@QAE_NHPAXPAUDeque@23@@Z  0061cf60  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?DoAssign@FeedDescriptionVector@Pollen@SP@@QAEXUFeedReverseIterator@23@0UNontrivialFeedCopyTag@23@@Z  0061c610  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?SortEntries@@YAXPAI0UcTimeGreaterInl@@@Z  0061c140  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?RequestAssetsFromFeed@Pollen@SP@@YAIPAUAtomDocument@12@IAAUDeque@12@D@Z  0061c880  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?RemoveFeedFromAll@@YAXAAUAssetIDSet@@ABUstring8_s0061_7130@@@Z  006175c0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?HandleResult@cFeedAssetTx@@QAE_NHPAX0@Z  00617130  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?sort_heap@Pollen@SP@@YAXPAI0UcTimeGreaterInl@@@Z  00618aa0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ??0cFeedTransactionBase@Pollen@SP@@QAE@IPBDI@Z  00618da0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?HandleResult@cAssetFeedTransaction@Pollen@SP@@QAE_NIPAXPAUDeque@23@@Z  0061c350  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

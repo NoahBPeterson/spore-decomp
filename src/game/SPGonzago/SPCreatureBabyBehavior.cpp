@@ -494,6 +494,15 @@ struct BehaviourState_s00d626d0                                 // 0x1c bytes, p
 struct cGameNounManager_s00d626d0 {
 };
 
+struct LocoGoalFlags_s00d626d0 {                       // the goal's flag word; Set returns the word, as retail's leftover address shows
+    uint32_t mBits;
+    LocoGoalFlags_s00d626d0& operator|=(uint32_t mask) { mBits |= mask; return *this; }
+};
+struct LocoGoal_s00d626d0 {                            // Spatial::GetContext() result
+    uint8_t                 mPad00[0x70];
+    LocoGoalFlags_s00d626d0 mFlags;                    // +0x70
+};
+
 class cUIHints_s00d626d0 {
 public:
 };
@@ -910,6 +919,19 @@ bool BABY_FLEE_Tick(cSPCreatureBase_s00d626d0* self, int, int, int, int, int* st
 
 }
 
+// A position with the user-written copies of the engine's vector class (Vec3_s00d626d0 above is a plain aggregate).
+struct Position_s00d62d90 {
+    float x, y, z;
+    Position_s00d62d90() {}
+    Position_s00d62d90(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Position_s00d62d90(const Position_s00d62d90& o) : x(o.x), y(o.y), z(o.z) {}
+    Position_s00d62d90& operator=(const Position_s00d62d90& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+static __forceinline Position_s00d62d90 operator-(const Position_s00d62d90& a, const Position_s00d62d90& b)
+{
+    return Position_s00d62d90(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
 // Learns-by-watching behaviour: walk to a point `reach` in front of the avatar, facing the avatar,
 // flag the locomotive object, then reset the behaviour state and refresh the UI hints.
 
@@ -921,20 +943,23 @@ bool FUN_00d62d90(cSPCreatureBase_s00d626d0* self, int, int, int, int, Behaviour
     Vec3_s00d626d0* pSelf = self->mLoco.GetPosition();
     Vec3_s00d626d0* pAvatar = avatar->mLoco.GetPosition();
     Vec3_s00d626d0 d; SubTo(d, pAvatar, pSelf);
-    Vec3_s00d626d0 dir;
-    Normalize(dir, d);
+    float s = d.y * d.y;
+    s += d.x * d.x;
+    s += d.z * d.z;
+    float inv = 1.0f / sqrtf(s + 1e-8f);
+    Vec3_s00d626d0 dir(d.x * inv, d.y * inv, d.z * inv);
 
     float reach = self->mLoco.GetFootprintRadius() * 2.0f + 0.5f;
     Vec3_s00d626d0 off(dir.x * reach, dir.y * reach, dir.z * reach);
 
-    Vec3_s00d626d0* pa = avatar->mLoco.GetPosition();
-    Vec3_s00d626d0 target(pa->x - off.x, pa->y - off.y, pa->z - off.z);
+    Position_s00d62d90 target;
+    target = *(Position_s00d62d90*)avatar->mLoco.GetPosition() - *(Position_s00d62d90*)&off;
     Vec3_s00d626d0 surf;
-    s00d626d0_sp::PlanetModel()->DirectionToSurfacePosition(&surf, &target);
+    s00d626d0_sp::PlanetModel()->DirectionToSurfacePosition(&surf, (Vec3_s00d626d0*)&target);
     ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&surf), (Vec3f*)(&dir), 1.0f, 2.0f);
 
-    uint32_t* pFlags = ((uint32_t*)((Spatial*)&self->mLoco)->GetContext());
-    *pFlags |= 2;
+    LocoGoal_s00d626d0* goal = (LocoGoal_s00d626d0*)((Spatial*)&self->mLoco)->GetContext();
+    goal->mFlags |= 2;
 
     ((SP::cSPCreatureBase*)self)->SetForcedIdleAnimation(0x341b7b33);
 

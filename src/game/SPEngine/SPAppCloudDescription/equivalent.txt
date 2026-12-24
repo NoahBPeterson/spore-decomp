@@ -2,3 +2,4 @@
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?ParseLine@cScoutCommand@ArgScript@EA@@QAEXABUcArguments_s00f5_4af0@23@@Z  00f54c00  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?MapFindC@cEffectsParser@Swarm@EA@@QAEHPBDH@Z  00a6ebd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?MapFindB@cEffectsParser@Swarm@EA@@QAEHPBDH@Z  00a6eb60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudSourceCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f53b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

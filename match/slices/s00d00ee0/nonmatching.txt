@@ -1,2 +1,1 @@
-00d015d0 290 Complete scaled feedback strength (power-ratio adjusted); residual is x87/SSE mix and register assignment
 00d01bb0 400 Complete cRelationshipManager::GetDebugString; residual is String temp/EH layout and register assignment

@@ -2,6 +2,7 @@
 // moved from match/slices/s011f3f20. Each function keeps its '// @ 0xVA' marker.
 #include "game/types.h"
 #include <intrin.h>
+void RemoveShader(unsigned int);
 
 typedef uint8_t  u8;
 typedef uint16_t u16;
@@ -11,7 +12,6 @@ typedef int32_t  i32;
 // rw::graphics::Shader (dev PDB, size 0x44); a stand-in with the layout this file's functions use.
 struct Shader_s011f3f20;
 
-void __cdecl UnregisterShader(u32 id);          // 0x011fa050
 void __cdecl ShaderManagerRegister(u32 id, Shader_s011f3f20* s); // 0x011f9fb0
 void __cdecl FUN_011fd4d0();
 void __cdecl FUN_011fd500();
@@ -246,7 +246,7 @@ int Shader_s011f3f20::CheckShaderVersionSupport()
 void __cdecl ReleaseDefaultShader()
 {
     if (--g_defaultShader.m_refCount == 0) {
-        UnregisterShader(g_defaultShader.m_id);
+        RemoveShader(g_defaultShader.m_id);
         g_defaultShader.m_id = 0;
         g_defaultShader.m_next = 0;
     }

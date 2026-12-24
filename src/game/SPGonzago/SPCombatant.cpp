@@ -166,35 +166,60 @@ struct RcMap    {                                                // 0x009A9600-s
     // ~rbtree body: DoNukeSubtree(mAnchor.mpNodeParent), the anchor parent at tree +0x0c.
     void NukeAll() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)(((void**)this)[3])); }
 };
+struct CombatantRef {                                           // a counted pointer member
+    void* mpObject;                                             // +0x00
+    CombatantRef() : mpObject(0) {}
+    operator void*() const { return mpObject; }
+};
+struct CombatantVec {                                           // an eastl::vector
+    void* mpBegin;                                              // +0x00
+    void* mpEnd;                                                // +0x04
+    void* mpCapacity;                                           // +0x08
+    CombatantVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct CombatantTreeAnchor {                                    // eastl::rbtree_node_base
+    void*    mpNodeRight;                                       // +0x00
+    void*    mpNodeLeft;                                        // +0x04
+    void*    mpNodeParent;                                      // +0x08
+    char     mColor;                                            // +0x0c
+};
+struct CombatantTree {                                          // the hostile map, an eastl::rbtree
+    uint32_t mCompare;                                          // +0x00
+    CombatantTreeAnchor mAnchor;                                // +0x04
+    uint32_t mnSize;                                            // +0x14
+
+    CombatantTree() : mAnchor() { reset(); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    void NukeAll() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mAnchor.mpNodeParent); }
+};
 struct cCombatant {
     void**   vftable;                                           // +0x00
     uint32_t pad04;                                             // +0x04
     unsigned char mIgnoreCombatLineTest;                        // +0x08
     unsigned char mLineTestIgnoresFriendlies;                   // +0x09
     unsigned char pad0a[2];                                     // +0x0a
-    RcMap    mMap0c;                                            // +0x0c intrusive hostile tree
-    void*    mDamageState10;                                    // +0x10 (intrusive list head, points at itself)
-    void*    mList14;                                           // +0x14
-    void*    mList18;                                           // +0x18
-    unsigned char mByte1c;                                      // +0x1c
-    unsigned char pad1d[3];                                     // +0x1d
-    uint32_t mField20;                                          // +0x20
+    CombatantTree mMap0c;                                       // +0x0c hostile tree
     void*    mActiveTarget24;                                   // +0x24
-    void*    mNextTarget28;                                     // +0x28
+    CombatantRef mNextTarget28;                                 // +0x28
     float    mField2c;                                          // +0x2c
-    void*    mField30;                                          // +0x30
+    CombatantRef mField30;                                      // +0x30
     uint32_t mField34;                                          // +0x34
     float    mHealth38;                                         // +0x38
     uint32_t mDamageState3c;                                    // +0x3c
     float    mField40;                                          // +0x40
-    void*    mField44;                                          // +0x44
-    void*    mField48;                                          // +0x48
+    CombatantRef mField44;                                      // +0x44
+    CombatantRef mField48;                                      // +0x48
     float    mField4c;                                          // +0x4c
     float    mField50;                                          // +0x50
     float    mField54;                                          // +0x54
-    void*    mHostileBegin58;                                   // +0x58
-    void*    mHostileEnd5c;                                     // +0x5c
-    void*    mHostileCap60;                                     // +0x60
+    CombatantVec mHostiles58;                                   // +0x58
     uint32_t pad64[2];                                          // +0x64
     unsigned char mStunFlag6c;                                  // +0x6c
     unsigned char pad6d[3];                                     // +0x6d
@@ -205,9 +230,7 @@ struct cCombatant {
     unsigned char mByte80;                                      // +0x80
     unsigned char mByte81;                                      // +0x81
     unsigned char pad82[2];                                     // +0x82
-    void*    mVec84Begin;                                       // +0x84
-    void*    mVec84End;                                         // +0x88
-    void*    mVec84Cap;                                         // +0x8c
+    CombatantVec mVec84;                                        // +0x84
     uint32_t pad90[2];                                          // +0x90
     uint32_t mTimer98[9];                                       // +0x98 (cGonzagoTimer, 0x24 bytes)
     void*    mSlotsBc[3];                                       // +0xbc
@@ -604,12 +627,13 @@ double Sim::SimValue()
 {
     float saved = this->m_02c;
     if (SP::GetCurrentGameMode() == 0x1654c10) {
-        if (g_16c7aa4->mMode == 2) {
+        ModeMgr_00bfcb10* mgr = g_16c7aa4;
+        if (mgr->mMode == 2) {
             void* o = ((SimVt*)this)->GetObj();
             int g = ((SP::cGameData_s00b1_81d0*)o)->GetDefinition();
             if (g && ((Obj*)g)->fn25330() && g_16c7aa4->p74->F_f3f950(o))
                 return F_eec5c0(o);
-        } else if (g_16c7aa4->mMode == 1) {
+        } else if (mgr->mMode == 1) {
             return this->m_038;
         }
     }
@@ -653,7 +677,6 @@ bool SP::cCombatant::IsHostileTo(unsigned int politicalEntity)
     return false;
 }
 
-extern "C" int __cdecl FUN_0067ddd0(...);                                    // 0x0067ddd0
 
 // @ 0x00bfcc80
 extern "C" int __fastcall FUN_00bfcc80(cCombatant* self, int, int a4)
@@ -690,7 +713,7 @@ extern "C" int __fastcall FUN_00bfcc80(cCombatant* self, int, int a4)
     } while ((unsigned int)(t1005) < (unsigned int)3);
     if (found != 0) {
         if ((unsigned int)(t1005) < (unsigned int)3) {
-            t1018 = (int)FUN_0067ddd0();
+            t1018 = (int)SP::EffectsManager();
             t1021 = (int)(*(int*)((char*)(t1003) + (t1005)*4 + 188));
             t6 = (int)(t1005 << (int)2);
             t7 = (int)(t1003 + t6);
@@ -729,16 +752,16 @@ cCombatant::~cCombatant()
     } while (n >= 0);
     ((RcTimer*)((char*)this + 0x98))->Dtor();
     // The mVec84 vector of 0x28-byte cGonzagoTimer elements.
-    char* end = (char*)this->mVec84End;
-    char* begin = (char*)this->mVec84Begin;
+    char* end = (char*)this->mVec84.mpEnd;
+    char* begin = (char*)this->mVec84.mpBegin;
     while (begin < end) {
         ((RcTimer*)begin)->Dtor();
         begin += 0x28;
     }
-    if (this->mVec84Begin != 0 && ((RcVecStore*)this->mVec84Begin)[-1].mElemCount != 0)
-        operator delete[](this->mVec84Begin);
-    if (this->mHostileBegin58 != 0 && ((RcVecStore*)this->mHostileBegin58)[-1].mElemCount != 0)
-        operator delete[](this->mHostileBegin58);
+    if (this->mVec84.mpBegin != 0 && ((RcVecStore*)this->mVec84.mpBegin)[-1].mElemCount != 0)
+        operator delete[](this->mVec84.mpBegin);
+    if (this->mHostiles58.mpBegin != 0 && ((RcVecStore*)this->mHostiles58.mpBegin)[-1].mElemCount != 0)
+        operator delete[](this->mHostiles58.mpBegin);
     void* p;
     if ((p = this->mField48) != 0)
         ((RcSlot*)p)->Release64();
@@ -758,7 +781,7 @@ void __fastcall Combatant_TakeHit(cCombatant* self, int, float amount, void* sou
     if (source != prev) {
         if (source != 0)
             ((GetHandle)(*(void***)source)[0x18])(source);          // vtable +0x60
-        self->mNextTarget28 = source;
+        self->mNextTarget28.mpObject = source;
         if (prev != 0)
             ((GetHandle)(*(void***)prev)[0x19])(prev);              // vtable +0x64
     }
@@ -1063,45 +1086,13 @@ extern "C" HostileEntry* FUN_00bfd490(HostileEntry* first, HostileEntry* last, H
 
 // @ 0x00bfd4e0
 cCombatant::cCombatant()
+    : vftable((void**)g_14698f0), mIgnoreCombatLineTest(0), mLineTestIgnoresFriendlies(0), mMap0c(),
+      mField2c(10.0f), mField34(0),
+      mHealth38(10.0f), mDamageState3c(0xffffffff), mField40(0.5f),       mField4c(g_defPoint[0]), mField50(g_defPoint[1]), mField54(g_defPoint[2]), mStunFlag6c(1),
+      mStunTimer70(0), mField74(g_defPoint[0]), mField78(g_defPoint[1]), mField7c(g_defPoint[2]),
+      mByte80(0), mByte81(0)
 {
-    this->vftable = (void**)0x14698f0;
-    this->mIgnoreCombatLineTest = 0;
-    this->mLineTestIgnoresFriendlies = 0;
-    CombatantListHead* head = (CombatantListHead*)((char*)this + 0x10);
-    head->mPrev = 0;
-    head->mLive = 0;
-    head->mField0c = 0;
-    head->mNext = head;
-    this->mList14 = head;
-    this->mList18 = 0;
-    this->mByte1c = 0;
-    this->mField20 = 0;
-    this->mNextTarget28 = 0;
-    this->mField2c = 10.0f;
-    this->mField30 = 0;
-    this->mHealth38 = 10.0f;
-    this->mField34 = 0;
-    this->mDamageState3c = 0xffffffff;
-    this->mField40 = 0.5f;
-    this->mField44 = 0;
-    this->mField48 = 0;
-    this->mField4c = *(float*)0x168cb6c;
-    this->mField50 = *(float*)0x168cb70;
-    this->mField54 = *(float*)0x168cb74;
-    this->mHostileBegin58 = 0;
-    this->mHostileEnd5c = 0;
-    this->mHostileCap60 = 0;
-    this->mStunFlag6c = 1;
-    this->mStunTimer70 = 0;
-    this->mField74 = *(float*)0x168cb6c;
-    this->mField78 = *(float*)0x168cb70;
-    this->mField7c = *(float*)0x168cb74;
-    this->mByte80 = 0;
-    this->mByte81 = 0;
-    this->mVec84Begin = 0;
-    this->mVec84End = 0;
-    this->mVec84Cap = 0;
-    ((RcTimer*)((char*)this + 0x98))->Ctor();
+    ((RcTimer*)this->mTimer98)->Ctor();
     this->mSlotsBc[0] = 0;
     this->mSlotsBc[1] = 0;
     this->mSlotsBc[2] = 0;

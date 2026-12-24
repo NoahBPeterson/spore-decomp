@@ -8,3 +8,7 @@
 01581bd0 kHintDataSea
 01581bd8 kHintDataC
 01581bdc kHintGlobal
+0169d2cc kNoSpawnPoint
+01569648 gEffectsCullDistance
+0152d69c gProfileNodes
+0168caf0 gSpecialtyCultureSets

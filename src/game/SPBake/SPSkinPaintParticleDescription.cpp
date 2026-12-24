@@ -495,10 +495,8 @@ struct C_0053b1f0 { void FUN_0053b1f0(); };                                 // 0
 struct C_0053cca0 { void FUN_0053cca0(); };                                 // 0x0053cca0
 
 extern "C" void __cdecl FUN_0093a6c0(...);                                   // 0x0093a6c0
-extern "C" void __cdecl FUN_0093a700(...);                                   // 0x0093a700
 extern "C" void __cdecl FUN_0093a780(...);                                   // 0x0093a780
 extern "C" int __cdecl FUN_0093a9a0(...);                                    // 0x0093a9a0
-extern "C" void __cdecl FUN_0093a9d0(...);                                   // 0x0093a9d0
 extern "C" void __cdecl FUN_0093aa70(...);                                   // 0x0093aa70
 extern "C" void __cdecl FUN_0053bd00(...);                                   // 0x0053bd00
 extern "C" int __cdecl FUN_0053bc90(EA::IO::IStream*, int);                   // 0x0053bc90
@@ -1251,7 +1249,7 @@ extern "C" int __cdecl FUN_0053a6d0(int a4, int a8)
         FUN_0093a780((unsigned int)a4, (unsigned int)((il2c_k(2) << 2) + v_l16_i), (unsigned int)1, (unsigned int)0);
         FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l16_i + 12), (unsigned int)1);
         FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l16_i + 13), (unsigned int)1);
-        FUN_0093a700((unsigned int)a4, (unsigned int)(v_l16_i + 14), (unsigned int)1, (unsigned int)0);
+        EA::IO::ReadUint16((EA::IO::IStream *)((unsigned int)a4), (uint16_t *)((unsigned int)(v_l16_i + 14)), (unsigned int)1, (unsigned int)0);
     }
     FUN_0093a780((unsigned int)a4, (unsigned int)(int)&v_l8, (unsigned int)1, (unsigned int)0);
     ((C_0053b8a0*)(a8 + 20))->FUN_0053b8a0((unsigned int)v_l8);
@@ -1339,7 +1337,7 @@ extern "C" int __cdecl FUN_0053a930(int a4, int a8)
         FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l59, (unsigned int)1);
         fb.v_l64 = (unsigned short)(unsigned short)*(unsigned short*)((char*)fb.v_l16 + 14);
         fb.v_l62 = (unsigned short)(unsigned short)fb.v_l64;
-        FUN_0093a9d0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l62, (unsigned int)1, (unsigned int)0);
+        EA::IO::WriteUint16((EA::IO::IStream *)((unsigned int)a4), (const uint16_t *)((unsigned int)(int)(int)&fb.v_l62), (unsigned int)1, (unsigned int)0);
     }
     fb.v_l68 = a8 + 20;
     fb.v_l8 = (int)(int)((int)(int)((int)*(int*)((char*)fb.v_l68 + 4) - (int)*(int*)(char*)fb.v_l68) / 20);

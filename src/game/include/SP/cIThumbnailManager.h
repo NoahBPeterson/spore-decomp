@@ -54,7 +54,7 @@ class cIThumbnailManager : public EA::COM::IRefCount /* +0x0 */ {
   virtual ~cIThumbnailManager();                                         // slot 2, (no retail slot), dtor body dev only
   virtual bool Init();                                                   // slot 3, (no retail slot), pure (name from SP::cThumbnailManager)
   virtual bool Shutdown();                                               // slot 4, (no retail slot), pure (name from SP::cThumbnailManager)
-  virtual void FrameBoundingBoxPalette(cSPBoundingBox const &, SP::cViewer *, unsigned int, float); // slot 5, (no retail slot), pure (name from SP::cThumbnailManager)
+  virtual void FrameBoundingBoxPalette(cSPBoundingBox const &, SP::cViewer *, unsigned int, float, int, float); // slot 5, (no retail slot), pure (name from SP::cThumbnailManager)
   virtual void GetThumbRectID(SP::cRenderTargetRectID &);                // slot 6, (no retail slot), pure (name from SP::cThumbnailManager)
   virtual void CapturePaletteThumbnail(SP::cIModelWorld *, SP::cPaletteThumbnailInfo *); // slot 7, (no retail slot), pure (name from SP::cThumbnailManager)
   virtual void CaptureEditorsThumbnail(SP::cIModelWorld *, SP::cEditorsThumbnailInfo *); // slot 8, (no retail slot), pure (name from SP::cThumbnailManager)

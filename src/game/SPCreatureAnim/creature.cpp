@@ -3742,12 +3742,13 @@ nSPCreatureAnim::creature_body_wiggle_static_data* CopyWigglesGuarded(nSPCreatur
 // @ 0x009b43f0
 nSPCreatureAnim::creature_body_wiggle_static_data* CopyWiggles(nSPCreatureAnim::creature_body_wiggle_static_data* first, nSPCreatureAnim::creature_body_wiggle_static_data* last, nSPCreatureAnim::creature_body_wiggle_static_data* result)
 {
-    for (; first != last; ++first, ++result) {
+    for (; first != last; ++result, ++first) {
         result->bidx = first->bidx; result->root_bidx = first->root_bidx;
         result->root_child_bidx = first->root_child_bidx; result->appendage_num_bones = first->appendage_num_bones;
-        float* dst = &result->appendage_length; float* src = &first->appendage_length;
-        dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2]; dst[3] = src[3]; dst[4] = src[4];
-        dst[5] = src[5]; dst[6] = src[6]; dst[7] = src[7]; dst[8] = src[8]; dst[9] = src[9];
+        result->appendage_length = first->appendage_length; result->appendage_distance_from_root = first->appendage_distance_from_root; result->body_mass = first->body_mass;
+        float* dst = &result->appendage_rest_pos_rel.x; float* src = &first->appendage_rest_pos_rel.x;
+        dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
+        dst[3] = src[3]; dst[4] = src[4]; dst[5] = src[5]; dst[6] = src[6];
         result->symmetric = first->symmetric;
     }
     return result;
@@ -3877,7 +3878,7 @@ nSPCreatureAnim::creature_body_wiggle_instance_data* CopyWiggleInstancesGuarded(
 // @ 0x009b4a20
 nSPCreatureAnim::creature_body_wiggle_instance_data* CopyWiggleInstances(nSPCreatureAnim::creature_body_wiggle_instance_data* first, nSPCreatureAnim::creature_body_wiggle_instance_data* last, nSPCreatureAnim::creature_body_wiggle_instance_data* result)
 {
-    for (; first != last; ++first, ++result) {
+    for (; first != last; ++result, ++first) {
         result->static_data = first->static_data;
         result->enabled = first->enabled;
         result->force_override = first->force_override;

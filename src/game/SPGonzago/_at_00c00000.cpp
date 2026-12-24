@@ -82,7 +82,7 @@ struct CreatureBase {
   int   FUN_00c029b0();
   void  FUN_00c02c20(int arg);
   bool  FUN_00c02eb0(CreatureBase* other);
-  uint32_t FUN_00c03190(int a, int b, float c, int d, int e, int f, int g);
+  uint32_t FUN_00c03190(uint64_t flags, float c, int d, int e, int f, int g);
   void  SetCreatureTarget(void* p, bool flag, int val);
   void  func70h(int unused);
   void  func3EC0(float f);
@@ -581,12 +581,12 @@ bool CreatureBase::FUN_00c02eb0(CreatureBase* other)
 }
 
 // @ 0x00c03190
-uint32_t CreatureBase::FUN_00c03190(int a, int b, float c, int d, int e, int f, int g)
+uint32_t CreatureBase::FUN_00c03190(uint64_t flags, float c, int d, int e, int f, int g)
 {
     CreatureBase_s00c02600& s = *(CreatureBase_s00c02600*)this;
-    uint32_t r = s.f_00c0bf10(a, b, 0x2788b9, 0x40049000, c, 0x100000, 0, d, e, f, g);
-    if ((a & 0x70411) | (b & 0x40010)) {
-        FUN_00d539d0()->FUN_00d52e90(a, b);
+    uint32_t r = s.f_00c0bf10((int)flags, (int)(flags >> 32), 0x2788b9, 0x40049000, c, 0x100000, 0, d, e, f, g);
+    if (flags & 0x4001000070411ULL) {
+        FUN_00d539d0()->FUN_00d52e90((int)flags, (int)(flags >> 32));
     }
     return r;
 }

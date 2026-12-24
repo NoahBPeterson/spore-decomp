@@ -11,6 +11,7 @@
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPTransform.h"
+#include "SP/cString.h"
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
@@ -739,11 +740,10 @@ void FlagHolder::SetFlag(uint32_t v) {
 struct EOI0_7edc90 { virtual void i0(); };
 struct EOI1_7edc90 { virtual void i1(); };
 struct EOBase_7edc90 : EOI0_7edc90, EOI1_7edc90 { ~EOBase_7edc90() {} };
-struct EOString_7edc90 { char d[0x14]; ~EOString_7edc90(); };   // 0x6b5240
 struct EORef_7edc90 { virtual void v0(); virtual void Release(); };
 struct EffectObjectView_7edc90 : EOBase_7edc90 {
   char pad08[0x30 - 8];
-  EOString_7edc90 cString;
+  SP::cString cString;
   EORef_7edc90* m44;
   ~EffectObjectView_7edc90();
 };
@@ -864,11 +864,6 @@ struct EORefCount_7edde0 : EOI1_7edde0 {
 struct __declspec(novtable) EOBase_7edde0 : EOI0_7edde0, EORefCount_7edde0 {
   ~EOBase_7edde0();                         // 0x00537d60
 };
-struct EOString_7edde0 {
-  char d[0x14];
-  EOString_7edde0();                        // 0x006b5060
-  ~EOString_7edde0();                       // 0x006b5240
-};
 struct EffectObjectC_7edde0 : EOBase_7edde0 {
   uint32_t f0c;
   uint32_t f10;
@@ -880,7 +875,7 @@ struct EffectObjectC_7edde0 : EOBase_7edde0 {
   float f24;
   float f28;
   float f2c;
-  EOString_7edde0 mString;                  // +0x30
+  SP::cString mString;                  // +0x30
   uint32_t f44;
   EffectObjectC_7edde0(void* p);
 };
@@ -1552,3 +1547,6 @@ void VolState_s007e_fd10::BuildSlices(float dx, float dy, float dz, SliceVertexV
     sliceD -= mpCamera->mSliceSpacing;
   }
 }
+
+// @ 0x01216fe0 __unwindfunclet$?SetupCommands@Font@@QAEXPAXPAD@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007eccd0)

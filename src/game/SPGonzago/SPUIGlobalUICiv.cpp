@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include "write_container.h"
+#include "EA/AutoRefCount.h"
+#include "EA/IO/StreamAdapter.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cGonzagoSubsystem.h"
 #include "SP/cStarManager.h"
@@ -1466,76 +1468,138 @@ cClassInfo& cClassInfo::operator=(const cClassInfo& other)
     return *this;
 }
 
-// @ 0x00bab080
-extern "C" void FUN_00bab080(SerializerVT* ser, void* tree) throw(...)
-{
-    u8* t = (u8*)tree;
-    ((WorldMapStorage&)*t).DoNukeSubtree(*(eastl::rbtree_node_base**)((char*)t + 0xc));
-    u32 anchor = (u32)((char*)t + 4);
-    *(u32*)((char*)t + 4)  = anchor;
-    *(u32*)((char*)t + 8)  = anchor;
-    *(u32*)((char*)t + 0xc)  = 0;
-    *(u8*)((char*)t + 0x10)  = 0;
-    *(u32*)((char*)t + 0x14) = 0;
-
-    u32 count = 0;
+// The part of the serializer that reads a map of reference-counted objects.
+struct SavedObject {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct SavedObjectRecord {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual EA::IO::IStream* GetStream();                              // +0x18
+};
+struct SavedObjectReader {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void EndRecord();                                          // +0x1c
+    virtual SavedObjectRecord* GetRecord();                            // +0x20
+    virtual void v24();
+    virtual void ReadObject(u32 typeId, SavedObject** object, int flags);  // +0x28
+};
+namespace eastl {
+rbtree_node_base* RBTreeDecrement(const rbtree_node_base* node);       // 0x009215c0
+void RBTreeInsert(rbtree_node_base* node, rbtree_node_base* parent, rbtree_node_base* anchor, int side);  // 0x009216a0
+}
+struct ObjectMapValue {                 // pair<const int, AutoRefCount<T>>
+    int first;
+    EA::AutoRefCount<SavedObject> second;
+    ObjectMapValue(const int& key, const EA::AutoRefCount<SavedObject>& object) : first(key), second(object) {}
+};
+struct ObjectMapNode : eastl::rbtree_node_base {
+    ObjectMapValue mValue;                                // +0x10
+};
+struct ObjectMapIterator {
+    ObjectMapNode* mpNode;
+    explicit ObjectMapIterator(ObjectMapNode* node) : mpNode(node) {}
+    ObjectMapIterator(const ObjectMapIterator& other) : mpNode(other.mpNode) {}
+    ObjectMapValue* operator->() const { return &mpNode->mValue; }
+};
+struct ObjectMapInsertResult {              // pair<iterator, bool>
+    ObjectMapIterator first;
+    bool second;
+    ObjectMapInsertResult(const ObjectMapIterator& position, bool inserted) : first(position), second(inserted) {}
+};
+struct ObjectMapUniqueKeys {};              // eastl::true_type
+inline void* operator new(size_t, ObjectMapValue* place) { return place; }
+struct ObjectMap {
+    char mCompare;                                    // +0x00
+    eastl::rbtree_node_base mAnchor;                  // +0x04
+    u32 mnSize;                                       // +0x14
+    void DoNukeSubtree(eastl::rbtree_node_base* node);  // 0x00d0c930
+    __declspec(noinline) ObjectMapIterator DoInsertValueImpl(eastl::rbtree_node_base* nodeParent, const ObjectMapValue& value, bool forceToLeft)  // 0x00d4b4f0
     {
-        void* a = ser->v20();
-        ((SerReaderVT*)a)->r18(&count, 1, 0);
+        int side = 1;
+        if (forceToLeft || nodeParent == &mAnchor || value.first < static_cast<ObjectMapNode*>(nodeParent)->mValue.first)
+            side = 0;
+        ObjectMapNode* const node = static_cast<ObjectMapNode*>(operator new[](sizeof(ObjectMapNode), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1));
+        ::new (&node->mValue) ObjectMapValue(value);
+        eastl::RBTreeInsert(node, nodeParent, &mAnchor, side);
+        ++mnSize;
+        return ObjectMapIterator(node);
     }
+    __declspec(noinline) ObjectMapInsertResult DoInsertValue(const ObjectMapValue& value, ObjectMapUniqueKeys)  // 0x00dd6740
+    {
+        ObjectMapNode* current = static_cast<ObjectMapNode*>(mAnchor.mpNodeParent);
+        eastl::rbtree_node_base* lowerBound = &mAnchor;
+        bool valueLessThanNode = true;
+        while (current) {
+            valueLessThanNode = value.first < current->mValue.first;
+            lowerBound = current;
+            current = static_cast<ObjectMapNode*>(valueLessThanNode ? current->mpNodeLeft : current->mpNodeRight);
+        }
+        eastl::rbtree_node_base* const nodeParent = lowerBound;
+        if (valueLessThanNode) {
+            if (lowerBound == mAnchor.mpNodeLeft)
+                return ObjectMapInsertResult(DoInsertValueImpl(lowerBound, value, false), true);
+            lowerBound = eastl::RBTreeDecrement(lowerBound);
+        }
+        if (static_cast<ObjectMapNode*>(lowerBound)->mValue.first < value.first)
+            return ObjectMapInsertResult(DoInsertValueImpl(nodeParent, value, false), true);
+        return ObjectMapInsertResult(ObjectMapIterator(static_cast<ObjectMapNode*>(lowerBound)), false);
+    }
+    ObjectMapInsertResult insert(const ObjectMapValue& value) { return DoInsertValue(value, ObjectMapUniqueKeys()); }
+    void clear()
+    {
+        DoNukeSubtree(mAnchor.mpNodeParent);
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+
+static __forceinline void ReadObjectMap(SavedObjectReader* reader, ObjectMap* map, u32 typeId)
+{
+    map->clear();
+    int count = 0;
+    EA::IO::IStream* const countStream = reader->GetRecord()->GetStream();
+    EA::IO::ReadInt32(countStream, &count, 1, 0);
     for (u32 i = 0; i < count; i++) {
-        void* ref = 0;
-        u32 key = 0;
-        {
-            void* a = ser->v20();
-            ((SerReaderVT*)a)->r18(&key, 1, 0);
-        }
-        ser->v1c();
-        if (ref != 0) {
-            ref = 0;
-        }
-        ser->v28(0x3e4353bu, &ref, 0);
-        ser->v1c();
-        u32 packed = 0;
-        FUN_00dd6740(&tree, &key, packed);
+        EA::AutoRefCount<SavedObject> object;
+        int key;
+        EA::IO::IStream* const keyStream = reader->GetRecord()->GetStream();
+        EA::IO::ReadInt32(keyStream, &key, 1, 0);
+        reader->EndRecord();
+        reader->ReadObject(typeId, object.AsPPTypeParam(), 0);
+        reader->EndRecord();
+        const ObjectMapInsertResult result = map->insert(ObjectMapValue(key, object));
+        if (!result.second)
+            result.first->second = object;
     }
-    ser->v1c();
+    reader->EndRecord();
+}
+
+// @ 0x00bab080
+void ReadHomeMap(SavedObjectReader* reader, ObjectMap* map)
+{
+    ReadObjectMap(reader, map, 0x3e4353b);
 }
 
 // @ 0x00bab200
-extern "C" void FUN_00bab200(SerializerVT* ser, void* tree) throw(...)
+void ReadEmpireMap(SavedObjectReader* reader, ObjectMap* map)
 {
-    u8* t = (u8*)tree;
-    ((WorldMapStorage&)*t).DoNukeSubtree(*(eastl::rbtree_node_base**)((char*)t + 0xc));
-    u32 anchor = (u32)((char*)t + 4);
-    *(u32*)((char*)t + 4)  = anchor;
-    *(u32*)((char*)t + 8)  = anchor;
-    *(u32*)((char*)t + 0xc)  = 0;
-    *(u8*)((char*)t + 0x10)  = 0;
-    *(u32*)((char*)t + 0x14) = 0;
-
-    u32 count = 0;
-    {
-        void* a = ser->v20();
-        ((SerReaderVT*)a)->r18(&count, 1, 0);
-    }
-    for (u32 i = 0; i < count; i++) {
-        void* ref = 0;
-        u32 key = 0;
-        {
-            void* a = ser->v20();
-            ((SerReaderVT*)a)->r18(&key, 1, 0);
-        }
-        ser->v1c();
-        if (ref != 0) {
-            ref = 0;
-        }
-        ser->v28(0x1805e75u, &ref, 0);
-        ser->v1c();
-        u32 packed = 0;
-        FUN_00dd6740(&tree, &key, packed);
-    }
-    ser->v1c();
+    ReadObjectMap(reader, map, 0x1805e75);
 }
 
 // @ 0x00bab380 ??$WriteVector@U?$List@U?$TypedValue@U?$ValueType@UString8@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBUString8@ContainerWriter@@@0@@Z

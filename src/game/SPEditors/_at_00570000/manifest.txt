@@ -4,7 +4,7 @@
 ../src/game/SPEditors/_at_00570000.cpp  ?Op2@cTraitQuery@@QAEMPAUcFeatureVector@@0@Z  00570e50  /Od /Ob1 /Oi /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00570000.cpp  ?RandomUint32@@YAII@Z  00571ed0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00570000.cpp  ?Clear@Variant_s00571ee0@@QAEXXZ  00571ee0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEditors/_at_00570000.cpp  ?WriteBool@@YAPAUIStream@@PAU1@_N@Z  00571f10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_00570000.cpp  ?WriteBool@@YAPAVIStream@IO@EA@@PAV123@_N@Z  00571f10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00570000.cpp  ??6@YAAAUISerializer_s00571f40@@AAU0@ABI@Z  00571f40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00570000.cpp  ?ResetUIIfReady@@YAXXZ  00572550  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00570000.cpp  ??0AtomicRefPtr_s005725b0@@QAE@PAUAtomicRefCounted_s005725b0@@@Z  005725b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

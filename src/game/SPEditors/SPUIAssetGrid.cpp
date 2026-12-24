@@ -593,6 +593,13 @@ struct Rect {
     float l, t, r, b;
     float Width() const { return r - l; }
 };
+// A window's area taken by value: the copy goes field by field.
+struct RectCopy {
+    float l, t, r, b;
+    RectCopy(const Rect& o) : l(o.l), t(o.t), r(o.r), b(o.b) {}
+    float Width() const { return r - l; }
+    float Height() const { return b - t; }
+};
 struct IWin {                                    // generic refcounted UI window
     virtual int AddRef();                        // 0x00
     virtual int Release();                       // 0x04
@@ -3103,34 +3110,38 @@ bool cSPUIAssetGrid_fa20::FUN_64fde0(int* pState)
     return true;
 }
 
+// A sort entry as the comparator receives it: 32 bytes by value, destroyed by the callee.
+struct GridSortKey_fa20 {
+    uint32_t instanceID, typeID, groupID;
+    GridSortKey_fa20() : instanceID(0), typeID(0), groupID(0) {}
+};
+struct GridSortEntry_fa20 {
+    GridSortKey_fa20 key;                   // +0x00
+    Holder10_fa20* mpOwner;                 // +0x0c
+    IRefDtor_fa20* mpObject;                // +0x10
+    uint32_t unknown14[3];                  // +0x14
+
+    ~GridSortEntry_fa20()
+    {
+        if (mpObject) mpObject->Release();
+        if (mpOwner) mpOwner->obj.Release();
+    }
+};
+
 // @ 0x0064ff90
-// Entry comparator, __stdcall with sixteen dword parameters (retail pops 0x40). The live ones are the left key
-// (a1..a3, valid when holder a4 is set), the right key (a9..a11, valid when holder a12 is set) and the four
-// ref-counted holders, which it releases before returning.
-bool __stdcall CompareGridKeys(uint32_t a1, uint32_t a2, uint32_t a3, Holder10_fa20* a4, IRefDtor_fa20* a5,
-                               uint32_t a6, uint32_t a7, uint32_t a8,
-                               uint32_t a9, uint32_t a10, uint32_t a11, Holder10_fa20* a12, IRefDtor_fa20* a13,
-                               uint32_t a14, uint32_t a15, uint32_t a16)
+// Entry comparator: two 32-byte entries by value (retail pops 0x40) and destroyed here. An entry's key counts only
+// when it has an owner; keys order by instance, then group, then type.
+bool __stdcall CompareGridKeys(GridSortEntry_fa20 left, GridSortEntry_fa20 right)
 {
-    (void)a6; (void)a7; (void)a8; (void)a14; (void)a15; (void)a16;
-    uint32_t l1 = 0, l2 = 0, l3 = 0;
-    uint32_t r1 = 0, r2 = 0, r3 = 0;
-    if (a4) { l1 = a1; l2 = a2; l3 = a3; }
-    if (a12) { r1 = a9; r2 = a10; r3 = a11; }
+    GridSortKey_fa20 l, r;
+    if (left.mpOwner) l = left.key;
+    if (right.mpOwner) r = right.key;
 
-    bool less;
-    if (l1 != r1)
-        less = l1 < r1;
-    else if (l3 != r3)
-        less = l3 < r3;
-    else
-        less = l2 < r2;
-
-    if (a5) a5->Release();
-    if (a4) a4->obj.Release();
-    if (a13) a13->Release();
-    if (a12) a12->obj.Release();
-    return less;
+    if (l.instanceID != r.instanceID)
+        return l.instanceID < r.instanceID;
+    if (l.groupID != r.groupID)
+        return l.groupID < r.groupID;
+    return l.typeID < r.typeID;
 }
 
 // @ 0x00650020
@@ -3609,10 +3620,8 @@ float GridSub8::ContentHeight(float width)
 {
     if (mpBegin == mpEnd)
         return 0.0f;
-    Rect* r = w24->GetArea();
-    float top = r->t;
-    float bottom = r->b;
-    w24->SetSize(width, bottom - top);
+    RectCopy area(*w24->GetArea());
+    w24->SetSize(width, area.Height());
     cSPUIAssetGrid_s0065_15a0* g = (cSPUIAssetGrid_s0065_15a0*)((char*)this - 8);
     g->ComputeCardLayoutParameters();
     int across = m1a8;
@@ -3715,8 +3724,8 @@ void cSPUIAssetGrid_s0065_15a0::UpdateScrollRegion()
         int hi = sb->GetMax();
         int lo = sb->GetMin();
         m188 = (float)(hi - lo);
-        Rect* q = w18c.mpObject->mArea->GetArea();
-        rc.r = q->Width() + q->l;
+        RectCopy area(*w18c.mpObject->mArea->GetArea());
+        rc.r = area.Width() + area.l;
         w2c.mpObject->SetArea(&rc);
     }
     UpdateScrolling(0);

@@ -43,6 +43,7 @@ using EA::UTFWin::IWinProc;
 #include "SP/cSPUIChoiceDialog.h"
 #include "Spui/cUIHints.h"
 #include "Spui/cSPUICursorManager.h"
+#include "SP/cIConfigManager.h"
 namespace SP { class cSPEditorEffects; }
 namespace SP { SP::cSPEditorEffects* EditorEffects(); }  // 0x00401050
 struct cHint;
@@ -1280,24 +1281,6 @@ virtual void v4();
 virtual void v5();
     virtual void Post(uint32_t id, int, int, int);      // +0x18
 };
-struct ConfigMgr {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10();
-    virtual void SetValue(uint32_t id, int v);          // +0x2c
-virtual void v12();
-virtual void v13();
-virtual void v14();
-    virtual void Commit();                              // +0x3c
-};
 struct AudioSys {
 virtual void v0();
 virtual void v1();
@@ -1359,8 +1342,6 @@ void AppBase::FUN_005721b0(eastl::bitset<128> a, eastl::bitset<128> b) {
     HandleRects(a, b);
 }
 ResMgr* __cdecl GetManager();   // 0x67dcd0
-MsgServer* __cdecl GetMessageServer();   // 0x67dcc0
-ConfigMgr* __cdecl GetConfigManager();   // 0x67dd30
 extern "C" AudioSys* __cdecl GetSystemAT() throw(...);   // 0xa206f0
 struct Obj67 { };
 Obj67* FUN_0067cac0();
@@ -2639,7 +2620,7 @@ void EUI::FUN_005dec10(uint32_t a)
         ((EditorUI*)this)->FUN_005de9e0();
         return;
     case 0x107:
-        GetMessageServer()->Post(0x153c326, 0, 0, 0);
+        SP::MessageServer()->MessagePost(0x153c326, 0, 0, 0);
         return;
     }
 }
@@ -2707,8 +2688,8 @@ void EUI::FUN_005def30(uint32_t param)
     case 0x604fa6b:
     case 0x604fab1:
         if (param == 0x5107b17) {
-            GetConfigManager()->SetValue(0x604a51a, 0);
-            GetConfigManager()->Commit();
+            SP::ConfigManager()->SetOption(0x604a51a, 0);
+            SP::ConfigManager()->SavePreferences();
         }
         if (mc8 == 0x604fa6b) {
             mcc = 0x100;

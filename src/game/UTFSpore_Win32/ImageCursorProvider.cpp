@@ -13,6 +13,7 @@
 #include <intrin.h>
 #include <new>
 #include "EA/UTFWinControls/WinGrid.h"
+namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }
 struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
     void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
 };
@@ -267,7 +268,6 @@ bool CursorListMarshaller_Read(ReadOwner* self, ReadList* list);   // 0x97e140, 
 
 // ---- items of slice s0097e1f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int    __cdecl GetDefaultAllocator_009512c0() throw(...);                                                 // 0x009512c0
-int __cdecl FUN_00921340(unsigned int);                                  // 0x00921340 (def: int __cdecl FUN_00921340(unsigned int))
 void __fastcall CursorWindow_ctor(void* self);      // 0x0097dad0  ?CursorWindow_ctor@@YAXPAX@Z
 #define VT_s0097_e1f0(o, i) ((*(void***)(o))[i])
 #define VCALL0_s0097_e1f0(R, o, i)        (((R(__thiscall*)(void*))VT_s0097_e1f0(o, i))(o))
@@ -338,6 +338,14 @@ void* ImageCursorProvider::AsInterface(unsigned int id)
 // @ 0x0097dac0
 const char* __stdcall FUN_0097dac0(int) { return "ImageCursorProvider"; }
 
+namespace Cur
+{
+struct MousePoint {
+    int x, y;
+    MousePoint() : x(0), y(0) {}
+};
+}
+
 // @ 0x0097dad0
 namespace Cur
 {
@@ -363,14 +371,10 @@ struct CursorWindowCtor : Window {
     virtual void cw5();                                      // 0x961e80
     virtual void cw6();                                      // 0x950bb0
     ImageCursor* mpCursor;   // +0x20c
-    int          mMouseX;    // +0x210
-    int          mMouseY;    // +0x214
+    MousePoint   mMouse;     // +0x210
     CursorWindowCtor();
 };
-CursorWindowCtor::CursorWindowCtor() {
-    mpCursor = 0;
-    mMouseX = 0;
-    mMouseY = 0;
+CursorWindowCtor::CursorWindowCtor() : mpCursor(0) {
     SetFlag(0x40, 1);
     SetFlag(0x10, 1);
     SetFlag(0x200, 1);
@@ -695,7 +699,6 @@ ImageCursorProvider_0097e1f0::~ImageCursorProvider_0097e1f0()
 // Declarations the functions below use (from s0097e1f0.cpp).
 namespace port_0097e2b0 {
 namespace SP {
-int FUN_00921340(unsigned int);
 }}
 
 namespace port_0097e2b0 {
@@ -773,7 +776,7 @@ void* OrnamentPool::FUN_0097e2b0(u32 arg1, u32 arg2)
         pool.mpPoolEnd = nodes;
         pool.mNodeSize = 0x14;
         pool.mpBuckets = mBuckets;
-        u32 bucketCount = FUN_00921340(0x40);
+        u32 bucketCount = FixedHash::GetPrevBucketCount(0x40);
         // &(&arg1)[1] is arg2's address again; spelled this way the compiler re-forms it as retail does
         FUN_0097dcd0(bucketCount, arg1, &arg2, &(&arg1)[1], arg2, &arg2, &pool);
     }

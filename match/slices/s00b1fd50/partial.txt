@@ -1,4 +1,3 @@
 # incomplete / approximate source: <va> <diff-bytes> <reason>
-00b20280  307  cGameData serialize (intrusive list count + WriteUint32 + per-node write + vector
           compact + cVarListSerializer): incomplete approximation of the list traversal; partial
           list-node linkage approximated; partial

@@ -32,11 +32,19 @@ inline int RoundToInt(float f)
 extern float gBox_16b3c88, gBox_16b3c8c, gBox_16b3c90, gBox_16b3c94,
              gBox_16b3c98, gBox_16b3c9c, gBox_16b3ca0, gBox_16b3ca4,
              gBox_16b3ca8, gBox_16b3cac, gBox_16b3cb0, gBox_16b3cb4;
+struct CellKeyBits {     // one bit per virtual key code
+  uint32_t mWord[8];
+  bool test(uint32_t i) const { return ((mWord[i >> 5] >> (i & 31)) & 1) != 0; }
+};
 struct CellZoomState {
-  uint8_t mPad00[0x80];
-  float mZoom;
+  CellKeyBits mKeys;     // +0x00
+  bool IsKeyDown(uint32_t key) const { return mKeys.test(key); }
+  uint8_t mPad20[0x80 - 0x20];
+  float mZoom;           // +0x80
   uint32_t mField84;
-  uint32_t mZoomState;
+  uint32_t mZoomState;   // +0x88
+  uint8_t mPad8c[0xf8 - 0x8c];
+  float mCameraZoom;     // +0xf8
 };
 extern CellZoomState* gState_16b3c0c;   // cell-mode state object
 extern void*  gCellGame_16b3c04;
@@ -274,39 +282,34 @@ float FUN_00e50cb0(float a, float b, float* out) {
 
 // @ 0x00e50d50
 void FUN_00e50d50(float dt) {
-  char* s = (char*)gState_16b3c0c;
-  if (((*(uint32_t*)(s + 0xc) >> 0xb) & 1) || ((*(uint32_t*)(s + 0x14) >> 0x1b) & 1)) {
+  // the keys are VK_ADD / VK_OEM_PLUS and VK_SUBTRACT / VK_OEM_MINUS
+  static const float kZoomSpeed = 1200.0f;
+  if (gState_16b3c0c->IsKeyDown(0x6b) || gState_16b3c0c->IsKeyDown(0xbb)) {
     if (!thunk_FUN_00809970()) {
-      *(float*)(s + 0xf8) = dt * gK_139935c + *(float*)(s + 0xf8);
-      float lo, hi;
-      FUN_00e836f0(0x71cb8a60, &lo, &hi);
-      float t = *(float*)(s + 0xf8);
-      if (t <= lo) t = lo;
-      if (hi <= t) t = hi;
-      *(float*)(s + 0xf8) = t;
-      *(uint32_t*)(s + 0x88) = 0;
+      gState_16b3c0c->mCameraZoom += dt * kZoomSpeed;
+      float minZoom, maxZoom;
+      FUN_00e836f0(0x71cb8a60, &minZoom, &maxZoom);
+      gState_16b3c0c->mCameraZoom = SseClamp(gState_16b3c0c->mCameraZoom, minZoom, maxZoom);
+      gState_16b3c0c->mZoomState = 0;
     }
   }
-  s = (char*)gState_16b3c0c;
-  if (((*(uint32_t*)(s + 0xc) >> 0xd) & 1) || ((*(uint32_t*)(s + 0x14) >> 0x1d) & 1)) {
+  if (gState_16b3c0c->IsKeyDown(0x6d) || gState_16b3c0c->IsKeyDown(0xbd)) {
     if (!thunk_FUN_00809970()) {
-      *(float*)(s + 0xf8) = *(float*)(s + 0xf8) - dt * gK_139935c;
-      float lo, hi;
-      FUN_00e836f0(0x71cb8a60, &lo, &hi);
-      float t = *(float*)(s + 0xf8);
-      if (t <= lo) t = lo;
-      if (hi <= t) t = hi;
-      *(float*)(s + 0xf8) = t;
-      *(uint32_t*)(s + 0x88) = 0;
+      gState_16b3c0c->mCameraZoom -= dt * kZoomSpeed;
+      float minZoom, maxZoom;
+      FUN_00e836f0(0x71cb8a60, &minZoom, &maxZoom);
+      gState_16b3c0c->mCameraZoom = SseClamp(gState_16b3c0c->mCameraZoom, minZoom, maxZoom);
+      gState_16b3c0c->mZoomState = 0;
     }
   }
 }
 
 // @ 0x00e50ed0
 float FUN_00e50ed0(float a) {
-  float a2 = a * a;
-  float q = a2 * 3.0f;
-  float p = (a2 * a) * 2.0f;
+  float q = a * a;
+  float p = q * a;
+  q *= 3.0f;
+  p *= 2.0f;
   return ((p - q) + 1.0f) * 0.3f + (q - p);
 }
 

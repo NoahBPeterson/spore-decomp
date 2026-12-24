@@ -147,44 +147,46 @@ class cEffectsManager { public:
 }
 // ---- items of slice s00a6dfc0 end
 
-// @ 0x00a6e4b0
 namespace EA { namespace Swarm {
-void* cEffectsManager::FUN_00a6e4b0()
+extern const rw::math::fpu::Matrix33Template<float, 0> kIdent_e4b0;    // 0x01676ab8
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+struct Vec_e4b0 { float x, y, z; Vec_e4b0() {} Vec_e4b0(const Vec_e4b0& o) : x(o.x), y(o.y), z(o.z) {} void operator=(const Vec_e4b0& o) { x = o.x; y = o.y; z = o.z; } };
+extern const Vec_e4b0 kZero_e4b0;             // 0x01676a0c
+struct Transform_e4b0 {
+    uint16_t mFlags; uint16_t mRevision; Vec_e4b0 mPos; float mScale; rw::math::fpu::Matrix33Template<float, 0> mRot;
+    Transform_e4b0() : mFlags(0), mRevision(0), mPos(kZero_e4b0), mScale(kOne) { mRot.Assign(kIdent_e4b0); }
+};
+struct Half2_e4b0 { uint16_t a; uint16_t b;  };
+struct Instance_e4b0 {
+    int m00; int m04; Transform_e4b0 mTransform; bool m40, m41; int m44, m48, m4c, m50, m54;
+    float m58, m5c, m60, m64, m68, m6c; int m70, m74; uint16_t m78, m7a; float m7c; int m80;
+    Instance_e4b0();
+};
+
+// @ 0x00a6e4b0
+Instance_e4b0::Instance_e4b0()
+    : m00(0x40), m04(0)
 {
-    char* esi = (char*)this;
-    *(int*)(esi + 0) = 0x40;
-    int zc = 0;
-    int zb = 0;
-    *(int*)(esi + 4) = zb;
-    *(short*)(esi + 0x0a) = (short)zc;
-    int za = 0;
-    *(short*)(esi + 0x08) = (short)za;
-    *(float*)(esi + 0x0c) = gFloatA;
-    *(float*)(esi + 0x10) = gFloatB;
-    *(float*)(esi + 0x14) = gFloatC;
-    *(float*)(esi + 0x18) = kOne;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)(esi + 0x1c))->Assign(gMatIdent);
-    float one = kOne;
-    *(char*)(esi + 0x40) = (char)zb;
-    *(char*)(esi + 0x41) = (char)zb;
-    *(int*)(esi + 0x44) = zb;
-    *(int*)(esi + 0x48) = zb;
-    *(int*)(esi + 0x4c) = zb;
-    int za2 = 0;
-    int zd = 0;
-    *(short*)(esi + 0x7a) = (short)za2;
-    *(int*)(esi + 0x70) = zb;
-    *(int*)(esi + 0x74) = zb;
-    *(float*)(esi + 0x58) = one;
-    *(float*)(esi + 0x5c) = one;
-    *(float*)(esi + 0x60) = one;
-    *(float*)(esi + 0x64) = one;
-    *(float*)(esi + 0x68) = one;
-    *(float*)(esi + 0x6c) = one;
-    *(short*)(esi + 0x78) = (short)zd;
-    *(float*)(esi + 0x7c) = one;
-    *(int*)(esi + 0x80) = -1;
-    return esi;
+    const float one = kOne;
+    m40 = false;
+    m41 = false;
+    m44 = 0;
+    m48 = 0;
+    m4c = 0;
+    _ReadWriteBarrier();
+    m70 = 0;
+    m74 = 0;
+    m58 = one;
+    m5c = one;
+    m60 = one;
+    m64 = one;
+    m68 = one;
+    m6c = one;
+    m78 = 0;
+    m7a = 0;
+    m7c = one;
+    m80 = -1;
 }
 }}  // namespace EA::Swarm
 

@@ -33,17 +33,9 @@ extern "C" char g_1572a18[];
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void __fastcall FUN_00c45140(void*);  // base dtor
-extern "C" void* SP_PropertyManager();           // 0x0067de30
-extern "C" void* EA_ResourceMan_GetManager();    // 0x0067dcd0 ::EA::ResourceMan::GetManager
-struct SpeciesMgr_00c2e7b0 {
-};
-SpeciesMgr_00c2e7b0* FUN_00401090(); // 0x00401090 (takes no argument, pops nothing)
 extern "C" void* FUN_0067dd60();
 extern "C" int   FUN_004e1c30(void*, int, int) throw(...);   // 0x004e1c30 cTribeTool::GetTutorialToolPrice
 extern "C" int   __fastcall SP_GetPlayerEmpireOrMinus1(void*);  // 0x00b1f9d0 ecx=obj
-extern "C" void* SP_NounManager();
-extern "C" void* SP_RelationshipManager();
-extern "C" void* SP_cTribeModeStrategy_Instance();          // 0x00cd40b0
 extern "C" char  SP_GetPropertyAsText(int, int, void*) throw(...);   // 0x006a1360
 extern "C" float* __fastcall SP_GetPropertyAsFloat(void*); // 0x0041ea70
 extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
@@ -60,6 +52,12 @@ extern "C" int*  __fastcall Property_GetInt(void*);        // 0x0041e990
 #include "SP/cRelationshipManager.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cTerrainEditor.h"
+#include "SP/Accessor.h"
+#include "SP/EditorAccessors.h"
+#include "SP/GonzagoAccessor.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cSPEditorSpeciesManager.h"
+namespace SP { void * TribeModeStrategy(); }
 using SP::cVarListSerializer;
 using SP::cRelationshipManager;
 namespace EA { namespace ResourceMan { class Key; } }
@@ -126,16 +124,6 @@ struct ThiscallStub {
     int  FUN_00d2e490();
 };
 extern "C" void __fastcall FUN_00c46500_s00c2_f830(void*);  // base ctor
-static void ReleaseRef(int* obj)
-{
-    volatile long* p = (volatile long*)((int)obj + 8);
-    (void)_InterlockedExchangeAdd(p, -1);
-    long v = _InterlockedExchangeAdd(p, 0);
-    if (v < 1)
-        _InterlockedExchangeAdd(p, 1);
-    else
-        _InterlockedExchangeAdd(p, 0);
-}
 struct PropMgr {
 virtual void v00();
 virtual void v04();
@@ -248,7 +236,6 @@ extern "C" AttrDesc g_tbl_1572618[];   // 0x01572618  table written by $E222
 // ---- items of slice s01335f70 end
 
 // ---- items of slice s00c2e420 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_00b3d4c0(void*, int, int);
 // Typed stand-ins for the objects the callees below belong to: each member is a thiscall (this in ecx, callee pops
 // its own arguments), as retail's callee is.  The address is in the member's name.
 struct GoalMgrStub {                                    // FUN_00b3d4c0()
@@ -268,7 +255,6 @@ struct TriggerMgrStub {                                 // FUN_00b3d4d0()
     void FUN_00ae09b0(unsigned int id, ActionTargetStub* target, int t);  // 0x00ae09b0 PostAction
 };
 struct RelClassifyStub { };  // 0x00d00a70 ClampClassify
-extern "C" TribeStub* FUN_00cd40b0() throw(...);                   // 0x00cd40b0 cTribeModeStrategy::Instance
 extern "C" TriggerMgrStub* FUN_00b3d4d0();              // 0x00b3d4d0 GetTriggerMgr
 PosseStub* PosseSim_Instance();  // 0x00d539d0 cPosseSimulator::Instance
 extern "C" void  FUN_00c46500(void*);
@@ -276,8 +262,6 @@ extern "C" void  FUN_00c449c0();
 extern "C" void __cdecl SP_cCreatureModeStrategy_NotifyEvent(float); // 0x00d2e8a0
 extern "C" void  SP_cSPTimer_Restart(void*);
 extern "C" int   SP_GetPropertyAsKey(int, int, int) throw(...);
-extern "C" void* FUN_00b3d300(int);     // 0x00b3d300 SP::NounManager accessor
-extern "C" void* FUN_00b3d2c0(int);     // 0x00b3d2c0 SP::RelationshipManager accessor
 extern "C" void FUN_00b18600();         // 0x00b18600 SP::cGameData::Read     (this in ECX, stack stream)
 extern "C" void FUN_00692f90();         // 0x00692f90 SP::cVarListSerializer ctor
 extern "C" void FUN_00693e10();         // 0x00693e10 SP::cVarListSerializer Read
@@ -552,7 +536,7 @@ void MissionStub::GetFieldValues(eastl::vector<SP::cField, eastl::sp_vector_allo
 void MissionStub::FUN_00c2e780()
 {
     char* p = (char*)this + 0x80;
-    ((SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090())->GetProfile((*(EA::ResourceMan::Key const*)(p)));
+    ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)(p)));
     _ReadWriteBarrier();
 }
 
@@ -560,7 +544,7 @@ void MissionStub::FUN_00c2e780()
 // @ 0x00c2e7b0
 void SP::cSPCreatureSpeciesMission::LoadSpeciesImage(void** ppImage)
 {
-    int profile = ((int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090())->GetProfile((*(EA::ResourceMan::Key const*)(&mSpeciesKey))));
+    int profile = ((int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)(&mSpeciesKey))));
     if (profile != 0)
     {
         ImageKey key = *(ImageKey*)(profile + 0x504);
@@ -704,7 +688,7 @@ unsigned int Owner_s00c2_ecd0::GetFlagsProperty()
 void MissionStub::FUN_00c2ed20(int* out1, int* out2)
 {
     char* self = (char*)this;
-    GoalMgrStub* mgr = ((GoalMgrStub*(*)())FUN_00b3d4c0)();
+    GoalMgrStub* mgr = ((GoalMgrStub*(*)())SP::SpeciesRelationshipManager)();
 
     int old8c = *(int*)(self + 0x8c);
     int olda0 = *(int*)(self + 0xa0);
@@ -728,7 +712,7 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
 
             int keyA[3] = { 0, 0, 0 };
             int keyB[3] = { 0, 0, 0 };
-            NounMgrStub* noun = ((NounMgrStub*(*)())FUN_00b3d300)();
+            NounMgrStub* noun = ((NounMgrStub*(*)())SP::NounManager)();
             int avatar = ((int)((SP::cGameNounManager*)noun)->GetAvatar());
             int ch = ((CreatureKeyStub*)avatar)->FUN_00c0bc00();
             FUN_00e39710(0x43715491, ch, p80, keyB, keyA);
@@ -741,7 +725,7 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
             float fv = (float)v;
             FUN_00d2e8a0(fv);
 
-            noun = ((NounMgrStub*(*)())FUN_00b3d300)();
+            noun = ((NounMgrStub*(*)())SP::NounManager)();
             ((cPlayer*)((SP::cTerrainEditor*)noun)->GetCurrentTerrainSphere())->AddTraitProgress(fv, 1);
 
             PollStub* poll = ((PollStub*(*)())SP::Telemetry)();
@@ -756,7 +740,7 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
 
             int keyA[3] = { 0, 0, 0 };
             int keyB[3] = { 0, 0, 0 };
-            NounMgrStub* noun = ((NounMgrStub*(*)())FUN_00b3d300)();
+            NounMgrStub* noun = ((NounMgrStub*(*)())SP::NounManager)();
             int avatar = ((int)((SP::cGameNounManager*)noun)->GetAvatar());
             int ch = ((CreatureKeyStub*)avatar)->FUN_00c0bc00();
             FUN_00e39710(0xb4987e04, ch, p80, keyB, keyA);
@@ -769,7 +753,7 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
             float fv = (float)v;
             FUN_00d2e8a0(fv);
 
-            noun = ((NounMgrStub*(*)())FUN_00b3d300)();
+            noun = ((NounMgrStub*(*)())SP::NounManager)();
             ((cPlayer*)((SP::cTerrainEditor*)noun)->GetCurrentTerrainSphere())->AddTraitProgress(fv, 0);
         }
     }
@@ -817,7 +801,7 @@ void MissionStub::FUN_00c2f090()
     g_169e3e8[0x14 / 4] = (int)u;
     g_169e3e8[0x10 / 4] = (int)u;
 
-    int profile = ((int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090())->GetProfile((*(EA::ResourceMan::Key const*)(self + 0x80))));
+    int profile = ((int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)(self + 0x80))));
     if (profile != 0)
         g_169e3e8[0x1c / 4] = profile;
 
@@ -1047,7 +1031,7 @@ void MissionStub::FUN_00c2f520()
 void MissionStub::FUN_00c2f590()
 {
     char* self = (char*)this;
-    void* noun = ((void*(*)())FUN_00b3d300)();
+    void* noun = ((void*(*)())SP::NounManager)();
     int tribe = ((int(__thiscall*)(void*))FUN_00bfc5f0)(noun);
     int t = (tribe != 0) ? (tribe + 0x230) : 0;
     *(int*)(self + 0x8c) = FUN_00b6e270(t);
@@ -1066,9 +1050,9 @@ void MissionStub::FUN_00c2f5f0()
     FUN_00c2e520();
 
     int* obj = *(int**)(self + 0x80);
-    int cls = ((::RelBook*)((RelClassifyStub*(*)())FUN_00b3d2c0)())->GetRelLevel(
+    int cls = ((::RelBook*)((RelClassifyStub*(*)())SP::RelationshipManager)())->GetRelLevel(
         (unsigned int)(((void*(__thiscall*)(void*))(*(void***)obj)[0x4c / 4])(obj)),
-        (unsigned int)(((void*)((SP::cGameNounManager*)((void*(*)())FUN_00b3d300)())->GetPlayerPoliticalID())),
+        (unsigned int)(((void*)((SP::cGameNounManager*)((void*(*)())SP::NounManager)())->GetPlayerPoliticalID())),
         1);
 
     if (cls == 4)
@@ -1082,9 +1066,9 @@ void MissionStub::FUN_00c2f5f0()
 float __fastcall FUN_00c2f650(int* self)
 {
     int* p = *(int**)((char*)self + 0x80);
-    return ((::RelBook*)((void*(*)())FUN_00b3d2c0)())->GetRel(
+    return ((::RelBook*)((void*(*)())SP::RelationshipManager)())->GetRel(
         (unsigned int)(((void*(__thiscall*)(void*))(*(void***)p)[0x4c / 4])(p)),
-        (unsigned int)(((void*)((SP::cGameNounManager*)((void*(*)())FUN_00b3d300)())->GetPlayerPoliticalID())),
+        (unsigned int)(((void*)((SP::cGameNounManager*)((void*(*)())SP::NounManager)())->GetPlayerPoliticalID())),
         0);
 }
 
@@ -1100,9 +1084,9 @@ char MissionStub::FUN_00c2f690()
     ((void(__thiscall*)(void*))(*(void***)self)[0x6c / 4])(self);
 
     int* obj = *(int**)(self + 0x80);
-    void* empire = ((void*)((SP::cGameNounManager*)((void*(*)())FUN_00b3d300)())->GetPlayerPoliticalID());
+    void* empire = ((void*)((SP::cGameNounManager*)((void*(*)())SP::NounManager)())->GetPlayerPoliticalID());
     void* rel = ((void*(__thiscall*)(void*))(*(void***)obj)[0x4c / 4])(obj);
-    int cls = ((::RelBook*)((RelClassifyStub*(*)())FUN_00b3d2c0)())->GetRelLevel((unsigned int)(rel), (unsigned int)(empire), 1);
+    int cls = ((::RelBook*)((RelClassifyStub*(*)())SP::RelationshipManager)())->GetRelLevel((unsigned int)(rel), (unsigned int)(empire), 1);
 
     int code;
     if (cls == 4)
@@ -1122,7 +1106,7 @@ char MissionStub::FUN_00c2f690()
     MissionMgr* s1 = FUN_00cd3440();
     s1->HintClear(0xdcdf2f2f);
 
-    TribeStub* s2 = FUN_00cd40b0();
+    TribeStub* s2 = (TribeStub *)SP::TribeModeStrategy();
     ((cTribeModeStrategy_s00cd_ab10*)s2)->FUN_00cdb3a0(code, *(int*)(self + 0x80));
 
     if (code == 1)
@@ -1142,7 +1126,7 @@ char MissionStub::FUN_00c2f690()
         FUN_00b3d4d0()->FUN_00ae09b0(0xe44aea33, ((ActionTargetStub*)((::CamInfo*)&tgt)->initDefault(target2)), t);
         ((::CActTarget_s00ad_7ad0*)&tgt)->Dtor();
 
-        TribeStub* s3 = FUN_00cd40b0();
+        TribeStub* s3 = (TribeStub *)SP::TribeModeStrategy();
         ((cTribeModeStrategy_s00cd_ab10*)s3)->FUN_00cdab10();
     }
 
@@ -1188,23 +1172,30 @@ int* __fastcall cCreatureSpeciesMission_ctor(int* self)
     return self;
 }
 
+// Drops the mission's counted reference to its icon.
+static inline void ReleaseIconRef(cSpeciesIcon* pIcon)
+{
+    _InterlockedDecrement(&pIcon->mRefCount);
+    if (_InterlockedExchangeAdd(&pIcon->mRefCount, 0) < 1)
+        _InterlockedIncrement(&pIcon->mRefCount);
+    else
+        _InterlockedExchangeAdd(&pIcon->mRefCount, 0);
+}
+
 // @ 0x00c2f9c0
 void __fastcall FUN_00c2f9c0(int* self)
 {
     self[0] = VT_SPECIES;
     self[1] = VT_SPECIES_2;
     self[0xd] = VT_SPECIES_3;
-    int* p = (int*)self[0x32];
-    if (p != 0)
-        ReleaseRef(p);
-    if ((int*)self[0x2a] != 0) {
-        int* q = (int*)self[0x2a];
-        ((VFn0)(*(void***)q)[1])(q);
-    }
-    if ((int*)self[0x29] != 0) {
-        int* q = (int*)self[0x29];
-        ((VFn0)(*(void***)q)[1])(q);
-    }
+    _ReadWriteBarrier();
+    SP::cSPCreatureSpeciesMission* pMission = (SP::cSPCreatureSpeciesMission*)self;
+    if (pMission->mpIcon)
+        ReleaseIconRef(pMission->mpIcon);
+    if (pMission->mpCombatMissionProps)
+        pMission->mpCombatMissionProps->Release();
+    if (pMission->mpSocialMissionProps)
+        pMission->mpSocialMissionProps->Release();
     self[0] = VT_BASE;
     self[1] = VT_BASE_2;
     self[0xd] = VT_BASE_3;
@@ -1218,7 +1209,7 @@ void __fastcall FUN_00c2fa50(int* self)
     int local4 = 0;
     ((MissionStub*)self)->FUN_00c2ed20(&local8, &local4);
     if (local8 != 0) {
-        PropMgr* pm = (PropMgr*)SP_PropertyManager();
+        PropMgr* pm = (PropMgr*)SP::PropertyManager();
         int* slot = (int*)((char*)self + 0xa4);
         if (*slot != 0) {
             int* old = (int*)*slot;
@@ -1235,7 +1226,7 @@ void __fastcall FUN_00c2fa50(int* self)
         }
     }
     if (local4 != 0) {
-        PropMgr* pm = (PropMgr*)SP_PropertyManager();
+        PropMgr* pm = (PropMgr*)SP::PropertyManager();
         int* slot = (int*)((char*)self + 0xa8);
         if (*slot != 0) {
             int* old = (int*)*slot;
@@ -1253,48 +1244,82 @@ void __fastcall FUN_00c2fa50(int* self)
     }
 }
 
-// @ 0x00c2fb30
+// counted reference to a mission's property list
+struct MissionPropertyListRef {
+    SP::cPropertyList* mpObject;
+    MissionPropertyListRef() : mpObject(0) {}
+    ~MissionPropertyListRef() {
+        if (mpObject)
+            mpObject->Release();
+    }
+    MissionPropertyListRef& operator=(SP::cPropertyList* pObject) {
+        if (pObject != mpObject) {
+            SP::cPropertyList* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+    // @ 0x00ac9480
+    __declspec(noinline) MissionPropertyListRef& operator=(const MissionPropertyListRef& other) {
+        return operator=(other.mpObject);
+    }
+    operator SP::cPropertyList*() const { return mpObject; }
+};
+// the members of cSPCreatureSpeciesMission that pick its property list
+struct SpeciesMissionView {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual int GetState();                        // +0x60
+    char mPad04[0x9c];
+    int mRelationship;                             // +0xa0
+    MissionPropertyListRef mpSocialMissionProps;   // +0xa4
+    MissionPropertyListRef mpCombatMissionProps;   // +0xa8
+};
+// @ 0x00c2fb30  SP::cSPCreatureSpeciesMission::GetPropListToUse
 int* Mission::FUN_00c2fb30()
 {
-    int* self = (int*)this;
-    int edi = ((ThiscallStub*)self)->FUN_00d2e490();
-    AutoRefCount<int> local;
-    int* esi;
-    int r = ((int(__fastcall*)(void*))(*(void***)self)[0x60 / 4])(self);
-    if (r == 5 && self[0x28] == 6) {
-        esi = (int*)self[0x29];
-    } else if (((int(__fastcall*)(void*))(*(void***)self)[0x60 / 4])(self) == 5) {
-        esi = (int*)self[0x2a];
-    } else {
-        int* src;
-        if (edi == 0) {
-            if (self[0x29] == 0)
-                goto fallback;
-            src = self + 0x29;
-        } else if (edi == 1) {
-            if (self[0x2a] == 0)
-                goto fallback;
-            src = self + 0x2a;
-        } else {
-        fallback:
-            if (self[0x29] != 0)
-                src = self + 0x29;
-            else if (self[0x2a] != 0)
-                src = self + 0x2a;
-            else
-                return 0;
-        }
-        ((ThiscallStub*)&local)->FUN_00ac9480(src);
-        esi = local.mpObject;
-        goto done;
-    }
-    if (esi == 0)
-        return 0;
-    ((VFn0)(*(void***)esi)[0])(esi);
-done:
-    if (esi != 0)
-        ((VFn0)(*(void***)esi)[1])(esi);
-    return esi;
+    SpeciesMissionView* mission = (SpeciesMissionView*)this;
+    int approach = ((ThiscallStub*)this)->FUN_00d2e490();  // 0: social, 1: combat
+    MissionPropertyListRef properties;
+    if (mission->GetState() == 5 && mission->mRelationship == 6)
+        properties = mission->mpSocialMissionProps.mpObject;
+    else if (mission->GetState() == 5)
+        properties = mission->mpCombatMissionProps.mpObject;
+    else if (approach == 0 && mission->mpSocialMissionProps)
+        properties = mission->mpSocialMissionProps;
+    else if (approach == 1 && mission->mpCombatMissionProps)
+        properties = mission->mpCombatMissionProps;
+    else if (mission->mpSocialMissionProps)
+        properties = mission->mpSocialMissionProps;
+    else if (mission->mpCombatMissionProps)
+        properties = mission->mpCombatMissionProps;
+    return (int*)(SP::cPropertyList*)properties;
 }
 
 // @ 0x00c2fc00
@@ -1308,7 +1333,7 @@ char SP::cSPCreatureSpeciesMission::RefreshProperties(int param)
 // @ 0x00c2fc10
 void Mission::FUN_00c2fc10()
 {
-    int profile = (int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090())->GetProfile((*(EA::ResourceMan::Key const*)((char*)this + 0x80)));
+    int profile = (int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)((char*)this + 0x80)));
     if (profile != 0) {
         ImageKey key = *(ImageKey*)(profile + 0x504);
         key.mB = 0x2f7d0004;
@@ -1359,7 +1384,7 @@ void Mission::FUN_00c2fd20(int id)
 {
     int* self = (int*)this;
     self[0x1e] = id;
-    PropMgr* pm = (PropMgr*)SP_PropertyManager();
+    PropMgr* pm = (PropMgr*)SP::PropertyManager();
     int* slot = (int*)((char*)self + 0x80);
     if (*slot != 0) {
         int* old = (int*)*slot;
@@ -1425,11 +1450,11 @@ void Mission::FUN_00c2fea0()
     int* self = (int*)this;
     int* edi = (int*)self[0x20];
     int ebp = 0x57e2f080;
-    int empire = SP_GetPlayerEmpireOrMinus1(SP_NounManager());
+    int empire = SP_GetPlayerEmpireOrMinus1(SP::NounManager());
     int rel = ((int(__thiscall*)(void*, int))(*(void***)edi)[0x4c / 4])(edi, empire);
-    void* rm = SP_RelationshipManager();
+    void* rm = SP::RelationshipManager();
     float f = ((float(__thiscall*)(void*, int, int, int))0xd00a10)(rm, rel, empire, 0);
-    void* rm2 = SP_RelationshipManager();
+    void* rm2 = SP::RelationshipManager();
     int kind = ((int(__thiscall*)(void*, float))0xd00780)(rm2, f);
     if (kind >= 2)
         ebp = 0x3d61df6c;
@@ -1440,7 +1465,7 @@ void Mission::FUN_00c2fea0()
             goto notset;
     }
     if (ebp != 0) {
-        PropMgr* pm = (PropMgr*)SP_PropertyManager();
+        PropMgr* pm = (PropMgr*)SP::PropertyManager();
         int* slot = (int*)((char*)self + 0x84);
         if (*slot != 0) {
             int* old = (int*)*slot;
@@ -1457,7 +1482,7 @@ notset:
             ((VFn0)(*(void***)old)[1])(old);
         }
     }
-    PropMgr* pm2 = (PropMgr*)SP_PropertyManager();
+    PropMgr* pm2 = (PropMgr*)SP::PropertyManager();
     int* slot2 = (int*)((char*)self + 0x88);
     if (*slot2 != 0) {
         int* old = (int*)*slot2;
@@ -1467,39 +1492,64 @@ notset:
     pm2->GetProperty(0xf1e0dd24, 0x5267de50, slot2);
 }
 
-// @ 0x00c2ffb0
+// the members of SP::cSPTribeToTribeMission that pick its property list
+struct TribeToTribeMissionView {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual int GetState();                        // +0x60
+    char mPad04[0x7c];
+    SP::cGameData* mpTargetTribe;                  // +0x80
+    MissionPropertyListRef mpSocialMissionProps;   // +0x84
+    MissionPropertyListRef mpCombatMissionProps;   // +0x88
+};
+struct TribeStrategyView {
+    char mPad00[0x390];
+    int mApproach;                                 // +0x390  0: social, 1: combat
+};
+struct RelationshipBands {
+    int FUN_00d00780(float relationship);          // 0x00d00780 cRelationshipManager::Classify
+};
+// @ 0x00c2ffb0  SP::cSPTribeToTribeMission::GetPropListToUse
 int* Mission::FUN_00c2ffb0()
 {
-    int* self = (int*)this;
-    int* strat = (int*)SP_cTribeModeStrategy_Instance();
-    int ebx = strat[0x390 / 4];
-    int* p = (int*)self[0x20];
-    AutoRefCount<int> local;
-    int empire = SP_GetPlayerEmpireOrMinus1(SP_NounManager());
-    int rel = ((int(__thiscall*)(void*, int))(*(void***)p)[0x4c / 4])(p, empire);
-    void* rm = SP_RelationshipManager();
-    float f = ((float(__thiscall*)(void*, int, int, int))0xd00a10)(rm, rel, empire, 0);
-    void* rm2 = SP_RelationshipManager();
-    int kind = ((int(__thiscall*)(void*, float))0xd00780)(rm2, f);
-    int* esi;
-    if (((int(__thiscall*)(void*))(*(void***)self)[0x60 / 4])(self) == 5 && kind == 4) {
-        esi = (int*)self[0x21];
-    } else if (((int(__thiscall*)(void*))(*(void***)self)[0x60 / 4])(self) == 5) {
-        esi = (int*)self[0x22];
-    } else if (ebx == 0) {
-        esi = (int*)self[0x21];
-    } else if (ebx == 1) {
-        ((ThiscallStub*)&local)->FUN_00ac9480((int*)((char*)self + 0x88));
-        esi = local.mpObject;
-    } else {
-        return 0;
-    }
-    if (esi == 0)
-        return 0;
-    ((VFn0)(*(void***)esi)[0])(esi);
-    if (esi != 0)
-        ((VFn0)(*(void***)esi)[1])(esi);
-    return esi;
+    TribeToTribeMissionView* mission = (TribeToTribeMissionView*)this;
+    int approach = ((TribeStrategyView*)SP::TribeModeStrategy())->mApproach;
+    SP::cGameData* tribe = mission->mpTargetTribe;
+    MissionPropertyListRef properties;
+    int band = ((RelationshipBands*)SP::RelationshipManager())->FUN_00d00780(
+        ((RelBook*)SP::RelationshipManager())->GetRel(
+            tribe->GetPoliticalID(), SP_GetPlayerEmpireOrMinus1(SP::NounManager()), 0));
+    if (mission->GetState() == 5 && band == 4)
+        properties = mission->mpSocialMissionProps.mpObject;
+    else if (mission->GetState() == 5)
+        properties = mission->mpCombatMissionProps.mpObject;
+    else if (approach == 0)
+        properties = mission->mpSocialMissionProps.mpObject;
+    else if (approach == 1)
+        properties = mission->mpCombatMissionProps;
+    return (int*)(SP::cPropertyList*)properties;
 }
 
 // @ 0x00c30090
@@ -1536,7 +1586,7 @@ void Mission::FUN_00c30100(int id)
 {
     int* self = (int*)this;
     self[0x1e] = id;
-    PropMgr* pm = (PropMgr*)SP_PropertyManager();
+    PropMgr* pm = (PropMgr*)SP::PropertyManager();
     int* slot = (int*)((char*)self + 0x80);
     if (*slot != 0) {
         int* old = (int*)*slot;
@@ -1551,7 +1601,7 @@ char Mission::FUN_00c30150(int param)
 {
     (void)param;
     int* self = (int*)this;
-    PropMgr* pm = (PropMgr*)SP_PropertyManager();
+    PropMgr* pm = (PropMgr*)SP::PropertyManager();
     int* slot = (int*)((char*)self + 0x80);
     if (*slot != 0) {
         int* old = (int*)*slot;
@@ -1722,7 +1772,7 @@ void Mission::GetStatusText(char* out)
 void Mission::GetSubTitleText(char* out)
 {
     int* self = (int*)this;
-    void* prof = (void*)((int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090())->GetProfile((*(EA::ResourceMan::Key const*)((char*)self + 0x80))));
+    void* prof = (void*)((int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)((char*)self + 0x80))));
     if (prof == 0)
         return;
     int* p = (int*)prof;
@@ -1730,7 +1780,7 @@ void Mission::GetSubTitleText(char* out)
     int key2 = p[0x508 / 4];
     int key3 = p[0x50c / 4];
     int holder = 0;
-    void* mgr = EA_ResourceMan_GetManager();
+    void* mgr = SP::ResourceManager();
     if (holder != 0) {
         int* o = (int*)holder;
         holder = 0;

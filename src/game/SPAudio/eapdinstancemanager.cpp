@@ -105,27 +105,27 @@ bool InstanceManager::Init(uint32_t size, uint32_t a2, uint32_t a3)
     return true;
 }
 
+struct IterBase_5fe0 {
+    HashNode* mpNode; HashNode** mpBucket;
+    IterBase_5fe0(HashNode* n, HashNode** b) : mpNode(n), mpBucket(b) {}
+    void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
+};
+struct Iter_5fe0 : IterBase_5fe0 {
+    Iter_5fe0(HashNode* n = 0, HashNode** b = 0) : IterBase_5fe0(n, b) {}
+    Iter_5fe0(HashNode** b) : IterBase_5fe0(*b, b) {}
+    HashNode& operator*() const { return *mpNode; }
+};
+inline bool operator!=(IterBase_5fe0 a, IterBase_5fe0 b) { return a.mpNode != b.mpNode; }
+struct Table_5fe0 : Hashtable {
+    Iter_5fe0 begin() { Iter_5fe0 i(mpBucketArray[0], mpBucketArray); if (!i.mpNode) i.increment_bucket(); return i; }
+    Iter_5fe0 end() { return Iter_5fe0(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+};
 // @ 0x00a65fe0
 bool InstanceManager::FlushAll()
 {
-    Hashtable& h = mBindings;
-    HashNode* node = *h.mpBucketArray;
-    if (!node) {
-        HashNode** b = h.mpBucketArray + 1;
-        while (!*b)
-            ++b;
-        node = *b;
-    }
-    while (node != h.mpBucketArray[h.mnBucketCount]) {
-        RemoveInstance(node->mKey);
-        node = *h.mpBucketArray;
-        if (!node) {
-            HashNode** b = h.mpBucketArray + 1;
-            while (!*b)
-                ++b;
-            node = *b;
-        }
-    }
+    Table_5fe0& h = (Table_5fe0&)mBindings;
+    for (Iter_5fe0 it = h.begin(); it != h.end(); it = h.begin())
+        RemoveInstance((*it).mKey);
     return true;
 }
 

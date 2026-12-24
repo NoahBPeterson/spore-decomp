@@ -5,4 +5,3 @@
 00d099c0 180 SP::cCommunityEditor::CameraTrackMouse complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (92.9% coverage). Not exact: float temp ordering in the normalize/scale math and duplicated Vector3 store
 00d09ad0 502 SP::cCommunityEditor::SetObjectSpecificData complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (7.6% coverage). Not exact: loop unrolling and repeated cast-call sequences scheduled differently
 00d09d30 398 SP::cCommunityEditor::RemoveObjectFromCommunity complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (19.7% coverage). Not exact: container iteration/erase and cast-call ordering
-00d0a040 291 SP::cCommunityEditor::ComputeMouseOffset complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (15.1% coverage). Not exact: float temp scheduling and frame size (322 vs 285 bytes)

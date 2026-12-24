@@ -2685,3 +2685,6 @@ void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, GmeModelP
         }
     }
 }
+
+// @ 0x01210fa0 __unwindfunclet$?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0072d6a0)

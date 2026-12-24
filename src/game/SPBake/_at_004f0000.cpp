@@ -4,6 +4,10 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include <emmintrin.h>
+#include "SP/StrWriter.h"
+#include "SP/SPEditorBlockMath.h"
+struct FieldQuery;
+unsigned int Query(FieldQuery const *, int *, float);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 
@@ -97,7 +101,6 @@ void     FUN_0041ddb0(Vector3* a, const Vector3* b);                     // 0x00
 Vector3* FUN_004fa470(Vector3* out, const Vector3* v, Vector3* iout);    // 0x004fa470
 Vector3* FUN_004fc510(Vector3* out, const Vector3* v, const Vector3* scale); // 0x004fc510
 void*    FUN_004f8880(int size, int count);                              // 0x004f8880
-uint32_t FUN_004fa5a0(const void* query, int* out, float thresh);        // 0x004fa5a0
 void     FUN_004fc960(int* begin, int count, int* zero);                 // 0x004fc960
 void     FUN_004f89a0();                                                 // 0x004f89a0
 void     operator_new__(void* p, int a, int n);
@@ -115,7 +118,6 @@ static float AbsFloat(float v)
     return bits.f;
 }
 void     ScaleInPlace(Vector3* v, const float* s);                       // 0x0041dba0
-void     Cross(Vector3* out, const Vector3* a, const Vector3* b);        // 0x0044e460
 void __fastcall Matrix33_ctor(Matrix33* self, int dummy, const void* src); // 0x0041cb40
 SphereFields* __fastcall GetField(FieldGrid* self, int dummy, const Vector3* p); // 0x004f8f70
 void __fastcall FUN_004fb880(SphereFields* self, int dummy, const Vector3* a,
@@ -125,7 +127,7 @@ extern "C" void* DAT_015db080;
 extern "C" double __cdecl sqrt(double);
 float Fract(float x, float* pFloor);                // 0x004fa520
 float Determinant(const float* m);                  // 0x004fc680
-Matrix33* InvertScaled(Matrix33* out, const float* in, float* pDet);  // 0x004fc990
+Matrix33* InvertScaled(Matrix33* out, const float (*in)[3], float* pDet);  // 0x004fc990
 struct IntVector {
     int* mpBegin;
     int* mpEnd;
@@ -651,7 +653,6 @@ void* FUN_004f8750(int size, int param2)
     return (void*)n40;
 }
 
-struct C_004c0b80 { int FUN_004c0b80(); };
 struct C_004fc320 { void FUN_004fc320(unsigned int); };
 #pragma pack(push, 1)
 struct Fr0_004f87f0 {
@@ -677,7 +678,7 @@ void D_004f87f0::FUN_004f87f0()
     fb.v_l12 = (int)(int)*(int*)(char*)fb.v_l28;
     for (; (unsigned int)fb.v_l12 < (unsigned int)*(int*)((char*)fb.v_l28 + 4); fb.v_l12 = fb.v_l12 + 4) {
     }
-    ((C_004c0b80*)fb.v_l28)->FUN_004c0b80();
+    ((StrWriter*)fb.v_l28)->Free();
     *(int*)(char*)(int)this = (int)g_013ef094;
     return;
 }
@@ -1107,7 +1108,7 @@ float Determinant(const float* m)
 Matrix33* InvertMatrix(Matrix33* out, const float* in)
 {
     float det;
-    InvertScaled(out, in, &det);
+    InvertScaled(out, (const float (*)[3])in, &det);
     return out;
 }
 
@@ -1237,7 +1238,7 @@ bool ForceGrid_s004f96a0::Build(float radius)
                 query.mPoint.y = py;
                 query.mPoint.z = pz;
 
-                uint32_t cnt = FUN_004fa5a0(&query, p1d8, f274);
+                uint32_t cnt = Query(&query, p1d8, f274);
                 if (cnt == 0) {
                     table[idx] = 0;
                 } else {
@@ -1368,7 +1369,7 @@ void ForceGrid_s004fa6c0::BuildOBB(const Vector3* a, const Vector3* b, float* pM
     delta.z = pfVar1->z;
 
     Vector3 local_54;
-    Cross(&local_54, &delta, (const Vector3*)&local_48);
+    Cross((cSPVector3 *)&local_54, (const cSPVector3 *)&delta, (const cSPVector3 *)((const Vector3*)&local_48));
     float fStack_50 = local_54.y;
     float fStack_4c = local_54.z;
 
@@ -1661,28 +1662,33 @@ void __thiscall PtrVector_s004fc720::Insert(uint32_t* pos, const uint32_t* value
 // ---------------------------------------------------------------------------
 // Matrix inverse, moved from match/slices/s004fb880/s004fb880.cpp.
 // ---------------------------------------------------------------------------
-// @ 0x004fc990
-Matrix33* InvertScaled(Matrix33* out, const float* in, float* pDet)
+inline void SetElement(Matrix33& m, int row, int col, float value)
 {
-    *pDet = Determinant(in);
-    if (*pDet != 0.0f) {
-        float inv[9];
+    Vector3& axis = (&m.xAxis)[row];
+    axis[col] = value;
+}
+
+// @ 0x004fc990
+Matrix33* InvertScaled(Matrix33* out, const float (*in)[3], float* pDet)
+{
+    *pDet = Determinant(in[0]);
+    if (*pDet == 0.0f) {
+        return out;
+    } else {
+        Matrix33 inv;
         for (int i = 0; i < 3; ++i) {
             for (int j = 0; j < 3; ++j) {
                 int i1 = (i + 1) % 3;
                 int i2 = (i + 2) % 3;
                 int j1 = (j + 1) % 3;
                 int j2 = (j + 2) % 3;
-                inv[j * 3 + i] =
-                    (*(const float*)((const char*)in + i1 * 0xc + j1 * 4) *
-                     *(const float*)((const char*)in + i2 * 0xc + j2 * 4)
-                    - *(const float*)((const char*)in + i2 * 0xc + j1 * 4) *
-                      *(const float*)((const char*)in + i1 * 0xc + j2 * 4)) / *pDet;
+                SetElement(inv, j, i, (in[i1][j1] * in[i2][j2] - in[i2][j1] * in[i1][j2]) / *pDet);
             }
         }
-        out->Assign(*(const Matrix33*)inv);
+        ScratchSlots<11>();
+        out->Assign(inv);
+        return out;
     }
-    return out;
 }
 
 // ---------------------------------------------------------------------------

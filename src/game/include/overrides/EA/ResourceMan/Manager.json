@@ -7,6 +7,16 @@
         "evidence": "retail Manager vtable 0x1436ae8 has three slots (0x8e0950, 0x8e0a30, 0x8e0c10) in front of dev slot 13 RegisterChangeNotification: symbols/pdb_names.json puts RegisterChangeNotification/RegisterFactory/FindFactory at retail slots 16/17/18 (their ret sizes 0x14/0xc/8 match the dev signatures), and the byte-nearby DatabasePackedFile::Attach (s008d81d0, 0x8d85a0) calls slot 0x50/4=20 with (bool, this, int) = dev slot 17 RegisterDatabase (retail 0x8e0d30 ret 0xc). Slots after dev 21 are shifted too (retail has 38 slots, dev 41): the tail of the pairing is unverified."
       }
     ],
-    "evidence": "vtable only: dev slots 13.. are +3 in retail (see vtable_insert); data layout is the dev layout re-laid, unverified"
+    "evidence": "vtable only: dev slots 13.. are +3 in retail (see vtable_insert); data layout is the dev layout re-laid, unverified",
+    "retail_vtable": [
+      "slots 30..37 (vtable 0x1436ae8, 38 words) are GetKeyFromName 0x008de230 (ret 0x10, on success calls its own slot 32), GetNameFromKey 0x008e01c0, SetKeyName 0x008e1480, ForgetKeyName 0x008e14e0, GetTypeFromTypename 0x008dfba0, GetTypenameFromType 0x008dfc60, SetTypename 0x008e1560, ResetTypename 0x008e1610: the six dev compressor virtuals (RegisterCompressor .. GetCompressionTypeList) have no retail slot and are removed"
+    ],
+    "decl_overrides": [
+      {
+        "decl": "virtual void slot_14()",
+        "replace": "virtual unsigned int slot_14(eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator> *, EA::ResourceMan::KeyFilter *, void *)",
+        "evidence": "0x008e0a30 takes three stack arguments and returns a count; callers (SPEditorPaletteData, SPPlayModeBGMgr, SPObjectTemplateDB) call +0x38 with (key vector, filter, 0 or a pointer vector)"
+      }
+    ]
   }
 }

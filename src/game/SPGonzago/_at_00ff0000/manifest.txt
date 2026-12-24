@@ -8,3 +8,6 @@
 ../src/game/SPGonzago/_at_00ff0000.cpp  @FUN_00ff3190@12  00ff3190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ff0000.cpp  @FUN_00ff3440@4  00ff3440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ff0000.cpp  ?FUN_00ff3810@@YIPAUImageModifier@@PAU1@PAXPAUcCubeImage@@MM@Z  00ff3810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ff0000.cpp  ?FUN_00ff38e0@@YIMPAUImageModifier@@PAXPBM@Z  00ff38e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ff0000.cpp  _FUN_00ff3090  00ff3090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ff0000.cpp  ?FUN_00ff35f0@@YIMPAUImageModifier@@PAXPBM@Z  00ff35f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

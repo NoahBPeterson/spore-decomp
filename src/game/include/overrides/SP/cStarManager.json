@@ -1,0 +1,44 @@
+{
+  "SP::cStarManager": {
+    "evidence": "entry for the nested tStarSearchCriteria; the class itself keeps the PDB layout"
+  },
+  "SP::cStarManager::tStarSearchCriteria": {
+    "retype": [
+      {
+        "name": "acceptableStarTypes",
+        "type": "prim:uint",
+        "size": 4
+      },
+      {
+        "name": "acceptableSolarTech",
+        "type": "prim:uint",
+        "size": 4
+      },
+      {
+        "name": "miscFilters",
+        "type": "prim:uint",
+        "size": 4
+      }
+    ],
+    "append": [
+      {
+        "name": "maxTravelDistance",
+        "desc": "prim:float",
+        "size": 4
+      },
+      {
+        "name": "numJumps",
+        "desc": "prim:uint",
+        "size": 4
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "tStarSearchCriteria()",
+        "replace": "tStarSearchCriteria() : miscFilters(0), minRadius(-1.0f), maxRadius(-1.0f), maxTravelDistance(-1.0f), numJumps(0) {} // 0x00ba6880 (retail also inlines it)",
+        "evidence": "retail inlines the constructor in 0x01011120: the only stores before the call are the member values, with -1.0f left in maxTravelDistance"
+      }
+    ],
+    "evidence": "retail criteria are 0x1c bytes: SP::ArtifactEvent::TryCreateMission (0x01011120) builds one on its stack and stores star types 0x1ff1, solar tech 0x3e, 0, 0.0f, 4.0f, -1.0f and 0 at +0x00..+0x18 before calling GetStarRecords (0x00bb1080); SPMission.cpp and _at_00bb0000.cpp had local copies of the same seven words"
+  }
+}

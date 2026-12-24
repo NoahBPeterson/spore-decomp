@@ -1,1 +1,2 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00cc0700/s00cc0700.cpp  ?FirePeaceBomb@@YGXUVec3_s00cc_0700@@0@Z  00cc0700  /O2 /MD /Gy /TP /arch:SSE /fp:fast

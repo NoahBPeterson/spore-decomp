@@ -1054,19 +1054,21 @@ uint32_t HELPER_CEALayer3_s0115_a5b0::ProcessHeader(uint32_t header)
 {
     uint32_t version = (header >> 6) & 3;
     uint32_t sfreqIndex = (header >> 4) & 3;
-    uint32_t mode = (header >> 2) & 3;
+    uint8_t mode = (uint8_t)((header >> 2) & 3);
 
     mModeExt = (uint8_t)(header & 3);
     mVersion = (uint8_t)(version & 1);
-    mLSF = (version != 3);
-    mMPEG25 = (version == 0);
-    mMode = (uint8_t)mode;
+    mMode = mode;
     mLayer = 3;
-    if (mMPEG25) {
+    uint8_t lsf = (uint8_t)(version != 3);
+    uint8_t mpeg25 = (uint8_t)(version == 0);
+    mLSF = lsf;
+    mMPEG25 = mpeg25;
+    if (mpeg25) {
         mSampFreqIdx = (uint8_t)(sfreqIndex + 6);
     } else {
-        mSampFreqIdx = (uint8_t)(mLSF * 3 + sfreqIndex);
-        sfreq = (uint8_t)(((mLSF - 1) & 3) + sfreqIndex);
+        mSampFreqIdx = (uint8_t)(lsf * 3 + sfreqIndex);
+        sfreq = (uint8_t)((lsf ? 0 : 3) + sfreqIndex);
     }
     mChannels = (uint8_t)((mode != 3) + 1);
     uint32_t rate = kSampleRates[mSampFreqIdx];

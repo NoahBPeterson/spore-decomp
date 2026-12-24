@@ -348,7 +348,7 @@ struct WinComboBox {
     void InvalidateAll();                                           // 0x00967980
     bool ShutdownCombo();                                           // 0x009679c0
     bool OnMouseDown(uint32_t a, uint32_t b, uint32_t flags, int btn); // 0x00967b10
-    bool OnMouseUp(uint32_t a, uint32_t b, uint32_t flags, uint8_t btn); // 0x00967bc0
+    bool OnMouseUp(float x, float y, uint32_t flags, uint8_t modifiers); // 0x00967bc0
     uint8_t OnMouseMove(float x, float y, uint32_t flags);          // 0x00967c90
     uint8_t OnFocusChange(int type, void* pWnd);                    // 0x00967cd0
     uint8_t OnStateUpdate();                                        // 0x00967d10
@@ -526,37 +526,112 @@ bool WinComboBox::OnMouseDown(uint32_t a, uint32_t b, uint32_t flags, int btn)
     return true;
 }
 
+// the virtual members of the combo box and its window half that the mouse handlers call
+struct ComboBoxHitTest_s00967bc0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual int GetComponentAt(float x, float y);   // +0x9c
+};
+struct ComboBoxWindow_s00967bc0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void Invalidate();                      // +0x90
+};
 // @ 0x00967bc0
-bool WinComboBox::OnMouseUp(uint32_t a, uint32_t b, uint32_t flags, uint8_t btn)
+bool WinComboBox::OnMouseUp(float x, float y, uint32_t flags, uint8_t modifiers)
 {
     (void)flags;
-    if ((btn & 8) != 0)
-        return false;
-
-    void* s4 = (this != 0) ? &this->mVptr1 : 0;
-    IWindowMgrVtbl* mgr = static_cast<IWindowMgrVtbl*>(this->mpWinMgr);
-
-    if (mgr->GetCapture(1) == s4)
-        mgr->ReleaseCapture(1, &this->mVptr1);
-    if (mgr->GetCapture(0) == &this->mVptr1)
-        mgr->ReleaseCapture(0, &this->mVptr1);
-
-    void** vt = *reinterpret_cast<void***>(this);
-    void* fn = vt[0x9c / 4];
-    void* self4 = &this->mVptr1;
-
-    if (this->mbDropdownOpen != 0) {
-        uint32_t r = ((uint32_t (__thiscall*)(void*, uint32_t, uint32_t))fn)(this, a, b);
-        this->mPressedComponent = static_cast<int32_t>(r);
-        this->mHoverComponent = -1;
-        VCALL0(self4, 0x90);
+    if ((modifiers & 8) == 0) {
+        void* window = this ? &this->mVptr1 : 0;
+        if (static_cast<IWindowMgrVtbl*>(mpWinMgr)->GetCapture(1) == window)
+        {
+            void* __restrict captured = &this->mVptr1;
+            static_cast<IWindowMgrVtbl*>(mpWinMgr)->ReleaseCapture(1, captured);
+        }
+        if (static_cast<IWindowMgrVtbl*>(mpWinMgr)->GetCapture(0) == &this->mVptr1)
+            static_cast<IWindowMgrVtbl*>(mpWinMgr)->ReleaseCapture(0, &this->mVptr1);
+        if (mbDropdownOpen) {
+            mPressedComponent = reinterpret_cast<ComboBoxHitTest_s00967bc0*>(this)->GetComponentAt(x, y);
+            mHoverComponent = -1;
+        } else {
+            mPressedComponent = -1;
+            mHoverComponent = reinterpret_cast<ComboBoxHitTest_s00967bc0*>(this)->GetComponentAt(x, y);
+        }
+        reinterpret_cast<ComboBoxWindow_s00967bc0*>(&this->mVptr1)->Invalidate();
         return true;
     }
-    this->mPressedComponent = -1;
-    uint32_t r = ((uint32_t (__thiscall*)(void*, uint32_t, uint32_t))fn)(this, a, b);
-    this->mHoverComponent = static_cast<int32_t>(r);
-    VCALL0(self4, 0x90);
-    return true;
+    return false;
 }
 
 // @ 0x00967c90
@@ -1146,6 +1221,24 @@ unsigned WinComboBox::FindValue(const wchar_t* s)
     return 0xffffffffu;
 }
 
+static inline void InitDropShadow(EA::UTFWin::cDropShadowDescriptor& shadow)
+{
+    shadow.mSize = 0;
+    shadow.mStrength = 2;
+    shadow.mQuality = 3;
+    shadow.mSizeX = 0.0f;
+    shadow.mSizeY = 0.0f;
+    shadow.mOffsetX = 0.0f;
+    shadow.mOffsetY = 0.0f;
+    shadow.mColor = 0;
+    reinterpret_cast<DropShadowDesc*>(&shadow)->SetMode(2);
+}
+static inline void InitValueList(WStringVectorLayout& values)
+{
+    values.mpBegin = 0;
+    values.mpEnd = 0;
+    values.mpCapacity = 0;
+}
 // @ 0x00969450
 WinComboBox::WinComboBox()
 {
@@ -1166,31 +1259,19 @@ WinComboBox::WinComboBox()
     this->mReserved238 = -1;
     this->mComboFlags = 1;
     this->mAlignment = 1;
-    this->mValueList.mpBegin = 0;
-    this->mValueList.mpEnd = 0;
-    this->mValueList.mpCapacity = 0;
+    InitValueList(this->mValueList);
     this->mpDropdownList = 0;
 
-    EA::UTFWin::cDropShadowDescriptor* d = &this->mDropShadow;
-    d->mSize = 0;
-    d->mStrength = 2;
-    d->mQuality = 3;
-    d->mSizeX = 0.0f;
-    d->mSizeY = 0.0f;
-    d->mOffsetX = 0.0f;
-    d->mOffsetY = 0.0f;
-    d->mColor = 0;
-
-    reinterpret_cast<DropShadowDesc*>(d)->SetMode(2);
+    InitDropShadow(this->mDropShadow);
 
     this->OnPropValue(1);
     memset(this->mrComponentArea, 0, sizeof(this->mrComponentArea));
 
+    this->mnColor[0] = 0xff000000;
     this->mnColor[1] = 0xffece9d8;
     this->mnColor[2] = 0xffece9d8;
-    this->mnColor[4] = 0xffffffff;
-    this->mnColor[0] = 0xff000000;
     this->mnColor[3] = 0xff737163;
+    this->mnColor[4] = 0xffffffff;
     this->mnColor[5] = 0xff000000;
 }
 

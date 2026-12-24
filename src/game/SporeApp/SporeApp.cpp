@@ -17,6 +17,9 @@
 #include <stdlib.h>
 #include "SP/EditorBaseHelpers.h"
 #include "EA/AutoRefCount.h"
+#include "EA/Hash/HashString.h"
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
+void RegisterSmall(void *);
 using EA::AutoRefCount;
 struct WString;
 struct WStringHolder {  // defined in UTFSpore_Win32/_at_0092b6c0.cpp
@@ -657,7 +660,6 @@ EditorRef& EditorRef::operator=(IEditorSystem* p)
 }
 
 // Callees of the app-wide frame resync fan-out (addresses in the comments).
-extern void __cdecl cdecl_fddde80(void*);   // 0x00fddde80
 extern void __cdecl cdecl_f57f3e0(void*);   // 0x00f57f3e0
 extern void __cdecl cdecl_feb2e70(void*);   // 0x00feb2e70
 extern void __cdecl cdecl_fef1950(void*);   // 0x00fef1950
@@ -666,7 +668,7 @@ extern void __cdecl cdecl_fef1950(void*);   // 0x00fef1950
 void f_47550()
 {
     void* a = SP::App();
-    cdecl_fddde80(a);
+    RegisterSmall(a);
     cdecl_f57f3e0(a);
     cdecl_feb2e70(a);
     cdecl_fef1950(a);
@@ -848,7 +850,6 @@ struct IFrameLimiter {
 };
 IFrameLimiter* GetFrameLimiter();                                   // 0x0068f4d0
 struct ThreadTime { int mMS; };
-void __cdecl ThreadSleep(const ThreadTime& time);                   // 0x00921df0 EA::Thread::ThreadSleep
 
 // @ 0x00f47930
 void cSporeApp::Update()
@@ -883,7 +884,7 @@ void cSporeApp::Update()
         if (sleepMS > 0) {
             ThreadTime wait;
             wait.mMS = sleepMS;
-            ThreadSleep(wait);
+            EA::Thread::ThreadSleep((const unsigned int &)wait);
             elapsed = ((Timer*)this)->Elapsed();
         }
     }
@@ -1319,11 +1320,10 @@ int __stdcall WinMainThunk(void* hInstance, void* hPrevInstance, const char* lpC
     return EAMain(&cmdLine);
 }
 
-unsigned int FNV1_String8(const char* s, unsigned int seed, int caseMode);   // 0x00932e80
 extern unsigned int g_16c9f50;                                               // 0x016c9f50
 
 // @ 0x01391690
-void FUN_01391690() { g_16c9f50 = FNV1_String8("Planet", 0x811c9dc5, 1); }
+void FUN_01391690() { g_16c9f50 = EA::Hash::FNV1_String8("Planet", 0x811c9dc5, 1); }
 
 // globals this file uses, with the values the game starts with
 CommandLine* gCommandLine = 0;  // 0x015fd920

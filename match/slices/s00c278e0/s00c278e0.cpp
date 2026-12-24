@@ -598,38 +598,62 @@ void __cdecl FUN_00c28050(float* p1, float* p2, char bUseModel, char bUseDir,
 // ===========================================================================
 // 0x00c28290  citizen surface orientation helper
 // ===========================================================================
+struct Vec3_s00c2_8290 {
+    float x, y, z;
+    Vec3_s00c2_8290(const Vec3_s00c2_8290& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00c2_8290& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00c2_8290 operator*(float s) const { return Vec3_s00c2_8290(*this) *= s; }
+};
+static inline Vec3_s00c2_8290 Normalize_s00c2_8290(const Vec3_s00c2_8290& v)
+{
+    float square = v.x * v.x;
+    square += v.z * v.z;
+    square += v.y * v.y;
+    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    return v * inverse;
+}
+struct Spatial_s00c2_8290 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual const Vec3_s00c2_8290& GetPosition();   // +0x2c
+};
+struct Path_s00c2_8290 {
+    char pad00[0xcc];
+    int mState;                        // +0xcc
+};
+
 // @ 0x00c28290
 void __cdecl FUN_00c28290(cCreatureBase* self, void* p2, void* p3)
 {
-    Vec3 pos;
-    float* pPos = (float*)((cDispatchObject*)((u8*)self + 0xc0))->Call(0x2c);
-    pos.x = pPos[0];
-    pos.y = pPos[1];
-    pos.z = pPos[2];
+    Spatial_s00c2_8290* pSpatial = ((Spatial_s00c2_8290*)((u8*)self + 0xc0));
+    const Vec3_s00c2_8290 position(pSpatial->GetPosition());
+    const bool isActive = *(const bool*)&self->m137;
+    const bool isGrounded = (self->m110 & 0x1000) == 0x1000;
+    const Path_s00c2_8290* pPath = (const Path_s00c2_8290*)FUN_00b532b0((u8*)self + 0xc0);
+    bool isMoving;
+    if (isActive && pPath && pPath->mState == 3)
+        isMoving = true;
+    else
+        isMoving = false;
 
-    char b137 = (char)self->m137;
-    bool bFlag = (self->m110 & 0x1000) == 0x1000;
-    void* pElem = FUN_00b532b0((u8*)self + 0xc0);
-    bool bTest = (b137 != 0 && pElem != nullptr && *(i32*)((u8*)pElem + 0xcc) == 3);
+    const Vec3_s00c2_8290 up = Normalize_s00c2_8290(position);
 
-    f32 fInv = 1.0f / sqrtf(pos.x * pos.x + (pos.y * pos.y + pos.z * pos.z) + 1e-08f);
-    Vec3 dir;
-    dir.x = fInv * pos.x;
-    dir.y = fInv * pos.y;
-    dir.z = fInv * pos.z;
-
-    if (!bFlag) {
-        if (b137 == 0)
-            return;
-        void* pMgr = FUN_00b3d310();
-        if (*(i32*)((u8*)pMgr + 0x20) != 0)
-            return;
+    if (isGrounded || (isActive && *(i32*)((u8*)FUN_00b3d310() + 0x20) == 0)) {
+        FUN_00c28050((float*)&position, (float*)&up, isGrounded, isMoving, (float*)p2, (float*)p2, (float*)p3);
+        if (self->m25c != 0) {
+            bool unused;
+            FUN_00c28050((float*)&position, (float*)&up, isGrounded, isMoving, (float*)&self->m250, (float*)&self->m250, (float*)&unused);
+        }
     }
-
-    FUN_00c28050(&pos.x, &dir.x, bFlag, bTest, (float*)p2, (float*)p2, (float*)p3);
-    if (self->m25c != 0)
-        FUN_00c28050(&pos.x, &dir.x, bFlag, bTest, (float*)&self->m250, (float*)&self->m250,
-                     (float*)p3);
 }
 
 // ===========================================================================

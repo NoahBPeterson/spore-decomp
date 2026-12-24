@@ -1,8 +1,6 @@
 # Slice s00da9600 nonmatching functions (compiled; behaviourally faithful but not byte-exact).
 # Format: <va> <difftest-verdict> <reason>
 00da9600 FAIL 5/5 valid inputs mismatched (execution); SP::TRIBE_AREA_INTRUDERS_Decide; vtable-walk intruder scan, speculative FUN_00c8f470 SetStimuli arg ABI + register tie (self/iterator regs) (463 vs 500 bytes)
-00da9800 FAIL 5/5 valid inputs mismatched (execution); citizen proximity predicate; x87 vs SSE float-compare ordering (fcompi) and thiscall GetTribe position getter reconstruction (302 vs 246 bytes)
 00da9ad0 FAIL 5/5 valid inputs mismatched (execution); tribe water-tool decision; GetClosestWater/GetToolOfType thiscall + x87 float-compare + Play/ClearAll ABI (321 vs 317 bytes)
-00da9db0 UNSUPPORTED 0/400 valid inputs (fault(read) 359, fake-arity 39, import:_fcvt 1); SP::TRIBE_STEAL_BABY_Activate; double-timebase/0xac-stride and PlayIdleAnimation/WatchMemoryBlock reconstruction (366 vs 388 bytes)
 00daa170 FAIL 5/5 valid inputs mismatched (execution); idle-animation target stimulus fill; stim layout offsets and FUN_00d00a70/FUN_00bc98f0 ABI (372 vs 381 bytes)
 00daa2f0 WEAK 400 valid inputs but only 8.4% coverage; UFO abduction range check; GetSpaceRelationshipTuning/GetUFOSimulator/GetPlayerInventory chain + stim fill (324 vs 291 bytes)

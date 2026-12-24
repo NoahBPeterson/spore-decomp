@@ -18,6 +18,16 @@ namespace SP { class cInteraction; }
 
 namespace eastl {
 
+// What eastl::DequeIterator's default constructor does; a function here, because the shared struct has no constructor.
+template <typename T, unsigned N>
+inline void ClearIterator(DequeIterator<T, T*, T&, N>& it)
+{
+  it.mpCurrent = 0;
+  it.mpBegin = 0;
+  it.mpEnd = 0;
+  it.mpCurrentArrayPtr = 0;
+}
+
 // SP::cInteractionAgent::mDebugInteractionDeque: the interaction stack, 64 entries per block.
 template <>
 class deque<EA::AutoRefCount<SP::cInteraction>, allocator, 64>
@@ -29,14 +39,8 @@ public:
   {
     mpPtrArray = 0;
     mnPtrArraySize = 0;
-    mItBegin.mpCurrent = 0;
-    mItBegin.mpBegin = 0;
-    mItBegin.mpEnd = 0;
-    mItBegin.mpCurrentArrayPtr = 0;
-    mItEnd.mpCurrent = 0;
-    mItEnd.mpBegin = 0;
-    mItEnd.mpEnd = 0;
-    mItEnd.mpCurrentArrayPtr = 0;
+    ClearIterator(mItBegin);
+    ClearIterator(mItEnd);
     DoInit(0);
   }
   ~deque();                           // 0x00abf900
@@ -74,14 +78,8 @@ public:
   {
     mpPtrArray = 0;
     mnPtrArraySize = 0;
-    mItBegin.mpCurrent = 0;
-    mItBegin.mpBegin = 0;
-    mItBegin.mpEnd = 0;
-    mItBegin.mpCurrentArrayPtr = 0;
-    mItEnd.mpCurrent = 0;
-    mItEnd.mpBegin = 0;
-    mItEnd.mpEnd = 0;
-    mItEnd.mpCurrentArrayPtr = 0;
+    ClearIterator(mItBegin);
+    ClearIterator(mItEnd);
     DoInit(0);
   }
   ~deque();                           // 0x00abfcb0

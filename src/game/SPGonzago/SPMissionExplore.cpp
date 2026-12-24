@@ -485,9 +485,9 @@ struct IMissionHandler {
 
 struct ISecondaryVtbl_s00c50f00;
 
-extern IMissionVtbl_s00c50f00        g_vtblMissionExplore_s00c50f00;
-extern ISecondaryVtbl_s00c50f00      g_vtblMissionSecondary_s00c50f00;
-extern IMissionHandler               g_vtblMissionHandler_s00c50f00;
+extern IMissionVtbl_s00c50f00        g_146e4d8;   // the vtable of cMissionExplore
+extern ISecondaryVtbl_s00c50f00      g_146f6a0;   // its second vtable (+0x04)
+extern IMissionHandler               g_146e4c4;   // its message handler vtable (+0x34)
 
 struct WString_s00c50f00 {
     wchar_t* mpBegin;
@@ -514,6 +514,7 @@ struct tPlanetPick_s00c50f00 {
 struct tAllocHeader_s00c50f00 { uint32_t mCount; };
 
 struct tCityVisitInfoVector {
+    void Reset() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     tCityVisitInfo* mpBegin;
     tCityVisitInfo* mpEnd;
     tCityVisitInfo* mpCapacity;
@@ -701,21 +702,19 @@ uint32_t cSPMissionExplore::GetVisitCountProperty()
 cSPMissionExplore* cSPMissionExplore::Construct()
 {
     ConstructBase();
+    tMissionVtblSlots_s00c50f00* vptrs = (tMissionVtblSlots_s00c50f00*)this;
+    vptrs->mpMain = &g_146e4d8;
+    mpVtblSecondary = &g_146f6a0;
+    vptrs->mpHandler = &g_146e4c4;
     mExploreMissionState = kVisitPlanet;
     mbVisitCities = false;
-    mNumCitiesToVisit = 0;
-    mNumVisitedCities = 0;
-    mbCityVisitInfoInitialized = false;
-    tMissionVtblSlots_s00c50f00* vptrs = (tMissionVtblSlots_s00c50f00*)this;
-    vptrs->mpMain = &g_vtblMissionExplore_s00c50f00;
-    mpVtblSecondary = &g_vtblMissionSecondary_s00c50f00;
-    vptrs->mpHandler = &g_vtblMissionHandler_s00c50f00;
     mVisitRadius = 0.0f;
     mEffectHeight = 0.0f;
     mEffectHeightJitter = 0.0f;
-    mCityVisitInfo.mpBegin = 0;
-    mCityVisitInfo.mpEnd = 0;
-    mCityVisitInfo.mpCapacity = 0;
+    mNumCitiesToVisit = 0;
+    mNumVisitedCities = 0;
+    mbCityVisitInfoInitialized = false;
+    mCityVisitInfo.Reset();
     return this;
 }
 

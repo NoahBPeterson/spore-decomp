@@ -6,4 +6,3 @@
 00d58330 WEAK 366 valid inputs but only 41.9% coverage; cAbandonedCitizenVisualizer::OnTick; s64 timebase + FUN_00d995f0 call reconstruction diverges (290 vs 296 bytes)
 00d58510 WEAK 140 valid inputs but only 47.4% coverage; surface-orientation build; speculative vtable method slots + float path reconstruction (249 vs 256 bytes)
 
-00d588a0 UNSUPPORTED 0/400 valid inputs (fault(read) 400); SetUpCitizenBodyScaleRanges; PropertyManager property-lookup chain reconstructed but opaque pointers fault under difftest (468 vs 488 bytes)

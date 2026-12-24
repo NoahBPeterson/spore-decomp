@@ -1,3 +1,0 @@
-# 0x00c78d50: c2's choices that make cl 15.00 build retail's bytes from s00c78d50.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-order ?ReadRangeMap@@YAXPAUISerializerReader@@PAURangeMap@@@Z 2 2 < 1

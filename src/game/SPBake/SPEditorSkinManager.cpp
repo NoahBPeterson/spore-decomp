@@ -872,7 +872,7 @@ void cSPEditorSkinManager::SetPaintingEnabled(bool enable)
             if ((deforms[i].mFlags & 1) == 0) {
                 cMWModel* model = blocks[i]->mModel;
                 meshes.clear();
-                model->mWorld->GetBakedMeshesUnscaled(model, AsMeshes(&meshes));
+                model->mWorld->GetBakedMeshes(model, AsMeshes(&meshes));
                 if (!((VectorU32*)&meshes)->empty())
                     AssignMesh(mCompleteSkin->mBakedParts.mpBegin[i], meshes[0]);
             }

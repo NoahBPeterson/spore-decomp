@@ -277,9 +277,6 @@ struct cSolarSystem_s00c8_6aa0 {  // defined in SPGonzago/SPSolarSystem.cpp
 struct CE_s00d0_fcc0 {  // defined in SPGonzago/SPCommunityEditor.cpp
     void Deactivate(int, bool);  // 0x00d100b0
 };
-struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
-    void clear_events();  // 0x00dd6d70
-};
 struct cBigEditorObject_s00e3_dca0 {  // defined in SPGonzago/SPUITimeline.cpp
     void Activate(char, void const*, char);  // 0x00e3e350
 };
@@ -7959,7 +7956,7 @@ void cModeTransition::PostGameModeTransition(int32_t oldMode, int32_t newMode)
         SP::sAppProperties_s00fe_2ab0->SetBoolProperty(0x28, true);
         ((SP::cAppModeSpace_s00fd_ade0*)space)->FUN_00fdb9a0();
         if (oldMode == kModeCiv || oldMode == kModeUnknown)
-            ((cSPUIEventLog_s00dd_6a70*)SP::EventLog_s00fe_2ab0())->clear_events();
+            ((::SP::cSPUIEventLog*)SP::EventLog_s00fe_2ab0())->clear_events();
         space->SetDefaultPickPriority();
         space->mbFlag131 = SP::IsWorldLayoutFlagSet(2);
     }

@@ -1,0 +1,3 @@
+01485720 m00435d40::g_UnitScale
+015d2428 m00435d40::g_IdentityMatrix
+015d255c m00435d40::g_ZeroVector

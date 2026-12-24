@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-slices/s01201080/s01201080.cpp  ?FUN_01201660@@YA?AUMemoryDescriptor@@HH@Z  01201660  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast

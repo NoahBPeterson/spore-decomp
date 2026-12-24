@@ -528,33 +528,77 @@ void CInput::F_cd07c0(void* a, void* b, void* c)
     ((void(__thiscall*)(void*)) FUN_00ad92d0)(&vec);
 }
 
+#define PV4_00cd0830(a) virtual void a##0(); virtual void a##1(); virtual void a##2(); virtual void a##3();
+struct HealthIf_00cd0830 {
+    PV4_00cd0830(a) PV4_00cd0830(b) PV4_00cd0830(c) PV4_00cd0830(d) PV4_00cd0830(e) virtual void f0(); virtual void f1();
+    virtual float GetMax();                  // +0x58
+};
+struct AliveIf_00cd0830 {
+    PV4_00cd0830(a) PV4_00cd0830(b) PV4_00cd0830(c) PV4_00cd0830(d) PV4_00cd0830(e) virtual void f0(); virtual void f1();
+    virtual bool IsAlive();                  // +0x58
+};
+struct PosIf_00cd0830 {
+    PV4_00cd0830(a) PV4_00cd0830(b) virtual void c0(); virtual void c1(); virtual void c2();
+    virtual void* GetPosition();             // +0x2c
+    virtual void d0();
+    virtual float GetRadius();               // +0x34
+};
+struct TypeIf_00cd0830 {
+    PV4_00cd0830(a) PV4_00cd0830(b) PV4_00cd0830(c) PV4_00cd0830(d) PV4_00cd0830(e) virtual void f0(); virtual void f1();
+    virtual int GetType();                   // +0x58
+};
+struct Thing_00c9d9e0 {
+    void* GetOther();                        // 0x00c9d9e0
+    bool IsBusy();                           // 0x00c8e7c0
+};
+void __cdecl ShowSelection_00ccece0(void* pos, uint32_t id, int a, float radius, int b);   // 0x00ccece0
 // @ 0x00cd0830
 int CInput::F_cd0830(void* arg)
 {
-    void* sub = (char*)arg + 0x120;
-    float f158 = *(float*)((char*)arg + 0x158);
-    if (f158 > ((float(__thiscall*)(void*)) (*(void***)sub)[0x58 / 4])(sub)) {
-        if (((SP::cCombatant*)sub)->GetHealthPointPercent() > 0.0f) {
+    HealthIf_00cd0830* health = (HealthIf_00cd0830*)((char*)arg + 0x120);
+    const float current = *(float*)((char*)arg + 0x158);
+    if (current < health->GetMax()) {
+        if (((SP::cCombatant*)health)->GetHealthPointPercent() > 0.0f) {
             F_cd07c0((void*)0x18, arg, 0);
             return 1;
         }
     }
 
-    switch (((int(__thiscall*)(void*)) (*(void***)arg)[0x58 / 4])(arg)) {
-    case 1: case 2: case 3: case 4: case 5:
-    case 6: case 7: case 8: case 9:
+    switch (((TypeIf_00cd0830*)arg)->GetType()) {
+    case 1:
+        F_cd07c0((void*)3, arg, 0);
+        return 1;
+    case 2:
+        F_cd07c0((void*)3, arg, 0);
+        return 1;
+    case 3:
+        F_cd07c0((void*)3, arg, 0);
+        return 1;
+    case 4:
+        F_cd07c0((void*)3, arg, 0);
+        return 1;
+    case 5:
+        F_cd07c0((void*)3, arg, 0);
+        return 1;
+    case 6:
+        F_cd07c0((void*)3, arg, 0);
+        return 1;
+    case 7:
+        F_cd07c0((void*)3, arg, 0);
+        return 1;
+    case 8:
+        F_cd07c0((void*)3, arg, 0);
+        return 1;
+    case 9:
         F_cd07c0((void*)3, arg, 0);
         return 1;
     case 10: {
-        void* t = FUN_00c9d9e0(arg);
-        void* sub2 = (char*)t + 0x120;
-        if (((unsigned char(__thiscall*)(void*)) (*(void***)sub2)[0x58 / 4])(sub2)) {
-            if (!FUN_00c8e7c0(t)) {
+        Thing_00c9d9e0* t = (Thing_00c9d9e0*)((Thing_00c9d9e0*)arg)->GetOther();
+        if (((AliveIf_00cd0830*)((char*)t + 0x120))->IsAlive()) {
+            if (!t->IsBusy()) {
                 F_cd07c0((void*)0xc, arg, 0);
-                void* b = (char*)arg + 0x34;
-                float f = ((float(__thiscall*)(void*, int)) (*(void***)b)[0x34 / 4])(b, 1);
-                void* r = ((void*(__thiscall*)(void*, uint32_t, int, float)) (*(void***)b)[0x2c / 4])(b, 0x4ae30884, 0, f);
-                FUN_00ccece0(r);
+                PosIf_00cd0830* b = (PosIf_00cd0830*)((char*)arg + 0x34);
+                ShowSelection_00ccece0(b->GetPosition(), 0x4ae30884, 0, b->GetRadius(), 1);
             }
         }
         break;

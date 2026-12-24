@@ -95,3 +95,12 @@
 
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?PostAction@cTriggerMgr@Ns00ae08b0@@QAEXHHH@Z  00ae09b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00ae0a80@cTriggerMgr@Ns00ae08b0@@QAEXHH@Z  00ae0a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ??0cHavokLocomotiveController@SP@@QAE@PAVhkRigidBody_s00ae_f610@@@Z  00aefb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?UpdateMarkerTransform@cGameplayMarkerView_s00ae3ed0@Ns00ae3ed0@@QAEXIABV?$Vector3Template@M$0A@@fpu@math@rw@@ABV?$QuaternionTemplate@M$0A@@456@@Z  00ae46f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?StartEffect_s00ae3ed0@Ns00ae3ed0@@YGXABV?$Vector3Template@M$0A@@fpu@math@rw@@ABV?$QuaternionTemplate@M$0A@@345@@Z  00ae4810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?ReadMarkers@GameplayMarkers@Ns00ae4fd0@@YAXPAUIMarkerStream@12@PAUMarkerVector@12@@Z  00ae6060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00aef690@cHavokLocomotiveController@SP@@QAEXD@Z  00aef690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00ae37c0@Ns00ae2e20@@YGPAXHMMM@Z  00ae37c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?ResetAll@SimSingleton_s00ae4fd0@Ns00ae4fd0@@QAEXXZ  00ae5f20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?Update@cDebugBehavior@@QAEXXZ  00aef410  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?AddConfirmedContact@cHavokLocomotiveCollisionListener@SP@@QAEXPAUhkCollidableConfirmedEvent@@@Z  00aef930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

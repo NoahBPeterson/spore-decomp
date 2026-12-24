@@ -121,6 +121,8 @@ using SP::cSpatialObject;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/MathHelpers.h"
 #include "sse_helpers.h"
+#include "Simulator/Serialization.h"
+#include "SP/EditorBaseHelpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef cSPVector3 Vector3;
 struct Elem44;
@@ -224,6 +226,8 @@ inline Vector3 operator*(const Vector3& a, float s) { return Vector3(a.x * s, a.
 struct PodVec3 {    // trivially copyable (integer-register copies)
     float x, y, z;
 };
+// begin, end and capacity of the fixed vector of nearby objects
+struct cNeighborVector_s00c42350 { void* mpBegin; void* mpEnd; void* mpCapacity; };
 struct cRoad
 {
     void RemoveInt(int value);
@@ -254,7 +258,7 @@ struct cRoad
     float   mF26c;                  // +0x26c
     int     mF270;                  // +0x270
     char    pad274[0x278 - 0x274];
-    Vector3 mV278;                  // +0x278
+    cNeighborVector_s00c42350 mNeighbors;   // +0x278
     char    pad284[0x490 - 0x284];
     int*    mpIntBegin490;          // +0x490
     int*    mpIntEnd494;            // +0x494
@@ -409,21 +413,6 @@ virtual void v45();
     virtual IdLookupTarget* Lookup(uint32_t id);       // +0xb8
     IdLookupTarget* Find(uint32_t id) { return Lookup(id); }
 };
-struct EntityRef
-{
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v10();
-    virtual void* BuildEffect(float scale, const Vector3* pos, int a, void* fn, void* id);  // +0x2c
-};
 struct AvatarHolder2
 {
 virtual void v00();
@@ -444,7 +433,7 @@ virtual void v14();
 virtual void v15();
 virtual void v16();
 virtual void v17();
-    virtual void AddEffect(void* effect);              // +0x48
+    virtual void FindNearbyObjects(const Vector3& center, float radius, cNeighborVector_s00c42350* found, int unused, void* filter, void* self);   // +0x48
 };
 // ---- items of slice s00c41360 end
 
@@ -804,6 +793,15 @@ struct tNavigationGoalStub {
     float   noProgressTime;          // +0x6c
     int     movementFlags;           // +0x70
     tNavigationGoalStub& operator=(tNavigationGoalStub const&);  // 0x00c43de0
+    bool HasPath() const { return mpPathBegin != mpPathEnd; }
+    const tNavigationWaypointStub& LastWaypoint() const { return *((const tNavigationWaypointStub*)mpPathEnd - 1); }
+    // where the path ends
+    RwVector3 GetFinalDestination() const
+    {
+        if (mpPathBegin == mpPathEnd)
+            return nextWaypoint.position;
+        return LastWaypoint().position;
+    }
 };
 struct tForceDataStub {
     int     forceType;       // +0x00  tForceData::eForceType
@@ -1199,18 +1197,26 @@ bool Loco::Within(float a, float b)
 
 // ---- items of slice s00c41f30 begin
 struct Vec3_s00c41f30 { uint32_t x, y, z; };
-struct cMotionController_s00c41f30 {
-    void __thiscall Start(Vec3_s00c41f30* target, void* a, void* b, char flag, int zero);                          // 0x00ac6a10
-    void __thiscall StartTimed(Vec3_s00c41f30* target, float f1, float f2, void* a, void* b, char flag, int zero); // 0x00ac65d0
+struct cPathClient_s00c41f30 {                     // cAStarClient
+    virtual void* AsInterface(uint32_t id);        // +0x00
+    virtual void OnPathCompleted(bool completed);  // +0x04
+    void* mQueueEntry;                             // +0x04
 };
-cMotionController_s00c41f30* __stdcall MotionControllerFor_00b3d290(void* id, Vec3_s00c41f30* pos);   // 0x00b3d290
+struct cPathWaypoints_s00c41f30 { void* mpBegin; void* mpEnd; void* mpCapacity; };
+// the path finder (CAStar in _at_00ac0000.cpp)
+struct cPathFinder_s00c41f30 {
+    void findPathFast(void* costs, const Vec3_s00c41f30& from, const Vec3_s00c41f30& to, cPathWaypoints_s00c41f30* path,
+                      cPathClient_s00c41f30* client, char moveFlag, void* callback);                          // 0x00ac6a10
+    void addRequest(void* costs, const Vec3_s00c41f30& from, const Vec3_s00c41f30& to, float stopDistance, float range,
+                    cPathWaypoints_s00c41f30* path, cPathClient_s00c41f30* client, char moveFlag, void* callback);   // 0x00ac65d0
+};
 extern "C" char g_1565b54[];                                                                     // 0x01565b54
 
-struct cMoveActor_s00c41f30 {
+struct cMoveSpatial_s00c41f30 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
     virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
     virtual void v0a();
-    virtual Vec3_s00c41f30* GetPosition();                                      // +0x2c
+    virtual const Vec3_s00c41f30& GetPosition();                                // +0x2c
     virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
     virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
     virtual void v15();
@@ -1222,49 +1228,50 @@ struct cMoveActor_s00c41f30 {
     virtual void v2b(); virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f();
     virtual void v30();
     virtual void SetSpeed(float speed, int flag);                               // +0xc4
-
+    char mPad004[0xd0];                                                         // +0x004
+};
+struct cMoveActor_s00c41f30 : cMoveSpatial_s00c41f30, cPathClient_s00c41f30 {
+    enum eMoveStatusFlags { kWaitingForPath = 4 };
     void StartA(Vec3_s00c41f30* target, float unused);                          // 0x00c41f30
     char StartB(Vec3_s00c41f30* target, float f1, float f2);                    // 0x00c41ff0
+
+    char                     mPad0dc[0x1a8 - 0xdc];                             // +0x0dc
+    Vec3_s00c41f30           mPrStart;                                          // +0x1a8
+    Vec3_s00c41f30           mPrEnd;                                            // +0x1b4
+    float                    mPrStopDistance;                                   // +0x1c0
+    float                    mPrRange;                                          // +0x1c4
+    char                     mPad1c8[0x270 - 0x1c8];                            // +0x1c8
+    uint32_t                 mMoveStatusFlags;                                  // +0x270
+    char                     mPad274[0x4b8 - 0x274];                            // +0x274
+    cPathWaypoints_s00c41f30 mPathInQueue;                                      // +0x4b8
 };
-#define MF41(T, off) (*(T*)((char*)this + (off)))
 
 // @ 0x00c41f30
 void cMoveActor_s00c41f30::StartA(Vec3_s00c41f30* target, float unused)
 {
-    Vec3_s00c41f30* pos = GetPosition();
-    MF41(uint32_t, 0x1a8) = pos->x;
-    MF41(uint32_t, 0x1ac) = pos->y;
-    MF41(uint32_t, 0x1b0) = pos->z;
-    MF41(uint32_t, 0x1b4) = target->x;
-    MF41(uint32_t, 0x1b8) = target->y;
-    MF41(uint32_t, 0x1bc) = target->z;
-    MF41(float, 0x1c4) = 0.0f;
-    MF41(float, 0x1c0) = 0.0f;
-    MF41(uint32_t, 0x270) = 4;
-    char flag = GetMoveFlag();
+    mPrStart = GetPosition();
+    mPrEnd = *target;
+    mPrRange = 0.0f;
+    mPrStopDistance = 0.0f;
+    mMoveStatusFlags = kWaitingForPath;
+    const char moveFlag = GetMoveFlag();
     SetSpeed(0.0f, 0);
-    MotionControllerFor_00b3d290(g_1565b54, GetPosition())->Start(target, (char*)this + 0x4b8, (char*)this + 0xd4, flag, 0);
+    ((cPathFinder_s00c41f30*)SP::GamePathManager())->findPathFast(g_1565b54, GetPosition(), *target, &mPathInQueue, this, moveFlag, 0);
 }
 
 // @ 0x00c41ff0
 char cMoveActor_s00c41f30::StartB(Vec3_s00c41f30* target, float f1, float f2)
 {
-    Vec3_s00c41f30* pos = GetPosition();
-    MF41(uint32_t, 0x1a8) = pos->x;
-    MF41(uint32_t, 0x1ac) = pos->y;
-    MF41(uint32_t, 0x1b0) = pos->z;
-    MF41(uint32_t, 0x1b4) = target->x;
-    MF41(uint32_t, 0x1b8) = target->y;
-    MF41(uint32_t, 0x1bc) = target->z;
-    MF41(float, 0x1c0) = f1;
-    MF41(float, 0x1c4) = f2;
-    MF41(uint32_t, 0x270) = 4;
-    char flag = GetMoveFlag();
+    mPrStart = GetPosition();
+    mPrEnd = *target;
+    mPrStopDistance = f1;
+    mPrRange = f2;
+    mMoveStatusFlags = kWaitingForPath;
+    const char moveFlag = GetMoveFlag();
     SetSpeed(0.0f, 0);
-    MotionControllerFor_00b3d290(g_1565b54, GetPosition())->StartTimed(target, f1, f2, (char*)this + 0x4b8, (char*)this + 0xd4, flag, 0);
+    ((cPathFinder_s00c41f30*)SP::GamePathManager())->addRequest(g_1565b54, GetPosition(), *target, f1, f2, &mPathInQueue, this, moveFlag, 0);
     return 1;
 }
-#undef MF41
 // ---- items of slice s00c41f30 end
 
 // @ 0x00c420f0
@@ -1312,31 +1319,22 @@ bool cSpatialObject_s00dc_a100::Fc42210(float r)
     return ((cRoadStub*)this)->IsWithinGoalRadius(r);
 }
 
-// @ 0x00c42210
-bool cRoadStub::IsWithinGoalRadius(float r)
+static __forceinline float Distance_c42210(const RwVector3& a, const RwVector3& b)
 {
-    cRoad* this_ = (cRoad*)this;
-    if (this_->mF250 == 0)
+    const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    return sqrtf(dx * dx + dy * dy + dz * dz);
+}
+// @ 0x00c42210
+bool cRoadStub::IsWithinGoalRadius(float radius)
+{
+    if (mGoal.movementMode == 0)
         return true;
-    Vector3 p;
-    if (this_->mBegin1f4 == this_->mEnd1f8)
-    {
-        p.x = this_->mV208.x;
-        p.y = this_->mV208.y;
-        p.z = this_->mV208.z;
-    }
+    RwVector3 destination;
+    if (!mGoal.HasPath())
+        destination = mGoal.nextWaypoint.position;
     else
-    {
-        float* q = (float*)((uint8_t*)this_->mEnd1f8 - 0x3c);
-        p.x = q[0];
-        p.y = q[1];
-        p.z = q[2];
-    }
-    const Vector3& c = this_->GetPosition();
-    float dx = p.x - c.x;
-    float dy = p.y - c.y;
-    float dz = p.z - c.z;
-    return sqrtf(dz * dz + dx * dx + dy * dy) < r;
+        destination = mGoal.LastWaypoint().position;
+    return Distance_c42210(destination, ((cRoad*)this)->GetPosition()) < radius;
 }
 
 // @ 0x00c422c0
@@ -1375,12 +1373,11 @@ int __cdecl FUN_00c42310(IdLookupSource* param_1)
 // @ 0x00c42350
 void __fastcall FUN_00c42350(cRoad* this_)
 {
-    if (this_->mF26c == g_HkRealZero)
-        return;
-    AvatarHolder2* holder = (AvatarHolder2*)SP::GameViewManager();
-    holder->AddEffect(((EntityRef*)this_)->BuildEffect(this_->mF26c, &this_->mV278,
-                                                       0, (void*)&FUN_00d9a9c0,
-                                                       ((IdLookupSource*)this_)->Find(0x17f243b)));
+    // refresh the neighbours within the check radius
+    if (this_->mF26c != g_HkRealZero) {
+        AvatarHolder2* holder = (AvatarHolder2*)SP::GameViewManager();
+        holder->FindNearbyObjects(this_->GetPosition(), this_->mF26c, &this_->mNeighbors, 0, (void*)&FUN_00d9a9c0, ((IdLookupSource*)this_)->Find(0x17f243b));
+    }
 }
 
 struct Agent34 { void BaseUpdate(); };  // 0x00c42350, also used in SPVehicle.cpp
@@ -2431,16 +2428,7 @@ struct Attribute {
 };
 }
 extern Simulator::Attribute g_1574258[11];   // 0x01574258
-void __cdecl FUN_00572810_0();
-void __cdecl FUN_00572810_1();
-void __cdecl FUN_00572810_2();
-void __cdecl FUN_00572810_3();
-void __cdecl FUN_00572810_4();
-void __cdecl FUN_00572810_5();
 void __cdecl FUN_00572810_6();
-void __cdecl FUN_00572840_0();
-void __cdecl FUN_0057cde0_0();
-void __cdecl FUN_0057ce00_0();
 void __cdecl FUN_00692ca0();
 void __cdecl FUN_00692fb0_0();
 void __cdecl FUN_00692ff0_0();
@@ -2465,24 +2453,17 @@ void __cdecl FUN_00695010_0();
 void __cdecl FUN_00695010_1();
 void __cdecl FUN_00ac8750_0();
 void __cdecl FUN_00ac8780_0();
-void __cdecl FUN_00ac88c0_0();
-void __cdecl FUN_00ac88c0_1();
 void __cdecl FUN_00ac88f0_0();
 void __cdecl FUN_00ac88f0_1();
 void __cdecl FUN_00ac88f0_2();
 void __cdecl FUN_00ac88f0_3();
 void __cdecl FUN_00ac88f0_4();
 void __cdecl FUN_00ac88f0_5();
-void __cdecl FUN_00acbb80();
-void __cdecl FUN_00acbba0_0();
-void __cdecl FUN_00acbba0_1();
 void __cdecl FUN_00b1fbf0();
 void __cdecl FUN_00b1fbf0_4();
 void __cdecl FUN_00b1fbf0_6();
 void __cdecl FUN_00b1fbf0_7();
 void __cdecl FUN_00b1fbf0_9();
-void __cdecl FUN_00b6e3a0_0();
-void __cdecl FUN_00b6e3a0_1();
 void __cdecl FUN_00b6f860_0();
 void __cdecl FUN_00bf50f0_0();
 void __cdecl FUN_00c2e4e0_0();
@@ -2495,33 +2476,33 @@ void FUN_0133a3b0()
     { Simulator::Attribute a;
       a.name = "mDesiredSpeed"; a.id = 0x0241568a;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_0; a.writeFunction = (void*)FUN_00ac88f0_0;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0_0;
       a.readTextFunction = (void*)FUN_006930b0_0; a.writeTextFunction = (void*)FUN_00694fc0_0;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x1e0;
       g_1574258[0] = a; }
     { Simulator::Attribute a;
       a.name = "mStandardSpeed"; a.id = 0x0241568c;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_1; a.writeFunction = (void*)FUN_00ac88f0_1;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0_1;
       a.readTextFunction = (void*)FUN_006930b0_1; a.writeTextFunction = (void*)FUN_00694fc0_1;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x1e4;
       g_1574258[1] = a; }
     { Simulator::Attribute a;
       a.name = "mTurnRate"; a.id = 0x0241568f;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_2; a.writeFunction = (void*)FUN_00ac88f0_2;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0_2;
       a.readTextFunction = (void*)FUN_006930b0_2; a.writeTextFunction = (void*)FUN_00694fc0_2;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x1e8;
       g_1574258[2] = a; }
     { Simulator::Attribute a;
       a.name = "mAngleVelocity"; a.id = 0x037d3df5;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_3; a.writeFunction = (void*)FUN_00ac88f0_3;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0_3;
       a.readTextFunction = (void*)FUN_006930b0_3; a.writeTextFunction = (void*)FUN_00694fc0_3;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x1ec;
       g_1574258[3] = a; }
     { Simulator::Attribute a;
@@ -2529,47 +2510,47 @@ void FUN_0133a3b0()
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
       a.readFunction = (void*)FUN_00ac8750_0; a.writeFunction = (void*)FUN_00ac8780_0;
       a.readTextFunction = (void*)FUN_00693090_0; a.writeTextFunction = (void*)FUN_00694fa0_0;
-      a.validateFunction = (void*)FUN_00b1fbf0_4; a.toXmlFunction = (void*)FUN_0057ce00_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_4; a.toXmlFunction = (void*)Simulator::ToXmlBool;
       a.offset = 0x268;
       g_1574258[4] = a; }
     { Simulator::Attribute a;
       a.name = "mNeighborCheckRadius"; a.id = 0x02415690;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_4; a.writeFunction = (void*)FUN_00ac88f0_4;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0_4;
       a.readTextFunction = (void*)FUN_006930b0_4; a.writeTextFunction = (void*)FUN_00694fc0_4;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x26c;
       g_1574258[5] = a; }
     { Simulator::Attribute a;
       a.name = "mVelocity"; a.id = 0x02415692;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00b6e3a0_0; a.writeFunction = (void*)FUN_00ac88c0_0;
+      a.readFunction = (void*)Simulator::ReadInt32x3; a.writeFunction = (void*)Simulator::WriteInt32x3;
       a.readTextFunction = (void*)FUN_006930f0_0; a.writeTextFunction = (void*)FUN_00695010_0;
-      a.validateFunction = (void*)FUN_00b1fbf0_6; a.toXmlFunction = (void*)FUN_00acbba0_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_6; a.toXmlFunction = (void*)Simulator::ToXmlInt32x3;
       a.offset = 0x1c8;
       g_1574258[6] = a; }
     { Simulator::Attribute a;
       a.name = "mAngularVelocity"; a.id = 0x049489a3;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00b6e3a0_1; a.writeFunction = (void*)FUN_00ac88c0_1;
+      a.readFunction = (void*)Simulator::ReadInt32x3; a.writeFunction = (void*)Simulator::WriteInt32x3;
       a.readTextFunction = (void*)FUN_006930f0_1; a.writeTextFunction = (void*)FUN_00695010_1;
-      a.validateFunction = (void*)FUN_00b1fbf0_7; a.toXmlFunction = (void*)FUN_00acbba0_1;
+      a.validateFunction = (void*)FUN_00b1fbf0_7; a.toXmlFunction = (void*)Simulator::ToXmlInt32x3;
       a.offset = 0x1d4;
       g_1574258[7] = a; }
     { Simulator::Attribute a;
       a.name = "mInTransitTime"; a.id = 0x039a844f;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_5; a.writeFunction = (void*)FUN_00ac88f0_5;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0_5;
       a.readTextFunction = (void*)FUN_006930b0_5; a.writeTextFunction = (void*)FUN_00694fc0_5;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x1a0;
       g_1574258[8] = a; }
     { Simulator::Attribute a;
       a.name = "mPlanetCorrection"; a.id = 0x04c919ab;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_6; a.writeFunction = (void*)FUN_00572840_0;
+      a.readFunction = (void*)FUN_00572810_6; a.writeFunction = (void*)WriteUint32Value;
       a.readTextFunction = (void*)FUN_00692ff0_0; a.writeTextFunction = (void*)FUN_00694ee0_0;
-      a.validateFunction = (void*)FUN_00b1fbf0_9; a.toXmlFunction = (void*)FUN_0057cde0_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_9; a.toXmlFunction = (void*)Simulator::ToXmlInt32;
       a.offset = 0x1f0;
       g_1574258[9] = a; }
     { Simulator::Attribute a;

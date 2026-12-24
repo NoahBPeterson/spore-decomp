@@ -10,6 +10,7 @@
 #include "SP/cEmpire.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cSPMission.h"
+#include "EA/Variant.h"
 struct RefObj4;
 struct cMissionFindAliens_s00c4_5cf0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetTargetPlanet(RefObj4*);  // 0x00c45cf0
@@ -323,8 +324,6 @@ struct il2c_vc1 {
 };
 
 struct C_0041e920 { int FUN_0041e920(); };
-struct C_0041e990 { int FUN_0041e990(); };
-struct C_00c4a0c0 { int FUN_00c4a0c0(); };
 struct C_00c4ad50 { int FUN_00c4ad50(); };
 
 // @ 0x00c55540
@@ -359,7 +358,7 @@ extern "C" bool __fastcall FUN_00c55540(char* self, int edx_unused)
         if ((unsigned char)(t1014) != (unsigned char)0) {
             t1015 = (int)(v_l4);
             if ((unsigned short)*(unsigned short*)((char*)(t1015) + 18) == (unsigned short)9) {
-                t1018 = (int)((C_0041e990*)(t1015))->FUN_0041e990();
+                t1018 = (int)((EA::Variant*)(t1015))->GetInt();
                 t1019 = (int)(*(int*)((char*)(t1018)));
                 *(int*)((char*)(t1002) + 500) = (int)(t1019);
             }
@@ -379,7 +378,7 @@ extern "C" bool __fastcall FUN_00c55540(char* self, int edx_unused)
         }
     }
     t1032 = (int)(t1002);
-    ((C_00c4a0c0*)(t1032))->FUN_00c4a0c0();
+    ((SP::cSPMission*)(t1032))->PickRewards();
     t1036 = true;
     return (bool)(t1036);
 }

@@ -102,6 +102,7 @@ class cCityDisplayStrategy : public cDisplayStrategy {
     void Dtor();                               // 0x00ceac50 (the destructor body: handler removal, UI and posse teardown, base dtor)
     cCityDisplayStrategy* Ctor(cCivModeStrategy* mode);  // 0x00ceb090 (the constructor)
     void SetVisibility(unsigned char visible);  // 0x00ce8ee0 (the civ UI, the minimap, the posses, the event log)
+    void UpdateMinimap();                       // 0x00ce8dd0 (forwards to the minimap, 0x00e0e1a0)
     void* FindGlobalCivUIWindow();              // 0x00ce8db0 (a child window of the civ UI, by id 0x5e66e88)
     void AddNounToMinimap(void* obj);           // 0x00ce90a0
     void RefreshCityObject(void* pCity);         // 0x00ce8de0 (put a city's icon on the minimap)

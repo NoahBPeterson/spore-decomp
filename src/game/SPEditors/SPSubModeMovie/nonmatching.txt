@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0063c200 275 cSPPlayModeSubModeMovie ctor: complete; the original's string-table init is a 52x unrolled-by-5 loop (0x50-byte stride) while the dtor is a flat 260-string loop; flat array gives a 0x103-iteration loop and different registers
 0063d170 256 ConstructVideoURL (cdecl bool(in,out)): find_last_of + substr + sprintf with the string passed by value, complete; original keeps the empty-string begin/cap in ebx/ebp and the result flag in memory [equiv: WEAK 166 valid inputs, 100% coverage]
 00df5670 247 flags /O2 /MD /Gy /TP /arch:SSE; difftest FAIL (import: IsDebuggerPresent); cString temporary hoisted to function scope (orig keeps per-block stack frame, sub esp,0x14)
 00f06d40 733 large message dispatcher: sparse switch on msg->m08 over {0x287259f6, 1}, then a switch on the message id with all 12 arms reproduced; remaining diff is MSVC block layout / callee-saved shrink-wrapping (retail pushes ebx/esi/edi at entry, cl15 pushes ebx/edi only after the first compare). difftest WEAK (400/400 valid, 4.3% cov, no mismatch). flags /O2 /MD /Gy /TP /GS-

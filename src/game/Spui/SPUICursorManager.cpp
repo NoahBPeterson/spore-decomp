@@ -24,6 +24,7 @@
 #include "SP/Accessor.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/cPropertyList.h"
+bool CreateTempFileW(wchar_t *, wchar_t const *, wchar_t const *, wchar_t const *);
 // uint32_t storage keeps the wchar_t array out of ReadResourceImpl's frame, so MSVC
 // /GS does not add a cookie to the proved-equivalent function (0x00801d80).
 struct TempFileStream {
@@ -33,9 +34,35 @@ struct TempFileStream {
   bool Open(int access, int disposition, int sharing, int usage);      // 0x009318f0 (ret 0x10)
 };
 
-struct VecBuf {  // defined in SPEngine/SPDataHelpers.cpp
-    int* Init(unsigned int, void*);  // 0x00686430
+void operator delete[](void*);  // 0x00f47380
+void* __cdecl operator new[](unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);  // 0x00f473a0
+extern "C" void* MemsetT(void*, int, uint32_t);  // 0x011e073e
+extern "C" char DAT_013ebc58[];                   // 0x013ebc58 "App"
+extern "C" char kEastlAllocFile[];                // 0x013ebb38
+
+// eastl::vector<uint8_t>; its sized constructor is Init
+struct VecBuf {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int mAlloc[2];
+    int* Init(uint32_t n, void* tag);
+    ~VecBuf() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
 };
+
+// @ 0x00686430
+__declspec(noinline) inline int* VecBuf::Init(uint32_t n, void* tag)
+{
+    (void)tag;
+    void* p = n ? operator new[](n, DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1) : 0;
+    mpBegin = (int*)p;
+    mpEnd = (int*)p;
+    mpCapacity = (int*)((char*)p + n);
+    if (n > 0)
+        MemsetT(p, 0, n);
+    mpEnd = (int*)((char*)mpBegin + n);
+    return (int*)this;
+}
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -282,12 +309,6 @@ struct CursorResourceRef {
 
 struct EmptyCursorTag {};
 
-struct CursorByteBuffer {
-  int* mpBegin;
-  int* mpEnd;
-  int* mpCapacity;
-  int mAlloc[2];
-};
 
 // External callees and vtables (retail addresses in comments)
 extern "C" void* __stdcall GetDefaultAllocator_009512c0() throw(...);                                                         // 0x009512c0
@@ -303,7 +324,6 @@ CursorNode* __cdecl RBTreeIncrement(eastl::rbtree_node_base* node);
 float* __cdecl SP_GetPropertyAsFloat();
 IResourceManagerView* __cdecl SP_ResourceManager();
 void __cdecl DoInsertValue(void* dst, const void* src, unsigned n);          // 0x011e0744
-void __cdecl CreateTempFile(wchar_t* path, int a, int b, int c);             // 0x00932580
 
 extern cSPUICursorManagerVtable vtblCursorManager;          // 0x01416fe8
 extern void* vtblCursorManagerFactory;          // 0x01416fd4
@@ -606,23 +626,20 @@ uint8_t CursorFactory::ReadResourceImpl(EA::ResourceMan::Record* record, CursorR
   if (type == 0x2393756) {
     uint32_t pathStorage[0x208 / 4];
     wchar_t* pathBuf = reinterpret_cast<wchar_t*>(pathStorage);
-    CreateTempFile(pathBuf, 0, 0, 0);
+    CreateTempFileW(pathBuf, 0, 0, 0);
     TempFileStream fs(pathBuf);
     EA::IO::FileStream* realFs = reinterpret_cast<EA::IO::FileStream*>(&fs);
     if (fs.Open(2, 6, 1, 0)) {
       EA::IO::IStream* stream = record->GetStream();
       unsigned size = stream->GetSize();
       EmptyCursorTag tag;
-      CursorByteBuffer vec;
-      ((VecBuf*)&vec)->Init(size, &tag);
-      int* data = vec.mpBegin;
-      stream->Read(data, size);
-      realFs->EA::IO::FileStream::Write(data, size);
+      VecBuf vec;
+      vec.Init(size, &tag);
+      stream->Read(vec.mpBegin, size);
+      realFs->EA::IO::FileStream::Write(vec.mpBegin, size);
       realFs->EA::IO::FileStream::Close();
       result = LoadCursorFile(pathBuf, resource);
       EA::IO::File::Remove(pathBuf);
-      if (data && data[-1])
-        operator delete[](data);
     }
   }
   return result;
@@ -679,27 +696,116 @@ void __fastcall DestroyCursorManager(cSPUICursorManager* self)
   self->mpVtable = &vtblCursorManagerBase;
 }
 
-// @ 0x00802050
-uint32_t cSPUICursorManager::AddCursor(cSPUICursorManager* self, uint32_t id, const wchar_t* name, char load, int a, int b)
+// ---- items for AddCursor (0x00802050): the cursor map's value types with their constructors
+namespace eastl { extern wchar_t gEmptyString16[]; }                  // 0x01667bac
+struct CursorRecord : CursorInfo {
+  CursorRecord() {
+    mName.mpBegin = eastl::gEmptyString16;
+    mName.mpEnd = eastl::gEmptyString16;
+    mName.mpCapacity = eastl::gEmptyString16 + 1;
+    mhCursor = 0;
+  }
+  CursorRecord(const CursorRecord& other) { CopyFrom(&other); }
+  ~CursorRecord() {
+    if (mName.mpCapacity - mName.mpBegin > 1 && mName.mpBegin)
+      operator delete[](mName.mpBegin);
+  }
+};
+struct CursorTableValue {
+  const uint32_t first;
+  CursorRecord second;
+  CursorTableValue(const uint32_t& key, const CursorRecord& record) : first(key), second(record) {}
+};
+struct CursorTableIter {
+  CursorNode* mpNode;
+  CursorTableIter() : mpNode(0) {}
+  CursorTableIter(CursorNode* node) : mpNode(node) {}
+  CursorTableIter(const CursorTableIter& other) : mpNode(other.mpNode) {}
+};
+struct CursorInsertResult {  // eastl::pair<iterator, bool>
+  CursorTableIter first;
+  bool second;
+  CursorInsertResult(const CursorTableIter& it, bool inserted) : first(it), second(inserted) {}
+};
+struct UniqueKeysTag {};
+CursorNode* __cdecl RBTreeDecrement(eastl::rbtree_node_base* node);                       // 0x009215c0
+struct CursorTable : CursorMap {
+  CursorTableIter DoInsertValueImpl(CursorNode* parent, const CursorTableValue& value, bool forceToLeft);  // 0x00801cf0
+  CursorInsertResult DoInsertValue(const CursorTableValue& value, UniqueKeysTag);         // 0x00801f40
+  CursorInsertResult insert(const CursorTableValue& value) { return DoInsertValue(value, UniqueKeysTag()); }
+};
+
+// eastl::rbtree::DoInsertValue for unique keys. AddCursor below only gets retail's registers when the compiler sees this body.
+// @ 0x00801f40
+CursorInsertResult CursorTable::DoInsertValue(const CursorTableValue& value, UniqueKeysTag)
 {
-  CursorNode* it = 0;
-  uint32_t key = id;
-  self->mCursorMap.Find(&it, &key);
-  if (it != self->mCursorMap.EndNode())
-    return 0;
-  (void)name; (void)load; (void)a; (void)b;
-  return 1;
+  CursorNode* current = static_cast<CursorNode*>(mAnchor.mpNodeParent);
+  CursorNode* lowerBound = EndNode();
+  bool valueLessThanNode = true;
+  while (current) {
+    valueLessThanNode = value.first < current->mValue.first;
+    lowerBound = current;
+    if (valueLessThanNode)
+      current = static_cast<CursorNode*>(current->mpNodeLeft);
+    else
+      current = static_cast<CursorNode*>(current->mpNodeRight);
+  }
+  CursorNode* parent = lowerBound;
+  if (valueLessThanNode) {
+    if (lowerBound != static_cast<CursorNode*>(mAnchor.mpNodeLeft)) {
+      lowerBound = RBTreeDecrement(lowerBound);
+    } else {
+      const CursorTableIter inserted(DoInsertValueImpl(lowerBound, value, false));
+      return CursorInsertResult(inserted, true);
+    }
+  }
+  if (lowerBound->mValue.first < value.first) {
+    const CursorTableIter inserted(DoInsertValueImpl(parent, value, false));
+    return CursorInsertResult(inserted, true);
+  }
+  return CursorInsertResult(CursorTableIter(lowerBound), false);
 }
 
-// The cursor table as AddCursor sees it: `this` in ecx and five stack arguments (ret 0x14).
-struct CursorTableView {
-  uint32_t AddCursor(uint32_t id, const wchar_t* name, char load, int a, int b);  // 0x00802050
+// The cursor manager as AddCursor and its callers see it: `this` in ecx and five stack arguments (ret 0x14).
+struct CursorTableView : cSPUICursorManager {
+  CursorTable& Table() { return static_cast<CursorTable&>(mCursorMap); }
+  CursorNode* FindNode(uint32_t id) {
+    CursorNode* node;
+    mCursorMap.Find(&node, &id);
+    return node;
+  }
+  bool CheckEntry(CursorTableIter it);                                                    // 0x00802850
+  bool AddCursor(uint32_t id, const wchar_t* name, bool load, int hotspotX, int hotspotY);  // 0x00802050
 };
+
+// @ 0x00802050
+bool CursorTableView::AddCursor(uint32_t id, const wchar_t* name, bool load, int hotspotX, int hotspotY)
+{
+  if (FindNode(id) == mCursorMap.EndNode()) {
+    CursorInsertResult result = Table().insert(CursorTableValue(id, CursorRecord()));
+    if (result.second) {
+      CursorNode* it = result.first.mpNode;
+      if (it != mCursorMap.EndNode()) {
+        CursorInfo& info = it->mValue.second;
+        // the header types +0x1c as a resource pointer; retail stores the cursor id there
+        info.mpResource = reinterpret_cast<EA::COM::IRefCount*>(id);
+        info.mHotspotX = hotspotX;
+        info.mHotspotY = hotspotY;
+        info.mName.assign(name);
+        info.mhCursor = 0;
+        if (load)
+          return CheckEntry(it);
+        return true;
+      }
+    }
+  }
+  return false;
+}
 
 // @ 0x00802160
 bool cSPUICursorManager::AddStandardCursors()
 {
-  CursorTableView* table = reinterpret_cast<CursorTableView*>(this);
+  CursorTableView* table = static_cast<CursorTableView*>(this);
   table->AddCursor(0x1001, L"STD_None", 1, 0, 0);
   table->AddCursor(0x1005, L"STD_Center", 0, 0, 0);
   table->AddCursor(0x1004, L"STD_IBeam", 0, 0, 0);

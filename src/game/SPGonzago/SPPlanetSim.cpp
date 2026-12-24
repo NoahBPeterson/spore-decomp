@@ -32,6 +32,8 @@ extern "C" char g_13f09b4[];
 #include "SP/LoadSaveHelp.h"
 #include "write_typed_value.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cString.h"
+#include "Simulator/Serialization.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 using SP::cTribe;
@@ -111,9 +113,6 @@ struct Mgr695b40 { };
 extern "C" int  sub_eece20(void*);
 extern "C" void  __cdecl FUN_00f25ea0(void* a, void* b, void* c);
 typedef unsigned int uint;
-struct CBase {
-    void dtor();  // 0x006b5240 base destructor
-};
 extern "C" size_t __cdecl wcslen(const wchar_t*);
 struct CS {
   char _pad[0x14];
@@ -1201,10 +1200,8 @@ namespace Simulator {
 struct AttrSlot { uint32_t d[15]; };
 }
 namespace Simulator {
-bool R0(ISerializerReadStream*, void*);
 }
 namespace Simulator {
-bool W0(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
 void RT0(const string8_s0139_6a80&, void*);
@@ -1216,13 +1213,10 @@ namespace Simulator {
 bool V0();
 }
 namespace Simulator {
-bool X0(void*, const char*, int);
 }
 namespace Simulator {
-bool R1(ISerializerReadStream*, void*);
 }
 namespace Simulator {
-bool W1(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
 void RT1(const string8_s0139_6a80&, void*);
@@ -1234,13 +1228,11 @@ namespace Simulator {
 bool V1();
 }
 namespace Simulator {
-bool X1(void*, const char*, int);
 }
 namespace Simulator {
 extern "C" bool ReadKey_00ae3430(ISerializerReadStream*, void*);
 }
 namespace Simulator {
-bool W2(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
 void RT2(const string8_s0139_6a80&, void*);
@@ -1252,10 +1244,8 @@ namespace Simulator {
 bool V2();
 }
 namespace Simulator {
-bool X2(void*, const char*, int);
 }
 namespace Simulator {
-bool R3(ISerializerReadStream*, void*);
 }
 namespace Simulator {
 bool W3(ISerializerWriteStream*, void*);
@@ -1270,10 +1260,8 @@ namespace Simulator {
 bool V3();
 }
 namespace Simulator {
-bool X3(void*, const char*, int);
 }
 namespace Simulator {
-bool R4(ISerializerReadStream*, void*);
 }
 namespace Simulator {
 extern "C" bool FUN_00ac88f0(ISerializerWriteStream*, void*);
@@ -1288,10 +1276,8 @@ namespace Simulator {
 bool V4();
 }
 namespace Simulator {
-bool X4(void*, const char*, int);
 }
 namespace Simulator {
-bool R5(ISerializerReadStream*, void*);
 }
 namespace Simulator {
 bool W5(ISerializerWriteStream*, void*);
@@ -1306,7 +1292,6 @@ namespace Simulator {
 bool V5();
 }
 namespace Simulator {
-bool X5(void*, const char*, int);
 }
 namespace Simulator {
 #define ADD(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&g_sAttributes[IDX] = a; }
@@ -1342,7 +1327,6 @@ namespace Simulator {
 bool ValidInt();                                // 0x00b1fbf0, shared by the int rows
 }
 namespace Simulator {
-bool ToXmlIntShared(void*, const char*, int);   // 0x0057cde0, shared by the int rows
 }
 namespace Simulator {
 struct C0; struct C1; struct C2; struct C3; struct C4;
@@ -1351,7 +1335,7 @@ namespace Simulator {
 struct C5; struct C6; struct C7; struct C8; struct C9;
 }
 namespace Simulator {
-#define INT_ROW(T) IRead<T>, IWrite<T>, IReadText<T>, IWriteText<T>, ValidInt, ToXmlIntShared
+#define INT_ROW(T) IRead<T>, IWrite<T>, IReadText<T>, IWriteText<T>, ValidInt, Simulator::ToXmlInt32
 }
 namespace Simulator {
 extern AttrSlot g_creatureAttrs[];   // 0x015b5018
@@ -1419,25 +1403,21 @@ bool F_01397890_0_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_0_2(const char*, void*);
 void F_01397890_0_3(char*, void*);
 bool F_01397890_0_4();
-bool F_01397890_0_5(void*, const char*, int);
 bool F_01397890_1_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01397890_1_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_1_2(const char*, void*);
 void F_01397890_1_3(char*, void*);
 bool F_01397890_1_4();
-bool F_01397890_1_5(void*, const char*, int);
 bool F_01397890_2_0(ISerializerReadStream_s0139_7890*, void*);
 extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*) throw(...);
 void F_01397890_2_2(const char*, void*);
 void F_01397890_2_3(char*, void*);
 bool F_01397890_2_4();
-bool F_01397890_2_5(void*, const char*, int);
 bool F_01397890_3_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01397890_3_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_3_2(const char*, void*);
 void F_01397890_3_3(char*, void*);
 bool V_INT();
-bool X_INT(void*, const char*, int);
 void R_STL(const char*, void*);   // 0x00c2e4e0 shared readText, records 7..9
 void W_STL(char*, void*);         // 0x00692fb0 shared writeText, records 7..9
 bool F_01397890_4_0(ISerializerReadStream_s0139_7890*, void*);
@@ -1453,7 +1433,6 @@ extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*) throw(..
 void F_01397890_6_2(const char*, void*);
 void F_01397890_6_3(char*, void*);
 bool F_01397890_6_4();
-bool F_01397890_6_5(void*, const char*, int);
 bool F_01397890_7_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01397890_7_4();
 bool F_01397890_7_5(void*, const char*, int);
@@ -1470,7 +1449,6 @@ bool F_01397890_10_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_10_2(const char*, void*);
 void F_01397890_10_3(char*, void*);
 bool V_SHRT();
-bool X_SHRT(void*, const char*, int);
 bool F_01397890_11_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01397890_11_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_11_2(const char*, void*);
@@ -1482,13 +1460,11 @@ extern "C" bool FUN_00ac87f0(ISerializerWriteStream_s0139_7890*, void*) throw(..
 void F_01397890_12_2(const char*, void*);
 extern "C" void AssignVariantString8(char*, void*);
 bool F_01397890_12_4();
-bool F_01397890_12_5(void*, const char*, int);
 extern "C" bool FUN_00ac87c0(ISerializerReadStream_s0139_7890*, void*) throw(...);
 extern "C" bool FUN_00ac87f0(ISerializerWriteStream_s0139_7890*, void*) throw(...);
 void F_01397890_13_2(const char*, void*);
 extern "C" void AssignVariantString8(char*, void*);
 bool F_01397890_13_4();
-bool F_01397890_13_5(void*, const char*, int);
 bool F_01397890_14_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01397890_14_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_14_2(const char*, void*);
@@ -1498,13 +1474,11 @@ extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*) throw(..
 void F_01397890_15_2(const char*, void*);
 void F_01397890_15_3(char*, void*);
 bool F_01397890_15_4();
-bool F_01397890_15_5(void*, const char*, int);
 bool F_01397890_16_0(ISerializerReadStream_s0139_7890*, void*);
 extern "C" bool WriteUint8_00bb9d00(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_16_2(const char*, void*);
 void F_01397890_16_3(char*, void*);
 bool F_01397890_16_4();
-bool F_01397890_16_5(void*, const char*, int);
 bool F_01397890_17_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01397890_17_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397890_17_2(const char*, void*);
@@ -1518,31 +1492,26 @@ bool F_01397ff0_0_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397ff0_0_2(const char*, void*);
 void F_01397ff0_0_3(char*, void*);
 bool F_01397ff0_0_4();
-bool F_01397ff0_0_5(void*, const char*, int);
 bool F_01397ff0_1_0(ISerializerReadStream_s0139_7890*, void*);
 extern "C" bool FUN_00ac88f0(ISerializerWriteStream_s0139_7890*, void*) throw(...);
 void F_01397ff0_1_2(const char*, void*);
 void F_01397ff0_1_3(char*, void*);
 bool F_01397ff0_1_4();
-bool F_01397ff0_1_5(void*, const char*, int);
 bool F_01397ff0_2_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01397ff0_2_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397ff0_2_2(const char*, void*);
 void F_01397ff0_2_3(char*, void*);
 bool F_01397ff0_2_4();
-bool F_01397ff0_2_5(void*, const char*, int);
 bool F_01397ff0_3_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01397ff0_3_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397ff0_3_2(const char*, void*);
 void F_01397ff0_3_3(char*, void*);
 bool F_01397ff0_3_4();
-bool F_01397ff0_3_5(void*, const char*, int);
 bool F_01397ff0_4_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01397ff0_4_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01397ff0_4_2(const char*, void*);
 void F_01397ff0_4_3(char*, void*);
 bool F_01397ff0_4_4();
-bool F_01397ff0_4_5(void*, const char*, int);
 bool F_01397ff0_5_0(ISerializerReadStream_s0139_7890*, void*);
 extern "C" bool FUN_00c6adc0(ISerializerWriteStream_s0139_7890*, void*) throw(...);
 void F_01397ff0_5_2(const char*, void*);
@@ -1554,55 +1523,46 @@ bool F_01398270_0_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01398270_0_2(const char*, void*);
 void F_01398270_0_3(char*, void*);
 bool F_01398270_0_4();
-bool F_01398270_0_5(void*, const char*, int);
 bool F_01398270_1_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01398270_1_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01398270_1_2(const char*, void*);
 void F_01398270_1_3(char*, void*);
 bool F_01398270_1_4();
-bool F_01398270_1_5(void*, const char*, int);
 bool F_01398270_2_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01398270_2_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01398270_2_2(const char*, void*);
 void F_01398270_2_3(char*, void*);
 bool F_01398270_2_4();
-bool F_01398270_2_5(void*, const char*, int);
 bool F_01398270_3_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01398270_3_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01398270_3_2(const char*, void*);
 void F_01398270_3_3(char*, void*);
 bool F_01398270_3_4();
-bool F_01398270_3_5(void*, const char*, int);
 extern "C" bool ReadKey_00ae3430(ISerializerReadStream_s0139_7890*, void*);
 bool F_01398420_0_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01398420_0_2(const char*, void*);
 void F_01398420_0_3(char*, void*);
 bool F_01398420_0_4();
-bool F_01398420_0_5(void*, const char*, int);
 bool F_01398420_1_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01398420_1_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01398420_1_2(const char*, void*);
 void F_01398420_1_3(char*, void*);
 bool F_01398420_1_4();
-bool F_01398420_1_5(void*, const char*, int);
 bool F_01398420_2_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01398420_2_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01398420_2_2(const char*, void*);
 void F_01398420_2_3(char*, void*);
 bool F_01398420_2_4();
-bool F_01398420_2_5(void*, const char*, int);
 bool F_01398420_3_0(ISerializerReadStream_s0139_7890*, void*);
 bool F_01398420_3_1(ISerializerWriteStream_s0139_7890*, void*);
 void F_01398420_3_2(const char*, void*);
 void F_01398420_3_3(char*, void*);
 bool F_01398420_3_4();
-bool F_01398420_3_5(void*, const char*, int);
 extern "C" bool FUN_00ac8750(ISerializerReadStream_s0139_7890*, void*) throw(...);
 extern "C" bool FUN_00ac8780(ISerializerWriteStream_s0139_7890*, void*) throw(...);
 void F_01398420_4_2(const char*, void*);
 void F_01398420_4_3(char*, void*);
 bool F_01398420_4_4();
-bool F_01398420_4_5(void*, const char*, int);
 // ---- items of slice s01397890 end
 
 // ---- items of slice s00ff1290 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1973,7 +1933,7 @@ CStr::~CStr()
 {
   if (((((int)(mEnd2 - mBegin2)) & ~1) > 2) && mBegin2) operator delete[](mBegin2);
   if (((((int)(mEnd1 - mBegin1)) & ~1) > 2) && mBegin1) operator delete[](mBegin1);
-  ((CBase*)this)->dtor();
+  ((SP::cString*)this)->~cString();
 }
 
 // @ 0x00f28140
@@ -3067,7 +3027,6 @@ void cCivData::EraseValue(int value)
 
 // @ 0x00ff2060
 extern "C" char g_15b5018[];  // 0x015b5018
-extern "C" void __cdecl FUN_0093a780(void* stream, void* dst, int count, int mode);  // EA::IO::ReadInt32
 extern float g_15b4e38;   // 0x015b4e38
 extern float g_15b4e3c;   // 0x015b4e3c
 extern float g_15b4e40;   // 0x015b4e40
@@ -3120,7 +3079,7 @@ void __cdecl FUN_00ff2060(SerHost_s00ff_2060* host, VectorEC_s00ff_2060* vec)
     u32 count = 0;
     SerObj_s00ff_2060* s = host->Stream();
     void* stream = s->Channel();
-    FUN_0093a780(stream, &count, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream *)stream, (int32_t *)&count, 1, 0);
     vec->Resize(count);
 
     u32 i = 0;
@@ -3564,29 +3523,12 @@ struct Attribute_s0139_6ef0 {
 extern Simulator::Attribute_s0139_6ef0 g_15b4e70[2];   // 0x015b4e70
 extern Simulator::Attribute_s0139_6ef0 g_15b4f28[3];   // 0x015b4f28
 extern Simulator::Attribute_s0139_6ef0 g_15b5458[2];   // 0x015b5458
-void __cdecl FUN_00572810_0();
-void __cdecl FUN_00572810_1();
 void __cdecl FUN_00572840_0();
 void __cdecl FUN_00572840_1();
-void __cdecl FUN_0057cde0_0();
-void __cdecl FUN_0057cde0_1();
 void __cdecl FUN_00692ca0();
-void __cdecl FUN_00692ff0_0();
-void __cdecl FUN_00692ff0_1();
-void __cdecl FUN_00693010_0();
-void __cdecl FUN_00693030_0();
-void __cdecl FUN_006930f0_0();
-void __cdecl FUN_00694ee0_0();
-void __cdecl FUN_00694ee0_1();
-void __cdecl FUN_00694f20_0();
-void __cdecl FUN_00694f40_0();
-void __cdecl FUN_00695010_0();
-void __cdecl FUN_00ac88c0_0();
-void __cdecl FUN_00acbba0_0();
 void __cdecl FUN_00b1fbf0_0();
 void __cdecl FUN_00b1fbf0_1();
 void __cdecl FUN_00b1fbf0_2();
-void __cdecl FUN_00b6e3a0_0();
 void __cdecl FUN_00bc3270_0();
 void __cdecl FUN_00bc3270_1();
 void __cdecl FUN_00bc3470_0();
@@ -3600,17 +3542,17 @@ void __cdecl FUN_01396ef0()
     { Simulator::Attribute_s0139_6ef0 a;
       a.name = "mExactLocation"; a.id = 0x0355efc9;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00b6e3a0_0; a.writeFunction = (void*)FUN_00ac88c0_0;
-      a.readTextFunction = (void*)FUN_006930f0_0; a.writeTextFunction = (void*)FUN_00695010_0;
-      a.validateFunction = (void*)FUN_00b1fbf0_0; a.toXmlFunction = (void*)FUN_00acbba0_0;
+      a.readFunction = (void*)Simulator::ReadInt32x3; a.writeFunction = (void*)Simulator::WriteInt32x3;
+      a.readTextFunction = (void*)ParseVector3; a.writeTextFunction = (void*)FormatVector3;
+      a.validateFunction = (void*)FUN_00b1fbf0_0; a.toXmlFunction = (void*)Simulator::ToXmlInt32x3;
       a.offset = 0x0;
       g_15b4e70[0] = a; }
     { Simulator::Attribute_s0139_6ef0 a;
       a.name = "mType"; a.id = 0x0355eff0;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_0; a.writeFunction = (void*)FUN_00572840_0;
-      a.readTextFunction = (void*)FUN_00692ff0_0; a.writeTextFunction = (void*)FUN_00694ee0_0;
-      a.validateFunction = (void*)FUN_00b1fbf0_1; a.toXmlFunction = (void*)FUN_0057cde0_0;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00572840_0;
+      a.readTextFunction = (void*)ParseLong; a.writeTextFunction = (void*)FormatUInt32;
+      a.validateFunction = (void*)FUN_00b1fbf0_1; a.toXmlFunction = (void*)Simulator::ToXmlInt32;
       a.offset = 0xc;
       g_15b4e70[1] = a; }
 }
@@ -3621,25 +3563,25 @@ void __cdecl FUN_01396fe0()
     { Simulator::Attribute_s0139_6ef0 a;
       a.name = "mPosition"; a.id = 0x03221261;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00b6e3a0_0; a.writeFunction = (void*)FUN_00ac88c0_0;
-      a.readTextFunction = (void*)FUN_006930f0_0; a.writeTextFunction = (void*)FUN_00695010_0;
-      a.validateFunction = (void*)FUN_00b1fbf0_0; a.toXmlFunction = (void*)FUN_00acbba0_0;
+      a.readFunction = (void*)Simulator::ReadInt32x3; a.writeFunction = (void*)Simulator::WriteInt32x3;
+      a.readTextFunction = (void*)ParseVector3; a.writeTextFunction = (void*)FormatVector3;
+      a.validateFunction = (void*)FUN_00b1fbf0_0; a.toXmlFunction = (void*)Simulator::ToXmlInt32x3;
       a.offset = 0x0;
       g_15b4f28[0] = a; }
     { Simulator::Attribute_s0139_6ef0 a;
       a.name = "mLocomotion"; a.id = 0x0322128b;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_0; a.writeFunction = (void*)FUN_00572840_0;
-      a.readTextFunction = (void*)FUN_00692ff0_0; a.writeTextFunction = (void*)FUN_00694ee0_0;
-      a.validateFunction = (void*)FUN_00b1fbf0_1; a.toXmlFunction = (void*)FUN_0057cde0_0;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00572840_0;
+      a.readTextFunction = (void*)ParseLong; a.writeTextFunction = (void*)FormatUInt32;
+      a.validateFunction = (void*)FUN_00b1fbf0_1; a.toXmlFunction = (void*)Simulator::ToXmlInt32;
       a.offset = 0xc;
       g_15b4f28[1] = a; }
     { Simulator::Attribute_s0139_6ef0 a;
       a.name = "mPurpose"; a.id = 0x03221290;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_1; a.writeFunction = (void*)FUN_00572840_1;
-      a.readTextFunction = (void*)FUN_00692ff0_1; a.writeTextFunction = (void*)FUN_00694ee0_1;
-      a.validateFunction = (void*)FUN_00b1fbf0_2; a.toXmlFunction = (void*)FUN_0057cde0_1;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00572840_1;
+      a.readTextFunction = (void*)ParseLong; a.writeTextFunction = (void*)FormatUInt32;
+      a.validateFunction = (void*)FUN_00b1fbf0_2; a.toXmlFunction = (void*)Simulator::ToXmlInt32;
       a.offset = 0x10;
       g_15b4f28[2] = a; }
 }
@@ -3665,12 +3607,12 @@ void InitE231()
 namespace Simulator {
 void InitE235()
 {
-    ADD(0, "mPosition",     0x4acb9a9, 0x00, R0, W0, RT0, WT0, V0, X0)
-    ADD(1, "mOrientation",  0x4acb9b7, 0x0c, R1, W1, RT1, WT1, V1, X1)
-    ADD(2, "mModelKey",     0x4acb9ba, 0x24, ReadKey_00ae3430, W2, RT2, WT2, V2, X2)
-    ADD(3, "mClassId",      0x4acb9bc, 0x30, R3, W3, RT3, WT3, V3, X3)
-    ADD(4, "mHealthPoints", 0x4acb9bf, 0x1c, R4, FUN_00ac88f0, RT4, WT4, V4, X4)
-    ADD(5, "mDamageState",  0x4acb9c1, 0x20, R5, W5, RT5, WT5, V5, X5)
+    ADD(0, "mPosition",     0x4acb9a9, 0x00, Simulator::ReadInt32x3, Simulator::WriteInt32x3, RT0, WT0, V0, Simulator::ToXmlInt32x3)
+    ADD(1, "mOrientation",  0x4acb9b7, 0x0c, Simulator::ReadInt32x4, Simulator::WriteInt32x4, RT1, WT1, V1, Simulator::ToXmlKeyList)
+    ADD(2, "mModelKey",     0x4acb9ba, 0x24, ReadKey_00ae3430, Simulator::WriteKey, RT2, WT2, V2, Simulator::ToXmlResourceKey)
+    ADD(3, "mClassId",      0x4acb9bc, 0x30, Simulator::ReadInt32, W3, RT3, WT3, V3, Simulator::ToXmlInt32)
+    ADD(4, "mHealthPoints", 0x4acb9bf, 0x1c, Simulator::ReadInt32, FUN_00ac88f0, RT4, WT4, V4, Simulator::ToXmlFloat)
+    ADD(5, "mDamageState",  0x4acb9c1, 0x20, Simulator::ReadInt32, W5, RT5, WT5, V5, Simulator::ToXmlInt32)
 }
 }  // namespace Simulator
 
@@ -3681,7 +3623,7 @@ void __cdecl FUN_013977a0()
       a.name = "mAnchorPointIndex"; a.id = 0x034da8da;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
       a.readFunction = (void*)FUN_00bc3270_0; a.writeFunction = (void*)FUN_00ff05d0_0;
-      a.readTextFunction = (void*)FUN_00693030_0; a.writeTextFunction = (void*)FUN_00694f40_0;
+      a.readTextFunction = (void*)ParseUShort; a.writeTextFunction = (void*)FormatUInt16;
       a.validateFunction = (void*)FUN_00b1fbf0_0; a.toXmlFunction = (void*)FUN_00bc3470_0;
       a.offset = 0x0;
       g_15b5458[0] = a; }
@@ -3689,7 +3631,7 @@ void __cdecl FUN_013977a0()
       a.name = "mAnchorPointType"; a.id = 0x034da8db;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
       a.readFunction = (void*)FUN_00bc3270_1; a.writeFunction = (void*)FUN_00ff05d0_1;
-      a.readTextFunction = (void*)FUN_00693010_0; a.writeTextFunction = (void*)FUN_00694f20_0;
+      a.readTextFunction = (void*)ParseShort; a.writeTextFunction = (void*)FormatInt16;
       a.validateFunction = (void*)FUN_00b1fbf0_1; a.toXmlFunction = (void*)FUN_00ff2040_0;
       a.offset = 0x2;
       g_15b5458[1] = a; }
@@ -3698,55 +3640,55 @@ void __cdecl FUN_013977a0()
 // @ 0x01397890
 void __cdecl FUN_01397890()
 {
-    { Attribute_s0139_7890 a("mPosition", 0x3221494, 0, F_01397890_0_0, F_01397890_0_1, F_01397890_0_2, F_01397890_0_3, F_01397890_0_4, F_01397890_0_5); *(Attribute_s0139_7890*)&gAttr01397890[0] = a; }
-    { Attribute_s0139_7890 a("mOrientation", 0x3e44212, 0xc, F_01397890_1_0, F_01397890_1_1, F_01397890_1_2, F_01397890_1_3, F_01397890_1_4, F_01397890_1_5); *(Attribute_s0139_7890*)&gAttr01397890[1] = a; }
-    { Attribute_s0139_7890 a("mSpiceProduction", 0x32214b1, 0x1c, F_01397890_2_0, FUN_00ac88f0, F_01397890_2_2, F_01397890_2_3, F_01397890_2_4, F_01397890_2_5); *(Attribute_s0139_7890*)&gAttr01397890[2] = a; }
-    { Attribute_s0139_7890 a("mMaxSize", 0x32214b6, 0x20, F_01397890_3_0, F_01397890_3_1, F_01397890_3_2, F_01397890_3_3, V_INT, X_INT); *(Attribute_s0139_7890*)&gAttr01397890[3] = a; }
-    { Attribute_s0139_7890 a("mSize", 0x32214bc, 0x24, F_01397890_4_0, F_01397890_4_1, F_01397890_4_2, F_01397890_4_3, V_INT, X_INT); *(Attribute_s0139_7890*)&gAttr01397890[4] = a; }
-    { Attribute_s0139_7890 a("mFinalIncome", 0x32214c2, 0x2c, F_01397890_5_0, F_01397890_5_1, F_01397890_5_2, F_01397890_5_3, V_INT, X_INT); *(Attribute_s0139_7890*)&gAttr01397890[5] = a; }
-    { Attribute_s0139_7890 a("mHappiness", 0x32214c5, 0x30, F_01397890_6_0, FUN_00ac88f0, F_01397890_6_2, F_01397890_6_3, F_01397890_6_4, F_01397890_6_5); *(Attribute_s0139_7890*)&gAttr01397890[6] = a; }
+    { Attribute_s0139_7890 a("mPosition", 0x3221494, 0, F_01397890_0_0, F_01397890_0_1, F_01397890_0_2, F_01397890_0_3, F_01397890_0_4, Simulator::ToXmlInt32x3); *(Attribute_s0139_7890*)&gAttr01397890[0] = a; }
+    { Attribute_s0139_7890 a("mOrientation", 0x3e44212, 0xc, F_01397890_1_0, F_01397890_1_1, F_01397890_1_2, F_01397890_1_3, F_01397890_1_4, Simulator::ToXmlKeyList); *(Attribute_s0139_7890*)&gAttr01397890[1] = a; }
+    { Attribute_s0139_7890 a("mSpiceProduction", 0x32214b1, 0x1c, F_01397890_2_0, FUN_00ac88f0, F_01397890_2_2, F_01397890_2_3, F_01397890_2_4, Simulator::ToXmlFloat); *(Attribute_s0139_7890*)&gAttr01397890[2] = a; }
+    { Attribute_s0139_7890 a("mMaxSize", 0x32214b6, 0x20, F_01397890_3_0, F_01397890_3_1, F_01397890_3_2, F_01397890_3_3, V_INT, Simulator::ToXmlInt32); *(Attribute_s0139_7890*)&gAttr01397890[3] = a; }
+    { Attribute_s0139_7890 a("mSize", 0x32214bc, 0x24, F_01397890_4_0, F_01397890_4_1, F_01397890_4_2, F_01397890_4_3, V_INT, Simulator::ToXmlInt32); *(Attribute_s0139_7890*)&gAttr01397890[4] = a; }
+    { Attribute_s0139_7890 a("mFinalIncome", 0x32214c2, 0x2c, F_01397890_5_0, F_01397890_5_1, F_01397890_5_2, F_01397890_5_3, V_INT, Simulator::ToXmlInt32); *(Attribute_s0139_7890*)&gAttr01397890[5] = a; }
+    { Attribute_s0139_7890 a("mHappiness", 0x32214c5, 0x30, F_01397890_6_0, FUN_00ac88f0, F_01397890_6_2, F_01397890_6_3, F_01397890_6_4, Simulator::ToXmlFloat); *(Attribute_s0139_7890*)&gAttr01397890[6] = a; }
     { Attribute_s0139_7890 a("mBuilding", 0x34da69b, 0x7c, F_01397890_7_0, (WriteFn)SP::WriteSTLSequenceT_00ff0f30, R_STL, W_STL, F_01397890_7_4, F_01397890_7_5); *(Attribute_s0139_7890*)&gAttr01397890[7] = a; }
     { Attribute_s0139_7890 a("mOrnament", 0x34da69f, 0x90, (ReadFn)FUN_00ff21d0, F_01397890_8_1, R_STL, W_STL, F_01397890_8_4, F_01397890_8_5); *(Attribute_s0139_7890*)&gAttr01397890[8] = a; }
     { Attribute_s0139_7890 a("mWall", 0x34da69c, 0xa4, FUN_00ff3090, F_01397890_9_1, R_STL, W_STL, F_01397890_9_4, FUN_00c6c390); *(Attribute_s0139_7890*)&gAttr01397890[9] = a; }
-    { Attribute_s0139_7890 a("mWallStyle", 0x34da69e, 0xb8, F_01397890_10_0, F_01397890_10_1, F_01397890_10_2, F_01397890_10_3, V_SHRT, X_SHRT); *(Attribute_s0139_7890*)&gAttr01397890[10] = a; }
+    { Attribute_s0139_7890 a("mWallStyle", 0x34da69e, 0xb8, F_01397890_10_0, F_01397890_10_1, F_01397890_10_2, F_01397890_10_3, V_SHRT, Simulator::ToXmlUint32); *(Attribute_s0139_7890*)&gAttr01397890[10] = a; }
     { Attribute_s0139_7890 a("mVehicleSpecialty", 0x510c373, 0x34, F_01397890_11_0, F_01397890_11_1, F_01397890_11_2, F_01397890_11_3, F_01397890_11_4, F_01397890_11_5); *(Attribute_s0139_7890*)&gAttr01397890[11] = a; }
-    { Attribute_s0139_7890 a("mName", 0x54ff019, 0x40, FUN_00ac87c0, FUN_00ac87f0, F_01397890_12_2, AssignVariantString8, F_01397890_12_4, F_01397890_12_5); *(Attribute_s0139_7890*)&gAttr01397890[12] = a; }
-    { Attribute_s0139_7890 a("mDescription", 0x6cb88ca, 0x50, FUN_00ac87c0, FUN_00ac87f0, F_01397890_13_2, AssignVariantString8, F_01397890_13_4, F_01397890_13_5); *(Attribute_s0139_7890*)&gAttr01397890[13] = a; }
-    { Attribute_s0139_7890 a("mCaptureID", 0x55ba598, 0x38, F_01397890_14_0, F_01397890_14_1, F_01397890_14_2, F_01397890_14_3, V_SHRT, X_SHRT); *(Attribute_s0139_7890*)&gAttr01397890[14] = a; }
-    { Attribute_s0139_7890 a("mCapturePercent", 0x55ba59e, 0x3c, F_01397890_15_0, FUN_00ac88f0, F_01397890_15_2, F_01397890_15_3, F_01397890_15_4, F_01397890_15_5); *(Attribute_s0139_7890*)&gAttr01397890[15] = a; }
-    { Attribute_s0139_7890 a("mTurretLocations", 0x55a554d, 0x28, F_01397890_16_0, WriteUint8_00bb9d00, F_01397890_16_2, F_01397890_16_3, F_01397890_16_4, F_01397890_16_5); *(Attribute_s0139_7890*)&gAttr01397890[16] = a; }
-    { Attribute_s0139_7890 a("mLevelHandle", 0x689db9f, 0xbc, F_01397890_17_0, F_01397890_17_1, F_01397890_17_2, F_01397890_17_3, V_SHRT, X_SHRT); *(Attribute_s0139_7890*)&gAttr01397890[17] = a; }
-    { Attribute_s0139_7890 a("mTextureHandle", 0x689dba2, 0xc0, F_01397890_18_0, F_01397890_18_1, F_01397890_18_2, F_01397890_18_3, V_SHRT, X_SHRT); *(Attribute_s0139_7890*)&gAttr01397890[18] = a; }
+    { Attribute_s0139_7890 a("mName", 0x54ff019, 0x40, FUN_00ac87c0, FUN_00ac87f0, F_01397890_12_2, AssignVariantString8, F_01397890_12_4, Simulator::ToXmlInt32x4); *(Attribute_s0139_7890*)&gAttr01397890[12] = a; }
+    { Attribute_s0139_7890 a("mDescription", 0x6cb88ca, 0x50, FUN_00ac87c0, FUN_00ac87f0, F_01397890_13_2, AssignVariantString8, F_01397890_13_4, Simulator::ToXmlInt32x4); *(Attribute_s0139_7890*)&gAttr01397890[13] = a; }
+    { Attribute_s0139_7890 a("mCaptureID", 0x55ba598, 0x38, F_01397890_14_0, F_01397890_14_1, F_01397890_14_2, F_01397890_14_3, V_SHRT, Simulator::ToXmlUint32); *(Attribute_s0139_7890*)&gAttr01397890[14] = a; }
+    { Attribute_s0139_7890 a("mCapturePercent", 0x55ba59e, 0x3c, F_01397890_15_0, FUN_00ac88f0, F_01397890_15_2, F_01397890_15_3, F_01397890_15_4, Simulator::ToXmlFloat); *(Attribute_s0139_7890*)&gAttr01397890[15] = a; }
+    { Attribute_s0139_7890 a("mTurretLocations", 0x55a554d, 0x28, F_01397890_16_0, WriteUint8_00bb9d00, F_01397890_16_2, F_01397890_16_3, F_01397890_16_4, Simulator::ToXmlBoolFlag); *(Attribute_s0139_7890*)&gAttr01397890[16] = a; }
+    { Attribute_s0139_7890 a("mLevelHandle", 0x689db9f, 0xbc, F_01397890_17_0, F_01397890_17_1, F_01397890_17_2, F_01397890_17_3, V_SHRT, Simulator::ToXmlUint32); *(Attribute_s0139_7890*)&gAttr01397890[17] = a; }
+    { Attribute_s0139_7890 a("mTextureHandle", 0x689dba2, 0xc0, F_01397890_18_0, F_01397890_18_1, F_01397890_18_2, F_01397890_18_3, V_SHRT, Simulator::ToXmlUint32); *(Attribute_s0139_7890*)&gAttr01397890[18] = a; }
 }
 
 // @ 0x01397ff0
 void __cdecl FUN_01397ff0()
 {
-    { Attribute_s0139_7890 a("mPoliticalID", 0x32218ad, 0x14, F_01397ff0_0_0, F_01397ff0_0_1, F_01397ff0_0_2, F_01397ff0_0_3, F_01397ff0_0_4, F_01397ff0_0_5); *(Attribute_s0139_7890*)&gAttr01397ff0[0] = a; }
-    { Attribute_s0139_7890 a("mWealth", 0x32218d3, 0x1c, F_01397ff0_1_0, FUN_00ac88f0, F_01397ff0_1_2, F_01397ff0_1_3, F_01397ff0_1_4, F_01397ff0_1_5); *(Attribute_s0139_7890*)&gAttr01397ff0[1] = a; }
-    { Attribute_s0139_7890 a("mColorID", 0x5d6ab6b, 0x18, F_01397ff0_2_0, F_01397ff0_2_1, F_01397ff0_2_2, F_01397ff0_2_3, F_01397ff0_2_4, F_01397ff0_2_5); *(Attribute_s0139_7890*)&gAttr01397ff0[2] = a; }
-    { Attribute_s0139_7890 a("mNumBuildings", 0x3718b19, 0x24, F_01397ff0_3_0, F_01397ff0_3_1, F_01397ff0_3_2, F_01397ff0_3_3, F_01397ff0_3_4, F_01397ff0_3_5); *(Attribute_s0139_7890*)&gAttr01397ff0[3] = a; }
-    { Attribute_s0139_7890 a("mNumTurrets", 0x3718b1a, 0x20, F_01397ff0_4_0, F_01397ff0_4_1, F_01397ff0_4_2, F_01397ff0_4_3, F_01397ff0_4_4, F_01397ff0_4_5); *(Attribute_s0139_7890*)&gAttr01397ff0[4] = a; }
+    { Attribute_s0139_7890 a("mPoliticalID", 0x32218ad, 0x14, F_01397ff0_0_0, F_01397ff0_0_1, F_01397ff0_0_2, F_01397ff0_0_3, F_01397ff0_0_4, Simulator::ToXmlUint32); *(Attribute_s0139_7890*)&gAttr01397ff0[0] = a; }
+    { Attribute_s0139_7890 a("mWealth", 0x32218d3, 0x1c, F_01397ff0_1_0, FUN_00ac88f0, F_01397ff0_1_2, F_01397ff0_1_3, F_01397ff0_1_4, Simulator::ToXmlFloat); *(Attribute_s0139_7890*)&gAttr01397ff0[1] = a; }
+    { Attribute_s0139_7890 a("mColorID", 0x5d6ab6b, 0x18, F_01397ff0_2_0, F_01397ff0_2_1, F_01397ff0_2_2, F_01397ff0_2_3, F_01397ff0_2_4, Simulator::ToXmlUint32); *(Attribute_s0139_7890*)&gAttr01397ff0[2] = a; }
+    { Attribute_s0139_7890 a("mNumBuildings", 0x3718b19, 0x24, F_01397ff0_3_0, F_01397ff0_3_1, F_01397ff0_3_2, F_01397ff0_3_3, F_01397ff0_3_4, Simulator::ToXmlInt32); *(Attribute_s0139_7890*)&gAttr01397ff0[3] = a; }
+    { Attribute_s0139_7890 a("mNumTurrets", 0x3718b1a, 0x20, F_01397ff0_4_0, F_01397ff0_4_1, F_01397ff0_4_2, F_01397ff0_4_3, F_01397ff0_4_4, Simulator::ToXmlInt32); *(Attribute_s0139_7890*)&gAttr01397ff0[4] = a; }
     { Attribute_s0139_7890 a("mModelKeys", 0x4acca33, 0, F_01397ff0_5_0, FUN_00c6adc0, F_01397ff0_5_2, F_01397ff0_5_3, F_01397ff0_5_4, FUN_00c6c4e0); *(Attribute_s0139_7890*)&gAttr01397ff0[5] = a; }
 }
 
 // @ 0x01398270
 void __cdecl FUN_01398270()
 {
-    { Attribute_s0139_7890 a("mPoliticalID", 0x3225179, 0, F_01398270_0_0, F_01398270_0_1, F_01398270_0_2, F_01398270_0_3, F_01398270_0_4, F_01398270_0_5); *(Attribute_s0139_7890*)&gAttr01398270[0] = a; }
-    { Attribute_s0139_7890 a("mPosition", 0x3225193, 4, F_01398270_1_0, F_01398270_1_1, F_01398270_1_2, F_01398270_1_3, F_01398270_1_4, F_01398270_1_5); *(Attribute_s0139_7890*)&gAttr01398270[1] = a; }
-    { Attribute_s0139_7890 a("mPopulation", 0x32251a8, 0x10, F_01398270_2_0, F_01398270_2_1, F_01398270_2_2, F_01398270_2_3, F_01398270_2_4, F_01398270_2_5); *(Attribute_s0139_7890*)&gAttr01398270[2] = a; }
-    { Attribute_s0139_7890 a("mFood", 0x32251b8, 0x14, F_01398270_3_0, F_01398270_3_1, F_01398270_3_2, F_01398270_3_3, F_01398270_3_4, F_01398270_3_5); *(Attribute_s0139_7890*)&gAttr01398270[3] = a; }
+    { Attribute_s0139_7890 a("mPoliticalID", 0x3225179, 0, F_01398270_0_0, F_01398270_0_1, F_01398270_0_2, F_01398270_0_3, F_01398270_0_4, Simulator::ToXmlUint32); *(Attribute_s0139_7890*)&gAttr01398270[0] = a; }
+    { Attribute_s0139_7890 a("mPosition", 0x3225193, 4, F_01398270_1_0, F_01398270_1_1, F_01398270_1_2, F_01398270_1_3, F_01398270_1_4, Simulator::ToXmlInt32x3); *(Attribute_s0139_7890*)&gAttr01398270[1] = a; }
+    { Attribute_s0139_7890 a("mPopulation", 0x32251a8, 0x10, F_01398270_2_0, F_01398270_2_1, F_01398270_2_2, F_01398270_2_3, F_01398270_2_4, Simulator::ToXmlInt32); *(Attribute_s0139_7890*)&gAttr01398270[2] = a; }
+    { Attribute_s0139_7890 a("mFood", 0x32251b8, 0x14, F_01398270_3_0, F_01398270_3_1, F_01398270_3_2, F_01398270_3_3, F_01398270_3_4, Simulator::ToXmlInt32); *(Attribute_s0139_7890*)&gAttr01398270[3] = a; }
 }
 
 // @ 0x01398420
 void __cdecl FUN_01398420()
 {
-    { Attribute_s0139_7890 a("mItemID", 0x355ee20, 4, ReadKey_00ae3430, F_01398420_0_1, F_01398420_0_2, F_01398420_0_3, F_01398420_0_4, F_01398420_0_5); *(Attribute_s0139_7890*)&gAttr01398420[0] = a; }
-    { Attribute_s0139_7890 a("mNumCharges", 0x355ee48, 0x10, F_01398420_1_0, F_01398420_1_1, F_01398420_1_2, F_01398420_1_3, F_01398420_1_4, F_01398420_1_5); *(Attribute_s0139_7890*)&gAttr01398420[1] = a; }
-    { Attribute_s0139_7890 a("mPosition", 0x355ee49, 0x18, F_01398420_2_0, F_01398420_2_1, F_01398420_2_2, F_01398420_2_3, F_01398420_2_4, F_01398420_2_5); *(Attribute_s0139_7890*)&gAttr01398420[2] = a; }
-    { Attribute_s0139_7890 a("mItemType", 0x355ee4a, 0, F_01398420_3_0, F_01398420_3_1, F_01398420_3_2, F_01398420_3_3, F_01398420_3_4, F_01398420_3_5); *(Attribute_s0139_7890*)&gAttr01398420[3] = a; }
-    { Attribute_s0139_7890 a("mHasMoved", 0x4fcdb10, 0x14, FUN_00ac8750, FUN_00ac8780, F_01398420_4_2, F_01398420_4_3, F_01398420_4_4, F_01398420_4_5); *(Attribute_s0139_7890*)&gAttr01398420[4] = a; }
+    { Attribute_s0139_7890 a("mItemID", 0x355ee20, 4, ReadKey_00ae3430, F_01398420_0_1, F_01398420_0_2, F_01398420_0_3, F_01398420_0_4, Simulator::ToXmlResourceKey); *(Attribute_s0139_7890*)&gAttr01398420[0] = a; }
+    { Attribute_s0139_7890 a("mNumCharges", 0x355ee48, 0x10, F_01398420_1_0, F_01398420_1_1, F_01398420_1_2, F_01398420_1_3, F_01398420_1_4, Simulator::ToXmlInt32); *(Attribute_s0139_7890*)&gAttr01398420[1] = a; }
+    { Attribute_s0139_7890 a("mPosition", 0x355ee49, 0x18, F_01398420_2_0, F_01398420_2_1, F_01398420_2_2, F_01398420_2_3, F_01398420_2_4, Simulator::ToXmlInt32x3); *(Attribute_s0139_7890*)&gAttr01398420[2] = a; }
+    { Attribute_s0139_7890 a("mItemType", 0x355ee4a, 0, F_01398420_3_0, F_01398420_3_1, F_01398420_3_2, F_01398420_3_3, F_01398420_3_4, Simulator::ToXmlInt32); *(Attribute_s0139_7890*)&gAttr01398420[3] = a; }
+    { Attribute_s0139_7890 a("mHasMoved", 0x4fcdb10, 0x14, FUN_00ac8750, FUN_00ac8780, F_01398420_4_2, F_01398420_4_3, F_01398420_4_4, Simulator::ToXmlBool); *(Attribute_s0139_7890*)&gAttr01398420[4] = a; }
 }
 
 // @ 0x006c0200

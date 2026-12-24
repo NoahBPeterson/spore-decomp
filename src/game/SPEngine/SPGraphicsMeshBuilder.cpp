@@ -1184,3 +1184,6 @@ void cMeshBuilder_s0071_ac50::CreateMeshData()
     MeshData_ResolveArrays(mMeshData.mp);
     ((cMeshBuilder_s0071_9e10*)this)->ClearMeshInfo();
 }
+
+// @ 0x01210380 __unwindfunclet$??1MeshBuilder_00715bb0@@UAE@XZ$0
+// (the unwind funclet the compiler emits for the function at 0x00715bb0)

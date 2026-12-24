@@ -1,15 +1,15 @@
 # source  symbol  original VA  [flags override]
-slices/s00e61000/s00e61000.cpp  ??4CellXform@@QAEAAU0@ABU0@@Z            00e61000  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00e61000/s00e61000.cpp  ?FUN_00e61050@@YAXHPAPAUIEffect@@HHHD@Z  00e61050  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00e61000/s00e61000.cpp  ?FUN_00e61510@@YAXPAH@Z                  00e61510  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00e61000/s00e61000.cpp  ?RegisterAppMode_cCellMode@@YAXPAUIRegistrar@@@Z  00e616c0  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00e61000/s00e61000.cpp  ??0CellXform@@QAE@ABU0@@Z                00e61750  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00e61000/s00e61000.cpp  ??0SmallRec@@QAE@ABU0@@Z                 00e617e0  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00e61000/s00e61000.cpp  ?lower_bound@@YAPAUCollPair@@PAU1@0PBH@Z 00e61830  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00e61000/s00e61000.cpp  ?CopyCellFwd@@YAPAUCellXform@@PAU1@00@Z  00e618c0  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00e61000/s00e61000.cpp  ?CopyCellBwd@@YAPAUCellXform@@PAU1@00@Z  00e61930  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00e61000/s00e61000.cpp  ??0CellXform@@QAE@XZ                    00e619a0  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00e61000/s00e61000.cpp  ??1BigMode@@QAE@XZ  00e61b00  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00e61000/s00e61000.cpp  ??0BigMode@@QAE@XZ  00e61aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00e61000/s00e61000.cpp  ??$uninitialized_copy_ptr@UCellXform@@@eastl@@YAPAUCellXform@@PAU1@00@Z  00e61880  /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s00e61000/s00e61000.cpp  ??4CellXform@@QAEAAU0@ABU0@@Z            00e61000  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+slices/s00e61000/s00e61000.cpp  ?FUN_00e61050@@YAXHPAPAUIEffect@@HHHD@Z  00e61050  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+slices/s00e61000/s00e61000.cpp  ?FUN_00e61510@@YAXPAH@Z                  00e61510  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+slices/s00e61000/s00e61000.cpp  ?RegisterAppMode_cCellMode@@YAXPAUIRegistrar@@@Z  00e616c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+slices/s00e61000/s00e61000.cpp  ??0CellXform@@QAE@ABU0@@Z                00e61750  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+slices/s00e61000/s00e61000.cpp  ??0SmallRec@@QAE@ABU0@@Z                 00e617e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+slices/s00e61000/s00e61000.cpp  ?lower_bound@@YAPAUCollPair@@PAU1@0PBH@Z 00e61830  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+slices/s00e61000/s00e61000.cpp  ?CopyCellFwd@@YAPAUCellXform@@PAU1@00@Z  00e618c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+slices/s00e61000/s00e61000.cpp  ?CopyCellBwd@@YAPAUCellXform@@PAU1@00@Z  00e61930  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+slices/s00e61000/s00e61000.cpp  ??0CellXform@@QAE@XZ                    00e619a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+slices/s00e61000/s00e61000.cpp  ??1BigMode@@QAE@XZ  00e61b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+slices/s00e61000/s00e61000.cpp  ??0BigMode@@QAE@XZ  00e61aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+slices/s00e61000/s00e61000.cpp  ??$uninitialized_copy_ptr@UCellXform@@@eastl@@YAPAUCellXform@@PAU1@00@Z  00e61880  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 slices/s00e61000/s00e61000.cpp  ?CreateCellAbility@port_00e61550@@YAPAUCellAbility@1@XZ  00e61550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

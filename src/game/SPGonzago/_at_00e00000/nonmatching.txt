@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 00e09d10 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-00e0a680 184 page-vector rebuild loop: Reserve, the TiledLayout ctor, push_back/DoInsert, the AddRef/Release temp, Init and SetParentWin are all reconstructed, but the original spills `this` to [esp+0x14] and keeps &mPages in edi while ours keeps this in ebp and puts the AutoRef temp on the stack (237 vs 255 B); equiv WEAK (84 valid inputs, 24.5% coverage) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00e0a870 206 regalloc: key copy + even/odd sum + vector reset + selection assign: the interleaved sum loop, mPages erase and mSel inline memcpy erase are reconstructed, but the original's ebx/ebp/esi/edi plan and its inline DoAssign tail differ (243 vs 211 B); equiv UNSUPPORTED (0 valid inputs) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00e09ca0  0  other: restored from match/slices/s00e094f0/s00e094f0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

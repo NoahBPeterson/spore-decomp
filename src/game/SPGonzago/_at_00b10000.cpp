@@ -1512,12 +1512,10 @@ void cTerrainCameraController_b137d0::FUN_00b13bb0(Quat_b137d0* out, int blend)
         gScaledForwardInit |= 1;
 
     float s = current;
-    float sx = forwardDir.x * s;
-    float sy = forwardDir.y * s;
-    float sz = forwardDir.z * s;
-    gScaledForward.x = sx;
-    gScaledForward.y = sy;
-    gScaledForward.z = sz;
+    Vec3_b137d0 dir(forwardDir);
+    gScaledForward.x = dir.x * s;
+    gScaledForward.y = dir.y * s;
+    gScaledForward.z = dir.z * s;
 
     Quat_b137d0 target;
     GetTargetOrientation(&target);
@@ -2835,12 +2833,20 @@ unsigned __fastcall PawnFlags(IObj* o) {
 // @ 0x00b18ef0
 void RequestAction(unsigned id, void* a2, IActor* actor) {
   int type = 10;
-  if (id != 0x5ece0000 && (int)id > 0x5ece0000 && (int)id < 0x5ece0003)
-    type = 11;
+  switch ((int)id) {
+    case 0x5ece0000:
+      type = 10;
+      break;
+    case 0x5ece0001:
+    case 0x5ece0002:
+      type = 11;
+      break;
+  }
   IObj* e = GetRoot()->Get34();
   Vec3 tmp;
   GetRoot()->Get3c(&tmp, 0);
-  actor->Fn12(type, ((unsigned*)a2)[1], e, &tmp, PawnFlags(e), 0);
+  IActor& target = *actor;
+  target.Fn12(type, ((unsigned*)a2)[1], e, &tmp, PawnFlags(e), 0);
 }
 
 // @ 0x00b18f70
@@ -3660,38 +3666,46 @@ struct RBNodeBase_s00b19cb0 {
   char mColor;                         // +0xc
 };
 int __cdecl FUN_005f7870(const char* a, const char* b, unsigned n);  // 0x005f7870 (eastl::Compare)
-struct StrTree_s00b19cb0 { int mDummy; RBNodeBase_s00b19cb0 mAnchor; };
+namespace eastl {
+__declspec(noinline) inline int Compare(const char* p1, const char* p2, size_t n) { return memcmp(p1, p2, n); }  // 0x005f7870
+}
+struct StrTreeNode_s00b19cb0 : RBNodeBase_s00b19cb0 {
+  string8_s00b19440 mKey;              // +0x10
+};
+struct StrTreeIterator_s00b19cb0 {
+  StrTreeNode_s00b19cb0* mpNode;
+  explicit StrTreeIterator_s00b19cb0(const RBNodeBase_s00b19cb0* p) : mpNode((StrTreeNode_s00b19cb0*)p) {}
+  StrTreeIterator_s00b19cb0(const StrTreeIterator_s00b19cb0& x) : mpNode(x.mpNode) {}
+};
+struct StrTree_s00b19cb0 {
+  int mCompare;
+  RBNodeBase_s00b19cb0 mAnchor;        // +4
+  StrTreeIterator_s00b19cb0 lower_bound(const string8_s00b19440& key);
+};
+template <typename T> inline const T& MinAlt_s00b19cb0(const T& a, const T& b) { return b < a ? b : a; }
+inline int CompareStrings_s00b19cb0(const char* pBegin1, const char* pEnd1, const char* pBegin2, const char* pEnd2) {
+  const int n1 = (int)(pEnd1 - pBegin1);
+  const int n2 = (int)(pEnd2 - pBegin2);
+  const int nMin = MinAlt_s00b19cb0(n1, n2);
+  const int cmp = eastl::Compare(pBegin1, pBegin2, (size_t)nMin);
+  return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
+}
+inline bool operator<(const string8_s00b19440& a, const string8_s00b19440& b) {
+  return CompareStrings_s00b19cb0(a.mpBegin, a.mpEnd, b.mpBegin, b.mpEnd) < 0;
+}
 
 // @ 0x00b19cb0
-RBNodeBase_s00b19cb0** __fastcall LowerBound_s00b19cb0(
-    void* self, RBNodeBase_s00b19cb0** out, const string8_s00b19440* key) {
-  StrTree_s00b19cb0* pSelf = (StrTree_s00b19cb0*)self;
-  RBNodeBase_s00b19cb0* anchor = &pSelf->mAnchor;
-  RBNodeBase_s00b19cb0* x = pSelf->mAnchor.mpNodeParent;
-  if (x == 0) {
-    *out = anchor;
-    return out;
+StrTreeIterator_s00b19cb0 StrTree_s00b19cb0::lower_bound(const string8_s00b19440& key) {
+  StrTreeNode_s00b19cb0* pCurrent = (StrTreeNode_s00b19cb0*)mAnchor.mpNodeParent;
+  RBNodeBase_s00b19cb0* pRangeEnd = &mAnchor;
+  while (pCurrent) {
+    if (!(pCurrent->mKey < key)) {
+      pRangeEnd = pCurrent;
+      pCurrent = (StrTreeNode_s00b19cb0*)pCurrent->mpNodeLeft;
+    } else
+      pCurrent = (StrTreeNode_s00b19cb0*)pCurrent->mpNodeRight;
   }
-  const char* kBegin = key->mpBegin;
-  int kLen = (int)(key->mpEnd - kBegin);
-  RBNodeBase_s00b19cb0* y = anchor;
-  do {
-    const char* nBegin = *(const char**)((char*)x + 0x10);
-    int nLen = (int)(*(char**)((char*)x + 0x14) - nBegin);
-    int minLen = nLen < kLen ? nLen : kLen;
-    int r = FUN_005f7870(nBegin, kBegin, (unsigned)minLen);
-    if (r == 0) {
-      if (nLen < kLen) x = x->mpNodeRight;
-      else { y = x; x = x->mpNodeLeft; }
-    } else if (r < 0) {
-      x = x->mpNodeRight;
-    } else {
-      y = x;
-      x = x->mpNodeLeft;
-    }
-  } while (x != 0);
-  *out = y;
-  return out;
+  return StrTreeIterator_s00b19cb0(pRangeEnd);
 }
 
 // 0x00b1a290: ported from slice s00b19440
@@ -4097,11 +4111,22 @@ IntStringNode* IntStringMap::DoCopySubtree(const IntStringNode* pNodeSource, Int
 struct string8 { char* mpBegin; char* mpEnd; char* mpCapacity; };
 struct StrKeyedValue { string8 first; };
 struct StrNode : RBNodeBase { string8 key; };
-struct Iter { RBNodeBase* mpNode; };
-struct InsertResult { RBNodeBase* first; bool second; };
+struct Iter { RBNodeBase* mpNode; Iter(RBNodeBase* p) : mpNode(p) {} };
+struct InsertResult { RBNodeBase* first; bool second; InsertResult(RBNodeBase* p, bool b) : first(p), second(b) {} };
+struct TrueTag_00b1aba0 {};
 extern RBNodeBase* __cdecl RBTreeDecrement(RBNodeBase* p);          // 0x009215c0
 extern bool __cdecl StringLess(const string8* a, const string8* b);  // 0x00812210
-template <typename T> inline const T& MinRef(const T& a, const T& b) { return a < b ? a : b; }
+extern "C" int __cdecl memcmp(const void*, const void*, unsigned);
+#pragma intrinsic(memcmp)
+template <typename T> static inline const T& MinAlt(const T& a, const T& b) { return (b < a) ? b : a; }
+static inline int CompareStrings(const char* pBegin1, const char* pEnd1, const char* pBegin2, const char* pEnd2)
+{
+    const int n1 = (int)(pEnd1 - pBegin1);
+    const int n2 = (int)(pEnd2 - pBegin2);
+    const int nMin = MinAlt(n1, n2);
+    const int cmp = eastl::Compare(pBegin1, pBegin2, (unsigned)nMin);
+    return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
+}
 struct StrMap {
   int mDummy;
   RBNodeBase mAnchor;
@@ -4111,48 +4136,29 @@ struct StrMap {
 };
 
 // @ 0x00b1aba0
-InsertResult StrMap::StrMapInsert_s00b1aba0(const StrKeyedValue& value, int hint) {
-  InsertResult result;
+InsertResult StrMap::StrMapInsert_s00b1aba0(const StrKeyedValue& value, int) {
   StrNode* pCurrent = (StrNode*)mAnchor.mpNodeParent;
   RBNodeBase* pLowerBound = &mAnchor;
   bool bValueLessThanNode = true;
-  if (pCurrent) {
-    const char* kb = value.first.mpBegin;
-    int kLen = (int)(value.first.mpEnd - value.first.mpBegin);
-    do {
-      int nLen = (int)(pCurrent->key.mpEnd - pCurrent->key.mpBegin);
-      int minLen = MinRef(nLen, kLen);
-      int n = FUN_005f7870(kb, pCurrent->key.mpBegin, minLen);
-      if (!n) {
-        if (kLen < nLen) n = -1;
-        else n = kLen > nLen ? 1 : 0;
-      }
-      bValueLessThanNode = n < 0;
-      pLowerBound = pCurrent;
-      if (bValueLessThanNode) pCurrent = (StrNode*)pCurrent->mpNodeLeft;
-      else pCurrent = (StrNode*)pCurrent->mpNodeRight;
-    } while (pCurrent);
+  while (pCurrent) {
+    bValueLessThanNode = CompareStrings(value.first.mpBegin, value.first.mpEnd, pCurrent->key.mpBegin, pCurrent->key.mpEnd) < 0;
+    pLowerBound = pCurrent;
+    pCurrent = (StrNode*)(bValueLessThanNode ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight);
   }
-  RBNodeBase* pParent = pLowerBound;
+  RBNodeBase* const pParent = pLowerBound;
   if (bValueLessThanNode) {
-    if (pLowerBound != mAnchor.mpNodeLeft) {
+    if (pLowerBound != mAnchor.mpNodeLeft)
       pLowerBound = RBTreeDecrement(pLowerBound);
-    } else {
-      Iter i = DoInsertValueImpl(pParent, value, false);
-      result.first = i.mpNode;
-      result.second = true;
-      return result;
+    else {
+      const Iter it(DoInsertValueImpl(pLowerBound, value, false));
+      return InsertResult(it.mpNode, true);
     }
   }
   if (StringLess(&((StrNode*)pLowerBound)->key, &value.first)) {
-    Iter i = DoInsertValueImpl(pParent, value, false);
-    result.first = i.mpNode;
-    result.second = true;
-    return result;
+    const Iter it(DoInsertValueImpl(pParent, value, false));
+    return InsertResult(it.mpNode, true);
   }
-  result.first = pLowerBound;
-  result.second = false;
-  return result;
+  return InsertResult(pLowerBound, false);
 }
 
 // supporting types for FindClosestGameData (0x00b1add0)

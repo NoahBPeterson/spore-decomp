@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s009ed8c0/s009ed8c0.cpp  ?FromAxisSC@quaternion@checkerlib@@QAEPAU12@PBVvector_3@2@MMH@Z  009edcf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

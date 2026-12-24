@@ -9,6 +9,8 @@
 #include "rw/collision/Volume.h"
 #include "hkVector4.h"
 #include "hkRotation.h"
+namespace rw { namespace oldanimation { struct BlendCounts; }}
+namespace rw { namespace oldanimation { void BlendSlerpLerp(float *, float const *, float const *, rw::oldanimation::BlendCounts, float); }}
 
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -27,7 +29,6 @@ void* FUN_01200800(void*);            // 0x01200800
 // of a stub class so the ABI matches (cl rejects __thiscall on free functions).
 struct CtlRaw { void SetDesc(u32 fmt); };
 void  FUN_011ff680(void);             // 0x011ff680 (stride handler)
-void  FUN_011fed20(void);             // 0x011fed20 (stride handler)
 
 
 
@@ -369,7 +370,7 @@ void Ctl::SetFormat(u32 fmt)
     if ((u8)fmt == 1 && ((u8*)&fmt)[1] == 3 && ((u8*)&fmt)[2] == 0)
         *(void**)(s + 0x38) = (void*)FUN_011ff680;
     else
-        *(void**)(s + 0x38) = (void*)FUN_011fed20;
+        *(void**)(s + 0x38) = (void*)rw::oldanimation::BlendSlerpLerp;
 }
 
 // 011fdc70 -- construct the controller wrapper over `size` tracks
@@ -991,55 +992,57 @@ namespace oldanimation {
 // @ 0x011fe2c0
 int Interpolator_s011f_e2c0::AdvanceBack(float delta)
 {
-    float step = m_rate * delta;
+    TrackPlayer* const player = (TrackPlayer*)this;
+    const float step = player->m_speed * delta;
     if (step > 0.0f)
     {
-        float cur = m_cur;
-        Controller* c = m_ctrl;
-        float len = c->m_duration;
-        u32 n = m_tracks;
-        float f = cur - step;
-        m_done = 0;
-        if (f < 0.0f)
+        u32 tracks = player->m_tracks;
+        PlayedSet* const set = player->m_set;
+        const float length = set->m_length;
+        const float previous = player->m_time;
+        float time = previous - step;
+        player->m_18 = 0;
+        if (time < 0.0f)
         {
             do
-                f += len;
-            while (f < 0.0f);
-            float over = f - cur;
+                time += length;
+            while (time < 0.0f);
+            const float over = time - previous;
             if (over > 0.0f)
                 return Advance2(over);
         }
-        m_cur = f;
-        KeySlot* slot = (KeySlot*)m_keys;
-        if ((c->m_flags & 1) != 0)
+        player->m_time = time;
+        if (set->m_flags & 1)
         {
-            while (n != 0)
+            TrackCursor* cursor = player->m_cursors;
+            while (tracks)
             {
-                --n;
-                u8* k = (u8*)c->KeyOf(n);
-                u32 stride = *(u32*)(k + 4);
-                u8* e = (u8*)(slot->m_pos + stride - 0xc);
-                while (m_cur < *(float*)e)
-                    e += *(u32*)(e + 8);
-                slot->m_pos = (u32)e - stride + 0xc;
-                slot->m_end = (u32)e + (*(u32*)(e + 4) - stride) + 0xc;
-                ++slot;
+                --tracks;
+                const TrackShape* const shape = ((PlayedTracks*)set)->Shape(tracks);
+                const u32 size = shape->m_size;
+                LinkedKey* key = (LinkedKey*)(cursor->m_before + size - 12);
+                while (player->m_time < key->m_time)
+                    key = (LinkedKey*)((u8*)key + key->m_toValue);
+                cursor->m_before = (u8*)key - size + 12;
+                cursor->m_after = (u8*)key + (key->m_toNext - size) + 12;
+                ++cursor;
             }
         }
-        else if (n != 0)
+        else
         {
-            do
+            TrackCursor* cursor = player->m_cursors;
+            while (tracks)
             {
-                --n;
-                u8* k = (u8*)c->KeyOf(n);
-                u32 stride = *(u32*)(k + 4);
-                u8* e = (u8*)(slot->m_pos + stride - 4);
-                while (m_cur < *(float*)e)
-                    e -= stride;
-                slot->m_pos = (u32)e - stride + 4;
-                slot->m_end = slot->m_pos + stride;
-                ++slot;
-            } while (n != 0);
+                --tracks;
+                const TrackShape* const shape = ((PlayedTracks*)set)->Shape(tracks);
+                const u32 size = shape->m_size;
+                u8* key = cursor->m_before + size - 4;
+                while (player->m_time < *(const float*)key)
+                    key -= size;
+                cursor->m_before = key - size + 4;
+                cursor->m_after = cursor->m_before + size;
+                ++cursor;
+            }
         }
     }
     return 1;
@@ -1345,12 +1348,13 @@ void CopyVec4Void(__m128* dst, const __m128* src)
 // Retail keeps the +0x20 relocation base in a register (`push esi; mov esi,[edx+0x20]`), which only the
 // Toolkit 2003 compiler emits.
 // @ 0x01200890
-void Unbase3(Rel3* p, Base20Ctx* ctx)
+Base20Ctx* Unbase3(Rel3* p, Base20Ctx* ctx)
 {
 	int d = (int)p - (int)ctx->mpBase;
-	p->mV2 = p->mV2 - d;
-	p->mV0 = p->mV0 - d;
-	p->mV1 = p->mV1 - d;
+	p->mV2 -= d;
+	p->mV0 -= d;
+	p->mV1 -= d;
+	return ctx;
 }
 
 // @ 0x012008b0
@@ -1382,13 +1386,31 @@ void FixupHolder::Finish()
 	mpFn(0, this);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x01200960
 WorldCtx* FixupToIds(Fixup4* rec, WorldCtx* ctx)
 {
-	rec->mpLink = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpLink);
-	rec->mpData8 = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpData8);
-	rec->mpDataC = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpDataC);
-	rec->mpData10 = (void*)ctx->mpHost->mpArena->ObjectToId(rec->mpData10);
+	Arena* arena = ctx->mpHost->mpArena;
+	void* slot = rec->mpLink;
+	rec->mpLink = (void*)arena->ObjectToId(slot);
+
+	ArenaHost* host = ctx->mpHost;
+	slot = rec->mpData8;
+	arena = host->mpArena;
+	_ReadWriteBarrier();
+	rec->mpData8 = (void*)arena->ObjectToId(slot);
+
+	host = ctx->mpHost;
+	slot = rec->mpDataC;
+	arena = host->mpArena;
+	_ReadWriteBarrier();
+	rec->mpDataC = (void*)arena->ObjectToId(slot);
+
+	arena = ctx->mpHost->mpArena;
+	slot = rec->mpData10;
+	rec->mpData10 = (void*)arena->ObjectToId(slot);
 	return ctx;
 }
 

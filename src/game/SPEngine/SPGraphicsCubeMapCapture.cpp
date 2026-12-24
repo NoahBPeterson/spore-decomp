@@ -11,10 +11,6 @@
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
-struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void SetViewWindowArgs(float, float);  // 0x007c4b00
-    void SetCameraToWorldFromBasis(float*);  // 0x007c4d20
-};
 void* SP_CreateRaster(int, int, int, int, int);  // 0x00761420
 
 // ---- items of slice s006e1db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -459,10 +455,10 @@ void CaptureSceneViews(int self, cFaceCamera** cameras, float radius, float px, 
         xf.m[3][1] = py + d.y * farClip;
         xf.m[3][2] = pz + d.z * farClip;
 
-        ((cViewerOps*)cam)->SetCameraToWorldFromBasis((float*)&xf);
+        ((SP::cViewer*)cam)->SetCameraToWorldFromBasis((float*)&xf);
         ((SP::cViewer*)cam)->SetDepthRaster((rw::graphics::Raster*)raster);
         cam->SetViewportRect(0, 0, surface->w, surface->h);
-        ((cViewerOps*)cam)->SetViewWindowArgs(half, half);
+        ((SP::cViewer*)cam)->SetViewWindow(half, half);
         float clear[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
         ((SP::cViewer*)cam)->SetClearColor((*(cSPColorRGBA const*)(clear)));
         ((SP::cViewer*)cam)->SetRenderType(p10, 0);

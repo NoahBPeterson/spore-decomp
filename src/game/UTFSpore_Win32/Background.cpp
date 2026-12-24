@@ -239,36 +239,45 @@ void Fn8e61b0(void** pp, RectT_s008e_6340<float> r, void* p6, RectT_s008e_6340<f
 }
 // ---- items of slice s008e6340 end
 
+// The 2D renderer a rendering context starts with; only the slot used here is named.
+struct IRenderer2D {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3(); virtual void Slot4(); virtual void Slot5();
+    virtual void Slot6(); virtual void Slot7(); virtual void Slot8(); virtual void Slot9(); virtual void Slot10(); virtual void Slot11();
+    virtual void Slot12(); virtual void Slot13(); virtual void Slot14(); virtual void Slot15(); virtual void Slot16(); virtual void Slot17();
+    virtual void Slot18(); virtual void Slot19(); virtual void Slot20(); virtual void Slot21();
+    virtual void DrawRect(const RectF* rect, void* image, const RectF* uv);   // +0x58
+};
 // @ 0x008e61b0
-void Fn8e61b0(void** pp, RectF r, void* p6, RectF* p7)
+void Fn8e61b0(IRenderer2D** context, RectF rect, void* image, RectF* clip)
 {
-    if (p7->x0 <= r.x0 && r.x1 <= p7->x1 && p7->y0 <= r.y0 && r.y1 <= p7->y1) {
-        RectF out;
-        out.x0 = 0.0f;
-        out.y0 = 0.0f;
-        out.x1 = 1.0f;
-        out.y1 = 1.0f;
-        (*(void (__thiscall**)(void*, const RectF*, void*, RectF*))
-             ((*(int*)*pp) + 0x58))(*pp, &r, p6, &out);
+    RectF area;   // the whole texture when nothing is clipped, else the visible part of the rectangle
+    if (rect.x0 >= clip->x0 && clip->x1 >= rect.x1 && rect.y0 >= clip->y0 && clip->y1 >= rect.y1) {
+        area.x0 = 0.0f;
+        area.y0 = 0.0f;
+        area.x1 = 1.0f;
+        area.y1 = 1.0f;
+        (*context)->DrawRect(&rect, image, &area);
         return;
     }
-    float w = r.x1 - r.x0;
-    float h = r.y1 - r.y0;
-    if (w >= 1.0f && h >= 1.0f) {
-        RectF inter = r;
-        inter.Intersect(r, *p7);
-        if (inter.x0 != inter.x1 && inter.y0 != inter.y1) {
-            float u = 1.0f / w;
-            float v = 1.0f / h;
-            RectF out;
-            out.x0 = (inter.x0 - r.x0) * u;
-            out.y0 = (inter.y0 - r.y0) * v;
-            out.x1 = (inter.x1 - r.x0) * u;
-            out.y1 = (inter.y1 - r.y0) * v;
-            (*(void (__thiscall**)(void*, const RectF*, void*, RectF*))
-                 ((*(int*)*pp) + 0x58))(*pp, &inter, p6, &out);
-        }
-    }
+    const float w = rect.x1 - rect.x0;
+    const float h = rect.y1 - rect.y0;
+    if (1.0f > w || 1.0f > h)
+        return;
+    area.x0 = rect.x0;
+    area.y0 = rect.y0;
+    area.x1 = rect.x1;
+    area.y1 = rect.y1;
+    area.Intersect(rect, *clip);
+    if (area.x0 == area.x1 || area.y0 == area.y1)
+        return;
+    const float scaleX = 1.0f / w;
+    const float scaleY = 1.0f / h;
+    RectF uv;
+    uv.x0 = (area.x0 - rect.x0) * scaleX;
+    uv.y0 = (area.y0 - rect.y0) * scaleY;
+    uv.x1 = (area.x1 - rect.x0) * scaleX;
+    uv.y1 = (area.y1 - rect.y0) * scaleY;
+    (*context)->DrawRect(&area, image, &uv);
 }
 
 // @ 0x008e6340

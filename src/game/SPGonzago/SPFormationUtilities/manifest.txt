@@ -14,9 +14,9 @@
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?Assign@tSlot@cActionCircle_s00af_9aa0@SP@@QAEPAV123@PBV123@@Z  00afa230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afa430@@YAPAVtSlot@cActionCircle_s00af_9aa0@SP@@PAV123@00@Z  00afa430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afa4a0@@YAPAVtSlot@cActionCircle_s00af_9aa0@SP@@PAV123@00@Z  00afa4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPFormationUtilities.cpp  ?FindSlotByAgent@cActionCircle_s00af_ab70@SP@@QAEHPAVcGameData_s00af_ab70@2@@Z  00afad30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?FindSlotByAgent@cActionCircle_s00af_ab70@SP@@QAEHPAVcGameData@2@@Z  00afad30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FindClosestFreeSlotPtr@cActionCircle_s00af_ab70@SP@@QAEPAVtSlot@12@PBUcSPVector3_s00af_ab70@2@@Z  00afad70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPFormationUtilities.cpp  ?RemoveAgent@cActionCircle_s00af_ab70@SP@@QAEXPAVcGameData_s00af_ab70@2@@Z  00afae50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?RemoveAgent@cActionCircle_s00af_ab70@SP@@QAEXPAVcGameData@2@@Z  00afae50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?RemoveSlotsByReservingId@cActionCircle_s00af_ab70@SP@@QAEXI@Z  00afb020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?PushBack@cPtrVec@@QAEXPAPAX@Z  00afc470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  _FUN_00afc4b0  00afc4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -33,3 +33,9 @@
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afb6a0@@YAXPAHHHHUDistCmp@@@Z  00afb6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afbfb0@@YAXPAH0UDistCmp_afbfb0@@@Z  00afbfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afc500@@YAXPAH0HUDistCmp_afc500@@@Z  00afc500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  _PartitionSlots  00afb540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?IsCloser@DistCtx@@QBE_NHH@Z  00afadb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  _SortSlotsByDistanceA  00afb230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  _SortSlotsByDistanceB  00afb340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  _HeapSiftDown_00afb8f0  00afb8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afc2a0@@YAXPAH00UDistCmp@@@Z  00afc2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

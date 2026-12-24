@@ -1,6 +1,5 @@
 01012820 230 not reconstructed in this pass (grob-shock helper; out of budget); not byte-exact; size 0 vs 230; equiv: not run (no definition); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 010129c0 222 not reconstructed in this pass (grob-shock helper; out of budget); not byte-exact; size 0 vs 222; equiv: not run (no definition); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
-01012b50 199 regalloc: grob-shock helper, now understood. Two register choices remain: retail keeps the star in ebx and the event in edi, ours the reverse, and retail stores the [esp+0x10] temporary after the vtable loads. Parameter copies, reference-count wrapper shapes and declaration order do not change it. This form is not in the tree; the source here is an earlier version. (flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast)
 01012ff0 357 not reconstructed in this pass (eastl::partial_sort for tGrobShockData*); not byte-exact; size 0 vs 357; equiv: not run (no definition); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 01013200 435 not reconstructed in this pass (grob-shock helper; out of budget); not byte-exact; size 0 vs 435; equiv: not run (no definition); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 010133c0 270 not reconstructed in this pass (SP::PirateRaidPlunderEvent::TryCreateMission); not byte-exact; size 0 vs 270; equiv: not run (no definition); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -42,3 +42,5 @@
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?PushFront@ListHead@TE@@QAEXPBX@Z  00f6bd20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?RenderQuads@cTerrainEditor_s00f6_c600@@QAEXPBUBrushRaw_s00f6_c800@@PBXHHPBIPBM_NH@Z  00f6c600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?RenderFace@cTerrainEditor_s00f6_c800@@QAEXPAXHPBUBrushRaw_s00f6_c800@@PBIPBM_NH@Z  00f6c800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?CopyElemsForward@@YAPAUBrushPolyValue@@PAU1@00@Z  00f4b4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?CopyTexRange_00f6b4b0@@YA?AU?$TexGenIter_00f6b4b0@UTexDesc@@@@U?$TexGenIter_00f6b4b0@$$CBUTexDesc@@@@0U1@UTexFalseType_00f6b4b0@@@Z  00f6b0e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

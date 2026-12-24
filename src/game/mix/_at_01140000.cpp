@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "rw/audio/core/System.h"
 #include "EA/Audio/System.h"
+void GrowScratch(void **, int *, int, int);
 using EA::Audio::System;
 void FUN_01133450();  // 0x01133450
 
@@ -87,7 +88,6 @@ struct MixVoice {            // 0x5c bytes
     int     f54;             // +0x54
     int     f58;             // +0x58
 };
-void  FUN_01158b10(void*, void*, int, int);        // 0x1158b10
 void* FUN_011e0744(void*, const void*, uint32_t);// 0x11e0744  (memcpy thunk)
 extern "C" void  SNDMEMI_alloc(void*, int) throw(...);                   // 0x113ec90
 extern "C" void  FUN_011741b0(void*) throw(...);                         // 0x11741b0
@@ -131,7 +131,7 @@ extern "C" int FUN_01141dd0(SndFilter* f, int n, int unused, void* buf)
         if (filter->mnChannel == 0) {
             const int needed = filter->mpState->mPositions[0] + n;
             if (needed > filter->mpState->mnCapacity)
-                FUN_01158b10(&filter->mpState->mnSamples, &filter->mpState->mnCapacity, needed, 4);
+                GrowScratch((void **)&filter->mpState->mnSamples, &filter->mpState->mnCapacity, needed, 4);
             void* outputs[2];
             outputs[0] = buf;
             outputs[1] = (float*)filter->mpState->mnSamples + filter->mpState->mPositions[0];

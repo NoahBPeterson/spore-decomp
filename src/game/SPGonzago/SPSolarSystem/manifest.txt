@@ -17,3 +17,4 @@
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?FUN_013526b0@@YAXXZ  013526b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?Write@cISerializableObject@@UAE_NAAVcIObjectDatabaseOStream@SP@@@Z  00c83b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?DoInsertValue@CountedPtrVector@@QAEXPAPAUCounted@@0@Z  00423c40  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPSolarSystem.cpp  ?DoInsertValue@Record56Vector@@QAEXPAUcSPTransform@@ABU2@@Z  00423960  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include

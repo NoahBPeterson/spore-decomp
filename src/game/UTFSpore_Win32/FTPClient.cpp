@@ -1,5 +1,7 @@
 // src/game/UTFSpore_Win32/FTPClient.cpp -- EA::Internet::FTPClient retail implementation
 #include "game/types.h"
+#include "EA/IO/FileUtil.h"
+bool EnsureDirectoryExists(wchar_t const *);
 
 // ---------------------------------------------------------------------------
 // @ 0x00688f00: wide-string concatenation operator+ (retail 0x00688f00).
@@ -83,10 +85,7 @@ WStr_s00688fa0* ConcatW_s00688f00(WStr_s00688fa0* out, const WStr_s00688fa0* a, 
 // Localized save-area text provider returned by SP::GetSaveArea (0x006b1f90).
 struct TextSource_s00688fa0 { void* vtbl; };
 extern "C" TextSource_s00688fa0* GetTextSource(unsigned int id);  // 0x006b1f90
-extern "C" int IsValidPtr(const void* p);                         // 0x00931fd0 (EA::IO::File::Remove)
-extern "C" int TagWideString(const void* p);                      // 0x00932ae0
 extern "C" int IsValidPathPtr(const void* p);                     // 0x00931fa0 (EA::IO::File::Exists)
-extern "C" void TransferPath(void* dst, const void* src, int f);  // 0x00931ff0 (EA::IO::File::Move)
 
 // Allocation-site tag ("EASTL") and the constant path suffix.
 extern "C" const char gAllocTag013f09b4[];   // 0x013f09b4
@@ -121,7 +120,7 @@ void* CommitJob(const wchar_t* path)
     HeapCopy(s3.mpBegin, s2.mpBegin, n * 2);
     s3.mpEnd = s3.mpBegin + n;
     *s3.mpEnd = 0;
-    (void)TagWideString(s3.mpBegin);
+    (void)EnsureDirectoryExists(s3.mpBegin);
 
     {
         WStr_s00688fa0 tmp;
@@ -129,7 +128,7 @@ void* CommitJob(const wchar_t* path)
         if (r != &s3)
             s3.Assign(r->mpBegin, r->mpEnd);
     }
-    (void)IsValidPtr(s3.mpBegin);
+    (void)EA::IO::File::Remove(s3.mpBegin);
 
     DbFile_s00688fa0* file = new(gAllocTag013f09b4, 0, 0, 0, 0) DbFile_s00688fa0(0, 0);
     if (file != 0)
@@ -158,7 +157,7 @@ void JobCommitFile(const wchar_t* a, const wchar_t* b)
     HeapCopy(cache.mpBegin, locale.mpBegin, n * 2);
     cache.mpEnd = cache.mpBegin + n;
     *cache.mpEnd = 0;
-    (void)TagWideString(cache.mpBegin);
+    (void)EnsureDirectoryExists(cache.mpBegin);
 
     WStr_s00688fa0 ext;
     ext.AssignCStr(b);
@@ -176,9 +175,12 @@ void JobCommitFile(const wchar_t* a, const wchar_t* b)
         WStr_s00688fa0 name;
         ConcatW_s00688f00(&name, &ext, &suffix);
         if (IsValidPathPtr(ext.mpBegin))
-            TransferPath(ext.mpBegin, name.mpBegin, 1);
-        TransferPath(out.mpBegin, ext.mpBegin, 1);
+            EA::IO::File::Move(ext.mpBegin, name.mpBegin, 1);
+        EA::IO::File::Move(out.mpBegin, ext.mpBegin, 1);
         if (IsValidPathPtr(name.mpBegin))
-            (void)IsValidPtr(name.mpBegin);
+            (void)EA::IO::File::Remove(name.mpBegin);
     }
 }
+
+// @ 0x0120c7c0 __unwindfunclet$??Hport_00688f00@@YA?AUWString@0@ABU10@0@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00688f00)

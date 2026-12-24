@@ -21,6 +21,7 @@ extern "C" char g_14a6254[];
 
 #if _MSC_VER >= 1400
 #include <intrin.h>
+#include "EA/Variant.h"
 #else
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 #endif
@@ -868,7 +869,6 @@ extern "C" void __stdcall arr_dtor1(void*);
 extern "C" void __stdcall arr_dtor2(void*);
 extern "C" void __stdcall arr_dtor3(void*);
 struct Method { void M(); };
-struct VA { void Destruct(int); };
 extern char g_16029b0[];
 extern unsigned char g_16029c0;
 extern char g_16032a8[];
@@ -880,7 +880,7 @@ extern char g_1604b48[];
 
 // @ 0x013bed20
 void f_013bed20() {
-    if (g_16029c0 & 4) ((VA*)g_16029b0)->Destruct(0);
+    if (g_16029c0 & 4) ((EA::Variant*)g_16029b0)->Destruct(0);
 }
 
 // @ 0x013bed40

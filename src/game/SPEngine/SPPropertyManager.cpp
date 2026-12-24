@@ -812,15 +812,28 @@ struct IResEntry {
 struct cPropertyFactory {                                             // the Factory subobject (this = manager + 4)
     bool WriteResource(PropList* list, IResEntry* entry, int a3, int a4);   // @ 0x006aa130
 };
+extern "C" void* __cdecl memmove(void*, const void*, size_t);
+static inline int* CopyRange(int* first, int* last, int* out)
+{
+    return (int*)memmove(out, first, (size_t)((size_t)last - (size_t)first)) + (last - first);
+}
 struct BoolVec {
-    void* mpBegin;   // +0
-    void* mpEnd;     // +4
+    int* mpBegin;   // +0
+    int* mpEnd;     // +4
+    int* begin() { return mpBegin; }
+    int* end() { return mpEnd; }
+    bool empty() const { return mpBegin == mpEnd; }
+    int* erase(int* first, int* last)
+    {
+        CopyRange(last, mpEnd, first);
+        mpEnd -= (last - first);
+        return first;
+    }
 };
 struct BoolVecOwner {
     void* vtbl;      // +0
     bool Append(int arg1, BoolVec* v);
 };
-void BoolVec_DoInsertValue(void* dst, void* src, int count);
 
 struct RehashResult {
     bool first;
@@ -3030,12 +3043,10 @@ bool BoolVecOwner::Append(int arg1, BoolVec* v)
     typedef void (__thiscall* Fn48)(void*, int, BoolVec*);
     ((Fn48)((void**)vtbl)[0x48 / 4])(this, arg1, v);
 
-    SortDefault((int*)v->mpBegin, (int*)v->mpEnd);
-    void* dst = Unique((int*)v->mpBegin, (int*)v->mpEnd);
-    void* src = v->mpEnd;
-    BoolVec_DoInsertValue(dst, src, 0);
-    v->mpEnd = (char*)v->mpEnd - (((char*)src - (char*)dst) >> 2) * 4;
-    return v->mpBegin != v->mpEnd;
+    SortDefault(v->mpBegin, v->mpEnd);
+    int* last = Unique(v->begin(), v->end());
+    v->erase(last, v->end());
+    return !v->empty();
 }
 
 // @ 0x006aa130
@@ -3830,3 +3841,15 @@ CtorObj_006ab3d0* __fastcall FUN_006ab3d0(CtorObj_006ab3d0* self)
     self->mFlag1e8 = 0;
     return self;
 }
+
+// @ 0x0120da20 __unwindfunclet$?PreloadPropertyLists@cPropertyManager@SP@@UAEXXZ$0
+// (the unwind funclet the compiler emits for the function at 0x006a7e40)
+
+// @ 0x0120ddc0 __unwindfunclet$?ReadResource@cPropertyManager@SP@@UAE_NPAVRecord@ResourceMan@EA@@PAVResource@45@PAXI@Z$2
+// (the unwind funclet the compiler emits for the function at 0x006ab120)
+
+// @ 0x0120dac0 __unwindfunclet$?GetVariantValueDescription@@YAXPAVProperty@@PAUString8Local@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x006a8610)
+
+// @ 0x0120dbb0 __unwindfunclet$?Init@cPropertyManager@SP@@UAE_NXZ$0
+// (the unwind funclet the compiler emits for the function at 0x006a9b60)

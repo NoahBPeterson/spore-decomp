@@ -7,6 +7,8 @@
 #include <string.h>
 #include "sse_helpers.h"
 #include "SP/Accessor.h"
+int YUV_convert(unsigned char const *, unsigned char const *, unsigned char const *, int, int, int, unsigned char *, int, int);
+void * rw_atom_singleton_get();
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // half-texel offsets added to screen-space quad corners (Direct3D 9 pixel centers)
@@ -20,12 +22,9 @@ extern u32   DAT_01493d20;
 extern u32   DAT_01493d80;
 extern u32   DAT_01485720;    // 1.0f
 void* __cdecl  FUN_0067dd60();                       // 0x0067dd60
-void* __cdecl  FUN_011e58c0();                       // 0x011e58c0
 extern "C" char  __cdecl  FUN_006ddcc0(int, int, void*, void*) throw(...); // 0x006ddcc0
 void  __cdecl  FUN_006ddd80(int, void*, void*, void*); // 0x006ddd80
 // planar YUV 4:2:0 -> 32-bit RGB blit (0x00fceb30)
-void  __cdecl  FUN_00fceb30(const u8* y, const u8* u, const u8* v, int yPitch, int width, int height,
-                            u8* dst, int dstPitch, int flags);
 void rw_movie_VideoRenderable_GetDataBufSizes(int w, int h, int format, int flag, unsigned int* out);  // VideoRenderable::GetDataBufSizes
 void* __cdecl  FUN_00d06400();                       // 0x00d06400
 struct Ext {
@@ -153,7 +152,7 @@ extern u32   DAT_01485720;    // 1.0f
 void Vid::f9460(void* p)
 {
     *(void**)((char*)this + 4) = p;
-    *(void**)((char*)this + 8) = FUN_011e58c0();
+    *(void**)((char*)this + 8) = rw_atom_singleton_get();
 }
 
 static inline void RegisterTarget(RasterTarget* target)
@@ -177,7 +176,7 @@ u8 Vid::f9480(RenderPartReset* frame)
             const u8* y = (const u8*)frame->partData[0];
             const u8* u = y + mWidth * mHeight;
             const u8* v = u + (mWidth >> 1) * (mHeight >> 1);
-            FUN_00fceb30(y, u, v, mWidth, mWidth, mHeight, lock.pixels, mPitch * 4, 1);
+            YUV_convert(y, u, v, mWidth, mWidth, mHeight, lock.pixels, mPitch * 4, 1);
             target = mTarget;
             RegisterTarget(target);
             target->mpRaster->Unlock(&lock);

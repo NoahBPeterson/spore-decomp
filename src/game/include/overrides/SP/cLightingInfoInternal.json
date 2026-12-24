@@ -1,0 +1,19 @@
+{
+  "SP::cLightingInfoInternal": {
+    "insert": [
+      {
+        "after": "mPosition",
+        "name": "mRadius",
+        "desc": "prim:float",
+        "size": 4
+      },
+      {
+        "after": "mRadius",
+        "name": "mFade",
+        "desc": "prim:float",
+        "size": 4
+      }
+    ],
+    "evidence": "retail elements are 0x2c bytes: CreateLightingInfo 0x0070c830 copies 0xb dwords, defaults +0x18 to 0 and +0x1c to 1.0f, then stores its radius argument at +0x18 and the result of 0x00705970 at +0x1c; the three IDs follow at +0x20/+0x24/+0x28 (each set to -1). UpdateLightingInfo 0x0070cab0 and the copy constructor 0x00705bb0 use the same offsets."
+  }
+}

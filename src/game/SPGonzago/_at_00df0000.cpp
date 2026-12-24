@@ -3,6 +3,9 @@
 // canonical names.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/UTFWin/IWindow.h"
+#include "cSPUILayout.h"
+#include "Spui/SPUIHelpers.h"
 
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -18,31 +21,15 @@ typedef unsigned int uint;
 // ---- items of slice s00df47b0 (galaxy game-entry state machine) ----
 struct Rect_s00df_47b0 { float left, top, right, bottom; };
 
-struct IWindow_s00df_47b0 {
-    PV2 PV
-    virtual IWindow_s00df_47b0* FindWindowByID(uint32_t id);   // +0x0c
-    PV8 PV2
-    virtual const Rect_s00df_47b0& GetArea();                  // +0x38
-    PV8 PV2
-    virtual void SetLocation(float x, float y);                // +0x64
-    PV4 PV
-    virtual void SetFlag(int flag, bool value);                // +0x7c
-    virtual void SetText(const wchar_t* text);                 // +0x80
-};
 
-class cSPUILayout_s00df_47b0 { public:
-    IWindow_s00df_47b0* FindWindowByID(uint32_t id, bool recursive); // 0x008105b0
-};
 
-void __cdecl FUN_008099a0(IWindow_s00df_47b0* window, int a, int b); // BeginModal, 0x008099a0
-void __cdecl FUN_00809c50(IWindow_s00df_47b0* window, int a, int b); // EndModal, 0x00809c50
 
 struct GalaxyView_s00df_47b0
 {
     uint8_t       m_pad0[8];                       // +0x00
     void*         m_state8;                        // +0x08
     uint8_t       m_pad0c[0x48];                   // +0x0c
-    cSPUILayout_s00df_47b0 mLayout54;              // +0x54
+    cSPUILayout mLayout54;              // +0x54
 };
 
 // ---- items of slice s00df5670 (UI::cDownloadDialog) ----
@@ -98,13 +85,7 @@ struct MsgObj_s00df_5670 {
     virtual int   m14(int a, int b, int c);
 };
 
-struct cSPUILayout_s00df_5670 {
-    void* FindWindowByID(uint id, int b);       // 0x008105b0 (ret 8)
-    void  Shutdown(uint b);                     // 0x00811ad0 (ret 4)
-    void  dtor();                               // 0x00811fe0
-};
 
-void  __cdecl SPUIHelpers_EndModal(void* p, int a, int b);           // 0x00809c50 (cdecl)
 float __cdecl SPUIHelpers_GetElapsedSeconds();                       // 0x00805080
 void  __cdecl FUN_00808230(void* p, float* f);                       // 0x00808230 (ret 8)
 // The message server is a plain object; only its vtable slot +0x14 (m14) is used.
@@ -126,7 +107,7 @@ struct cDownloadDialog {
     void* mpVtbl_00;        // +0x00
     void* mpVtbl_04;        // +0x04  Resource::Async
     void* mpVal_08;         // +0x08
-    union { void* mpNode_0c; void* m_entryEnd; cSPUILayout_s00df_5670* mpLayout_0c; }; // +0x0c
+    union { void* mpNode_0c; void* m_entryEnd; cSPUILayout* mpLayout_0c; }; // +0x0c
     float m_timerBase;      // +0x10
     float m_timerPeriod;    // +0x14
     char  m_active;         // +0x18
@@ -149,7 +130,7 @@ struct cDownloadDialog {
     int   m_index;          // +0x50
     char  m_layout[0x08];   // +0x54
 
-    cSPUILayout_s00df_5670* Layout() { return (cSPUILayout_s00df_5670*)((char*)this + 0x54); }
+    cSPUILayout* Layout() { return (cSPUILayout*)((char*)this + 0x54); }
 
     float         FUN_00df54f0(float f);             // 0x00df54f0
     void          FUN_00df57d0(int b);               // 0x00df57d0
@@ -171,20 +152,20 @@ struct cGalaxyGameEntryUIStateMachine {
 void cGalaxyGameEntryUIStateMachine::FUN_00df53d0(bool show)
 {
     GalaxyView_s00df_47b0* view = (GalaxyView_s00df_47b0*)this;
-    IWindow_s00df_47b0* window = view->mLayout54.FindWindowByID(0x431e538, true);
+    EA::UTFWin::IWindow* window = view->mLayout54.FindWindowByID(0x431e538, true);
     if (window) {
         window->SetFlag(1, show);
         if (show)
-            FUN_008099a0(window, 0, 1);
+            SPUIHelpers::BeginModal(window, 0, 1);
         else
-            FUN_00809c50(window, 0, 1);
+            SPUIHelpers::EndModal(window, 0, 1);
     }
 }
 
 // @ 0x00df57d0
 void cDownloadDialog::FUN_00df57d0(int b)
 {
-    SPUIHelpers_EndModal(mpNode_0c, 0, 1);
+    SPUIHelpers::EndModal((EA::UTFWin::IWindow *)mpNode_0c, 0, 1);
     ((IWinNode_s00df_5670*)mpNode_0c)->v108(this);
     if (mpNode_0c) {
         IWinNode_s00df_5670* p = (IWinNode_s00df_5670*)mpNode_0c;

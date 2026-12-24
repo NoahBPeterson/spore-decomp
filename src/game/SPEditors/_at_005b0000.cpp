@@ -1479,6 +1479,7 @@ class cSPEditorManipulation56 : public cSPEditorManipulationObject_s005b_94b0, p
   bool m89;                                   // +0x89
   bool m8a;                                   // +0x8a
 
+  void PostAnimatedEvent(uint32_t id);
   bool DoOnMouseDown(int button, float x, float y, int modifiers);
   void Update(float dt);
   void Other1(cSPEditorBlock_s005b_94b0* block, int mode, cSPVector3_s005b_94b0 rayOrigin, cSPVector3_s005b_94b0 rayDirection,
@@ -1567,37 +1568,36 @@ GenericIterator_005ba0f0<void**> CopyAutoRefRange(
 }  // namespace SP
 // ---- items of slice s005b94b0 end
 
-// @ 0x005b94b0
 namespace SP {
+// Posts an animated event about the manipulated block and its model.
+__forceinline void cSPEditorManipulation56::PostAnimatedEvent(uint32_t id) {
+    void* const memory = EASTL_allocator_allocate(sizeof(cSPEditorAnimatedEventInfo_s005b_94b0), g_13eb430, 0, 0, 0, 0);
+    cSPEditorAnimatedEventInfo_s005b_94b0* const info = memory ? ctorAnimatedEventInfo(memory) : 0;
+    if (info)
+        info->AddRef();
+    cSPEditorBlock_s005b_94b0* const block = mBlock;
+    void* const model = block == 0 ? 0 : block->mEditorModel;
+    info->MessagePost(id, block, model, 0, 0, 0.0f, 0, -1, 1.0f);
+    if (info)
+        info->Release();
+}
+
+// @ 0x005b94b0
 bool cSPEditorManipulation56::DoOnMouseDown(int button, float x, float y, int modifiers) {
     (void)button; (void)x; (void)y; (void)modifiers;
     if (mChangedObject || m89) {
-        unsigned att = mBlock->mBooleanAttributes0;
-        uint32_t id = 0;
-        bool post = true;
-        if ((att >> 1) & 1) {
-            id = 0x0428e920u;
-        } else if (att & 0x4) {
-            post = false;
-        } else if (m89) {
-            id = 0x8e04ce1au;
-        } else {
-            id = 0xda95baa5u;
-        }
-        if (post) {
-            cSPEditorAnimatedEventInfo_s005b_94b0* ev = 0;
-            void* raw = EASTL_allocator_allocate(0x30, (const char*)g_13eb430, 0, 0, 0, 0);
-            if (raw) ev = ctorAnimatedEventInfo(raw);
-            if (ev) ev->AddRef();
-            void* model = 0;
-            if (mBlock) model = mBlock->mEditorModel;
-            (*(cSPEditorAnimatedEventInfo_s005b_94b0**)&ev)->MessagePost(id, mBlock, model, 0, 0, 0.0f, 0, -1, 1.0f);
-            if (ev) ev->Release();
+        const unsigned attributes = mBlock->mBooleanAttributes0;
+        if ((unsigned char)(attributes >> 1) & 1) {
+            PostAnimatedEvent(0x0428e920);
+        } else if (!((unsigned char)(attributes >> 2) & 1)) {
+            if (m89)
+                PostAnimatedEvent(0x8e04ce1a);
+            else
+                PostAnimatedEvent(0xda95baa5);
         }
     }
-    if (mBlock->mpParent) {
+    if (mBlock->mpParent)
         mBlock->mpParent->SetUIState(m84, true, false, true);
-    }
     UpdateBlockState(mBlock, &mVec, 1, 0, 0, 0, 1, 1);
     DeleteInvalidBlocks(mBlock, &mVec);
     return true;

@@ -50,3 +50,4 @@
 ../src/game/UTFSpore_Win32/manager2.cpp  ?SetCaptureTarget@RetailWindowMgr@@QAEXHPAVIWindowIface@@@Z  00959cf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?AssignFrom@MsgList@@QAEPAU1@PAU1@@Z  0095a870  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?Plot@RetailWindowMgr@@QAEXPBV?$RectT@M@EA@@@Z  009586f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?CallTargetWithMessage@RetailWindowMgr@@QAEDPAVRetailWindow@@PAUWindowMsg@@PAUSendEventNode@@DI@Z  00958920  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

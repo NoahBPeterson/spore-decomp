@@ -29,6 +29,10 @@ extern "C" char g_1499a30[];
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 #include "EA/Messaging/Server.h"
+#include "SP/GameNounManagerHelpers.h"
+#include "Simulator/Serialization.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/cEditorModelParser.h"
 struct ProfileParent {  // defined in SPEngine/SPLoadSaveHelp.cpp
     bool AddChild(unsigned int, void const*, wchar_t const*);  // 0x00695b40
 };
@@ -911,7 +915,6 @@ namespace SP { cSpaceRelationshipTuning_s01038410* GetSpaceRelationshipTuning_s0
 
 namespace SP {
 int GetUniverseContext_s01038410();                             // 0x1021080
-uint32_t GetPlayerEmpireID_s01038410();                         // 0x1021090
 cEmpire_s01038410* GetPlayerEmpire_s01038410();                           // 0x1021300
 cStarRecord_s01038410* GetActiveStarRecord_s01038410();                   // 0x1021240
 }
@@ -1138,7 +1141,7 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
     const Vector3_s01038410& activePos = activeStar->GetPosition();
     bool inGalaxy = SP::GetUniverseContext_s01038410() == 2;
     bool inSolar = SP::GetUniverseContext_s01038410() == 1;
-    uint32_t playerID = SP::GetPlayerEmpireID_s01038410();
+    uint32_t playerID = SP::GetPlayerEmpireID();
     uint32_t solarInterval = SseRoundToInt(SpaceEconomyTuning_s01038410()->GetTradeRouteUFOInterval() * 1000.0f);
     uint32_t shipInterval = SseRoundToInt(SpaceEconomyTuning_s01038410()->GetTradeRouteShipInterval() * 1000.0f);
     uint32_t bundleInterval = SseRoundToInt(SpaceEconomyTuning_s01038410()->GetTradeRouteBundleInterval() * 1000.0f);
@@ -1338,7 +1341,7 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
                 route.mTradeRouteProgress = 100.0f;
             if (route.mTradeRouteProgress >= 100.0f && !wasCaptured) {
                 StarMap_s01038410()->FilterHelperRebuild(1);
-                uint32_t player = SP::GetPlayerEmpireID_s01038410();
+                uint32_t player = SP::GetPlayerEmpireID();
                 cStarRecord_s01038410* other = 0;
                 if (starA->GetPoliticalID() == player)
                     other = starB;
@@ -1477,10 +1480,6 @@ struct SlotMessage_010393a0 : MessageData_010393a0, MessageInterface_010393a0 {
     ~SlotMessage_010393a0();   // 0x00421cf0
     virtual void Slot0();
 };
-struct MessageServer_010393a0 {
-    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
-    virtual void Post(unsigned int id, MessageInterface_010393a0* message, int flags);   // +0x14
-};
 struct Vec3_010393a0 {
     float x, y, z;
     Vec3_010393a0() {}
@@ -1497,7 +1496,6 @@ struct StarRecord_010393a0 {
     const Vec3_010393a0& GetRecordPosition();             // 0x005c65e0
 };
 Star_010393a0* GetActiveStar_010393a0();                  // 0x01021230
-MessageServer_010393a0* GetMessageServer_010393a0();      // 0x0067dcc0
 struct TradeKey_010393a0 {
     uint32_t mFirst, mSecond;
     TradeKey_010393a0(uint32_t a, uint32_t b) : mFirst(a), mSecond(b) {}
@@ -1572,7 +1570,7 @@ void cSpaceTradeRouteManager_s0103_93a0::AddTradeRoute(cStarRecord_s0103_93a0* p
         message.SetUint(1, star2);
         message.SetUint(2, politicalID1);
         message.SetUint(3, politicalID2);
-        GetMessageServer_010393a0()->Post(message.mData[10], &message, 0);
+        SP::MessageServer()->MessageSend(message.mData[10], &message, 0);
     }
 }
 
@@ -1589,40 +1587,24 @@ void FUN_00b1fbf0();
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
-void Shared0_00675ca0();
 void Shared1_00b1fbf0();
 void Row0_00694f00();
 void Row0_00693090();
-void Row0_00572840();
-void Row0_00572810();
 void Row1_00694f00();
 void Row1_00693090();
-void Row1_00572840();
-void Row1_00572810();
 void Row2_00694f00();
 void Row2_00693090();
-void Row2_00572840();
-void Row2_00572810();
 void Row3_00694f00();
 void Row3_00693090();
-void Row3_00572840();
-void Row3_00572810();
 void Row4_00694f00();
 void Row4_00693090();
-void Row4_00572840();
-void Row4_00572810();
 void Row5_00694f00();
 void Row5_00693090();
-void Row5_00572840();
-void Row5_00572810();
-void Shared2_00acbb80();
 void Shared3_00b1fbf0();
 void Row6_00694fc0();
-void Row6_006930b0();
 void Row6_00ac88f0();
 void Row6_00572810();
 void Row7_00694fc0();
-void Row7_006930b0();
 void Row7_00ac88f0();
 void Row7_00572810();
 
@@ -1636,12 +1618,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Row0_00572810;
-    rec.mpFn28     = (void*)&Row0_00572840;
+    rec.mpFn24     = (void*)&Simulator::ReadInt32;
+    rec.mpFn28     = (void*)&WriteUint32Value;
     rec.mpFn2c     = (void*)&Row0_00693090;
     rec.mpFn30     = (void*)&Row0_00694f00;
     rec.mpFn34     = (void*)&Shared1_00b1fbf0;
-    rec.mpFn38     = (void*)&Shared0_00675ca0;
+    rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
     rec.mFieldOfs  = 4;
     g_t15b7dc0[0] = rec;
 
@@ -1650,12 +1632,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Row1_00572810;
-    rec.mpFn28     = (void*)&Row1_00572840;
+    rec.mpFn24     = (void*)&Simulator::ReadInt32;
+    rec.mpFn28     = (void*)&WriteUint32Value;
     rec.mpFn2c     = (void*)&Row1_00693090;
     rec.mpFn30     = (void*)&Row1_00694f00;
     rec.mpFn34     = (void*)&Shared1_00b1fbf0;
-    rec.mpFn38     = (void*)&Shared0_00675ca0;
+    rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
     rec.mFieldOfs  = 8;
     g_t15b7dc0[1] = rec;
 
@@ -1664,12 +1646,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Row2_00572810;
-    rec.mpFn28     = (void*)&Row2_00572840;
+    rec.mpFn24     = (void*)&Simulator::ReadInt32;
+    rec.mpFn28     = (void*)&WriteUint32Value;
     rec.mpFn2c     = (void*)&Row2_00693090;
     rec.mpFn30     = (void*)&Row2_00694f00;
     rec.mpFn34     = (void*)&Shared1_00b1fbf0;
-    rec.mpFn38     = (void*)&Shared0_00675ca0;
+    rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
     rec.mFieldOfs  = 0xc;
     g_t15b7dc0[2] = rec;
 
@@ -1678,12 +1660,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Row3_00572810;
-    rec.mpFn28     = (void*)&Row3_00572840;
+    rec.mpFn24     = (void*)&Simulator::ReadInt32;
+    rec.mpFn28     = (void*)&WriteUint32Value;
     rec.mpFn2c     = (void*)&Row3_00693090;
     rec.mpFn30     = (void*)&Row3_00694f00;
     rec.mpFn34     = (void*)&Shared1_00b1fbf0;
-    rec.mpFn38     = (void*)&Shared0_00675ca0;
+    rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
     rec.mFieldOfs  = 0x10;
     g_t15b7dc0[3] = rec;
 
@@ -1692,12 +1674,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Row4_00572810;
-    rec.mpFn28     = (void*)&Row4_00572840;
+    rec.mpFn24     = (void*)&Simulator::ReadInt32;
+    rec.mpFn28     = (void*)&WriteUint32Value;
     rec.mpFn2c     = (void*)&Row4_00693090;
     rec.mpFn30     = (void*)&Row4_00694f00;
     rec.mpFn34     = (void*)&Shared1_00b1fbf0;
-    rec.mpFn38     = (void*)&Shared0_00675ca0;
+    rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
     rec.mFieldOfs  = 0x1c;
     g_t15b7dc0[4] = rec;
 
@@ -1706,12 +1688,12 @@ void FUN_013a5c20(void)
     rec.mZero18    = 0;
     rec.mZero1c    = 0;
     rec.mpFn20     = (void*)&Info_AddOffset;
-    rec.mpFn24     = (void*)&Row5_00572810;
-    rec.mpFn28     = (void*)&Row5_00572840;
+    rec.mpFn24     = (void*)&Simulator::ReadInt32;
+    rec.mpFn28     = (void*)&WriteUint32Value;
     rec.mpFn2c     = (void*)&Row5_00693090;
     rec.mpFn30     = (void*)&Row5_00694f00;
     rec.mpFn34     = (void*)&Shared1_00b1fbf0;
-    rec.mpFn38     = (void*)&Shared0_00675ca0;
+    rec.mpFn38     = (void*)&Simulator::ToXmlUint32;
     rec.mFieldOfs  = 0x20;
     g_t15b7dc0[5] = rec;
 
@@ -1722,10 +1704,10 @@ void FUN_013a5c20(void)
     rec.mpFn20     = (void*)&Info_AddOffset;
     rec.mpFn24     = (void*)&Row6_00572810;
     rec.mpFn28     = (void*)&Row6_00ac88f0;
-    rec.mpFn2c     = (void*)&Row6_006930b0;
+    rec.mpFn2c     = (void*)&ParseFloat;
     rec.mpFn30     = (void*)&Row6_00694fc0;
     rec.mpFn34     = (void*)&Shared3_00b1fbf0;
-    rec.mpFn38     = (void*)&Shared2_00acbb80;
+    rec.mpFn38     = (void*)&Simulator::ToXmlFloat;
     rec.mFieldOfs  = 0x14;
     g_t15b7dc0[6] = rec;
 
@@ -1736,10 +1718,10 @@ void FUN_013a5c20(void)
     rec.mpFn20     = (void*)&Info_AddOffset;
     rec.mpFn24     = (void*)&Row7_00572810;
     rec.mpFn28     = (void*)&Row7_00ac88f0;
-    rec.mpFn2c     = (void*)&Row7_006930b0;
+    rec.mpFn2c     = (void*)&ParseFloat;
     rec.mpFn30     = (void*)&Row7_00694fc0;
     rec.mpFn34     = (void*)&Shared3_00b1fbf0;
-    rec.mpFn38     = (void*)&Shared2_00acbb80;
+    rec.mpFn38     = (void*)&Simulator::ToXmlFloat;
     rec.mFieldOfs  = 0x24;
     g_t15b7dc0[7] = rec;
 }

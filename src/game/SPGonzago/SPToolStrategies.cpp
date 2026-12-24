@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 
 #include "game/types.h"
+#include "Spui/cSPUICursorManager.h"
 #include "SP/cPlanet.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPSpaceInventoryItem.h"
@@ -47,6 +48,7 @@ using SP::cSPMission;
 #include "SP/DirtyState.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/SlotMessage.h"
+#include "SP/cSPUIEventLog.h"
 class cSpatialObject;
 struct DirtyStateKey;
 struct Quat;
@@ -144,11 +146,6 @@ struct cSPSimPlanetHighLOD_s00ff_8460 {  // defined in SPGonzago/SPSimulatorPlan
 };
 struct SlotMessage;
 namespace eastl { struct rbtree_node_base; }
-struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
-    bool ModifyEventText(unsigned int, wchar_t const*);  // 0x00dd6df0
-    bool RestartTimer(unsigned int);  // 0x00dd6a70
-    bool RegisterCloseCallback(unsigned int, int);  // 0x00dd6b70
-};
 namespace SP {
 struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
     bool HasFlagOrInsert(unsigned int);  // 0x00c77bf0
@@ -249,9 +246,6 @@ class cFeedbackEvent;
 class cSPUIEventLog {
 public:
     void RemoveAllEventsOfSameType(int type);
-    int PostFeedbackEvent(int type, uint32_t feedbackId, int a, int b, int c, int d);
-    cFeedbackEvent* GetEventInstanceID(uint32_t typeID, uint32_t data3);  // 0x00dd5d80
-    bool ModifyData(unsigned int, unsigned int);
 };
 namespace SP { class cSPUIEventLog; cSPUIEventLog* EventLog(); }  // 0x00b3d3e0
 void KillSetiEffects();
@@ -472,7 +466,7 @@ extern void*  SP_GetUniverseContext(void);            // 0x1021080
 extern "C" void   FUN_00bebb10(void) throw(...);                     // 0xbebb10
 extern "C" void*  SP_GetGameTerrainCursor(void) throw(...);          // 0xb30d70
 extern void   FUN_00bed920(int a, int b);             // 0xbed920
-extern void*  FUN_0067cab0(int a);                    // 0x67cab0
+extern cSPUICursorManager*  FUN_0067cab0(void);                    // 0x67cab0
 extern void*  FUN_011e0810(void);                     // 0x11e0810
 namespace SP { class cObstacleManager; cObstacleManager* ObstacleManager(void); }  // 0xb3d3c0
 extern float* FUN_006985b0(float* out, float* in);    // 0x6985b0
@@ -2795,8 +2789,7 @@ int cSPToolStrategy::SetErrorEvent(int nEventType, bool bPost)
         mEventType = nEventType;
         cSPUIEventLog* pLog = (cSPUIEventLog*)SP::EventLog();
         pLog->RemoveAllEventsOfSameType(nEventType);
-        pLog = (cSPUIEventLog*)SP::EventLog();
-        nResult = pLog->PostFeedbackEvent(nEventType, 0x131a9f54, 0, 0, 1, 0);
+        nResult = ((SP::cSPUIEventLog*)SP::EventLog())->PostFeedbackEvent(nEventType, 0x131a9f54, 0, 0, 1, 0);
         PlayUiSound("Ui_spg_target_error");
         KillSetiEffects();
     }
@@ -3081,17 +3074,17 @@ void ShowScanEventLog(int pData, int a, int b, int pCallback, int nTextId)
     if (pData == 0)
         return;
 
-    int nEventId = (int)((cSPUIEventLog*)SP::EventLog())->GetEventInstanceID(0x6e000a7a, pData);
+    int nEventId = (int)((SP::cSPUIEventLog*)SP::EventLog())->GetEventInstanceID(0x6e000a7a, pData);
     if (nEventId != 0) {
-        ((cSPUIEventLog_s00dd_6a70*)SP::EventLog())->RestartTimer(nEventId);
+        ((::SP::cSPUIEventLog*)SP::EventLog())->RestartTimer(nEventId);
         return;
     }
 
-    nEventId = ((cSPUIEventLog*)SP::EventLog())->PostFeedbackEvent(0x6e000a7a, 0x131a9f54, 0, 0, 1, 0);
-    ((cSPUIEventLog_s00dd_6a70*)SP::EventLog())->ModifyEventText(nEventId, (wchar_t const*)nTextId);
-    ((cSPUIEventLog*)SP::EventLog())->ModifyData(nEventId, *(volatile int*)&pData);
+    nEventId = ((SP::cSPUIEventLog*)SP::EventLog())->PostFeedbackEvent(0x6e000a7a, 0x131a9f54, 0, 0, 1, 0);
+    ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText(nEventId, (wchar_t const*)nTextId);
+    ((SP::cSPUIEventLog*)SP::EventLog())->ModifyData(nEventId, *(volatile int*)&pData);
     if (pCallback != 0)
-        ((::cSPUIEventLog_s00dd_6a70*)SP::EventLog())->RegisterCloseCallback(nEventId, (int)((void*)pCallback));
+        ((::SP::cSPUIEventLog*)SP::EventLog())->RegisterCloseCallback(nEventId, (int)((void*)pCallback));
 }
 
 // @ 0x01053240
@@ -3641,28 +3634,28 @@ char __stdcall FUN_010541f0(int param_1)
     ((VfnII)world->mpVtbl->mSlots[kV18])(world, 0, 5);
 
     Obj* game = (Obj*)SP_SpaceGameGet();
-    if (!game)
-        return 0;
-    void* host = FUN_0067cab0(0);
-    ((C8017f0*)host)->Set(0);
-    ((GameObj*)game)->f50d0(0);
+    if (game) {
+        FUN_0067cab0()->SetCursorAttachment(0);
+        ((GameObj*)game)->f50d0(0);
 
-    Obj* cursor = (Obj*)SP_GetGameTerrainCursor();
-    Obj* obj = (Obj*)((VfnP)cursor->mpVtbl->mSlots[kVD4])(cursor);
-    if (!obj) {
-        obj = 0;
-    } else {
-        obj = (Obj*)((VfnPI)obj->mpVtbl->mSlots[kVB8])(obj, 0x2450023);
+        Obj* cursor = (Obj*)SP_GetGameTerrainCursor();
+        Obj* t = (Obj*)((VfnP)cursor->mpVtbl->mSlots[kVD4])(cursor);
+        Obj* obj;
+        if (t) {
+            obj = (Obj*)((VfnPI)t->mpVtbl->mSlots[kVB8])(t, 0x2450023);
+        } else {
+            obj = 0;
+        }
         if (obj) {
             ((Vfn0)obj->mpVtbl->mSlots[kV00])(obj);
-            Obj* nounMgr = (Obj*)SP::NounManager();
-            ((SP::cGameNounManager*)nounMgr)->RemoveNoun((SP::cGameData*)obj);
+            ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)obj);
         }
+        ((VfnV)cursor->mpVtbl->mSlots[kVD0])(cursor, 0);
+        if (obj)
+            ((Vfn0)obj->mpVtbl->mSlots[kV04])(obj);
+        return 1;
     }
-    ((VfnV)cursor->mpVtbl->mSlots[kVD0])(cursor, 0);
-    if (obj)
-        ((Vfn0)obj->mpVtbl->mSlots[kV04])(obj);
-    return 1;
+    return 0;
 }
 
 // @ 0x010542a0
@@ -3677,7 +3670,7 @@ char __stdcall FUN_010542a0(int param_1)
         return 0;
     if (SP_GetUniverseContext() != 0)
         return 0;
-    void* host = FUN_0067cab0(0);
+    void* host = FUN_0067cab0();
     ((C8017f0*)host)->Set(0);
 
     Obj* cursor = (Obj*)SP_GetGameTerrainCursor();
@@ -4826,41 +4819,60 @@ void __cdecl ScanBuildingSpecies(void* obj, i32 flag)
     NotifyScannedCreatureSpecies((char*)*(void**)((char*)obj + 0x0b20) + 0x504, flag);
 }
 
+// types the creature scan needs
+typedef EA::ResourceMan::Key SpeciesKey_s01058680;                     // by-value key argument of the event log
+struct SpeciesProfile_s01058680 {
+    u8 mPad000[0x504];
+    SpeciesKey_s01058680 mKey;                                         // +0x504
+};
+struct Creature_s01058680 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual void* Cast(u32 id);                                        // +0x0c
+    u8 mPad004[0x0b20 - 0x04];
+    SpeciesProfile_s01058680* mpSpeciesProfile;                        // +0xb20
+};
+struct Planet_s01058680 {
+    bool SetSpeciesAsScanned(const SpeciesKey_s01058680& key);         // 0x00c73ea0
+    void ResetSpecies(const SpeciesKey_s01058680& key, bool a, bool b);  // 0x00c74690
+};
+struct String_s01058680 {
+    const wchar_t* GetText();                                          // 0x006b55c0
+    u8 mPad[0x14];
+};
+struct ScanStrings_s01058680 {
+    u8 mPad00[0x44];
+    String_s01058680 mNewSpecies;                                      // +0x44
+    String_s01058680 mKnownSpecies;                                    // +0x58
+};
+struct TokenTranslator_s01058680 {
+    u8 mPad00[0x14];
+    int mField14;                                                      // +0x14
+    u8 mPad18[0x24 - 0x18];
+    SpeciesProfile_s01058680* mpSpecies;                               // +0x24
+};
+inline void SetToken_s01058680(TokenTranslator_s01058680* tok, SpeciesProfile_s01058680* p) { tok->mField14 = 0; tok->mpSpecies = p; }
+void FUN_01052fd0();                                                   // 0x01052fd0 (event-log callback)
+void __cdecl ShowScanEventLog(SpeciesKey_s01058680 key, void (*pCallback)(), const wchar_t* pText);  // 0x010531b0
+
 // @ 0x01058680
-extern "C" u32 __cdecl ScanBuilding(cSPCreatureBase* creature)
+extern "C" bool __cdecl ScanBuilding(cSPCreatureBase* pObject)
 {
-    u32 ok = 0;
-    i32 v1;
-    i32 v2;
-    if (creature != 0) {
-        if (VT_0C_0(creature, (void*)0xd0036e08) != 0) {
-            void* planet = GetActivePlanet();
-            cSpeciesProfile* species = (cSpeciesProfile*)((SP::cSPCreatureBase*)creature)->GetSpeciesProfile();
-            cSpeciesSubRec* sub = (cSpeciesSubRec*)((char*)species + 0x504);
-
-            v1 = species->mField508;
-            v2 = species->mField50c;
-            i32 v3 = species->mField504;
-
-            char* tok = *(char**)g_16e0d08;
-            *(i32*)(tok + 0x14) = 0;
-            *(void**)(tok + 0x24) = species;
-
-            if (cPlanet_SetSpeciesAsScanned(planet, sub) == 0) {
-                cPlanet_ResetSpecies(planet, sub, 1, 1);
-                void* tray = FUN_010666a0();
-                void* text = Text_GetText((char*)tray + 0x44);
-                ShowScanEventLog(v3, v1, v2, (void*)0x01052fd0, text);
-                NotifyScannedCreatureSpecies((char*)creature->mpField0b20 + 0x504, 1);
-                ok = 1;
-            } else {
-                void* tray = FUN_010666a0();
-                void* text = Text_GetText((char*)tray + 0x58);
-                ShowScanEventLog(v3, v1, v2, 0, text);
-            }
+    Creature_s01058680* creature = (Creature_s01058680*)pObject;
+    void* pCast = creature ? creature->Cast(0xd0036e08) : 0;
+    if (pCast) {
+        Planet_s01058680* planet = (Planet_s01058680*)GetActivePlanet();
+        SpeciesProfile_s01058680* species = (SpeciesProfile_s01058680*)((SP::cSPCreatureBase*)creature)->GetSpeciesProfile();
+        SpeciesKey_s01058680 key = species->mKey;
+        SetToken_s01058680(*(TokenTranslator_s01058680**)g_16e0d08, species);
+        if (!planet->SetSpeciesAsScanned(species->mKey)) {
+            planet->ResetSpecies(species->mKey, true, true);
+            ShowScanEventLog(key, FUN_01052fd0, ((ScanStrings_s01058680*)FUN_010666a0())->mNewSpecies.GetText());
+            ScanBuildingSpecies(creature, 1);
+            return true;
         }
+        ShowScanEventLog(key, 0, ((ScanStrings_s01058680*)FUN_010666a0())->mKnownSpecies.GetText());
     }
-    return ok;
+    return false;
 }
 
 // lifted decompilation from match/slices/s01058950/s01058950.cpp (nonmatching; read against retail not complete)

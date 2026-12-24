@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include "game/typedefs.h"
 #include "EA/AutoRefCount.h"
+#include "EA/ResourceMan/Key.h"
+#include "SP/cString.h"
 #include "eastl/allocator.h"
 #include "eastl/string.h"
 
@@ -12,11 +14,16 @@ namespace SP { class cPropertyList; }
 
 namespace SP {
 
-// dev size 0x1c -> retail size 0x1c (re-laid from the PDB, unverified in retail)
+// dev size 0x1c -> retail size 0x58 (override)
 #pragma pack(push, 4)
 class cSPUICredits {
  public:
   void LoadNamesFromProp();                                              // 0x005fe340
+  SP::cSPUICredits & operator=(SP::cSPUICredits const &);                // 0x00601c50
+  cSPUICredits(SP::cSPUICredits const &);                                // 0x00601a70
+  void SetPropertyID(unsigned int);                                      // 0x005fe4f0
+  unsigned int GetCreditNameTable(unsigned short);                       // 0x005fe300
+  wchar_t const * GetCreditName(unsigned short);                         // 0x005fe500
   unsigned short GetNumNames();                                          // dev only
   void Shutdown();                                                       // dev only
   cSPUICredits();                                                        // dev only
@@ -29,9 +36,16 @@ class cSPUICredits {
   int mNumCreditNames;                                         // 0x004 relaid
   eastl::basic_string<wchar_t,eastl::allocator>* mCreditNames; // 0x008 relaid
   eastl::basic_string<wchar_t,eastl::allocator> mReturnString; // 0x00c relaid
+  unsigned int mScrollSpeed;                                   // 0x01c
+  unsigned int mPropertyID;                                    // 0x020
+  EA::ResourceMan::Key mBackgroundKey;                         // 0x024
+  EA::ResourceMan::Key mMusicKey;                              // 0x030
+  SP::cString mTitle;                                          // 0x03c
+  unsigned int mEnglishTableID;                                   // 0x050
+  unsigned int mOptionalTableID;                                      // 0x054
 };
 #pragma pack(pop)
-// sizeof(cSPUICredits) expected 0x1c (unverified)
+// sizeof(cSPUICredits) expected 0x58 (unverified)
 
 }  // namespace SP
 

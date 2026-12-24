@@ -44,3 +44,4 @@
 ../src/game/SPGonzago/_at_00470000.cpp  ??$uninitialized_fill_n_impl@UMatrix44@@@@YAXU?$generic_iterator_s0047c400@UMatrix44@@@@IABUMatrix44@@Ufalse_type@@@Z  0047cbe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ??$uninitialized_copy_impl@UcEltArrayRef_s0047c400@@@@YA?AU?$generic_iterator_s0047c400@UcEltArrayRef_s0047c400@@@@U0@00Ufalse_type@@@Z  0047cc40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ??$uninitialized_fill_n_impl@UcEltArrayRef_s0047c400@@@@YAXU?$generic_iterator_s0047c400@UcEltArrayRef_s0047c400@@@@IABUcEltArrayRef_s0047c400@@Ufalse_type@@@Z  0047ccc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00470000.cpp  ?Assign@Property_8300@@QAEAAU1@ABUVal2_8300@@@Z  00478300  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

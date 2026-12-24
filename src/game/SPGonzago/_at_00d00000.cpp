@@ -15,6 +15,10 @@ extern "C" char g_15820f8[];
 #include "sse_helpers.h"
 #include "SP/cString.h"
 #include "SP/cCity.h"
+#include "cSPUILayout.h"
+#include "EA/Variant.h"
+#include "SP/Accessor.h"
+unsigned int ColorRGBToU32(float const *);
 void operator delete[](void*);  // 0x00f47380
 #pragma warning(disable : 4100)
 
@@ -71,8 +75,6 @@ typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
 extern "C" int   __cdecl Sprintf16(void*, void*, ...) throw(...);     // 0x009399c0  Sprintf16 (cdecl varargs)
-u32   __cdecl FUN_00458a40(void*);                 // 0x00458a40
-void* __cdecl FUN_0067de30();                      // 0x0067de30  SP::PropertyManager
 struct Ext {
     void* NounMgr(void*);                          // 0x00b3d300
     void* NounLookup();                            // 0x00b25f40
@@ -138,7 +140,6 @@ struct C103 {
 // ---- items of slice s00d07770 end
 
 // ---- items of slice s00d084d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl SP_PropertyManager();                       // 0x0067de30
 typedef int            s32;
 typedef void  (__thiscall* FnV)(void*);
 typedef char  (__thiscall* FnC2)(void*, u32, u32);
@@ -154,9 +155,6 @@ struct CString14 {
 struct PropObj {
     u8  mPad00[0x12];
     u16 mn12;                            // +0x12
-};
-struct GetIntF {
-    u32* GetInt();                       // 0x0041e990
 };
 struct Request84D0 {
     u32 mn00;
@@ -408,7 +406,6 @@ struct il2c_vc5 {
 };
 
 extern "C" unsigned char g_013f01bc[];    // 0x013f01bc
-struct C_008105b0 { int FUN_008105b0(unsigned int, unsigned int); };
 extern "C" void __cdecl FUN_009399c0(...);
 struct C_00bd9bf0 { int FUN_00bd9bf0(); };
 struct C_00bf01f0 { int FUN_00bf01f0(unsigned int, unsigned int); };
@@ -482,7 +479,7 @@ extern "C" void __fastcall FUN_00d06f00(char* self, int edx_unused)
     t1022 = (int)((C_00bf01f0*)(t1020))->FUN_00bf01f0((unsigned int)((int)2), (unsigned int)((int)0));
     t1025 = (int)(*(int*)((char*)(t1004) + 4));
     v_l68 = (int)(t1022);
-    t1026 = (int)((C_008105b0*)(t1025))->FUN_008105b0((unsigned int)((int)103114497), (unsigned int)((int)1));
+    t1026 = (int)((cSPUILayout*)(t1025))->FindWindowByID((unsigned int)((int)103114497), (unsigned int)((int)1));
     t1029 = (int)(t1026);
     if (t1029 != (int)0) {
         t1030 = (int)((int)&v_l64);
@@ -492,7 +489,7 @@ extern "C" void __fastcall FUN_00d06f00(char* self, int edx_unused)
         ((il2c_vc0*)(t1037))->s32((int)(t1036));
     }
     t1041 = (int)(*(int*)((char*)(t1004) + 4));
-    t1042 = (int)((C_008105b0*)(t1041))->FUN_008105b0((unsigned int)((int)103114498), (unsigned int)((int)1));
+    t1042 = (int)((cSPUILayout*)(t1041))->FindWindowByID((unsigned int)((int)103114498), (unsigned int)((int)1));
     t1045 = (int)(t1042);
     if (t1045 != (int)0) {
         t1046 = (int)((int)&v_l64);
@@ -502,7 +499,7 @@ extern "C" void __fastcall FUN_00d06f00(char* self, int edx_unused)
         ((il2c_vc1*)(t1053))->s32((int)(t1052));
     }
     t1057 = (int)(*(int*)((char*)(t1004) + 4));
-    t1058 = (int)((C_008105b0*)(t1057))->FUN_008105b0((unsigned int)((int)103114501), (unsigned int)((int)1));
+    t1058 = (int)((cSPUILayout*)(t1057))->FindWindowByID((unsigned int)((int)103114501), (unsigned int)((int)1));
     t1061 = (int)(t1058);
     if (t1061 != (int)0) {
         t1062 = (int)((int)&v_l64);
@@ -512,7 +509,7 @@ extern "C" void __fastcall FUN_00d06f00(char* self, int edx_unused)
         ((il2c_vc2*)(t1069))->s32((int)(t1068));
     }
     t1073 = (int)(*(int*)((char*)(t1004) + 4));
-    t1074 = (int)((C_008105b0*)(t1073))->FUN_008105b0((unsigned int)((int)103114502), (unsigned int)((int)1));
+    t1074 = (int)((cSPUILayout*)(t1073))->FindWindowByID((unsigned int)((int)103114502), (unsigned int)((int)1));
     t1077 = (int)(t1074);
     if (t1077 != (int)0) {
         t1078 = (int)((int)&v_l64);
@@ -522,7 +519,7 @@ extern "C" void __fastcall FUN_00d06f00(char* self, int edx_unused)
         ((il2c_vc3*)(t1085))->s32((int)(t1084));
     }
     t1089 = (int)(*(int*)((char*)(t1004) + 4));
-    t1090 = (int)((C_008105b0*)(t1089))->FUN_008105b0((unsigned int)((int)103114499), (unsigned int)((int)1));
+    t1090 = (int)((cSPUILayout*)(t1089))->FindWindowByID((unsigned int)((int)103114499), (unsigned int)((int)1));
     t1093 = (int)(t1090);
     if (t1093 != (int)0) {
         t1094 = (int)(v_l68);
@@ -533,7 +530,7 @@ extern "C" void __fastcall FUN_00d06f00(char* self, int edx_unused)
         ((il2c_vc4*)(t1102))->s32((int)(t1101));
     }
     t1106 = (int)(*(int*)((char*)(t1004) + 4));
-    t1107 = (int)((C_008105b0*)(t1106))->FUN_008105b0((unsigned int)((int)103114500), (unsigned int)((int)1));
+    t1107 = (int)((cSPUILayout*)(t1106))->FindWindowByID((unsigned int)((int)103114500), (unsigned int)((int)1));
     t1110 = (int)(t1107);
     if (t1110 != (int)0) {
         t1111 = (int)(v_l68);
@@ -655,7 +652,7 @@ u8 C103::CreateLayout(void* param)
         (*(void(__thiscall**)(void*, float, float))((char*)vt + 0x64))(w, -(r[2] - r[0]), 0.0f);
     }
 
-    u32 col = FUN_00458a40(FUN_00b6f0c0(0x53dbcf1));
+    u32 col = ColorRGBToU32((const float *)(FUN_00b6f0c0(0x53dbcf1)));
 
     void* a = ((Ext*)*(void**)(p + 4))->FindWindowByID(0x62770e0, 1);
     if (a != 0) (*(void(__thiscall**)(void*, u32))((char*)*(void**)a + 0x5c))(a, col);
@@ -706,7 +703,7 @@ int C103::CanAffordEmpire(int* desc)
 {
     char* p = (char*)this;
     int s = 0;
-    Ext* pm = (Ext*)FUN_0067de30();
+    Ext* pm = (Ext*)SP::PropertyManager();
     if (s != 0) { s = 0; (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); }
     (*(void(__thiscall**)(void*, int, int, int*))((char*)*(void**)pm + 0x2c))(pm, desc[0], desc[2], &s);
 
@@ -827,7 +824,7 @@ int Obj84D0::Do(Request84D0* req, Props84D0* out)
 {
     void* self = (void*)this;
     void* prop = 0;
-    void* pm = SP_PropertyManager();
+    void* pm = SP::PropertyManager();
     if (prop != 0) {
         void* old = prop;
         prop = 0;
@@ -926,7 +923,7 @@ fallback:
         if (prop != 0 &&
             ((FnGet2)(*(void***)prop)[0x24 / 4])(prop, 0x2166464, &sub) &&
             ((PropObj*)sub)->mn12 == 9) {
-            v = *((GetIntF*)sub)->GetInt();
+            v = *((EA::Variant*)sub)->GetInt();
         }
         if (((FnC2)(*(void***)self)[0xc / 4])(self, 0, v))
             goto done1;

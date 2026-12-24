@@ -4,6 +4,16 @@
 // names, never the generated code, so the byte-identical bodies are kept verbatim.
 #include "types.h"
 #include <stddef.h>
+void Delete_blocClass(int *);
+int util_FixDiv(unsigned int, unsigned int);
+int util_FixMul(int, int);
+int util_FixSin(int);
+namespace s008cef90 { struct hmtxClass; }
+namespace s008cef90 { unsigned short Get_HMTX_AW(s008cef90::hmtxClass *, unsigned short); }
+struct T2KMemHeader;
+void Delete_T2KMemHeader(T2KMemHeader *);
+struct CFFClass_s008bb550;
+unsigned short FF_GetAW_CFFClass(CFFClass_s008bb550 *, unsigned short);
 
 typedef unsigned char  u8;
 typedef unsigned short u16;
@@ -39,9 +49,6 @@ void    PeekInt16(...);
 void    ReadSegment(...);
 int32   GetStreamLength(...);
 void*   AllocGlyphPointMemory(...);
-int32   util_FixDiv(...);
-int32   util_FixMul(...);
-int32   util_FixSin(...);
 int     setjmp3(...);
 void    longjmp(...);
 int     _setjmp(...);
@@ -66,11 +73,9 @@ void*   New_locaClass(...);
 void*   New_hmtxEmptyClass(...);
 void*   FF_New_slocClass(...);
 void*   FF_New_ffstClass(...);
-void    FF_Delete_ffstClass(...);
 void*   FF_New_ffhmClass(...);
 void    FF_Delete_ffhmClass(...);
 void*   New_blocClass(...);
-void    Delete_blocClass(...);
 void*   New_ebscClass(...);
 void    Delete_ebscClass(...);
 void*   New_T2KTTClass(...);
@@ -82,7 +87,6 @@ uint16  FUN_008b3400(...);
 void    tsi_DeleteT1Class(...);
 void    tsi_DeleteCFFClass(...);
 void    tsi_DeletePFRClass(...);
-void    FUN_008cc020(...);
 void*   ff_malloc(...);
 void    ff_free(...);
 void*   ff_realloc(...);
@@ -99,9 +103,7 @@ void*   FUN_008bf270(...);
 uint16  GetUPEM(...);
 int32   FUN_008cef90(...);
 void    FUN_008b8c80(...);
-void    FUN_008be220(...);
 uint16  Get_Cached_AW(...);
-uint16  FUN_008cf390(...);
 uint16  FUN_008cf450(...);
 void*   FUN_008cb790(...);
 }
@@ -2047,11 +2049,9 @@ locaClass* New_locaClass(tsiMemObject* mem, InputStream* in, int16 indexToLocFor
 void Delete_kernClass(kernClass* t);                                               // 0x008cd790
 slocClass* FF_New_slocClass(tsiMemObject* mem, InputStream* in);                   // 0x008cde20
 ffstClass* FF_New_ffstClass(tsiMemObject* mem, InputStream* in, int32 length);     // 0x008cbf10
-void FF_Delete_ffstClass(ffstClass* t);                                            // 0x008cc020
 ffhmClass* FF_New_ffhmClass(tsiMemObject* mem, InputStream* in);                   // 0x008cb6b0
 void FF_Delete_ffhmClass(ffhmClass* t);                                            // 0x008cd910 (ICF)
 blocClass* New_blocClass(tsiMemObject* mem, int fontIsSbitOnly, InputStream* in);  // 0x008c75f0
-void Delete_blocClass(blocClass* t);                                               // 0x008c4000
 ebscClass* New_ebscClass(tsiMemObject* mem, InputStream* in);                      // 0x008c4030
 void Delete_ebscClass(ebscClass* t);                                               // 0x008cd910 (ICF)
 T2KTTClass* New_T2KTTClass(tsiMemObject* mem, InputStream* in, sfntClass* font);   // 0x008cc770
@@ -2075,10 +2075,10 @@ static int CacheKeyTables_sfntClass(sfntClass* t, InputStream* in, int32 logical
     Delete_maxpClass(t->maxp);                 t->maxp = NULL;
     Delete_locaClass(t->loca);                 t->loca = NULL;
     FF_Delete_slocClass(t->sloc);              t->sloc = NULL;
-    FF_Delete_ffstClass(t->ffst);              t->ffst = NULL;
+    Delete_T2KMemHeader((T2KMemHeader *)t->ffst);              t->ffst = NULL;
     FF_Delete_ffhmClass(t->ffhm);              t->ffhm = NULL;
     Delete_kernClass(t->kern);                 t->kern = NULL;
-    Delete_blocClass(t->bloc);                 t->bloc = NULL;
+    Delete_blocClass((int *)t->bloc);                 t->bloc = NULL;
     Delete_ebscClass(t->ebsc);                 t->ebsc = NULL;
     t->CFF.offset = 0;
     t->CFF.length = 0;
@@ -3224,14 +3224,14 @@ void FF_Delete_sfntClass(sfntClass* t, int* jmpbuf)
         tsi_DeAllocMem(sloc->mem, sloc);
     }
 
-    FUN_008cc020(t->ffst);
+    Delete_T2KMemHeader((T2KMemHeader *)t->ffst);
     Delete_sfnt_OffsetTable(t->ffhm);
     Delete_cmapClass(t->cmap);
     Delete_kernClass(t->kern);
     tsi_DeleteT1Class(t->T1);
     tsi_DeleteCFFClass(t->T2);
     tsi_DeletePFRClass(t->PFR);
-    Delete_blocClass(t->bloc);
+    Delete_blocClass((int *)t->bloc);
     Delete_sfnt_OffsetTable(t->ebsc);
     FUN_008cd0f0(t->t2kTT);
     Delete_FFT1HintClass(t->ffhint);
@@ -3705,7 +3705,7 @@ void* FF_New_sfntClass(int param_1, short params, int param_3, int param_4,
         else
             r = FUN_008bf270(param_1, o->in, param_3, (int)o->CFF.offset);
         o->T2 = (CFFClass*)r;
-        o->GetAWFuncPtr2 = (void*)&FUN_008be220;
+        o->GetAWFuncPtr2 = (void*)&FF_GetAW_CFFClass;
         o->GetAWParam2 = r;
         CallStyleMetrics(o);
         o->isFixedPitch = o->T2->isFixedPitch;
@@ -3734,7 +3734,7 @@ void* FF_New_sfntClass(int param_1, short params, int param_3, int param_4,
         o->GetAWFuncPtr1 = (void*)&Get_Cached_AW;
         o->GetAWParam1 = o;
     } else {
-        o->GetAWFuncPtr1 = (void*)&FUN_008cf390;
+        o->GetAWFuncPtr1 = (void*)&s008cef90::Get_HMTX_AW;
         o->GetAWParam1 = hmtx;
     }
 

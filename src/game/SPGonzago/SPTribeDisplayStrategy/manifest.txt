@@ -50,3 +50,4 @@
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  @FUN_00ccbb60@12  00ccbb60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  _FUN_00ccaf60  00ccaf60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?SetGroundSpearTransform@cTribeDisplayStrategy@@QAEDDIPBXD@Z  00cca9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?InsertAt@Vec3D@@QAEXPAUVertex3D@@0@Z  00ccba20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

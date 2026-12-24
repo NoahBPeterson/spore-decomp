@@ -138,7 +138,6 @@ struct PanelCallee {
 struct MessageServer { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
 virtual void v4();
 virtual void v5();
-virtual void v6();
                        virtual void Send(unsigned a, int b, int c, int d); }; // slot 6 (+0x18)
 namespace SP {
 // Only the two slots this file calls; names from the development build's SP::cSPSimTicker methods.
@@ -467,12 +466,11 @@ void __thiscall MissionMgr::RefreshAll(int a, int b)
     IRefLite** end = mObjectsEnd;
     MissionStrategy* best = 0;
     float bestTime = 0.0f;
-    float t;
     for (IRefLite** it = begin; it != end; ++it) {
         if (!*it) continue;
         MissionStrategy* m = (MissionStrategy*)(*it)->Cast(0xd4066db3);
         if (!m) continue;
-        t = ((MissionStub*)m)->FUN_00c2e9b0();
+        const float t = ((MissionStub*)m)->FUN_00c2e9b0();
         if (t > bestTime) { best = m; bestTime = t; }
     }
     if (best != (MissionStrategy*)mCard6c) {

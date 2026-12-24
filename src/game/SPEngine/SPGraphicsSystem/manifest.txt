@@ -54,3 +54,4 @@
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?DrawString@cTextRenderer_s007a8a50@@QAEXMMPBG@Z  007a91b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?ScalarDelete@TextRenderWare@@QAEPAXE@Z  007a88b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?FindAndErase@TextureListOwner@@QAE_NPAH@Z  007a9130  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  ?AllocDevice@cTextRenderer_s007a7d50@@QAE_NPAX@Z  007a8660  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

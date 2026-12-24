@@ -117,25 +117,62 @@ short* StrIStrW(short* s, short* sub)
     return s;
 }
 
-// @ 0x0092cd20
-uint8_t* BitmaskFind(uint8_t* s, uint8_t* sub, uint32_t** out)
+// Membership test for strtok_r: the mask screens out most characters before the search.
+static inline bool IsDelimiter(char c, const char* delimiters, unsigned mask, unsigned count)
 {
-    unsigned mask = 0, len = 0;
-    uint8_t* n = sub;
-    while (*n) { mask |= 0x80000000u >> (*n & 0x1f); ++len; ++n; }
-    uint8_t* p = s;
-    while (*p) {
-        if ((int)(mask << (*p & 0x1f)) < 0) {
-            for (unsigned i = 0; i < len; ++i) {
-                if (sub[i] == *p) {
-                    *out = 0;
-                    return 0;
-                }
+    if ((int)(mask << (c & 0x1f)) < 0) {
+        for (unsigned i = 0; i < count; ++i) {
+            if (delimiters[i] == c)
+                return true;
+        }
+    }
+    return false;
+}
+
+// @ 0x0092cd20
+// strtok_r: the delimiters' low five bits go into a mask that screens each character before the search.
+char* BitmaskFind(char* str, const char* delimiters, char** context)
+{
+    if (!str) {
+        str = *context;
+        if (!str)
+            return 0;
+    }
+
+    unsigned mask = 0, count = 0;
+    const char* d = delimiters;
+    while (char c = *d++) {
+        mask |= 0x80000000u >> (c & 0x1f);
+        ++count;
+    }
+
+    while (*str) {
+        bool found = false;
+        if ((int)(mask << (*str & 0x1f)) < 0) {
+            unsigned i = 0;
+            while (!found && i < count) {
+                if (delimiters[i] == *str)
+                    found = true;
+                else
+                    ++i;
             }
         }
-        ++p;
+        if (!found) {
+            char* token = str;
+            char c;
+            for (; (c = *str) != 0; ++str) {
+                if (IsDelimiter(c, delimiters, mask, count)) {
+                    *str = 0;
+                    *context = str + 1;
+                    return token;
+                }
+            }
+            *context = 0;
+            return token;
+        }
+        ++str;
     }
-    *out = 0;
+    *context = 0;
     return 0;
 }
 

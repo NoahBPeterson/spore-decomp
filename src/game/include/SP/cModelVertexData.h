@@ -12,7 +12,7 @@ namespace SP {
 #pragma pack(push, 4)
 struct cModelVertexData {
  public:
-  cModelVertexData();                                                    // dev only
+  cModelVertexData() {}                                                  // dev only
 
  public:  // data (retail offsets)
   cSPVector3 mPosition;                                        // 0x000 relaid

@@ -538,6 +538,7 @@ struct SparseMatrixCells {        // SparseMatrix<CellData*>
     int pad[12];
     bool GetCellPtr(int col, int row, CellData*** out);                         // 0x973a90
     void Set(int col, int row, CellData* const* v, int flag);                   // 0x976f90
+    void InsertCell(int col, int row, void** cell, int flag);                   // 0x976f90, untyped cell
 };
 static inline KeyNode* LowerBoundKey(RBTree_s0097_7e50* t, int key)
 {
@@ -7436,10 +7437,9 @@ void CellsMatrix::DoNukeSubtree(EA::UTFWinControls::RBN* node)
 {
     while (node) {
         DoNukeSubtree(node->right);
+        EA::UTFWinControls::MatrixRow* row = &((RowNode*)node)->row;
         EA::UTFWinControls::RBN* next = node->left;
-        RowNode* rn = (RowNode*)node;
-        EA::UTFWinControls::MatrixRow* row = &rn->row;
-        EA::UTFWinControls::RBN* inner = (EA::UTFWinControls::RBN*)rn->row.anchor.parent;
+        EA::UTFWinControls::RBN* inner = (EA::UTFWinControls::RBN*)row->anchor.parent;
         while (inner) {
             row->f(*(void**)inner);                        // 0x009a9600
             EA::UTFWinControls::RBN* suiv = inner->left;
@@ -7673,24 +7673,23 @@ bool CellsMatrix::RemoveCol(int start, int count)
 // @ 0x00976bc0
 bool IWinGridIface::ClearCell(int col, int row)
 {
-    bool bFormatted = false;
-    bool bHadFormat = true;
-    (void)bHadFormat;
-    bool bWasFormatted = false;
+    bool bInvalidate = false;  // redraw even if nothing was removed (slot 0xac said so)
+    bool bResult = true;
     if (IVC3(bool, this, 0xac / 4, col, row, 0))
-        bWasFormatted = true;
+        bInvalidate = true;
 
     EA::UTFWinControls::CellData_s0097_5ea0* cell;
     if (mCells.RemoveCell(col, row, &cell)) {
         GridOf(this)->DisposeOfCellData(col, row, cell, true);
-        ((IWindowSub*)((char*)GridOf(this) + 4))->SetFlag(8, 1);
         mbDirty = true;
-        bFormatted = bWasFormatted;
+        ((IWindowSub*)((char*)GridOf(this) + 4))->SetFlag(8, 1);
+        bInvalidate = true;
     } else {
-        bFormatted = false;
+        bResult = false;
     }
-    ((IWindowSub*)((char*)GridOf(this) + 4))->Invalidate();
-    return bFormatted;
+    if (bInvalidate)
+        ((IWindowSub*)((char*)GridOf(this) + 4))->Invalidate();
+    return bResult;
 }
 
 // @ 0x00976c60
@@ -8710,8 +8709,12 @@ bool WinGridView::SetCellExtraData(int col, int row, void* extra)
             }
         }
         if (extra != 0) {
-            CellData* cd = NEW_G2(CellData, extra);
-            if (cd) mCells.Set(col, row, &cd, 0);
+            CellData* pNew = NEW_G(CellData);
+            if (pNew) {
+                void* pCell = pNew;
+                pNew->pExtraData = extra;
+                mCells.InsertCell(col, row, &pCell, 0);
+            }
         }
         return true;
     }

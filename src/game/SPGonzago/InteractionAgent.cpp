@@ -12,6 +12,12 @@
 #include "types.h"
 #include "SP/EastlStandIns.h"
 #include "SP/cJob.h"
+#include "SP/StrWriter.h"
+struct cEltArrayRef_s0047c400;
+cEltArrayRef_s0047c400 * uninitialized_relocate_commit(cEltArrayRef_s0047c400 *, cEltArrayRef_s0047c400 *, cEltArrayRef_s0047c400 *);
+unsigned int * CopyDestruct4(unsigned int *, unsigned int *, unsigned int *);
+struct ModelRef;
+ModelRef * copy(ModelRef *, ModelRef *, ModelRef *);
 typedef rw::math::fpu::Matrix44Template<float, 0> Matrix44;
 struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
     int FUN_0047bf30(int, int);  // 0x0047bf30
@@ -509,7 +515,6 @@ struct M33 { float m[12]; };
 void  MoveBig(void* dst, void* src);                     // copy-construct a 0x29c element (0x0047bbf0)
 void  CopyElems29(void* first, void* last, void* dest);  // @ 0x0047c980
 void  Move16(void* p);                                   // @ 0x00401b80
-void  CopyElems16(void* first, void* last, void* dest);  // @ 0x0047d3f0
 extern "C" void __cdecl FUN_0047c600(void* self, uint n);          // basic_string reserve
 extern "C" void* __cdecl FUN_011e073e(void* p, int c, uint n);     // memset
 struct Str8_s0047_b480 {
@@ -1049,7 +1054,6 @@ int D_00474bd0::FUN_00474bd0(int a4)
 // Declarations the functions below use (from _at_00470000.cpp).
 struct C_00476e60 { int FUN_00476e60(); };
 
-struct C_004c0b80 { void FUN_004c0b80(); };
 
 struct Fr0_00474f30 {
     int dead0[3];
@@ -1073,7 +1077,7 @@ void D_00474f30::FUN_00474f30()
         fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
         for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 4) {
         }
-        ((C_004c0b80*)fb.v_l24)->FUN_004c0b80();
+        ((StrWriter*)fb.v_l24)->Free();
         il2c_d_FUN_00f47380(fb.v_l28, 0);
     }
     ((C_00476e60*)(int)this)->FUN_00476e60();
@@ -1105,7 +1109,7 @@ void D_00474fb0::FUN_00474fb0()
         fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
         for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 4) {
         }
-        ((C_004c0b80*)fb.v_l24)->FUN_004c0b80();
+        ((StrWriter*)fb.v_l24)->Free();
         il2c_d_FUN_00f47380(fb.v_l28, 0);
     }
     ((C_00476f20*)(int)this)->FUN_00476f20();
@@ -1116,7 +1120,6 @@ void D_00474fb0::FUN_00474fb0()
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);
 
 // ---- lifted byte-exact frame stand-ins for 0x00475040 / 0x00475320 ----
-extern "C" void __cdecl FUN_00477200(...);
 
 struct Fr0_s00475040 {
     int v_l56;
@@ -1135,7 +1138,7 @@ void D_s00475040::FUN_00475040(int a4)
     Fr0_s00475040 fb;
     if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2)) {
         fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(a4 << 2), (unsigned int)2, (unsigned int)0) : 0);
-        FUN_00477200((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l12);
+        CopyDestruct4((unsigned int *)((unsigned int)(int)*(int*)(char*)(int)this), (unsigned int *)((unsigned int)(int)*(int*)((char*)(int)this + 4)), (unsigned int *)((unsigned int)fb.v_l12));
         fb.v_l56 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2);
         fb.v_l52 = (int)(int)*(int*)(char*)(int)this;
         if (fb.v_l52 != 0) {
@@ -1432,7 +1435,6 @@ void basic_string_s0047_4bd0::RangeInitialize(uint n)
 }  // namespace eastl
 
 // Declarations the functions below use (from _at_00470000.cpp).
-extern "C" int __cdecl FUN_0047c780(...);
 
 struct D_00475d00 { int FUN_00475d00(int a4, int a8); };
 
@@ -1452,7 +1454,7 @@ int D_00475d00::FUN_00475d00(int a4, int a8)
     v_l40 = (int)(int)*(int*)((char*)(int)this + 4);
     v_l10_r = (unsigned char)0;
     v_l9_f = (unsigned char)0;
-    v_l8 = (int)(int)FUN_0047c780((unsigned int)a8, (unsigned int)v_l40, (unsigned int)a4);
+    v_l8 = (int)(int)copy((ModelRef *)((unsigned int)a8), (ModelRef *)((unsigned int)v_l40), (ModelRef *)((unsigned int)a4));
     v_l56_b = (int)(int)*(int*)((char*)(int)this + 4);
     v_l52 = v_l8;
     for (; (unsigned int)v_l52 < (unsigned int)v_l56_b; v_l52 = v_l52 + 4) {
@@ -2372,25 +2374,26 @@ void QuickSortImpl(SortKey* first, SortKey* last, int depth, KeyLess pred)
     }
 }
 
-// @ 0x0047b7b0
-float* InsertionSort8F(float* first, float* last)
+struct FloatPair_47b7b0 {
+    float x, y;
+    float& operator[](int i) { return (&x)[i]; }
+    const float& operator[](int i) const { return (&x)[i]; }
+};
+static inline bool PairLess_47b7b0(const FloatPair_47b7b0& a, const FloatPair_47b7b0& b) { return a[0] < b[0]; }
+// @ 0x0047b7b0 ?InsertionSort8F@@YAXPAM0@Z
+void InsertionSort8F(float* first, float* last)
 {
-    if (first == last || first + 2 == last) return first;
-    float* cur = first;
-    while (cur + 2 != last) {
-        float* p = cur + 2;
-        float k0 = p[0], k1 = p[1];
-        float* w = p;
-        while (w != first && k0 < cur[0]) {
-            float t = cur[1];
-            w[0] = cur[0]; w[1] = t;
-            w -= 2;
-            cur -= 2;
+    if (first != last) {
+        FloatPair_47b7b0 *iCurrent, *iNext, *iSorted = (FloatPair_47b7b0*)first;
+        for (++iSorted; iSorted != (FloatPair_47b7b0*)last; ++iSorted) {
+            FloatPair_47b7b0 temp;
+            temp.x = iSorted->x; temp.y = iSorted->y;
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != (FloatPair_47b7b0*)first) && PairLess_47b7b0(temp, *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
         }
-        w[0] = k0; w[1] = k1;
-        cur = p;
     }
-    return last;
 }
 
 struct FloatPair_47b890 {
@@ -2673,7 +2676,6 @@ extern "C" int __cdecl FUN_0047c1c0(int a4, int a8, int a12)
 
 // ---- byte-exact lift from slice s0047c240 ----
 struct C_00401b80 { void FUN_00401b80(unsigned int); };
-extern "C" void __cdecl FUN_0047d3f0(...);
 #pragma pack(push, 1)
 struct Fr0_0047c240 {
     int v_l40;
@@ -2711,7 +2713,7 @@ extern "C" int __cdecl FUN_0047c240(int a4, int a8, int a12)
     }
     fb.v_l8 = fb.v_l28;
     fb.v_l29 = (unsigned char)0;
-    FUN_0047d3f0((unsigned int)a4, (unsigned int)a8, (unsigned int)a12);
+    uninitialized_relocate_commit((cEltArrayRef_s0047c400 *)((unsigned int)a4), (cEltArrayRef_s0047c400 *)((unsigned int)a8), (cEltArrayRef_s0047c400 *)((unsigned int)a12));
     return fb.v_l8;
 }
 
@@ -2771,7 +2773,7 @@ void* Copy16Ctor(void* first, void* last, void* dest)
         if (d) Move16(s);
         d += 0x10;
     }
-    CopyElems16(first, last, dest);
+    uninitialized_relocate_commit((cEltArrayRef_s0047c400 *)first, (cEltArrayRef_s0047c400 *)last, (cEltArrayRef_s0047c400 *)dest);
     return d;
 }
 

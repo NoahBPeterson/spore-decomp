@@ -5,3 +5,4 @@ slices/s00d091c0/s00d091c0.cpp  ?FUN_00d096b0@cCommunityEditor@@QAE_NPAX@Z  00d0
 slices/s00d091c0/s00d091c0.cpp  ?FUN_00d096e0@cCommunityEditor@@QAE_NPAX@Z  00d096e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00d091c0/s00d091c0.cpp  ?FUN_00d09710@cCommunityEditor@@QAE_NPAX@Z  00d09710  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00d091c0/s00d091c0.cpp  ?FUN_00d09740@cCommunityEditor@@QAE_NPAX@Z  00d09740  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00d091c0/s00d091c0.cpp  ?ComputeMouseOffset@cCommunityEditor@@QAEXPAVcSpatialObject@@@Z  00d0a040  /O2 /MD /Gy /TP /arch:SSE /fp:fast

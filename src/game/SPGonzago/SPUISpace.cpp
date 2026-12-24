@@ -175,6 +175,7 @@ struct PlanetRecord {
     void  SetField64(float v);         // 0xc71da0
 };
 struct PlanetCellMgr {
+    int* GetPlanetObject();                  // 0x008414c0
     void FUN_00c745d0(int one, void* key);   // 0xc745d0
 };
 struct SpeciesMgr {
@@ -6619,7 +6620,7 @@ void __stdcall CargoSlotsUpdate(int* k, void* planetArg)
 
     ((PlanetCellMgr*)planet)->FUN_00c745d0(1, k);
 
-    int* p2 = GetActivePlanet2();
+    int* p2 = ((PlanetCellMgr*)planet)->GetPlanetObject();
     if (p2 != 0)
         ((PlanetObj*)p2)->FUN_00c80680(1, k);
 
@@ -6627,21 +6628,17 @@ void __stdcall CargoSlotsUpdate(int* k, void* planetArg)
         return;
 
     GetDrawObj()->FUN_00b2bbe0();
-    void* sp = GetSpeciesManager()->FUN_00b3d420(k);
-    SpeciesProfile* prof = GetSpeciesManager()->FUN_00b90410(sp);
-    if (prof == 0)
+    SpeciesProfile* prof = FUN_00b3d420()->FUN_00b90410(k);
+    if (!prof)
         return;
 
-    unsigned cat = prof->EmblemType();
-    if (cat == 0x29c388a) {
-        GetDrawObj()->Flush(2);
-    } else if (cat == 0x3a8be428) {
-        GetDrawObj()->Flush(4);
-    } else if (cat == 0x6d60a1cc) {
-        GetDrawObj()->Flush(1);
-    } else {
-        GetDrawObj()->Flush(0);
+    int mode = 0;
+    switch (prof->EmblemType()) {
+    case 0x29c388a: mode = 2; break;
+    case 0x3a8be428: mode = 4; break;
+    case 0x6d60a1cc: mode = 1; break;
     }
+    GetDrawObj()->Flush(mode);
 }
 
 // @ 0x00bbc670
@@ -6954,17 +6951,21 @@ void TObj::FUN_00bbcf00(void* planet, float f2, float f3, int pTargetKey)
 // @ 0x010659c0
 uint32_t convertStarMapButtonToFilter(volatile uint32_t id)
 {
-    uint32_t v = id;
-    switch (v)
+    bool known = true;
+    uint32_t filter = 0;
+    switch (id)
     {
-    case 0x2e1b6f8: return 0;
-    case 0x2e1b708: return 1;
-    case 0x2e1b720: return 5;
-    case 0x2e1b72c: return 4;
-    case 0x2e1b73c: return 3;
-    case 0x2e1cbd7: return 2;
+    case 0x2e1b6f8: filter = 0; break;
+    case 0x2e1b708: filter = 1; break;
+    case 0x2e1cbd7: filter = 2; break;
+    case 0x2e1b73c: filter = 3; break;
+    case 0x2e1b72c: filter = 4; break;
+    case 0x2e1b720: filter = 5; break;
+    default: known = false; break;
     }
-    return id;
+    if (!known)
+        filter = id;
+    return filter;
 }
 
 // @ 0x01065a50
@@ -7261,8 +7262,10 @@ float FUN_01066390(float* p, float s)
 // @ 0x01066480
 bool CmdDeleteCargo::OnState1()
 {
+    uint id = windowID;
+    SPUISpace* space = (SPUISpace*)pSpace;
     void* pc = 0;
-    void* w = ((GlobalUI_s0106_5c30*)((SPUISpace*)pSpace)->mGlobalUI)->FindWindowByID(windowID);
+    void* w = ((GlobalUI_s0106_5c30*)space->mGlobalUI)->FindWindowByID(id);
     if (w) pc = FUN_01077b40_s0106_5c30(w);
     void* old = pItem;
     if (pc != old) {
@@ -7270,11 +7273,16 @@ bool CmdDeleteCargo::OnState1()
         pItem = pc;
         if (old) ((IRefCounted*)old)->Release();
     }
-    if (!pItem) { state = 2; return true; }
-    if (!FUN_00809db0(this, (void*)0x15b9268)) { state = 2; return true; }
-    state = 1;
-    int two = 2;
-    return state == two;
+    extern const char g_15b9268[];
+    if (pItem) {
+        if (FUN_00809db0(this, g_15b9268))
+            state = 1;
+        else
+            state = 2;
+        return state == 2;
+    }
+    state = 2;
+    return true;
 }
 
 // @ 0x01066520
@@ -7648,11 +7656,11 @@ void SP::cSPUISpace_s0106_6a40::FUN_01066dd0()
 void SP::cSPUISpace_s0106_6a40::ShowForTutorial(int param)
 {
     float off = 0.0f;
-    int   id  = param;
-    int   vis = param;
+    int id;
     switch (param) {
-    case 0: id = 0x30aa150; off = gF_13f9c6c; vis = 1; break;
-    case 1: id = 0x30aa150; off = gF_13ec4d0; vis = 0; break;
+    case 0: off = gF_13f9c6c; id = 0x30aa150; *(unsigned char*)&param = 1; break;
+    case 1: off = gF_13ec4d0; id = 0x30aa150; *(unsigned char*)&param = 0; break;
+    default: id = *(volatile int*)&param; break;
     }
     void* w = mpGlobal->FindWindowByID(id);
     if (w != 0)
@@ -7660,11 +7668,13 @@ void SP::cSPUISpace_s0106_6a40::ShowForTutorial(int param)
     float* r = (float*)((VFP)(*(void***)w)[0x34 / 4])(w);
     float pos[4];
     pos[0] = r[0];
-    pos[1] = r[1] + off;
+    pos[1] = r[1];
     pos[2] = r[2];
-    pos[3] = r[3] + off;
+    pos[3] = r[3];
+    pos[1] += off;
+    pos[3] += off;
     ((VFMP)(*(void***)w)[0x60 / 4])(w, pos);
-    mpGlobal->SetVisibility(vis);
+    mpGlobal->SetVisibility(param);
     ((VF0)(*(void***)w)[1])(w);
 }
 
@@ -8251,28 +8261,31 @@ Blk28* Blk28::CopyCtor(const Blk28& src)
     return this;
 }
 
+struct Blk28Iterator { Blk28* ptr; };
+
 // @ 0x010684b0
-Blk28** FUN_010684b0(Blk28** out, Blk28* begin, Blk28* end, Blk28* dst)
+Blk28** FUN_010684b0(Blk28** out, Blk28Iterator begin, Blk28Iterator end, Blk28* dst)
 {
     *out = dst;
-    while (begin != end) {
+    while (begin.ptr != end.ptr) {
+        Blk28* src = begin.ptr;
         Blk28* d = *out;
         if (d != 0) {
-            RefObj* r = begin->mpRef;
+            RefObj* r = src->mpRef;
             d->mpRef = r;
             if (r != 0) r->AddRef();
-            d->m04 = begin->m04;
-            d->m08 = begin->m08;
-            d->m0c = begin->m0c;
-            d->m10 = begin->m10;
-            d->m14 = begin->m14;
-            d->m18 = begin->m18;
-            d->m1c = begin->m1c;
-            d->m20 = begin->m20;
-            d->m24 = begin->m24;
+            d->m04 = src->m04;
+            d->m08 = src->m08;
+            d->m0c = src->m0c;
+            d->m10 = src->m10;
+            d->m14 = src->m14;
+            d->m18 = src->m18;
+            d->m1c = src->m1c;
+            d->m20 = src->m20;
+            d->m24 = src->m24;
         }
         *out = *out + 1;
-        begin = begin + 1;
+        ++begin.ptr;
     }
     return out;
 }
@@ -9714,28 +9727,29 @@ int FUN_0106b860(void* res)
         void* t = out; out = 0;
         ((VFn_v)VSLOT(t, 4))(t);
     }
-    ((VFn_vpp4)VSLOT(mgr, 0x0c))(mgr, &desc, (void*)&out, 0, 0, 0);
+    typedef void (__thiscall *GetResource)(void*, ResourceDesc*, void**, int, int, int, int);
+    ((GetResource)VSLOT(mgr, 0x0c))(mgr, &desc, &out, 0, 0, 0, 0);
 
     if (out != 0) {
         void* list = ((VFn_pi)VSLOT(out, 0x0c))(out, 0xe742574a);
         if (list != 0) {
             ResourceList* rl = (ResourceList*)list;
-            int n = (int)(rl->mEnd - rl->mBegin) / 0x38;
+            struct Entry { uint8_t data[0x38]; };
+            int n = int((Entry*)rl->mEnd - (Entry*)rl->mBegin);
             int empty = 0;
             if (n > 0) {
-                uint8_t* p = rl->mBegin + 0x20;
+                uint8_t* p = *(uint8_t* volatile*)&rl->mBegin + 0x20;
                 do {
                     if (*p == 0)
                         ++empty;
                     p += 0x38;
                 } while (--n);
-                if (empty < count)
-                    count = empty;
             }
+            if (empty < count)
+                count = empty;
         }
         if (out != 0) {
-            void* t = out; out = 0;
-            ((VFn_v)VSLOT(t, 4))(t);
+            ((VFn_v)VSLOT(out, 4))(out);
         }
     }
     return count;
@@ -10023,16 +10037,18 @@ void cSPUISpace_s0106_da70::FUN_0106e680(uint32_t id)
 {
     EaHashNode** pBucket = mHash25c.mpBuckets;
     EaHashNode*  pNode = *pBucket;
-    EaHashNode*  pEnd = mHash25c.mpBuckets[mHash25c.mnBuckets];
+
 
     if (pNode == 0) {
-        do
-            ++pBucket;
-        while (*pBucket == 0);
+        if (*++pBucket == pNode) {
+            do { ++pBucket; } while (!*pBucket);
+        }
         pNode = *pBucket;
     }
 
-    while (pNode != pEnd) {
+    struct Iterator { EaHashNode* node; EaHashNode** bucket; };
+    Iterator end = { mHash25c.mpBuckets[mHash25c.mnBuckets], mHash25c.mpBuckets + mHash25c.mnBuckets };
+    while (pNode != end.node) {
         IWindow* pWindow = (IWindow*)pNode->mpValue;
 
         if (pWindow->v38(id)) {
@@ -10047,10 +10063,9 @@ void cSPUISpace_s0106_da70::FUN_0106e680(uint32_t id)
 
         pNode = pNode->mpNext;
         if (pNode == 0) {
-            do
-                ++pBucket;
-            while (*pBucket == 0);
-            pNode = *pBucket;
+            do {
+                pNode = *++pBucket;
+            } while (!pNode);
         }
     }
 }
@@ -12527,6 +12542,7 @@ bool SP::cSPUISpaceTrading::FUN_01077b70(void* a1, u32* pOut)
 // @ 0x01077bf0
 void SP::cSPUISpaceTrading::FUN_01077bf0(void* a1)
 {
+    typedef void (__thiscall *SetStyle)(void*, unsigned);
     int local;
     void* item = ((cSporeItem*)FUN_010666a0(a1))->FUN_0106edc0();
     Obj* a = ((Fn_p_ppp)VTSLOT(mpField2C, 0xf0))(mpField2C, item, 0);
@@ -12535,18 +12551,24 @@ void SP::cSPUISpaceTrading::FUN_01077bf0(void* a1)
     Obj* b = ((Fn_p_ppp)VTSLOT(a, 0xf0))(a, (void*)0x5f72e19, 0);
     if (b == 0)
         return;
-    if (((Fn_b_pp)VTSLOT((void*)a1, 0x3c))((void*)a1, &local) == false) {
-        ((Fn_v_pii)VTSLOT(b, 0x7c))(b, 1, 0);
+    if (((Fn_b_pp)VTSLOT(a1, 0x3c))(a1, &local)) {
+        unsigned short buf[0x20];
+        EA_Locale_SetNumberString(local, 0, (char*)buf, 0x20);
+        ((Fn_v_pp)VTSLOT(b, 0x80))(b, buf);
+        if (local != 0) {
+            unsigned style = *(unsigned*)&mFieldAC;
+            _ReadWriteBarrier();
+            ((SetStyle)VTSLOT(b, 0x5c))(b, style);
+            ((Fn_v_pii)VTSLOT(b, 0x7c))(b, 1, 1);
+            return;
+        }
+        unsigned style = *(unsigned*)&mFieldB0;
+        _ReadWriteBarrier();
+        ((SetStyle)VTSLOT(b, 0x5c))(b, style);
+        ((Fn_v_pii)VTSLOT(b, 0x7c))(b, 1, 1);
         return;
     }
-    char buf[0x20];
-    EA_Locale_SetNumberString(local, 0, buf, 0x20);
-    ((Fn_v_pp)VTSLOT(b, 0x80))(b, buf);
-    if (local == 0)
-        ((Fn_v_pf)VTSLOT(b, 0x5c))(b, mFieldB0);
-    else
-        ((Fn_v_pf)VTSLOT(b, 0x5c))(b, mFieldAC);
-    ((Fn_v_pii)VTSLOT(b, 0x7c))(b, 1, 1);
+    ((Fn_v_pii)VTSLOT(b, 0x7c))(b, 1, 0);
 }
 
 // @ 0x01077ce0
@@ -12604,30 +12626,36 @@ void SP::cSPUISpaceTrading::FUN_01077d30()
 // @ 0x01077e20
 void SP::cSPUISpaceTrading::FUN_01077e20()
 {
+    struct Flag { bool value; };
+    typedef void (__thiscall* Fn_v_pif)(void*, int, Flag);
     float* v = (float*)((Fn_p_p)VTSLOT(mpField2C, 0x38))(mpField2C);
-    float a = v[0];
-    float b = v[1];
-    float c = v[2];
-    float d = v[3];
-    bool flag1 = true;
-    bool flag2 = true;
+    struct Rect {
+        float x1, y1, x2, y2;
+    };
+    const Rect area = { v[0], v[1], v[2], v[3] };
+    Flag flag1;
+    Flag flag2;
     if (mField80 == 0x120ad1fb) {
-        if (!(mFieldE4 > (mFieldC0 - (d - b))))
-            flag1 = false;
+        flag1.value = true;
+        if (!(mFieldE4 > (mFieldC0 - (area.y2 - area.y1))))
+            flag1.value = false;
+        flag2.value = true;
         if (!(0.0f > mFieldE4))
-            flag2 = false;
+            flag2.value = false;
     } else {
-        if (!(mFieldE0 > (mFieldBC - (c - a))))
-            flag1 = false;
+        flag1.value = true;
+        if (!(mFieldE0 > (mFieldBC - (area.x2 - area.x1))))
+            flag1.value = false;
+        flag2.value = true;
         if (!(0.0f > mFieldE0))
-            flag2 = false;
+            flag2.value = false;
     }
     Obj* w1 = ((Fn_p_ppp)VTSLOT(mpField24, 0xf0))(mpField24, (void*)0x5f72d7c, (void*)1);
     if (w1 != 0)
-        ((Fn_v_pii)VTSLOT(w1, 0x7c))(w1, 1, flag1);
+        ((Fn_v_pif)VTSLOT(w1, 0x7c))(w1, 1, flag1);
     Obj* w2 = ((Fn_p_ppp)VTSLOT(mpField24, 0xf0))(mpField24, (void*)0x5f72d8a, (void*)1);
     if (w2 != 0)
-        ((Fn_v_pii)VTSLOT(w2, 0x7c))(w2, 1, flag2);
+        ((Fn_v_pif)VTSLOT(w2, 0x7c))(w2, 1, flag2);
 }
 
 // @ 0x01077f10

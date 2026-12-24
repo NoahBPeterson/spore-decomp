@@ -19,31 +19,32 @@ struct Tree {
 
 void* m012046f0(Tree** p, int a2, uint32_t a3, uint32_t a4, const void* a5, int a6, int a7);     // 0x012046f0
 
+struct Tree_4680 {
+    char pad00[0x20]; int m20; uint32_t mDepth; int m28; int m2c; int m30; int m34, m38, m3c, m40;
+    Tree_4680(int a1, int n, int a3, int extra);
+};
+
 // @ 0x01204680
-void* Tree::m01204680(int a1, int a2, int a3, int a4)
+Tree_4680::Tree_4680(int a1, int n, int a3, int extra)
 {
-    char* t = (char*)this;
-    *(int*)(t + 0x20) = a3;
-    uint32_t u = (uint32_t)(a2 + 1);
-    *(int*)(t + 0x24) = 0;
-    *(int*)(t + 0x28) = a2;
+    m20 = a3;
+    mDepth = 0;
+    m28 = n;
+    uint32_t u = n + 1;
     if (u != 0) {
         uint32_t c = 0;
-        do {
-            u >>= 1;
-            c++;
-        } while (u != 0);
-        *(int*)(t + 0x24) = c;
+        do { u >>= 1; c++; } while (u != 0);
+        mDepth = c;
     }
-    int p = ((int)this + a4 + 0xf) & ~0xf;
-    *(int*)(t + 0x30) = a1;
-    *(int*)(t + 0x38) = p;
-    int verts = p + a1 * 0x10;
-    *(int*)(t + 0x34) = verts;
-    int tris = verts + a2 * 0x10;
-    *(int*)(t + 0x40) = tris;
-    *(int*)(t + 0x3c) = (tris + (int)(((uint32_t)a2 + 7u) >> 3) * 4 + 0xf) & ~0xf;
-    return this;
+    m30 = a1;
+    char* p = (char*)(((uint32_t)((char*)this + extra) + 15) & 0xfffffff0);
+    m38 = (int)p;
+    p += a1 * 16;
+    m34 = (int)p;
+    p += n * 16;
+    m40 = (int)p;
+    p = (char*)(((uint32_t)(p + (((uint32_t)n + 7) >> 3) * 4) + 15) & 0xfffffff0);
+    m3c = (int)p;
 }
 
 // @ 0x012046f0

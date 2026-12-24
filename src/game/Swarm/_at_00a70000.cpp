@@ -671,26 +671,30 @@ struct Halton3 {
 // @ 0x00a72bf0
 // EA::Swarm::cTransform::FixPoint (coined name): shift the offset so that p maps onto itself.
 // The generated cTransform header (which this file uses) does not declare FixPoint, so it is
-// written as a helper taking the transform explicitly; the arithmetic and its order are kept
-// exactly as in the slice (y/z are built as (row2*c + row0*a) then += row1*b).
+// written as a helper taking the transform explicitly (__fastcall with an unused edx = thiscall).
 namespace EA { namespace Swarm {
-void cTransform_FixPoint(cTransform* self, float* p)
+void __fastcall cTransform_FixPoint(cTransform* self, int edx_unused, const Vector3& p)
 {
-    float s = self->mScale;
-    float x = p[0];
-    float y = p[1];
-    float z = p[2];
-    float a = x * s;
-    float b = y * s;
-    float c = z * s;
-    float rx = self->mRotation.zAxis.x * c + self->mRotation.yAxis.x * b + self->mRotation.xAxis.x * a;
-    float ry = self->mRotation.zAxis.y * c + self->mRotation.xAxis.y * a;
-    ry += self->mRotation.yAxis.y * b;
-    float rz = self->mRotation.zAxis.z * c + self->mRotation.xAxis.z * a;
-    rz += self->mRotation.yAxis.z * b;
-    self->mTranslation.x += x - rx;
-    self->mTranslation.y += y - ry;
-    self->mTranslation.z += z - rz;
+    const float& s = self->mScale;
+    const rw::math::fpu::Matrix33Template<float, 0>& m = self->mRotation;
+    Vector3 v;
+    v.x = p.x * s;
+    v.y = p.y * s;
+    v.z = p.z * s;
+    Vector3 r;
+    r.x = m.zAxis.x * v.z + m.yAxis.x * v.y;
+    r.x += m.xAxis.x * v.x;
+    r.y = m.zAxis.y * v.z + m.xAxis.y * v.x;
+    r.y += m.yAxis.y * v.y;
+    r.z = m.zAxis.z * v.z + m.xAxis.z * v.x;
+    r.z += m.yAxis.z * v.y;
+    Vector3 d;
+    d.x = p.x - r.x;
+    d.y = p.y - r.y;
+    d.z = p.z - r.z;
+    self->mTranslation[0] += d[0];
+    self->mTranslation[1] += d[1];
+    self->mTranslation[2] += d[2];
     self->mFlags |= 4;
     ++self->mModificationCount;
 }
@@ -1128,7 +1132,7 @@ MaterialDescription::~MaterialDescription()
 }
 
 // @ 0x00a78c80
-float FastSine(float x)
+__declspec(noinline) inline float FastSine(float x)
 {
     float t = kSineScale * x + 12582912.0f;
     uint32_t bits = *(uint32_t*)&t;
@@ -1334,8 +1338,8 @@ void cRWState::AccumulateForce(Vector3* force)
     float s1, c1, s2, c2;
     EA::Swarm::sincosf_fast(mGamma, &s1, &c1);
     EA::Swarm::sincosf_fast(mTheta, &s2, &c2);
-    force->x = (s2 * c1) * mStrengthH + force->x;
-    force->y = (c2 * c1) * mStrengthH + force->y;
+    force->x = (c2 * c1) * mStrengthH + force->x;
+    force->y = (s2 * c1) * mStrengthH + force->y;
     force->z = s1 * mStrengthV + force->z;
 }
 
@@ -1911,14 +1915,20 @@ float __stdcall ZeroStub(float, float, float)
 }
 
 // @ 0x00a7ca50
-void cTransform_InverseRotate(cTransform* self, Vector3& v)
+void __fastcall cTransform_InverseRotate(cTransform* self, int edx_unused, Vector3* v)
 {
     if (!(self->mFlags & 2))
         return;
-    float vy = v.y, vz = v.z, vx = v.x;
-    v.x = (self->mRotation.xAxis.x * vy + self->mRotation.yAxis.x * vz) + self->mRotation.zAxis.x * vx;
-    v.y = (self->mRotation.xAxis.y * vy + self->mRotation.yAxis.y * vz) + self->mRotation.zAxis.y * vx;
-    v.z = (self->mRotation.xAxis.z * vy + self->mRotation.yAxis.z * vz) + vx * self->mRotation.zAxis.z;
+    const Vector3& p = *v;
+    float x = p.x;
+    const Vector3& xAxis = self->mRotation.xAxis;
+    const Vector3& yAxis = self->mRotation.yAxis;
+    const Vector3& zAxis = self->mRotation.zAxis;
+    Vector3 r;
+    r.x = xAxis.x * x + xAxis.y * p.y + xAxis.z * p.z;
+    r.y = yAxis.x * x + yAxis.y * p.y + yAxis.z * p.z;
+    r.z = zAxis.x * x + zAxis.y * p.y + zAxis.z * p.z;
+    *v = r;
 }
 
 // @ 0x00a7cb00
@@ -2223,16 +2233,11 @@ void __fastcall cTransform_RotateVector(cTransform* self, int edx_unused, Vector
 {
     if (!(self->mFlags & 2))
         return;
+    const rw::math::fpu::Matrix33Template<float, 0>& m = self->mRotation;
     Vector3 r;
-    r.x = self->mRotation.yAxis.x * v->y;
-    r.x += self->mRotation.zAxis.x * v->z;
-    r.x += self->mRotation.xAxis.x * v->x;
-    r.y = self->mRotation.xAxis.y * v->x;
-    r.y += self->mRotation.yAxis.y * v->y;
-    r.y += self->mRotation.zAxis.y * v->z;
-    r.z = self->mRotation.xAxis.z * v->x;
-    r.z += self->mRotation.yAxis.z * v->y;
-    r.z += self->mRotation.zAxis.z * v->z;
+    r.x = m.yAxis.x * v->y + m.zAxis.x * v->z + m.xAxis.x * v->x;
+    r.y = m.xAxis.y * v->x + m.yAxis.y * v->y + m.zAxis.y * v->z;
+    r.z = m.xAxis.z * v->x + m.yAxis.z * v->y + m.zAxis.z * v->z;
     *v = r;
 }
 
@@ -2242,14 +2247,18 @@ struct Vector3_s00a7d8a0 {
     Vector3_s00a7d8a0() {}
     Vector3_s00a7d8a0(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
     Vector3_s00a7d8a0(const Vector3_s00a7d8a0& o) : x(o.x), y(o.y), z(o.z) {}
+    float& operator[](int i) { return (&x)[i]; }
+    const float& operator[](int i) const { return (&x)[i]; }
 };
+struct Matrix33_s00a7d8a0 { Vector3_s00a7d8a0 xAxis, yAxis, zAxis; };
 // stand-in for the game's cSPTransform (PDB size 0x38); local name avoids the header class
 struct cSPTransform_s00a7d8a0 {
     uint16_t mFlags;
     uint16_t mModificationCount;
     Vector3_s00a7d8a0 mTranslation;
     float mScale;
-    struct { Vector3_s00a7d8a0 xAxis, yAxis, zAxis; } mRotation;
+    Matrix33_s00a7d8a0 mRotation;
+    bool IsIdentity() const { return mScale == g_1485720 && (mFlags & 6) == 0; }
     void TransformInversePoint(Vector3_s00a7d8a0* p); // 0x007cda70
 };
 struct QuadSource_s00a7d8a0 { Vector3_s00a7d8a0 corner, u, v; };
@@ -2301,45 +2310,69 @@ struct cPlane_s00a7e080 {
 bool __stdcall ProjectPoint(float offset, void* unused1, Vector3_s00a7d8a0* pPoint, Vector3_s00a7d8a0* pNormal,
                             cPlane_s00a7e080* pPlane, void* unused2)
 {
+    // the inlined vector operators (length sum starts at z; scale and sum by const reference)
+    struct VectorOps {
+        static __forceinline float Len(const Vector3_s00a7d8a0& v) { float r = v.z * v.z; r += v.y * v.y; r += v.x * v.x; return sqrtf(r); }
+        static __forceinline Vector3_s00a7d8a0 Mul(const float& s, const Vector3_s00a7d8a0& v) { return Vector3_s00a7d8a0(s * v.x, s * v.y, s * v.z); }
+        static __forceinline Vector3_s00a7d8a0 Add(const Vector3_s00a7d8a0& a, const Vector3_s00a7d8a0& b) { return Vector3_s00a7d8a0(a.x + b.x, a.y + b.y, a.z + b.z); }
+    };
     cSPTransform_s00a7d8a0* xf = &pPlane->mTransform;
-    Vector3_s00a7d8a0 p = *pPoint;
-
-    if (xf->mScale != g_1485720 || (xf->mFlags & 6) != 0) {
+    Vector3_s00a7d8a0 p;
+    p.x = pPoint->x;
+    p.y = pPoint->y;
+    p.z = pPoint->z;
+    if (xf->mScale != 1.0f || (xf->mFlags & 6) != 0) {
         if (xf->mFlags & 2) {
+            const Matrix33_s00a7d8a0& m = xf->mRotation;
             Vector3_s00a7d8a0 r;
-            r.x = xf->mRotation.yAxis.x * p.y + xf->mRotation.zAxis.x * p.z + xf->mRotation.xAxis.x * p.x;
-            r.y = xf->mRotation.xAxis.y * p.x + xf->mRotation.yAxis.y * p.y + xf->mRotation.zAxis.y * p.z;
-            r.z = xf->mRotation.xAxis.z * p.x + xf->mRotation.yAxis.z * p.y + xf->mRotation.zAxis.z * p.z;
+            r.x = m.yAxis.x * p.y + m.zAxis.x * p.z + m.xAxis.x * p.x;
+            r.y = m.xAxis.y * p.x + m.yAxis.y * p.y + m.zAxis.y * p.z;
+            r.z = m.xAxis.z * p.x + m.yAxis.z * p.y + m.zAxis.z * p.z;
             p = r;
         }
-        p = Scale_d8a0(p, xf->mScale);
-        p = Add_d8a0(xf->mTranslation, p);
+        const float& s = xf->mScale;
+        const Vector3_s00a7d8a0& o = xf->mTranslation;
+        p.x *= s;
+        p.y *= s;
+        p.z *= s;
+        p.x += o.x;
+        p.y += o.y;
+        p.z += o.z;
     }
-
-    Vector3_s00a7d8a0 rel(p.x - pPlane->mOrigin.x,
-                         p.y - pPlane->mOrigin.y,
-                         p.z - pPlane->mOrigin.z + g_13f11c8);
-    float dist = sqrtf(rel.x * rel.x + rel.y * rel.y + rel.z * rel.z);
+    Vector3_s00a7d8a0 rel;
+    rel[0] = p[0] - pPlane->mOrigin[0];
+    rel[1] = p[1] - pPlane->mOrigin[1];
+    rel[2] = p[2] - pPlane->mOrigin[2];
+    rel[2] += 1e-6f;
     float d = pPlane->mD + offset;
-    if (d <= dist)
-        return false;
-
-    float inv = g_1485720 / dist;
-    Vector3_s00a7d8a0 n = Scale_d8a0(rel, inv);
-    Vector3_s00a7d8a0 projected = Add_d8a0(pPlane->mOrigin, Scale_d8a0(n, d));
-    xf->TransformInversePoint(&projected);
-    *pPoint = projected;
-
-    if (xf->mFlags & 2) {
-        Vector3_s00a7d8a0 r;
-        r.x = xf->mRotation.yAxis.x * n.y + xf->mRotation.zAxis.x * n.z + xf->mRotation.xAxis.x * n.x;
-        r.y = xf->mRotation.xAxis.y * n.x + xf->mRotation.yAxis.y * n.y + xf->mRotation.zAxis.y * n.z;
-        r.z = xf->mRotation.xAxis.z * n.x + xf->mRotation.yAxis.z * n.y + xf->mRotation.zAxis.z * n.z;
-        *pNormal = r;
-    } else {
-        *pNormal = n;
+    float dist = VectorOps::Len(rel);
+    if (d > dist) {
+        float x = rel.x;
+        float inv = 1.0f / dist;
+        Vector3_s00a7d8a0 n(x * inv, rel.y * inv, rel.z * inv);
+        Vector3_s00a7d8a0 q;
+        q = n;
+        p = VectorOps::Add(VectorOps::Mul(d, n), pPlane->mOrigin);
+        if (xf->mScale != 1.0f || (xf->mFlags & 6) != 0) {
+            xf->TransformInversePoint(&p);
+            if (xf->mFlags & 2) {
+                const Vector3_s00a7d8a0& u = q;
+                const Vector3_s00a7d8a0& xAxis = xf->mRotation.xAxis;
+                const Vector3_s00a7d8a0& yAxis = xf->mRotation.yAxis;
+                const Vector3_s00a7d8a0& zAxis = xf->mRotation.zAxis;
+                float x = u.x;
+                Vector3_s00a7d8a0 r;
+                r.x = xAxis.x * x + xAxis.y * u.y + xAxis.z * u.z;
+                r.y = yAxis.x * x + yAxis.y * u.y + yAxis.z * u.z;
+                r.z = zAxis.x * x + zAxis.y * u.y + zAxis.z * u.z;
+                q = r;
+            }
+        }
+        *pPoint = p;
+        *pNormal = q;
+        return true;
     }
-    return true;
+    return false;
 }
 
 // ---- items of slice s00a7f2e0 begin

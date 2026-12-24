@@ -1,0 +1,22 @@
+{
+  "SP::cIModelTriangle": {
+    "decl_overrides": [
+      {
+        "decl": "virtual void slot_0()",
+        "replace": "virtual int AddRef()",
+        "evidence": "the first two slots of the interface are the reference count"
+      },
+      {
+        "decl": "virtual void slot_1()",
+        "replace": "virtual int Release()",
+        "evidence": "byte-exact 0x007467f0 releases the triangle through [vtbl+4]"
+      },
+      {
+        "decl": "virtual void slot_2()",
+        "replace": "virtual bool GetVertices(SP::cModelVertexData *)",
+        "evidence": "byte-exact 0x007467f0 passes three 12-byte vertices to [vtbl+8] and tests the bool; the name is ours"
+      }
+    ],
+    "evidence": "slot names only; the layout is the dev one"
+  }
+}

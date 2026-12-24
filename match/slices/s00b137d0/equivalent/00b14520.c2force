@@ -1,0 +1,4 @@
+# 0x00b14520: c2's choices that make cl 15.00 build retail's bytes from s00b137d0.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?FUN_00b14520@cTerrainCameraController@@QAEXPBUcSPVector3@@0@Z 66
+swap ?FUN_00b14520@cTerrainCameraController@@QAEXPBUcSPVector3@@0@Z 67

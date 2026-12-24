@@ -318,34 +318,24 @@ int hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(const hkVector4& p1,
 // @ 0x01105c30
 int hkCollideTriangleUtil_s0110_5630::closestPointLineSeg(const hkVector4& point, const hkVector4& lineStart, const hkVector4& lineEnd, ClosestPointLineSegResult& result)
 {
-	__declspec(align(16)) hkVector4 diff, dir;
-	diff.x = point.x - lineStart.x;
-	diff.y = point.y - lineStart.y;
-	diff.z = point.z - lineStart.z;
-	diff.w = point.w - lineStart.w;
-	dir.x = lineEnd.x - lineStart.x;
-	dir.y = lineEnd.y - lineStart.y;
-	dir.z = lineEnd.z - lineStart.z;
-	dir.w = lineEnd.w - lineStart.w;
-	hkReal u = dir.x*diff.x + (dir.y*diff.y + dir.z*diff.z);
-	hkReal v = dir.x*dir.x + (dir.y*dir.y + dir.z*dir.z);
+	hkVector4 diff; diff.setSub4(point, lineStart);
+	__declspec(align(16)) hkVector4 dir; dir.setSub4(lineEnd, lineStart);
+	const hkReal u = diff.x*dir.x + diff.y*dir.y + diff.z*dir.z;
+	const hkReal v = dir.lengthSquared3();
 	if (u <= 0.0f) {
 		result.m_point = lineStart;
 		return 8;
 	}
 	if (u >= v) {
-		result.m_point.x = dir.x + lineStart.x;
-		result.m_point.y = dir.y + lineStart.y;
-		result.m_point.z = dir.z + lineStart.z;
-		result.m_point.w = dir.w + lineStart.w;
+		result.m_point.setAdd4(dir, lineStart);
 		return 4;
 	}
-	u = u / v;
-	result.m_point = lineStart;
-	result.m_point.x += dir.x*u;
-	result.m_point.y += dir.y*u;
-	result.m_point.z += dir.z*u;
-	result.m_point.w += dir.w*u;
+	const hkReal t = u / v;
+	result.m_point.x = lineStart.x;
+	result.m_point.y = lineStart.y;
+	result.m_point.z = lineStart.z;
+	result.m_point.w = lineStart.w;
+	result.m_point.setAddMul4(result.m_point, dir, t);
 	return 0;
 }
 
@@ -367,6 +357,13 @@ void hkCollideTriangleUtil_s0110_5630::setupClosestPointTriangleCache(const hkVe
 	cache.m_invTriNormal = 1.0f / cross.length3();
 }
 
+// hkVector4::lengthInverse3 (dev PDB name), inlined in retail; the shared header only declares it.
+static inline hkReal lengthInverse3(const hkVector4& v)
+{
+	const hkReal d = v.lengthSquared3();
+	return (d != 0.0f) ? 1.0f / sqrtf(d) : 0.0f;
+}
+
 // @ 0x01105e90
 void hkCollideTriangleUtil_s0110_5630::setupPointTriangleDistanceCache(const hkVector4* triangle, PointTriangleDistanceCache& cache)
 {
@@ -375,18 +372,15 @@ void hkCollideTriangleUtil_s0110_5630::setupPointTriangleDistanceCache(const hkV
 	g.setSub4(triangle[0], triangle[2]);
 	h.setSub4(triangle[1], triangle[0]);
 
-	hkReal ff = f.lengthSquared3();
-	if (ff == 0.0f) cache.m_invLen0 = 0.0f; else cache.m_invLen0 = 1.0f / sqrtf(ff);
-	hkReal gg = g.lengthSquared3();
-	if (gg == 0.0f) cache.m_invLen1 = 0.0f; else cache.m_invLen1 = 1.0f / sqrtf(gg);
-	hkReal hh = h.lengthSquared3();
-	if (hh == 0.0f) cache.m_invLen2 = 0.0f; else cache.m_invLen2 = 1.0f / sqrtf(hh);
+	cache.m_invLen0 = lengthInverse3(f);
+	cache.m_invLen1 = lengthInverse3(g);
+	cache.m_invLen2 = lengthInverse3(h);
 
 	__declspec(align(16)) hkVector4 cross;
 	cross.setCross(f, g);
 	hkReal len = sqrtf(cross.x*cross.x + (cross.y*cross.y + cross.z*cross.z));
-	cache.m_invTriNormal = 1.0f / len;
 	cache.m_triNormalLen = len;
+	cache.m_invTriNormal = 1.0f / len;
 }
 
 // @ 0x01106010

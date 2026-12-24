@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00900990 128 frame: direct construction flags /O2 /MD /Gy /TP /GS- no EH. Earlier: frame: The placement constructors produce an EH frame and 159 bytes vs 79. DDEC sees six relocated fields vs four. Earlier: XmlReader ctor: complete; cl interleaves member construction / adds an EH frame vs the original flags: /O2 /MD /Gy /EHsc /TP
-00f47480 15 complete behaviourally-equivalent shared-allocator allocation; store/call scheduling and stack-cleanup shape differ flags: /O2 /MD /Gy /EHsc /TP
 00f46dd0  0  other: moved from match/slices/s00f46560/s00f46560.cpp
 00f46eb0  342  SP::cScreen::SetFrame; complete (ours 375B, orig 386B) but the per-frame loop / register allocation differs; equiv WEAK (113 valid inputs, 15.6% coverage, no mismatch)
 00f47170  181  /O2 /MD /Gy /EHsc /TP  cScreen::Refresh; complete (ours 514B, orig 523B) register/scheduling shapes differ; equiv UNSUPPORTED (0/400 valid, original faults on every generated input)

@@ -346,7 +346,7 @@ void  __cdecl FUN_00c79b20(void* first, void* last, void* out);                 
 void* __cdecl FUN_00c7aca0(void* first, void* last, void* out);                                         // 0x00c7aca0
 void  __cdecl FUN_00c7bea0(void* pos, uint32_t n, void* value);                                         // 0x00c7bea0
 void  __cdecl FUN_00c7be50(void* first, void* last);                                                    // 0x00c7be50
-void  __cdecl FUN_00c7b670(void* stream, void* out);                                                    // 0x00c7b670
+__declspec(noalias) void  __cdecl FUN_00c7b670(void* stream, void* out);                                                    // 0x00c7b670
 void  __cdecl FUN_00bdaa40(void* out, void* first, void* last, void* dst, void* alloc);                 // 0x00bdaa40
 void  __cdecl FUN_00ba3ca0(void* p);                                                                    // 0x00ba3ca0
 void* __cdecl FUN_00ba4430(void* self, void* arg);                                                      // 0x00ba4430
@@ -3957,13 +3957,18 @@ struct RangeEntry_s00c78d50 {
 struct MapNode_s00c78d50 { MapNode_s00c78d50 *mpNodeRight, *mpNodeLeft, *mpNodeParent; char mColor; };
 struct RangeNode_s00c78d50 : MapNode_s00c78d50 { RangeEntry_s00c78d50 mValue; };
 struct UniqueTag_s00c78d50 {};
-struct InsertResult_s00c78d50 { RangeNode_s00c78d50* first; bool second; };
+struct InsertResult_s00c78d50 {
+    RangeNode_s00c78d50* first;
+    bool second;
+    InsertResult_s00c78d50(RangeNode_s00c78d50* pNode, bool bInserted) : first(pNode), second(bInserted) {}
+};
 struct RangeMap_s00c78d50 {
     uint32_t mCompare;
     MapNode_s00c78d50  mAnchor;      // +0x04
     uint32_t mnSize;       // +0x14
     void DoNukeSubtree(MapNode_s00c78d50* pNode);                                // 0x009a9600
     InsertResult_s00c78d50 DoInsertValue(const RangeEntry_s00c78d50& value, UniqueTag_s00c78d50);    // 0x00f0f200
+    RangeNode_s00c78d50* DoInsertValueImpl(RangeNode_s00c78d50* pParent, const RangeEntry_s00c78d50& value, bool bForceToLeft);   // 0x00f0f170
     void clear()
     {
         DoNukeSubtree(mAnchor.mpNodeParent);
@@ -3974,6 +3979,30 @@ struct RangeMap_s00c78d50 {
         mnSize = 0;
     }
 };
+
+MapNode_s00c78d50* __cdecl RBTreeDecrement_s00c78d50(const MapNode_s00c78d50* pNode);   // 0x009215c0
+// eastl::rbtree::DoInsertValue (retail's copy is 0x00f0f200, matched elsewhere). Its body is visible here because
+// ReadRangeMap depends on it: cl sees that the returned pair does not escape and keeps the node across the assignment.
+__declspec(noinline) InsertResult_s00c78d50 RangeMap_s00c78d50::DoInsertValue(const RangeEntry_s00c78d50& value, UniqueTag_s00c78d50)
+{
+    RangeNode_s00c78d50* pCurrent = static_cast<RangeNode_s00c78d50*>(mAnchor.mpNodeParent);
+    RangeNode_s00c78d50* pLowerBound = static_cast<RangeNode_s00c78d50*>(&mAnchor);
+    bool bValueLessThanNode = true;
+    while (pCurrent) {
+        bValueLessThanNode = value.first < pCurrent->mValue.first;
+        pLowerBound = pCurrent;
+        pCurrent = static_cast<RangeNode_s00c78d50*>(bValueLessThanNode ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight);
+    }
+    RangeNode_s00c78d50* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound == mAnchor.mpNodeLeft)
+            return InsertResult_s00c78d50(DoInsertValueImpl(pLowerBound, value, false), true);
+        pLowerBound = static_cast<RangeNode_s00c78d50*>(RBTreeDecrement_s00c78d50(pLowerBound));
+    }
+    if (pLowerBound->mValue.first < value.first)
+        return InsertResult_s00c78d50(DoInsertValueImpl(pParent, value, false), true);
+    return InsertResult_s00c78d50(pLowerBound, false);
+}
 
 // @ 0x00c78d50
 void __cdecl ReadRangeMap(ISerializerReader_s00c78d50* pReader, RangeMap_s00c78d50* pMap)
@@ -4004,13 +4033,9 @@ void __cdecl ReadRangeMap(ISerializerReader_s00c78d50* pReader, RangeMap_s00c78d
         }
         pReader->NextEntry();
 
-        InsertResult_s00c78d50 result = pMap->DoInsertValue(RangeEntry_s00c78d50(nKey, value), UniqueTag_s00c78d50());
+        const InsertResult_s00c78d50 result = pMap->DoInsertValue(RangeEntry_s00c78d50(nKey, value), UniqueTag_s00c78d50());
         if (!result.second)
-        {
-            RangeNode_s00c78d50* const pNode = result.first;
-            pNode->mValue.second.mMin = value.mMin;
-            pNode->mValue.second.mMax = value.mMax;
-        }
+            result.first->mValue.second = value;
     }
     pReader->NextEntry();
 }
@@ -5576,55 +5601,85 @@ void cBanModeVec::resize(uint32_t n)
     FUN_00c7be50((char*)mpBegin + n * 0x14, mpEnd);
 }
 
+
+// ---- 0x00c7c530 helpers
+extern "C" char g_13ebb38[];
+extern "C" char g_13f09b4[];
+#define BAN_CAT2(a, b) a##b
+#define BAN_CAT(a, b) BAN_CAT2(a, b)
+#define BAN_VP virtual void BAN_CAT(_ban, __COUNTER__)();
+#define BAN_VP4 BAN_VP BAN_VP BAN_VP BAN_VP
+#define BAN_VP16 BAN_VP4 BAN_VP4 BAN_VP4 BAN_VP4
+struct cBanRefObj {
+    BAN_VP16 BAN_VP16 BAN_VP4 BAN_VP4 BAN_VP4 BAN_VP BAN_VP BAN_VP
+    virtual void AddRef();     // +0xbc
+    virtual void Release();    // +0xc0
+};
+struct BanRef {
+    cBanRefObj* mpObject;
+    ~BanRef() { if (mpObject) mpObject->Release(); }
+};
+struct BanInner {
+    BanRef* mpBegin;
+    BanRef* mpEnd;
+    BanRef* mpCapacity;
+    uint32_t mAllocator[2];
+    BanInner() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~BanInner()
+    {
+        for (BanRef* p = mpBegin; p < mpEnd; ++p) p->~BanRef();
+        if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+    }
+};
+struct BanRows {
+    BanInner* mpBegin;
+    BanInner* mpEnd;
+    BanInner* mpCapacity;
+    void FUN_00c77ab0(void* first, void* last);
+    void FUN_00c77a00(uint32_t n);
+    __declspec(noalias) void DoInsertValue(BanInner* position, BanInner* value);   // 0x00c7c0c0
+};
+
 // @ 0x00c7c530
 void __cdecl FUN_00c7c530(void* stream, cBanModeVec* vec)
 {
-    void* b = vec->mpBegin;
-    void* e = vec->mpEnd;
-    void* r = FUN_00c79ae0(e, e, b);
-    vec->FUN_00c77ab0(r, e);
-    vec->mpEnd = (char*)vec->mpEnd - ((uint32_t)(((char*)e - (char*)b) / 0x14) * 0x14);
+    BanRows* rows = (BanRows*)vec;
+    BanInner* beg = rows->mpBegin;
+    BanInner* end = rows->mpEnd;
+    void* pos = FUN_00c79ae0(end, end, beg);
+    rows->FUN_00c77ab0(pos, rows->mpEnd);
+    rows->mpEnd -= end - beg;
 
-    uint32_t count = 0;
-    StreamReadInt32(stream, &count);
-    vec->FUN_00c77a00(count);
+    int count = 0;
+    void* reader = ((cStream*)stream)->v20();
+    reader = ((cIOObj*)reader)->v18();
+    ReadInt32(reader, &count, 1, 0);
+    rows->FUN_00c77a00(count);
 
-    uint32_t i = 0;
-    if (count != 0) {
-        do {
-            cBanModeEntry_s00c7_c0c0 temp;
-            temp.mpBegin = 0; temp.mpEnd = 0; temp.mpCap = 0;
-            FUN_00c7b670(stream, &temp);
-
-            cBanModeEntry_s00c7_c0c0* pos = (cBanModeEntry_s00c7_c0c0*)vec->mpEnd;
-            if (pos < (cBanModeEntry_s00c7_c0c0*)vec->mpCap) {
-                vec->mpEnd = (char*)pos + 0x14;
-                if (pos != 0) {
-                    uint32_t n = (uint32_t)((char*)temp.mpEnd - (char*)temp.mpBegin) >> 2;
-                    uint32_t* data = 0;
-                    if (n != 0)
-                        data = (uint32_t*)operator new[](
-                            n * 4, "Simulator", 0, 0,
-                            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                            0xd1);
-                    pos->mpBegin = data;
-                    pos->mpEnd   = data;
-                    pos->mpCap   = data + n;
-                    uint32_t out = 0;
-                    FUN_00bdaa40(&out, temp.mpBegin, temp.mpEnd, data, stream);
-                    pos->mpEnd = (void*)out;
-                }
-            } else {
-                vec->DoInsertValue(pos, temp);
+    for (uint32_t i = 0; i < (uint32_t)count; ++i) {
+        BanInner tmp;
+        FUN_00c7b670(stream, &tmp);
+        BanInner* slot = rows->mpEnd;
+        if (slot < rows->mpCapacity) {
+            rows->mpEnd = slot + 1;
+            if (slot) {
+                int n2 = tmp.mpEnd - tmp.mpBegin;
+                BanRef* mem = n2 ? (BanRef*)operator new[](n2 * 4, "Simulator", 0, 0,
+                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+                slot->mpBegin = mem;
+                slot->mpEnd = mem;
+                slot->mpCapacity = mem + n2;
+                BanRef* out;
+                FUN_00bdaa40(&out, tmp.mpBegin, tmp.mpEnd, mem, stream);
+                slot->mpEnd = out;
             }
-
-            DestroyBanTemp(temp);
-            ++i;
-        } while (i < count);
+        } else {
+            rows->DoInsertValue(slot, &tmp);
+        }
     }
-
     ((cStream*)stream)->c1c();
 }
+
 
 // 0x00c7c6d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c7c6d0/s00c7c6d0.cpp
 void cPlayer_s00c7_c0c0::SetGameDataOwner(int owner)
@@ -5789,65 +5844,109 @@ bool cPlayer_s00c7_c0c0::Read(void* stream)
     return bl;
 }
 
+// One of the five "already scanned" maps of a planet's record (a sorted vector of keys).
+struct cScannedMap_c7c9b0 {
+    void*    mpBegin;                        // +0x00
+    void*    mpEnd;                          // +0x04
+    void*    mpCapacity;                     // +0x08
+    uint32_t mAllocator;                     // +0x0c
+    bool     mbCompare;                      // +0x10
+    uint32_t mField14;                       // +0x14
+
+    cScannedMap_c7c9b0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~cScannedMap_c7c9b0() { if (mpBegin) operator delete[](mpBegin); }
+};
+// Retail layout of SP::PlayerPlanetData (0xa8 bytes, vtable 0x01465d64).
+struct cPlanetData_c7c9b0 {
+    virtual bool Write(ISerializerStream_s00c7_7380* pStream) const;      // slot 0, 0x00c75780
+    virtual bool Read(ISerializerStream_s00c7_7380* pStream);             // slot 1, 0x00c757f0
+    virtual ~cPlanetData_c7c9b0() {}                                      // slot 2, 0x00ba2ff0
+    cScannedMap_c7c9b0 mSpecies;             // +0x08 (the timer's 64-bit members align it to 8)
+    cScannedMap_c7c9b0 mBuildings;           // +0x20
+    cScannedMap_c7c9b0 mVehicles;            // +0x38
+    cScannedMap_c7c9b0 mUFOs;                // +0x50
+    cScannedMap_c7c9b0 mField68;             // +0x68
+    SP::cGonzagoTimer  mTimer;               // +0x80
+    uint8_t            mFieldA0;             // +0xa0
+    uint8_t            mFieldA1;             // +0xa1
+    uint8_t            mFieldA2;             // +0xa2
+
+    cPlanetData_c7c9b0() : mFieldA0(0xff), mFieldA1(0xff), mFieldA2(0) {}
+    cPlanetData_c7c9b0(const cPlanetData_c7c9b0& source);                 // 0x00ba3ca0
+    cPlanetData_c7c9b0& operator=(const cPlanetData_c7c9b0& source);      // 0x00ba4430
+};
+// Row of the planet map: the planet's key, then its record (0xb0 bytes).
+struct cPlanetRow_c7c9b0 {
+    uint32_t           mKey;                 // +0x00
+    cPlanetData_c7c9b0 mData;                // +0x08
+
+    cPlanetRow_c7c9b0(uint32_t key, const cPlanetData_c7c9b0& data) : mKey(key), mData(data) {}
+};
+struct cPlanetInsertResult_c7c9b0 {
+    cPlanetRow_c7c9b0* mpRow;
+    bool               mbInserted;
+};
+// eastl::vector_map<unsigned, PlayerPlanetData>
+struct cPlanetMap_c7c9b0 {
+    cPlanetRow_c7c9b0* mpBegin;              // +0x00
+    cPlanetRow_c7c9b0* mpEnd;                // +0x04
+    cPlanetRow_c7c9b0* mpCapacity;           // +0x08
+    uint32_t           mAllocator[2];        // +0x0c
+    uint8_t            mCompare;             // +0x14
+
+    void DestroyRows(cPlanetRow_c7c9b0* first, cPlanetRow_c7c9b0* last);                  // 0x00c781e0
+    cPlanetRow_c7c9b0* Insert(cPlanetRow_c7c9b0* position, const cPlanetRow_c7c9b0& row);  // 0x00ba4de0
+};
+extern "C" cPlanetRow_c7c9b0* __cdecl MovePlanetRows(cPlanetRow_c7c9b0* first, cPlanetRow_c7c9b0* last,
+                                                     cPlanetRow_c7c9b0* dest);            // 0x00c7aca0
+extern "C" cPlanetRow_c7c9b0* __cdecl PlanetLowerBound(cPlanetRow_c7c9b0* first, cPlanetRow_c7c9b0* last,
+                                                       const uint32_t* key, uint8_t compare);  // 0x00c72540
+
 // @ 0x00c7c9b0
-void __cdecl FUN_00c7c9b0(void* stream, cPlanetVec* vec)
+bool __cdecl FUN_00c7c9b0(ISerializerStream_s00c7_7380* pStream, cPlanetMap_c7c9b0* pMap)
 {
-    void* b = vec->mpBegin;
-    void* e = vec->mpEnd;
-    void* r = FUN_00c7aca0(e, e, b);
-    vec->FUN_00c781e0(r, e);
-    vec->mpEnd = (char*)vec->mpEnd - ((uint32_t)(((char*)e - (char*)b) / 0xb0) * 0xb0);
-
-    int32_t count = 0;
-    StreamReadInt32(stream, &count);
-
-    int32_t i = 0;
-    if (count != 0) {
-        do {
-            PlayerPlanetData temp;
-            temp.mpVtbl = (void*)g_1465d64;
-            temp.pv08b = temp.pv08e = temp.pv08c = 0;
-            temp.pv20b = temp.pv20e = temp.pv20c = 0;
-            temp.pv38b = temp.pv38e = temp.pv38c = 0;
-            temp.pv50b = temp.pv50e = temp.pv50c = 0;
-            temp.pv68b = temp.pv68e = temp.pv68c = 0;
-            ((cGonzagoTimer_s00c7_c0c0*)temp.mTimer)->ctor();
-            temp.mA0 = 0xff; temp.mA1 = 0xff; temp.mA2 = 0;
-
-            int32_t key = 0;
-            StreamReadInt32(stream, &key);
-            ((cStream*)stream)->c1c();
-            {
-                typedef void (__thiscall *PFN)(void*, void*);
-                ((PFN)((void**)temp.mpVtbl)[1])(&temp, stream);
-            }
-            ((cStream*)stream)->c1c();
-
-            int32_t keyCopy = key;
-            FUN_00ba3ca0(&temp);
-            void* iter = FUN_00c72540(vec->mpBegin, vec->mpEnd, &keyCopy, ((char*)vec)[0x14]);
-            bool inserted;
-            if (iter == vec->mpEnd || keyCopy < *(int32_t*)iter) {
-                ((GoalVec*)vec)->Emplace((char*)iter, (char*)&keyCopy);
-                inserted = true;
-            } else {
-                inserted = false;
-            }
-
-            ((cGonzagoTimer_s00c7_c0c0*)temp.mTimer)->dtor();
-            if (temp.pv68b) operator delete[](temp.pv68b);
-            if (temp.pv50b) operator delete[](temp.pv50b);
-            if (temp.pv38b) operator delete[](temp.pv38b);
-            if (temp.pv20b) operator delete[](temp.pv20b);
-            if (temp.pv08b) operator delete[](temp.pv08b);
-            if (!inserted)
-                FUN_00ba4430((char*)iter + 8, &temp);
-
-            ++i;
-        } while (i < count);
+    // erase(begin(), end())
+    {
+        cPlanetRow_c7c9b0* first = pMap->mpBegin;
+        cPlanetRow_c7c9b0* last = pMap->mpEnd;
+        cPlanetRow_c7c9b0* newEnd = MovePlanetRows(last, last, first);
+        pMap->DestroyRows(newEnd, pMap->mpEnd);
+        pMap->mpEnd -= last - first;
     }
 
-    ((cStream*)stream)->c1c();
+    uint32_t nCount = 0;
+    void* pIO = GetIOStream(pStream);
+    ReadInt32(pIO, &nCount, 1, 0);
+
+    for (uint32_t i = 0; i < nCount; ++i) {
+        cPlanetData_c7c9b0 data;
+
+        uint32_t nKey;
+        pIO = GetIOStream(pStream);
+        ReadInt32(pIO, &nKey, 1, 0);
+        pStream->v1c();
+        cPlanetData_c7c9b0& loaded = data;
+        loaded.Read(pStream);
+        pStream->v1c();
+
+        cPlanetInsertResult_c7c9b0 result;
+        {
+            cPlanetRow_c7c9b0 row(nKey, data);
+            cPlanetRow_c7c9b0* end = pMap->mpEnd;
+            cPlanetRow_c7c9b0* position = PlanetLowerBound(pMap->mpBegin, end, &row.mKey, pMap->mCompare);
+            if (position != end && row.mKey >= position->mKey) {
+                result.mbInserted = false;
+                result.mpRow = position;
+            } else {
+                result.mpRow = pMap->Insert(position, row);
+                result.mbInserted = true;
+            }
+        }
+        if (!result.mbInserted)
+            result.mpRow->mData = data;
+    }
+
+    return pStream->v1c();
 }
 
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are

@@ -2,6 +2,5 @@
 00f94fa0 230 regalloc: property-array refresh complete (array clear, mod-count add, table-driven reserve + 4 refetches with the null-on-change fixups, pending-change virtual call); equiv PASS (297/400 valid, 95.9% coverage); flags /O2 /MD /Gy /TP /arch:SSE. Residual: cl keeps `model` (self[0x2f]) in ebx where retail has it in ebp (loaded before push edi), so lea ebx,[eax+eax*2] and lea ebx,[ebx*8+table] take the ebp slot and the table pointer is re-derived from the global each call; zero-init spellings, (int*)0 vs self, __fastcall on FUN_006237a0 and an extern table symbol all keep the same swap.
 00f952b0  0  other: moved from match/slices/s00f94660/s00f94660.cpp
 00f955f0   87  RegisterTerrainOverlays: complete; reads ecx at entry (entry-context dependent), cl cannot reproduce the register-only prologue (equivalence UNSUPPORTED)
-00f95ac0  142  schedule: (2026-12-19) 24 diff lines left: the order of the integer to float conversions. Earlier: UnpackColor: complete; x87 fild + unsigned fixup ported, cl orders the int-to-float conversions differently
 00f95b70  196  DrawTerrainOverlay: complete; the overlay draw loop matches but cl lays out the per-cell stores differently (no equivalence verdict)
 00f95dd0  158  cTerrainOverlay::Start: complete; unresolved `?fabs_f@SP@@YAMM@Z` at link time so equivalence is UNSUPPORTED

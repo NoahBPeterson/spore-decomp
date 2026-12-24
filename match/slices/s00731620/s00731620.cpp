@@ -274,48 +274,50 @@ void FUN_00731e70(uint32_t count, int selector, EltArray* a, EltArray* b,
 }
 
 // @ 0x00731fa0
+struct ElementId
+{
+    int16_t mId;
+    int16_t mFlags;
+};
+struct ElementList
+{
+    ElementId* mpBegin;
+    ElementId* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const ElementId& operator[](int i) const { return mpBegin[i]; }
+};
 struct Sub8C
 {
-    char  pad0[0x14];
-    int*  mBegin;   // +0x14
-    int*  mEnd;     // +0x18
-    char  pad1[0x8c - 0x1c];
+    char        pad0[0x14];
+    ElementList mElements;  // +0x14
+    char        pad1[0x8c - 0x1c];
+};
+struct SubList
+{
+    Sub8C* mpBegin;
+    Sub8C* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const Sub8C& operator[](int i) const { return mpBegin[i]; }
 };
 struct Container1C
 {
-    char  pad0[0x1c];
-    Sub8C* mBegin;  // +0x1c
-    Sub8C* mEnd;    // +0x20
+    char    pad0[0x1c];
+    SubList mItems;         // +0x1c
 };
-int FUN_00731fa0(Container1C* c, int** v)
+// Index of the first item whose element ids equal those in v, or -1.
+int FUN_00731fa0(Container1C* c, const ElementList& v)
 {
-    int iVar4 = (int)(v[1] - v[0]);
-    int n = (int)(c->mEnd - c->mBegin);
-    int idx = 0;
-    if (n > 0)
-    {
-        Sub8C* s = c->mBegin;
-        do
-        {
-            if ((int)(s->mEnd - s->mBegin) == iVar4)
-            {
-                int iVar5 = 0;
-                if (iVar4 > 0)
-                {
-                    int* a = v[0];
-                    do
-                    {
-                        if (*(int16_t*)&a[iVar5] != *(int16_t*)&s->mBegin[iVar5])
-                            break;
-                        iVar5++;
-                    } while (iVar5 < iVar4);
-                }
-                if (iVar5 == iVar4)
-                    return idx;
-            }
-            idx++;
-            s++;
-        } while (idx < n);
+    int count = v.size();
+    int n = c->mItems.size();
+    for (int i = 0; i < n; ++i) {
+        const Sub8C& s = c->mItems[i];
+        if (s.mElements.size() == count) {
+            int j = 0;
+            while (j < count && v[j].mId == s.mElements[j].mId)
+                ++j;
+            if (j == count)
+                return i;
+        }
     }
     return -1;
 }

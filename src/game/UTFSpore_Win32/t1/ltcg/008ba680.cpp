@@ -1,11 +1,11 @@
 // Link-time build of READ_REAL 0x008ba680 (tools/matching/ltcg.py). Retail takes the stream in edi:
 // under /GL + link /LTCG a function that nothing outside the set calls gets register arguments.
 // The exported caller only keeps the function alive; it stands for no retail function.
+int util_FixDiv(unsigned int, unsigned int);
 extern "C" int READ_REAL(struct TsiStream*);
 extern "C" __declspec(dllexport) int Keep_008ba680(struct TsiStream* s) { return READ_REAL(s); }
 // ATOFixed and its exponent reader, so that the target passes the string as retail does (eax)
 typedef unsigned char uint8; typedef unsigned short uint16;
-int util_FixDiv(int, int);
 static __declspec(noinline) short Atoi_008b6a20(const uint8* p)
 {
     uint16 v = 0;

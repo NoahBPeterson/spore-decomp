@@ -5,9 +5,11 @@
 #include "game/types.h"
 #include "game/typedefs.h"
 
+namespace SP { struct cMWModel; }
+
 namespace SP {
 
-// dev size 0x10 -> retail size 0x10 (re-laid from the PDB, unverified in retail)
+// dev size 0x10 -> retail size 0x18 (override)
 #pragma pack(push, 8)
 struct cMWPickInfo {
  public:
@@ -24,18 +26,26 @@ struct cMWPickInfo {
     kLevelMeshTriangle = 4,
     kMaxLevels = 5,
   };
-  cMWPickInfo(SP::cMWPickInfo::tLevel, unsigned char);                   // dev only
+  cMWPickInfo(SP::cMWPickInfo::tLevel level, unsigned char flags)
+  {
+    mIncludedGroups[0] = 0;
+    mIncludedGroups[1] = 0;
+    mExcludedGroups[0] = 0;
+    mExcludedGroups[1] = 0;
+    mLevel = level;
+    mFlags = flags;
+  }
   cMWPickInfo();                                                         // dev only
 
  public:  // data (retail offsets)
-  unsigned char mIncludedGroups[0x4] /* eastl::bitset<32>: no hand template for eastl::bitset */; // 0x000 relaid
-  unsigned char mExcludedGroups[0x4] /* eastl::bitset<32>: no hand template for eastl::bitset */; // 0x004 relaid
-  void (*mFilter)();                                           // 0x008 relaid
-  unsigned char mLevel;                                        // 0x00c relaid
-  unsigned char mFlags;                                        // 0x00d relaid
+  unsigned int mIncludedGroups[2] /* eastl::bitset<64>: some users of this header have their own bitset */; // 0x000 retail
+  unsigned int mExcludedGroups[2] /* eastl::bitset<64>: some users of this header have their own bitset */; // 0x008 retail
+  bool (*mFilter)(SP::cMWModel *);                             // 0x010 retail
+  unsigned char mLevel;                                        // 0x014 retail
+  unsigned char mFlags;                                        // 0x015 retail
 };
 #pragma pack(pop)
-// sizeof(cMWPickInfo) expected 0x10 (unverified)
+// sizeof(cMWPickInfo) expected 0x18 (retail)
 
 }  // namespace SP
 

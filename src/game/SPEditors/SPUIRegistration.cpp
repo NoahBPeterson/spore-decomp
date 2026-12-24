@@ -30,6 +30,8 @@ extern "C" void FUN_00623f40();
 #include "SP/Accessor.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "eastl/string.h"
+struct WString;
+bool D3D9ShaderGeneric3DMorphingInitialize(wchar_t const *, WString *);
 using EA::UTFWinExtras::cXHTMLFrameSet;
 namespace EA { namespace UTFWin { class IWindow; } }
 struct RefObj;
@@ -680,7 +682,6 @@ struct RegFrameWindow {
 struct WindowObject {
   WindowObject* Construct();                                                 // 0x00962a10
 };
-bool  __cdecl RegistryReadString(const wchar_t* pKey, WString* pOut);        // 0x6aba80
 static inline void** Vt(void* p) { return *(void***)p; }
 class cSPUILayout_s0062_0bd0 { public:
 };
@@ -1161,7 +1162,7 @@ void cRegDialog::SubmitRegistrationForm()
   string16 code;
 
   const wchar_t* pKey = sAppProperties->mpModalSub->mModalActive ? gRegKeyModal : gRegKeyDefault;
-  if (RegistryReadString(pKey, (WString*)&code)) {
+  if (D3D9ShaderGeneric3DMorphingInitialize(pKey, (WString*)&code)) {
     eastl::basic_string_s0061_fbd0<wchar_t>::size_type pos = code.find(gLineBreakSeq, 0);
     while (pos != 0xffffffffu) {
       code.replace(pos, 1, gSpaceSeq);

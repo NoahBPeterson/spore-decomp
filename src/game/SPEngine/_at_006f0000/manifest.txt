@@ -29,3 +29,5 @@
 ../src/game/SPEngine/_at_006f0000.cpp  ?ResetEffectStates@port_006f2710@@YAXXZ  006f3290  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006f0000.cpp  ?ApplyStateFromProperty@port_006f2710@@YAXPAXM@Z  006f32e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006f0000.cpp  ?ReleaseIf@Owner33d0@port_006f2710@@QAEXXZ  006f33d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?W5f80@cState@@QAEXPAUcColorCtx@@0HHHHH@Z  006f5f80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?W6270@cState@@QAEXPAUcColorCtx@@0HHHHH@Z  006f6270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

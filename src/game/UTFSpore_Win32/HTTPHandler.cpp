@@ -388,6 +388,11 @@ __forceinline JobPair* CopyJobs(JobPair* first, JobPair* last, JobPair* result)
     }
     return result;
 }
+struct JobRange {
+    JobPair* first;
+    JobPair* second;
+    JobRange(JobPair* a, JobPair* b) : first(a), second(b) {}
+};
 struct JobMap {
     JobPair* mpBegin;
     JobPair* mpEnd;
@@ -396,6 +401,7 @@ struct JobMap {
     bool mbFlag;                // +0x14
     char pad2[3];
     unsigned erase(const unsigned& key);            // 0x8fdca0
+    void clear() { ((ParticleSelectVector*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
     JobPair* find(const unsigned& key)
     {
         JobPair* e = mpEnd;
@@ -405,6 +411,27 @@ struct JobMap {
             return (it != it2) ? it : e;
         }
         return e;
+    }
+    JobPair* LowerBound(JobPair* end, unsigned key) { return LowerBoundJob(mpBegin, end, &key, mbFlag); }
+    JobRange EqualRange(JobPair* end, unsigned key)
+    {
+        JobPair* it = LowerBound(end, key);
+        if (it != end && !(key < it->first))
+            return JobRange(it, it + 1);
+        return JobRange(it, it);
+    }
+    JobPair* Find(unsigned key)
+    {
+        JobPair* end = mpEnd;
+        const JobRange range = EqualRange(end, key);
+        return (range.first != range.second) ? range.first : end;
+    }
+    JobPair* Erase(JobPair* position)
+    {
+        if (position + 1 < mpEnd)
+            CopyJobs(position + 1, mpEnd, position);
+        --mpEnd;
+        return position;
     }
     unsigned& operator[](const unsigned& key);      // 0x564a10
 };
@@ -816,17 +843,20 @@ bool HttpHandler2::NotificationTargetTest(const char* name)
     return false;
 }
 
+struct HandlerFirst_008fdb70 { char pad[0xc]; };
+struct IHandlerBase_008fdb70 { int x; };
+struct HandlerDerived_008fdb70 : HandlerFirst_008fdb70, IHandlerBase_008fdb70 {};
 // @ 0x008fdb70
 bool HttpHandler2::CheckInit()
 {
     if (!inited) {
-        ((ParticleSelectVector*)&jobs)->erase((ParticleSelectEntry*)jobs.mpBegin, (ParticleSelectEntry*)jobs.mpEnd);
+        jobs.clear();
         client.v()->c4();
         client.hc()->SetNotificationTarget(HandlerMsgCb, 0);
         client.hc()->SetUserAgent(ua.b);
         MsgServer2* srv = GetServer2();
         if (srv) {
-            srv->Register(&vt1, 0x338cd0e);
+            srv->Register(static_cast<IHandlerBase_008fdb70*>((HandlerDerived_008fdb70*)this), 0x338cd0e);
             inited = true;
         } else
             client.v()->c5();
@@ -837,27 +867,14 @@ bool HttpHandler2::CheckInit()
 // @ 0x008fdc00
 bool HttpHandler2::RemoveJobFor(ResourceRequest* r)
 {
-    JobPair* e = jobs.mpEnd;
+    bool cancelled = false;
     unsigned key = r->mKey;
-    JobPair* it = LowerBoundJob(jobs.mpBegin, e, &key, jobs.mbFlag);
-    if (it != e && !(key < it->first) && it != it + 1)
-        e = it;
-    if (e == jobs.mpEnd)
-        return false;
-    bool ok = ((HTTPClientImpl*)client.v())->CancelJob(e->second);
-    JobPair* last = jobs.mpEnd;
-    if (e + 1 < last) {
-        JobPair* src = e + 1;
-        JobPair* dst = e;
-        do {
-            dst->first = src->first;
-            dst->second = src->second;
-            ++src;
-            ++dst;
-        } while (src != last);
+    JobPair* it = jobs.Find(key);
+    if (it != jobs.mpEnd) {
+        cancelled = ((HTTPClientImpl*)client.v())->CancelJob(it->second);
+        jobs.Erase(it);
     }
-    jobs.mpEnd = jobs.mpEnd - 1;
-    return ok;
+    return cancelled;
 }
 
 // @ 0x008fdca0

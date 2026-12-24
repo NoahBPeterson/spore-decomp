@@ -1,0 +1,4 @@
+# 0x007cdee0: c2's choices that make cl 15.00 build retail's bytes from SPAppEffects.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?TransformVectorByMatrix@GroundCoverTransform@@QAEXPAM@Z 74
+reg ?TransformVectorByMatrix@GroundCoverTransform@@QAEXPAM@Z local29 xmm3

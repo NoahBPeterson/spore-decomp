@@ -14,6 +14,8 @@
 #include "eastl/memory.h"
 #include "types.h"
 #include <stdio.h>
+namespace EA { namespace Audio { namespace Eapd { void random_seed(unsigned int); }}}
+namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }
 struct cInputManager_s006c_10e0 {  // defined in SPEngine/SmallFunctions.cpp
     void* GetCaptured();  // 0x006c10e0
 };
@@ -48,7 +50,6 @@ namespace EA { namespace Audio { namespace Eapd { struct PgSymbol; } } }
 namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::PgSymbol* GetGroupSymbol(EA::Audio::Eapd::PgSymbol*); } } }  // 0x00a635d0
 struct cIntPair;
 cIntPair* copy_backward8(cIntPair*, cIntPair*, cIntPair*);  // 0x0073fe50
-int FUN_00921340(unsigned int);  // 0x00921340
 namespace EA { namespace Audio { namespace Eapd { bool conf_init(); } } }  // 0x00a495e0
 namespace EA { namespace Audio { namespace Eapd { double clock_getlogicaltimeafter(float); } } }  // 0x00a49240
 namespace EA { namespace Audio { namespace Eapd { bool g_editor_free(); } } }  // 0x00a4d070
@@ -71,7 +72,6 @@ extern "C" extern char  g_vtbl_1455808[];         // 0x01455808  overflow alloca
 extern "C" extern char  g_vtbl_145581c[];         // 0x0145581c  init allocator name
 extern "C" extern char  g_vtbl_1455828[];         // 0x01455828  Eapd::System vftable
 
-extern "C" void     EapdStubCall(void* p);                 // 0x00a5ecb0
 extern "C" uint32_t EapdHashString(const char* s) throw(...);         // 0x00a66970
 extern "C" void     FUN_00a646e0(int p) throw(...);           // 0x00a646e0
 extern "C" void     FUN_00a53300(int p) throw(...);              // 0x00a53300
@@ -986,7 +986,7 @@ NOINLINE bool FixedHashtableAllocator::InitBuckets(unsigned count, InitAllocator
     if (nb < 3)
         mnBucketCount = 3;
     else
-        mnBucketCount = FUN_00921340(nb) + 1;
+        mnBucketCount = FixedHash::GetPrevBucketCount(nb) + 1;
     if (mnBucketCount * 4 == 0x18)
         ok = Init(0x18, count + 1, p1, p2);
     else if (Init(0x18, count, p1, p2)) {
@@ -1173,7 +1173,7 @@ bool EapdSystemImpl::AssetOpC(uint32_t a)
 // @ 0x00a67c50
 void __stdcall SysGfxStubFree(void* p)
 {
-    EapdStubCall(p);
+    EA::Audio::Eapd::random_seed((unsigned int)p);
 }
 
 // @ 0x00a67c70
@@ -1219,7 +1219,7 @@ NOINLINE bool FixedHashtableAllocator::Initialize(unsigned n, int a2, int a3)
     if (buckets < 3)
         mnBucketCount = 3;
     else
-        mnBucketCount = FUN_00921340(buckets) + 1;
+        mnBucketCount = FixedHash::GetPrevBucketCount(buckets) + 1;
     if (mnBucketCount * 4 == 0x10)
         ok = Init(0x10, n + 1, (InitAllocator*)a2, (InitAllocator*)a3);
     else if (Init(0x10, n, (InitAllocator*)a2, (InitAllocator*)a3)) {
@@ -1316,18 +1316,44 @@ void EapdSystemImpl::GetInfoB(int* out)
     mSymbolManager.FillPeakCounts(&out[3], &out[4], &out[5]);
 }
 
+struct AllocatorBase_00a68e90 {
+    virtual void Slot0();
+    virtual void* AllocateNamed(unsigned int size, const char* name);   // +0x04
+    virtual void* Allocate(unsigned int size);   // +0x08
+    virtual void Free(void* memory);   // +0x0c
+};
+struct Allocator_00a68e90 : AllocatorBase_00a68e90 {
+    void* mpParent;   // +0x04
+    const char* mpName;   // +0x08
+    ~Allocator_00a68e90() {}
+    Allocator_00a68e90(void* parent, const char* name) : mpParent(parent), mpName(name) {}
+    virtual void* AllocateNamed(unsigned int size, const char* name);
+    virtual void* Allocate(unsigned int size);
+    virtual void Free(void* memory);
+};
+struct System_00a68e90 : EapdSystemImpl {
+    System_00a68e90(Allocator_00a68e90& allocator, VoiceManager* voices);   // 0x00a68cb0
+    static __forceinline void* operator new(size_t size, AllocatorBase_00a68e90& allocator) { return allocator.Allocate(size); }
+    static void operator delete(void* memory, AllocatorBase_00a68e90& allocator);
+};
+static inline bool Failed_00a68e90(bool ok) { return !ok; }
+static __forceinline void DestroySystem_00a68e90(EapdSystemImpl* system, AllocatorBase_00a68e90* allocator)
+{
+    system->Dtor(0);
+    allocator->Free(system);
+}
+
 // @ 0x00a681e0
-bool DestroyEapdSystem() // @ 0xa681e0
+bool DestroyEapdSystem()
 {
     if (spEapdSystem) {
-        AllocRef a(spEapdSystem->mAllocator.mData, spEapdSystem->mAllocator.mpName);
-        bool r = spEapdSystem->Shutdown() & 1;
-        EapdSystemImpl* s = spEapdSystem;
-        s->Dtor(0);
-        IAlloc& al = a;
-        al.Free(s);
+        void* const parent = (void*)spEapdSystem->mAllocator.mData;
+        const char* const name = spEapdSystem->mAllocator.mpName;
+        Allocator_00a68e90 allocator(parent, name);
+        bool ok = spEapdSystem->Shutdown() & 1;
+        DestroySystem_00a68e90(spEapdSystem, &allocator);
         spEapdSystem = 0;
-        return r;
+        return ok;
     }
     return false;
 }
@@ -1559,32 +1585,6 @@ void* EapdSystemFull::ScalarDtor(int flag)
     return this;
 }
 
-struct AllocatorBase_00a68e90 {
-    virtual void Slot0();
-    virtual void* AllocateNamed(unsigned int size, const char* name);   // +0x04
-    virtual void* Allocate(unsigned int size);   // +0x08
-    virtual void Free(void* memory);   // +0x0c
-};
-struct Allocator_00a68e90 : AllocatorBase_00a68e90 {
-    void* mpParent;   // +0x04
-    const char* mpName;   // +0x08
-    ~Allocator_00a68e90() {}
-    Allocator_00a68e90(void* parent, const char* name) : mpParent(parent), mpName(name) {}
-    virtual void* AllocateNamed(unsigned int size, const char* name);
-    virtual void* Allocate(unsigned int size);
-    virtual void Free(void* memory);
-};
-struct System_00a68e90 : EapdSystemImpl {
-    System_00a68e90(Allocator_00a68e90& allocator, VoiceManager* voices);   // 0x00a68cb0
-    static __forceinline void* operator new(size_t size, AllocatorBase_00a68e90& allocator) { return allocator.Allocate(size); }
-    static void operator delete(void* memory, AllocatorBase_00a68e90& allocator);
-};
-static inline bool Failed_00a68e90(bool ok) { return !ok; }
-static __forceinline void DestroySystem_00a68e90(EapdSystemImpl* system, AllocatorBase_00a68e90* allocator)
-{
-    system->Dtor(0);
-    allocator->Free(system);
-}
 // @ 0x00a68e90
 extern "C" bool __cdecl CreateEapdSystem(void* pRaw, EapdInitArgs args) throw(...)
 {
@@ -1610,3 +1610,6 @@ extern "C" bool __cdecl CreateEapdSystem(void* pRaw, EapdInitArgs args) throw(..
     }
     return ok;
 }
+
+// @ 0x0121a180 __unwindfunclet$??1Play@Eapd@Audio@EA@@QAE@XZ$0
+// (the unwind funclet the compiler emits for the function at 0x00a53b20)

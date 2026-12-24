@@ -1,1 +1,4 @@
 # source  symbol  va  [flags]  (none byte-exact)
+slices/s00ddea40/s00ddea40.cpp  ?Build@cViewSourceA@@QBEXPAUcTransform@Swarm@EA@@@Z  00ddf4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00ddea40/s00ddea40.cpp  ?Build@cViewSourceC@@QBEXPAUcTransform@Swarm@EA@@@Z  00ddf660  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00ddea40/s00ddea40.cpp  ?Build@cViewSourceB@@QBEXPAUcTransform@Swarm@EA@@@Z  00ddf800  /O2 /MD /Gy /TP /arch:SSE /fp:fast

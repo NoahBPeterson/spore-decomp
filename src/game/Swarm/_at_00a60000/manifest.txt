@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/Swarm/_at_00a60000.cpp  ??0Instance_e4b0@Swarm@EA@@QAE@XZ  00a6e4b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

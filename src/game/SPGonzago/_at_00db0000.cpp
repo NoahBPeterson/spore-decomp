@@ -12,6 +12,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/GameNounManagerHelpers.h"
 struct Component;
 struct cSPPlayerInventory;
 struct Opaque_s00bd_dd10 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -368,7 +369,6 @@ extern "C" void*  __cdecl FUN_0102bc90(Behaviour* o, int a, int b) throw(...);  
 struct SpaceCombatTuningCalls { };   // 0x0102a8f0 GetLootMoneyChance2 (thiscall, ret 4)
 extern "C" SpaceCombatTuningCalls* __cdecl GetSpaceCombatTuning() throw(...);         // 0x01029940 GetSpaceCombatTuning (global getter, ignores pushed arguments)
 extern "C" bool   __cdecl FUN_01029a10(void* planet, void* record) throw(...);   // 0x01029a10 IsValidSpaceCommTarget
-void*  __cdecl f_01021090();                          // 0x01021090 GetPlayerEmpireID
 void*  __cdecl f_010212a0();                          // 0x010212a0 GetActivePlanetRecord
 void*  __stdcall f_00b3d350(float* p);                // 0x00b3d350 SP::PlanetModel (callee pops; the original pushes p before the call, so the equivalent build needs this shape)
 struct UfoSimCalls { void* f_00bddd10(); void* f_00ffc320(); };   // 0x00bddd10, 0x00ffc320 (thiscall getters on the UFO simulator)
@@ -1037,7 +1037,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
     (void)empireId;
 
     if (self->kind == 3)
-        empireId = (int)f_01021090();
+        empireId = (int)SP::GetPlayerEmpireID();
     else
         empireId = (int)((Component*)self)->Slot4c();
 

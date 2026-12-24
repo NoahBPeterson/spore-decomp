@@ -287,6 +287,7 @@ class cSPUIBehaviorTimeFunctionDampedPeriodic : public cSPUIBehaviorTimeFunction
 
 // ---- items of slices s007f2340, s007f5300, s007f5410 begin
 #include "sse_helpers.h"
+bool AnimatorAdvance(int, int, int, int);
 #define VTOBJ(p) (*(void***)(p))
 
 typedef void   (__thiscall *FV0)(void*);
@@ -763,25 +764,27 @@ bool Obj::M5A60(void* ctx)
     return true;
 }
 
+extern "C" char g_13f6400[], g_13f63fc[], g_141542c[];
+struct Seq_007f9340 {
+    void* mpVtbl; int m4, m8, mC, m10; int m14, m18;
+    Seq_007f9340() : mpVtbl(g_141542c), m4(0), m8(0), mC(0), m10(0) {}
+};
+struct IA_007f9340 { void* mpVtbl; void* mpFn; IA_007f9340() : mpVtbl(g_13f6400) {} };
+struct IB_007f9340 { void* mpVtbl2; IB_007f9340() : mpVtbl2(g_13f63fc) {} };
+struct Factory_007f9340 : IA_007f9340, IB_007f9340 {
+    int mC;
+    Seq_007f9340* mpSeq;
+};
 // @ 0x007f9340
-void* SPUICreateAnimationSequence(void** p, void** out)
+void* SPUICreateAnimationSequence(Factory_007f9340* p, Seq_007f9340** out)
 {
-    p[0] = (void*)0x13f6400;
-    p[2] = (void*)0x13f63fc;
-    p[3] = 0;
-    void** obj = (void**)operator new(0x1c, "UI/cSPUIAnimationSequence", 0, 0, 0, 0);
-    if (obj != 0) {
-        obj[0] = (void*)0x141542c;
-        obj[1] = 0;
-        obj[2] = 0;
-        obj[3] = 0;
-        obj[4] = 0;
-    } else {
-        obj = 0;
-    }
-    p[4] = obj;
+    static_cast<IA_007f9340*>(p)->IA_007f9340::IA_007f9340();
+    static_cast<IB_007f9340*>(p)->IB_007f9340::IB_007f9340();
+    p->mC = 0;
+    Seq_007f9340* obj = new("UI/cSPUIAnimationSequence", 0, 0, 0, 0) Seq_007f9340;
+    p->mpSeq = obj;
     if (out != 0) *out = obj;
-    p[1] = (void*)0x7f9230;
+    p->mpFn = (void*)AnimatorAdvance;
     return p;
 }
 

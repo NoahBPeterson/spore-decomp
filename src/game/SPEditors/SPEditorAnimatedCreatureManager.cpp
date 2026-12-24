@@ -39,6 +39,7 @@ float gAnim2_5 = 2.5f;      // 0x013f6488
 #include "SP/cSPEditorModel.h"
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/MathUtilities.h"
 struct cSPEditorAnimatedCreatureData_s0059_ac50 {  // defined in SPEditors/SmallFunctions.cpp
     void SetPreserveHeight(bool);  // 0x0059ac50
 };
@@ -471,11 +472,6 @@ public:
 }
 extern "C" void* ShadowWorld() throw(...);   // 0x0067cb20
 struct Vector3M { float x, y, z; Vector3M() {} Vector3M(float a, float b, float c) : x(a), y(b), z(c) {} };
-struct Matrix33T {
-    Vector3M xAxis, yAxis, zAxis;                 // 9 floats
-    Matrix33T() {}
-    Matrix33T& operator=(const Matrix33T& o);     // out of line @ 0x0041cb40
-};
 typedef eastl::rbtree_s0059_b4b0<unsigned int, EA::AutoRefCount_s0059_b4b0<SP::cSPEditorAnimatedCreatureData_s0059_b4b0> > CreatureMap;
 typedef EA::AutoRefCount_s0059_b4b0<SP::cSPEditorAnimatedEventInfo_s0059_b4b0> EventRef;
 SP::cSPVector3 Normalize(const SP::cSPVector3& v);                                          // 0x00436ce0
@@ -1325,7 +1321,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_b4b0::Init(SP::cIModelWorld_s005
 }
 
 // @ 0x0059c190
-Matrix33T& Matrix3FromQuaternion(Matrix33T& result, const Quaternion& q)
+rw::math::fpu::Matrix33Template<float, 0>* SP::Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const Quaternion& q)
 {
     float xx = q.x * q.x;
     float yy = q.y * q.y;
@@ -1336,7 +1332,7 @@ Matrix33T& Matrix3FromQuaternion(Matrix33T& result, const Quaternion& q)
     float wx = q.w * q.x;
     float wy = q.w * q.y;
     float wz = q.w * q.z;
-    Matrix33T tmp;
+    rw::math::fpu::Matrix33Template<float, 0> tmp;
     tmp.xAxis.x = 1.0f - 2.0f * (yy + zz);
     tmp.xAxis.y = 2.0f * (xy + wz);
     tmp.xAxis.z = 2.0f * (xz - wy);
@@ -1346,8 +1342,8 @@ Matrix33T& Matrix3FromQuaternion(Matrix33T& result, const Quaternion& q)
     tmp.zAxis.x = 2.0f * (xz + wy);
     tmp.zAxis.y = 2.0f * (yz - wx);
     tmp.zAxis.z = 1.0f - 2.0f * (xx + yy);
-    result = tmp;
-    return result;
+    out->Assign(tmp);
+    return out;
 }
 
 // @ 0x0059c2f0

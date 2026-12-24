@@ -15,3 +15,4 @@
 ../src/game/mix/smixfilt.cpp  ?FUN_011594e0@@YAXPAVCSubbandDecoder_s011586f0@@H@Z  011594e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/mix/smixfilt.cpp  ?FUN_011595f0@@YAXPAVCSubbandDecoder_s011586f0@@@Z  011595f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/mix/smixfilt.cpp  ?MpegBase_Init@@YAPAXPAUMpegDecoderState_s01159630@@HH@Z  01159630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/mix/smixfilt.cpp  ?FUN_01158880@CSubbandDecoder_s011586f0@@QAEIH@Z  01158880  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

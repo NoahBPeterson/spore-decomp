@@ -218,6 +218,7 @@ struct SimpleVectorF {
     void push_back(float value);
     void DoInsertValue(float* pEnd, const float& value);
     void Assign(const SimpleVectorF& rhs);                          // 0x0050d4e0
+    void resize(int count);                                         // 0x004afc80
     void clear()
     {
         erase(mpBegin, mpEnd);
@@ -630,6 +631,9 @@ struct cParticleModelCommand : cParticleCommandBase {
 struct cParticleFramesCommand : cParticleCommandBase {
     virtual void Execute(EA::ArgScript::cArguments& args);
 };
+struct cParticleMaintainCommand : cParticleCommandBase {
+    virtual void Execute(EA::ArgScript::cArguments& args);
+};
 struct cParticleSurfaceCommand : cParticleCommandBase {
     virtual void Execute(EA::ArgScript::cArguments& args);
 };
@@ -711,20 +715,12 @@ static float kBoxSentinel = 3.402823466e+38f;       // 0x015655c0
 inline void EA::Swarm::cParticleBBox::Inflate(const Vec3& e, float s)
 {
     if (mMin.x != s && mMin.x != -s) {
-        float lx = mMin.x;
-        _ReadWriteBarrier();
-        mMin.x = lx - e.x;
-        mMin.y -= e.y;
-        mMin.z -= e.z;
-        float mx = mMax.x;
-        _ReadWriteBarrier();
-        mMax.x = mx + e.x;
-        float my = mMax.y;
-        _ReadWriteBarrier();
-        mMax.y = my + e.y;
-        float mz = mMax.z;
-        _ReadWriteBarrier();
-        mMax.z = mz + e.z;
+        mMin[0] -= e[0];
+        mMin[1] -= e[1];
+        mMin[2] -= e[2];
+        mMax[0] += e[0];
+        mMax[1] += e[1];
+        mMax[2] += e[2];
     }
 }
 
@@ -893,83 +889,62 @@ struct cElemVector {
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
-struct Elem1CIter {
-    Elem1C* p;
-    Elem1CIter(Elem1C* q) : p(q) {}
+// eastl::uninitialized_copy_impl and the iterator it takes, for elements copied member by member.
+struct UninitCopyTag { UninitCopyTag() {} };
+template <typename T>
+struct CopyIterator {
+    T mIterator;
+    CopyIterator() {}
+    CopyIterator(const CopyIterator& x) : mIterator(x.mIterator) {}
+    CopyIterator& operator++() { ++mIterator; return *this; }
+    bool operator!=(const CopyIterator& x) const { return mIterator != x.mIterator; }
 };
-struct Sub4_50 { float a, b, c, d; void Copy(const Sub4_50& r) { a = r.a; b = r.b; c = r.c; d = r.d; } };
-struct Sub2_50 { float a, b; void Copy(const Sub2_50& r) { a = r.a; b = r.b; } };
-struct Rec_50 {
-    float w0;
-    Sub4_50 s1;
-    Sub2_50 s2;
-    void Copy(const Rec_50& r) { w0 = r.w0; s1.Copy(r.s1); s2.Copy(r.s2); }
-};
+struct CopyVec3 { float x, y, z; CopyVec3(const CopyVec3& o) : x(o.x), y(o.y), z(o.z) {} };
 
+struct ScaledSpan {
+    float mScale;
+    CopyVec3 mStart;
+    CopyVec3 mEnd;
+};
 // @ 0x00a99350
-Elem1CIter Elem1C_ctor_range(Elem1CIter first, Elem1CIter last, Elem1C* dst)
+CopyIterator<ScaledSpan*> Elem1C_ctor_range(CopyIterator<const ScaledSpan*> first, CopyIterator<const ScaledSpan*> last,
+        CopyIterator<ScaledSpan*> dest, UninitCopyTag)
 {
-    Elem1CIter out(dst);
-    Elem1C* s = first.p;
-    if (s != last.p) {
-        Elem1C* d = dst;
-        do {
-            if (d) {
-                ((Rec_50*)d)->Copy(*(const Rec_50*)s);
-                _ReadWriteBarrier();
-                s = *(Elem1C* volatile*)&first.p;
-            }
-            ++s;
-            ++d;
-            *(Elem1C* volatile*)&first.p = s;
-        } while (s != last.p);
-        out.p = d;
-    }
-    return out;
+    CopyIterator<ScaledSpan*> current = dest;
+    for (; first != last; ++first, ++current)
+        ::new ((void*)current.mIterator) ScaledSpan(*first.mIterator);
+    return current;
 }
 
-struct Elem1CIter_b0 {
-    Elem1C* p;
-    Elem1CIter_b0(Elem1C* q) : p(q) {}
+struct SpanScaled {
+    CopyVec3 mStart;
+    CopyVec3 mEnd;
+    float mScale;
 };
-
 // @ 0x00a993b0
-Elem1CIter_b0 Elem1C_ctor_range_off14(Elem1CIter_b0 first, Elem1CIter_b0 last, Elem1C* dst)
+CopyIterator<SpanScaled*> Elem1C_ctor_range_off14(CopyIterator<const SpanScaled*> first, CopyIterator<const SpanScaled*> last,
+        CopyIterator<SpanScaled*> dest, UninitCopyTag)
 {
-    Elem1CIter_b0 out(dst);
-    Elem1C* s = first.p;
-    if (s != last.p) {
-        Elem1C* d = dst;
-        do {
-            if (d) {
-                float* b = &d->w[3];
-                d->w[0] = s->w[0];
-                d->w[1] = s->w[1];
-                d->w[2] = s->w[2];
-                b[0] = s->w[3];
-                b[1] = s->w[4];
-                b[2] = s->w[5];
-                b[3] = s->w[6];
-                _ReadWriteBarrier();
-                s = *(Elem1C* volatile*)&first.p;
-            }
-            ++s;
-            ++d;
-            *(Elem1C* volatile*)&first.p = s;
-        } while (s != last.p);
-        out.p = d;
-    }
-    return out;
+    CopyIterator<SpanScaled*> current = dest;
+    for (; first != last; ++first, ++current)
+        ::new ((void*)current.mIterator) SpanScaled(*first.mIterator);
+    return current;
 }
 
 // @ 0x00a9a1c0
 void Float6::Shift(float dx, float dy, float dz)
 {
+    EA::Swarm::cParticleBBox& box = *(EA::Swarm::cParticleBBox*)this;
+    const float x = box.mMin[0];
     const float s = gSentinel_15653e0;
-    if (v[0] == s || v[0] == -s)
-        return;
-    v[0] -= dx; v[1] -= dy; v[2] -= dz;
-    v[3] += dx; v[4] += dy; v[5] += dz;
+    if (x != s && x != -s) {
+        box.mMin[0] -= dx;
+        box.mMin[1] -= dy;
+        box.mMin[2] -= dz;
+        box.mMax[0] += dx;
+        box.mMax[1] += dy;
+        box.mMax[2] += dz;
+    }
 }
 
 // @ 0x00a9a310
@@ -1441,85 +1416,183 @@ extern "C" void __cdecl ins_vec(int begin, int end, int count);
 extern "C" void __cdecl build_tables(void* mgr, void* src, void* vec, void* out,
                                      void* p1fc, void* p214);
 
-// @ 0x00aa0ba0
-void GObj::bind_cfg(void* mgr)
+// The particle effect's description, parameter and factory types as this function reads them.
+struct cVec3_s00aa0ba0 {
+    float x, y, z;
+    bool operator!=(const cVec3_s00aa0ba0& o) const { return x != o.x || y != o.y || z != o.z; }
+};
+extern const cVec3_s00aa0ba0 gZeroVector_1678f44;   // 0x01678f44
+
+struct cIParam_s00aa0ba0 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual bool IsReady();
+};
+struct cParamFactory_s00aa0ba0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88();
+    virtual cIParam_s00aa0ba0* CreateParam(uint32_t idA, uint32_t idB);   // +0x8c
+};
+struct cSurfaceParam_s00aa0ba0;
+void* __cdecl MemMove_011e0744(void* dst, const void* src, size_t n);   // 0x011e0744 (memmove thunk)
+
+// A parameter's 64-bit id; all ones means "not bound".
+struct cParamID_s00aa0ba0 {
+    uint32_t mIdA, mIdB;
+    cParamID_s00aa0ba0(uint32_t idA, uint32_t idB) : mIdA(idA), mIdB(idB) {}
+    bool IsNull() const { return (mIdA & mIdB) == 0xffffffff; }
+};
+struct cParamVector_s00aa0ba0 {
+    cSurfaceParam_s00aa0ba0* mpBegin;
+    cSurfaceParam_s00aa0ba0* mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+};
+struct cDesc_s00aa0ba0 {
+    char pad0[0x4c];
+    cVec3_s00aa0ba0 mColorParams[2];          // +0x4c
+    char pad64[0x7c - 0x64];
+    float mRateCurveTime;                     // +0x7c
+    char pad80[0x1b0 - 0x80];
+    cParamVector_s00aa0ba0 mSurfaceParams;    // +0x1b0
+    char pad1b8[0x1e0 - 0x1b8];
+    int mField1e0;                            // +0x1e0
+    int mField1e4;                            // +0x1e4
+    uint32_t mParamMask0A, mParamMask0B;      // +0x1e8
+    uint32_t mParamMask1A, mParamMask1B;      // +0x1f0
+    uint32_t mParamMask2A, mParamMask2B;      // +0x1f8
+    char pad200[0x268 - 0x200];
+    cVec3_s00aa0ba0 mDirection;               // +0x268
+};
+struct cRef_s00aa0ba0;
+struct cRefVector_s00aa0ba0 {
+    cRef_s00aa0ba0* mpBegin;
+    cRef_s00aa0ba0* mpEnd;
+    int mAllocator[3];
+    bool mSurfaceStateDataValid;              // +0x14 (+0x1d0)
+    cRef_s00aa0ba0* erase(cRef_s00aa0ba0* first, cRef_s00aa0ba0* last);   // 0x00a8d020
+};
+struct cByteVector_s00aa0ba0 {
+    char* mpBegin;
+    char* mpEnd;
+    int mAllocator[3];
+    char* erase(char* first, char* last)
+    {
+        MemMove_011e0744(first, last, (size_t)(mpEnd - last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void resize(uint32_t n);                  // 0x004c0410
+};
+void __cdecl SphericalDirection_00a78fd0(const cVec3_s00aa0ba0& direction, float* theta, float* phi);   // 0x00a78fd0
+void __cdecl BuildSurfaceRecs_00a7fc10(cParamFactory_s00aa0ba0* mgr, cParamVector_s00aa0ba0* params,
+                                       cRefVector_s00aa0ba0* recs, int* size0, int* size1, bool* dirty);  // 0x00a7fc10
+
+struct cParticlesCore_s00aa0ba0 {
+    char pad0[0xc];
+    cDesc_s00aa0ba0* mDesc;                   // +0x0c
+    char pad10[0xc0 - 0x10];
+    double mRateCurveTimeInv;                 // +0xc0
+    char padc8[0x108 - 0xc8];
+    bool mHasDirection;                       // +0x108
+    float mDirectionTheta;                    // +0x10c
+    float mDirectionPhi;                      // +0x110
+    char pad114[0x15c - 0x114];
+    int mPhysicsField15c;                     // +0x15c
+    int mPhysicsField160;                     // +0x160
+    char pad164[0x194 - 0x164];
+    cIParam_s00aa0ba0* mParam0;               // +0x194
+    cIParam_s00aa0ba0* mParamA;               // +0x198
+    cIParam_s00aa0ba0* mParamB;               // +0x19c
+    bool mParam0Ready;                        // +0x1a0
+    bool mParamAReady;                        // +0x1a1
+    bool mParamBReady;                        // +0x1a2
+    cVec3_s00aa0ba0 mColorParams[2];          // +0x1a4
+    cRefVector_s00aa0ba0 mSurfaceRecs;        // +0x1bc
+    cByteVector_s00aa0ba0 mSurfaceStateData;  // +0x1d4
+    cByteVector_s00aa0ba0 mStateBytes;        // +0x1e8
+    int mStateSize;                           // +0x1fc
+    char pad200[0x214 - 0x200];
+    bool mStateDirty;                         // +0x214
+
+    void BindDescription(cParamFactory_s00aa0ba0* mgr);
+};
+
+// Looks a parameter up and stores a counted reference to it. An unbound id leaves the slot alone.
+static __forceinline void AssignParam_s00aa0ba0(cIParam_s00aa0ba0*& slot, cParamFactory_s00aa0ba0* mgr, uint32_t idA, uint32_t idB)
 {
-    int cfg = at<int>(this, 0xc);
-    float* pf = (float*)((char*)cfg + 0x7c);
-    float tiny = 1e-06f;
+    const cParamID_s00aa0ba0 id(idA, idB);
+    if (id.IsNull())
+        return;
+    cIParam_s00aa0ba0* p = mgr->CreateParam(id.mIdA, id.mIdB);
+    cIParam_s00aa0ba0* old = slot;
+    if (p == old)
+        return;
+    if (p)
+        p->AddRef();
+    slot = p;
+    if (old)
+        old->Release();
+}
 
-    if (!(at<float>(cfg, 0x7c) > 1e-06f))
-        pf = &tiny;
-    at<double>(this, 0xc0) = 1.0 / (double)*pf;
-    at<int>(this, 0x1b0) = at<int>(cfg, 0x58);
-    at<int>(this, 0x1b4) = at<int>(cfg, 0x5c);
-    at<int>(this, 0x1b8) = at<int>(cfg, 0x60);
-    at<int>(this, 0x1a4) = at<int>(cfg, 0x4c);
-    at<int>(this, 0x1a8) = at<int>(cfg, 0x50);
-    at<int>(this, 0x1ac) = at<int>(cfg, 0x54);
-    cfg = at<int>(this, 0xc);
-    uchar diff = (uchar)(at<float>(cfg, 0x268) != g_axis_x[0] ||
-                         at<float>(cfg, 0x26c) != g_axis_y[0] ||
-                         at<float>(cfg, 0x270) != g_axis_x[2]);
-    at<uchar>(this, 0x108) = diff;
-    if (diff)
-        spherical_dir(op(cfg, 0x268), (float*)op(this, 0x10c), (float*)op(this, 0x110));
+// @ 0x00aa0ba0
+void cParticlesCore_s00aa0ba0::BindDescription(cParamFactory_s00aa0ba0* mgr)
+{
+    const float minRate = 1.0f / 1000000.0f;
+    const float& rate = mDesc->mRateCurveTime > minRate ? mDesc->mRateCurveTime : minRate;
+    mRateCurveTimeInv = kFloat1 / rate;
 
-    for (int k = 0; k < 3; k++) {
-        int offs[3] = { 0x1e8, 0x1f0, 0x1f8 };
-        int dst[3] = { 0x194, 0x198, 0x19c };
-        int cfgo = at<int>(this, 0xc);
-        uint a = at<uint>(cfgo, offs[k]);
-        uint b = at<uint>(cfgo, offs[k] + 4);
-        if ((a & b) != 0xffffffffu) {
-            void* np = ((void* (__thiscall*)(void*, uint, uint))
-                        ((void**)*(void**)mgr)[0x8c / 4])(mgr, a, b);
-            void* old = at<void*>(this, dst[k]);
-            if (np != old) {
-                if (np != 0)
-                    ((VFn)((void**)*(void**)np)[0 / 4])(np);
-                at<void*>(this, dst[k]) = np;
-                if (old != 0)
-                    ((VFn)((void**)*(void**)old)[4 / 4])(old);
-            }
-        }
+    cVec3_s00aa0ba0* col = mColorParams;
+    const cVec3_s00aa0ba0* dsc = mDesc->mColorParams;
+    col[1] = dsc[1];
+    col[0] = dsc[0];
+
+    mHasDirection = mDesc->mDirection != gZeroVector_1678f44;
+    if (mHasDirection)
+        SphericalDirection_00a78fd0(mDesc->mDirection, &mDirectionTheta, &mDirectionPhi);
+
+    AssignParam_s00aa0ba0(mParam0, mgr, mDesc->mParamMask0A, mDesc->mParamMask0B);
+    AssignParam_s00aa0ba0(mParamA, mgr, mDesc->mParamMask1A, mDesc->mParamMask1B);
+    AssignParam_s00aa0ba0(mParamB, mgr, mDesc->mParamMask2A, mDesc->mParamMask2B);
+
+    mPhysicsField15c = mDesc->mField1e0;
+    mPhysicsField160 = mDesc->mField1e4;
+
+    if (mParam0) {
+        mParam0->v08();
+        mParam0Ready = mParam0->IsReady();
+    }
+    if (mParamA) {
+        mParamA->v08();
+        mParamAReady = mParamA->IsReady();
+    }
+    if (mParamB) {
+        mParamB->v08();
+        mParamBReady = mParamB->IsReady();
     }
 
-    cfg = at<int>(this, 0xc);
-    at<int>(this, 0x15c) = at<int>(cfg, 0x1e0);
-    at<int>(this, 0x160) = at<int>(cfg, 0x1e4);
-    for (int k = 0; k < 3; k++) {
-        int dst[3] = { 0x194, 0x198, 0x19c };
-        void* p = at<void*>(this, dst[k]);
-        if (p != 0) {
-            ((VFn)((void**)*(void**)p)[8 / 4])(p);
-            at<uchar>(this, 0x1a0 + k) =
-                ((uchar (__thiscall*)(void*))((void**)*(void**)p)[0x1c / 4])(p);
-        }
-    }
-    ((SpVec*)op(this, 0x1bc))->clear(at<int>(this, 0x1bc), at<int>(this, 0x1c0));
+    mSurfaceRecs.erase(mSurfaceRecs.mpBegin, mSurfaceRecs.mpEnd);
+    mSurfaceStateData.clear();
+    mStateSize = 0;
+    mStateBytes.clear();
 
-    int e0 = at<int>(this, 0x1d4);
-    int b0 = at<int>(this, 0x1d8);
-    ins_vec(e0, b0, 0);
-    at<int>(this, 0x1d8) += (e0 - b0);
-
-    at<int>(this, 0x1fc) = 0;
-
-    int e1 = at<int>(this, 0x1e8);
-    int b1 = at<int>(this, 0x1ec);
-    ins_vec(e1, b1, 0);
-    at<int>(this, 0x1ec) += (e1 - b1);
-
-    cfg = at<int>(this, 0xc);
-    at<uchar>(this, 0x214) = 0;
-    if (at<int>(cfg, 0x1b0) != at<int>(cfg, 0x1b4)) {
-        float n = 0.0f;
-        at<int>(this, 0x1fc) = 0;
-        build_tables(mgr, op(cfg, 0x1b0), op(this, 0x1bc), &n,
-                     op(this, 0x1fc), op(this, 0x214));
-        at<uchar>(this, 0x1d0) = 0;
-        ((D_004c0410*)op(this, 0x1d4))->FUN_004c0410(*(int*)&n);
+    mStateDirty = false;
+    if (!mDesc->mSurfaceParams.empty()) {
+        int size0 = 0;
+        mStateSize = 0;
+        BuildSurfaceRecs_00a7fc10(mgr, &mDesc->mSurfaceParams, &mSurfaceRecs, &size0, &mStateSize, &mStateDirty);
+        mSurfaceRecs.mSurfaceStateDataValid = false;
+        mSurfaceStateData.resize((uint32_t)size0);
     }
 }
 
@@ -1943,7 +2016,7 @@ void cParticleEmitCommand::Execute(EA::ArgScript::cArguments& args)
         float v = 0.0f;
         float w = 0.0f;
         v = mParser->ParseFloat(a[0]);
-        if (n > 1)
+        if (1 < n)
             w = mParser->ParseFloat(a[1]);
         mState->mDesc.mSpeed = MakeEmitRange(v, w);
     }
@@ -2245,17 +2318,15 @@ void cParticleMapRepelCommand::Execute(EA::ArgScript::cArguments& args)
 {
     int count;
     const char* const* argv = args.MainArguments(&count, 2, 3);
-    const char* strength;
     if (count > 2) {
         mState->mDesc.mPinToMapID = mState->mpParser->EffectsMapID(argv[0]);
         mState->mDesc.mInterval = Parser()->ParseFloat(argv[1]);
-        strength = argv[2];
+        mState->mDesc.mStrength = Parser()->ParseFloat(argv[2]);
     } else {
         mState->mDesc.mPinToMapID = 0;
         mState->mDesc.mInterval = Parser()->ParseFloat(argv[0]);
-        strength = argv[1];
+        mState->mDesc.mStrength = Parser()->ParseFloat(argv[1]);
     }
-    mState->mDesc.mStrength = Parser()->ParseFloat(strength);
     mState->mDesc.mFlags |= 0x2000;
     mState->mDesc.mFlags |= 0x4000;
     const char* const* scout = args.OptionArguments("scout", 1);
@@ -2846,7 +2917,6 @@ struct cCommand {
   void ExecuteLoopBoxColor(EA::ArgScript::cArguments* args);
   void ExecuteMetaLoopBoxColor(EA::ArgScript::cArguments* args);
   void ExecuteSingleColor(EA::ArgScript::cArguments* args);
-  void ExecuteColorRamp(EA::ArgScript::cArguments* args);
   void BuildDescription(bool force);
 };
 
@@ -3133,67 +3203,89 @@ void cCommand::ExecuteSingleColor(EA::ArgScript::cArguments* args)
   FUN_00aa3040(args, (int)(mDesc->p + 8), mEval);
 }
 
+// The pair of floats an option like "delay 1 0.5" gives; returned in memory.
+struct FloatPair {
+  float mLow, mHigh;
+  FloatPair() {}
+  FloatPair(const FloatPair& other) : mLow(other.mLow), mHigh(other.mHigh) {}
+};
+FloatPair ParseDelayRange(EA::ArgScript::cIParser* parser, const char* const* const& arguments, int count);   // 0x00aa2fe0
+
 // @ 0x00aa72a0
-void cCommand::ExecuteColorRamp(EA::ArgScript::cArguments* args)
+void cParticleMaintainCommand::Execute(EA::ArgScript::cArguments& args)
 {
-  const char* const* main = ((SliceArgsAccess*)args)->MainArgumentsMin(0, 1);
-  Desc* d = mDesc;
-  FUN_004afc80(1);
-  float* dst = d->at<float*>(0x70);
-  *dst = mEval->Evaluate(main[0]);
-  d->at<uint32_t>(0x10) |= 2;
-  {
-    int cnt = 0;
-    const char* const* dl = args->OptionArguments("delay", &cnt, 1, 2);
-    if (dl) {
-      float v[2];
-      float* r = (float*)FUN_00aa2fe0(v, mEval, (void*)0, (void*)0);
-      d->at<float>(0x24) = r[0];
-      d->at<float>(0x28) = r[1];
+    const char* const* argv = args.MainArguments(1);
+    mState->mDesc.mRateCurve.resize(1);
+    float* curve = mState->mDesc.mRateCurve.mpBegin;
+    curve[0] = Parser()->ParseFloat(argv[0]);
+    mState->mDesc.mFlags |= 2;
+
+    int count;
+    const char* const* delay = args.OptionArguments("delay", &count, 1, 2);
+    if (delay)
+        reinterpret_cast<FloatPair&>(mState->mDesc.mEmitDelay) = ParseDelayRange(mParser, delay, count);
+
+    const char* const* hold = args.OptionArguments("hold", &count, 1, 0x7fffffff);
+    if (hold) {
+        mState->mDesc.mFlags |= 0x10000000;
+        mState->mDesc.mLoopTime = Parser()->ParseFloat(hold[0]);
+        mState->mDesc.mLoopMode = 1;
+    } else {
+        const char* const* kill = args.OptionArguments("kill", &count, 1, 2);
+        if (kill) {
+            mState->mDesc.mFlags |= 0x8000000;
+            mState->mDesc.mFlags2 |= 1;
+            mState->mDesc.mLoopTime = Parser()->ParseFloat(kill[0]);
+            mState->mDesc.mLoopMode = 1;
+        }
     }
-  }
-  int rcnt = 0;
-  const char* const* ramp = args->OptionArguments("hold", &rcnt, 1, 0x7fffffff);
-  if (ramp == 0) {
-    int cnt = 0;
-    ramp = args->OptionArguments("kill", &cnt, 1, 2);
-    if (ramp == 0)
-      return;
-    d->at<uint32_t>(0x10) |= 0x8000000;
-    d->at<uint32_t>(0x14) |= 1;
-  } else {
-    d->at<uint32_t>(0x10) |= 0x10000000;
-  }
-  d->at<float>(0x84) = mEval->Evaluate(ramp[0]);
-  d->at<uint16_t>(0x88) = 1;
 }
+
+// The flag words of a description, eastl::bitset<64>.
+struct ParticleFlags {
+  uint32_t mWord[2];
+  ParticleFlags() {}
+  ParticleFlags(const ParticleFlags& o) { mWord[0] = o.mWord[0]; mWord[1] = o.mWord[1]; }
+  ParticleFlags& operator&=(const ParticleFlags& o) { mWord[0] &= o.mWord[0]; mWord[1] &= o.mWord[1]; return *this; }
+  bool any() const { return (mWord[0] | mWord[1]) != 0; }
+  ParticleFlags& set(unsigned bit) { mWord[bit >> 5] |= 1u << (bit & 31); return *this; }
+};
+inline ParticleFlags operator&(const ParticleFlags& a, const ParticleFlags& b) { ParticleFlags r(a); r &= b; return r; }
+
+// The particles command while its block is parsed.
+struct ParticlesCommandState {
+  uint8_t              mPad000[0x30];
+  DescInstaller*       mpCollection;          // +0x030
+  int                  mComponentType;        // +0x034
+  uint8_t              mPad038[0x08];
+  ParticlesDescription mDesc;                 // +0x040
+  uint8_t              mPad2b0[0x08];
+  char*                mNameBegin;            // +0x2b8
+  char*                mNameEnd;              // +0x2bc
+  uint8_t              mPad2c0[0x08];
+  bool                 mbLocked;              // +0x2c8
+};
 
 // @ 0x00aa73b0
 void cCommand::BuildDescription(bool force)
 {
-  uint8_t* self = (uint8_t*)this;
+  ParticlesCommandState* self = (ParticlesCommandState*)this;
   if (!force) {
-    if (*(uint8_t*)(self + 0x2c8))
-      *(uint32_t*)(self + 0x48) |= 0x80000000;
-    if (*(uint8_t*)(self + 0x170) == 0) {
-      if (*(bool*)(self + 0x2c8) != 0) {
-        *(uint8_t*)(self + 0x170) = 2;
-      } else {
-        if (((g_descKeep2 & *(uint32_t*)(self + 0x4c)) |
-             (g_descKeep1 & *(uint32_t*)(self + 0x48))) != 0)
-          *(uint8_t*)(self + 0x170) = 1;
-      }
+    if (self->mbLocked)
+      ((ParticleFlags*)&self->mDesc.m08)->set(31);
+    if (self->mDesc.b130[0] == 0) {
+      if (self->mbLocked)
+        self->mDesc.b130[0] = 2;
+      else if ((*(const ParticleFlags*)&self->mDesc.m08 & *(const ParticleFlags*)&g_descKeep1).any())
+        self->mDesc.b130[0] = 1;
     }
-    void* p = operator_new(0x270, "Swarm/ParticlesDescription", 0, 0, 0, 0);
-    ParticlesDescription* desc =
-        p ? ::new ((void*)p) ParticlesDescription(*(const ParticlesDescription*)(self + 0x40))
-          : (ParticlesDescription*)0;
-    ((DescInstaller*)*(void**)(self + 0x30))->Install(*(void**)(self + 0x2b8),
-                                                       *(int*)(self + 0x34), desc);
+    ParticlesDescription* desc = (ParticlesDescription*)operator_new(0x270, "Swarm/ParticlesDescription", 0, 0, 0, 0);
+    desc = ::new (desc) ParticlesDescription(self->mDesc);
+    self->mpCollection->Install(self->mNameBegin, self->mComponentType, desc);
   }
-  if (*(uint8_t**)(self + 0x2b8) != *(uint8_t**)(self + 0x2bc)) {
-    **(uint8_t**)(self + 0x2b8) = 0;
-    *(uint32_t*)(self + 0x2bc) = (uint32_t)(unsigned)*(uint8_t**)(self + 0x2b8);
+  if (self->mNameBegin != self->mNameEnd) {
+    *self->mNameBegin = 0;
+    self->mNameEnd = self->mNameBegin;
   }
 }
 

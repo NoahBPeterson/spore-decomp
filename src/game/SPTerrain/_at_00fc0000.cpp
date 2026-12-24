@@ -2,6 +2,7 @@
 #include "SP/Accessor.h"
 #include "SP/cILightingManager.h"
 #include <math.h>
+namespace SP { void * TerrainEditor(); }
 
 // rw::graphics::EmbeddedState as reached here: retail SetRaster (0x011ee6b0) takes (stage, value)
 // and D3D9GetTextureStageState (0x011ee870) takes (stage), which the canonical header spells
@@ -42,7 +43,6 @@ extern "C" char g_1491270[];
 extern "C" char g_149127c[];
 extern "C" char g_1491288[];
 
-void* __cdecl SP_TerrainEditor();                          // 0x00f48a70
 void* __cdecl FUN_0067dd50();                             // 0x0067dd50 command/scheduler accessor
 void* __cdecl FUN_006f43e0(int, int, int);                // 0x006f43e0 copy_intrusive(first, last, dest)
 void  __cdecl operator_del(void*);                        // 0x00f47380
@@ -150,7 +150,7 @@ char __fastcall FUN_00fc10d0(CCloudTypeStep* step, int dummy, CTerrainSphere* sp
     if (step->mDone)
         return 1;
 
-    CTerrainEditorSteps* editor = (CTerrainEditorSteps*)SP_TerrainEditor();
+    CTerrainEditorSteps* editor = (CTerrainEditorSteps*)SP::TerrainEditor();
     unsigned __int64 start = __rdtsc();
     bool advance = true;
 

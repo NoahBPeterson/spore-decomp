@@ -7,7 +7,7 @@
 ../src/game/SPEditors/SPUISettings.cpp  ?Shutdown@cOnlineTab_s005f_f230@SP@@QAEXXZ  005ff4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?RestoreSettingsFromEntry@cOnlineTab_s005f_f230@SP@@QAEXXZ  005ff560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?Shutdown@cGameTab@SP@@UAEXXZ  005ff630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPUISettings.cpp  ?RestoreSettingsFromEntry@cOptionTab@SP@@QAEXXZ  005ff640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ?RestoreSettingsFromEntry@cOptionTab@SP@@UAEXXZ  005ff640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?SaveOnlineSettings@cSPUISettings_s005f_f230@SP@@QAEXXZ  005ff850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?Init@cSettingsTab_s005f_f230@SP@@UAEXIPAVIWinProc_s005f_f230@UTFWin@EA@@I@Z  005ff8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?Shutdown@cGraphicsTab_s005f_f230@SP@@QAEXXZ  005ff940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -34,3 +34,11 @@
 ../src/game/SPEditors/SPUISettings.cpp  ??0SettingsTab_600da0@@QAE@XZ  00600da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?load_config_options@GraphicsTabF10@@QAEX_N0@Z  00603820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?init_lmh_control@GraphicsTabF10@@QAEXI@Z  00603920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ??0cSPUISettings@SP@@QAE@XZ  00601790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ?Init@GraphicsTabF10@@QAEXABVKey@ResourceMan@EA@@PAXI@Z  00604260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ?ShowCredits@cCreditsTab@SP@@QAEXH@Z  00600e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ?DoMessageTab@cCreditsTab@SP@@UAE_NPAVIWindow@UTFWin@EA@@ABVMessage@45@@Z  006012e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ?Init@cCreditsTab@SP@@UAEXABVKey@ResourceMan@EA@@PAVIWinProc@UTFWin@5@I@Z  00604890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ?on_data_changed@GraphicsTabF10@@QAEXXZ  00603a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ??0SettingsRecord@@QAE@ABU0@@Z  00601a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ??_EcSPUISettings@SP@@W3AEPAXI@Z  00601900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -122,71 +122,6 @@ struct AnimState {
 // 0x016c744c.  The first pass flushes each layout's element vector through the
 // eastl vector<bool> insert helper, the second runs FUN_00ebf480 over it.
 // ---------------------------------------------------------------------------
-struct LayoutElem {
-    char pad00[0x14];
-    int  beg;   // +0x14
-    int  end;   // +0x18
-    char pad1c[0x0c];
-    int  sub;   // +0x28 cSPUILayout*
-};
-
-// The three-pointer eastl::vector<bool> layout; 0x00ebf480 swaps two of them.
-struct VecBool {
-    int b, e, c;
-    void __thiscall swap(VecBool* other);   // 0x00ebf480
-};
-
-// @ 0x00ebfad0
-void FUN_00ebfad0(void)
-{
-    int h = *(int*)0x016c744c;
-    int key;
-    int e;
-
-    key = EXT(h).iA();
-    e   = EXT(h).iI(&key);
-    while (e != 0) {
-        LayoutElem* L = (LayoutElem*)e;
-        VecBool* v = (VecBool*)((char*)L + 0x14);
-        int n = (v->e - v->b) >> 2;
-        if (n > 0) {
-            FUN_011e0744((void*)v->b, (void*)v->e, 0);
-            v->e += ((v->e - v->b) >> 2) * -4;
-        }
-        {
-            VecBool tmp;
-            int m = (v->e - v->b) >> 2;
-            tmp.c = 0;
-            if (m == 0) {
-                tmp.b = 0;
-            } else {
-                tmp.b = (int)FUN_00f473a0(m * 4, "Simulator", 0, 0,
-                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                    0xd1);
-            }
-            tmp.c = tmp.b + m * 4;
-            tmp.e = FUN_011e0744((void*)tmp.b, (void*)v->b, v->e - v->b) + m * 4;
-            v->swap(&tmp);
-            if (tmp.b != 0 && *(int*)(tmp.b - 4) != 0)
-                FUN_00f47380((void*)tmp.b);
-        }
-        EXT(L->sub).v0(1);
-        {
-            int c = L->sub;
-            if (c != 0) {
-                L->sub = 0;
-                (*(void (__thiscall**)(int))((*(int*)c) + 8))(c);
-            }
-        }
-        e = EXT(h).iI(&key);
-    }
-    EXT(h).v3();
-    if (h != 0) {
-        EXT(h).iC();
-        FUN_00f47380((void*)h);
-    }
-}
-
 static __forceinline unsigned* U32UninitCopy(unsigned* first, unsigned* last, unsigned* dest)
 {
     return (unsigned*)FUN_011e0744(dest, first, (int)((char*)last - (char*)first)) + (last - first);
@@ -234,6 +169,38 @@ struct LayoutElemV {
 };
 
 extern "C" void* DAT_016c744c;   // 0x016c744c, the UI layout hash
+
+// The pool of UI layouts; its elements are walked with an integer cursor.
+class cObjectPool {
+public:
+    ~cObjectPool();                  // 0x00c2e4e0 (empty)
+    int   GetFirstCursor() const;    // 0x00e31100 (returns 0)
+    void* Next(int* cursor);         // 0x00b72230
+    void  Destroy();                 // 0x00b720e0
+    static void operator delete(void* p) { FUN_00f47380(p); }
+};
+struct IRefCountedLayout {
+    virtual void v00();
+    virtual void v04();
+    virtual void Release();          // +0x08
+    void Shutdown(bool immediate);   // 0x00811ad0
+};
+// @ 0x00ebfad0
+void FUN_00ebfad0(void)
+{
+    int cursor = ((cObjectPool*)DAT_016c744c)->GetFirstCursor();
+    for (LayoutElemV* e = (LayoutElemV*)((cObjectPool*)DAT_016c744c)->Next(&cursor); e != 0;
+         e = (LayoutElemV*)((cObjectPool*)DAT_016c744c)->Next(&cursor)) {
+        e->mIds.set_capacity(0);
+        ((IRefCountedLayout*)e->sub)->Shutdown(true);
+        if (IRefCountedLayout* const layout = (IRefCountedLayout*)e->sub) {
+            e->sub = 0;
+            layout->Release();
+        }
+    }
+    ((cObjectPool*)DAT_016c744c)->Destroy();
+    delete (cObjectPool*)DAT_016c744c;
+}
 
 // @ 0x00ebfc20
 void FUN_00ebfc20(void)

@@ -14,3 +14,4 @@
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ??0AmbienceLayer_00a35aa0@@QAE@XZ  00a35aa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /EHsc /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  @FUN_00a355e0@12  00a355e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?SetDesired@LerpVector3@@QAEXABUAmbVec3@@M@Z  00a350d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioAmbienceLayer.cpp  __unwindfunclet$?ConfigurePrimitives@cAmbienceLayer@Audio@SP@@QAE_NXZ$0  01219660  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

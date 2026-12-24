@@ -393,6 +393,9 @@ WuData* AllocWuData()
     return 0;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct WuPayload { int count; WuData* data; };     // WuContext's last two members, stored as one
 // @ 0x006e1d10
 WuContext* WU_open()
 {
@@ -400,8 +403,9 @@ WuContext* WU_open()
     if (p != 0) {
         WuData* d = AllocWuData();
         if (d != 0) {
-            p->field8 = 0;
-            p->data = d;
+            WuPayload payload = { 0, d };
+            *(WuPayload*)&p->field8 = payload;
+            _ReadWriteBarrier();
             p->tag = 0x57554352;
             p->version = 4;
             return p;

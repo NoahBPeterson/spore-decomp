@@ -38,12 +38,13 @@ struct CBig;
 void __cdecl GetSystemInfo(CBig*);
 extern uint8_t gSystemInfoCached;
 extern uint8_t DAT_01605d34;
+extern "C" char g_1667bac[];      // 0x01667bac (eastl's shared empty string)
 struct EStr {
     const char* mpBegin;
     const char* mpEnd;
     const char* mpCapacity;
     void*       mpAllocator;
-    EStr();
+    EStr() : mpBegin(g_1667bac), mpEnd(g_1667bac), mpCapacity(g_1667bac + 1) {}
     EStr& assign(const char*, const char*);           // 0x454cb0
     EStr& assign(const char*);                        // 0x6a4380
     EStr& append(const char*, const char*);           // 0x455d60
@@ -52,7 +53,15 @@ struct EStr {
     EStr& operator=(const EStr& x) { if (&x != this) assign(x.mpBegin, x.mpEnd); return *this; }
 };
 struct CBig {
-    EStr    mStrings[9];
+    EStr    mComputerName;            // +0x00
+    EStr    mUserName;                // +0x10
+    EStr    mPlatform;                // +0x20
+    EStr    mOSName;                  // +0x30
+    EStr    mOSVersion;               // +0x40
+    EStr    mArchitecture;            // +0x50
+    EStr    mCPUVendor;               // +0x60
+    EStr    mFileVersion;             // +0x70
+    EStr    mModulePath;              // +0x80
     float   m90;
     int32_t m94;
     uint8_t m98, m99, m9a, m9b, m9c;
@@ -458,15 +467,15 @@ CBig::CBig(void) : m90(1000.0f), m94(1),
 // @ 0x006b8520
 CBig& CBig::operator=(const CBig& x)
 {
-    mStrings[0] = x.mStrings[0];
-    mStrings[1] = x.mStrings[1];
-    mStrings[2] = x.mStrings[2];
-    mStrings[3] = x.mStrings[3];
-    mStrings[4] = x.mStrings[4];
-    mStrings[5] = x.mStrings[5];
-    mStrings[6] = x.mStrings[6];
-    mStrings[7] = x.mStrings[7];
-    mStrings[8] = x.mStrings[8];
+    mComputerName = x.mComputerName;
+    mUserName = x.mUserName;
+    mPlatform = x.mPlatform;
+    mOSName = x.mOSName;
+    mOSVersion = x.mOSVersion;
+    mArchitecture = x.mArchitecture;
+    mCPUVendor = x.mCPUVendor;
+    mFileVersion = x.mFileVersion;
+    mModulePath = x.mModulePath;
     m90 = x.m90;
     m94 = x.m94;
     m98 = x.m98;
@@ -494,11 +503,11 @@ void __cdecl GetSystemInfo(CBig* out)
     wchar_t user[256];
     DWORD len = 0x100;
     if (GetComputerNameExA(3, host, &len) > 0)
-        SetStr(out->mStrings[0], host);
+        SetStr(out->mComputerName, host);
     len = 0x100;
     if (GetUserNameW(user, &len) > 0)
-        out->mStrings[1].sprintf("%ls", user);
-    SetLit(out->mStrings[2], "Windows on X86");
+        out->mUserName.sprintf("%ls", user);
+    SetLit(out->mPlatform, "Windows on X86");
 
     OSVI osvi;
     memset(&osvi, 0, sizeof(osvi));
@@ -510,7 +519,7 @@ void __cdecl GetSystemInfo(CBig* out)
         FreeLibrary(hk);
     }
     if (GetVersionExA(&osvi)) {
-        EStr& os = out->mStrings[3];
+        EStr& os = out->mOSName;
         if (osvi.dwMajorVersion >= 6 || hasProductInfo) SetLit(os, "Windows Vista");
         else if (osvi.dwMajorVersion < 5) os.assign("Windows 98 or earlier");
         else if (osvi.dwMinorVersion == 0) os.assign("Windows 2000");
@@ -519,7 +528,7 @@ void __cdecl GetSystemInfo(CBig* out)
         os.append(", ", ", " + 2);
         os.append(osvi.szCSDVersion, osvi.szCSDVersion + strlen(osvi.szCSDVersion));
         sprintf(host, "%u.%u.%u", osvi.dwMajorVersion, osvi.dwMinorVersion, osvi.dwBuildNumber);
-        SetStr(out->mStrings[4], host);
+        SetStr(out->mOSVersion, host);
     }
 
     // CPUID leaf 0: the 12 vendor bytes come back in EBX, EDX, ECX (in that order).
@@ -534,11 +543,11 @@ void __cdecl GetSystemInfo(CBig* out)
     bool isIntel;
     if (!isAmd) isIntel = StrIStr((uint8_t*)vendor, (uint8_t*)"INTEL") != 0;
     else isIntel = false;
-    SetStr(out->mStrings[6], vendor);
+    SetStr(out->mCPUVendor, vendor);
 
     SYSINFO si;
     GetSystemInfo(&si);
-    EStr& arch = out->mStrings[5];
+    EStr& arch = out->mArchitecture;
     if (si.wProcessorArchitecture == 0) SetLit(arch, "arch=x86");
     else if (si.wProcessorArchitecture == 9) SetLit(arch, "arch=x86-64");
     else if (si.wProcessorArchitecture == 10) arch.assign("arch=x86 on x86-64");
@@ -567,7 +576,7 @@ void __cdecl GetSystemInfo(CBig* out)
     char path[260];
     DWORD n = GetModuleFileNameA(0, path, 0x104);
     if (n != 0 && n < 0x104)
-        SetStr(out->mStrings[8], path);
+        SetStr(out->mModulePath, path);
 
     DWORD dummy;
     DWORD vsz = FUN_GetFileVersionInfoSizeA(path, &dummy);
@@ -578,7 +587,7 @@ void __cdecl GetSystemInfo(CBig* out)
             DWORD flen;
             if (FUN_GetFileVersionInfoA(path, 0, vsz, data) && FUN_VerQueryValueA(data, "\\", &fixed, &flen)) {
                 uint16_t* v = (uint16_t*)fixed;
-                out->mStrings[7].sprintf("%u.%u.%u.%u", (unsigned)v[5], (unsigned)v[4], (unsigned)v[7], (unsigned)v[6]);
+                out->mFileVersion.sprintf("%u.%u.%u.%u", (unsigned)v[5], (unsigned)v[4], (unsigned)v[7], (unsigned)v[6]);
             }
             LocalFree(data);
         }

@@ -682,8 +682,6 @@ void cSPMissionFlight101::HandleMessage(int nMessage, void* pParam)
             if (GetActivePlanet() == MissionFromHandler()->GetTargetPlanet() &&
                 GetUniverseContext() == 0 && *(int32_t*)((uint8_t*)this + 0x1d0) > 0) {
                 MissionFromHandler()->SetupEradicateObjects();
-                ((cMissionBase*)this)->HandleMessage(0x5e37a53, pParam);
-                return;
             }
         }
     } else {

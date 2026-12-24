@@ -9,6 +9,10 @@ extern "C" char g_14529a8[];
 #include "types.h"
 #include <intrin.h>
 #include <stddef.h>
+char * StringCopy(char *, char const *);
+int StringCompareNoCase(char const *, char const *);
+int StringLength(char const *);
+char * StringFindChar(char const *, char);
 
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -118,11 +122,6 @@ struct RefCountedHead { void Init(); };                      // 0x011ec800
 u32   RefCounted_tag(void);                                  // 0x011ec820
 u32   FUN_011ebd30(void);                                    // drive-letter enumeration
 u32   FUN_011e58f0(void);                                    // global filesys context accessor
-u32   FUN_011e8bd0(void* a, void* b);                        // 0x011e8bd0
-char* FUN_011e8c60(const char* s, int c);                    // 0x011e8c60  strchr
-u32   FUN_011e8c40(const char* s);                           // 0x011e8c40  string length
-void  FUN_011e8b20(char* dst, const char* src);
-void  StringCopy(void* dst, const void* src);                // 0x011e8b20              // 0x011e8b20  StringCopy
 void  StringnCopy(void* dst, const void* src, u32 n);        // 0x011eba20
 void  memset16(void* dst, int n);                            // 0x011ea8f0
 
@@ -278,7 +277,7 @@ void ArenaPathHolder::Split(const char* path)
 {
     FUN_011ea8f0(base, baseLen);
     FUN_011ea8f0(pieces, count * 8);
-    FUN_011e8b20(base, path);
+    StringCopy(base, path);
     char* it = base;
     char* hold;
     unsigned i = 0;
@@ -286,7 +285,7 @@ void ArenaPathHolder::Split(const char* path)
         hold = it;
         if (it == 0)
             break;
-        it = FUN_011e8c60(it, ';');
+        it = StringFindChar(it, ';');
         if (it != 0) {
             char c = it[-1];
             *it = 0;
@@ -299,7 +298,7 @@ void ArenaPathHolder::Split(const char* path)
         ++i;
     }
     char* end = (char*)pieces[i - 1].start;
-    end = end + FUN_011e8c40(end);
+    end = end + StringLength(end);
     if (end[-1] == '/' || end[-1] == '\\')
         end[-1] = 0;
 }
@@ -583,7 +582,7 @@ extern "C" void* __cdecl FUN_011e5ff0(const char* a4, int a8)
     int t1052;
     int t1053;
     t1002 = (int)a4;
-    t1004 = (int)FUN_011e8c60((const char*)t1002, 58);
+    t1004 = (int)StringFindChar((const char*)t1002, 58);
     t1007 = (int)(t1004);
     if (t1007 != (int)0) {
         t1008 = (int)((int)&v_l16);
@@ -600,7 +599,7 @@ extern "C" void* __cdecl FUN_011e5ff0(const char* a4, int a8)
                 if (t1022 != (int)0) {
                     t1023 = (int)((int)&v_l16);
                     t1024 = (int)(t1022 + (int)4);
-                    t1025 = (int)FUN_011e8bd0((void*)t1024, (void*)t1023);
+                    t1025 = (int)StringCompareNoCase((const char *)((void*)t1024), (const char *)((void*)t1023));
                     if (t1025 == (int)0) {
                         t1032 = (int)(t1021);
                         return (void*)(t1032);

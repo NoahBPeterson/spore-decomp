@@ -26,6 +26,9 @@ extern "C" unsigned int wcslen(const wchar_t* p);
 #include "Simulator/cCityDisplayStrategy.h"
 #include "Simulator/cSpatialObject.h"
 #include "cSPVector3.h"
+#include "Simulator/Serialization.h"
+#include "SP/LoadSaveHelp.h"
+#include "SP/cEditorModelParser.h"
 using Simulator::cCityDisplayStrategy;
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
@@ -759,22 +762,8 @@ void cInterCityRoad_s00c4_1360::SetupCities(void* city1, void* city2, int roadTy
 }
 
 // Callback addresses installed into the road's serializer attribute table (0x0133a0f0).
-void __cdecl FUN_00572810_0();
-void __cdecl FUN_00572810_1();
-void __cdecl FUN_00572840_0();
-void __cdecl FUN_0057cde0_0();
 void __cdecl FUN_00692ca0();
-void __cdecl FUN_00692fb0_0();
-void __cdecl FUN_00692fb0_1();
-void __cdecl FUN_00692fb0_2();
-void __cdecl FUN_00692ff0_0();
-void __cdecl FUN_006930b0_0();
-void __cdecl FUN_00694ee0_0();
-void __cdecl FUN_00694fc0_0();
-void __cdecl FUN_00ac8050_0();
-void __cdecl FUN_00ac8050_1();
 void __cdecl FUN_00ac88f0_0();
-void __cdecl FUN_00acbb80_0();
 void __cdecl FUN_00ae9e00_0();
 void __cdecl FUN_00ae9e00_1();
 void __cdecl FUN_00b1fbf0_0();
@@ -801,9 +790,9 @@ void FUN_0133a0f0()
       a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))FUN_00ae9e00_0;
       a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00bca960_0;
       a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00c2e4e0_0;
-      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00692fb0_0;
+      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))ClearBuffer;
       a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b6f550_0;
-      a.mpReserved38 = (void*)FUN_00ac8050_0;
+      a.mpReserved38 = (void*)Simulator::ToXmlObjectPtr;
       a.mData[0] = 0x11c;
       g_15740d8[0] = a; }
     { SP::cDataSerializerGeneric a;
@@ -813,33 +802,33 @@ void FUN_0133a0f0()
       a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))FUN_00ae9e00_1;
       a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00bca960_1;
       a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00c2e4e0_1;
-      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00692fb0_1;
+      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))ClearBuffer;
       a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b6f550_1;
-      a.mpReserved38 = (void*)FUN_00ac8050_1;
+      a.mpReserved38 = (void*)Simulator::ToXmlObjectPtr;
       a.mData[0] = 0x120;
       g_15740d8[1] = a; }
     { SP::cDataSerializerGeneric a;
       a.mpStaticFieldName = (char*)"mRoadType"; a.mId = 0x0418d5ce;
       a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
       a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))FUN_00692ca0;
-      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))FUN_00572810_0;
-      a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00572840_0;
-      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00692ff0_0;
-      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00694ee0_0;
+      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))Simulator::ReadInt32;
+      a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))WriteUint32Value;
+      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))ParseLong;
+      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FormatUInt32;
       a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b1fbf0_0;
-      a.mpReserved38 = (void*)FUN_0057cde0_0;
+      a.mpReserved38 = (void*)Simulator::ToXmlInt32;
       a.mData[0] = 0x124;
       g_15740d8[2] = a; }
     { SP::cDataSerializerGeneric a;
       a.mpStaticFieldName = (char*)"mWidth"; a.mId = 0x0418d5cf;
       a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0;
       a.mpDataBinderFunc = (void* (__cdecl *)(SP::cDataSerializerGeneric*))FUN_00692ca0;
-      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))FUN_00572810_1;
+      a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))Simulator::ReadInt32;
       a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00ac88f0_0;
-      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_006930b0_0;
-      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00694fc0_0;
+      a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))ParseFloat;
+      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FormatFloat;
       a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b1fbf0_1;
-      a.mpReserved38 = (void*)FUN_00acbb80_0;
+      a.mpReserved38 = (void*)Simulator::ToXmlFloat;
       a.mData[0] = 0x13c;
       g_15740d8[3] = a; }
     { SP::cDataSerializerGeneric a;
@@ -849,7 +838,7 @@ void FUN_0133a0f0()
       a.mpReadFunc = (bool (__cdecl *)(SP::cIObjectDatabaseIStream&, void*))FUN_00c41210_0;
       a.mpWriteFunc = (bool (__cdecl *)(SP::cIObjectDatabaseOStream&, void*))FUN_00c40e80_0;
       a.mpReadStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00c2e4e0_2;
-      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))FUN_00692fb0_2;
+      a.mpWriteStringFunc = (void (__cdecl *)(eastl::basic_string<char, eastl::allocator>&, void*))ClearBuffer;
       a.mpWriteWideFunc = (void (__cdecl *)(void*, void*))FUN_00b1fbf0_2;
       a.mpReserved38 = (void*)FUN_00c41b00_0;
       a.mData[0] = 0x128;

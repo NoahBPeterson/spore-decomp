@@ -11,7 +11,7 @@ struct ILayerRenderHost;
 struct LayeredObject;
 class cSPUILayeredObject;
 namespace EA { namespace UTFWin { class WindowMgr; } }
-namespace SP { class cViewer; struct cRenderStats; }
+namespace SP { class cIModelWorld; class cViewer; struct cRenderStats; }
 
 struct LayeredObjectVec {
     LayeredObject** mpBegin;                                                // +0x00
@@ -59,6 +59,7 @@ class cSPUILayerManager {
     void RemoveAllObjects();                                                // 0x0080f8e0
     void DrawLayer(unsigned int a, unsigned int b, const SP::cViewer* const* viewers, SP::cRenderStats* stats); // 0x0080f920
     bool Shutdown();                                                        // 0x0080fa20
+    SP::cIModelWorld* GetModelWorld();                                      // 0x006c10e0 (folded)
     void DrawLayerObjects(EA::UTFWin::WindowMgr* mgr, int layer, const SP::cViewer* const* viewers, SP::cRenderStats* stats); // 0x0080e6b0
 };
 

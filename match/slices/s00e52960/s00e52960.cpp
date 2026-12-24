@@ -1,8 +1,7 @@
 // slice s00e52960 - cCellGame-side predicate: does the current mission/mode want the cell stage?
 //
-// Retail 0x00e52960 is 149 bytes and reads `esi` (and `edx`) at entry with no loading instruction: its
-// caller leaves the object pointer in esi (the /LTCG custom register ABI, docs/codegen.md 11.4).  There is
-// no C declaration that makes cl 15 put the argument in esi, so this is an equivalence-only row.
+// Retail reads `esi` at entry: the function is file-local, so cl passes its one argument in the register the caller
+// already has it in.
 //
 // Decoded body (esi = object):
 //   cGuard16 g;                                       ctor 0x00743b50 (g.p = 0)
@@ -40,8 +39,14 @@ struct cGame {
 extern cGame* gspCellGame;   // 0x016b3c04
 
 struct cCellMode {
-    char pad0[0xb4];
-    int  fieldb4;          // +0xb4
+    char     pad0[0xb4];
+    int      mKind;          // +0xb4
+    char     pad0b8[0xe0 - 0xb8];
+    int      mNormal;        // +0xe0
+    char     pad0e4[0x194 - 0xe4];
+    int      mHard;          // +0x194
+    char     pad198[0x248 - 0x198];
+    int      mEasy;          // +0x248
 };
 struct cSelf {
     int      field0;       // +0x00
@@ -53,28 +58,34 @@ struct cSelf {
     int      field244;     // +0x244
 };
 
-// The object pointer arrives in a register chosen by the /LTCG caller, so it is
-// modelled as a global that the function loads at entry (docs/codegen.md 11.4).
-cSelf* volatile gSelf;      // register-passed argument
+// Which of the mode's three counters applies to the selected difficulty.
+static __forceinline const int* SelectCounter(const cCellMode* mode)
+{
+    const int* counter;
+    switch (gspCellGame->field5190->m7c) {
+        case 0:  counter = &mode->mEasy; break;
+        case 1:  return &mode->mNormal;
+        case 2:  counter = &mode->mHard; break;
+        default: return &mode->mNormal;
+    }
+    return *counter == -1 ? &mode->mNormal : counter;
+}
 
 // @ 0x00e52960
-bool FUN_00e52960()
+static __declspec(noinline) bool WantsCellStage(cSelf* self)
 {
-    cSelf* self = gSelf;
-    cGuard16 g;
-    cCellMode* p = (cCellMode*)FUN_00e4cc40(self->field108, &g);
-    int* q;
-    switch (gspCellGame->field5190->m7c) {
-        case 0:  q = (int*)((char*)p + 0x248); break;
-        case 1:  q = (int*)((char*)p + 0xe0);  break;
-        case 2:  q = (int*)((char*)p + 0x194); break;
-        default: q = (int*)((char*)p + 0xe0);  break;
-    }
-    if (*q == -1)
-        q = (int*)((char*)p + 0xe0);
-    if (*q == 0 && self->field0 != gspCellGame->field411c)
+    cGuard16 guard;
+    const cCellMode* mode = (const cCellMode*)FUN_00e4cc40(self->field108, &guard);
+    if (*SelectCounter(mode) == 0 && self->field0 != gspCellGame->field411c)
         return false;
-    if (self->field244 == 0 || self->field112 == 1 || p->fieldb4 != 2)
+    if (self->field244 == 0)
+        return false;
+    if (self->field112 == 1)
+        return false;
+    if (mode->mKind != 2)
         return false;
     return true;
 }
+
+// Its caller keeps the object in a register, which is where cl then passes it.
+bool WantsCellStageOf(cSelf* self) { return WantsCellStage(self); }

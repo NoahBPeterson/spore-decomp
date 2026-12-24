@@ -364,24 +364,37 @@ void __thiscall cTribe::ShowFishingString(float amount, const Vector3* pos)
 }
 
 // ---------------------------------------------------------------------------
+struct Vec3_s00c9_4b50 {
+    float x, y, z;
+    Vec3_s00c9_4b50() {}
+    Vec3_s00c9_4b50(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00c9_4b50(const Vec3_s00c9_4b50& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00c9_4b50& operator+=(const Vec3_s00c9_4b50& o) { x += o.x; y += o.y; z += o.z; return *this; }
+    Vec3_s00c9_4b50 operator+(const Vec3_s00c9_4b50& o) const { return Vec3_s00c9_4b50(*this) += o; }
+    Vec3_s00c9_4b50 operator*(float s) const { return Vec3_s00c9_4b50(x * s, y * s, z * s); }
+};
+static inline Vec3_s00c9_4b50 Normalize_s00c9_4b50(const Vec3_s00c9_4b50& v)
+{
+    float square = v.x * v.x;
+    square += v.z * v.z;
+    square += v.y * v.y;
+    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    return Vec3_s00c9_4b50(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+
 // @ 0x00c94b50
 void __thiscall cTribe::SquirtFishingSplash(float radius)
 {
     if (!mSpatial.IsVisible())
         return;
 
-    cSpatial* pCasting = &mpToolNode->mSpatial;
-    const Vector3& facing = pCasting->GetPosition();
-    const float x = facing.x;
-    const float y = facing.y;
-    const float z = facing.z;
-    const float invLen = 1.0f / sqrtf(y * y + (z * z + x * x) + 1e-08f);
-
-    Vector3 pos;
-    pos.x = invLen * x * 2.0f + x;
-    pos.y = invLen * y * 2.0f + y;
-    pos.z = invLen * z * 2.0f + z;
-    ShowFishingString(radius, &pos);
+    const Vec3_s00c9_4b50& source = *(const Vec3_s00c9_4b50*)&mpToolNode->mSpatial.GetPosition();
+    Vec3_s00c9_4b50 position;
+    position.x = source.x;
+    position.y = source.y;
+    position.z = source.z;
+    const Vec3_s00c9_4b50 splash = Normalize_s00c9_4b50(position) * 2.0f + position;
+    ShowFishingString(radius, (Vector3*)&splash);
 }
 
 // ---------------------------------------------------------------------------

@@ -52,3 +52,15 @@
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?FUN_00633f90@@YIXPAX@Z  00633f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?SetSelectedPhoto@cSPPlayModePhotoBrowser_s0063_2780@@QAEXI@Z  00634380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?FUN_00633ea0@PhotoBrowser@@QAEXXZ  00633ea0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?CompareGuidAndTypeWithHeader@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NPAUHeaderInfo@@IHUwstring16_s0063_2780@@@Z  00631810  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?GetCreatureNameFromPhotoGUID@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NIPAUwstring16_s0063_2780@@@Z  00631e50  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?RemovePhoto@cSPPlayModePhotoBrowser@SP@@QAEXI_N@Z  006320d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?LoadThumbnail_@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NAAVcJob@SP@@@Z  00633560  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?HandleMessage@cSPPlayModePhotoBrowser@SP@@UAE_NIPAX@Z  00634140  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?MovePhoto@cSPPlayModePhotoBrowser@SP@@QAEXI@Z  00632320  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?ClearPhotoRef@cSPPlayModePhotoBrowser_s0063_2780@@QAEXPAUcPlayModePhoto_s0063_2780@@@Z  00631a10  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?CheckValid@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NAAUResourceKey@@@Z  006332c0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?PhotoCountChanged@cSPPlayModePhotoBrowser_s0063_2780@@QAEIXZ  00631b30  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?ShowSendEmailWindow@cSPPlayModePhotoBrowser@SP@@QAEXXZ  00630f20  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?UpdatePhotoCountText@cSPPlayModePhotoBrowser@SP@@QAEXXZ  00630d10  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?CheckFilenameFormat@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NUWStrByValue@@PAIPAHPAUwstring16_s0063_2780@@@Z  006312f0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

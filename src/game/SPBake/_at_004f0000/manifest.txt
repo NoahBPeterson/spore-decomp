@@ -41,3 +41,4 @@
 ../src/game/SPBake/_at_004f0000.cpp  ?FUN_004fe860@D_004fe860@@QAEXH@Z  004fe860  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?Reset@cSPModelGraph@@QAEXXZ  004feb50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?ComputeTree@cSPModelGraph@@QAEXXZ  004fec80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?InvertScaled@@YAPAV?$Matrix33Template@M$0A@@fpu@math@rw@@PAV1234@PAY02$$CBMPAM@Z  004fc990  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

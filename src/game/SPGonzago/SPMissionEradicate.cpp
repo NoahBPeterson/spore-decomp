@@ -18,6 +18,7 @@ extern "C" char g_146e228[];   // 0x0146e228
 #include "SP/cGameNounManager.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cSPUIEventLog.h"
 using SP::cPollinator;
 struct MissionWideString;
 namespace EA { namespace ResourceMan { class Key; } }
@@ -36,10 +37,6 @@ namespace SP { void* CastingManager(); }  // 0x00b3d480
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void TriggerUIUpdate();  // 0x00c47d80
     void GetText(MissionWideString*, int);  // 0x00c487d0
-};
-struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
-    void RemoveEvent(unsigned int, char);  // 0x00dd6d10
-    bool ModifyEventText(unsigned int, wchar_t const*);  // 0x00dd6df0
 };
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
@@ -778,19 +775,19 @@ int cSPMissionEradicate_s00c4_ef00::Update(int dt)
 void* cSPMissionEradicate_s00c4_ef00::Init()
 {
   InitBase();
-  mState = 0;
+  mpVtbl0 = g_146e248;
+  mpVtbl1 = g_146e238;
+  mpVtbl2 = g_146e228;
   mMissionType = -1;
-  mAlertEvent = -1;
-  mWarningEvent = -1;
-  mpVtbl0 = (void*)0x146e248;
-  mpVtbl1 = (void*)0x146e238;
-  mpVtbl2 = (void*)0x146e228;
+  mState = 0;
   m1f8 = 0;
   m204 = 0;
   m208 = 0;
   m20c = 0;
   m210 = 0;
   mBool214 = 1;
+  mAlertEvent = -1;
+  mWarningEvent = -1;
   PtrVec& v = mVec220;
   v.mpBegin = 0;
   v.mpEnd = 0;
@@ -1038,7 +1035,7 @@ void __fastcall FUN_00c4fe60(void* ecx_this, void* edx, void* combatant)
                     int eid = ((EventLog*)SP::EventLog())->AddEvent(
                         0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
                     st32(ecx_this, 0x21c, eid);
-                    ((cSPUIEventLog_s00dd_6a70*)SP::EventLog())->ModifyEventText(eid, (wchar_t const*)gEmptyA);
+                    ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText(eid, (wchar_t const*)gEmptyA);
                     ((O_00c48e50*)self)->push(eid);
                     FUN_00933960(&gEmptyA);
                     ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4fa40();
@@ -1092,7 +1089,7 @@ void __fastcall FUN_00c4fe60(void* ecx_this, void* edx, void* combatant)
             gEmptyB = (void*)0x1667bae;
             ((::cSPMission_s00c4_7a10*)self)->GetText((MissionWideString*)(0xed4727a9), (int)(&gEmptyA));
             int id = ld32(ecx_this, 0x21c);
-            ((cSPUIEventLog_s00dd_6a70*)SP::EventLog())->ModifyEventText(id, (wchar_t const*)gEmptyA);
+            ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText(id, (wchar_t const*)gEmptyA);
             ((cSPMissionEradicate_s00c4_ef00*)self)->FUN_00c4fa40();
             return;
         }
@@ -1279,12 +1276,12 @@ void __fastcall FUN_00c505a0(void* ecx_this, void* edx)
         ((cSPMissionEradicate_s00c4_ef00*)self)->DestroyHerds();
     int id = ld32(ecx_this, 0x218);
     if (id != -1) {
-        ((cSPUIEventLog_s00dd_6a70*)SP::EventLog())->RemoveEvent(id, 0);
+        ((::SP::cSPUIEventLog*)SP::EventLog())->RemoveEvent(id, 0);
         st32(ecx_this, 0x218, -1);
     }
     int id2 = ld32(ecx_this, 0x21c);
     if (id2 != -1) {
-        ((cSPUIEventLog_s00dd_6a70*)SP::EventLog())->RemoveEvent(id2, 0);
+        ((::SP::cSPUIEventLog*)SP::EventLog())->RemoveEvent(id2, 0);
         st32(ecx_this, 0x21c, -1);
     }
 }

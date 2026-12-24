@@ -522,47 +522,87 @@ bool FF36030::Test()
 // ===========================================================================
 // direction -> surface position push (0x00c360f0)
 // ===========================================================================
+struct Vec3_s00c3_60f0 {
+    float x, y, z;
+    Vec3_s00c3_60f0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00c3_60f0(const Vec3_s00c3_60f0& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00c3_60f0& operator+=(const Vec3_s00c3_60f0& o) { x += o.x; y += o.y; z += o.z; return *this; }
+    Vec3_s00c3_60f0 operator+(const Vec3_s00c3_60f0& o) const { return Vec3_s00c3_60f0(*this) += o; }
+    Vec3_s00c3_60f0 operator*(float s) const { return Vec3_s00c3_60f0(x * s, y * s, z * s); }
+};
+static inline Vec3_s00c3_60f0 Normalize_s00c3_60f0(const Vec3_s00c3_60f0& v)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return Vec3_s00c3_60f0(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+struct Noun_s00c3_60f0 {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual uint32_t GetOwnerID() = 0;                 // +0x4c
+};
+struct Castable_s00c3_60f0 {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual Noun_s00c3_60f0* Cast(uint32_t typeID) = 0;        // +0x14
+};
 struct FF360F0 {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual const Vec3_s00c3_60f0& GetPosition() = 0;               // +0x2c
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void SetPosition(const Vec3_s00c3_60f0& position) = 0;  // +0x38
+    char pad04[0xf4 - 0x04];
+    Castable_s00c3_60f0* mpTarget;                              // +0xf4
     void Push();   // 0x00c360f0
 };
+
 // @ 0x00c360f0
 void FF360F0::Push()
 {
-    typedef float* (__thiscall* FnDir)(void*);
-    typedef void  (__thiscall* FnSet)(void*, const float*);
-
     ((C0C88870*)this)->Base();   // 0x00c88870
-
-    void* owned = *(void**)((char*)this + 0xf4);
-    if (owned == 0)
+    Castable_s00c3_60f0* pTarget = mpTarget;
+    if (pTarget == 0)
         return;
-    typedef void* (__thiscall* FnCast)(void*, uint32_t);
-    void* obj = ((FnCast)(*(void***)owned)[5])(owned, 0x4f396a66);
-    if (obj == 0)
+    Noun_s00c3_60f0* pNoun = pTarget->Cast(0x4f396a66);
+    if (pNoun == 0)
         return;
 
-    float scale = g_f15812f4;
-    if (((C0C90460*)obj)->Test() != 0)
-        scale = g_f15812f8;
-    else
-    {
-        typedef uint32_t (__thiscall* FnId)(void*);
-        uint32_t e = ((FnId)(*(void***)obj)[19])(obj);
-        if (e == FUN_01021090())
-            scale = g_f15812f8;
-    }
+    float height = g_f15812f4;
+    if (((C0C90460*)pNoun)->Test() || pNoun->GetOwnerID() == FUN_01021090())
+        height = g_f15812f8;
 
-    float* d = ((FnDir)(*(void***)this)[11])(this);
-    float inv = (float)(1.0 / sqrt((double)(d[0] * d[0] + d[1] * d[1] + d[2] * d[2] + g_f13ec4b8)));
-    float sx = d[0] * inv * scale;
-    float sy = d[1] * inv * scale;
-    float sz = d[2] * inv * scale;
-    float* pos = ((FnDir)(*(void***)this)[11])(this);
-    float out[3];
-    out[0] = pos[0] + sx;
-    out[1] = pos[1] + sy;
-    out[2] = pos[2] + sz;
-    ((FnSet)(*(void***)this)[14])(this, out);
+    const Vec3_s00c3_60f0 offset = Normalize_s00c3_60f0(GetPosition()) * height;
+    SetPosition(GetPosition() + offset);
 }
 
 // ===========================================================================

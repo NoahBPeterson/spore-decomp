@@ -399,83 +399,72 @@ cSPPalettePageUI_s005c_9070* cSPPalettePageUI_s005c_9070::ScalarDeletingDestruct
 }  // namespace SP
 
 // retail passes the vector in ecx (a member function) and pops pos and value (ret 8)
-class cPaletteItemVector : public eastl::sp_vector<AutoRefCount_s005c_85d0<cSPPaletteItem> > {
+template <typename T>
+class PaletteItemCountedRef {                            // EA::AutoRefCount with the reference-taking members eastl::vector uses
  public:
-  void InsertAux(void* pos, void* value);  // 0x005c90d0 (eastl::vector<AutoRefPtr>::DoInsertValue)
+  T* mpObject;
+  PaletteItemCountedRef(const PaletteItemCountedRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+  PaletteItemCountedRef& operator=(const PaletteItemCountedRef& x) { return operator=(x.mpObject); }
+  PaletteItemCountedRef& operator=(T* p) {
+    if (p != mpObject) {
+      T* const pTemp = mpObject;
+      if (p) p->AddRef();
+      mpObject = p;
+      if (pTemp) pTemp->Release();
+    }
+    return *this;
+  }
+};
+typedef PaletteItemCountedRef<cRefNode> PaletteItemRef;
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned int size);   // 0x011e0744
+class cPaletteItemVector {
+ public:
+  PaletteItemRef* mpBegin;       // +0x00
+  PaletteItemRef* mpEnd;         // +0x04
+  PaletteItemRef* mpCapacity;    // +0x08
+  int             mAllocator[2];
+
+  static PaletteItemRef* Relocate(PaletteItemRef* first, PaletteItemRef* last, PaletteItemRef* dest) {
+    return (PaletteItemRef*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
+  }
+  static PaletteItemRef* DoAllocate(uint32_t n) {
+    return n ? (PaletteItemRef*)operator new[](n * sizeof(PaletteItemRef), kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1) : 0;
+  }
+  void DoFree(PaletteItemRef* p, uint32_t n) {
+    if (p && ((uint32_t*)p)[-1] != 0)
+      operator delete[](p);
+  }
+  void InsertAux(void* pos, void* item);  // 0x005c90d0 (eastl::vector<AutoRefPtr>::DoInsertValue)
 };
 
 // @ 0x005c90d0
-void cPaletteItemVector::InsertAux(void* pos, void* value)
+void cPaletteItemVector::InsertAux(void* pos, void* item)
 {
-  uint32_t* v = (uint32_t*)this;      // [0]=begin [4]=end [8]=capacity
-  uint32_t* vpos = (uint32_t*)pos;
-  uint32_t* vval = (uint32_t*)value;
-
-  if (v[1] != v[2]) {
-    // ---- room available: shift the [pos, end) range one slot backwards ----
-    uint32_t* src = vval;
-    if (vval >= vpos && vval < (uint32_t*)v[1]) src = vval + 1;
-    uint32_t end = v[1];
-    if (end != 0) {
-      uint32_t cur = *(uint32_t*)(end - 4);
-      *(uint32_t*)end = cur;
-      if (cur != 0) {
-        void* vt = *(void**)(cur + 0xc);
-        ((void(__thiscall*)(uint32_t))(*(uint32_t*)vt))(cur + 0xc);   // AddRef
-      }
-    }
-    {
-      uint32_t* e = (uint32_t*)v[1];
-      PagePartCopyBackward((AutoRefCount_s005c_85d0<cSPPaletteItem>*)vpos,
-                           (AutoRefCount_s005c_85d0<cSPPaletteItem>*)(e - 1),
-                           (AutoRefCount_s005c_85d0<cSPPaletteItem>*)e);           // 0x005c2fa0
-    }
-    uint32_t newv = *src;
-    uint32_t oldv = *vpos;
-    if (newv != oldv) {
-      if (newv != 0) {
-        void* vt = *(void**)(newv + 0xc);
-        ((void(__thiscall*)(uint32_t))(*(uint32_t*)vt))(newv + 0xc);  // AddRef
-      }
-      *vpos = newv;
-      if (oldv != 0) {
-        void* vt = *(void**)(oldv + 0xc);
-        ((void(__thiscall*)(uint32_t))(*(uint32_t*)((char*)vt + 4)))(oldv + 0xc);  // Release
-      }
-    }
-    v[1] += 4;
-    return;
+  PaletteItemRef* const position = (PaletteItemRef*)pos;
+  const PaletteItemRef& value = *(const PaletteItemRef*)item;
+  if (mpEnd != mpCapacity) {
+    const PaletteItemRef* pValue = &value;
+    if (pValue >= position && pValue < mpEnd)
+      ++pValue;
+    ::new (mpEnd) PaletteItemRef(*(mpEnd - 1));
+    PagePartCopyBackward((AutoRefCount_s005c_85d0<cSPPaletteItem>*)position,
+                         (AutoRefCount_s005c_85d0<cSPPaletteItem>*)(mpEnd - 1),
+                         (AutoRefCount_s005c_85d0<cSPPaletteItem>*)mpEnd);
+    *position = *pValue;
+    ++mpEnd;
+  } else {
+    const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+    const uint32_t nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+    PaletteItemRef* const pNewData = DoAllocate(nNewSize);
+    PaletteItemRef* pNewEnd = Relocate(mpBegin, position, pNewData);
+    ::new (pNewEnd) PaletteItemRef(value);
+    ++pNewEnd;
+    pNewEnd = Relocate(position, mpEnd, pNewEnd);
+    DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
   }
-
-  // ---- full: grow to max(1, 2*size) and rebuild ----
-  uint32_t count = (uint32_t)((int)(v[1] - v[0]) >> 2);
-  uint32_t newCap = count > 0 ? count * 2 : 1;
-  uint32_t* buf = newCap ? (uint32_t*)operator new[](newCap * 4, kEditorAllocName, 0, 0, (char const*)((int)kEastlAllocFile), 0xd1) : 0;
-
-  uint32_t* begin = (uint32_t*)v[0];
-  uint32_t* p = (uint32_t*)vpos;
-  int headBytes = (int)((char*)p - (char*)begin);
-  uint32_t* inserted = (uint32_t*)EaBulkMove(buf, begin, headBytes);
-  inserted = (uint32_t*)((char*)inserted + (headBytes >> 2) * 4);
-  if (inserted != 0) {
-    uint32_t nv = *vval;
-    *inserted = nv;
-    if (nv != 0) {
-      void* vt = *(void**)(nv + 0xc);
-      ((void(__thiscall*)(uint32_t))(*(uint32_t*)vt))(nv + 0xc);     // AddRef
-    }
-  }
-  int tailBytes = (int)(v[1] - (uint32_t)p);
-  uint32_t* tail = (uint32_t*)EaBulkMove(inserted + 1, p, tailBytes);
-  tail = (uint32_t*)((char*)tail + (tailBytes >> 2) * 4);
-
-  uint32_t* oldBegin = (uint32_t*)v[0];
-  if (oldBegin != 0 && *(uint32_t*)(oldBegin - 1) != 0)
-    operator delete[](oldBegin);
-
-  v[1] = (uint32_t)tail;
-  v[0] = (uint32_t)buf;
-  v[2] = (uint32_t)(buf + newCap);
 }
 
 // @ 0x005c9230

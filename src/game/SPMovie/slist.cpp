@@ -12,6 +12,7 @@ extern "C" char g_1491fb8[];
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+unsigned __int64 RwMemcpy(void *, void const *, unsigned int);
 void operator delete[](void*);  // 0x00f47380
 #pragma intrinsic(__rdtsc)
 
@@ -170,7 +171,6 @@ class SList_s00fc_c260 { public:
 
 // ---- items of slice s00fcd210 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char  u8;
-extern "C" void        util_Copy16(u8*, u8*, int);          // 0x11ea910
 struct Vp6Copier {
     virtual int Copy(u8* dst, u8* src, int size);   // +0x00
 };
@@ -946,7 +946,7 @@ int Vp6Tramp::Method320(int p2, int p3, int* p4)
         if (((Vp6Copier*)p4)->Copy(buf, (u8*)p2, p3) == -1)
             return -1;
     } else {
-        util_Copy16(buf, (u8*)p2, p3);
+        RwMemcpy(buf, (u8*)p2, p3);
     }
     return 0;
 }
@@ -961,7 +961,7 @@ int Vp6Tramp::Method370(int p2, int p3, int* p4)
         if (((Vp6Copier*)p4)->Copy((u8*)p2, buf, p3) == -1)
             return -1;
     } else {
-        util_Copy16((u8*)p2, buf, p3);
+        RwMemcpy((u8*)p2, buf, p3);
     }
     return 0;
 }

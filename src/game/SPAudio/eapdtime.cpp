@@ -8,10 +8,21 @@
 #include <string.h>
 #include <stdio.h>
 #include <intrin.h>
+#include "EA/Audio/Eapd/SymbolManager.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
+namespace EA { namespace Audio { namespace Eapd { bool class_addlist(EA::Audio::Eapd::t_class *, void *); }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_clock; }}}
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_clock * clock_new(void *, void *); }}}
+namespace EA { namespace Audio { namespace Eapd { double clock_getlogicaltime(); }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_metro; }}}
+namespace EA { namespace Audio { namespace Eapd { void metro_tick(EA::Audio::Eapd::t_metro *); }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_object; }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_outlet; }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; }}}
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_outlet * outlet_new(EA::Audio::Eapd::t_object *, EA::Audio::Eapd::t_symbol); }}}
 struct S_00a47f30;
 extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
 struct S_00a47f70;
-extern "C" bool FUN_00a47f70(S_00a47f70*, void*) throw(...);  // 0x00a47f70
 struct S_00a47f10;
 extern "C" bool FUN_00a47f10(S_00a47f10*, void*) throw(...);  // 0x00a47f10
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
@@ -30,7 +41,6 @@ namespace EA { namespace Audio { namespace Eapd { bool class_addmethod(::EA::Aud
 // ---- acoustics/control/group externals (slice s00a52080) ----
 // Stand-in name: the real EA::Audio::Eapd::t_symbol in EapdClass.h has a
 // different member layout, so keep the slice's name-at-+0 / thing-at-+4 view.
-struct t_symbol_s52080 { const char* s_name; int s_thing; };
 
 namespace EA {
 namespace Audio {
@@ -41,7 +51,6 @@ void* __cdecl pd_new(void* cls);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* __cdecl outlet_new(void* obj, ::t_symbol_s52080 s);
 }}}
 
 // ---- float inlet object factories (slices s00a54f60 / s00a55090) ----
@@ -56,7 +65,6 @@ struct t_object_s54f60 {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void*  outlet_new(void* x, uint32_t s1, uint32_t s2);
 }}}
 
 // ---- until (slice s00a5bea0) ----
@@ -66,28 +74,22 @@ struct t_symbol_s5bea0 {
     t_symbol_s5bea0() {}
 };
 
-extern "C" t_symbol_s5bea0 __cdecl FUN_00a675f0(const char* s);
 
 extern "C" void* __cdecl FUN_00a49740(t_object_s54f60* x, t_class_s54f60** target, t_symbol_s5bea0 s1, t_symbol_s5bea0 s2);
 
 // ---- print object (slice s00a5e0f0) ----
-extern ::t_symbol_s52080* __cdecl FUN_00a675f0(::t_symbol_s52080* out, const char* s);
 
 // ---- timing objects (slice s00a5f070) ----
-extern void* __cdecl FUN_00a5f300(char* x);
 
-extern void* __cdecl FUN_00a49080(void* pd, void* fn);
 
 extern bool  __cdecl FUN_00a491d0(void* c);
 
-extern ::t_symbol_s52080* __cdecl FUN_00a675f0(::t_symbol_s52080* out, const char* s);
 
-extern void* __cdecl FUN_00a49740(void* owner, void* dest, ::t_symbol_s52080 a, ::t_symbol_s52080 b);
+extern void* __cdecl FUN_00a49740(void* owner, void* dest, ::EA::Audio::Eapd::t_symbol a, ::EA::Audio::Eapd::t_symbol b);
 
 extern void* spMetroClass;
 
 // ---- timer start (slice s00a5fbf0) ----
-extern "C" double __cdecl FUN_00a49210();
 
 struct TimedItem_s00a5fbf0 {
     char   pad[0x28];
@@ -101,13 +103,13 @@ void* metro_new(float f)
     char* x = (char*)EA::Audio::Eapd::pd_new(spMetroClass);
     if (x) {
         *(int*)(x + 0x30) = 0;
-        *(void**)(x + 0x28) = FUN_00a49080(x, (void*)FUN_00a5f300);
-        ::t_symbol_s52080 sym;
-        ::t_symbol_s52080* s = FUN_00a675f0(&sym, "bang");
-        EA::Audio::Eapd::outlet_new(x, *s);
-        ::t_symbol_s52080 sym2;
-        ::t_symbol_s52080* s2 = FUN_00a675f0(&sym2, "ft1");
-        ::t_symbol_s52080* s3 = FUN_00a675f0(&sym, "float");
+        *(void**)(x + 0x28) = EA::Audio::Eapd::clock_new(x, (void*)EA::Audio::Eapd::metro_tick);
+        ::EA::Audio::Eapd::t_symbol sym;
+        ::EA::Audio::Eapd::t_symbol* s = EA::Audio::Eapd::gensym(&sym, "bang");
+        EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object *)x, *s);
+        ::EA::Audio::Eapd::t_symbol sym2;
+        ::EA::Audio::Eapd::t_symbol* s2 = EA::Audio::Eapd::gensym(&sym2, "ft1");
+        ::EA::Audio::Eapd::t_symbol* s3 = EA::Audio::Eapd::gensym(&sym, "float");
         FUN_00a49740(x, x, *s3, *s2);
         float t = f;
         if (1.0f > f)
@@ -122,7 +124,7 @@ void* metro_new(float f)
 extern "C" void __cdecl FUN_00a5fbf0(TimedItem_s00a5fbf0* p)
 {
     if (!p->mHasTime)
-        p->mTime = FUN_00a49210();
+        p->mTime = EA::Audio::Eapd::clock_getlogicaltime();
 }
 
 namespace EA {
@@ -250,7 +252,6 @@ double    clock_getlogicaltime();                                              /
 double    clock_gettimesince(double t);                                        // 0x00a49220
 double    clock_getlogicaltimeafter(float t);                                  // 0x00a49240
 extern "C" void      clock_free(t_clock* c) throw(...);                                              // 0x00a49260
-t_outlet* outlet_new(t_object* owner, t_symbol name);                          // 0x00a49d30
 extern "C" void      outlet_bang(t_outlet* o) throw(...);                                            // 0x00a49da0
 void      outlet_symbol(t_outlet* o, t_symbol s);                              // 0x00a49df0
 extern "C" t_inlet*  inlet_new(t_object* owner, void* dest, t_symbol a, t_symbol b) throw(...);      // 0x00a49740
@@ -320,7 +321,7 @@ void* delay_new(float f)
         t_symbol sym;
         t_symbol sym2;
         t_symbol* s = gensym(&sym, "bang");
-        outlet_new(&x->x_obj, *s);
+        EA::Audio::Eapd::outlet_new(&x->x_obj, *s);
         t_symbol* s2 = gensym(&sym, "ft1");
         t_symbol* s3 = gensym(&sym2, "float");
         inlet_new(&x->x_obj, &x->x_obj, *s3, *s2);
@@ -558,8 +559,8 @@ void* line_new(float f0, float f1)
         if (f1 <= 0.0f)
             f1 = 20.0f;
         x->x_grain = f1;
-        x->x_out = outlet_new(&x->x_obj, gFloatSymbol);
-        x->x_bangout = outlet_new(&x->x_obj, gBangSymbol);
+        x->x_out = EA::Audio::Eapd::outlet_new(&x->x_obj, gFloatSymbol);
+        x->x_bangout = EA::Audio::Eapd::outlet_new(&x->x_obj, gBangSymbol);
         t_symbol sym;
         t_symbol sym2;
         t_symbol* s = gensym(&sym, "ft1");
@@ -630,7 +631,7 @@ void* timer_new()
         t_symbol sym;
         t_symbol sym2;
         t_symbol* s = gensym(&sym, "float");
-        outlet_new(&x->x_obj, *s);
+        EA::Audio::Eapd::outlet_new(&x->x_obj, *s);
         t_symbol* s2 = gensym(&sym, "bang2");
         t_symbol* s3 = gensym(&sym2, "bang");
         inlet_new(&x->x_obj, &x->x_obj, *s3, *s2);
@@ -826,13 +827,13 @@ void* pipe_new(void* a, void* b, int argc, t_atom* argv)
                         at->a_type      = 1;
                         at->a_w.w_float = 0.0f;
                     } else {
-                        rec->p_outlet = outlet_new(&pipe->x_obj, gSymbolSymbol);
+                        rec->p_outlet = EA::Audio::Eapd::outlet_new(&pipe->x_obj, gSymbolSymbol);
                         if (i != 0)
                             symbolinlet_new(&pipe->x_obj, &rec->p_atom.a_w.w_symbol);
                     }
                 }
                 if (at->a_type == 1) {
-                    rec->p_outlet = outlet_new(&pipe->x_obj, gFloatSymbol);
+                    rec->p_outlet = EA::Audio::Eapd::outlet_new(&pipe->x_obj, gFloatSymbol);
                     if (i != 0)
                         floatinlet_new(&pipe->x_obj, &rec->p_atom.a_w.w_float);
                 }
@@ -863,7 +864,7 @@ bool pipe_setup()
     spPipeClass = class_new(*sym, (void*)pipe_new, (void*)pipe_free, sizeof(t_pipe), 0, 9, 0);
     bool ok = spPipeClass != 0;
     ok &= 1;
-    ok &= FUN_00a47f70((S_00a47f70*)spPipeClass, (void*)pipe_list);
+    ok &= EA::Audio::Eapd::class_addlist((EA::Audio::Eapd::t_class *)((S_00a47f70*)spPipeClass), (void*)pipe_list);
     sym = gensym(&s, "flush");
     ok &= EA::Audio::Eapd::class_addmethod(spPipeClass, (void*)pipe_flush, *sym, 0);
     sym = gensym(&s, "clear");

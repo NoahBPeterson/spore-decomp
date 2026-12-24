@@ -9,6 +9,9 @@
 #include <stdio.h>
 #include <wchar.h>
 #include <xmmintrin.h>
+#include "SP/EditorUtils/ExportContainers.h"
+unsigned int HashWord(unsigned int);
+void XmlGetParsingStatus(char *, int *);
 
 typedef unsigned int size_t;
 
@@ -18,8 +21,6 @@ struct cSPVector3_s0053f960 { float x, y, z; cSPVector3_s0053f960(){} };
 void* operator new[](size_t, const char*, int, unsigned, const char*, int);
 void  operator_delete__(void*); // 0x00f47380
 
-uint32_t FUN_0050ea00(int key);                       // @ 0x50ea00 hash
-void*    FUN_0042dee0(void* alloc, int size, int align, int flags); // @ 0x42dee0
 void __fastcall DefaultRefCounted_Release(void* p);   // DefaultRefCounted::Release   // 0x00453540
 void     FUN_0053e580();                              // @ 0x53e580
 void     FUN_0053eca0();                              // @ 0x53eca0
@@ -115,7 +116,7 @@ void Obj::FUN_005402c0(int* value)
 unsigned int Obj::FUN_00540340(int key)
 {
     int* map = (int*)this;
-    unsigned int h = FUN_0050ea00(key);
+    unsigned int h = HashWord(key);
     unsigned int idx = h & 0x3fff;
     if (*(char*)(*map + idx * 8 + 3) != (char)-1
         && *(int*)(*map + idx * 8) != key) {
@@ -194,7 +195,7 @@ void Obj::FUN_00540560(int* pos, int* value)
     } else {
         const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
         const unsigned nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        S8* const pNewData = nNewSize ? (S8*)FUN_0042dee0(&((s8_540560::VecS8*)this)->mAllocator, nNewSize * sizeof(S8), 4, 0) : 0;
+        S8* const pNewData = nNewSize ? (S8*)EASTL_Allocate(&((s8_540560::VecS8*)this)->mAllocator, nNewSize * sizeof(S8), 4, 0) : 0;
         S8* pNewEnd = s8_540560::UninitCopyPtr(mpBegin, position, pNewData);
         ::new((void*)pNewEnd) S8(*(const S8*)value);
         pNewEnd = s8_540560::UninitCopyPtr(position, mpEnd, ++pNewEnd);
@@ -241,7 +242,7 @@ void D_005407a0::FUN_005407a0(int a4)
 unsigned int Obj::FUN_00540820(int key)
 {
     int* map = (int*)this;
-    unsigned int h = FUN_0050ea00(key);
+    unsigned int h = HashWord(key);
     unsigned int idx = h & 0x7fff;
     if (*(char*)(idx * 0xc + *map + 3) != (char)-1
         && *(int*)(idx * 0xc + *map) != key) {
@@ -273,7 +274,6 @@ extern "C" void __cdecl FUN_00541550(...);
 extern "C" int  __cdecl FUN_005415b0(...);
 extern "C" void __cdecl FUN_00f47380(...);
 extern "C" int  __cdecl FUN_0092d6f0(const unsigned char*, int, int);
-extern "C" void* __cdecl Allocate_005409d0(...);   // @ 0x42dee0 (varargs form used by the lifted body)
 
 struct S6_005409d0 { int m0, m1, m2, m3, m4, m5; };
 struct Word_s0054_0f20 { int v; };   // one-dword struct leading Entry18
@@ -394,7 +394,7 @@ void Obj_005409d0::FUN_005409d0(int pos, int n, int value)
         v_l48 = (int)(int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 24);
         v_l56_a = (int)(int)((unsigned int)v_l48 > (unsigned int)0 ? v_l48 << 1 : 1);
         v_l40_h = (int)(int)((unsigned int)v_l56_a > (unsigned int)(v_l48 + (int)n) ? v_l56_a : v_l48 + (int)n);
-        v_l52_w = (int)(int)(v_l40_h != 0 ? (int)(int)Allocate_005409d0((unsigned int)((int)this + 12), (unsigned int)(v_l40_h * 24), (unsigned int)4, (unsigned int)0) : 0);
+        v_l52_w = (int)(int)(v_l40_h != 0 ? (int)(int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)(v_l40_h * 24), (unsigned int)4, (unsigned int)0) : 0);
         v_l44_f = (int)(int)FUN_00540f90((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)pos, (unsigned int)v_l52_w);
         v_l216_40 = v_l44_f;
         v_l212_46 = v_l216_40;
@@ -524,7 +524,7 @@ void Obj_005409d0::FUN_00541030(int* pos, unsigned int n, int* value)
         const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
         const unsigned nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         const unsigned nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-        E12* const pNewData = nNewSize ? (E12*)FUN_0042dee0(&((e12_541030::Vec12*)this)->mAllocator, nNewSize * sizeof(E12), 4, 0) : 0;
+        E12* const pNewData = nNewSize ? (E12*)EASTL_Allocate(&((e12_541030::Vec12*)this)->mAllocator, nNewSize * sizeof(E12), 4, 0) : 0;
         E12* pNewEnd = e12_541030::UninitCopyPtr(mpBegin, position, pNewData);
         e12_541030::ScratchSlots<8>();
         e12_541030::uninitialized_fill_n_ptr(pNewEnd, n, *(E12*)value);
@@ -641,7 +641,6 @@ extern "C" {
 XML_Parser XML_ParserCreate_MM(const char* encoding, const XML_Memory_Handling_Suite* ms, const char* sep);
 void XML_ParserFree(XML_Parser p);
 int XML_Parse(XML_Parser p, const char* s, int len, int isFinal);
-void XML_GetParsingStatus(XML_Parser p, XML_ParsingStatus_s005419c0* status);
 unsigned char XML_ParserReset(XML_Parser p, const char* encoding);
 void XML_SetUserData(XML_Parser p, void* userData);
 void XML_SetElementHandler(XML_Parser p, void (*start)(void*, const wchar_t*, const wchar_t**),
@@ -967,7 +966,7 @@ bool AtomParser_s005419c0::ResetParser() {
     bool result = false;
     if (mpXMLParser) {
         XML_ParsingStatus_s005419c0 status;
-        XML_GetParsingStatus(mpXMLParser, &status);
+        XmlGetParsingStatus((char *)mpXMLParser, (int *)&status);
         if (status.parsing) {
             XML_ParserReset(mpXMLParser, 0);
             XML_SetUserData(mpXMLParser, this);
@@ -1921,7 +1920,6 @@ extern "C" {
 XML_Parser XML_ParserCreate_MM(const char* encoding, const XML_Memory_Handling_Suite_s00545220* ms, const char* sep);
 void XML_ParserFree(XML_Parser p);
 int XML_Parse(XML_Parser p, const char* s, int len, int isFinal);
-void XML_GetParsingStatus(XML_Parser p, XML_ParsingStatus_s00545220* status);
 unsigned char XML_ParserReset(XML_Parser p, const char* encoding);
 void XML_SetUserData(XML_Parser p, void* userData);
 void XML_SetElementHandler(XML_Parser p, void (*start)(void*, const wchar_t*, const wchar_t**),
@@ -2636,7 +2634,6 @@ extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 #pragma intrinsic(wcscmp)
 
 extern wchar_t gEmptyString16[];
-void* EASTL_Allocate(void* pAllocator, unsigned int n, unsigned int alignment, unsigned int offset);  // 0x0042dee0
 
 inline size_type_s00546f80 CharStrlen(const wchar_t* s) {
     const wchar_t* p = s;
@@ -3451,7 +3448,7 @@ void PairVec_54a920::DoInsertValue(Pair20_54a920* position, const Pair20_54a920&
     } else {
         const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
         const unsigned int nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        Pair20_54a920* const pNewData = nNewSize ? (Pair20_54a920*)FUN_0042dee0(&mAlloc, nNewSize * sizeof(Pair20_54a920), 4, 0) : 0;
+        Pair20_54a920* const pNewData = nNewSize ? (Pair20_54a920*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(Pair20_54a920), 4, 0) : 0;
         Pair20_54a920* pNewEnd = CopyPairs_54b350(mpBegin, position, pNewData);
         ::new ((void*)pNewEnd) Pair20_54a920(value);
         ++pNewEnd;
@@ -3467,7 +3464,6 @@ void PairVec_54a920::DoInsertValue(Pair20_54a920* position, const Pair20_54a920&
 
 // ---------------------------------------------------------------- slice s00549e40 (moved from slice, no status)
 namespace s0054aba0 {
-void* EAAlloc(void* alloc, int size, int align, int flags);          // 0x42dee0
 void* Sub_54b510(void** out, ...); // 0x54b510
 struct WStr {
     uint16_t* mpBegin;
@@ -3488,7 +3484,7 @@ void* V::FUN_0054aba0(char* otherp)
 {
     V* other = (V*)otherp;
     int n = (int)(other->mpEnd - other->mpBegin) >> 4;
-    WStr* buf = (n == 0) ? 0 : (WStr*)EAAlloc(&mAlloc, n << 4, 4, 0);
+    WStr* buf = (n == 0) ? 0 : (WStr*)EASTL_Allocate(&mAlloc, n << 4, 4, 0);
     mpBegin = (char*)buf;
     mpEnd = (char*)buf;
     mpCapacity = (char*)buf + n * 0x10;
@@ -3622,7 +3618,6 @@ int D_0054ac70::FUN_0054ac70(int a4)
 
 // ---------------------------------------------------------------- slice s0054afe0 (byte-exact 0x0054afe0)
 namespace s0054afe0 {
-void* EAAlloc(void* alloc, int size, int align, int flags);   // 0x42dee0
 void  Sub_511f70(void* first, void* last, void* result);     // 0x511f70
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
 void operator_delete(void* p);
@@ -3697,7 +3692,6 @@ void* VU32::operator=(VU32* other)
 
 // ---------------------------------------------------------------- lifted 0x0054b480 (byte-exact)
 namespace s0054b480 {
-extern "C" int __cdecl FUN_0042dee0(...);
 extern "C" void __cdecl FUN_0054b510(...);
 #pragma pack(push, 1)
 struct Fr0_0054b480 {
@@ -3722,7 +3716,7 @@ struct D_0054b480 { int FUN_0054b480(int a4, int a8, int a12); };
 int D_0054b480::FUN_0054b480(int a4, int a8, int a12)
 {
     Fr0_0054b480 fb;
-    fb.v_l8 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 << 4), (unsigned int)4, (unsigned int)0) : 0);
+    fb.v_l8 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)(a4 << 4), (unsigned int)4, (unsigned int)0) : 0);
     fb.v_l56 = fb.v_l8;
     fb.v_l52 = a12;
     fb.v_l48 = a8;

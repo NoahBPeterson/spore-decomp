@@ -24,6 +24,7 @@
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/Variant.h"
+bool CreateTempFileW(wchar_t *, wchar_t const *, wchar_t const *, wchar_t const *);
 struct cFeedManager_s00a9_adf0 {  // defined in Swarm/SmallFunctions.cpp
     bool CheckA();  // 0x00a9adf0
 };
@@ -128,7 +129,8 @@ struct String8 {
   char* mpEnd;
   char* mpCapacity;
   void* mAllocator;
-  String8* TrimLeft();
+  unsigned int find_first_not_of(const char* p, unsigned int position = 0) const;
+  void TrimLeft();
   void TrimRight();
   void erase_0061ec30(unsigned int position, unsigned int n = 0xffffffffu);
   unsigned int find_last_not_of(const char* p, unsigned int position, unsigned int n) const;
@@ -216,8 +218,6 @@ struct String8Tmp {
 };
 }
 }
-extern "C" bool __cdecl CreateTempFileW(wchar_t* path, const wchar_t* dir, const wchar_t* prefix,
-                                        const wchar_t* suffix);  // 0x00932580
 namespace SP {
 namespace Pollen {
 extern "C" wchar_t* PTR_DAT_01520730;                            // temp-file prefix
@@ -1405,7 +1405,6 @@ struct IMessageServer {
     virtual int slot18(); virtual int slot1c(); virtual int slot20();
     virtual bool AddListener(void* listener, uint32_t id);          // 0x24
 };
-IMessageServer* GetMessageServer();   // SP::MessageServer 0x0067dcc0
 
 struct IMsgObj {
     virtual int slot00(); virtual int slot04(); virtual int slot08(); virtual int slot0c();
@@ -1464,7 +1463,7 @@ void cAssetCache::Init(cPollinator_s0061_4050* pollinator)
         gPFRecordReadFactory = f;
         mgr->RegisterFactory(true, gPFRecordReadFactory.p, 0);
     }
-    IMessageServer* ms = GetMessageServer();
+    IMessageServer* ms = (mig_00614050::IMessageServer *)SP::MessageServer();
     mpServer = ms;
     mpSelf = this;
     mpMessages = &kPollenMessages;
@@ -1520,14 +1519,14 @@ bool cAssetCache::HandleMessage(uint32_t id, void* msg)
                             r.ok = true;
                             r.lo = lo;
                             r.hi = hi;
-                            GetMessageServer()->PostMessage(0x9818ab6c, &r, 0);
+                            SP::MessageServer()->MessageSend(0x9818ab6c, &r, 0);
                             return false;
                         }
                     }
                     r.ok = false;
                     r.lo = lo;
                     r.hi = (uint32_t)(v >> 32);
-                    GetMessageServer()->PostMessage(0x9818ab6c, &r, 0);
+                    SP::MessageServer()->MessageSend(0x9818ab6c, &r, 0);
                 }
             }
         }
@@ -2026,25 +2025,22 @@ bool PaintSystem::ProcessFile(FileArg* arg)
 }
 }}  // namespace SP::Pollen
 
+namespace SP { namespace Pollen {
+inline unsigned int String8::find_first_not_of(const char* p, unsigned int position) const
+{
+  const char* const pResult = FindFirstNotOf(mpBegin + position, mpEnd, p, p + strlen(p));
+  if (pResult != mpEnd)
+    return (unsigned int)(pResult - mpBegin);
+  return 0xffffffffu;
+}
+}}  // namespace SP::Pollen
+
 // @ 0x0061eba0
 namespace SP { namespace Pollen {
-String8* String8::TrimLeft()
+void String8::TrimLeft()
 {
-  char ws[3];
-  ws[0] = ' ';
-  ws[1] = '\t';
-  ws[2] = 0;
-  const char* wsEnd = ws;
-  while (*wsEnd) ++wsEnd;
-  const char* const p = FindFirstNotOf(mpBegin, mpEnd, ws, wsEnd);
-  const unsigned int n = (p == mpEnd) ? 0xffffffffu : (unsigned int)(p - mpBegin);
-  char* pDst = mpBegin;
-  char* pSrc = pDst + n;
-  if (pDst != pSrc) {
-    memmove(pDst, pSrc, (mpEnd - pSrc) + 1);
-    mpEnd = (char*)mpEnd + (pDst - pSrc);
-  }
-  return this;
+  const char ws[] = {' ', '\t', 0};
+  erase_0061ec30(0, find_first_not_of(ws));
 }
 }}  // namespace SP::Pollen
 

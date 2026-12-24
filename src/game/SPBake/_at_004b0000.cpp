@@ -12,6 +12,13 @@ extern "C" double __cdecl pow(double x, double y);
 #include <math.h>
 #include "eastl/allocator.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Random/RandomLinearCongruential.h"
+#include "cSPVector3.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/Accessor.h"
+struct cEditorModelRes;
+struct cEditorThumbRes;
+bool BuildCreatureSkinBlocks(cEditorModelRes *, cEditorThumbRes *);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
@@ -549,13 +556,8 @@ struct cSPColorRGB_s004b6870 {
 };
 extern "C" cSPColorRGB_s004b6870 __cdecl FUN_0067fe30(float, float, float);   // HSVToRGB
 
-class RandomLinearCongruential_s004b6870 { public:
-    uint32_t mnSeed;
-    uint32_t RandomUint32Uniform(uint32_t nLimit);               // 0xa68fb0
-    double RandomDoubleUniform();                                // 0x9360d0
-};
-extern RandomLinearCongruential_s004b6870 g_1601760;
-double __cdecl FUN_004b8900(RandomLinearCongruential_s004b6870& rng, double lo, double hi);   // a number in [lo, hi]
+extern EA::Random::RandomLinearCongruential g_1601760;
+double __cdecl FUN_004b8900(EA::Random::RandomLinearCongruential& rng, double lo, double hi);   // a number in [lo, hi]
 
 namespace eastl {
 class allocator_s004b6870 { public: allocator_s004b6870() {} };
@@ -587,13 +589,6 @@ class cPropertyList { public:
     virtual int AddRef();
     virtual int Release();
 };
-class cPropertyManager_s004b6870 { public:
-    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3();
-    virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7();
-    virtual void _v8(); virtual void _v9(); virtual void _v10();
-    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, cPropertyList** ppList);
-};
-cPropertyManager_s004b6870* FUN_0067de30();
 bool __cdecl FUN_006a0ae0(cPropertyList* pList, uint32_t id, uint32_t* pCount, SkinPaintEntry** ppValues);
 
 template <class T> struct AutoRefCount {
@@ -686,7 +681,7 @@ void ApplySkinPaintThemeToModel(cSPEditorModel_s004b6870* model, void* theme)
             case 0xdee3d8a8: {
                 ResourceKey propKey = node->mKey;
                 AutoRefCount<cPropertyList> pList(0);
-                if (FUN_0067de30()->GetPropertyList(propKey.mInstanceID, g_15d71f8, pList.AsPointerRef())) {
+                if (SP::PropertyManager()->GetPropertyList(propKey.mInstanceID, g_15d71f8, pList.AsPointerRef())) {
                     SkinPaintEntry* values = 0;
                     uint32_t numValues = 0;
                     FUN_006a0ae0(pList, 0xb0e066a7, &numValues, &values);
@@ -738,7 +733,8 @@ struct BaseCmp {
     unsigned char* SetEq(unsigned char* out, int a, int b);   // 0x4b8950
 };
 struct NodeKeyPos { uint32_t v[3]; };
-struct NodeKey { uint32_t mId; NodeKeyPos mPos; float mW; };
+struct NodeKey { uint32_t mId; NodeKeyPos mPos; float mW; void SetPos(const NodeKeyPos& pos) { mPos = pos; }
+    uint32_t GetValue() const { uint32_t value = mPos.v[2]; return value; } };
 struct Node { uint32_t pad0[3]; Node* mpNext; NodeKey mKey; };
 struct DerivedCmp {
     char pad[8];
@@ -763,19 +759,30 @@ unsigned char* DerivedCmp::SetEqFromNodes(unsigned char* out, int a, int b)
     return out;
 }
 
+static inline void CopyRootKey(NodeKey& k, Node* node)
+{
+    ScratchSlots<4>();   // 16 unused bytes in retail's /Od frame
+    while (node->mpNext != 0)
+        node = node->mpNext;
+    k.mId = node->mKey.mId;
+    k.SetPos(node->mKey.mPos);
+    k.mW = node->mKey.mW;
+}
+
+static inline Node* GetRootNode(Node* node)
+{
+    while (node->mpNext != 0)
+        node = node->mpNext;
+    return node;
+}
+
 // @ 0x4b89c0
 unsigned char* DerivedCmp::SetEqFromRoots(unsigned char* out, int p2, int a, int b, int p5, int p6)
 {
-    (void)p2; (void)p5; (void)p6;
-    Node* r = (Node*)b;
-    while (r->mpNext != 0)
-        r = r->mpNext;
-    NodeKey k = r->mKey;
-    uint32_t key = k.mPos.v[2];
-    Node* l = (Node*)a;
-    while (l->mpNext != 0)
-        l = l->mpNext;
-    ((BaseCmp*)((char*)this - 0xc))->SetEq(out, (int)l->mKey.mPos.v[2], (int)key);
+    NodeKey k;
+    CopyRootKey(k, (Node*)b);
+    uint32_t key = k.GetValue();
+    ((BaseCmp*)((char*)this - 0xc))->SetEq(out, (int)GetRootNode((Node*)a)->mKey.GetValue(), (int)key);
     return out;
 }
 
@@ -790,7 +797,6 @@ extern "C" {
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 
 struct V3;
-struct Vec3f { float x, y, z; };
 struct Col3 {
     float v[3];
     Col3() {}
@@ -815,7 +821,7 @@ extern "C" float g_1485720;   // _HK_REAL_ONE
 extern "C" float g_13ebc4c;   // g_sixtyConst
 extern "C" float g_1471064;   // g_halfConst
 extern "C" float g_13ebca0;   // g_epsilonConst
-extern Vec3f g_1514eb8;       // g_blackColor
+extern cSPVector3 g_1514eb8;       // g_blackColor
 
 V3* Vector3_SubOut(V3* out, const V3* a, const V3* b);
 V3* Vector3_ScaleOut(V3* out, const V3* a, const float* s);
@@ -847,7 +853,6 @@ struct PropMgr {
     virtual void m10();
     virtual bool GetPropertyList(uint32_t inst, uint32_t group, void** out);
 };
-extern "C" PropMgr* FUN_0067de30();
 extern uint32_t g_15d71f8;
 
 struct ItemVec {
@@ -887,10 +892,10 @@ struct AbilityItem : AbilityBase {
 struct SwatchMaterial {
     uint32_t mFlags;
     char pad8[0x4c - 8];
-    Vec3f mColor;
+    cSPVector3 mColor;
     float mAlpha;
     char mLayer;
-    void SetColor(const Vec3f& color) { mFlags |= 2; mColor = color; }
+    void SetColor(const cSPVector3& color) { mFlags |= 2; mColor = color; }
     void SetAlpha(float alpha) { mAlpha = alpha; mFlags |= 8; }
 };
 struct ModelTypeObject {
@@ -955,7 +960,7 @@ void FUN_004b7b80(uint32_t instId, Col3 colA, Col3 colB, void* owner, int arg1, 
     float tLow = 0.0f;
     ColorAbility* ab = new ("Editor", 0, 0, 0, 0) ColorAbility();
     AbilityItem* item = new ("Editor", 0, 0, 0, 0) AbilityItem();
-    if (FUN_0067de30()->GetPropertyList(instId, g_15d71f8, props.AsPPVoidParam())) {
+    if (SP::PropertyManager()->GetPropertyList(instId, g_15d71f8, (SP::cPropertyList **)props.AsPPVoidParam())) {
         ReadFloatProp(props.get(), 0x562a3b7, alphaA);
         ReadFloatProp(props.get(), 0x226c551, alphaB);
         ReadFloatProp(props.get(), 0x55d3d82, unusedVal);
@@ -998,7 +1003,7 @@ void FUN_004b8180(uint32_t instId, Col3 colA, Col3 colB, ModelTypeObject* owner,
     float tLow = g_1471064;
 
     PropList* list = 0;
-    if (FUN_0067de30()->GetPropertyList(instId, g_15d71f8, (void**)&list)) {
+    if (SP::PropertyManager()->GetPropertyList(instId, g_15d71f8, (SP::cPropertyList **)((void**)&list))) {
         SP_GetPropertyAsKeyInstance(list, 0xb0e066a4, &c1Id);
         SP_GetPropertyAsKeyInstance(list, 0xb0e066a5, &c2Id);
         SP_GetPropertyAsKeyInstance(list, 0xb0e066a6, &unused0);
@@ -1106,7 +1111,7 @@ SwatchMessage::SwatchMessage() : MessageHeader(0x213, sizeof(SwatchRows))
 }
 
 // @ 0x4b8900
-double FUN_004b8900(RandomLinearCongruential_s004b6870& rng, double lo, double hi)
+double FUN_004b8900(EA::Random::RandomLinearCongruential& rng, double lo, double hi)
 {
     double v = (hi - lo) * rng.RandomDoubleUniform() + lo;
     if (v >= hi)
@@ -1766,10 +1771,6 @@ void vector_s5690<T, Allocator>::DoInsertValue(T* position, const T& value)
 }
 } // namespace eastl
 
-struct Vec3f {
-    float x, y, z;
-    Vec3f(const Vec3f& v) : x(v.x), y(v.y), z(v.z) {}
-};
 
 struct Element28 {
     uint32_t d[7];
@@ -2071,11 +2072,11 @@ typedef eastl::rbtree_s5690<uint32_t, Pair0, eastl::less<uint32_t>, eastl::use_f
 typedef eastl::rbtree_s5690<uint32_t, Pair1, eastl::less<uint32_t>, eastl::use_first_s5690<Pair1> > UIntTree1;
 
 // @ 0x4b5ad0
-template void eastl::vector_s5690<Vec3f, eastl::sp_vector_allocator_s5690>::DoInsertValue(Vec3f*, const Vec3f&);
+template void eastl::vector_s5690<cSPVector3, eastl::sp_vector_allocator_s5690>::DoInsertValue(cSPVector3*, const cSPVector3&);
 // @ 0x4b64b0
 template Record11c* eastl::uninitialized_relocate(Record11c*, Record11c*, Record11c*);
 // @ 0x4b66b0
-template Vec3f* eastl::uninitialized_relocate(Vec3f*, Vec3f*, Vec3f*);
+template cSPVector3* eastl::uninitialized_relocate(cSPVector3*, cSPVector3*, cSPVector3*);
 // @ 0x4b5f40
 template Key16Tree::iterator Key16Tree::lower_bound(const Key16&);
 // @ 0x4b6550 M0b5690::DoInsertValue
@@ -2783,22 +2784,6 @@ extern "C" {
     void FreeRawBlock_9960(void* p);
 }
 
-// @ 0x4b9c70
-int* __fastcall FUN_004b9c70(int* p)
-{
-    ((EditorResBase_9960*)p)->FUN_004329e0_9960();
-    *p = (int)&g_vtblA_9960;
-    p[5] = 0;
-    *p = (int)&g_vtblB_9960;
-    for (int i = 3; i >= 0; i--) {
-    }
-    p[0x26] = 0;
-    p[0x27] = 0;
-    p[0x28] = 0;
-    Memset32_9960(p + 6, 0, 0x20);
-    return p;
-}
-
 struct EdAllocTag_9960 { EdAllocTag_9960() {} };
 struct EdAllocator_9960 { int a, b; EdAllocator_9960* Copy(const EdAllocTag_9960& tag); };
 struct EdVector_9960 {
@@ -2823,6 +2808,33 @@ struct EdResource_9960 : EdResourceMid_9960 {
     EdResource_9960();
     virtual void Slot0();
 };
+
+// The allocator is default-constructed from an empty tag, like the ones of the larger resource.
+struct EdDefaultAllocator_9960 {
+    int mWords[2];
+    EdDefaultAllocator_9960(const EdAllocTag_9960& tag = EdAllocTag_9960()) {}
+    EdDefaultAllocator_9960(const EdDefaultAllocator_9960&) {}   // copies nothing
+};
+struct EdAllocatorVector_9960 {
+    void *mpBegin, *mpEnd, *mpCapacity;
+    EdDefaultAllocator_9960 mAllocator;
+    EdAllocatorVector_9960(const EdDefaultAllocator_9960& allocator = EdDefaultAllocator_9960())
+        : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(allocator) {}
+};
+// The smaller resource: the same settings and one vector.
+struct EdSettingsResource_9960 : EdResourceMid_9960 {
+    EdSettings_9960 mSettings;             // +0x18
+    char pad5c[0x98 - 0x5c];
+    EdAllocatorVector_9960 mVector;   // +0x98
+    EdSettingsResource_9960();
+    virtual void Slot0();
+};
+
+// @ 0x4b9c70
+EdSettingsResource_9960::EdSettingsResource_9960()
+{
+    Memset32_9960(mSettings.mWords, 0, 0x20);
+}
 
 // @ 0x4b9da0
 EdResource_9960::EdResource_9960()
@@ -3080,7 +3092,6 @@ extern void* GetManager_afc0();
 extern void* EditorAlloc_afc0(uint32_t size, const char* name, int, int, int, int);
 extern void MakeBabyRuntimeCreature_afc0(cEditorCreature_afc0* c);
 extern cEditorResource_afc0* InterfaceCast_afc0(IRefCounted_afc0** p);
-extern bool FUN_0046d840_afc0(cEditorResource_afc0* res, cEditorCreature_afc0* c);
 extern void SetCachingType_afc0(int, cEditorCreature_afc0* c);
 extern void FUN_006ad010_afc0(cEditorCreature_afc0* c);
 extern void FUN_006b2000_afc0(cEditorCreature_afc0* c, int v);
@@ -3153,7 +3164,7 @@ bool FUN_004bafc0(int* param_1, int* param_2) {
             c = c->FUN_004b9da0();
         if (c)
             c->v0();
-        if (FUN_0046d840_afc0(res, c)) {
+        if (BuildCreatureSkinBlocks((cEditorModelRes *)res, (cEditorThumbRes *)c)) {
             c->f8 = key.id;
             c->fC = key.type;
             c->f10 = key.group;

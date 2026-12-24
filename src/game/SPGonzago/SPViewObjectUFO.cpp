@@ -39,6 +39,7 @@ using SP::cSPMission;
 #include "SP/Accessor.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/MathUtilities.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cPlanetModel;
@@ -1243,7 +1244,6 @@ virtual void vb4();
     uint32_t mFlags;                                                     // +0x50
 };
 struct Matrix33T { float m[9]; };
-Matrix33T& Matrix3FromQuaternion(Matrix33T& out, const Quaternion& q);   // 0x0059c190
 struct XformMsg_s00e9_a7c0 {
     uint16_t mFlags;                                                     // +0x00 bit 1 = matrix valid
     uint16_t mVersion;                                                   // +0x02
@@ -1298,6 +1298,7 @@ virtual void v48();
     int mMode;                                                           // +0x714
     uint32_t pad718[(0x77c - 0x718) / 4];
     bool mbVisible;                                                      // +0x77c
+    void GetModelKey(ResourceKey& key, bool& announce);                  // 0x00c37230
 };
 class IGameObject {
 public:
@@ -2494,21 +2495,18 @@ bool FUN_00e991b0(cPropertyObject* pObject)
         pValue = nullptr;
         old->Release();
     }
-    Key property;
-    property.m_nGroup = object->m_nProp64c;
-    *(volatile uint32_t*)&property.m_nType = object->m_nProp650;
-    *(volatile uint32_t*)&property.m_nInstance = object->m_nProp654;
+    const Key property = *(const Key*)&object->m_nProp64c;
     pManager->GetV2c(property.m_nGroup, 0x34d97fa, &pValue);
     SP_GetPropertyAsKey(pValue, 0x34f1a4f, &key);
 
-    if (key.m_nGroup != 0x7ecbe6f5) {
+    if (key.m_nGroup == 0x7ecbe6f5) {
         if (pValue != nullptr)
             pValue->Release();
-        return false;
+        return true;
     }
     if (pValue != nullptr)
         pValue->Release();
-    return true;
+    return false;
 }
 
 // @ 0x00e99280
@@ -3195,7 +3193,7 @@ bool cUfoListener::HandleMessage(uint32_t interfaceId, void* arg)
     XformMsg_s00e9_a7c0 msg;
     msg.SetTarget(ufo->mTransform.GetPosition());
     Matrix33T matrix;
-    Matrix3FromQuaternion(matrix, *ufo->mTransform.GetOrientation());
+    SP::Matrix3FromQuaternion(&(rw::math::fpu::Matrix33Template<float, 0>&)matrix, *ufo->mTransform.GetOrientation());
     msg.mScale = ufo->mTransform.GetScale();
     msg.mVersion++;
     msg.mMatrix = matrix;
@@ -3387,17 +3385,14 @@ void cSPUFOGfx_s00e9_a7c0::Init(void* object)
     key.typeID = 0;
     key.groupID = 0;
 
-    cSPGameDataUFO* ufo = 0;
-    if (object != 0) {
-        ufo = (cSPGameDataUFO*)((IGameObject*)object)->Cast(0xb033b403);
-        if (ufo != 0) {
-            FUN_00c37230((Ufo*)ufo, 0, (unsigned int*)&key, (unsigned char*)&announce);
-            if (key.instanceID == 0 && key.typeID == 0 && key.groupID == 0) {
-                key.typeID = 0x476a98c7;
-                key.groupID = kUfoDefaultKeyGroup;
-                key.instanceID = 0x9d5db21a;
-                announce = true;
-            }
+    cSPGameDataUFO* ufo = object != 0 ? (cSPGameDataUFO*)((IGameObject*)object)->Cast(0xb033b403) : 0;
+    if (ufo != 0) {
+        ufo->GetModelKey(key, announce);
+        if (key.instanceID == 0 && key.typeID == 0 && key.groupID == 0) {
+            key.typeID = 0x476a98c7;
+            key.groupID = kUfoDefaultKeyGroup;
+            key.instanceID = 0x9d5db21a;
+            announce = true;
         }
     }
 
@@ -3412,12 +3407,9 @@ void cSPUFOGfx_s00e9_a7c0::Init(void* object)
     mServerBinding.mpHandlers = kRadarTimerHandlers;
     mServerBinding.mRefCount = 2;
     mServerBinding.mState = 0;
-    if (cookie != 0 && server != 0) {
-        int* p = (int*)kRadarTimerHandlers;
-        for (unsigned i = 0; i < 2; ++i) {
-            server->AddListener(cookie, p[i]);
-            p += 1;
-        }
+    if (server != 0 && cookie != 0) {
+        for (unsigned i = 0; i < 2; ++i)
+            server->AddListener(cookie, kRadarTimerHandlers[i]);
     }
 }
 

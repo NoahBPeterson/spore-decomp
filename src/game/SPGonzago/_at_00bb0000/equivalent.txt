@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?CompareStarA@@YA_NHH@Z  00bbcd40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bb14a0@n00bb0ca0@@YAPAXPAXPAUEAVec@1@@Z  00bb14a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

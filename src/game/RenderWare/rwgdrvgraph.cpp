@@ -3,6 +3,13 @@
 
 #include <xmmintrin.h>
 #include <string.h>
+#include "rw/graphics/GlobalState.h"
+int GlobalState_D3D9Start();
+void ReleaseDefaultShader();
+void InitShaderTable();
+unsigned int f011f94a0(unsigned int);
+void ResetShaderRegistry();
+void ReleaseShaderRegistry();
 
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -48,12 +55,10 @@ void __cdecl rwg_D3D9ResetAndRestoreDevice();
 void __cdecl FUN_011fb220();
 void __cdecl FUN_011f60c0();
 void __cdecl FUN_011f5950();
-void __cdecl FUN_011f45a0();
 void __cdecl FUN_011f5630();
 void __cdecl FUN_011f5ee0();
 void __cdecl FUN_011f5270();
 void __cdecl FUN_011f5b10();
-void __cdecl FUN_011fa0b0();
 void __cdecl FUN_011f3900();
 void __cdecl FUN_011f3990();
 void __cdecl FUN_011f0840();     // 0x011f0840 device-init prologue
@@ -62,20 +67,15 @@ void __cdecl FUN_011f5980();     // 0x011f5980 teardown helper
 void __cdecl FUN_011f6110();     // 0x011f6110 teardown helper
 void __cdecl FUN_011f77d0();     // 0x011f77d0 teardown helper
 void __cdecl FUN_011f68c0();     // 0x011f68c0 teardown helper
-void __cdecl FUN_011f1d70();     // 0x011f1d70 GlobalState::D3D9Reset
 void __cdecl FUN_011f00a0();     // 0x011f00a0 restore helper
 void __cdecl FUN_011f59c0();     // 0x011f59c0 restore helper
 void __cdecl FUN_011f6270();     // 0x011f6270 restore helper
 void __cdecl FUN_011f7800();     // 0x011f7800 restore helper
 void __cdecl FUN_011f68f0();     // 0x011f68f0 restore helper
-void __cdecl FUN_011f2bb0();     // 0x011f2bb0 start helper
-void __cdecl FUN_011f9f90();     // 0x011f9f90 start helper
 int  __cdecl FUN_011f5ac0();     // 0x011f5ac0 start helper
 int  __cdecl FUN_011f5220();     // 0x011f5220 start helper
 int  __cdecl FUN_011f6180();     // 0x011f6180 start helper
 int  __cdecl FUN_011f5a40();     // 0x011f5a40 start helper
-void __cdecl FUN_011f4630();     // 0x011f4630 start helper
-int  __cdecl FUN_011f94a0(int which); // 0x011f94a0 select present parameters
 
 // Raster::Initialize writes `raster` into the first field of its output record.
 struct RasterInit {
@@ -189,7 +189,7 @@ void __cdecl FUN_011f7de0(void)
         }
     }
 
-    FUN_011f1d70();
+    rw::graphics::GlobalState::D3D9Reset();
     if (g_1712434 != 0)
         ((void(__cdecl*)())g_1712434)();
 
@@ -218,12 +218,12 @@ void __cdecl FUN_011f7de0(void)
 // ---------------------------------------------------------------------------
 void __cdecl FUN_011f7f10(void)
 {
-    FUN_011f45a0();
+    ReleaseDefaultShader();
     FUN_011f5630();
     FUN_011f5ee0();
     FUN_011f5270();
     FUN_011f5b10();
-    FUN_011fa0b0();
+    ReleaseShaderRegistry();
     if (g_shader0 != 0) {
         void* s = g_shader0;
         ((void(__stdcall*)(void*))VTD(s)[2])(s);
@@ -614,7 +614,7 @@ int __cdecl FUN_011f84b0(void)
     g_params[13] = 0;
     g_params[14] = 2;
     g_state = 1;
-    FUN_011f94a0(0);
+    f011f94a0(0);
     return 1;
 }
 
@@ -667,7 +667,7 @@ int __cdecl FUN_011f8680(int* p)
         ((int(__stdcall*)(void*, int))VTD(d)[0x134 / 4])(d, 1);
     }
 
-    FUN_011f94a0(0);
+    f011f94a0(0);
 
     RasterInit cameraInit;
     cameraInit.raster = g_rasterA;
@@ -700,8 +700,8 @@ int __cdecl FUN_011f8680(int* p)
     }
 
     FUN_011f3990();
-    FUN_011f2bb0();
-    FUN_011f9f90();
+    GlobalState_D3D9Start();
+    ResetShaderRegistry();
     if (FUN_011f5ac0() == 0)
         return 0;
     if (FUN_011f5220() == 0)
@@ -710,7 +710,7 @@ int __cdecl FUN_011f8680(int* p)
         return 0;
     if (FUN_011f5a40() == 0)
         return 0;
-    FUN_011f4630();
+    InitShaderTable();
 
     QueryPerformanceCounter(&g_16f9128);
     g_state = 2;

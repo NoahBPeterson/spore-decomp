@@ -525,6 +525,59 @@ bool __cdecl FUN_00d85060(cSPCreatureBase* pCreature)
 }
 
 // ---------------------------------------------------------------------------------------------
+// The vector and the locomotion interface as the three "stay near the avatar" behaviours below use them. operator+ and
+// operator- work on a copy of the left side; Subtract and operator* go component by component.
+struct Vec3_s00d8_50a0 {
+    float x, y, z;
+    Vec3_s00d8_50a0() {}
+    Vec3_s00d8_50a0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00d8_50a0(const Vec3_s00d8_50a0& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3_s00d8_50a0& operator=(const Vec3_s00d8_50a0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    Vec3_s00d8_50a0& operator+=(const Vec3_s00d8_50a0& v) { x += v.x; y += v.y; z += v.z; return *this; }
+    Vec3_s00d8_50a0& operator-=(const Vec3_s00d8_50a0& v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
+    Vec3_s00d8_50a0 operator+(const Vec3_s00d8_50a0& v) const { return Vec3_s00d8_50a0(*this) += v; }
+    Vec3_s00d8_50a0 operator-(const Vec3_s00d8_50a0& v) const { return Vec3_s00d8_50a0(*this) -= v; }
+    Vec3_s00d8_50a0 operator*(float s) const { return Vec3_s00d8_50a0(x * s, y * s, z * s); }
+    float Length() const { return sqrtf(x * x + y * y + z * z); }
+};
+struct Loco_s00d8_50a0 {
+    virtual void f00();
+    virtual void f04();
+    virtual void f08();
+    virtual void f0c();
+    virtual void f10();
+    virtual void f14();
+    virtual void f18();
+    virtual void f1c();
+    virtual void f20();
+    virtual void f24();
+    virtual void f28();
+    virtual const Vec3_s00d8_50a0& GetPosition();    // +0x2c
+    virtual void f30();
+    virtual void f34();
+    virtual void f38();
+    virtual void f3c();
+    virtual void f40();
+    virtual void f44();
+    virtual bool IsMoving();                         // +0x48
+    virtual void f4c();
+    virtual void f50();
+    virtual void f54();
+    virtual void f58();
+    virtual Vec3_s00d8_50a0 GetDirection();          // +0x5c
+    virtual void f60();
+    virtual void f64();
+    virtual void f68();
+    virtual void f6c();
+    virtual void f70();
+    virtual float GetRadius();                       // +0x74
+};
+static inline Loco_s00d8_50a0& LocoOf_s00d8_50a0(cSPCreatureBase* p) { return *(Loco_s00d8_50a0*)&p->mLoco; }
+static inline void MoveTo_s00d8_50a0(cSPCreatureBase& creature, const Vec3_s00d8_50a0& target)
+{
+    creature.MoveToPointAtSpeed(2, (Vector3*)&target, 1.0f, 2.0f);
+}
+
 // @ 0x00d850a0 SP::STALK_AVATAR_Activate
 // ---------------------------------------------------------------------------------------------
 bool __cdecl STALK_AVATAR_Activate(cSPCreatureBase* pCreature)
@@ -534,59 +587,45 @@ bool __cdecl STALK_AVATAR_Activate(cSPCreatureBase* pCreature)
     void* pSim = (pAvatar != 0) ? (void*)((char*)pAvatar + 0x5a8) : 0;
     pCreature->v84(pSim, 1, 0);
 
-    float fReach = pCreature->mLoco.v74();
-    float fTotal = pAvatar->mLoco.v74() + fReach + g_kThree;
-
-    Vector3 vOri;
-    pAvatar->mLoco.v5c(&vOri);
-
-    Vector3* pPos = pAvatar->mLoco.v2c();
-    Vector3 vOut;
-    vOut.x = pPos->x + vOri.x * fTotal;
-    vOut.y = pPos->y + vOri.y * fTotal;
-    vOut.z = pPos->z + vOri.z * fTotal;
-
-    pCreature->MoveToPointAtSpeed(2, &vOut, g_kOne, g_kTwo);
+    const float total = ((Loco_s00d8_50a0*)&pCreature->mLoco)->GetRadius() + ((Loco_s00d8_50a0*)&pAvatar->mLoco)->GetRadius() + 3.0f;
+    MoveTo_s00d8_50a0(*pCreature, ((Loco_s00d8_50a0*)&pAvatar->mLoco)->GetPosition() + ((Loco_s00d8_50a0*)&pAvatar->mLoco)->GetDirection() * total);
     pCreature->FUN_00c0b370(0x337d8b6b);
     return true;
 }
 
 // ---------------------------------------------------------------------------------------------
+static inline void Subtract_s00d8_50a0(Vec3_s00d8_50a0& r, const Vec3_s00d8_50a0& a, const Vec3_s00d8_50a0& b)
+{
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+}
+
 // @ 0x00d851c0
 // ---------------------------------------------------------------------------------------------
 bool __cdecl FUN_00d851c0(cSPCreatureBase* pCreature)
 {
+    cSPCreatureBase& creature = *pCreature;
     void* pInfo = FUN_00d51660();
     if (((char*)pInfo)[0x10] == 0)
     {
-        pCreature->mpBehaviorTreeB4c->mStimuli.ClearAll(0, 0x80000000);
+        creature.mpBehaviorTreeB4c->mStimuli.ClearAll(0, 0x80000000);
         return false;
     }
 
     cSPCreatureBase* pAvatar = (cSPCreatureBase*)((cGameNounManager*)NounManager())->GetAvatar();
+    const Vec3_s00d8_50a0& here = LocoOf_s00d8_50a0(&creature).GetPosition();
+    const Vec3_s00d8_50a0& there = LocoOf_s00d8_50a0(pAvatar).GetPosition();
+    Vec3_s00d8_50a0 delta;
+    Subtract_s00d8_50a0(delta, there, here);
 
-    Vector3* pA = pCreature->mLoco.v2c();
-    Vector3* pB = pAvatar->mLoco.v2c();
-
-    float fDx = pB->x - pA->x;
-    float fDy = pB->y - pA->y;
-    float fDz = pB->z - pA->z;
-
-    float fTotal = pAvatar->mLoco.v74() + pCreature->mLoco.v74() + g_kThree;
-
-    if (fDx * fDx + fDy * fDy + fDz * fDz > fTotal + g_kTwo)
-    {
-        Vector3 vOri;
-        pAvatar->mLoco.v5c(&vOri);
-
-        Vector3* pPos = pAvatar->mLoco.v2c();
-        Vector3 vOut;
-        vOut.x = pPos->x + vOri.x * fTotal;
-        vOut.y = pPos->y + vOri.y * fTotal;
-        vOut.z = pPos->z + vOri.z * fTotal;
-
-        pCreature->MoveToPointAtSpeed(2, &vOut, g_kOne, g_kTwo);
-    }
+    float total = LocoOf_s00d8_50a0(&creature).GetRadius();
+    total = LocoOf_s00d8_50a0(pAvatar).GetRadius() + total + 3.0f;
+    float distanceSquared = delta.y * delta.y;
+    distanceSquared += delta.x * delta.x;
+    distanceSquared += delta.z * delta.z;
+    if (distanceSquared > total + 2.0f)
+        MoveTo_s00d8_50a0(creature, LocoOf_s00d8_50a0(pAvatar).GetPosition() + LocoOf_s00d8_50a0(pAvatar).GetDirection() * total);
     return true;
 }
 
@@ -717,40 +756,27 @@ void __cdecl FUN_00d85540(cSPCreatureBase* pCreature)
 // ---------------------------------------------------------------------------------------------
 bool __cdecl FUN_00d856e0(cSPCreatureBase* pCreature)
 {
+    cSPCreatureBase& creature = *pCreature;
     cSPCreatureBase* pAvatar = (cSPCreatureBase*)((cGameNounManager*)NounManager())->GetAvatar();
+    Loco_s00d8_50a0& loco = LocoOf_s00d8_50a0(&creature);
+    const Vec3_s00d8_50a0& here = loco.GetPosition();
+    const Vec3_s00d8_50a0& there = LocoOf_s00d8_50a0(pAvatar).GetPosition();
+    Vec3_s00d8_50a0 delta;
+    Subtract_s00d8_50a0(delta, there, here);
 
-    Vector3* pA = pCreature->mLoco.v2c();
-    Vector3* pB = pAvatar->mLoco.v2c();
+    Vec3_s00d8_50a0 dir = delta;
+    const float length = delta.Length();
+    if (length > g_kTiny)
+        dir = delta * (1.0f / length);
 
-    float fDx = pB->x - pA->x;
-    float fDy = pB->y - pA->y;
-    float fDz = pB->z - pA->z;
-
-    float fLen = sqrtf(fDx * fDx + fDy * fDy + fDz * fDz);
-    Vector3 vDir;
-    vDir.x = fDx; vDir.y = fDy; vDir.z = fDz;
-    if (fLen > g_kTiny)
+    if (length > 30.0f && !loco.IsMoving())
     {
-        float fInv = g_kOne / fLen;
-        vDir.x = fDx * fInv;
-        vDir.y = fDy * fInv;
-        vDir.z = fDz * fInv;
-    }
-
-    if (fLen > g_kThirty && !pCreature->mLoco.v48())
-    {
-        pCreature->v8c();
-        pCreature->vc8(0);
+        creature.v8c();
+        creature.vc8(0);
         return true;
     }
 
-    Vector3* pPos = pCreature->mLoco.v2c();
-    Vector3 vOut;
-    vOut.x = pPos->x - vDir.x * g_kTwenty;
-    vOut.y = pPos->y - vDir.y * g_kTwenty;
-    vOut.z = pPos->z - vDir.z * g_kTwenty;
-
-    pCreature->MoveToPointAtSpeed(2, &vOut, g_kOne, g_kTwo);
+    MoveTo_s00d8_50a0(creature, loco.GetPosition() - dir * 20.0f);
     return true;
 }
 

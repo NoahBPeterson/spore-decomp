@@ -51,3 +51,5 @@
 ../src/game/SPAudio/eapdtext.cpp  ?gatom_param@Eapd@Audio@EA@@YAXPAUt_gatom@123@Ut_symbol@123@HPAUt_atom@123@@Z  00a503a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdtext.cpp  ?text_save@Eapd@Audio@EA@@YAXPAUt_text@123@PAUt_binbuf@123@@Z  00a50e00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdtext.cpp  ?gatom_retext@Eapd@Audio@EA@@YAXPAUt_gatom@123@H@Z  00a4fd00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdtext.cpp  ?glist_text@Eapd@Audio@EA@@YAXPAUt_glist@123@Ut_symbol@123@HPAUt_atom@123@@Z  00a4f1e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdtext.cpp  ?canvas_atom@Eapd@Audio@EA@@YAXPAUt_glist@123@HUt_symbol@123@HPAUt_atom@123@@Z  00a50600  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

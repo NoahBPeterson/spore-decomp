@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-009ce010  218  complete; quaternion q = q*(0,0,sin(a/2),cos(a/2)) rotating about Z; the retail function takes the object pointer in EAX and the angle on the stack (LTCG custom register ABI), which cl cannot express (C3865 forbids __thiscall on a free function), so declaring it __cdecl with the pointer as an ordinary argument frames every q[0..3] load/store differently; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv: UNSUPPORTED (original reads eax at entry, our declaration passes nothing there)

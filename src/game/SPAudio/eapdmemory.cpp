@@ -1,3 +1,4 @@
+#include "EA/Audio/Eapd/t_symbol.h"
 // src/game/SPAudio/eapdmemory.cpp -- migrated from slice(s) s00a49670, s00a488d0 by tools/migrate/rewrite.py
 // Object file: SPAudio/eapdmemory.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -41,23 +42,6 @@ extern "C" void* getbytes(int n, const char* tag) throw(...);                   
 namespace EA {
 namespace Audio {
 namespace Eapd {
-struct t_symbol {
-    uint32_t    mHash;    // +0
-    const char* mpName;   // +4
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-inline bool operator==(const t_symbol& a, const t_symbol& b) { return a.mHash == b.mHash; }
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 struct EapdAllocator {
     virtual void  Slot0();
     virtual void* Alloc(unsigned size, unsigned tag);
@@ -96,7 +80,7 @@ void freebytes(void * p, unsigned int n)
 
 // @ 0x00a49670
 namespace EA { namespace Audio { namespace Eapd {
-void* resizebytes(void* ptr, uint32_t oldsize, uint32_t newsize, uint32_t tag)
+void* resizebytes(void* ptr, uint32_t oldsize, uint32_t newsize, const char* tag)
 {
     void* newp;
 
@@ -109,7 +93,7 @@ void* resizebytes(void* ptr, uint32_t oldsize, uint32_t newsize, uint32_t tag)
     uint32_t n = newsize;
     if (n < 1)
         n = 1;
-    newp = FUN_00a67cb0()->alloc((int)n, (const char*)tag);
+    newp = FUN_00a67cb0()->alloc((int)n, tag);
     if (newp)
         memset(newp, 0, n);
     if (!newp)

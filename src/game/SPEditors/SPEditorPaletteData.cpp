@@ -30,6 +30,8 @@
 #include "SP/Accessor.h"
 #include "SP/cIPropertyManager.h"
 #include <new>
+namespace EA { namespace ResourceMan { class Manager; }}
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 struct IP_005c8480;
 namespace EA { namespace ResourceMan { class Key; } }
 struct cSPPalettePage_s005c_7f00 {  // defined in SPEditors/SmallFunctions.cpp
@@ -321,7 +323,6 @@ class IResourceManager {
 };
 }
 }
-EA::ResourceMan::IResourceManager* ResourceManager();  // 0x008de1a0
 namespace SP {
 bool GetPropertyAsKeyInstance(cPropertyList const* list, uint32_t id, uint32_t* result);  // 0x006a12a0
 }
@@ -540,13 +541,6 @@ struct IProp_s005c_6010 {
   virtual void v0();
   virtual int Release();
 };
-class IPropertyManager_s005c_6010 {
- public:
-  virtual void pv0(); virtual void pv1(); virtual void pv2(); virtual void pv3(); virtual void pv4();
-  virtual void pv5(); virtual void pv6(); virtual void pv7(); virtual void pv8(); virtual void pv9(); virtual void pv10();
-  virtual bool GetProperty(uint32_t inst, uint32_t group, IProp_s005c_6010** out);  // +0x2c
-};
-IPropertyManager_s005c_6010* PropertyManager_s005c_6010();                                            // 0x0067de30
 bool GetPropertyArray_s005c_6010(IProp_s005c_6010* prop, uint32_t id, int* count, Key** data);         // 0x006a0ae0
 void GetPropertyAsKey_s005c_6010(IProp_s005c_6010* prop, uint32_t id, Key* out);                       // 0x006a1250
 struct AppGlobals3_s005c_6010 { char pad[0x118]; int mFlag; };
@@ -559,13 +553,13 @@ namespace SP {
 void cSPPalette_s005c_53c0::LoadDefinitionPart(Key* defKey)
 {
   IProp_s005c_6010* prop = 0;
-  IPropertyManager_s005c_6010* pm = PropertyManager_s005c_6010();
+  SP::cIPropertyManager* pm = SP::PropertyManager();
   if (prop) {
     IProp_s005c_6010* t = prop;
     prop = 0;
     t->Release();
   }
-  pm->GetProperty(defKey->mInstance, defKey->mGroup, &prop);
+  pm->GetPropertyList(defKey->mInstance, defKey->mGroup, (SP::cPropertyList **)&prop);
   if (!prop)
     return;
 
@@ -586,13 +580,13 @@ void cSPPalette_s005c_53c0::LoadDefinitionPart(Key* defKey)
     Key catKey = page->mCategoryKey;
     Key parentKey = {0, 0, 0};
     IProp_s005c_6010* p2 = 0;
-    pm = PropertyManager_s005c_6010();
+    pm = SP::PropertyManager();
     if (p2) {
       IProp_s005c_6010* t = p2;
       p2 = 0;
       t->Release();
     }
-    if (pm->GetProperty(catKey.mInstance, catKey.mGroup, &p2))
+    if (pm->GetPropertyList(catKey.mInstance, catKey.mGroup, (SP::cPropertyList **)&p2))
       GetPropertyAsKey_s005c_6010(p2, 0xb35d7835, &parentKey);
 
     cSPPaletteCategory_s005c_53c0* parent = 0;
@@ -675,7 +669,7 @@ bool cSPPalette_s005c_6340::Init(const EA::ResourceMan::Key& key, unsigned int p
     mOptionalImageGroupID = optionalImageGroupID;
     mStartupCategory = startupCategory;
     mModelType = modelType;
-    EA::ResourceMan::IResourceManager* rm = ::ResourceManager();
+    EA::ResourceMan::IResourceManager* rm = (EA::ResourceMan::IResourceManager *)EA::ResourceMan::GetManager();
     eastl::sp_vector<EA::ResourceMan::Key> keys;
     EA::ResourceMan::StandardFileFilter filter(0xffffffff, (uint8_t)key.mInstance | 0x406b6b00, 0xb1b104,
                                                0xffffffff);

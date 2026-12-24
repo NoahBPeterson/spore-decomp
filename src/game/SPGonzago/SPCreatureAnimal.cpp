@@ -7,6 +7,7 @@
 #include "SP/MissionMgr.h"
 #include <float.h>
 #include <stdlib.h>
+#include "Simulator/Serialization.h"
 namespace Simulator { class ISerializerWriteStream; }
 namespace Simulator { bool WriteInt32x3(Simulator::ISerializerWriteStream*, void*); }  // 0x00ac88c0
 void FormatColorRGB(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695080
@@ -192,7 +193,6 @@ namespace Simulator {
 bool Read_00b20540(ISerializerReadStream* pStream, void* pData);      // 0x00b20540
 }
 namespace Simulator {
-bool Read_00b6e3a0(ISerializerReadStream* pStream, void* pData);      // 0x00b6e3a0
 }
 namespace Simulator {
 }
@@ -253,7 +253,7 @@ void InitSPCreatureAnimalAttributes()
            Read_00572810_r8, Write_00572840_r8, ReadText_00692ff0_r8, (void (__cdecl*)(char*, void*))&FormatUInt32,
            Validate_00b1fbf0_r8, Simulator::ToXmlInt32)
     ADD_TO(cSPCreatureAnimal_sAttributes, 9, "mColor", 0x042a2b01, 0x1010,
-           Read_00b6e3a0, Simulator::WriteInt32x3, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
+           Simulator::ReadInt32x3, Simulator::WriteInt32x3, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,
            Validate_00b1fbf0_r9, Simulator::ToXmlObjectPtr)
     ADD_TO(cSPCreatureAnimal_sAttributes, 10, "mCharmDamage", 0x0666441b, 0x1694,
            Read_00572810_r10, (WriteFunction_t)&FUN_00ac88f0, ReadText_006930b0_r10, WriteText_00694fc0_r10,

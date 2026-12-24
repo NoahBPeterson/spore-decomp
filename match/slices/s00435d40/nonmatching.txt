@@ -1,2 +1,0 @@
-004362a0  118  GetWorldTransform: orig has 0xe0 frame, inline-this temp at -0xe0 with uninit-local copy; not reproduced
-004363d0  118  GetAccumulatedTransform: same inline-this temp / frame layout puzzle as 004362a0

@@ -4,20 +4,10 @@
 // Built with VC .NET 2003 (cl 13.10): flags /vc71 /O2 /MD /Gy /EHsc /TP.
 #include <stdio.h>
 #include <string.h>
+char * rw__graphics__D3D9TextCopy(char *, char const *);
 
 typedef unsigned char  byte;
 typedef unsigned short u16;
-
-static int ByteCmp(const byte* a, const byte* b, unsigned n) {
-    for (unsigned k = 0; k < n; ++k)
-        if (a[k] != b[k]) return a[k] < b[k] ? -1 : 1;
-    return 0;
-}
-
-static int StrCmp(const byte* a, const byte* b) {
-    while (*a != 0 && *a == *b) { ++a; ++b; }
-    return (int)*a - (int)*b;
-}
 
 // ---------------------------------------------------------------------------
 // D3D9 COM device access (calls go through the active device's vtable)
@@ -68,7 +58,6 @@ extern byte*    g_170ed58;        // current entry
 extern unsigned g_16f8cf8;        // timestamp/counter
 
 // ---- callees -----------------------------------------------------------------
-char* __cdecl D3D9TextCopy(char* dst, const char* src);                                 // 0x011fd6d0
 int   __cdecl FUN_011fcd10(int* a, int* b);                                             // 0x011fcd10
 int   __cdecl FUN_011e1fd4(const char* src, int len, void* defs, void* inc,
                            const char* fn, const char* profile, int flags,
@@ -102,26 +91,26 @@ void FUN_011f6370(int base)
 // ===========================================================================
 char* FUN_011f63b0(char* dest, unsigned mask, unsigned numTex, unsigned texMask)
 {
-    dest = D3D9TextCopy(dest, "\nstruct PS_IN\n{\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "\nstruct PS_IN\n{\n");
     if (mask & 2)
-        dest = D3D9TextCopy(dest, "float4 position :POSITION0;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 position :POSITION0;\n");
     if (mask & 4)
-        dest = D3D9TextCopy(dest, "float3 normal :NORMAL0;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float3 normal :NORMAL0;\n");
     if (mask & 8)
-        dest = D3D9TextCopy(dest, "float3 tangent :TANGENT0;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float3 tangent :TANGENT0;\n");
     if (mask & 0x10)
-        dest = D3D9TextCopy(dest, "float3 binormal :BINORMAL0;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float3 binormal :BINORMAL0;\n");
     if (mask & 0x20)
-        dest = D3D9TextCopy(dest, "float4 color :COLOR0;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color :COLOR0;\n");
     if (mask & 0x140)
-        dest = D3D9TextCopy(dest, "float4 specularAndFog :COLOR1;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 specularAndFog :COLOR1;\n");
     for (byte i = 0; i < numTex; ++i) {
         if (texMask & (1 << (i + 6)))
             dest += sprintf(dest, "float4 texcoord%d :TEXCOORD%d;\n", i, i);
     }
     if ((byte)mask & 0x80)
-        dest = D3D9TextCopy(dest, "int4 indices :BLENDINDICES0;\n");
-    dest = D3D9TextCopy(dest, "};\n\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "int4 indices :BLENDINDICES0;\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "};\n\n");
     return dest;
 }
 
@@ -130,18 +119,18 @@ char* FUN_011f63b0(char* dest, unsigned mask, unsigned numTex, unsigned texMask)
 // ===========================================================================
 char* FUN_011f64c0(char* dest, unsigned mask)
 {
-    dest = D3D9TextCopy(dest, "struct PS_CURRENT\n{\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "struct PS_CURRENT\n{\n");
     if (mask & 2)
-        dest = D3D9TextCopy(dest, "float4 color;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color;\n");
     if (mask & 4)
-        dest = D3D9TextCopy(dest, "float4 color1;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color1;\n");
     if (mask & 8)
-        dest = D3D9TextCopy(dest, "float4 color2;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color2;\n");
     if (mask & 0x10)
-        dest = D3D9TextCopy(dest, "float4 color3;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color3;\n");
     if (mask & 0x20)
-        dest = D3D9TextCopy(dest, "float depth;\n");
-    dest = D3D9TextCopy(dest, "};\n\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float depth;\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "};\n\n");
     return dest;
 }
 
@@ -150,18 +139,18 @@ char* FUN_011f64c0(char* dest, unsigned mask)
 // ===========================================================================
 char* FUN_011f6550(char* dest, unsigned mask)
 {
-    dest = D3D9TextCopy(dest, "struct PS_OUT\n{\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "struct PS_OUT\n{\n");
     if (mask & 2)
-        dest = D3D9TextCopy(dest, "float4 color :COLOR0;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color :COLOR0;\n");
     if (mask & 4)
-        dest = D3D9TextCopy(dest, "float4 color1 :COLOR1;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color1 :COLOR1;\n");
     if (mask & 8)
-        dest = D3D9TextCopy(dest, "float4 color2 :COLOR2;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color2 :COLOR2;\n");
     if (mask & 0x10)
-        dest = D3D9TextCopy(dest, "float4 color3 :COLOR3;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color3 :COLOR3;\n");
     if (mask & 0x20)
-        dest = D3D9TextCopy(dest, "float depth :DEPTH;\n");
-    dest = D3D9TextCopy(dest, "};\n\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float depth :DEPTH;\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "};\n\n");
     return dest;
 }
 
@@ -170,68 +159,62 @@ char* FUN_011f6550(char* dest, unsigned mask)
 // ===========================================================================
 char* FUN_011f65e0(char* dest, unsigned mask)
 {
-    dest = D3D9TextCopy(dest, "\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "\n");
     if (mask & 2)
-        dest = D3D9TextCopy(dest, "Out.color = Current.color;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "Out.color = Current.color;\n");
     if (mask & 4)
-        dest = D3D9TextCopy(dest, "Out.color1 = Current.color1;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "Out.color1 = Current.color1;\n");
     if (mask & 8)
-        dest = D3D9TextCopy(dest, "Out.color2 = Current.color2;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "Out.color2 = Current.color2;\n");
     if (mask & 0x10)
-        dest = D3D9TextCopy(dest, "Out.color3 = Current.color3;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "Out.color3 = Current.color3;\n");
     if (mask & 0x20)
-        dest = D3D9TextCopy(dest, "Out.depth = Current.depth;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "Out.depth = Current.depth;\n");
     return dest;
 }
+
+// A cached pixel shader: the state and the stages it was generated from.
+struct PixelShaderEntry
+{
+    byte     mState[0x11];      // +0x00
+    byte     mStages[0x23];     // +0x11
+    int      mShader;           // +0x34
+    unsigned mLastUsed;         // +0x38
+    int      mInUse;            // +0x3c
+    unsigned mField40;          // +0x40
+};
 
 // ===========================================================================
 // @ 0x011f6660  rw::graphics::(anonymous)::rwg_D3D9BinaryFindPixelShader
 // ===========================================================================
 int FUN_011f6660(const byte* pName, const byte* pKey, int table, unsigned count)
 {
-    int lo = 0;
-    unsigned n = count;
-    if (n == 0)
-        return -1 - lo;
-    int hi = (int)n - 1;
-    while (n > 1) {
-        int mid = lo + (int)(n >> 1) + (int)(n & 1) - 1;
-        const byte* def   = (const byte*)(table + mid * 0x44);
-        const byte* dname = def + 0x11;
-        int c = StrCmp(pKey, dname);
-        if (c == 0 && ByteCmp(pName, def, 0x11) == 0)
-            return mid;
-        c = StrCmp(pKey, dname);
-        if (c < 0) {
-            hi = mid - 1;
-        } else if (c == 0) {
-            if (ByteCmp(pName, def, 0x11) < 0)
-                hi = mid - 1;
-            else
-                lo = mid + 1;
-        } else {
-            lo = mid + 1;
-        }
-        n = (unsigned)(hi - lo + 1);
-        if (n == 0)
-            return -1 - lo;
-    }
-    {
-        const byte* def   = (const byte*)(table + lo * 0x44);
-        const byte* dname = def + 0x11;
-        int c = StrCmp(pKey, dname);
-        if (c == 0 && ByteCmp(pName, def, 0x11) == 0)
-            return lo;
-        c = StrCmp(pKey, dname);
-        if (c >= 0) {
-            if (c == 0) {
-                if (ByteCmp(pName, def, 0x11) < 0)
-                    return -1 - lo;
+    const PixelShaderEntry* const entries = (const PixelShaderEntry*)table;
+    int low = 0;
+    if (count > 0) {
+        int high = count - 1;
+        do {
+            if (count > 1) {
+                int mid = low + (count >> 1) + (count & 1) - 1;
+                if (strcmp((const char*)pKey, (const char*)entries[mid].mStages) == 0 && memcmp(pName, entries[mid].mState, 0x11) == 0)
+                    return mid;
+                if (strcmp((const char*)pKey, (const char*)entries[mid].mStages) < 0 ||
+                    (strcmp((const char*)pKey, (const char*)entries[mid].mStages) == 0 && memcmp(pName, entries[mid].mState, 0x11) < 0))
+                    high = mid - 1;
+                else
+                    low = mid + 1;
+                count = high - low + 1;
+            } else {
+                if (strcmp((const char*)pKey, (const char*)entries[low].mStages) == 0 && memcmp(pName, entries[low].mState, 0x11) == 0)
+                    return low;
+                if (strcmp((const char*)pKey, (const char*)entries[low].mStages) < 0 ||
+                    (strcmp((const char*)pKey, (const char*)entries[low].mStages) == 0 && memcmp(pName, entries[low].mState, 0x11) < 0))
+                    return -1 - low;
+                return -2 - low;
             }
-            return -2 - lo;
-        }
-        return -1 - lo;
+        } while (count != 0);
     }
+    return -1 - low;
 }
 
 // ===========================================================================
@@ -493,7 +476,7 @@ char* FUN_011f69a0(int desc)
     dest = FUN_011f63b0(dest, inputMask2, maxId, inputMask);
     dest = FUN_011f64c0(dest, currentMask);
     dest = FUN_011f6550(dest, currentMask);
-    dest = D3D9TextCopy(dest, g_15d07d4);
+    dest = rw__graphics__D3D9TextCopy(dest, g_15d07d4);
 
     {
         byte* pEffect = (byte*)(desc + 0x11);
@@ -518,7 +501,7 @@ char* FUN_011f69a0(int desc)
     }
 
     dest = FUN_011f65e0(dest, currentMask);
-    dest = D3D9TextCopy(dest, g_15d07d0);
+    dest = rw__graphics__D3D9TextCopy(dest, g_15d07d0);
     *dest = 0;
 
     unsigned ver = 0;
@@ -563,15 +546,6 @@ char* FUN_011f69a0(int desc)
 #pragma pack(push, 1)
 struct PixelShaderState { unsigned mWords[4]; byte mLast; };
 #pragma pack(pop)
-struct PixelShaderEntry
-{
-    byte     mState[0x11];      // +0x00
-    byte     mStages[0x23];     // +0x11
-    int      mShader;           // +0x34
-    unsigned mLastUsed;         // +0x38
-    int      mInUse;            // +0x3c
-    unsigned mField40;          // +0x40
-};
 #define g_psEntries ((PixelShaderEntry*)g_170a898)
 #define g_psEntry (*(PixelShaderEntry**)&g_170ed58)
 
