@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00da8630  -  stub: placeholder body (ours 1 bytes, retail 804 bytes); needs real source; match/slices/s00da8630/s00da8630.cpp mentions this address and may hold an earlier draft. Was noted as complete: 
-00da8a40  -  stub: placeholder body (ours 1 bytes, retail 438 bytes); needs real source; match/slices/s00da8630/s00da8630.cpp mentions this address and may hold an earlier draft. Was noted as complete: 
 00da8c40  -  stub: placeholder body (ours 1 bytes, retail 471 bytes); needs real source; match/slices/s00da8630/s00da8630.cpp mentions this address and may hold an earlier draft. Was noted as complete: 
 00da94c0  -  stub: placeholder body (ours 1 bytes, retail 309 bytes); needs real source; match/slices/s00da8630/s00da8630.cpp mentions this address and may hold an earlier draft. Was noted as complete: 
 00da8e20  -  stub: placeholder body (ours 1 bytes, retail 248 bytes); needs real source; match/slices/s00da8630/s00da8630.cpp mentions this address and may hold an earlier draft. Was noted as complete: creature helper: FUN_0xc22f50(self) -> object, FUN_0xc97020(obj) -> vector begin/end, iterates and calls FUN_0xb3d350; 248 bytes. not reconstructed. flags: /O2 /MD /Gy /TP /arch:SSE

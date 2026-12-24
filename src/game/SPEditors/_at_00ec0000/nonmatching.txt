@@ -9,8 +9,6 @@
 00ec3880  568  jump target scan/collector: our body is 565 vs retail 636 bytes; the opening State::Init / 0x006c0200 sequence, the two collector push blocks and the 3-float scratch record differ structurally (retail frame sub esp,0x20 vs our 0xc), so the stack layout and inserted record scheduling do not match. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv: FAIL 5/5 valid (invalid read at 004b5aeb)
 00ec3ed0  0  schedule: proven equivalent (equivalent.txt), not byte-exact: CNode::Compare, complete; 455 vs 465 bytes. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec3b70  0  migrate: byte-exact in match/slices/s00ec30e0/s00ec30e0.cpp, not yet in src/game: the slice reaches its common b=true/false merge with two gotos, which are forbidden here; every goto-free spelling tried is 1-2 bytes shorter than retail
-00ec46c0  138  complete source; equiv UNSUPPORTED (original reads ecx at entry: __thiscall) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00ec4750  300  complete source; equiv UNSUPPORTED (original reads ecx at entry: __thiscall) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec4900  0  other: moved from match/slices/s00ec40b0/s00ec40b0.cpp
 00ec4bb0  0  other: moved from match/slices/s00ec40b0/s00ec40b0.cpp
 00ec4d30  0  other: moved from match/slices/s00ec40b0/s00ec40b0.cpp

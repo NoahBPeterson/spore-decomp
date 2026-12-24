@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 005f8ad0  593  cKeyMappingTable::Save: complete; first loop's "ok && ..." chains are jump-threaded in ours (original materializes the string-write result in al before the key writes), begin()/end() register allocation differs
-005fdca0  387  frame: SP::cSPPaletteItemUIHutStyle::Init, full body reconstructed (two cString locals, PropertyManager vcall+0x2c filling the property list, GetPropertyAsText 0x5ee1fac/0x5ee1fba feeding the +0x5c/+0x60 windows through vtable+0x80, GetPropertyAsKey 0x5ee1fbb, ResourceMan vcall+0x1c with the 3-dword key, GetImageResource else ReleaseRef).  The two SP::GetProperty* callees are cdecl with 3 stack args (verified against the disasm), which fixed a real equivalence fault.  Remaining diff is the EH-free cString frame and the key triple stack copy (426 vs 396 bytes); c2force's forced build is still 426, so a source-level frame difference remains.
 005fdbb0  0  migrate: lifted draft in match/slices/s005fd260/s005fd260.cpp (no slice row, never byte-exact), moved as is: size 203, retail 197
 005fdeb0  0  migrate: lifted draft in match/slices/s005fd260/s005fd260.cpp (no slice row, never byte-exact), moved as is: size 92, retail 106
 005fdf40  0  migrate: lifted draft in match/slices/s005fd260/s005fd260.cpp (no slice row, never byte-exact), moved as is: size 284, retail 268

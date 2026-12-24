@@ -33,7 +33,7 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?globalTime_00a21220@@YANXZ  00a21220  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  _FUN_00a21230@4  00a21230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?release_00a21260@@YIXPAX@Z  00a21260  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSystem.cpp  ?resetHead_00a21290@@YIPAPAXPAPAX@Z  00a21290  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Next@LIter@@QAEAAU1@XZ  00a21290  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?DisconnectFromSubmix@Submix@Audio@EA@@QAE_NXZ  00a21390  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?disconnect_00a21590@@YIXPAD@Z  00a21590  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?get3_00a216d0@@YIXPADPAXPAH22@Z  00a216d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -44,7 +44,7 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?nodeToPayload_00a21c70@@YIPAPAXPAX0PAPAX@Z  00a21c70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?nodeToPayload_00a21c90@@YIPAPAXPAX0PAPAX@Z  00a21c90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?copyRef_00a21d00@@YIPAXPADPAX1PAPAI@Z  00a21d00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/AudioSystem.cpp  ?ringPush_00a21d30@@YIXPADPAXPAI@Z  00a21d30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Push@ListB@@QAEXPAI@Z  00a21d30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?copyRef2_00a21d90@@YIPAXPADPAXPAPAI2@Z  00a21d90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?FreeNodes@PoolList@@QAEXXZ  00a222c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?ARUninitCopy@@YAPAUAR@@PAU1@00@Z  00a225d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

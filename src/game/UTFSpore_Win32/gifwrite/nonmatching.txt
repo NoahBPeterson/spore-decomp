@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-0084d570 341 giflib EGifCompressLine (/O2 /MD /Gy /TP /GS-): LTCG custom register ABI (GifFile in EAX). difftest equiv: UNSUPPORTED (original reads EAX at entry) flags: /O2 /MD /Gy /TP /GS-
 0084d6e0 440 schedule: Built with link-time code generation (see ltcg/ next to this file; tools/matching/ltcg.py) this is 4 bytes away: the load of Left from [edi+0x20] is placed differently, everything else agrees. A mutation search over the statement order found nothing closer. difftest equiv: PASS (365 valid, 67.2% coverage) flags: /O2 /MD /Gy /TP /GS-
 0084d8d0  822  Spore GIF_write (/O2 /MD /Gy /TP /GS-): wrapper around the encoder; the original invokes EGifUpdateLSD/EGifCompressLine through the custom register ABI, so every call site differs. difftest equiv: FAIL (execution mismatch on the first generated input) flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

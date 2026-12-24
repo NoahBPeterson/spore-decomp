@@ -1,2 +1,1 @@
 004c2eb0  0  partial: cSPEditorSkinManager destructor skeleton
-004c3070  0  partial: create_ui_raster skeleton

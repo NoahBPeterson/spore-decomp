@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-00c23300  327  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) social action; the tool slot, inventory lookup, animation and interaction services are unresolved so the tool state writes and the animation binding vanish; equiv UNSUPPORTED (unresolved social services)
 00c234a0  167  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) tool target setter; the creature chain, root and effect helpers are unresolved so the target scale arithmetic and the virtual dispatch dominate; equiv UNSUPPORTED (unresolved tool services)
 00c238b0  927  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) tool interaction scan; the slot, effect, social target and spatial services are unresolved so the entry walk and the two range tests collapse; equiv UNSUPPORTED (unresolved tool services)

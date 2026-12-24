@@ -33,3 +33,5 @@
 0169e310 g_fLocZ_s00d39800
 0169e370 gCreatureModeState
 0169e3e4 g_minimap
+01686af0 s00d42ea0::g_bEditorLaunchedFromPlanet
+0169e294 SP::g_CreatureModeStrategy

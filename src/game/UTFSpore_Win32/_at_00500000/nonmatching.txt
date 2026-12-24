@@ -1,5 +1,3 @@
-00502f60  204  Ed8 copy-ctor: complete; /Od frame + inlined element-copy slot layout differ
-00503a50  190  Ed8 operator=: complete; same uninitialised-bool fix for the inlined fixed-vector assign (third stack arg 0xCC); the matrix blocks are the original's (three VecA copies + two 9-dword rep movsd); only the /Od frame size (0x28 vs 0x10) and register picks differ [equiv PASS 332 valid, 100% cov]
 00505850  0  other: moved from match/slices/s00505850/s00505850.cpp
 005064a0  0  other: moved from match/slices/s00505850/s00505850.cpp
 00506590  0  migrate: byte-exact in match/slices/s00506590/s00506590.cpp, not yet in src/game: stand-in names and /Od temporaries differ
@@ -40,5 +38,4 @@
 00509c80  257  slot-table insert: complete behaviour; equivalence WEAK (259 valid, 51.1% cov -- the emulator's generated inputs only reach part of the original body, below the 60% bar; every reached input agrees). Body: MakePair(509ec0) then thiscall Func73f30(self+0x30, pair) and Func5402c0(self+0x124, &key) on the slot==-1 path, else store {key,idx} into the +0x124 pair list; tail writes {key[0], slot} into the +0x1b8 base pair and widens the key range via Range::Expand on &(+0x30 list)[slot]; byte diff (257) is /Od schedule/frame; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS-
 00509da0  273  range expand: complete behaviour; /Od pointer-local min/max flavour differs; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS-
 0050c3b0  0  other: restored from match/slices/s0050bc80/s0050bc80.cpp; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE
-0050c230  330  bbox/weights + barycentric interp (table f0c, base f8): f44=FLT_MAX, BuildSomethingC(self, f0, tri), optional f44 / count=f48/3 / f4c,f50 outs, then 3x TriInterp3 (f50,f4c,w0) + nested 3-arg VecAdd chain into out; difftest PASS (229 valid, 100% cov); flags: /Od /Ob1 /MD /Gy /TP /arch:SSE
 0050c490  0  other: restored from match/slices/s0050bc80/s0050bc80.cpp; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE

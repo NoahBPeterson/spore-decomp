@@ -1,0 +1,6 @@
+013ec4b8 kVectorEpsilon
+01485548 kOneAndAHalf
+01476b54 kThreeHundredFifty
+0169e294 SP::g_CreatureModeStrategy
+016decac g_attackRequestPlanets
+016dc798 gSimUniverse

@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-007140e0 114 CollectTextures: complete; iterates the object's element vector, and for elements with type tag 0x20d walks the +0x14 array, calling the filter and doing an EASTL intrusive refcount swap (lock xadd AddRef/Release) into the output vector (FUN_711170 append). 236/243 bytes. difftest verdict UNSUPPORTED (3/4 valid, 16.7% coverage). Flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast.
 007144f0  98  record comparator (4 key dwords then 2 more); mpBase is a pointer-to-pointer and the second 2-dword loop was missing; [equiv: PASS]
 007145b0 114 matrix table store; only 12 floats are written and the copy schedule differs

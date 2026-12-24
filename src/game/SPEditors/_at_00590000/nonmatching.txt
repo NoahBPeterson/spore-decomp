@@ -24,7 +24,6 @@
 00597910  0  migrate: byte-exact in match/slices/s00597230/s00597230.cpp, not yet in src/game: UnlockItemFromRowType needs the slice's cCollectableItems stand-in layout
 00597a20  110  container clear sequence scheduling differs
 00597b80  0  migrate: byte-exact in match/slices/s00597230/s00597230.cpp, not yet in src/game: ~cCollectableItems needs the slice's cCollectableItems stand-in layout
-00597e00  56  frame: one stack offset left: retail passes the same 1-byte slot [esp+0xb] as both function-object arguments of 0x595c60 and 0x595dd0 (two lea of one address); ours puts the two objects at +0xa and +0xb. Disjoint scopes, empty-class temporaries, inline-function locals and a union do not share it. novtable on the class plus a barrier after the first +0x4 store keeps the construction-vtable store. flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00595230  0  other: restored from match/slices/s00593840/s00593840.cpp; flags: /O2 /MD /Gy /TP /GS-
 005995d0  0  other: restored from match/slices/s00599040/s00599040.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0059e8d0  575  CanAffordBlockPile: same ceil idiom causes an aligned ebp frame; otherwise same calls/order; flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

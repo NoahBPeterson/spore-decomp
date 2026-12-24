@@ -1,4 +1,3 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
 009983d0  -    RWTextureFactory::ReadResource: complete; vtable-fetch schedule and info struct copy differ
 00998bd0  -    SerAutoUpdate::ProcessChanges: complete; iterator/register schedule not checked
-00998df0  76   SerAutoUpdate ctor: complete; store order differs
