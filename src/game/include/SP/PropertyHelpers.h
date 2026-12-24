@@ -5,8 +5,6 @@
 #include "game/types.h"
 #include "SP/cPropertyList.h"
 
-namespace EA { namespace ResourceMan { class Key; } }
-
 namespace SP {
 
 // Reads the float property propertyID of list into result. False (result untouched) when list is null, the property
@@ -30,9 +28,6 @@ bool GetPropertyAsVector3Array(const cPropertyList* list, uint32_t id, int* coun
 
 // The instance ID of the resource-key property id of list. False when list is null, the property is missing or it is not a key.
 bool GetPropertyAsKeyInstance(const cPropertyList* list, uint32_t id, uint32_t* result);     // 0x006a12a0
-
-// The resource-key-array property id of list: its element count and first element.
-bool GetPropertyAsKeyArray(const cPropertyList* list, uint32_t id, int* count, EA::ResourceMan::Key** keys); // 0x006a0ae0
 
 }  // namespace SP
 

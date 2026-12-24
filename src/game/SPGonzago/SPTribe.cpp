@@ -55,6 +55,10 @@ extern "C" char g_1695460[];
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
 #include "SP/PropertyHelpers.h"
+namespace SP {
+// The resource-key-array property id of list: its element count and first element.
+bool GetPropertyAsKeyArray(const cPropertyList* list, uint32_t id, int* count, EA::ResourceMan::Key** keys);   // 0x006a0ae0
+}
 #include "SP/cIPropertyManager.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cInteractionTarget.h"
