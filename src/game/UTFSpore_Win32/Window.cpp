@@ -2475,7 +2475,7 @@ WindowLayout::~WindowLayout()
 bool WindowLayout::ChildAdd(IRetailWindow* child)
 {
   sGetChildWindowCache.RemoveWindow(child);
-  WindowLayout* childWin = child ? static_cast<WindowLayout*>(child) : 0;
+  WindowLayout* childWin = static_cast<WindowLayout*>(child);
   childWin->AddRef();
   childWin->mpWinParent = this;
   eastl::intrusive_list_node* head = &mChildList.mAnchor;
@@ -2494,14 +2494,14 @@ bool WindowLayout::ChildAdd(IRetailWindow* child)
   childNode->mpNext = it;
   if (mpWinMgr != 0)
     mpWinMgr->AttachWindow(childWin->AsCanonicalWindow());
-  if (childWin->Init()) {
-    UpdateChildClipFlags();
-    UpdateAncestorFlags();
-    InvalidateRecursive();
-    return true;
+  if (!childWin->Init()) {
+    ChildDelete(static_cast<IRetailWindow*>(childWin));
+    return false;
   }
-  ChildDelete(child);
-  return false;
+  UpdateChildClipFlags();
+  UpdateAncestorFlags();
+  childWin->InvalidateRecursive();
+  return true;
 }
 
 // @ 0x009628f0

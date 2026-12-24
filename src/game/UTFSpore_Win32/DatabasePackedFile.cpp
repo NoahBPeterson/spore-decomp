@@ -1374,20 +1374,23 @@ bool EA::ResourceMan::DatabasePackedFile::ReadHeaderRecord()
 // @ 0x008d8e20
 bool EA::ResourceMan::DatabasePackedFile::WriteEmptyHeaderRecord()
 {
-    for (int i = 0; i < 10; ++i)
-        ((uint32_t *)&mHeader)[i] = 0;
+    memset(&mHeader, 0, sizeof(mHeader));
     mHeader.mnUserVersionMajor = mnUserVersionMajor;
     mHeader.mnUserVersionMinor = mnUserVersionMinor;
-    for (int i = 2; i < 10; ++i)
-        ((uint32_t *)&mHeader)[i] = 0;
+    mHeader.mnCreationTime = 0;
+    mHeader.mnUpdatedTime = 0;
+    mHeader.mnIndexRecordType = 0;
+    mHeader.mnIndexRecordEntryCount = 0;
+    mHeader.mnIndexRecordPosition = 0;
+    mHeader.mnIndexRecordSize = 0;
     mbHeaderHasChanged = true;
-    uint32_t r = (uint32_t)WriteHeaderRecord();
-    if ((char)r != 0) {
+    bool bResult = WriteHeaderRecord();
+    if (bResult) {
         if (mpMemoryLocation)
-            return r & 0xffffff00u;
-        r = (uint32_t)mpStream.mpObject->SetSize(0x60);
+            return false;
+        bResult = mpStream->SetSize(0x60);
     }
-    return r;
+    return bResult;
 }
 
 // @ 0x008d8ee0
