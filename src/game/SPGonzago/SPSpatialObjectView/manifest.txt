@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/SPSpatialObjectView.cpp  ?Sync@SpatialA@@QAEXH@Z  00c88550  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  ?Sync@SpatialA@@QAEXM@Z  00c88550  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?FindEntry@cSpatialObject@Simulator@@QAEPAUSpatialEffect@2@H@Z  00c888e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?HasEffect@cSpatialObject@Simulator@@QAE_NH@Z  00c88910  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?EffectIsRunning@cSpatialObject@Simulator@@QAEHH@Z  00c88940  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
