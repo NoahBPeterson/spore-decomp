@@ -1883,7 +1883,6 @@ typedef void* (__thiscall *Fn_p_pi)(void*, int);
 extern "C" void* DAT_013f94d4 = 0;             // 0x013f94d4  space-tool interface key
 extern "C" void* gRandom = 0;                  // 0x01601760  EA::Random global (this)
 struct Obj_s00cb_a050;
-void*   __cdecl SP_PlanetModel();                               // 0x00b3d350 (no arguments: 0x00cbad00 pushes nothing)
 void*   __cdecl SP_EffectsManagerPtr();                         // 0x0067ddd0
 void*   __cdecl SP_NounManager();                               // 0x00b3d300
 void*   __cdecl SP_ToolManager();                               // 0x00b3d240
@@ -3333,7 +3332,7 @@ struct cPlanetModel_cb46f0 { float GetGravity(); };   // 0x00b7e490
 // @ 0x00cb46f0
 bool __cdecl CalculateFiringVelocity_cb46f0(V_cb46f0 from, V_cb46f0 to, float speed, V_cb46f0& velocity, V_cb46f0 targetVelocity)
 {
-    float gravity = ((cPlanetModel_cb46f0*)SP_PlanetModel())->GetGravity();
+    float gravity = ((cPlanetModel_cb46f0*)SP::PlanetModel())->GetGravity();
     float speedSq = speed * speed;
     float angle = 1.5707964f - (float)acos(-((to - from).Length() * gravity / (speed * speed))) * 0.5f;
     if (targetVelocity != *(const V_cb46f0*)&gWorldWaterPoint) {
@@ -7484,7 +7483,7 @@ bool SP::cICBM::Update()
         return false;
     }
     Vector3* p2 = (Vector3*)((Fn_p_p)VTSLOT(loco, 0x2c))(loco);
-    if (!((Obj_s00cb_a050*)SP_PlanetModel())->m_b81f90(p2))
+    if (!((Obj_s00cb_a050*)SP::PlanetModel())->m_b81f90(p2))
         return true;
     ((cProjectileBase*)((char*)this - 0x504))->ExplodeICBM();
     return false;
