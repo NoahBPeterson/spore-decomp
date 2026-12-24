@@ -217,7 +217,42 @@ def link(objs, aliases, tag, tmp):
     return {"refs": refs, "symbols": int(m[1]) if m else 0, "dup": len(re.findall(r"LNK2005", text))}
 
 
-def measure(jobs, listing=None, defs=None, do_link=False, aliases=None, objects=None):
+def homes(per, files):
+    """{address: (file, symbol)} of every function src/game defines: a manifest or equivalent.txt row gives the symbol;
+    a `// @ 0x` marker alone (a function that does not match yet) gives "-" """
+    home, some = {}, set(files)
+    for f in files:
+        for m in MARK.findall(open(os.path.join(ROOT, f), errors="replace").read()):
+            home.setdefault(int(m, 16), (f, "-"))
+    home.update({va: (f, s) for f, l in per.items() if f in some for s, va in l})
+    return home
+
+
+def data_names():
+    """{identifier: {address}} from the data.txt rows"""
+    out = collections.defaultdict(set)
+    for p in glob.glob(os.path.join(ROOT, "src", "game", "**", "data.txt"), recursive=True):
+        for l in open(p, errors="replace"):
+            m = re.match(r"([0-9a-fA-F]{8})\s+([\w:]+)", l)
+            if m:
+                out[m[2].split("::")[-1]].add(int(m[1], 16))
+    return out
+
+
+def address_of(name, here, everywhere, named, data_rows, notes):
+    """the retail address a name stands for, or None.  here / everywhere: the addresses matched functions of this file /
+    of any file give it"""
+    va = next(iter(here)) if len(here) == 1 else next(iter(everywhere)) if len(everywhere) == 1 else None
+    if va is None:
+        m = HEX.match(name)
+        va = int(m[1], 16) if m else named.get(name)
+    for c in (data_rows.get(short(name), ()), notes.get(short(name), ())):
+        if va is None and len(c) == 1:
+            va = next(iter(c))
+    return va if va is not None and 0x401000 <= va < 0x02000000 else None
+
+
+def measure(jobs, listing=None, defs=None, names=None, do_link=False, aliases=None, objects=None):
     prints = {int(d["va"], 16): d for d in map(json.loads, open(os.path.join(ROOT, "tools", "ci", "fingerprints.jsonl")))}
     sizes = {v: d["size"] for v, d in prints.items()}
     per, flags, named = rows()
@@ -262,18 +297,8 @@ def measure(jobs, listing=None, defs=None, do_link=False, aliases=None, objects=
         if len(strong[s]) > 1:
             print("defined twice: %s in %s" % (s, ", ".join(strong[s])), flush=True)
     have |= {va for f, l in per.items() if out.get(f) for _s, va in l}
-    home = {}                                                # address: (file, symbol) of the definition
-    for f, r in out.items():
-        if r:
-            for m in MARK.findall(open(os.path.join(ROOT, f), errors="replace").read()):
-                home.setdefault(int(m, 16), (f, "-"))
-    home.update({va: (f, s) for f, l in per.items() if out.get(f) for s, va in l})
-    data_rows = collections.defaultdict(set)
-    for p in glob.glob(os.path.join(ROOT, "src", "game", "**", "data.txt"), recursive=True):
-        for l in open(p, errors="replace"):
-            m = re.match(r"([0-9a-fA-F]{8})\s+([\w:]+)", l)
-            if m:
-                data_rows[m[2].split("::")[-1]].add(int(m[1], 16))
+    home = homes(per, [f for f, r in out.items() if r])      # address: (file, symbol) of the definition
+    data_rows = data_names()
     modules = json.load(open(os.path.join(ROOT, "tools", "site", "modules.json")))
     starts = [int(r[0], 16) for r in modules["runs"]]
 
@@ -282,14 +307,8 @@ def measure(jobs, listing=None, defs=None, do_link=False, aliases=None, objects=
         return modules["modules"][modules["runs"][i][1]] if i >= 0 else ""
 
     def reason(f, name, here):
-        va = next(iter(here)) if len(here) == 1 else next(iter(adr[name])) if len(adr.get(name, ())) == 1 else None
+        va = address_of(name, here, adr.get(name, ()), named, data_rows, notes[f])
         if va is None:
-            m = HEX.match(name)
-            va = int(m[1], 16) if m else named.get(name)
-        for c in (data_rows.get(short(name), ()), notes[f].get(short(name), ())):
-            if va is None and len(c) == 1:
-                va = next(iter(c))
-        if va is None or not 0x401000 <= va < 0x02000000:
             return "unknown", None
         if va in have:
             return "name", va
@@ -307,6 +326,11 @@ def measure(jobs, listing=None, defs=None, do_link=False, aliases=None, objects=
                 n[why] += 1
                 lines.append("\t".join((why, "%08x" % va if va else "-", f, name,
                                         *(home.get(va, ("-", "-")) if why == "name" else ()))))
+    if names:                                                # a string literal is in every user's object: left out
+        every = {s: "" for r in out.values() if r for s in r[0] if not s.startswith("??_C")}
+        every.update({s: "\t" + ("%08x" % next(iter(v)) if len(v) == 1 else "-") for s, v in adr.items() if v and s not in known})
+        with open(names, "w") as fh:
+            fh.write("".join(s + v + "\n" for s, v in sorted(every.items())))
     if listing:
         with open(listing, "w") as fh:
             fh.write("".join(l + "\n" for l in sorted(lines)))
@@ -346,12 +370,14 @@ def main():
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--list", help="write one line per reference to this file")
     ap.add_argument("--defs", help="write 'symbol<TAB>file' for each function and global to this file (tools/ci/dup_check.py)")
+    ap.add_argument("--names", help="write every name some file defines, inline ones too, to this file, and 'name<TAB>address' for each "
+                    "undefined name matched functions give an address for, '-' if they disagree (tools/ci/name_check.py)")
     ap.add_argument("--link", action="store_true", help="also run link.exe over every object, with and without link-time aliases")
     ap.add_argument("--aliases", help="with --link: write the alias list ('caller_name=definer_name' per line) to this file")
     ap.add_argument("--objects", help="keep the compiled objects in this directory (a second run recompiles only what changed)")
     ap.add_argument("--date", help="the point's day (default: today, UTC)")
     a = ap.parse_args()
-    p = measure(a.jobs, a.list, a.defs, a.link, a.aliases, a.objects)
+    p = measure(a.jobs, a.list, a.defs, a.names, a.link, a.aliases, a.objects)
     p["sha"] = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     try:
         hist = json.load(open(a.history))

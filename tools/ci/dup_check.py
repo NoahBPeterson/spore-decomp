@@ -46,6 +46,7 @@ def main():
     ap.add_argument("--defs", required=True)
     ap.add_argument("--from-file", required=True, help="the changed files, one per line")
     ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--objects", help="keep the objects in this directory, so name_check.py does not compile them again")
     a = ap.parse_args()
     if not os.path.exists(a.defs) or not os.path.getsize(a.defs):
         print("The list of what main defines could not be fetched, so duplicates were not checked.")
@@ -65,10 +66,11 @@ def main():
         files = [f for f in files if os.path.isfile(os.path.join(ROOT, f))]
         with cf.ThreadPoolExecutor(a.jobs) as pool:
             return {f: None if r is None else {n for n, many in r[0].items() if not many}
-                    for f, r in pool.map(lambda f: L.one(f, flags.get(f, L.DEFAULT), {}, ()), files)}
+                    for f, r in pool.map(lambda f: L.one(f, flags.get(f, L.DEFAULT), {}, (), bool(a.objects)), files)}
 
     with tempfile.TemporaryDirectory(prefix="dup_check_") as tmp:
-        L.R.OBJ_DIR = tmp
+        L.R.OBJ_DIR = os.path.abspath(a.objects) if a.objects else tmp
+        os.makedirs(L.R.OBJ_DIR, exist_ok=True)
         found, broken = clashes(changed, index, defines)
     for f in broken:
         print("DOES NOT COMPILE  %s" % f)
