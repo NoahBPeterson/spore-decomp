@@ -2981,6 +2981,7 @@ public:
     uint8_t  pad1010[0x1674 - 0x1010];            // +0x1010..+0x1673
     void*    mpPlayer;                            // +0x1674
 
+    cLoco* AsSpatialObject() { return &mLoco; }
     __forceinline float GetFood() { return ((::SP::cSPCreatureBase*)this)->GetHunger(); }                   // 0x00c0b9c0, ret 0
     __forceinline void SetFood(float f) { ((::Simulator::cCreatureBase*)this)->ClampHunger(f); }            // 0x00c0b9d0, ret 4
     __forceinline bool Flag388() { return ((::C_s00c0_bd70*)this)->Flag388(); }                   // 0x00c0c0e0, ret 0
@@ -3045,7 +3046,7 @@ struct StateSit {                                  // 0x00d86130
     uint32_t pad00[4];                             // +0x00..+0x0f
     float    mf10;                                 // +0x10
     uint32_t pad14[3];                             // +0x14..+0x1f
-    cNoun*   mp20;                                 // +0x20
+    EA::AutoRefCount<cNoun> mp20;                  // +0x20
 };
 struct StateEvolve {                               // 0x00d85f20
     int      m0;                                   // +0x00
@@ -13404,20 +13405,17 @@ void __cdecl FUN_00d86130(Citizen* c, void*, void*, void*, void*, StateSit* st)
             c->FUN_00c0bbe0();
         }
     } else {
-        c->mLoco.vf40(c->vf80(0));
+        c->AsSpatialObject()->vf40(c->vf80(0));
         c->FUN_00c0bbe0();
     }
-    ((cGlobalMgr*)::SP::GonzagoPhysics())->FUN_00b453a0(&c->mLoco);
+    ::SP::GonzagoPhysics()->EnableCreatureCollisions((::SP::cSpatialObject*)&c->mLoco);
     c->mb131 = 0;
     c->mb12f = 1;
     c->FUN_00c14750(0);
     c->mFlagsB58 &= 0xfffefffb;
-    if (cNoun* noun = st->mp20) {
-        if (!noun->IsFinished())
-            ((cGameNounManager_s00d8_5ad0*)::SP::NounManager())->RemoveNoun(st->mp20);
-    }
-    if (cNoun* noun = st->mp20)
-        noun->Release();
+    if (st->mp20 && !st->mp20->IsFinished())
+        ::SP::NounManager()->RemoveNoun((::SP::cGameData*)st->mp20.get());
+    st->~StateSit();
 }
 
 // @ 0x00d86240
