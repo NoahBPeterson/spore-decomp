@@ -3885,7 +3885,9 @@ struct PaintHandlerBase {                                // the message handler 
     virtual int AddRef();
     virtual int Release();
 };
-struct PaintAutoHandler {                                // EA::Messaging::AutoHandler with its inline bodies
+// EA::Messaging::AutoHandler with its inline bodies: its header declares the constructor and destructor without them,
+// and retail has both inline in PaintMgr
+struct PaintAutoHandler {
     EA::Messaging::Server*   mpServer;                   // +0x00
     EA::Messaging::IHandler* mpHandler;                  // +0x04
     unsigned int*            mpIdArray;                  // +0x08

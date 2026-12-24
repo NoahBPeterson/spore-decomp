@@ -3157,8 +3157,7 @@ struct TribeArchetype {
     }
     TribeArchetype& operator=(const TribeArchetype& o);           // 0x00c96840 (ret 4)
 };
-// @ 0x01355f90 ??__EgTribeArchetypes@@YAXXZ
-TribeArchetype gTribeArchetypes[96];                              // 0x01695458
+extern TribeArchetype gTribeArchetypes[96];                       // 0x01695458
 struct cRefObj { virtual void AddRef(); virtual void Release(); virtual void Release2(); };
 struct SlotPair {
     uint32_t a, b, c, d;
@@ -4296,6 +4295,9 @@ class cTribe_s00c9_82a0
 }
 // ---- items of slice s00c982a0 end
 
+
+// @ 0x01355f90 ??__EgTribeArchetypes@@YAXXZ
+TribeArchetype gTribeArchetypes[96];
 
 // @ 0x00c8e310
 IOObject* __cdecl F8e310(IOObject* pStream, const uint32_t* pData)

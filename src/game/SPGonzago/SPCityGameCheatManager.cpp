@@ -119,8 +119,8 @@ void cCommandSetVehicleWeapons::Execute(void *args)
     if (pArgs->NumArguments() > 1) {
         void **vt = *(void ***)m_parser;
         char const *pName = (*pArgs)[1];
-        void *pResult = ((void *(__thiscall *)(void *, void *))vt[0x9c / 4])(m_parser, (void *)pName);
-        VehicleObject::DebugChangeWeapons((unsigned int)pResult);
+        unsigned int weaponIndex = ((unsigned int(__thiscall *)(void *, void *))vt[0x9c / 4])(m_parser, (void *)pName);
+        VehicleObject::DebugChangeWeapons(weaponIndex);
     }
 }
 
