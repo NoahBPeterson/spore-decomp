@@ -208,6 +208,7 @@ struct CStub {  // defined in SPGonzago/_at_00be0000.cpp
 struct RefOps {  // defined in SPGonzago/SPVehicle.cpp
     void* AssignA(RefOps*);  // 0x00ca0940
 };
+struct C_s00c0_bd70 { bool Flag388(); };  // 0x00c0c0e0, defined in SPGonzago/SPCreatureBase.cpp
 struct StringOwner {  // defined in SPGonzago/SPVehicle.cpp
     void FUN_00ca7250(char*);  // 0x00ca7250
 };
@@ -431,7 +432,7 @@ struct cVehicle : cVehicleBase {
     const Vector3& GetPosition();                                  // 0x00c9e880 -> +0xb80
     bool CanOccupyTerrain(int data);                               // 0x00c9e960
     Info* FUN_00ca71d0();                                          // 0x00ca71d0 (SP::cVehicle::GetFrontOrder)
-    void FUN_00ca7250(const char* msg);                            // 0x00ca7250 (SP::cVehicle::SetBTEndInfo)
+    __forceinline void FUN_00ca7250(const char* msg) { ((::StringOwner*)this)->FUN_00ca7250((char*)msg); }  // 0x00ca7250 (SP::cVehicle::SetBTEndInfo)
     void FUN_00c9fb40(Vector3 pos, float minRange, float maxRange); // 0x00c9fb40 (SP::cVehicle::SetPositionCriteria)
     void FUN_00caa900();                                           // 0x00caa900
     void FUN_00ca03a0(void* p);                                    // 0x00ca03a0
@@ -1199,7 +1200,7 @@ virtual void v17();
     uint8_t  padb5f[4];
     // ---- predicates / lookups (plain members, direct calls in the original) ----
     bool          IsBaby();                                   // 0x00c0b770
-    bool          IsEpic();                                   // 0x00c0c0e0
+    __forceinline bool IsEpic() { return ((::C_s00c0_bd70*)this)->Flag388(); }  // 0x00c0c0e0
     cCombatant_s00dc_2720*   GetCombatantTarget();                       // 0x00c0ee60
     cGroup*       GetTargetGroup();                           // 0x00c38b00
     // ---- posse-member interface (0x00c3daa0 / 0x00c3be70) ----
@@ -4529,14 +4530,13 @@ struct MoveGoal_dc7150 {
           mNoProgressTime(0.0f), mMovementFlags(0) {}
     ~MoveGoal_dc7150() { if (mpPathBegin && ((int*)mpPathBegin)[-1] != 0) operator delete[](mpPathBegin); }
 };
-extern "C" uint32_t g_147c438[3];                                 // 0x0147c438 stop sound per vehicle locomotion type
+extern "C" void* g_147c438[3];                                    // 0x0147c438 stop sound per vehicle locomotion type
 extern "C" uint32_t g_147c42c[3];                                 // 0x0147c42c UI sound per vehicle locomotion type
-void Start3dSoundByName(unsigned int name, unsigned int context, float x, float y, float z);   // 0x00571f80
 void RecordEvent2(unsigned int name, unsigned int context);        // 0x00435ed0
-inline unsigned int GetAudioContext_dc7150()
+inline void* GetAudioContext_dc7150()
 {
     void* audio = GetSystemAT();
-    return audio ? (unsigned int)VCall1(audio, 0x20) : 0;
+    return audio ? (void*)VCall1(audio, 0x20) : 0;
 }
 
 // @ 0x00dc7150
@@ -4548,9 +4548,9 @@ bool Node7150(cVehicle* self, int, int, int, int, NodeState7150* st)
     self->mLoco.Vdc(&MoveGoal_dc7150());
     if (SP::GetCurrentGameMode() == 0x1654c10) {
         const Vector3& pos = self->mLoco.GetPosition();
-        Start3dSoundByName(g_147c438[self->mState], GetAudioContext_dc7150(), pos.x, pos.y, pos.z);
+        Start3dSoundByName_00571f80(g_147c438[self->mState], GetAudioContext_dc7150(), pos.x, pos.y, pos.z);
     } else if (self->mLoco.Vf58()) {
-        RecordEvent2(g_147c42c[self->mState], GetAudioContext_dc7150());
+        RecordEvent2(g_147c42c[self->mState], (unsigned int)GetAudioContext_dc7150());
     }
     if (self->mD04)
         self->FUN_00ca03a0((void*)0x2481db4);

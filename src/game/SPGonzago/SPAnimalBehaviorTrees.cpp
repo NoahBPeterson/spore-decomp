@@ -4336,10 +4336,9 @@ struct CreatureContext {                 // object returned by cCreature::Get()
 struct Herd {
     __forceinline void* GetPosition() { return (void*)NounPositionOf(this); }   // 0x00c6acc0
 };
-struct TimeOfDay {
-    int IsNight(void* pPosition);     // 0x00bc2b80
-};
-TimeOfDay* __cdecl FUN_00bc30b0_s00d8_e8d0();       // 0x00bc30b0
+extern "C" void* Instance();                         // 0x00bc30b0 cTimeOfDay::Instance
+struct cTimeOfDay { int FUN_00bc2b80(void* pPosition); };   // 0x00bc2b80
+__forceinline int IsNightAt(void* pPosition) { return ((cTimeOfDay*)Instance())->FUN_00bc2b80(pPosition); }
 struct WorldEvent {                      // 0x7b4 bytes
     u32          mn000;           // +0x000
     int          mnMinMembers;    // +0x004  smallest herd that may do it
@@ -4353,10 +4352,9 @@ struct WorldEventVector {
     WorldEvent*  mpBegin;         // +0x00
     WorldEvent*  mpEnd;           // +0x04
 };
-struct WEMap_s00d8_e8d0 {
-    WorldEventVector* FUN_00bc7610(u32 nSet, char bB);   // 0x00bc7610
-};
-WEMap_s00d8_e8d0* __cdecl FUN_00b3d4e0_s00d8_e8d0();   // 0x00b3d4e0
+struct WE;
+struct WEMap { WE* FUN_00bc7610(unsigned int nSet, char bB); };   // 0x00bc7610
+__forceinline WorldEventVector* FindWorldEvents(u32 nSet) { return (WorldEventVector*)((WEMap*)SP::CinematicManager())->FUN_00bc7610(nSet, 0); }
 struct DramaMgr {
     void ConsumeDramaEvents(unsigned int eventType);   // 0x00d4d5c0
     void Trigger(uint32_t nEvent, uint32_t nArg);   // 0x00d4d790
@@ -17259,11 +17257,11 @@ float __cdecl FUN_00d8f560(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 flags, B
 
     CreatureContext* herd = c->Get();
     u32 nSet = herd->mn15C == 7 ? 0x564c4af : 0x564c4d5;
-    WorldEventVector& events = *FUN_00b3d4e0_s00d8_e8d0()->FUN_00bc7610(nSet, 0);
+    WorldEventVector& events = *FindWorldEvents(nSet);
     if (events.mpBegin == events.mpEnd)
         return 0.0f;
 
-    int nTimeOfDay = FUN_00bc30b0_s00d8_e8d0()->IsNight(herd->GetPosition()) ? 1 : 2;
+    int nTimeOfDay = IsNightAt(herd->GetPosition()) ? 1 : 2;
     int nMembers = (int)(herd->mpMembersEnd - herd->mpMembersBegin);
     u32 nAgeMask = 0;
     if (c->FUN_c0b7a0())
