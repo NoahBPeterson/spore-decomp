@@ -8034,107 +8034,88 @@ int GetDesiredAvatarHerd(uint8_t includeLoose)
 }
 
 // ---- stand-ins for 0x00d40cc0 (slice s00d40cc0) ----
-struct RefObj_s00d40cc0 { virtual void AddRef(); virtual void Release(); };
-struct Vec3_s00d40cc0 { float x, y, z; };
-struct RefVec_s00d40cc0 {
-    RefObj_s00d40cc0** mpBegin;
-    RefObj_s00d40cc0** mpEnd;
-    RefObj_s00d40cc0** mpCapacity;
-    void FUN_00aea5d0(RefObj_s00d40cc0** pos, RefObj_s00d40cc0* const& value); // 0x00aea5d0
+struct cHerd_s00d40cc0;
+struct cCreature_s00d40cc0 {
+    virtual void AddRef();
+    virtual void Release();
+    cHerd_s00d40cc0* GetHerd();                          // 0x00c04590
+    void SetHerd(cHerd_s00d40cc0* herd);                 // 0x00c045a0
+    char pad004[0x128 - 4];
+    EA::AutoRefCount<cHerd_s00d40cc0> mpHerd;            // +0x128
 };
-struct Creature_s00d40cc0 {
-    u8 mPad00[0x40];
-    RefVec_s00d40cc0 mHerdMembers;        // +0x40
-    u8 mPad4c[0x38];
-    u8 mbInHerd;                          // +0x84
-    u8 mPad85[3];
-    u32 mField88;                         // +0x88
-    u32 mField8c;
-    u32 mField90;                         // +0x90
-    u8 mPad94[0x5c];
-    u32 mFieldF0;                         // +0xf0
-    u8 mPadF4[0x34];
-    Creature_s00d40cc0* mTarget;          // +0x128
+struct cCreatureVector_s00d40cc0 {
+    typedef EA::AutoRefCount<cCreature_s00d40cc0> value_type;
+    value_type* mpBegin;
+    value_type* mpEnd;
+    value_type* mpCapacity;
+    __declspec(noalias) void DoInsertValue(value_type* position, const value_type& value);   // 0x00aea5d0   (noalias: retail keeps the value in a register around it)
+    void push_back(const value_type& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) value_type(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
 };
-struct Avatar_s00d40cc0 {
-    void* FUN_00b1fdc0(Creature_s00d40cc0* pCreature);   // 0x00b1fdc0
+struct cHerd_s00d40cc0 {
+    virtual void AddRef();
+    virtual void Release();
+    char pad004[0x3c];
+    cCreatureVector_s00d40cc0 mMembers;                  // +0x40
+    char pad04c[0x84 - 0x4c];
+    bool mbAvatarHerd;                                   // +0x84
+    char pad085[3];
+    u32  mField88;                                       // +0x88
+    char pad08c[4];
+    u32  mField90;                                       // +0x90
+    char pad094[0xf0 - 0x94];
+    u32  mFieldF0;                                       // +0xf0
 };
-struct NounMgr_s00d40cc0 {
-    Avatar_s00d40cc0* FUN_00b1fdb0();                    // 0x00b1fdb0
-    void* FUN_00f67d90();                                // 0x00f67d90
+struct cNounManager_s00d40cc0 {
+    cCreature_s00d40cc0* GetAvatar();                    // 0x00b1fdb0
+    void SetAvatarHerd(cHerd_s00d40cc0* herd);           // 0x00b1fdc0
+    void* GetHerdManager();                              // 0x00f67d90
 };
-struct AvatarOwner_s00d40cc0 {
-    void FUN_00c045a0(Creature_s00d40cc0* pHerd);        // 0x00c045a0
-    Creature_s00d40cc0* FUN_00c04590();                  // 0x00c04590
-};
-struct Profiles_s00d40cc0 { void FUN_004df420(); };      // 0x004df420
-struct Sphere_s00d40cc0 { void FUN_00c77320(u32 id); };  // 0x00c77320
-Profiles_s00d40cc0* __cdecl FUN_00401090_s00d40cc0();
-NounMgr_s00d40cc0*  __cdecl FUN_00b3d300_s00d40cc0();
-bool                __cdecl FUN_00acca00_s00d40cc0(void* a, void* b);
-int                 __cdecl FUN_00d40b40_s00d40cc0(u8 includeLoose);
-void*               __fastcall FUN_00c0bc00_s00d40cc0(void* pCreature);
+struct cSpeciesManager_s00d40cc0 { void* GetAvatarProfile(); };             // 0x004df420
+struct cSphere_s00d40cc0 { void FUN_00c77320(u32 id); };                    // 0x00c77320
+struct cVec3_s00d40cc0 { float x, y, z; cVec3_s00d40cc0() { *(u32*)&x = 0; *(u32*)&y = 0; *(u32*)&z = 0; } };
+cSpeciesManager_s00d40cc0* __cdecl SpeciesManager_s00d40cc0();              // 0x00401090
+cNounManager_s00d40cc0* __cdecl NounManager_s00d40cc0();                    // 0x00b3d300
+bool __cdecl RemoveMember_s00d40cc0(cCreatureVector_s00d40cc0& members, cCreature_s00d40cc0* const& creature);   // 0x00acca00
+cHerd_s00d40cc0* __cdecl GetDesiredAvatarHerd_s00d40cc0(bool includeLoose); // 0x00d40b40
+void* __fastcall GetEffectTarget_s00d40cc0(cCreature_s00d40cc0* creature);  // 0x00c0bc00
 
+// Moves the avatar into another creature's herd.
 // @ 0x00d40cc0
-bool FUN_00d40cc0(Creature_s00d40cc0* pArg)
+bool FUN_00d40cc0(cCreature_s00d40cc0* pCreature)
 {
-    NounMgr_s00d40cc0* volatile hMgr = 0;
-    Profiles_s00d40cc0* pProfiles = FUN_00401090_s00d40cc0();
-    NounMgr_s00d40cc0* pMgr = FUN_00b3d300_s00d40cc0();
-    hMgr = pMgr;
-    pProfiles->FUN_004df420();
-    Avatar_s00d40cc0* pAvatar = pMgr->FUN_00b1fdb0();
-    Creature_s00d40cc0* pOld = ((AvatarOwner_s00d40cc0*)pAvatar)->FUN_00c04590();
+    cSpeciesManager_s00d40cc0* const speciesManager = SpeciesManager_s00d40cc0();
+    cNounManager_s00d40cc0* const nounManager = NounManager_s00d40cc0();
+    speciesManager->GetAvatarProfile();
+    cCreature_s00d40cc0* const avatar = nounManager->GetAvatar();
+    cCreature_s00d40cc0* member = avatar;
+    cHerd_s00d40cc0* const oldHerd = avatar->GetHerd();
+    cHerd_s00d40cc0* const newHerd = pCreature ? pCreature->mpHerd : EA::AutoRefCount<cHerd_s00d40cc0>();
 
-    bool bOwn = false;
-    Creature_s00d40cc0** pp;
-    if (pArg) {
-        pp = &pArg->mTarget;
-    } else {
-        pArg = 0;
-        bOwn = true;
-        pp = &pArg;
-    }
-    Creature_s00d40cc0* pNew = *pp;
-    if (bOwn && pArg)
-        ((RefObj_s00d40cc0*)pArg)->Release();
-
-    if (!pNew || pNew == pOld)
-        return false;
-
-    pOld->mbInHerd = 0;
-    Avatar_s00d40cc0* pAvatarCopy = pAvatar;
-    FUN_00acca00_s00d40cc0(&pOld->mHerdMembers, &pAvatarCopy);
-    ((Avatar_s00d40cc0*)hMgr)->FUN_00b1fdc0(pNew);
-
-    RefObj_s00d40cc0* pRef = (RefObj_s00d40cc0*)pAvatar;
-    if (pRef)
-        pRef->AddRef();
-    RefVec_s00d40cc0& vec = pNew->mHerdMembers;
-    if (vec.mpEnd < vec.mpCapacity) {
-        RefObj_s00d40cc0** slot = vec.mpEnd++;
-        if (slot) {
-            *slot = pRef;
-            if (pRef)
-                pRef->AddRef();
+    if (newHerd && newHerd != oldHerd) {
+        oldHerd->mbAvatarHerd = false;
+        RemoveMember_s00d40cc0(oldHerd->mMembers, member);
+        nounManager->SetAvatarHerd(newHerd);
+        newHerd->mMembers.push_back(avatar);
+        avatar->SetHerd(newHerd);
+        newHerd->mbAvatarHerd = true;
+        newHerd->mField88 = oldHerd->mField88;
+        newHerd->mFieldF0 = oldHerd->mFieldF0;
+        newHerd->mField90 = 0;
+        if (newHerd == GetDesiredAvatarHerd_s00d40cc0(true)) {
+            cSphere_s00d40cc0* const sphere = (cSphere_s00d40cc0*)NounManager_s00d40cc0()->GetHerdManager();
+            sphere->FUN_00c77320(0x514a219);
+            cVec3_s00d40cc0 a, b, c;
+            FUN_00e39710(0xbd1d1b99, GetEffectTarget_s00d40cc0(avatar), &c, &b, &a);
         }
-    } else {
-        vec.FUN_00aea5d0(vec.mpEnd, pRef);
+        return true;
     }
-    if (pRef)
-        pRef->Release();
-
-    ((AvatarOwner_s00d40cc0*)pAvatar)->FUN_00c045a0(pNew);
-    pNew->mbInHerd = 1;
-    pNew->mField88 = pOld->mField88;
-    pNew->mFieldF0 = pOld->mFieldF0;
-    pNew->mField90 = 0;
-    if (pNew == (Creature_s00d40cc0*)FUN_00d40b40_s00d40cc0(1)) {
-        ((Sphere_s00d40cc0*)FUN_00b3d300_s00d40cc0()->FUN_00f67d90())->FUN_00c77320(0x514a219);
-        Vec3_s00d40cc0 a = {}, b = {}, c = {};
-        FUN_00e39710(0xbd1d1b99, FUN_00c0bc00_s00d40cc0(pAvatar), &c, &b, &a);
-    }
-    return true;
+    return false;
 }
 
 // @ 0x00d40e70
