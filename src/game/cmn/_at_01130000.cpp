@@ -531,31 +531,35 @@ checkp:
 
 // @ 0x01131e00
 namespace rw { namespace audio { namespace core {
+struct SndStreamInit {
+    int m00; int m04; int m08; int m0c; char pad10[0x10]; int m20; char pad24[0x78]; int m9c; volatile int ma0; int ma4; int ma8; int mac; int mb0; int mb4;
+    int mb8[10]; int me0; int me4; int me8; int mec; int mf0;
+};
 SndStreamState* SndStream_init(int a0, int a1, int a2, int a3, int a4, int* out, int a6, SndStreamState* self)
 {
-    fi(self, 0x9c) = a6;
-    fi(self, 0x20) = a0;
-    fi(self, 0xac) = a1;
-    fi(self, 0xa8) = a2;
-    fi(self, 0xe0) = a4;
-    fi(self, 0x00) = 0;
-    fi(self, 0xe8) = 0;
-    fi(self, 0xec) = 0;
-    fi(self, 0xf0) = 0;
-    fi(self, 0x04) = 0;
-    fi(self, 0x08) = 0;
-    fi(self, 0xe4) = 0;
-    fi(self, 0xb8) = 0; fi(self, 0xbc) = 0; fi(self, 0xc0) = 0; fi(self, 0xc4) = 0;
-    fi(self, 0xc8) = 0; fi(self, 0xcc) = 0; fi(self, 0xd0) = 0; fi(self, 0xd4) = 0;
-    fi(self, 0xd8) = 0; fi(self, 0xdc) = 0;
-    fi(self, 0x0c) = -1;
-    if (fi(self, 0x9c) == -1)
-        fi(self, 0x9c) = ((Stream*)a4)->FUN_011e6cc0();
-    fi(self, 0xa0) = fi(self, 0x9c);
-    fi(self, 0xa4) = fi(self, 0x00);
-    fi(self, 0xa0) = fi(self, 0x9c) - fi(self, 0x00);
-    fi(self, 0xb4) = -1;
-    *out = fi(self, 0x00);
+    SndStreamInit* s = (SndStreamInit*)self;
+    s->m20 = a0;
+    s->m9c = a6;
+    s->mac = a1;
+    s->ma8 = a2;
+    s->me0 = a4;
+    s->m00 = 0;
+    s->me8 = 0;
+    s->mec = 0;
+    s->mf0 = 0;
+    s->m04 = 0;
+    s->m08 = 0;
+    s->me4 = 0;
+    for (int i = 0; i < 10; ++i)
+        s->mb8[i] = 0;
+    s->m0c = -1;
+    if (s->m9c == -1)
+        s->m9c = ((Stream*)a4)->FUN_011e6cc0();
+    s->ma0 = s->m9c;
+    s->ma4 = s->m00;
+    s->ma0 = s->m9c - s->m00;
+    s->mb4 = -1;
+    *out = s->m00;
     SndStream_parseHeader((unsigned char*)a1, (unsigned)a2, 0, self, (unsigned*)out);
     return self;
 }

@@ -2208,6 +2208,13 @@ struct State1c
 	Rec1c    rec[8];         // +0x04
 };
 typedef void (__cdecl *ActionFn)(void* self);
+struct ActionPtr
+{
+	IRefCounted* mpObject;
+	ActionPtr() : mpObject(0) {}
+	void operator=(IRefCounted* object) { mpObject = object; }
+	operator IRefCounted*() const { return mpObject; }
+};
 struct Rec44
 {
 	uint32_t pad00[8];       // +0x00 .. +0x1f
@@ -2219,14 +2226,16 @@ struct Rec44
 	uint32_t a10;            // +0x30
 	ActionFn callback;       // +0x34
 	uint32_t a18;            // +0x38
-	IRefCounted* ptr1c;      // +0x3c
-	IRefCounted* ptr20;      // +0x40
+	ActionPtr ptr1c;         // +0x3c
+	ActionPtr ptr20;         // +0x40
+
+	Rec44() : kind(0), state(-1), sub(-1) {}
 };
 struct State44
 {
 	Rec44* SetupAction(float f, uint32_t a, ActionFn cb, uint32_t c, uint32_t unused);
 	void ReleaseAction();
-	State44* Reset(uint32_t v);
+	State44(uint32_t v);
 	void ReleaseAll();
 	void ClearAll();
 	Rec44* Find(uint32_t key);
@@ -2275,14 +2284,6 @@ struct IntArray
 	uint8_t  pad[0x220];     // +0x000
 	uint32_t vals[64];       // +0x220
 };
-static void InitRec44(Rec44* r, uint32_t none)
-{
-	r->kind = 0;
-	r->state = none;
-	r->sub = none;
-	r->ptr1c = 0;
-	r->ptr20 = 0;
-}
 // ---- items of slice s00bc8ff0 end
 
 // ---- items of slice s00bca040 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -7130,20 +7131,10 @@ void State44::ReleaseAction()
 }
 
 // @ 0x00bc9ea0
-State44* State44::Reset(uint32_t v)
+State44::State44(uint32_t v)
 {
-	uint32_t none = (uint32_t)-1;
-	InitRec44(&rec[0], none);
-	InitRec44(&rec[1], none);
-	InitRec44(&rec[2], none);
-	InitRec44(&rec[3], none);
-	InitRec44(&rec[4], none);
-	InitRec44(&rec[5], none);
-	InitRec44(&rec[6], none);
-	InitRec44(&rec[7], none);
 	flag = 0;
 	vals[0] = v;
-	return this;
 }
 
 // @ 0x00bc9fa0

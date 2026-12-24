@@ -50,3 +50,4 @@
 ../src/game/SPTerrain/_at_00f40000.cpp  ?SetAction@W@ns_f43a10@@QAEXHPAX@Z  00f43af0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?RefreshActions@W@ns_f43a10@@QAE_NXZ  00f43f20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?SetRow@cMat4@@QAEXPBMD@Z  00f4ff00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?SetMatrix@cGameCameraController@SP@ns_f4ef20@@QAEXMMM@Z  00f4f5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

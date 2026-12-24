@@ -14,3 +14,4 @@
 ../src/game/RenderWare/rwfiledevice.cpp  ?filesys_create@@YAPAXPAX@Z  011e5cd0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwfiledevice.cpp  ?filesys_destroy@@YAXXZ  011e5d30  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwfiledevice.cpp  ?filesys_init@@YIXPAX@Z  011e5a10  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwfiledevice.cpp  ?StreamImpl_worker@@YAIPAX@Z  011e61d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

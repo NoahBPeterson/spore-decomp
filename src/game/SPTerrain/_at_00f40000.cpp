@@ -4198,6 +4198,7 @@ struct cSmoothVec3_00f4f5a0 {
 static inline Vector3_s00f4ef20 MulVec3_00f4f5a0(const Vector3_s00f4ef20& v, float s) { Vector3_s00f4ef20 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
 static inline void CopyVec3_00f4f5a0(Vector3_s00f4ef20& dst, const Vector3_s00f4ef20& src) { dst.x = src.x; dst.y = src.y; dst.z = src.z; }
 
+static inline void Set2_00f4f5a0(Vector3_s00f4ef20& d, const Vector3_s00f4ef20& s) { int* a = (int*)&d; const int* b = (const int*)&s; a[0] = b[0]; a[1] = b[1]; a[2] = b[2]; }
 // @ 0x00f4f5a0
 void cGameCameraController::SetMatrix(float x, float y, float z)
 {
@@ -4206,7 +4207,7 @@ void cGameCameraController::SetMatrix(float x, float y, float z)
     self->mPrev = self->mParamA = self->mParamB = self->mTween = v;
     self->mFlag0 = 0; self->mFlag1 = 0; self->mCur = self->mStart = 0.0f;
     CopyVec3_00f4f5a0(self->mArg0, MulVec3_00f4f5a0(v, 0.0f));
-    self->mArg1 = self->mArg0;
+    Set2_00f4f5a0(self->mArg1, self->mArg0);
 }
 
 // @ 0x00f4f630

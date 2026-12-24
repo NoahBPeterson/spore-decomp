@@ -187,3 +187,8 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b05fa0@@YAXPAUIStream_s00b05de0@@PAURefMultimap@@@Z  00b05fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?DoInsertValue@RefMultimap@@QAE?AURefMultimapIterator@@ABURefMultimapValue@@URefMultimapDuplicateKeys@@@Z  00b04f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?sort_partition_c@@YAPAPAUSortPoint@@PAPAU1@0PAU1@UIsPointCloser@@@Z  00b03b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b065c0@@YAXPAURefVec@@0@Z  00b065c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?F068c0@RangeScan@@QAEXPAX_K@Z  00b068c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b09070@cQueryMgr@@QAEXIMPAUSPVec@@H@Z  00b09070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?SimCivObject_Func704a0@@YA_NPAUSimCivObject_c7@@UResourceKey@@M@Z  00c704a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?SimCivObject_Func705c0@@YAHPAUSimCivObject_c7@@H@Z  00c705c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

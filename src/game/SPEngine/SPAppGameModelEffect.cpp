@@ -12,6 +12,7 @@
 #include "SP/cGameModelDescription.h"
 #include "SP/cIModelWorld.h"
 #include "SP/cMWModel.h"
+#include "SP/cMWPickInfo.h"
 #include "SP/cPropertyList.h"
 #include "cSPMatrix3.h"
 #include "cSPTransform.h"
@@ -1185,22 +1186,27 @@ void cGameModelEffect::Unload()
     mModelManager = 0;
 }
 
-struct ModelQueryFilter { int a[5]; char b0, b1; };
-struct ModelPtrVec {                                  // eastl::fixed_vector<cMWModel*, 17>
-    cMWModel** mpBegin; cMWModel** mpEnd; cMWModel** mpCapacity; cMWModel** mpBuffer;
-    cMWModel* mBuffer[17];
-    ModelPtrVec() { mpBegin = mBuffer; mpEnd = mBuffer; mpBuffer = mBuffer; mpCapacity = mBuffer + 17; }
-    ~ModelPtrVec() { if (mpBegin && mpBegin != mBuffer) operator delete[](mpBegin); }
+struct ModelQueryFilter { int a[5]; char b0, b1;  ModelQueryFilter() { a[0] = 0; a[1] = 0; a[2] = 0; a[3] = 0; a[4] = 0; b0 = 0; b1 = 0; } };
+struct ModelPtrVec {                                  // eastl::fixed_vector<cMWModel*, 16>
+    cMWModel** mpBegin; cMWModel** mpEnd; cMWModel** mpCapacity;
+    int mOverflowAllocator;
+    cMWModel** mpBuffer;
+    int mAllocatorPad;
+    cMWModel* mBuffer[16];
+    ModelPtrVec() { mpBuffer = mBuffer; mpEnd = mBuffer; mpBegin = mBuffer; mpCapacity = mBuffer + 16; }
+    ~ModelPtrVec() { if (mpBegin && mpBegin != mpBuffer) operator delete[](mpBegin); }
 };
 
 // @ 0x007d5e60
 void cGameModelEffect::FindGameModel()
 {
     ModelPtrVec found;
-    float pos[3] = { mComponentXform.mTranslation[0], mComponentXform.mTranslation[1], mComponentXform.mTranslation[2] };
-    ModelQueryFilter filter = { { 0, 0, 0, 0, 0 }, 0, 0 };
-    bool hit = ((bool(__thiscall*)(void*, const float*, float, void*, void*))(*(void***)mGameModelWorld)[0x38 / 4])(
-        mGameModelWorld, pos, mIntersectionRadius, &found, &filter);
+    bool hit;
+    {
+        cSPVector3 pos(mComponentXform.mTranslation[0], mComponentXform.mTranslation[1], mComponentXform.mTranslation[2]);
+    ModelQueryFilter pick;
+    hit = mGameModelWorld->FindModelsInSphere(pos, mIntersectionRadius, reinterpret_cast<eastl::fixed_vector<SP::cMWModel*, 16, 1>*>(&found), reinterpret_cast<const SP::cMWPickInfo&>(pick));
+    }
     if (hit) {
         int n = (int)(found.mpEnd - found.mpBegin);
         for (int i = 0; i < n; ++i) {
@@ -1211,7 +1217,7 @@ void cGameModelEffect::FindGameModel()
                     cMWModel* cur = mGameModel.mpObject;
                     ((void(__thiscall*)(void*, cMWModel*, int))(*(void***)cur->mWorld)[0x16c / 4])(cur->mWorld, cur, 0);
                     mGameModel.Assign(found.mpBegin[i]);
-                    break;
+                    return;
                 }
             }
         }

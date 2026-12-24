@@ -633,15 +633,26 @@ uint32_t* FUN_00c72540(uint32_t* begin, uint32_t* end, uint32_t* key)
     return begin;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" char g_14725d8[];
+extern "C" char g_1472580[];
+extern "C" char g_1472570[];
+extern "C" wchar_t g_1667bac[];
+struct NameString {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
+    void Init(wchar_t* p) { mpCapacity = p + 1; mpBegin = p; mpEnd = p; }
+};
+
 // @ 0x00c725a0
 void* CPlanet::ctor_00c725a0()
 {
     char* self = (char*)this;
     ((SpatialT*)self)->cSpatialObject_ctor_00c89630();
     ((GameDataT*)(self + 0xd4))->cGameData_ctor_00b18660();
-    *(void**)self = (void*)0x14725d8;
-    *(void**)(self + 0xd4) = (void*)0x1472580;
-    *(void**)(self + 0xd8) = (void*)0x1472570;
+    *(void**)self = (void*)g_14725d8;
+    *(void**)(self + 0xd4) = (void*)g_1472580;
+    *(void**)(self + 0xd8) = (void*)g_1472570;
     *(uint32_t*)(self + 0x108) = 0;
     CtorScratch local;
     void* m = FUN_00453b20_00(&local, &g_dummyVec_015787e4, 0.0f);
@@ -656,20 +667,20 @@ void* CPlanet::ctor_00c725a0()
     *(float*)(self + 0x150) = g_01693f04;
     *(uint32_t*)(self + 0x154) = 0;
     *(uint32_t*)(self + 0x158) = 0;
-    *(uint32_t*)(self + 0x164) = 0x1667bae;
-    *(void**)(self + 0x15c) = (void*)0x1667bac;
-    *(void**)(self + 0x160) = (void*)0x1667bac;
+    ((NameString*)(self + 0x15c))->Init(g_1667bac);
     *(uint32_t*)(self + 0x170) = 0;
     *(uint32_t*)(self + 0x174) = 0;
     *(uint32_t*)(self + 0x178) = 0;
     *(float*)(self + 0x184) = 0.0f;
     *(uint32_t*)(self + 0x188) = 0;
     *(uint32_t*)(self + 0x18c) = 0;
+    _ReadWriteBarrier();
     *(uint8_t*)(self + 0x190) = 1;
     ((TimerT*)(self + 0x198))->cGonzagoTimer_ctor_00b63890();
     *(uint8_t*)(self + 0x1b8) = 0;
     *(uint32_t*)(self + 0x1bc) = 0;
     *(uint32_t*)(self + 0x1c0) = 0;
+    _ReadWriteBarrier();
     *(uint8_t*)(self + 0xa6) = 0;
     *(uint32_t*)(self + 0x1c4) = 0xffd3d3d3;
     return self;

@@ -950,25 +950,60 @@ struct ITimer
     VS1(v1)                                              // +0x20
     virtual void SetStep(float dt, int flag);            // +0x24 (ret 8)
 };
+extern "C" char g_13ebb38[];   // the vector header's path
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* dst, const void* src, unsigned int n);
 template <class T> struct SPVec4
 {
     T* mpBegin;                                          // +0x00
     T* mpEnd;                                            // +0x04
     T* mpCapacity;                                       // +0x08
-    void DoInsertKey4(T* pos, const T& v);               // 0x00b96600 (ret 8)
+    static T* CopyForward(const T* first, const T* last, T* result)
+    {
+        return (T*)memcpy(result, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+    }
+    static T* CopyBackward(const T* first, const T* last, T* result)
+    {
+        return (T*)memmove(result - (last - first), first, (unsigned)((const char*)last - (const char*)first));
+    }
+    // @ 0x00b96600
+    __declspec(noinline) void DoInsertKey4(T* position, const T& value)   // eastl::vector::DoInsertValue
+    {
+        if (mpEnd != mpCapacity) {
+            const T* pSource = &value;
+            if (pSource >= position && pSource < mpEnd)
+                ++pSource;
+            ::new ((void*)mpEnd) T(*(mpEnd - 1));
+            CopyBackward(position, mpEnd - 1, mpEnd);
+            *position = *pSource;
+            ++mpEnd;
+            return;
+        }
+        const unsigned nPrev = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNew = nPrev > 0 ? nPrev * 2 : 1;
+        T* const pNew = nNew ? (T*)operator new[](nNew * sizeof(T), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+        T* pNewEnd = CopyForward(mpBegin, position, pNew);
+        ::new ((void*)pNewEnd) T(value);
+        pNewEnd = CopyForward(position, mpEnd, ++pNewEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = pNew;
+        mpEnd = pNewEnd;
+        mpCapacity = pNew + nNew;
+    }
     void push_back(const T& v)                           // SPVector 4-byte push shape
     {
         if (mpEnd < mpCapacity)
-        {
-            T* slot = mpEnd;
-            mpEnd = slot + 1;
-            if (slot != 0)
-                *slot = v;
-        }
+            ::new((void*)mpEnd++) T(v);
         else
-        {
             DoInsertKey4(mpEnd, v);
-        }
+    }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    T& operator[](unsigned i) { return mpBegin[i]; }
+    T* erase(T* first, T* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+        return first;
     }
 };
 SPVec4<Boid_s00dd_be40*> g_scanList;                         // 0x016a0c64 (scratch list rebuilt each step)
@@ -1500,30 +1535,25 @@ void AssetDiscovery_Data::UpdateEnumValue()
     switch (mField_84) {
     case 1:
         switch (state) {
-        case 1: mEnumValue = 2; return;
+        case 1: mEnumValue = 2; break;
+        case 0: case 3: mEnumValue = 3; break;
+        case 2: mEnumValue = 1; break;
+        case 4: mEnumValue = 4; break;
+        case 5: mEnumValue = 0; break;
         case 6: case 7:
-            {
-                unsigned char r = FUN_004eb930(FUN_004df400(SP::GetSpeciesManagerInstance()), &mField_04);
-                mEnumValue = (-(uint32_t)r & 0x7ffffffau) + 5;
-            }
-            return;
-        case 0: case 3: mEnumValue = 3; return;
-        case 2: mEnumValue = 1; return;
-        case 4: mEnumValue = 4; return;
-        case 5: mEnumValue = 0; return;
-        default: return;
+            mEnumValue = FUN_004eb930(FUN_004df400(SP::GetSpeciesManagerInstance()), &mField_04) ? 0x7fffffff : 5;
+            break;
         }
+        break;
     case 2: case 4: case 5:
         switch (state) {
-        case 0: mEnumValue = 0; return;
-        case 1: mEnumValue = 1; return;
-        case 2: mEnumValue = 3; return;
-        case 3: mEnumValue = 4; return;
-        case 4:
-            mEnumValue = (-(uint32_t)(mField_88 != 0x53dbcf1u) & 0x80000006u) + 0x7fffffffu;
-            return;
-        default: return;
+        case 0: mEnumValue = 0; break;
+        case 1: mEnumValue = 1; break;
+        case 2: mEnumValue = 3; break;
+        case 3: mEnumValue = 4; break;
+        case 4: mEnumValue = mField_88 == 0x53dbcf1 ? 0x7fffffff : 5; break;
         }
+        break;
     }
 }
 
@@ -2747,9 +2777,9 @@ Boid_s00dd_be40* Swarm_s00dd_be40::FUN_00ddc4a0()
 // @ 0x00ddc6d0
 void Swarm_s00dd_be40::FUN_00ddc6d0(uint32_t ticks)
 {
-    float cap = 0.2f;
-    float secs = ticks * 0.001;
-    float& step = (secs <= cap) ? secs : cap;      // min(secs, cap), taken by reference
+    float maxStep = 0.2f;
+    float seconds = ticks * 0.001;
+    float& step = maxStep < seconds ? maxStep : seconds;
     mpTimer->SetStep(step, 0);
 
     if ((g_scanInit & 1) == 0)
@@ -2761,23 +2791,17 @@ void Swarm_s00dd_be40::FUN_00ddc6d0(uint32_t ticks)
         atexit(FUN_013c5f50);
     }
 
-    unsigned count = (unsigned)(mpEnd - mpBegin);
-    for (unsigned i = 0; i < count; ++i)
+    for (unsigned i = 0, count = (unsigned)(mpEnd - mpBegin); i < count; ++i)
     {
-        Boid_s00dd_be40* b = mpBegin[i];
-        if (!FUN_00ddb0d0(b, ticks))
-            g_scanList.push_back(b);
+        Boid_s00dd_be40* boid = mpBegin[i];
+        if (!FUN_00ddb0d0(boid, ticks))
+            g_scanList.push_back(boid);
     }
 
-    count = (unsigned)(g_scanList.mpEnd - g_scanList.mpBegin);
-    for (unsigned i = 0; i < count; ++i)
-        FUN_00ddb600(g_scanList.mpBegin[i]);
+    for (unsigned i = 0, count = g_scanList.size(); i < count; ++i)
+        FUN_00ddb600(g_scanList[i]);
 
-    // the scratch list's own erase(mpBegin, mpEnd): nothing shifts, only mpEnd moves back
-    Boid_s00dd_be40** first = g_scanList.mpBegin;
-    Boid_s00dd_be40** last  = g_scanList.mpEnd;
-    memcpy(first, last, 0);
-    g_scanList.mpEnd = g_scanList.mpEnd - (last - first);
+    g_scanList.erase(g_scanList.mpBegin, g_scanList.mpEnd);
 }
 
 // @ 0x00ddc820

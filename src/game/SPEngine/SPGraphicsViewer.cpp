@@ -1031,14 +1031,27 @@ __declspec(noinline) void SP::cViewer::SetBasisPtr(void* basis)
     SetTransform(mCameraToWorldTransform);
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> Vec3_007c4d20;
+static __forceinline cSPVector3 Negated(const Vec3_007c4d20& v)
+{
+    return cSPVector3(-v.x, -v.y, -v.z);
+}
 // @ 0x007c4d20
 __declspec(noinline) void SP::cViewer::SetCameraToWorldFromBasis(float* p)
 {
+    const cSPMatrix4& basis = *reinterpret_cast<const cSPMatrix4*>(p);
     cSPMatrix4 m;
-    m.xAxis.x = -p[0]; m.xAxis.y = -p[1]; m.xAxis.z = -p[2]; m.xAxis.w = 0.0f;
-    m.yAxis.x =  p[8]; m.yAxis.y =  p[9]; m.yAxis.z =  p[10]; m.yAxis.w = 0.0f;
-    m.zAxis.x =  p[4]; m.zAxis.y =  p[5]; m.zAxis.z =  p[6]; m.zAxis.w = 0.0f;
-    m.wAxis.x = p[12]; m.wAxis.y = p[13]; m.wAxis.z = p[14]; m.wAxis.w = 1.0f;
+    const cSPVector3 n = Negated((const Vec3_007c4d20&)basis.xAxis);
+    m.xAxis.x = n.x;
+    m.xAxis.y = n.y;
+    m.xAxis.z = n.z;
+    m.xAxis.w = 0.0f;
+    (Vec3_007c4d20&)m.yAxis = (const Vec3_007c4d20&)basis.zAxis;
+    m.yAxis.w = 0.0f;
+    (Vec3_007c4d20&)m.zAxis = (const Vec3_007c4d20&)basis.yAxis;
+    m.zAxis.w = 0.0f;
+    (Vec3_007c4d20&)m.wAxis = (const Vec3_007c4d20&)basis.wAxis;
+    m.wAxis.w = 1.0f;
     SetTransform(m);
 }
 
