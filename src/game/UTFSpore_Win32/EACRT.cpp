@@ -146,7 +146,12 @@ char* BitmaskFind(char* str, const char* delimiters, char** context)
         ++count;
     }
 
-    while (*str) {
+    // Skip leading delimiters.
+    for (;; ++str) {
+        if (!*str) {
+            *context = 0;
+            return 0;
+        }
         bool found = false;
         if ((int)(mask << (*str & 0x1f)) < 0) {
             unsigned i = 0;
@@ -157,23 +162,22 @@ char* BitmaskFind(char* str, const char* delimiters, char** context)
                     ++i;
             }
         }
-        if (!found) {
-            char* token = str;
-            char c;
-            for (; (c = *str) != 0; ++str) {
-                if (IsDelimiter(c, delimiters, mask, count)) {
-                    *str = 0;
-                    *context = str + 1;
-                    return token;
-                }
-            }
-            *context = 0;
+        if (!found)
+            break;
+    }
+
+    // Cut the token at the next delimiter.
+    char* token = str;
+    char c;
+    for (; (c = *str) != 0; ++str) {
+        if (IsDelimiter(c, delimiters, mask, count)) {
+            *str = 0;
+            *context = str + 1;
             return token;
         }
-        ++str;
     }
     *context = 0;
-    return 0;
+    return token;
 }
 
 // @ 0x0092ce00
