@@ -66,7 +66,10 @@ using SP::cCommunity;
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SP/cGameTimeManager.h"
 #include "SP/cSPIdentity.h"
+#include "SP/cPlayerViews.h"
 // Real callees of the stand-ins below.
+struct RefObj;
+struct cCity_s00ca_75e0;
 namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP { EA::Swarm::cIEffectsManager* EffectsManager(); }
 int GetRecorderState();
@@ -107,6 +110,7 @@ struct cCivilization {  // defined in SPGonzago/SPCivilization.cpp
 };
 struct CommodityNode {  // defined in SPGonzago/_at_00bf0000.cpp
     void FUN_00bff290(int);  // 0x00bff290
+    void FUN_00bff140(struct ::RefObj*);  // 0x00bff140
 };
 struct Owner;
 struct Src;
@@ -183,6 +187,7 @@ struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
     float GetMoney();  // 0x00bef6d0
     void SpendMoney(float);  // 0x00bef710
     bool IsBelowTopState();  // 0x00bef7e0
+    void* GetSpeciesProfile();  // 0x00bef950
 }; }
 struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
     int CountEmptyTurrets();  // 0x00bd9b70
@@ -193,8 +198,12 @@ struct cCommunity_s00bf_d9f0 {  // defined in SPGonzago/_at_00bf0000.cpp
     void Deactivate();  // 0x00bfe4d0
     void* Front();  // 0x00bfec10
     void* GetNoun();  // 0x00bfdf80
+    float GetPhaseRatio();  // 0x00bfdea0
+    void Activate(int, struct ::RefObj*);  // 0x00bfe450
 };
 struct CStub_s00c9_ef20 {  // defined in SPGonzago/SPVehicle.cpp
+    void FUN_00c9f2d0(int);  // 0x00c9f2d0
+    void FUN_00c9f5c0();  // 0x00c9f5c0
     void* FUN_00c9f3d0();  // 0x00c9f3d0
     void FUN_00c9fa30(void*);  // 0x00c9fa30
     void* FUN_00c9f1c0();  // 0x00c9f1c0
@@ -236,11 +245,39 @@ struct StringOwner {  // defined in SPGonzago/SPVehicle.cpp
 namespace Simulator {
 struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
     void FUN_00ca80e0(unsigned int);  // 0x00ca80e0
+    void EndAngryCrowdAttack();  // 0x00ca8180
+    bool FUN_00ca8340(struct ::cCity_s00ca_75e0*);  // 0x00ca8340
 }; }
 struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
     int GetRelLevel(unsigned int, unsigned int, int);  // 0x00d00a70
 };
 struct BehaviorObj;
+struct Vector3;
+struct Float3;
+struct ContextInfo;
+struct PtrList;
+struct cRoad;
+struct Object71d0;
+struct Bits3_s00bf9300;
+struct C_00bd81a0 { int* Get(); };                                             // 0x00bd81a0
+struct CivHelper_s00bf9300 { Bits3_s00bf9300* FUN_00bf9700(int); };            // 0x00bf9700
+extern "C" void __fastcall FUN_00bf0330(char*, int, int);                      // 0x00bf0330
+void* FUN_00bfe7a0();                                                          // 0x00bfe7a0
+struct C_s00c0_bd70 { bool Flag388(); };                                       // 0x00c0c0e0
+void NoOp();                                                                   // 0x00c2e4e0
+extern "C" bool __fastcall cEmpireIsHostileToPlayer(void*) throw(...);         // 0x00c309e0
+struct GObj { PtrList* FUN_00c420d0(); };                                      // 0x00c420d0
+int* __fastcall GetApproachPoint(cRoad*);                                      // 0x00c421f0
+struct Simulator_cCreatureBase { bool IsWithinGoalRadius(float); };            // 0x00c42210
+class CLocoObject { public: bool IsNearGoal(); };                              // 0x00c42e20
+struct cTerrainSphere_s00c7_5420 { int GetIndex(); };                          // 0x00c75420
+struct SpatialA { void SetValue(float); };                                     // 0x00c88530
+extern "C" unsigned int RadiusTableValue(int, int) throw(...);                 // 0x00c9e6d0
+struct cGameData_s00ca_3030 {  // defined in SPGonzago/SPVehicle.cpp
+    void FUN_00ca31f0();                                                       // 0x00ca31f0
+    void FUN_00ca33b0(const Vector3*);                                         // 0x00ca33b0
+};
+extern "C" void* __fastcall FUN_00ca71d0(Object71d0*) throw(...);              // 0x00ca71d0
 void FUN_00dcc610(BehaviorObj*);  // 0x00dcc610
 float fn264b0(void*);  // 0x00f264b0
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
@@ -279,9 +316,9 @@ enum VtSlot {
 struct Vtbl { VfnRaw mSlots[0xf0 / 4]; };
 struct Sub {
     Vtbl* mpVtbl;                 // +0x00
-    char  IsNearGoal();           // 0xc42e20  SP::cLocomotiveObject::IsNearGoal
-    char  Cbfc600();              // 0xbfc600
-    void* Cc421f0();              // 0xc421f0
+    __forceinline char IsNearGoal() { return ((::CLocoObject*)this)->IsNearGoal(); }           // 0xc42e20  SP::cLocomotiveObject::IsNearGoal
+    __forceinline char Cbfc600() { return (char)((::SP::cCombatant*)this)->IsStunned(); }              // 0xbfc600
+    __forceinline void* Cc421f0() { return ::GetApproachPoint((::cRoad*)this); }              // 0xc421f0
 };
 struct City        { };                  // 0xfa0e00
 struct PlanetModel {
@@ -322,7 +359,7 @@ struct Obj {
     Obj**  mpVecBeginB8c;                   // +0xB8C
     Obj**  mpVecEndB90;                     // +0xB90
 
-    void*  Ca71d0();                        // 0xca71d0
+    __forceinline void* Ca71d0() { return (void*)::FUN_00ca71d0((::Object71d0*)this); }                        // 0xca71d0
     void   Caa900();                        // 0xcaa900
     void*  C9f1c0();                        // 0xc9f1c0
     void   C6c0200();                       // 0x6c0200
@@ -446,12 +483,15 @@ struct cVehicle : cVehicleBase {
 
     const Vector3& GetPosition();                                  // 0x00c9e880 -> +0xb80
     bool CanOccupyTerrain(int data);                               // 0x00c9e960
-    Info* FUN_00ca71d0();                                          // 0x00ca71d0
+    __forceinline Info* FUN_00ca71d0() { return (Info*)::FUN_00ca71d0((::Object71d0*)this); }                                          // 0x00ca71d0
     void FUN_00caa900();                                           // 0x00caa900
     void FUN_00ca03a0(void* p);                                    // 0x00ca03a0
     void FUN_00ca33b0(void* p);                                    // 0x00ca33b0
-    void Fc9e8a0(Vector3* dest, float* minDist, float* maxDist);   // 0x00c9e8a0
-    void SetPathTarget(const Vector3& pos);                         // 0x00ca33b0
+    __forceinline void Fc9e8a0(Vector3* dest, float* minDist, float* maxDist) { GetC3C((::Float3*)dest, minDist, maxDist); }   // 0x00c9e8a0
+    void UpdateDamageState();  // 0x00c9e700
+    void GetC3C(::Float3*, float*, float*);  // 0x00c9e8a0
+    void PlaySomething();  // 0x00c9eea0
+    __forceinline void SetPathTarget(const Vector3& pos) { ((::cGameData_s00ca_3030*)this)->FUN_00ca33b0((const ::Vector3*)&pos); }                         // 0x00ca33b0
     void ConsumeTimer();                                           // 0x00c9ee50
     void FUN_00cabe70();                                           // 0x00cabe70
     void FUN_00c420d0(void* out);                                   // 0x00c420d0 (list at +0x278 from loco)
@@ -494,7 +534,7 @@ extern "C" void Start3dSoundByName_00571f80(void* name, void* sys, float x, floa
 void KillSetiEffects(void* space, void* a, void* sys);             // 0x00435ed0
 extern "C" void* __cdecl GetSystemAT() throw(...);                              // 0x00a206f0
 int  __cdecl PlayIdleAnim(void* creature, int a, int b);           // 0x00bc96a0
-void* __cdecl FUN_00c420d0(void* loco);                            // 0x00c420d0
+static __forceinline void* FUN_00c420d0(void* loco) { return ((::GObj*)loco)->FUN_00c420d0(); }                            // 0x00c420d0
 struct ClosestVehicleFlags { bool value; };
 void* __cdecl FUN_00dc6680(void* a, void* b, ClosestVehicleFlags c);             // 0x00dc6680 (FindClosestVehicle)
 void* __cdecl FUN_00afa070(cActionCircleSlot* slot, uint32_t id);  // 0x00afa070 (thiscall slot)
@@ -513,10 +553,10 @@ struct cRefBase {
     virtual void Release();
 };
 bool IsValidFireTarget(cGameData* mine, cGameData* theirs);        // 0x00dc4e20
-bool FUN_00c0c0e0(void* self);                                     // 0x00c0c0e0
+static __forceinline bool FUN_00c0c0e0(void* self) { return ((::C_s00c0_bd70*)self)->Flag388(); }                                     // 0x00c0c0e0
 bool FUN_00bd3550(void* self, void* vehicle);                      // 0x00bd3550
 extern "C" bool ContainsInt(void* a, void* b) throw(...);                               // 0x00bda6a0
-void* FUN_00bd81a0(void* self);                                    // 0x00bd81a0
+static __forceinline void* FUN_00bd81a0(void* self) { return ((::C_00bd81a0*)self)->Get(); }                                    // 0x00bd81a0
 void  FUN_00dc4d00(void* self, cSpatialObject* t);                 // 0x00dc4d00
 void  FUN_00dc4610(void* self);                                    // 0x00dc4610
 void* FUN_00bdca30(void* self, void* out, float a);                // 0x00bdca30
@@ -673,7 +713,7 @@ struct Vector24 {
 struct Locomotive {
   virtual void v00();         // +0x00 (vptr lives here)
 
-  bool IsNearGoal();          // 0x00c42e20
+  __forceinline bool IsNearGoal() { return ((::CLocoObject*)this)->IsNearGoal(); }          // 0x00c42e20
 };
 struct VectorErase {
   void* mpBegin;              // +0x00
@@ -686,7 +726,7 @@ struct Brain {
   uint8_t  mPad04[0x0c];      // +0x04
   int      mMode10;           // +0x10
 };
-extern "C" void FUN_00ca71d0();         // Brain* GetBrain(this)
+// 0x00ca71d0, declared near the top: Brain* GetBrain(this)
 struct BehaviorObj {
   uint8_t   mPad00[0x10];     // +0x000
   uint32_t* mpNouns;          // +0x010
@@ -755,7 +795,7 @@ void*  __stdcall VectorInsertU32(uint32_t* pos, uint32_t* value); // 0x004558a0
 void*  __fastcall SimSingleton_ctor(void* mem);         // 0x00dc7d70
 void*  FUN_00dc9680(BehaviorObj* self);                 // 0x00dc9680
 void*  FUN_00dc5050(BehaviorObj* self, void* city);     // 0x00dc5050
-void   FUN_00ca7250(BehaviorObj* self, const char* msg); // 0x00ca7250
+static __forceinline void FUN_00ca7250(BehaviorObj* self, const char* msg) { ((::StringOwner*)self)->FUN_00ca7250((char*)msg); } // 0x00ca7250
 void   FUN_00caa900(BehaviorObj* self);                 // 0x00caa900
 void   FUN_00ca80e0(BehaviorObj* self, int value);      // 0x00ca80e0
 void   FUN_00cacbe0(BehaviorObj* self);                 // 0x00cacbe0
@@ -764,7 +804,7 @@ void   FUN_00dc4ed0(float* a, float* b, BehaviorObj* self, void* obj); // 0x00dc
 void   FUN_00ca97a0(float* pos, float a, float b);      // 0x00ca97a0
 void   FUN_00c9fb40(float x, float y, float z, float a, float b); // 0x00c9fb40
 static __forceinline int GetDamageState(void* combatant) { return ((const ::SP::cCombatant*)combatant)->GetDamageState(); }
-char   __fastcall Flag388(void* obj);                   // 0x00c0c0e0
+static __forceinline char Flag388(void* obj) { return ((::C_s00c0_bd70*)obj)->Flag388(); }                   // 0x00c0c0e0
 void*  FUN_00dcc440(BehaviorObj* self, int specialty, void* exclude); // 0x00dcc440
 uint8_t FUN_00dcc0a0(BehaviorObj* self, StateCtx* ctx, float dt); // 0x00dcc0a0
 void   FUN_00dcc610(BehaviorObj* self);                 // 0x00dcc610
@@ -858,7 +898,7 @@ public:
     void   F_d5d4b0(void*);                 // 0xd5d4b0  cActionCircle::operator=
     void*  F_ac15e0();                      // 0xac15e0
     void*  F_b21340(void*, void*, void*, void*, void*);   // 0xb21340 GetGameDataVector
-    char   F_c0c0e0();                      // 0xc0c0e0  C::Flag388
+    __forceinline char F_c0c0e0() { return ((::C_s00c0_bd70*)this)->Flag388(); }                      // 0xc0c0e0  C::Flag388
 
     // ---- slice targets -------------------------------------------------------
     void  FUN_00dce4d0(void*, uint32_t);
@@ -982,7 +1022,7 @@ public:
     char padB20[0xb7c - 0xb1c - 4];
     cSpatialObject_s00dd_0230* mpChaseTargetRef;                   // +0xb7c
 
-    void* GetTreeData();                                // 0x00ca71d0 (thiscall)
+    __forceinline void* GetTreeData() { return (void*)::FUN_00ca71d0((::Object71d0*)this); }                                // 0x00ca71d0 (thiscall)
     void Flush();                                       // 0x00caa900 (thiscall)
 };
 bool __cdecl IsValidFireTarget(cCombatant* pCombatant, cSpatialObject_s00dd_0230* pTarget);   // 0x00dc4e20
@@ -1587,7 +1627,7 @@ struct cSpatialObject_s00dc_a100 {
     virtual bool IsPlayerControlled();                             // +0x58
     virtual RwVector3 GetVelocity();                                 // +0x5c
 
-    bool IsNearGoal();                                             // 0x00c42e20
+    __forceinline bool IsNearGoal() { return ((::CLocoObject*)this)->IsNearGoal(); }                                             // 0x00c42e20
     bool Fc42210(float f);                                         // 0x00c42210
 };
 struct cSPTimer_s00dc_a100 {
@@ -1600,6 +1640,7 @@ struct cCity_s00dc_a100;
 struct cCivNoun {
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09)
     PV(0a) PV(0b) PV(0c) PV(0d) PV(0e) PV(0f) PV(10) PV(11) PV(12)
+    void FUN_00bef8c0();                                            // 0x00bef8c0
     virtual int Vf4c();                                            // +0x4c
     char     pad0[0x104];
     cSPTimer_s00dc_a100 mTimer108;                                            // +0x108
@@ -1656,7 +1697,7 @@ struct cVehicle_s00dc_a100 {
     char           pad2a8[0x508 - 0x2a8];
     cGameData_s00dc_a100      mGameData;                                      // +0x508
 
-    CityRef* Fca71d0();                                            // 0x00ca71d0
+    __forceinline CityRef* Fca71d0() { return (CityRef*)::FUN_00ca71d0((::Object71d0*)this); }                                            // 0x00ca71d0
     void Fcaa900();                                                // 0x00caa900
     void Fcac000(cCity_s00dc_a100* city, int a, int b);                       // 0x00cac000
     void Fcacbe0();                                                // 0x00cacbe0
@@ -1688,7 +1729,7 @@ struct cPathArcBuilder {
     void Start(cCivNoun* civ, cCommunity_s00dc_a100* city, const RwVector3* pos, float speed, int flag);  // 0x00cbe640
 };
 struct cGameNounManager_s00dc_a100 {
-    cPathArcBuilder* Fbfe7a0();                                    // 0x00bfe7a0
+    __forceinline cPathArcBuilder* Fbfe7a0() { return (cPathArcBuilder*)::FUN_00bfe7a0(); }                                    // 0x00bfe7a0
 };
 struct cRelationshipManager_s00dc_a100 {
     float Fd00d60(cCivilization_s00dc_a100* civ, cCivNoun* noun, int n);      // 0x00d00d60
@@ -1765,7 +1806,7 @@ struct cSpatialObject_s00dc_d720 {
     virtual const Vector3& GetPosition();                          // +0x2c
     PV(0c) PV(0d) PV(0e) PV(0f) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
     virtual bool Vf58();                                           // +0x58
-    bool FUN_00c42210(float f);                                    // 0x00c42210
+    __forceinline bool FUN_00c42210(float f) { return ((::Simulator_cCreatureBase*)this)->IsWithinGoalRadius(f); }                                    // 0x00c42210
     PV(17) PV(18) PV(19) PV(1a) PV(1b) PV(1c) PV(1d) PV(1e) PV(1f)
     PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(2a) PV(2b) PV(2c) PV(2d)
     virtual void* IsType(uint32_t typeID);                         // +0xb8
@@ -1777,7 +1818,7 @@ struct cGameData_s00dc_d720 {
     virtual uint32_t GetOwnerID();                                 // +0x10
     PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a) PV(0b) PV(0c) PV(0d) PV(0e) PV(0f) PV(10) PV(11) PV(12) PV(13)
     virtual void SetAttackTarget(cGameData_s00dc_d720* target);               // +0x50
-    float GetRange();                                              // 0x00bfc400
+    __forceinline float GetRange() { return ((::SP::cCombatant*)this)->GetWeaponRange(); }                                              // 0x00bfc400
 };
 struct cEntityBase {
     virtual void AddRef();
@@ -1893,7 +1934,7 @@ struct cVehicle_s00dc_d720 : cVehicleBase_s00dc_d720, cGameData_s00dc_d720 {    
     int mState;                                                    // +0xb20
 
     void FUN_00caa900();                                           // 0x00caa900 (finish the order)
-    Info_s00dc_d720* FUN_00ca71d0();                                          // 0x00ca71d0
+    __forceinline Info_s00dc_d720* FUN_00ca71d0() { return (Info_s00dc_d720*)::FUN_00ca71d0((::Object71d0*)this); }                                          // 0x00ca71d0
 };
 extern "C" cEntity* __cdecl FUN_00dc4ca0(cSpatialObject_s00dc_d720* target) throw(...);             // 0x00dc4ca0
 bool __cdecl IsValidFireTarget(cGameData_s00dc_d720* mine, cGameData_s00dc_d720* theirs);   // 0x00dc4e20 (anonymous namespace)
@@ -2114,7 +2155,7 @@ public:
     char pad5c[0x64 - 0x5c];
     void Setup(const cSPVector3& center, float radius, const cSPVector3& facing, float altitude);   // 0x00af9cf0
     void RemoveAgent(cVehicle_s00dc_f2e0* pVehicle);         // 0x00afae50
-    void FUN_00c2e4e0();                          // empty
+    __forceinline void FUN_00c2e4e0() { ::NoOp(); }                          // empty
 };
 }
 namespace SP {
@@ -2701,7 +2742,7 @@ struct Stim {
     void* p8;                                     // +0x08
 };
 struct PFIndex_s00dc_4670 { int GetFileCount(); };           // 0x008e7f80
-struct Damage508 { char IsReady(); };             // 0x00bfc600
+struct Damage508 { __forceinline char IsReady() { return (char)((::SP::cCombatant*)this)->IsStunned(); } };             // 0x00bfc600
 struct FilterObj {
     char Accept(int a);                           // 0x00c004c0
 };
@@ -2728,7 +2769,7 @@ struct PlanetModel_s00dc_3940 {
     Vec3f* MakeRandomWorldPosition(Vec3f* out, const Vec3f* p, float a, float b); // 0x00b81780
 };
 struct Avatar { void Notify(int id); };                            // 0x00ff8300
-struct Empire_s00dc_43a0 { char IsHostileToPlayer(); };            // 0x00c309e0
+struct Empire_s00dc_43a0 { __forceinline char IsHostileToPlayer() { return ::cEmpireIsHostileToPlayer(this); } };            // 0x00c309e0
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int);  // 0x00ba9370
 };
@@ -2950,9 +2991,6 @@ double __cdecl FUN_00dc4800(void* self)
 }
 
 // ---- support declarations for the functions moved here from _at_00dc0000.cpp ----
-struct cGameData_s00ca_3030 {  // defined in SPGonzago/SPVehicle.cpp
-    void FUN_00ca33b0(Vector3 const*);  // 0x00ca33b0
-};
 struct CheckObj {
     void DoAction();                              // 0x00cacbe0
 };
@@ -3171,6 +3209,7 @@ extern "C" bool Grid_HasValidIndex(cGridQueue*) throw(...);
 struct VarSource;
 struct cVarListEditor {  // defined in SPGonzago/_at_00bc0000.cpp
     void SetListObject(VarSource*);  // 0x00bcb660
+    void Reset();  // 0x00bcb3d0
 };
 
 // @ 0x00dc4b70
@@ -3538,7 +3577,7 @@ struct BehaviorTree_s57a0 {
     Vtbl_s57a0* mpVtbl; uint8_t pad004[0x4]; BehaviorStim_s57a0 mStimA;
     uint8_t pad014[0x1bc]; BehaviorStim_s57a0 mStimB; uint8_t pad1dc[0x40c];
     void* mpField5e8; uint8_t pad5ec[0x10]; void* mpField5fc;
-    void Cb3d0();
+    __forceinline void Cb3d0() { ((::cVarListEditor*)this)->Reset(); }
 };
 struct Noun_s57a0 { uint8_t pad000[0x431]; uint8_t mByte431; };
 struct NounMgr_s57a0 { Noun_s57a0* Find(unsigned int id); };
@@ -3566,8 +3605,8 @@ struct Obj_s57a0 {
     Obj_s57a0* C9f3d0();
     Obj_s57a0* C9fee0();
     Obj_s57a0* C9fff0();
-    State_s57a0* C9f1c0();
-    Obj_s57a0** Ca71d0();
+    __forceinline State_s57a0* C9f1c0() { return (State_s57a0*)((::CStub_s00c9_ef20*)this)->FUN_00c9f1c0(); }
+    __forceinline Obj_s57a0** Ca71d0() { return (Obj_s57a0**)::FUN_00ca71d0((::Object71d0*)this); }
     HitInfo_s57a0* C9c0200();
     int32_t GetFileCount();
     Vec3f_s57a0* Cbd9480(Vec3f_s57a0* out);
@@ -3701,11 +3740,11 @@ struct Target {
     virtual void v08(); virtual void v09(); virtual void v10();
     virtual const Vector3& GetFirePosition();
 };
-struct Weapon { float GetRange() const; };          // 0x00bfc400
+struct Weapon { __forceinline float GetRange() const { return ((::SP::cCombatant*)this)->GetWeaponRange(); } };          // 0x00bfc400
 struct Vehicle {
     char   pad000[0x508];
     Weapon mWeapon;                  // +0x508
-    Target* GetTarget() const;                                    // 0x00c9fee0
+    __forceinline Target* GetTarget() const { return (Target*)((::CStub*)this)->GetChaseTarget(); }                                    // 0x00c9fee0
     void AimAt(const Vector3& position, float range, float minRange);   // 0x00ca97a0
     void MoveTo(Vector3 position, float range, float minRange);   // 0x00c9fb40
 };
@@ -3746,12 +3785,12 @@ struct Current {
     virtual void v08(); virtual void v09(); virtual void v10();
     virtual bool IsBusy();
 };
-struct Weapon { float GetRange() const; };          // 0x00bfc400
+struct Weapon { __forceinline float GetRange() const { return ((::SP::cCombatant*)this)->GetWeaponRange(); } };          // 0x00bfc400
 struct Vehicle {
     char   pad000[0x508];
     Weapon mWeapon;                  // +0x508
     Current* GetCurrentOrder() const;   // 0x00c9fff0
-    Target*  GetTarget() const;         // 0x00c9fee0
+    __forceinline Target*  GetTarget() const { return (Target*)((::CStub*)this)->GetChaseTarget(); }         // 0x00c9fee0
     void MoveTo(Vector3 position, float range, float minRange);   // 0x00c9fb40
 };
 void __cdecl AdjustRanges(float* pRange, float* pMinRange, Vehicle* pVehicle, Target* pTarget);  // 0x00dc4ed0
@@ -4933,7 +4972,7 @@ struct cPathState_s7970 {
 struct cPathSample_s7970 { float x, y, z, fR1, fR2; };
 class cPathTicker_s7970 {
 public:
-  void AssignName(const char* pName);                              // 0x00ca7250
+  __forceinline void AssignName(const char* pName) { ((::StringOwner*)this)->FUN_00ca7250((char*)pName); }                              // 0x00ca7250
   void FUN_00caa900();                                             // 0x00caa900
   void FUN_00ca97a0(const float* pPos, float fA, float fB);         // 0x00ca97a0
   void FUN_00c9fb40(cPathSample_s7970 s);                          // 0x00c9fb40
@@ -5396,8 +5435,8 @@ struct cTransform_s00dc9430 {
     virtual void V50(); virtual void V51(); virtual void V52(); virtual void V53();
     virtual void V54(); virtual void V55(); virtual void V56();
     virtual void SetTarget(void* pOut, float value);              // slot 0xe4
-    cContext_s00dc9430* GetContext();                             // 0x00c41ec0
-    Vec3_s00dc9430* GetPositionTable();                           // 0x00c420d0
+    __forceinline cContext_s00dc9430* GetContext() { return (cContext_s00dc9430*)((::Spatial*)this)->GetContext(); }                             // 0x00c41ec0
+    __forceinline Vec3_s00dc9430* GetPositionTable() { return (Vec3_s00dc9430*)((::GObj*)this)->FUN_00c420d0(); }                           // 0x00c420d0
 };
 struct cQueryable_s00dc9430 {
     virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
@@ -5421,9 +5460,9 @@ struct cVehicle_s00dc9430 {
     uint32_t mFlags;
 
     cSPTimer_s00dc9430* GetTimer();                                // 0x00c9e9d0
-    float* GetWanderPoint(Vec3_s00dc9430& out);                    // 0x00c9fdc0
+    __forceinline float* GetWanderPoint(Vec3_s00dc9430& out) { return ((::CStub*)this)->FUN_00c9fdc0((float*)&out); }                    // 0x00c9fdc0
     void SetPositionCriteria(Vec3_s00dc9430 pos, float a, float b);// 0x00c9fb40
-    void PlaySomething();                                          // 0x00c9eea0
+    __forceinline void PlaySomething() { ((::cVehicle*)this)->PlaySomething(); }                                          // 0x00c9eea0
 };
 bool FUN_00dc8f30_s00dc9430(cVehicle_s00dc9430* pVeh, void* pOut);
 struct cVehicleList_s00dc9430 { cQueryable_s00dc9430** mpBegin; cQueryable_s00dc9430** mpEnd; };
@@ -5603,8 +5642,8 @@ struct cSpatialObject_s00dca100 {
     virtual bool IsPlayerControlled();                             // +0x58
     virtual Vector3_s00dca100 GetVelocity();                                 // +0x5c
 
-    bool FUN_00c42e20();                                             // 0x00c42e20
-    bool FUN_00c42210(float f);                                         // 0x00c42210
+    __forceinline bool FUN_00c42e20() { return ((::CLocoObject*)this)->IsNearGoal(); }                                             // 0x00c42e20
+    __forceinline bool FUN_00c42210(float f) { return ((::Simulator_cCreatureBase*)this)->IsWithinGoalRadius(f); }                                         // 0x00c42210
 };
 
 struct cSPTimer_s00dca100 {
@@ -5631,9 +5670,9 @@ struct cCivNoun {
     uint32_t mState434;                                            // +0x434
     int      mField438;                                            // +0x438
     cCivilization_s00dca100* GetPosHolder();                                 // placeholder
-    bool FUN_00bef7e0();                                                // 0x00bef7e0 (mState434 <= 4)
-    void FUN_00bf0330(cCity_s00dca100* city);                                     // 0x00bf0330
-    void FUN_00bef8c0();                                                // 0x00bef8c0 (mTimer108.Restart)
+    __forceinline bool FUN_00bef7e0() { return ((::SP::cCivilization_s00be_eb70*)this)->IsBelowTopState(); }                                                // 0x00bef7e0 (mState434 <= 4)
+    __forceinline void FUN_00bf0330(cCity_s00dca100* city) { ((void (__thiscall*)(void*, void*))(void*)::FUN_00bf0330)(this, city); }                                     // 0x00bf0330
+    __forceinline void FUN_00bef8c0() { ((::cCivNoun*)this)->FUN_00bef8c0(); }                                                // 0x00bef8c0 (mTimer108.Restart)
     Vector3_s00dca100 mPosC4();                                              // placeholder
     float FUN_00bf0640();                                               // 0x00bf0640
     float FUN_00bf06d0();                                               // 0x00bf06d0
@@ -5660,10 +5699,10 @@ struct cCity_s00dca100 {
     char           pad594[0x728 - 0x594];
     cSPTimer_s00dca100 mCommTimer;                                     // +0x728
 
-    bool FUN_00bdb200(int nounID);                                      // 0x00bdb200
-    void FUN_00bdb3b0(struct cVehicle* v, int n);                       // 0x00bdb3b0
-    void FUN_00be1820(int nounID);                                      // 0x00be1820
-    cCivilization_s00dca100* FUN_00bd9bf0();                              // 0x00bd9bf0
+    __forceinline bool FUN_00bdb200(int nounID) { return ((::cCity_s00bd_a190*)this)->HasTradePartnerCiv(nounID); }                                      // 0x00bdb200
+    __forceinline void FUN_00bdb3b0(struct cVehicle* v, int n) { ((::CStub*)this)->FUN_00bdb3b0((int)v, n); }                       // 0x00bdb3b0
+    __forceinline void FUN_00be1820(int nounID) { ((::cSPPlanetNoun*)this)->OnNoun(nounID); }                                      // 0x00be1820
+    __forceinline cCivilization_s00dca100* FUN_00bd9bf0() { return (cCivilization_s00dca100*)((::cCity_s00bd_9bf0*)this)->GetCivilization(); }                              // 0x00bd9bf0
 };
 
 struct cGameData {      // embedded at +0x508 of the vehicle
@@ -5689,12 +5728,12 @@ struct cVehicle {
     char           pad2a8[0x508 - 0x2a8];
     cGameData      mGameData;                                      // +0x508
 
-    CityRef_s00dca100* FUN_00ca71d0();                                            // 0x00ca71d0
-    void FUN_00ca7250(const char* msg);                                 // 0x00ca7250
+    __forceinline CityRef_s00dca100* FUN_00ca71d0() { return (CityRef_s00dca100*)::FUN_00ca71d0((::Object71d0*)this); }                                            // 0x00ca71d0
+    __forceinline void FUN_00ca7250(const char* msg) { ((::StringOwner*)this)->FUN_00ca7250((char*)msg); }                                 // 0x00ca7250
     void FUN_00caa900();                                                // 0x00caa900
     void FUN_00cac000(cCity_s00dca100* city, int a, int b);                       // 0x00cac000
     void FUN_00cacbe0();                                                // 0x00cacbe0
-    void FUN_00ca80e0(int n);                                           // 0x00ca80e0
+    __forceinline void FUN_00ca80e0(int n) { ((::Simulator::cVehicle_s00ca_75e0*)this)->FUN_00ca80e0(n); }                                           // 0x00ca80e0
 };
 
 void __cdecl FUN_00dc9430(cVehicle* v);                            // 0x00dc9430
@@ -6071,14 +6110,14 @@ struct FleeSpatial {
     PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(2a) PV(2b) PV(2c) PV(2d) PV(2e) PV(2f)
     PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38)
     virtual void MoveTo(const Vector3& dst, float speed);           // +0xe4
-    bool IsNearGoal();                                              // 0x00c42e20
+    __forceinline bool IsNearGoal() { return ((::CLocoObject*)this)->IsNearGoal(); }                                              // 0x00c42e20
 };
 struct FleeVehicle {
     char        pad0[0x34];
     FleeSpatial mLoco;                                              // +0x34
     char        pad38[0x2a4 - 0x38];
     uint32_t    mFlags2a4;                                          // +0x2a4
-    void Fca7250(const char* msg);                                  // 0x00ca7250
+    __forceinline void Fca7250(const char* msg) { ((::StringOwner*)this)->FUN_00ca7250((char*)msg); }                                  // 0x00ca7250
     void Fcacbe0();                                                 // 0x00cacbe0
 };
 void __cdecl AttemptRepark(FleeVehicle* self);                      // 0x00dc9430
@@ -6121,8 +6160,8 @@ struct cSpatialObject {
     PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38)
     virtual void MoveTo(const Vector3& dst, float speed);             // +0xe4
     virtual void MoveToRange(const Vector3& dst, float minR, float maxR); // +0xe8
-    bool FUN_00c42e20();                                              // 0x00c42e20
-    void FUN_00c88530(float f);                                       // 0x00c88530
+    __forceinline bool FUN_00c42e20() { return ((::CLocoObject*)this)->IsNearGoal(); }                                              // 0x00c42e20
+    __forceinline void FUN_00c88530(float f) { ((::SpatialA*)this)->SetValue(f); }                                       // 0x00c88530
 };
 
 struct cPlanetModel {
@@ -6140,17 +6179,17 @@ struct cAudioSystem {
     virtual void PlaySoundAt(uint32_t id, const Vector3& pos, const Vector3& vel); // +0x60
 };
 struct cTerrainSphere {
-    int FUN_00c75420();                                               // 0x00c75420
-    void FUN_00c78420(const ResourceKey* key);                        // 0x00c78420
+    __forceinline int FUN_00c75420() { return ((::cTerrainSphere_s00c7_5420*)this)->GetIndex(); }                                               // 0x00c75420
+    __forceinline void FUN_00c78420(const ResourceKey* key) { ((::SP::cPlayer_s00c7_7380*)this)->AddToSet((const uint32_t*)key); }                        // 0x00c78420
 };
 struct cVehicle;
 struct cSpawnedNoun {
     char pad0[0x34];
     cSpatialObject mSpatial;                                          // +0x34
-    void FUN_00ca80e0(int n);                                         // 0x00ca80e0
+    __forceinline void FUN_00ca80e0(int n) { ((::Simulator::cVehicle_s00ca_75e0*)this)->FUN_00ca80e0(n); }                                         // 0x00ca80e0
 };
 struct cCivNoun {
-    void FUN_00befd80(float amount, int b);                           // 0x00befd80
+    __forceinline void FUN_00befd80(float amount, int b) { ((::CStub*)this)->FUN_00befd80(amount, (unsigned char)b); }                           // 0x00befd80
     const ResourceKey* FUN_00bf9770(uint32_t id);                     // 0x00bf9770
     cSpawnedNoun* FUN_00bf57b0(int civ, int b, ResourceKey key, const Vector3* pos, bool flag); // 0x00bf57b0
 };
@@ -6160,7 +6199,7 @@ struct cGameNounManager_s00dcab20 {
     __forceinline void RemoveNoun(void* noun) { ((::SP::cGameNounManager*)this)->RemoveNoun((::SP::cGameData*)noun); }
 };
 struct cKeyTable {
-    const ResourceKey* FUN_00bf9700(int a);                           // 0x00bf9700
+    const __forceinline const ResourceKey* FUN_00bf9700(int a) { return (const ResourceKey*)((::CivHelper_s00bf9300*)this)->FUN_00bf9700(a); }                           // 0x00bf9700
 };
 struct cSomething {
     __forceinline bool HasId(void* owner) { return ((::Sim*)this)->HasId((int)owner); }
@@ -6174,7 +6213,7 @@ struct cRandom {
 
 struct cHarvestCrew {
     char pad[0xb4c];
-    struct Sub { char pad[8]; struct Inner { uint32_t* FUN_00bc97f0(int a, int b, float c, int d); } m8; }* mpB4c; // +0xb4c (0x00bc97f0)
+    struct Sub { char pad[8]; struct Inner { __forceinline uint32_t* FUN_00bc97f0(int a, int b, float c, int d) { return (uint32_t*)((::Stimuli*)this)->Add(a, b, c, (::StimulusTarget*)d); } } m8; }* mpB4c; // +0xb4c (0x00bc97f0)
 };
 struct CrewVec { cHarvestCrew** mpBegin; cHarvestCrew** mpEnd; };
 struct cTargetOwner {
@@ -6207,9 +6246,9 @@ struct cCommodityNode_s00dcab20 {
     int mFlags84;                                                     // +0x84
     char pad88[0x1ec - 0x88];
     int mState;                                                       // +0x1ec
-    cVehicle* FUN_00bfec10();                                         // 0x00bfec10
-    void FUN_00bfe450(int a, cVehicle* v);                            // 0x00bfe450
-    void FUN_00bff140(cVehicle* v);                                   // 0x00bff140
+    __forceinline cVehicle* FUN_00bfec10() { return (cVehicle*)((::cCommunity_s00bf_d9f0*)this)->Front(); }                                         // 0x00bfec10
+    __forceinline void FUN_00bfe450(int a, cVehicle* v) { ((::cCommunity_s00bf_d9f0*)this)->Activate(a, (::RefObj*)v); }                            // 0x00bfe450
+    __forceinline void FUN_00bff140(cVehicle* v) { ((::CommodityNode*)this)->FUN_00bff140((::RefObj*)v); }                                   // 0x00bff140
 };
 struct cGameData {
     PV(00) PV(01) PV(02) PV(03)
@@ -6231,7 +6270,7 @@ struct cVehicle {
     char pad50c[0xb20 - 0x50c];
     int mCivType;                                                     // +0xb20
     void FUN_00caa900();                                              // 0x00caa900
-    void FUN_00ca7250(const char* msg);                               // 0x00ca7250
+    __forceinline void FUN_00ca7250(const char* msg) { ((::StringOwner*)this)->FUN_00ca7250((char*)msg); }                               // 0x00ca7250
     void FUN_00dc4d00(cSpatialObject* target);                        // 0x00dc4d00
     void FUN_00c9fb40(Vector3 pos, float a, float b);                 // 0x00c9fb40
 };
@@ -6286,7 +6325,7 @@ struct TextRef {
 #define CurrentGameModeOpsAB20() ((void*)::SP::GetCurrentGameMode())
 static __forceinline int RecorderStateOps() { return ::GetRecorderState(); }
 static __forceinline void RecordEventOps(uint32_t id, int state) { ::RecordEvent2(id, state); }
-extern int  __cdecl FUN_00c9e6d0(int civ, int b);                     // 0x00c9e6d0
+static __forceinline int FUN_00c9e6d0(int civ, int b) { return (int)::RadiusTableValue(civ, b); }                     // 0x00c9e6d0
 extern void __cdecl FUN_00dc95b0(cVehicle* v);                        // 0x00dc95b0
 extern void __cdecl FUN_00dc95e0(cVehicle* v);                        // 0x00dc95e0
 static __forceinline Vector3 NormalizedSafeOps(const Vector3& v) { Vector3 r; ::SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&r, (const rw::math::fpu::Vector3Template<float, 0>*)&v); return r; }
@@ -6659,7 +6698,7 @@ struct SpatialObject {
     virtual void Slotb0() = 0;
     virtual void Slotb4() = 0;
     virtual Attackable* Cast(unsigned nType) = 0;                   // +0xb8
-    bool IsStuck();                                                 // 0x00c42e20
+    __forceinline bool IsStuck() { return ((::CLocoObject*)this)->IsNearGoal(); }                                                 // 0x00c42e20
 };
 struct Actor {
     virtual void Slot00() = 0;
@@ -6722,7 +6761,7 @@ struct Creature : Actor {
     int  mnPhase;                       // +0xb20
     SpatialObject& Spatial() { return *(SpatialObject*)mSpatial; }
     Weapon& GetWeapon() { return *(Weapon*)mWeapon; }
-    SpatialObject* GetTarget();                                     // 0x00c9fee0
+    __forceinline SpatialObject* GetTarget() { return (SpatialObject*)((::CStub*)this)->GetChaseTarget(); }                                     // 0x00c9fee0
     void Stop();                                                    // 0x00caa900
 };
 struct WeaponInfo {
@@ -6986,14 +7025,14 @@ struct SpatialObject {
     virtual void Slotdc() = 0;
     virtual void Slote0() = 0;
     virtual void Snap(Vector3_s00dcbf00* pPosition, float fRadius) = 0;       // +0xe4
-    bool IsStuck();                                                 // 0x00c42e20
+    __forceinline bool IsStuck() { return ((::CLocoObject*)this)->IsNearGoal(); }                                                 // 0x00c42e20
 };
 struct Creature {
     char mPad00[0x34];
     char mSpatial[0x270];               // +0x34
     unsigned char mnFlags;              // +0x2a4
     SpatialObject& Spatial() { return *(SpatialObject*)mSpatial; }
-    void LogState(const char* pText);                               // 0x00ca7250
+    __forceinline void LogState(const char* pText) { ((::StringOwner*)this)->FUN_00ca7250((char*)pText); }                               // 0x00ca7250
     void Stop();                                                    // 0x00caa900
     void MoveTo(Vector3_s00dcbf00 vPosition, float fDelay, float fSpeed);     // 0x00c9fb40
 };
@@ -7373,9 +7412,9 @@ struct cBehavior_s00dccdf0 {
     virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
     virtual void v16(); virtual void v17(); virtual void v18();
     virtual int GetOwner();                            // slot 0x4c  (index 19)
-    cLink_s00dccdf0* GetLink();                        // 0x00ca71d0
-    void SetError(const char* text);                   // 0x00ca7250
-    void SetState(uint32_t state);                     // 0x00ca80e0
+    __forceinline cLink_s00dccdf0* GetLink() { return (cLink_s00dccdf0*)::FUN_00ca71d0((::Object71d0*)this); }                        // 0x00ca71d0
+    __forceinline void SetError(const char* text) { ((::StringOwner*)this)->FUN_00ca7250((char*)text); }                   // 0x00ca7250
+    __forceinline void SetState(uint32_t state) { ((::Simulator::cVehicle_s00ca_75e0*)this)->FUN_00ca80e0(state); }                     // 0x00ca80e0
     void Finish();                                     // 0x00caa900
 };
 void FUN_00dc51c0(cBehavior_s00dccdf0*, cCity_s00dccdf0*);  // 0x00dc51c0
@@ -7607,7 +7646,7 @@ struct il2c_vc4_s00dcd720 {
 struct C_00b21340_s00dcd720 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
 struct C_00b81470_s00dcd720 { float FUN_00b81470(unsigned int, unsigned int); };
 struct C_00b88590_s00dcd720 { int FUN_00b88590(unsigned int); };
-struct C_00bfdea0_s00dcd720 { float FUN_00bfdea0(); };
+struct C_00bfdea0_s00dcd720 { __forceinline float FUN_00bfdea0() { return ((::cCommunity_s00bf_d9f0*)this)->GetPhaseRatio(); } };
 
 // @ 0x00dcd720
 extern "C" int __cdecl FUN_00dcd720(float a4, int a8)
@@ -7995,7 +8034,7 @@ struct cSpatialObject_s00dce330 {
     PV_s00dce330(2f) PV_s00dce330(30) PV_s00dce330(31) PV_s00dce330(32) PV_s00dce330(33) PV_s00dce330(34) PV_s00dce330(35) PV_s00dce330(36) PV_s00dce330(37) PV_s00dce330(38) PV_s00dce330(39)
     virtual void FlyToPoint_s00dce330(const Vector3_s00dce330& p, float a, float b);   // +0xe8
     bool FUN_00c42210_s00dce330(float f);                                    // 0x00c42210
-    bool IsNearGoal_s00dce330();                                             // 0x00c42e20
+    __forceinline bool IsNearGoal_s00dce330() { return ((::CLocoObject*)this)->IsNearGoal(); }                                             // 0x00c42e20
 };
 struct cGameData_s00dce330 {
     PV_s00dce330(00) PV_s00dce330(01)
@@ -8030,8 +8069,8 @@ struct cVehicleBase_s00dce330 {
 struct cVehicle_s00dce330 : cVehicleBase_s00dce330, cGameData_s00dce330 {    // game data base at +0x508
     uint32_t pad50c[(0xb20 - 0x508 - sizeof(cGameData_s00dce330)) / 4];
     int mState;                                                    // +0xb20
-    cCity_s00dce330* FUN_00c9f3d0_s00dce330();                     // 0x00c9f3d0
-    bool FUN_00ca8340_s00dce330(cVehicle_s00dce330* v);            // 0x00ca8340
+    __forceinline cCity_s00dce330* FUN_00c9f3d0_s00dce330() { return (cCity_s00dce330*)((::CStub_s00c9_ef20*)this)->FUN_00c9f3d0(); }                     // 0x00c9f3d0
+    __forceinline bool FUN_00ca8340_s00dce330(cVehicle_s00dce330* v) { return ((::Simulator::cVehicle_s00ca_75e0*)this)->FUN_00ca8340((::cCity_s00ca_75e0*)v); }            // 0x00ca8340
     void FUN_00c9fb40_s00dce330(Vector3_s00dce330 p, float a, float b); // 0x00c9fb40
     void FUN_00cacbe0_s00dce330();                                  // 0x00cabe70
 };
@@ -8133,14 +8172,14 @@ extern "C" unsigned char g_01601760_s00dce4d0[];
 struct C_009360d0_s00dce4d0 { __forceinline double RandomDoubleUniform() { return ((::EA::Random::RandomLinearCongruential*)this)->RandomDoubleUniform(); } };
 struct C_00b25f40_s00dce4d0 { __forceinline int GetCivilizationById(unsigned int id) { return (int)((::SP::cGameNounManager*)this)->GetCivilizationById(id); } };
 struct C_00b5f950_s00dce4d0 { void FUN_00b5f950_s00dce4d0(unsigned int); };
-struct C_00bfec10_s00dce4d0 { int FUN_00bfec10_s00dce4d0(); };
-struct C_00bff140_s00dce4d0 { void FUN_00bff140_s00dce4d0(unsigned int); };
-struct C_00bff290_s00dce4d0 { void FUN_00bff290_s00dce4d0(unsigned int); };
-struct C_00c42e20_s00dce4d0 { int FUN_00c42e20_s00dce4d0(); };
-struct C_00c9ec40_s00dce4d0 { void FUN_00c9ec40_s00dce4d0(unsigned int); };
+struct C_00bfec10_s00dce4d0 { __forceinline int FUN_00bfec10_s00dce4d0() { return (int)((::cCommunity_s00bf_d9f0*)this)->Front(); } };
+struct C_00bff140_s00dce4d0 { __forceinline void FUN_00bff140_s00dce4d0(unsigned int a) { ((::CommodityNode*)this)->FUN_00bff140((::RefObj*)a); } };
+struct C_00bff290_s00dce4d0 { __forceinline void FUN_00bff290_s00dce4d0(unsigned int a) { ((::CommodityNode*)this)->FUN_00bff290((int)a); } };
+struct C_00c42e20_s00dce4d0 { __forceinline int FUN_00c42e20_s00dce4d0() { return ((::CLocoObject*)this)->IsNearGoal(); } };
+struct C_00c9ec40_s00dce4d0 { __forceinline void FUN_00c9ec40_s00dce4d0(unsigned int a) { ((::cVehicle_s00c9_ec40*)this)->FUN_00c9ec40((int)a); } };
 struct C_00c9fb40_s00dce4d0 { void FUN_00c9fb40_s00dce4d0(il2c_bi_fff_s00dce4d0, float, float); };
-struct C_00ca7250_s00dce4d0 { void FUN_00ca7250_s00dce4d0(unsigned int); };
-struct C_00ca80e0_s00dce4d0 { void FUN_00ca80e0_s00dce4d0(unsigned int); };
+struct C_00ca7250_s00dce4d0 { __forceinline void FUN_00ca7250_s00dce4d0(unsigned int a) { ((::StringOwner*)this)->FUN_00ca7250((char*)a); } };
+struct C_00ca80e0_s00dce4d0 { __forceinline void FUN_00ca80e0_s00dce4d0(unsigned int a) { ((::Simulator::cVehicle_s00ca_75e0*)this)->FUN_00ca80e0(a); } };
 struct C_00caa900_s00dce4d0 { void FUN_00caa900_s00dce4d0(); };
 struct C_00dc4c60_s00dce4d0 { void FUN_00dc4c60_s00dce4d0(); };
 struct C_00dc4d00_s00dce4d0 { void FUN_00dc4d00_s00dce4d0(unsigned int); };
@@ -8429,7 +8468,7 @@ struct TargetInfo {
     unsigned  mField14;
 };
 struct TargetRecord {
-    void Assign(const TargetInfo& info);            // 0x00ca0940
+    __forceinline void Assign(const TargetInfo& info) { ((::RefOps*)this)->AssignA((::RefOps*)&info); }            // 0x00ca0940
 };
 struct PathManager { __forceinline unsigned GetTime() const { return ::FUN_00ac15e0((char*)this); } };    // 0x00ac15e0
 #define GetPathManager() ((PathManager*)::SP::GamePathManager())
@@ -8624,11 +8663,11 @@ struct C_00b25fb0_s00dcedb0 { __forceinline int GetPlayerCivilization() { return
 struct C_00b316c0_s00dcedb0 { __forceinline __int64 GetTimeAtStartOfFrame() { return ((::SP::cGameTimeManager*)this)->GetTimeAtStartOfFrame(); } };
 struct C_00b3d300_s00dcedb0 { __forceinline int NounManager() { return (int)::SP::NounManager(); } };
 extern "C" void __cdecl FUN_00bc8ff0_s00dcedb0(float, double, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);
-struct C_00bc9980_s00dcedb0 { int FUN_00bc9980_s00dcedb0(float); };
-struct C_00c9e700_s00dcedb0 { void FUN_00c9e700_s00dcedb0(); };
-struct C_00c9f2d0_s00dcedb0 { void FUN_00c9f2d0_s00dcedb0(unsigned int); };
-struct C_00c9f5c0_s00dcedb0 { void FUN_00c9f5c0_s00dcedb0(); };
-struct C_00ca31f0_s00dcedb0 { void FUN_00ca31f0_s00dcedb0(); };
+struct C_00bc9980_s00dcedb0 { __forceinline int FUN_00bc9980_s00dcedb0(float dt) { return (int)((::Stimuli*)this)->UpdateStimuli(dt); } };
+struct C_00c9e700_s00dcedb0 { __forceinline void FUN_00c9e700_s00dcedb0() { ((::cVehicle*)this)->UpdateDamageState(); } };
+struct C_00c9f2d0_s00dcedb0 { __forceinline void FUN_00c9f2d0_s00dcedb0(unsigned int a) { ((::CStub_s00c9_ef20*)this)->FUN_00c9f2d0((int)a); } };
+struct C_00c9f5c0_s00dcedb0 { __forceinline void FUN_00c9f5c0_s00dcedb0() { ((::CStub_s00c9_ef20*)this)->FUN_00c9f5c0(); } };
+struct C_00ca31f0_s00dcedb0 { __forceinline void FUN_00ca31f0_s00dcedb0() { ((::cGameData_s00ca_3030*)this)->FUN_00ca31f0(); } };
 struct C_00ca96b0_s00dcedb0 { void FUN_00ca96b0_s00dcedb0(); };
 struct C_00cac710_s00dcedb0 { void FUN_00cac710_s00dcedb0(); };
 extern "C" void __cdecl FUN_00dc6a20_s00dcedb0(...);
@@ -9242,7 +9281,7 @@ struct CulturalTarget {
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28();
     virtual bool IsDestroyed();
-    void RemoveID(unsigned id);                        // 0x00be3230
+    __forceinline void RemoveID(unsigned id) { ((::cAgentAction*)this)->RemoveID(id); }                        // 0x00be3230
 };
 struct VehiclePtrVector {
     Vehicle** mpBegin;
@@ -9431,13 +9470,13 @@ struct cCulturalTarget_s7eb0 {
     virtual cGameDataObj* GetOwner();
     uint32_t pad4[0xfc / 4];
     cSpatialObject mSpatial;
-    void FUN_00be3230(uint32_t arg);
+    __forceinline void FUN_00be3230(uint32_t arg) { ((::cAgentAction*)this)->RemoveID(arg); }
 };
 typedef cCulturalTarget_s7eb0 cCulturalTarget;
 struct cPoliticalSub {
     PV7(00) PV7(01) PV7(02) PV7(03)
     virtual uint32_t GetPoliticalID();
-    float FUN_00bfc400();
+    __forceinline float FUN_00bfc400() { return ((::SP::cCombatant*)this)->GetWeaponRange(); }
 };
 struct cVehicle {
     virtual void AddRef();
@@ -9446,7 +9485,7 @@ struct cVehicle {
     cSpatialObject mSpatial;
     uint32_t pad38[(0x508 - 0x38) / 4];
     cPoliticalSub mPolitical;
-    cSpatialObject* GetTarget();
+    __forceinline cSpatialObject* GetTarget() { return (cSpatialObject*)((::CStub*)this)->GetChaseTarget(); }
 };
 struct cVehicleRef {
     cVehicle* mpObject;
@@ -9518,7 +9557,7 @@ struct cEmpire {
     uint32_t pad44[(0x88 - 0x44) / 4];
     uint8_t pad88;
     bool mb89;
-    char* FUN_00bef950();
+    __forceinline char* FUN_00bef950() { return (char*)((::SP::cCivilization_s00be_eb70*)this)->GetSpeciesProfile(); }
 };
 struct cNounManager {
     __forceinline cEmpire* GetCivilizationById(uint32_t id) { return (cEmpire*)((::SP::cGameNounManager*)this)->GetCivilizationById(id); }
@@ -9542,7 +9581,7 @@ struct cVehicleVector {
     cVehicle** begin() { return mpBegin; }
     cVehicle** end() { return mpEnd; }
 };
-bool FUN_00bda6a0(cVehicleVector* v, cVehicleRef* p);
+static __forceinline bool FUN_00bda6a0(cVehicleVector* v, cVehicleRef* p) { return ::ContainsInt(v, p); }
 cVehicle* FUN_00dc7780(cVehicleVector* v, const Vector3* pos);
 template <class T> static inline void ResetRef(T*& p)
 {
@@ -9813,10 +9852,10 @@ struct cPointList {
 struct cVehicle_s8f30 {
     char pad0[0x34];
     cSpatial mLoco;
-    void FUN_00c9e8a0(Vec3*, float*, float*);
-    float FUN_00c9eb80();
+    __forceinline void FUN_00c9e8a0(Vec3* p, float* a, float* b) { ((::cVehicle*)this)->GetC3C((::Float3*)p, a, b); }
+    __forceinline float FUN_00c9eb80() { return ((::cVehicle*)this)->GetModeRadius(); }
     bool FUN_00c9e940(const Vec3*);
-    float* FUN_00c9fdc0(Vec3&);
+    __forceinline float* FUN_00c9fdc0(Vec3& v) { return ((::CStub*)this)->FUN_00c9fdc0((float*)&v); }
 };
 struct cNearbyFinder {
     PAD16_8F30 PAD1_8F30 PAD1_8F30
@@ -9957,7 +9996,7 @@ struct cVehicle_s9770 {
   cSpatial_s9770 mLoco;
   cGameData mGameData;
   float mfSpeedRef;
-  cTarget_s9770* GetTarget();
+  __forceinline cTarget_s9770* GetTarget() { return (cTarget_s9770*)((::CStub*)this)->GetChaseTarget(); }
   void SetStrafeDistance(float f);
 };
 struct cPlanetModel_s9770 { Raw3_s9770 ToSurface(const Raw3_s9770& p); };
@@ -10018,7 +10057,7 @@ struct cSpatialObject {
     PVS(2f) PVS(30) PVS(31) PVS(32) PVS(33) PVS(34) PVS(35) PVS(36) PVS(37) PVS(38) PVS(39)
     virtual void FlyToPoint(const Vector3& p, float a, float b);   // +0xe8
     bool FUN_00c42210(float f);                                    // 0x00c42210
-    bool IsNearGoal();                                             // 0x00c42e20
+    __forceinline bool IsNearGoal() { return ((::CLocoObject*)this)->IsNearGoal(); }                                             // 0x00c42e20
 };
 struct cGameData {
     PVS(00) PVS(01)
@@ -10027,7 +10066,7 @@ struct cGameData {
     virtual uint32_t GetOwnerID();                                 // +0x10
     PVS(05) PVS(06) PVS(07) PVS(08) PVS(09) PVS(0a) PVS(0b) PVS(0c) PVS(0d) PVS(0e) PVS(0f) PVS(10) PVS(11) PVS(12) PVS(13)
     virtual void SetAttackTarget(cGameData* target);               // +0x50
-    float GetRange();                                              // 0x00bfc400
+    __forceinline float GetRange() { return ((::SP::cCombatant*)this)->GetWeaponRange(); }                                              // 0x00bfc400
     bool FUN_00bfc600();                                           // 0x00bfc600
 };
 struct cCulturalTargetBase {
@@ -10093,11 +10132,11 @@ struct cVehicle : cVehicleBase, cGameData {
     uint32_t pad50c[(0xb20 - 0x508 - sizeof(cGameData)) / 4];
     int mState;                                                    // +0xb20
     void FUN_00caa900();                                           // 0x00caa900
-    void FUN_00ca7250(const char* msg);                            // 0x00ca7250
-    Info* FUN_00ca71d0();                                          // 0x00ca71d0
+    __forceinline void FUN_00ca7250(const char* msg) { ((::StringOwner*)this)->FUN_00ca7250((char*)msg); }                            // 0x00ca7250
+    __forceinline Info* FUN_00ca71d0() { return (Info*)::FUN_00ca71d0((::Object71d0*)this); }                                          // 0x00ca71d0
     cSpatialObject* GetTarget();                                   // 0x00c9fee0
     void FUN_00dc4d00(cSpatialObject* s);                          // 0x00dc4d00
-    void FUN_00c9fa30(cCulturalTarget* t);                         // 0x00c9fa30
+    __forceinline void FUN_00c9fa30(cCulturalTarget* t) { ((::CStub_s00c9_ef20*)this)->FUN_00c9fa30(t); }                         // 0x00c9fa30
 };
 struct State {
     uint32_t mPoliticalID;
