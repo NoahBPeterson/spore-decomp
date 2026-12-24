@@ -153,7 +153,27 @@ extern const Vector3 gCellWorldCenter; // 0x016b3c28
 extern const float gCellTileOrient[12]; // 0x016b3dac (9 used)
 
 // ------------------------------------------------------------------ callees
-int __fastcall FUN_00e4ee60(void* unused, int stage);     // SP::sGetSourceLevel (edx)
+extern int g_1483c14[];                // 0x01483c14 level value table (stride 7 dwords)
+extern int g_1483c34[];                // 0x01483c34 level threshold table (stride 7 dwords)
+extern int g_1483e60;                  // 0x01483e60 special (level 1000)
+
+// SP::sGetSourceLevel. Visible here: retail leaves the unused ecx argument unset.
+// @ 0x00e4ee60
+static __declspec(noinline) int __fastcall SP_sGetSourceLevel(int, int n)
+{
+    const int* r;
+    if (n == 1000) {
+        r = &g_1483e60;
+    } else {
+        int i = 0;
+        if (n >= 0) {
+            int* p = g_1483c34;
+            do { p += 7; ++i; } while (n >= *p);
+        }
+        r = &g_1483c14[i * 7];
+    }
+    return *r;
+}
 float FUN_00e837c0(int key, float f);                     // 0x00e837c0
 cCell* FUN_00e52910(cCell* c);                            // 0x00e52910 (out of line here)
 CellInfo* FUN_00e679e0(CellKey key);                      // 0x00e679e0
@@ -211,10 +231,8 @@ void FUN_00e686c0(cCell* cell, cCell* other, float* outA, float* outB)
         *outB = 1.0f;
         return;
     }
-    LevelInfo* li = gspCellGame->mpLevelInfo;
-    int sl = FUN_00e4ee60(0, li->mStage);
-    float ratio = FUN_00e837c0(0xd2916ee5,
-                    (float)((double)kLevelSize[lv] / (double)kLevelSize[sl]));
+    float size = kLevelSize[lv] / kLevelSize[SP_sGetSourceLevel(0, gspCellGame->mpLevelInfo->mStage)];
+    float ratio = FUN_00e837c0(0xd2916ee5, size);
     if (cell->mKeyA == 0) {
         *outA = ratio * 3.0f;
         *outB = ratio * 3.0f;
@@ -226,15 +244,14 @@ void FUN_00e686c0(cCell* cell, cCell* other, float* outA, float* outB)
         *outB = info->mF124c * ratio;
         return;
     }
-    const float zero = 0.0f;
-    if (*((float*)FUN_00e52910(other) + 2) == zero)
-        *outA = *((float*)FUN_00e52910(other) + 1) * ratio;
+    if (((const float*)FUN_00e52910(other))[2] != 0.0f)
+        *outA = ((const float*)FUN_00e52910(other))[2] * ratio;
     else
-        *outA = *((float*)FUN_00e52910(other) + 2) * ratio;
-    if (*((float*)FUN_00e52910(other) + 3) != zero)
-        *outB = *((float*)FUN_00e52910(other) + 3) * ratio;
+        *outA = ((const float*)FUN_00e52910(other))[1] * ratio;
+    if (((const float*)FUN_00e52910(other))[3] != 0.0f)
+        *outB = ((const float*)FUN_00e52910(other))[3] * ratio;
     else
-        *outB = *((float*)FUN_00e52910(other) + 1) * ratio;
+        *outB = ((const float*)FUN_00e52910(other))[1] * ratio;
 }
 
 // @ 0x00e68870

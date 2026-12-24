@@ -1,3 +1,2 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
 00963db0 87 faithful FadeEffect constructor; field-store ordering differs flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
-009676a0 74 helper: VC8 folds ((n-1)|7)+1-1 into a plain mask, while the original keeps the inc/dec pair and tail-merges the two zero exits. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

@@ -34,6 +34,7 @@ extern "C" float* __cdecl FUN_0041ea70(void* prop);                             
 #include <stdlib.h>
 #include "cSPTransform.h"
 #include "SP/cTribe.h"
+#include "SP/cTribeData.h"
 #include <string.h>
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cDirectPropertyList.h"
@@ -280,8 +281,6 @@ extern "C" void  FUN_00b93a90(int* arr, int top, int end, int start,
 extern "C" void  FUN_00b93cc0(int* arr, int* slot, float fx, float fy, float fz); // 0x00b93cc0
 extern "C" float FUN_00b93dc0(void* self, int mode);             // 0x00b93dc0
 extern "C" void  FUN_00b93f40(int pos, int self, int p3, int p4);// 0x00b93f40
-extern "C" int   FUN_00b94090(void* a0, void* a1, int type, int id,
-                              int unused, int* out, char load);  // 0x00b94090
 extern "C" __declspec(dllimport) int __cdecl msvcr90_rand();     // 0x013cc560 imported rand
 float DAT_01465960 = 70.0f;      // 70.0f
 float DAT_01465984 = 3.402823466e+38f;      // FLT_MAX
@@ -2392,6 +2391,8 @@ struct VecInsert_s00b90480 {
 };
 struct BufHolder_s00b90480 { int flag; char buf[1024]; };
 struct Obj90480_s00b90480 {
+    char mPad00[0x38];
+    bool mPlantsLoaded;                                                       // 0x38
     void AddPlant(int handle);                                                // 0x00b900a0
     void F();
 };
@@ -2403,33 +2404,52 @@ struct VtThing_s00b90480 { void CallABB(int a, int b); void CallAAA(int a); };
 struct ContinentId_s00b90480 { int value; };
 struct Obj342_s00b90480 { void Notify(bool b); };
 
+struct PlantType_s00b90480 {
+    unsigned mID;
+    PlantType_s00b90480(unsigned id) : mID(id) {}
+    operator unsigned() const { return mID; }
+};
+struct PlantVector_s00b90480 {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mAllocator[2];
+    int  mPoolFlag;
+    int  mPool[256];
+    PlantVector_s00b90480(int n, const int& value)
+    {
+        mPoolFlag = 0;
+        mpBegin = mPool;
+        mpEnd = mPool;
+        mpCapacity = mPool + 256;
+        ((VecInsert_s00b90480*)this)->DoInsertValues(mpBegin, n, &value);
+    }
+    ~PlantVector_s00b90480()
+    {
+        if (mpBegin != 0 && mpBegin[-1] != 0)
+            operator_delete__(mpBegin);
+    }
+    int operator[](int i) const { return mpBegin[i]; }
+};
+
 // @ 0x00b90480
 void Obj90480_s00b90480::F()
 {
-    if (*(char*)((char*)this + 0x38) == '\0') {
-        *(char*)((char*)this + 0x38) = 1;
-        SpeciesMgr_s00b90480* mgr = (SpeciesMgr_s00b90480*)FUN_00401090();
-        unsigned hashes[3];
-        hashes[0] = 0xbcd73e89;
-        hashes[1] = 0xb8669ec9;
-        hashes[2] = 0x37148141;
-        BufHolder_s00b90480 holder;
-        VecInsert_s00b90480 vec;
-        int zero = 0;
-        for (unsigned i = 0; i < 3; ++i) {
-            holder.flag = 0;
-            vec.begin = holder.buf;
-            vec.end = holder.buf;
-            vec.cap = holder.buf + sizeof(holder.buf);
-            vec.DoInsertValues(vec.begin, 100, &zero);
-            int n = mgr->GetMatchingPlantProfiles(&vec, 100, hashes[i]);
-            for (int j = 0; j < n; ++j) {
-                int handle = ((int*)vec.begin)[j];
-                if (handle != 0)
-                    this->AddPlant(handle);
+    if (!mPlantsLoaded) {
+        mPlantsLoaded = true;
+        SpeciesMgr_s00b90480* mgr = (SpeciesMgr_s00b90480*)SP::GetSpeciesManagerInstance();
+        PlantType_s00b90480 kPlantTypes[3] = { 0xbcd73e89, 0xb8669ec9, 0x37148141 };
+        unsigned i = 0;
+        const int noPlant = 0;
+        for (; i < 3; ++i) {
+            PlantType_s00b90480 plantType = kPlantTypes[i];
+            PlantVector_s00b90480 plants(100, noPlant);
+            int count = mgr->GetMatchingPlantProfiles(&plants, 100, plantType);
+            for (int j = 0; j < count; ++j) {
+                int plant = plants[j];
+                if (plant != 0)
+                    AddPlant(plant);
             }
-            if (vec.begin != 0 && *(int*)((char*)vec.begin - 4) != 0)
-                operator_delete__(vec.begin);
         }
     }
 }
@@ -3417,35 +3437,46 @@ void* FUN_00b935e0(void* out, int param_2, int param_3)
     return out;
 }
 
+struct CityChild;
+struct CityChildVector {
+    CityChild** mpBegin;
+    CityChild** mpEnd;
+    int  size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return size() == 0; }
+    CityChild* operator[](int i) const { return mpBegin[i]; }
+};
+struct CityRecord {
+    char mPad00[0x3c];
+    CityChildVector mChildren;   // 0x3c
+};
+struct ClosestChild {
+    CityChild*  mpChild;
+    CityRecord* mpOwner;
+    float       mDistance;
+};
+
 // @ 0x00b93750
 void FUN_00b93750(int count, int param_2)
 {
-    if (count <= 0)
-        return;
-    do {
-        int n = ((ElemArray*)(void*)param_2)->FUN_00c710c0();
-        int r = sMathRandom.RandomUint32Uniform(n);
-        int arr = ((ElemArray*)(void*)param_2)->FUN_00c71030(r);
-        if ((*(int*)(arr + 0x40) - *(int*)(arr + 0x3c)) & 0xfffffffc) {
-            int local[3];
-            FUN_00b935e0(local, param_2, arr);
-            int local0 = local[0];
-            int local1 = local[1];
-            if (local0 != 0 && local1 != 0) {
-                int n2 = (*(int*)(local1 + 0x40) - *(int*)(local1 + 0x3c)) >> 2;
-                char found = 0;
-                for (int i = 0; i < n2; ++i) {
-                    if (found != 0)
-                        break;
-                    if (*(int*)(*(int*)(local1 + 0x3c) + i * 4) == local0) {
-                        found = 1;
-                        ((ArrayStub*)(void*)local1)->FUN_00ff2d50(i, arr);
+    ElemArray* cities = (ElemArray*)(void*)param_2;
+    for (int n = 0; n < count; ++n) {
+        CityRecord* target = (CityRecord*)(void*)cities->FUN_00c71030(sMathRandom.RandomUint32Uniform(cities->FUN_00c710c0()));
+        if (!target->mChildren.empty()) {
+            ClosestChild closest;
+            FUN_00b935e0(&closest, param_2, (int)target);
+            if (closest.mpChild != 0 && closest.mpOwner != 0) {
+                CityRecord* owner = closest.mpOwner;
+                int childCount = owner->mChildren.size();
+                bool found = false;
+                for (int i = 0; i < childCount && !found; ++i) {
+                    if (owner->mChildren[i] == closest.mpChild) {
+                        found = true;
+                        ((ArrayStub*)(void*)owner)->FUN_00ff2d50(i, (int)target);
                     }
                 }
             }
         }
-        --count;
-    } while (count != 0);
+    }
 }
 
 // @ 0x00b93810
@@ -3838,35 +3869,44 @@ extern "C" void FUN_00b93f40(int pos, int selfp, int p3, int p4)
     FUN_00b931c0((void*)s, -1, -1);
 }
 
+// The noun CreateNoun(0x36be27e) returns, seen through interface 0x36be278: a cGameData whose spatial object starts at 0x34.
+struct GameplayMarker_s00b94090 : SP::cGameData {
+    Sub34 mSpatial;              // 0x034
+    char  mPad38[0xd0];
+    int   mDefinitionID;         // 0x108
+    int   mNounType;             // 0x10c
+    int   mNounID;               // 0x110
+    int   mField114;             // 0x114
+};
+
 // @ 0x00b94090
-extern "C" int FUN_00b94090(void* a0, void* a1, int type, int id, int unused, int* out, char load)
+extern "C" bool FUN_00b94090(void* position, void* orientation, int type, int id, int unused, GameplayMarker_s00b94090** out, bool load)
 {
-    int noun = ((NounManagerStub*)SP_NounManager())->FUN_00b20c60(0x36be27e);
-    int s = 0;
-    if (noun != 0)
-        s = ((TCI_p)(*(void***)noun)[0xc / 4])((void*)noun, 0x36be278);
+    NounManagerStub* nounManager = (NounManagerStub*)SP_NounManager();
+    SP::cGameData* noun = (SP::cGameData*)nounManager->FUN_00b20c60(0x36be27e);
+    GameplayMarker_s00b94090* marker = noun != 0 ? (GameplayMarker_s00b94090*)noun->AsInterface((EA::COM::InterfaceId)0x36be278) : 0;
 
-    *(int*)(s + 0x108) = 0;
-    *(int*)(s + 0x114) = 0;
-    *(int*)(s + 0x10c) = type;
-    *(int*)(s + 0x110) = id;
+    marker->mDefinitionID = 0;
+    marker->mField114 = 0;
+    marker->mNounType = type;
+    marker->mNounID = id;
 
-    ((Sub34*)(s + 0x34))->v38(a0);
-    ((Sub34*)(s + 0x34))->v3c(a1);
+    marker->mSpatial.v38(position);
+    marker->mSpatial.v3c(orientation);
 
-    if (type == 0x1be418e)
-        *(int*)(s + 0x108) = 0x91fe517b;
-    else if (type == 0x36be27e)
-        *(int*)(s + 0x108) = id;
-
-    char r = 0;
-    if (load != 0) {
-        if (FUN_00b931c0((void*)s, -1, -1) != 0)
-            r = 1;
+    switch (type) {
+    case 0x1be418e:
+        marker->mDefinitionID = 0x91fe517b;
+        break;
+    case 0x36be27e:
+        marker->mDefinitionID = id;
+        break;
     }
+
+    bool loaded = load && FUN_00b931c0(marker, -1, -1);
     if (out != 0)
-        *out = s;
-    return r;
+        *out = marker;
+    return loaded;
 }
 
 // @ 0x00b94150
@@ -4307,23 +4347,38 @@ void HeapMake(HeapHandle_b95160* first, HeapHandle_b95160* last, HeapCompare_b95
     }
 }
 
-// @ 0x00b952e0
-Elem16* LowerBound16(Elem16* first, Elem16* last, const unsigned int* key)
+// ---- a sorted vector of 16-byte records, searched by a two-word key (multimap at 0x0168890c) ----
+struct Global16Key_s00b97280 {
+    unsigned int m0, m4;
+    Global16Key_s00b97280() {}
+    Global16Key_s00b97280(unsigned int a, unsigned int b) : m0(a), m4(b) {}
+};
+static inline bool operator<(const Global16Key_s00b97280& a, const Global16Key_s00b97280& b)
 {
-    struct IsAfter {
-        bool operator()(const Elem16& e, const unsigned int* key) const {
-            if (key[0] > e.key) return true;
-            if (key[0] < e.key) return false;
-            if (e.sub >= key[1]) return false;
-            return true;
-        }
-    };
-    IsAfter isAfter;
-    int n = (int)((char*)last - (char*)first) >> 4;
+    return a.m0 < b.m0 || (!(b.m0 < a.m0) && a.m4 < b.m4);
+}
+struct Global16Record {
+    Global16Key_s00b97280 mKey;
+    unsigned int m8, mC;
+};
+struct Global16Compare {
+    bool operator()(const Global16Record& a, const Global16Key_s00b97280& b) const { return a.mKey < b; }
+    bool operator()(const Global16Key_s00b97280& a, const Global16Record& b) const { return a < b.mKey; }
+};
+struct Global16Range {
+    Global16Record* first;
+    Global16Record* second;
+    Global16Range(Global16Record* a, Global16Record* b) : first(a), second(b) {}
+};
+
+// @ 0x00b952e0
+__declspec(noinline) Global16Record* LowerBound16(Global16Record* first, Global16Record* last, const Global16Key_s00b97280& key, Global16Compare compare)
+{
+    int n = (int)(last - first);
     while (n > 0) {
         int half = n >> 1;
-        Elem16* mid = first + half;
-        if (isAfter(*mid, key)) {
+        Global16Record* mid = first + half;
+        if (compare(*mid, key)) {
             first = mid + 1;
             n -= half + 1;
         } else {
@@ -4334,13 +4389,13 @@ Elem16* LowerBound16(Elem16* first, Elem16* last, const unsigned int* key)
 }
 
 // @ 0x00b95340
-extern "C" Elem16* UpperBound16(Elem16* first, Elem16* last, const unsigned int* key) throw(...)
+__declspec(noinline) Global16Record* UpperBound16(Global16Record* first, Global16Record* last, const Global16Key_s00b97280& key, Global16Compare compare)
 {
-    int n = (int)((char*)last - (char*)first) >> 4;
+    int n = (int)(last - first);
     while (n > 0) {
         int half = n >> 1;
-        Elem16* mid = first + half;
-        if (mid->key <= key[0] && (mid->key < key[0] || !(key[1] < mid->sub))) {
+        Global16Record* mid = first + half;
+        if (!compare(key, *mid)) {
             first = mid + 1;
             n -= half + 1;
         } else {
@@ -4348,6 +4403,30 @@ extern "C" Elem16* UpperBound16(Elem16* first, Elem16* last, const unsigned int*
         }
     }
     return first;
+}
+
+// @ 0x00b96220
+__declspec(noinline) Global16Range FindRange16(Global16Record* first, Global16Record* last, const Global16Key_s00b97280& key, Global16Compare compare)
+{
+    int d = (int)(last - first);
+    while (d > 0) {
+        Global16Record* i = first;
+        const int d2 = d >> 1;
+        i += d2;
+        if (compare(*i, key)) {
+            first = ++i;
+            d -= d2 + 1;
+        }
+        else if (compare(key, *i)) {
+            d = d2;
+            last = i;
+        }
+        else {
+            Global16Record* j = i;
+            return Global16Range(LowerBound16(first, i, key, compare), UpperBound16(++j, last, key, compare));
+        }
+    }
+    return Global16Range(first, first);
 }
 
 // @ 0x00b953a0
@@ -4627,38 +4706,7 @@ RBTreeIterator ContinentMap::fn(const ContinentPair* param_3, int)
     return it;
 }
 
-// @ 0x00b96220
-int* FUN_00b96220(int* param_1, int param_2, int param_3, uint* param_4, undefined4 param_5)
-{
-    int d = (param_3 - param_2) >> 4;
-    while (d > 0) {
-        int i = param_2;
-        int d2 = d >> 1;
-        i += d2 * 0x10;
-        if ((*(uint*)i < *param_4) ||
-            (!(*param_4 < *(uint*)i) && *(uint*)(i + 4) < param_4[1])) {
-            i += 0x10;
-            param_2 = i;
-            d -= d2 + 1;
-        }
-        else if ((*param_4 < *(uint*)i) ||
-                 (!(*(uint*)i < *param_4) && param_4[1] < *(uint*)(i + 4))) {
-            d = d2;
-            param_3 = i;
-        }
-        else {
-            int j = i;
-            int upper = FUN_00b95340(j + 0x10, param_3, param_4, param_5);
-            int lower = FUN_00b952e0(param_2, i, param_4, param_5);
-            *param_1 = lower;
-            param_1[1] = upper;
-            return param_1;
-        }
-    }
-    *param_1 = param_2;
-    param_1[1] = param_2;
-    return param_1;
-}
+int* FUN_00b96220(int* param_1, int param_2, int param_3, uint* param_4, undefined4 param_5);   // 0x00b96220, FindRange16 below
 
 // @ 0x00b96360
 void S96360::fn(int param_2, int param_3, int param_4, int allocator)
@@ -4872,29 +4920,28 @@ void FUN_00b969e0(void)
     FUN_007f1d90();
 }
 
+struct ArithmeticaProgram_s00b96aa0 {
+    char mStorage[0x94];
+    ArithmeticaProgram_s00b96aa0();                // 0x007f1e60
+    ~ArithmeticaProgram_s00b96aa0();               // 0x007f1d90
+    void  FUN_007f2500();                          // 0x007f2500, run the program
+    float FUN_007f2590(const char* name);          // 0x007f2590, read a variable
+};
+void LoadArithmeticaFile(unsigned instanceID, unsigned groupID, ArithmeticaProgram_s00b96aa0* program);  // 0x007f2240
+struct TribeOwner_s00b96aa0 { void FUN_00b8ef00(SP::cTribeData* tribe); };   // 0x00b8ef00
+
 // @ 0x00b96aa0
 void FUN_00b96aa0(int param_1)
 {
-    char local_94[0x94];
-    cArithmeticaProgram_ctor(local_94);
-    LoadArithmeticaFile(0xa1ed6e3c, 0x24a4f5a, local_94);
-    FUN_007f2500();
-    int iVar1 = (int)FUN_007f2590("num_tribes");
-    float fVar4 = FUN_007f2590("tribe_pop");
-    float fVar5 = FUN_007f2590("tribe_food");
-    if (0 < iVar1) {
-        do {
-            void* pcVar2 = (void*)operator_new(0x18, "Simulator/cTribeData", 0, 0, 0, 0);
-            int uVar3;
-            if (pcVar2 == 0)
-                uVar3 = 0;
-            else
-                uVar3 = cTribeData_ctor(pcVar2, (int)fVar4, (int)fVar5);
-            FUN_00b8ef00(uVar3);
-            iVar1 = iVar1 + -1;
-        } while (iVar1 != 0);
-    }
-    FUN_007f1d90();
+    ArithmeticaProgram_s00b96aa0 program;
+    LoadArithmeticaFile(0xa1ed6e3c, 0x24a4f5a, &program);
+    program.FUN_007f2500();
+    int tribeCount = SseTruncToInt(program.FUN_007f2590("num_tribes"));
+    int population = SseTruncToInt(program.FUN_007f2590("tribe_pop"));
+    int food = SseTruncToInt(program.FUN_007f2590("tribe_food"));
+    TribeOwner_s00b96aa0* planet = (TribeOwner_s00b96aa0*)param_1;
+    for (int i = 0; i < tribeCount; ++i)
+        planet->FUN_00b8ef00(new ("Simulator/cTribeData", 0, 0, 0, 0) SP::cTribeData(population, food));
 }
 
 // @ 0x00b96b80
@@ -5318,12 +5365,29 @@ cSpot* CopyBackward34(cSpot* first, cSpot* last, cSpot* destEnd)
     return destEnd;
 }
 
-struct Global16Record { unsigned int m0, m4, m8, mC; };
 extern Global16Record* g_168890c;    // 0x0168890c  vector begin
 extern Global16Record* g_1688910;    // 0x0168910   vector end
 struct Global16Table {
     Global16Record* mpBegin;
     Global16Record* mpEnd;
+    Global16Record* mpCapacity;
+    int             mAllocator[2];
+    Global16Compare mCompare;
+
+    Global16Range EqualRange(const Global16Key_s00b97280& key) { return FindRange16(mpBegin, mpEnd, key, mCompare); }
+    static Global16Record* Copy(Global16Record* first, Global16Record* last, Global16Record* result)
+    {
+        for (; first != last; ++first, ++result)
+            *result = *first;
+        return result;
+    }
+    Global16Record* Erase(Global16Record* position)
+    {
+        if (position + 1 < mpEnd)
+            Copy(position + 1, mpEnd, position);
+        --mpEnd;
+        return position;
+    }
     void Clear() {
         Global16Record* begin = mpBegin;
         Global16Record* end = mpEnd;
@@ -5336,47 +5400,25 @@ struct Global16Table {
     }
 };
 // ---- support for EraseGlobal16 / spawn-point picker migrated from this slice ----
-struct Global16Key_s00b97280 { unsigned int m0, m4; };
 struct SpeciesArchetype_s00b97280 { char pad00[0x14]; unsigned int mField14; };
-extern unsigned char g_1688920;    // 0x0168920
 struct SpeciesArchetypeOwner_s00b97280 {
     SpeciesArchetype_s00b97280* GetArchetype(void* a, void* b);   // 0x004e0050
 };
-void __cdecl FindRange16(Global16Record** out, Global16Record* begin,
-                         Global16Record* end, const Global16Key_s00b97280* key,
-                         unsigned int flag);    // 0x00b96220
 
 // @ 0x00b97600
 void EraseGlobal16(void* a, void* b, void* c, unsigned int matchValue)
 {
+    Global16Table& records = *(Global16Table*)&g_168890c;
     SpeciesArchetype_s00b97280* archetype =
         ((SpeciesArchetypeOwner_s00b97280*)SP::GetSpeciesManagerInstance())->GetArchetype(b, c);
-    Global16Record* range[2];
-    Global16Record* end = g_1688910;
-    Global16Key_s00b97280 key;
-    key.m0 = (unsigned int)a;
-    key.m4 = archetype->mField14;
-    FindRange16(range, g_168890c, end, &key, g_1688920);
-    Global16Record* first = range[0];
-    Global16Record* last  = range[1];
-    while (first != last) {
-        if (matchValue == 0 || matchValue == first->m8) {
-            Global16Record* src = first + 1;
-            Global16Record* dst = first;
-            if (src < end) {
-                do {
-                    *dst = *src;
-                    ++src;
-                    ++dst;
-                } while (src != end);
-            }
-            end = g_1688910 - 1;
-            g_1688910 = end;
-            FindRange16(range, g_168890c, end, &key, g_1688920);
-            first = range[0];
-            last  = range[1];
+    Global16Key_s00b97280 key((unsigned int)a, archetype->mField14);
+    Global16Range range = records.EqualRange(key);
+    while (range.first != range.second) {
+        if (matchValue == 0 || matchValue == range.first->m8) {
+            records.Erase(range.first);
+            range = records.EqualRange(key);
         } else {
-            ++first;
+            ++range.first;
         }
     }
 }

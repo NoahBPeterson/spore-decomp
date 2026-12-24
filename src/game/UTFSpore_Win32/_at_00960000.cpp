@@ -69,7 +69,14 @@ static inline const uint32_t& max_u32(const uint32_t& a, const uint32_t& b)
     return a < b ? b : a;
 }
 struct S_967690 { void     __thiscall AllocBlock(); };
-struct PtrDel { uint32_t __thiscall AllocBlock(uint32_t, uint32_t); };
+struct S_9676a0 {
+    uint32_t mBegin;                // +0x00
+    uint32_t mEnd;                  // +0x04
+    uint32_t mHead;                 // +0x08
+    uint32_t mTail;                 // +0x0c
+    static uint32_t AlignMask(uint32_t n) { return ((n - 1) | 7) + 1; }
+    uint32_t AllocBlock(uint32_t nSize, uint32_t nAlign);
+};
 struct S_9676f0 { void     __thiscall AllocBlock(uint32_t, const char*); };
 struct S_967770 { uint32_t __thiscall AllocBlock(uint32_t); };
 struct S_9677d0 { uint32_t* __thiscall AllocBlock(uint32_t); };
@@ -284,32 +291,29 @@ void S_967690::AllocBlock()
 }
 
 // @ 0x009676a0
-uint32_t PtrDel::AllocBlock(uint32_t param_2, uint32_t param_3)
+uint32_t S_9676a0::AllocBlock(uint32_t nSize, uint32_t nAlign)
 {
-    uint32_t* this_ = (uint32_t*)this;
-    uint32_t AllocBlock = ~(((param_3 - 1) | 7) + 1 - 1);
-    uint32_t cur = this_[2];
-    uint32_t last = this_[3];
-    uint32_t a;
-    if (cur > last) {
-        a = (cur - param_2) & AllocBlock;
-        if (a <= last) {
-            return 0;
+    nAlign = ((nAlign - 1) | 7) + 1;
+    uint32_t p;
+    if (mHead > mTail) {
+        p = (mHead - nSize) & ~(nAlign - 1);
+        if (p > mTail) {
+            mHead = p;
+            return p;
         }
-        this_[2] = a;
-        return a;
+    } else {
+        p = (mHead - nSize) & ~(nAlign - 1);
+        if (p >= mBegin) {
+            mHead = p;
+            return p;
+        }
+        p = (mEnd - nSize) & ~(nAlign - 1);
+        if (p > mTail) {
+            mHead = p;
+            return p;
+        }
     }
-    a = (cur - param_2) & AllocBlock;
-    if (a >= this_[0]) {
-        this_[2] = a;
-        return a;
-    }
-    a = (this_[1] - param_2) & AllocBlock;
-    if (a <= last) {
-        return 0;
-    }
-    this_[2] = a;
-    return a;
+    return 0;
 }
 
 // @ 0x009676f0

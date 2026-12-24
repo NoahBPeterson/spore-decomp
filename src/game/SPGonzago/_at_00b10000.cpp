@@ -4560,11 +4560,8 @@ struct IntStrMap_s00b1b980 {
     mAnchor.mColor = 0;
     mnSize = 0;
   }
-  // inlined eastl::rbtree::rbtree(allocator): mAnchor() value-init, then reset()
-  void Construct() {
-    mAnchor = RBNodeBase_s00b1b980();
-    Reset();
-  }
+  // eastl::rbtree::rbtree(allocator): mAnchor() value-init, then reset()
+  IntStrMap_s00b1b980() : mAnchor() { Reset(); }
   void clear() {
     destroy();
     Reset();
@@ -4626,11 +4623,8 @@ struct IntVecMap_s00b1b980 {
     mAnchor.mColor = 0;
     mnSize = 0;
   }
-  // inlined eastl::rbtree::rbtree(allocator): mAnchor() value-init, then reset()
-  void Construct() {
-    mAnchor = RBNodeBase_s00b1b980();
-    Reset();
-  }
+  // eastl::rbtree::rbtree(allocator): mAnchor() value-init, then reset()
+  IntVecMap_s00b1b980() : mAnchor() { Reset(); }
   void clear() {
     destroy();
     Reset();
@@ -4642,6 +4636,10 @@ struct IntVecMap_s00b1b980 {
 struct StateMaps_s00b1b980 {
   IntVecMap_s00b1b980 vec;   // +0x00
   IntStrMap_s00b1b980 str;   // +0x1c
+  ~StateMaps_s00b1b980() {
+    str.destroy();
+    vec.destroy();
+  }
 };
 
 // ================================================================== cStateMachineHost
@@ -4658,22 +4656,6 @@ struct IEditor_s00b1b980 {
 };
 
 extern "C" void* EA_Allocator_GetDefaultAllocator();  // 0x00925cb0
-
-extern void* g_vtbl_145d318;  // 0x0145d318
-extern void* g_vtbl_145d310;  // 0x0145d310
-extern void* g_vtbl_145d2c0;  // 0x0145d2c0
-extern void* g_vtbl_145d2bc;  // 0x0145d2bc
-extern void* g_vtbl_13ec458;  // 0x013ec458
-extern void* g_vtbl_13eb394;  // 0x013eb394
-
-struct cGonzagoSubsystem_s00b1b980 {
-  void* mpVftable;
-  cGonzagoSubsystem_s00b1b980();                     // 0x00b5b960
-  ~cGonzagoSubsystem_s00b1b980();                    // 0x00b5b9a0
-};
-// Inlined construction sites of the sub-object go through this ecx-call form (the original has no
-// placement-new null test).
-extern void __fastcall cGonzagoSubsystem_ctor(cGonzagoSubsystem_s00b1b980* self);  // 0x00b5b960
 
 // A 0x1c-byte framework sub-object whose ctor is 0x008d34d0.
 struct FrameworkObject1c_s00b1b980 {
@@ -4785,11 +4767,75 @@ struct ScriptServices {             // the services singleton (0x006895b0)
   virtual void v54(int a, PropBag* b, PropBag* c);          // +0x54 apply the edit
 };
 
+// SP::cGameInputManager (0x114 bytes): the state machine that turns input events into tool events.
+// ---- the first two interfaces: a counted one (+0x00) and the message listener (+0x08)
+struct RefCountVTemplate_s00b1b980 {
+  virtual int AddRef();
+  int mnRefCount;                      // +0x04
+  RefCountVTemplate_s00b1b980() : mnRefCount(0) {}
+  ~RefCountVTemplate_s00b1b980() {}
+};
+struct IHandler_s00b1b980 {
+  virtual bool HandleMessage(unsigned int messageID, void* message);
+  IHandler_s00b1b980() {}
+  ~IHandler_s00b1b980() {}
+};
+struct cIGonzagoSubsystem_s00b1b980 {
+  virtual void InitGonzagoSubsystem();
+};
+struct RefCountTemplate_s00b1b980 {
+  virtual int Release();
+  int mnRefCount;                      // +0x04
+};
+struct cGonzagoSubsystem_s00b1b980 : cIGonzagoSubsystem_s00b1b980, RefCountTemplate_s00b1b980 {  // 0x1c bytes
+  int mTransitionState[4];             // +0x0c
+  cGonzagoSubsystem_s00b1b980();            // 0x00b5b960
+  ~cGonzagoSubsystem_s00b1b980();           // 0x00b5b9a0
+};
+// The stack of state ids: a vector whose block is released through its count header.
+struct StateStack_s00b1b980 : PodVector_s00b1b980 {
+  int mAllocator[2];                   // +0x0c
+  StateStack_s00b1b980() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+  ~StateStack_s00b1b980() { if (mpBegin && ((int*)mpBegin)[-1]) delete[] (char*)mpBegin; }
+};
+struct InputEvent_s00b1b980 {
+  char mData[0x1c];
+  InputEvent_s00b1b980();              // 0x008d34d0
+};
+struct TransitionConfigs_s00b1b980 {
+  char mData[0x30];
+  TransitionConfigs_s00b1b980(void* allocator);  // 0x008d3c60
+  ~TransitionConfigs_s00b1b980();      // 0x008d3ca0
+};
+class cGameInputManager_s00b1b980 : public RefCountVTemplate_s00b1b980, public IHandler_s00b1b980,
+                                    public cGonzagoSubsystem_s00b1b980 {
+ public:
+  cGameInputManager_s00b1b980();                 // 0x00b1c2c0
+  ~cGameInputManager_s00b1b980();                // 0x00b1c480
+  virtual int AddRef();
+  virtual bool HandleMessage(unsigned int messageID, void* message);
+
+  StateMaps_s00b1b980 mMaps;                     // +0x28  map<int, vector<Elem38_s00b1b980>>, map<int, string>
+  int mStateId;                                  // +0x60
+  int mField64;                                  // +0x64
+  float mFloat68;                                // +0x68
+  float mFloat6c;                                // +0x6c
+  float mFloat70;                                // +0x70
+  InputEvent_s00b1b980 mObject74;                // +0x74
+  TransitionConfigs_s00b1b980 mConfigs;          // +0x90
+  InputEvent_s00b1b980 mObjectC0;                // +0xc0
+  string8_s00b1b980 mStringDC;                   // +0xdc
+  string8_s00b1b980 mStringEC;                   // +0xec
+  StateStack_s00b1b980 mStateStack;              // +0xfc
+  int mField110;                                 // +0x110
+};
+typedef char cGameInputManager_size_check[sizeof(cGameInputManager_s00b1b980) == 0x114 ? 1 : -1];
+
 struct cStateMachineHost {
   void** mpVftable;                    // +0x00
   void* mpField04;                     // +0x04
   void** mpVftable08;                  // +0x08
-  cGonzagoSubsystem_s00b1b980 mGonzago;          // +0x0c
+  void* mpSubsystemVftable;            // +0x0c
   void* mpSharedState;                 // +0x10  the shared info object DeclareState walks
   char mPad14[0x14];                   // +0x14
   StateMaps_s00b1b980 mMaps;                     // +0x28  map<int, vector<Elem38_s00b1b980>>, map<int, string>
@@ -4808,8 +4854,6 @@ struct cStateMachineHost {
   int mField110;                       // +0x110
   char mPad114[0x7c];                  // +0x114
 
-  cStateMachineHost* ctor();                               // 0x00b1c2c0
-  void dtor();                                             // 0x00b1c480
   void DeclareState(int index, const char* name);          // 0x00b1c080
   void virtual6(int a, int b, int c, int d, int e, int f); // 0x00b1c540
   void SetupTransitions(int a);                            // 0x00b1c630
@@ -5067,62 +5111,16 @@ int* StrIntMap::Index(const string8_s00b1b980& key) {
 }
 
 // @ 0x00b1c2c0
-cStateMachineHost* cStateMachineHost::ctor() {
-  mpVftable = &g_vtbl_13ec458;
-  mpField04 = 0;
-  mpVftable08 = &g_vtbl_13eb394;
-  cGonzagoSubsystem_ctor(&mGonzago);
-  mpVftable = &g_vtbl_145d318;
-  mpVftable08 = &g_vtbl_145d310;
-  mGonzago.mpVftable = &g_vtbl_145d2c0;
-  mpSharedState = &g_vtbl_145d2bc;
-  mMaps.vec.Construct();
-  mMaps.str.Construct();
-  mStateId = 0;
-  mField64 = 0;
-  mFloat68 = 0.0f;
-  mFloat6c = 0.0f;
-  mFloat70 = 0.0f;
-  mObject74.ctor();
-  mConfigs.ctor(EA_Allocator_GetDefaultAllocator());
-  mObjectC0.ctor();
-  mStringDC.mpBegin = gEmptyString;
-  mStringDC.mpEnd = gEmptyString;
-  mStringDC.mpCapacity = gEmptyString + 1;
-  mStringEC.mpCapacity = gEmptyString + 1;
-  mStringEC.mpBegin = gEmptyString;
-  mStringEC.mpEnd = gEmptyString;
-  mPodVector.mpBegin = 0;
-  mPodVector.mpEnd = 0;
-  mPodVector.mpCapacity = 0;
-  mField110 = 0;
+cGameInputManager_s00b1b980::cGameInputManager_s00b1b980()
+    : mStateId(0), mField64(0), mFloat68(0.0f), mFloat6c(0.0f), mFloat70(0.0f),
+      mConfigs(EA_Allocator_GetDefaultAllocator()), mField110(0) {
   gBrushStopwatch.SetUnits(5);
   gBrushStopwatch.SetElapsedCycles(0);
   gBrushStopwatch.Start();
-  return this;
 }
 
 // @ 0x00b1c480
-void cStateMachineHost::dtor() {
-  cGonzagoSubsystem_s00b1b980* gonzago = &mGonzago;
-  mpVftable = &g_vtbl_145d318;
-  mpVftable08 = &g_vtbl_145d310;
-  gonzago->mpVftable = &g_vtbl_145d2c0;
-  *reinterpret_cast<void* volatile*>(&mpSharedState) = &g_vtbl_145d2bc;
-  void* v = *reinterpret_cast<void* volatile*>(&mPodVector.mpBegin);
-  if (v && ((int*)v)[-1]) delete[] (char*)v;
-  unsigned char* a = (unsigned char*)mStringEC.mpBegin;
-  if ((1 < (int)(mStringEC.mpCapacity - mStringEC.mpBegin)) && a) delete[] a;
-  a = (unsigned char*)mStringDC.mpBegin;
-  if ((1 < (int)(mStringDC.mpCapacity - mStringDC.mpBegin)) && a) delete[] a;
-  mConfigs.dtor();
-  StateMaps_s00b1b980& maps = mMaps;
-  maps.str.destroy();
-  maps.vec.destroy();
-  gonzago->~cGonzagoSubsystem_s00b1b980();
-  mpVftable08 = &g_vtbl_13eb394;
-  mpVftable = &g_vtbl_13ec458;
-}
+cGameInputManager_s00b1b980::~cGameInputManager_s00b1b980() {}
 
 // @ 0x00b1c540
 void cStateMachineHost::virtual6(int a, int b, int c, int d, int e, int f) {

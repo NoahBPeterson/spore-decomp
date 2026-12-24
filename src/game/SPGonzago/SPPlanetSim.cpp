@@ -391,11 +391,14 @@ virtual void v6();
 };
 }
 namespace SP {
-static inline void WriteStreamCount(cOutStream* pStream, uint32_t nCount)
+static inline void WriteUint32Count(EA::IO::IStream* pPos, uint32_t v)
+{
+    EA::IO::WriteUint32(pPos, &v, 1, 0);
+}
+static inline void WriteStreamCount(cOutStream* pStream, int32_t n)
 {
     EA::ResourceMan::Record* pWriter = pStream->GetWriter();
-    EA::IO::IStream* pPos = pWriter->GetStream();
-    EA::IO::WriteUint32(pPos, &nCount, 1, 0);
+    WriteUint32Count(pWriter->GetStream(), n);
 }
 }
 namespace SP {
@@ -2227,10 +2230,20 @@ cResourceKey* cSelf_fe0160::GetResourceKey(cResourceNoun* pNoun)
         sGetIndexFromModelType(0x47c10953, &nIndex);
         break;
     case 0x018eb106:
-        nIndex = FindModelKeyIndex(0x4e3f7777);
+        for (int i = 0; i < 16; ++i) {
+            if (sStoredModelKeys[i] == 0x4e3f7777) {
+                nIndex = i;
+                break;
+            }
+        }
         break;
     case 0x01a56aba:
-        nIndex = FindModelKeyIndex(0x72c49181);
+        for (int i = 0; i < 16; ++i) {
+            if (sStoredModelKeys[i] == 0x72c49181) {
+                nIndex = i;
+                break;
+            }
+        }
         break;
     }
     return mpModelKeys + nIndex;
@@ -2267,13 +2280,13 @@ void cSelf_fe0160::Write(cOutStream* pStream)
 {
     SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)gCivVarList, 0x1a80d26);
 
+    WriteStreamCount(pStream, mpCitiesEnd - mpCitiesBegin);
     int32_t nCities = (int32_t)(mpCitiesEnd - mpCitiesBegin);
-    WriteStreamCount(pStream, (uint32_t)nCities);
     for (int32_t i = 0; i < nCities; ++i)
         mpCitiesBegin[i]->Write(pStream);
 
+    WriteStreamCount(pStream, mpVehiclesEnd - mpVehiclesBegin);
     int32_t nVehicles = (int32_t)(mpVehiclesEnd - mpVehiclesBegin);
-    WriteStreamCount(pStream, (uint32_t)nVehicles);
     for (int32_t i = 0; i < nVehicles; ++i) {
         SP::cVarListSerializer vehicleSerializer(mpVehiclesBegin[i], (SP::cDataSerializerGeneric*)gVehicleVarList, 0x1a80d26);
         vehicleSerializer.Serialize((*(SP::cIObjectDatabaseOStream*)(pStream)));

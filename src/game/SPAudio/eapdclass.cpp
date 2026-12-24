@@ -222,7 +222,7 @@ typedef unsigned int uintptr_t;   // VS2008 <stdint.h> absent from types.h
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_symbol gListSymbol;     // 0x16753ec  (class load symbol)
+extern t_symbol gClassLoadSymbol;     // 0x16753ec  (class load symbol)
 extern t_symbol gListSymB;       // 0x16753f8  (second copy)
 extern t_symbol gListSym3;       // 0x1675400  (third copy)
 extern t_symbol s_anything;      // 0x16758cc  ("anything")
@@ -751,14 +751,14 @@ t_class* class_new(t_symbol name, void* newmethod, void* freemethod, int size, i
         type = 3;
     if (newmethod) {
         class_addcreator(newmethod, name, types);
-        if (gListSymbol.mHash != s_.mHash) {
+        if (gClassLoadSymbol.mHash != s_.mHash) {
             const char* p = name.mpName;
             char n = (char)strlen(p);
-            const char* q = gListSymbol.mpName;
+            const char* q = gClassLoadSymbol.mpName;
             char m = (char)strlen(q);
             if (m > n) {
                 if (strcmp(p, q + (m - n)) == 0)
-                    class_addcreator(newmethod, gListSymbol, types);
+                    class_addcreator(newmethod, gClassLoadSymbol, types);
             }
         }
     }
@@ -861,38 +861,18 @@ t_class* class_new(t_symbol name, void* newmethod, void* freemethod, int size, i
 namespace EA { namespace Audio { namespace Eapd {
 bool mess_init()
 {
-    gListSymbol.mHash = s_.mHash;
-    gListSymbol.mpName = s_.mpName;
-    gListSymB.mHash = s_.mHash;
-    gListSymB.mpName = s_.mpName;
-    gListSym3.mHash = s_.mHash;
-    gListSym3.mpName = s_.mpName;
+    gClassLoadSymbol = s_;
+    gListSymB = s_;
+    gListSym3 = s_;
     t_symbol tmp;
-    t_symbol* s1 = gensym(&tmp, "list");
-    int types[7];
-    types[0] = 0; types[1] = 0; types[2] = 0; types[3] = 0;
-    types[4] = 0; types[5] = 0; types[6] = 0;
-    t_class* c1 = class_new(*s1, 0, 0, 4, 0, types);
-    pd_objectmaker = c1;
-    char ok = (char)(c1 != 0);
-    t_symbol tmp2;
-    t_symbol* s2 = gensym(&tmp2, "object");
-    types[0] = 0; types[1] = 0; types[2] = 0; types[3] = 0;
-    types[4] = 0; types[5] = 0; types[6] = 0;
-    t_class* c2 = class_new(*s2, 0, 0, 4, 0, types);
-    gpCanvasMaker = c2;
-    ok &= (char)(c2 != 0);
+    pd_objectmaker = class_new(*gensym(&tmp, "list"), 0, 0, 4, 0, 0);
+    bool ok = true;
+    ok &= pd_objectmaker != 0;
+    gpCanvasMaker = class_new(*gensym(&tmp, "object"), 0, 0, 4, 0, 0);
+    ok &= gpCanvasMaker != 0;
     pd_bind(&gpCanvasMaker, gObjectSym);
-    char al = 0;
-    // The slice guards this with (void*)0x00a48050 != 0.  FUN_00a48050 is a
-    // linked function, so that test is a compile-time constant and retail
-    // emits no comparison for it; only the objectmaker null check remains.
-    if (pd_objectmaker != 0) {
-        pd_objectmaker->c_anymethod = (t_messgimme)FUN_00a48050;
-        al = 1;
-    }
-    ok &= al;
-    return ok != 0;
+    ok &= class_addanything(pd_objectmaker, (void*)FUN_00a48050);
+    return ok;
 }
 }}}  // namespace EA::Audio::Eapd
 

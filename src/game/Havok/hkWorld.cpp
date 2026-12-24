@@ -1168,6 +1168,25 @@ hkWorld_s0108_3400::~hkWorld_s0108_3400()
     releaseArray(mActive.mpData, mActive.mSize << 2, mActive.mCapacityAndFlags);
 }
 
+template <typename T> struct hkQueryArray_s0108_3400 {
+    T*   mpData;                                              // +0x00
+    int  mSize;                                               // +0x04
+    int  mCapacityAndFlags;                                   // +0x08
+    hkQueryArray_s0108_3400() : mpData(0), mSize(0), mCapacityAndFlags((int)0x80000000) {}
+    ~hkQueryArray_s0108_3400()
+    {
+        if ((mCapacityAndFlags & 0x80000000) == 0) {
+            ::hkThreadMemory* memory = (::hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex);
+            memory->deallocateChunk(mpData, (mCapacityAndFlags & 0x3fffffff) * (int)sizeof(T), 0x14);
+        }
+    }
+};
+static inline hkEntity_s0108_3400* hkGetEntity(hkEntity_s0108_3400* pCollidable)
+{
+    if (pCollidable->mState == 1)
+        return (hkEntity_s0108_3400*)((char*)pCollidable + pCollidable->mActivateOffset);
+    return 0;
+}
 // @ 0x01083ff0
 void hkWorld_s0108_3400::activateRegion(const hkAabb_s0108_3400& aabb)
 {
@@ -1179,26 +1198,14 @@ void hkWorld_s0108_3400::activateRegion(const hkAabb_s0108_3400& aabb)
         mpOpQueue->push(&op);
         return;
     }
-    hkArray_s0108_3400<hkBroadPhaseEntry> result;
-    result.mpData = 0;
-    result.mSize = 0;
-    result.mCapacityAndFlags = 0x80000000;
-    mpBroadPhase->query(&aabb, &result);
-    if (result.mSize > 0) {
-        int i = 0;
-        do {
-            uchar* pRecord = result.mpData[i].mpRecord;
-            hkEntity_s0108_3400* pEntity = (hkEntity_s0108_3400*)(pRecord + ((hkBpRecord*)pRecord)->mEntityOffset);
-            if (pEntity->mState == 1) {
-                hkEntity_s0108_3400* pActivated = (hkEntity_s0108_3400*)((char*)pEntity + pEntity->mActivateOffset);
-                if (pActivated)
-                    pActivated->activate();
-            }
-        } while (++i < result.mSize);
-    }
-    if (result.mCapacityAndFlags >= 0) {
-        hkThreadMemory_s0108_3400* pThreadMemory = (hkThreadMemory_s0108_3400*)TlsGetValue((*(uint*)&g_hkThreadMemoryTlsIndex));
-        ((::hkThreadMemory*)pThreadMemory)->deallocateChunk(result.mpData, (result.mCapacityAndFlags & 0x3fffffff) * 8, 0x14);
+    hkQueryArray_s0108_3400<hkBroadPhaseEntry> result;
+    mpBroadPhase->query(&aabb, (hkArray_s0108_3400<hkBroadPhaseEntry>*)&result);
+    for (int i = 0; i < result.mSize; i++) {
+        uchar* pRecord = result.mpData[i].mpRecord;
+        hkEntity_s0108_3400* pEntity = (hkEntity_s0108_3400*)(pRecord + ((hkBpRecord*)pRecord)->mEntityOffset);
+        hkEntity_s0108_3400* pActivated = hkGetEntity(pEntity);
+        if (pActivated)
+            pActivated->activate();
     }
 }
 

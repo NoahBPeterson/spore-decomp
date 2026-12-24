@@ -2117,19 +2117,34 @@ void __thiscall PlayerPlanetData::Destroy()
   if (*(void**)(s + 0x08)) operator_delete__(*(void**)(s + 0x08));
 }
 
-// @ 0x00ba2f90
+// @ 0x00ba2f90 ?Construct@PlayerPlanetData@@QAEPAXXZ
+#include <new>
+struct PlayerPlanetScanList {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    uint32_t mAllocator[3];
+    __forceinline PlayerPlanetScanList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct PlayerPlanetState {
+    void* mpVtable;
+    uint32_t mField04;
+    PlayerPlanetScanList mSpecies;
+    PlayerPlanetScanList mBuildings;
+    PlayerPlanetScanList mVehicles;
+    PlayerPlanetScanList mUfos;
+    PlayerPlanetScanList mItems;
+
+    SP::cGonzagoTimer mTimer;
+    char mA0;
+    char mA1;
+    char mA2;
+    __forceinline PlayerPlanetState() : mpVtable(g_1465d64), mA0(-1), mA1(-1), mA2(0) {}
+};
 void* __thiscall PlayerPlanetData::Construct()
 {
-  char* s = (char*)this;
-  *(void**)s = (void*)0x1465d64;
-  for (int off = 0x08; off <= 0x70; off += 0x18) {
-    *(void**)(s + off) = 0; *(void**)(s + off + 4) = 0; *(void**)(s + off + 8) = 0;
-  }
-  *(void**)(s + 0x68) = 0; *(void**)(s + 0x6c) = 0; *(void**)(s + 0x70) = 0;
-  ((CGZTimer*)(s + 0x80))->Dtor();
-  uint8_t v = 0xff;
-  *(uint8_t*)(s + 0xa0) = v; *(uint8_t*)(s + 0xa1) = v; *(uint8_t*)(s + 0xa2) = 0;
-  return s;
+    ((PlayerPlanetState*)this)->PlayerPlanetState::PlayerPlanetState();
+    return this;
 }
 
 // ---- items of slice s00c75320 begin (byte-exact lift; local stand-ins kept by address)

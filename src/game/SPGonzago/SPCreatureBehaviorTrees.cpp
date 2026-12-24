@@ -3262,6 +3262,17 @@ struct tSpatialSub_s00d9_f1c0 {                            // object embedded at
 };
 struct tBrainEntry_s00d9_f1c0 {                            // object at brain +0x600 (id at +0x1a8)                            // object at brain +0x600 (id at +0x1a8)
 };
+static __forceinline cSocialBand_s00d9_ec20* GetBand_d9f1c0(uint32_t nIndex)
+{
+    uint32_t nCount = (uint32_t)((cPoolSlot*)g_SocialBandPool.mpEnd - (cPoolSlot*)g_SocialBandPool.mpBegin);
+    uint32_t nSlot = nIndex & 0xbfffffff;
+    if (nSlot < nCount) {
+        bool used = ((cPoolSlot*)g_SocialBandPool.mpBegin)[nSlot].mBits.mbUsed;
+        if (!used)
+            return (cSocialBand_s00d9_ec20*)((cPoolSlot*)g_SocialBandPool.mpBegin)[nSlot].mObject;
+    }
+    return 0;
+}
 bool SOCIAL_BAND_REACT_Activate(cSPCreatureBase_s00d9_ec20* self, double a2, unsigned int a3, unsigned int a4, nSPBehaviorTree::behavior_memory_block* a5, nSPBehaviorTree::behavior_memory_block* a6, float a7)
 {
     nSPBehaviorTree::behavior_memory_block* pBlock = a5;
@@ -3272,21 +3283,10 @@ bool SOCIAL_BAND_REACT_Activate(cSPCreatureBase_s00d9_ec20* self, double a2, uns
         pBlock->Data[3] = 0;
         ((char*)pBlock)[0x10] = 0;
     }
-    nSPBehaviorTree::behavior_memory_block* pIface = 0;
-    if (self)
-        pIface = (nSPBehaviorTree::behavior_memory_block*)self->v0c(0x4f176642);
-    a5 = pIface;
+    void* pIface = self ? self->v0c(0x4f176642) : 0;
     tBrainEntry_s00d9_f1c0* pEntry = *(tBrainEntry_s00d9_f1c0**)(*(char**)((char*)self + 0xb4c) + 0x600);
-    unsigned int u = *(unsigned int*)((char*)pEntry + 0x1a8) & 0xbfffffff;
-    cSocialBand_s00d9_ec20* band;
-    if (u < (unsigned int)(((char*)g_SocialBandPool.mpEnd - (char*)g_SocialBandPool.mpBegin) / 0x210)) {
-        unsigned int* slot = (unsigned int*)((char*)g_SocialBandPool.mpBegin + u * 0x210);
-        unsigned char usedByte = (unsigned char)(*slot >> 31);
-        band = !(usedByte & 1) ? (cSocialBand_s00d9_ec20*)(slot + 1) : 0;
-    } else {
-        band = 0;
-    }
-    if (a5) {
+    cSocialBand_s00d9_ec20* band = GetBand_d9f1c0(*(uint32_t*)((char*)pEntry + 0x1a8));
+    if (pIface) {
         char* pCurrent = (char*)((::EntryState*)pEntry)->CurrentId();
         if (*(int*)(*(char**)(pCurrent + 0xb4c) + 0x1d8) != (int)0xb46e8803)
             ((::EntryState*)pEntry)->SetCurrent((unsigned int)(self));

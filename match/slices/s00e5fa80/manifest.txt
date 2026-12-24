@@ -2,3 +2,4 @@
 # No byte-exact matches in this slice: the destination array of FUN_00e5fa80 arrives in
 # EDI and its sub-calls pass their first argument in EAX (custom register ABI), and the
 # three numeric helpers did not reproduce cl's x87/SSE clamp and switch codegen.
+slices/s00e5fa80/s00e5fa80.cpp  ?sRandomExtents@@YA?AUcExtents@@ABU1@M@Z  00e5fb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast

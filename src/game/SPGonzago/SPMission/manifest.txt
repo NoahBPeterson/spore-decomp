@@ -104,3 +104,6 @@
 ../src/game/SPGonzago/SPMission.cpp  ?Init@cSPMission_s00c4_a850@@QAEDXZ  00c4ad50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?OnComplete@cSPMission_s00c4_6ab0@SP@@QAEXXZ  00c46b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?GiveOnAcceptItems@cSPMission_s00c4_7a10@@QAEX_N@Z  00c46e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?CalculateDuration@cSPMission_s00c4_5860@@QAEIXZ  00c45a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?UpdateStarMapEffects@cSPMission_s00c4_5860@@QAEXE@Z  00c45e10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?OnReject@cSPMission_s00c4_5860@@QAEXXZ  00c468b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

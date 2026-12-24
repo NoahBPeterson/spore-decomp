@@ -163,6 +163,7 @@ public:
     int pad_2c[3];                     // +0x2c..0x37
     int pad_38[8];                     // +0x38..0x57
     void removeSlot(RefObj* p);
+    void InitPosse();
     void ReloadTuning();
     void* Dtor(unsigned int flags);
     void Shutdown();
@@ -771,34 +772,37 @@ void* PosseSim_Instance()
     return gPosseSimulatorInstance;
 }
 
-// @ 0x00d53a80
-void PosseSim_InitPosse(PosseSim* self)
+// @ 0x00d53a80 ?InitPosse@PosseSim@@QAEXXZ
+#include <new>
+extern float g_1583d20;
+struct PosseSlotVector {
+    Slot** mpBegin;
+    Slot** mpEnd;
+    Slot** mpCapacity;
+    bool empty() const { return mpBegin == mpEnd; }
+    void reserve(unsigned int n) { ((V_00d01790*)this)->f(n); }
+    __forceinline void push_back(Slot* const& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) Slot*(value);
+        else
+            ((S96600*)this)->fn((unsigned int*)mpEnd, (unsigned int*)&value);
+    }
+};
+void PosseSim::InitPosse()
 {
-    struct cPosseSlot { RefObj* occupant; float angle; float diff; };
-    self->ReloadTuning();
-    if (self->mpBegin == self->mpEnd) {
-        ((V_00d01790*)&self->mpBegin)->f(6);
-        float base = *(float*)0x1583d20;
-        float scaled = base * 1.5f;
-        for (unsigned int i = 0; i < 6; ++i) {
-            cPosseSlot* s = (cPosseSlot*)operator new[](0xc, "Simulator/cPosseSlot", 0, 0, 0, 0);
-            if (s != 0) {
-                s->occupant = (RefObj*)0;
-                s->angle = (float)(int)i * base + scaled;
-                s->diff = 0.0f;
-            } else {
-                s = 0;
-            }
-            Slot** end = self->mpEnd;
-            Slot* pSlot = (Slot*)s;
-            if (end < self->mpCapacity) {
-                self->mpEnd = end + 1;
-                if (end != 0) {
-                    *end = pSlot;
-                }
-            } else {
-                ((S96600*)&self->mpBegin)->fn((unsigned int*)end, (unsigned int*)&pSlot);
-            }
+    struct cPosseSlot { RefObj* occupant; float angle; float diff; cPosseSlot(float a) : occupant(0), angle(a), diff(0.0f) {} };
+    ReloadTuning();
+    PosseSlotVector& slots = *(PosseSlotVector*)&mpBegin;
+    if (slots.empty()) {
+        slots.reserve(6);
+        unsigned int i = 0;
+        struct Range { float step; float start; } r;
+        r.start = g_1583d20 * 1.5f;
+        r.step = g_1583d20;
+        for (; i < 6; ++i) {
+            cPosseSlot* s = ::new (operator new[](0xc, "Simulator/cPosseSlot", 0, 0, 0, 0)) cPosseSlot((float)i * r.step + r.start);
+            slots.push_back((Slot*)s);
         }
     }
 }

@@ -536,6 +536,7 @@ struct SparseMatrixFmt {          // SparseMatrix<CellFormatExtra>
 };
 struct SparseMatrixCells {        // SparseMatrix<CellData*>
     int pad[12];
+    CellData** FindCell(int col, int row) { CellData** ppFound = 0; if (GetCellPtr(col, row, &ppFound)) return ppFound; return 0; }
     bool GetCellPtr(int col, int row, CellData*** out);                         // 0x973a90
     void Set(int col, int row, CellData* const* v, int flag);                   // 0x976f90
     void InsertCell(int col, int row, void** cell, int flag);                   // 0x976f90, untyped cell
@@ -4843,61 +4844,47 @@ void EA::UTFWinControls::WinGrid_s0097_0f30::DrawText(EA::UTFWinControls::TextBu
 // @ 0x00971490
 void EA::UTFWinControls::WinGrid_s0097_0f30::DrawCellBackground(EA::UTFWinControls::OwnerDrawInfo_s0097_0f30* pInfo)
 {
-    float l = pInfo->pRectCell->left;
-    float t = pInfo->pRectCell->top;
-    float r = pInfo->pRectCell->right;
-    float b = pInfo->pRectCell->bottom;
+    const EA::UTFWinControls::RectF& cell = *pInfo->pRectCell;
+    float l = cell.left;
+    float t = cell.top;
+    float r = cell.right;
+    float b = cell.bottom;
 
     if ((mGrid.mGridFlags & 0x20) && mGrid.mColumnGridColor != 0)
         l += mGrid.mColumnGridOffset;
     if ((mGrid.mGridFlags & 0x40) && mGrid.mRowGridColor != 0)
         t += mGrid.mRowGridOffset;
 
+    EA::UTFWinControls::RectF rect;
+    rect.left = l;
+    rect.top = t;
+    rect.right = r;
+    rect.bottom = b;
     if (pInfo->pRectCellClip) {
-        const EA::UTFWinControls::RectF* pClip = pInfo->pRectCellClip;
-        float cl = pClip->left;
-        float ct = pClip->top;
-        float cr = pClip->right;
-        float cb = pClip->bottom;
-        if (!(cl < r && l < cr && ct < b && t < cb)) {
-            l = 0.0f;
-            t = 0.0f;
-            r = 0.0f;
-            b = 0.0f;
-        }
-        else {
-            if (!(l > cl))
-                l = cl;
-            if (!(t > ct))
-                t = ct;
-            if (!(cr > r))
-                r = cr;
-            if (!(cb > b))
-                b = cb;
+        const EA::UTFWinControls::RectF& clip = *pInfo->pRectCellClip;
+        if (!(clip.left >= rect.right || rect.left >= clip.right || clip.top >= rect.bottom || rect.top >= clip.bottom)) {
+            if (!(rect.left > clip.left)) rect.left = clip.left;
+            if (!(rect.top > clip.top)) rect.top = clip.top;
+            if (!(clip.right > rect.right)) rect.right = clip.right;
+            if (!(clip.bottom > rect.bottom)) rect.bottom = clip.bottom;
+        } else {
+            rect.left = rect.right = rect.top = rect.bottom = 0.0f;
         }
     }
 
-    EA::UTFWinControls::RenderContext_s0097_0f30* pCtx = pInfo->pRenderContext;
-    if (pCtx == 0)
-        return;
-
-    EA::UTFWinControls::Batch2D* pBatch = pCtx->Begin2D(0);
-    if (pInfo->bCellSelected) {
-        unsigned c = pInfo->pCellFormat->nColor[7];
-        if (c != 0 && !(mGrid.mGridFlags & 0x80000))
-            pBatch->SetColor(c);
+    if (pInfo->pRenderContext) {
+        EA::UTFWinControls::Batch2D* pBatch = pInfo->pRenderContext->Begin2D(0);
+        if (pInfo->bCellSelected) {
+            if (pInfo->pCellFormat->nColor[7] != 0 && !(mGrid.mGridFlags & 0x80000))
+                pBatch->SetColor(pInfo->pCellFormat->nColor[7]);
+        } else if (pInfo->bCellHighlighted) {
+            if (pInfo->pCellFormat->nColor[5] != 0 && !(mGrid.mGridFlags & 0x80000))
+                pBatch->SetColor(pInfo->pCellFormat->nColor[5]);
+        } else if (pInfo->pCellFormat->nColor[1] != 0) {
+            pBatch->SetColor(pInfo->pCellFormat->nColor[1]);
+        }
+        pBatch->DrawRect(rect.left, rect.top, rect.right, rect.bottom);
     }
-    else if (pInfo->bCellHighlighted) {
-        unsigned c = pInfo->pCellFormat->nColor[5];
-        if (c != 0 && !(mGrid.mGridFlags & 0x80000))
-            pBatch->SetColor(c);
-    }
-    else {
-        unsigned c = pInfo->pCellFormat->nColor[1];
-        if (c != 0)
-            pBatch->SetColor(c);
-    }
-    pBatch->DrawRect(l, t, r, b);
 }
 
 // @ 0x00971600
@@ -8496,42 +8483,50 @@ bool WinGridView::SetCellFormat(int col, int row, const CellFormat* fmt)
 // @ 0x00978250
 bool WinGridView::SetCellTextStyle(int col, int row, unsigned style)
 {
-    if (!VCALL2_s0097_7e50(bool, this, 0xd4, col, row)) return false;
-    bool changed = false;
-    CellData** pp = 0;
-    if (style != 0) changed = true;
-    if (mCells.GetCellPtr(col, row, &pp) && pp) {
-        CellData* cd = *pp;
-        if (!cd->pCellFormat) cd->pCellFormat = NEW_G(CellFormat);
-        else if (cd->pCellFormat->nTextStyle != 0) changed = true;
-        cd->pCellFormat->nTextStyle = style;
-    } else {
-        CellData* cd = NEW_G(CellData);
-        cd->pCellFormat = NEW_G(CellFormat);
-        cd->pCellFormat->nTextStyle = style;
-        mCells.Set(col, row, &cd, 0);
+    if (VCALL2_s0097_7e50(bool, this, 0xd4, col, row)) {
+        bool changed = false;
+        CellData** pp = 0;
+        {
+            CellData** ppFound = 0;
+            if (style != 0) changed = true;
+            if (mCells.GetCellPtr(col, row, &ppFound)) pp = ppFound;
+        }
+        if (pp) {
+            if ((*pp)->pCellFormat) {
+                if ((*pp)->pCellFormat->nTextStyle != 0) changed = true;
+            } else
+                (*pp)->pCellFormat = NEW_G(CellFormat);
+            (*pp)->pCellFormat->nTextStyle = style;
+        } else {
+            CellData* pCell = NEW_G(CellData);
+            CellData* pValue = pCell;
+            pCell->pCellFormat = NEW_G(CellFormat);
+            pCell->pCellFormat->nTextStyle = style;
+            mCells.Set(col, row, &pValue, 0);
+        }
+        if (changed) {
+            mbDirty = true;
+            VCALL2_s0097_7e50(void, (char*)this - 0x208, 0x7c, 8, 1);
+        }
+        return true;
     }
-    if (changed) {
-        mbDirty = true;
-        void* win = (char*)this - 0x208;
-        VCALL2_s0097_7e50(void, win, 0x7c, 8, 1);
-    }
-    return true;
+    return false;
 }
 
 // @ 0x009783f0
 bool WinGridView::SetCellColors(int col, int row, int index, unsigned color)
 {
     if (VCALL2_s0097_7e50(bool, this, 0xd4, col, row)) {
-        CellData** pp = 0;
-        if (mCells.GetCellPtr(col, row, &pp) && pp) {
+        CellData** pp = mCells.FindCell(col, row);
+        if (pp) {
             if (!(*pp)->pCellFormat) (*pp)->pCellFormat = NEW_G(CellFormat);
             (*pp)->pCellFormat->nColor[index] = color;
         } else {
-            CellData* cd = NEW_G(CellData);
-            cd->pCellFormat = NEW_G(CellFormat);
-            cd->pCellFormat->nColor[index] = color;
-            mCells.Set(col, row, &cd, 0);
+            CellData* pCell = NEW_G(CellData);
+            CellData* pValue = pCell;
+            pCell->pCellFormat = NEW_G(CellFormat);
+            pCell->pCellFormat->nColor[index] = color;
+            mCells.Set(col, row, &pValue, 0);
         }
         void* win = (char*)this - 0x208;
         VCALL0_s0097_7e50(void, win, 0x90);
@@ -8544,15 +8539,16 @@ bool WinGridView::SetCellColors(int col, int row, int index, unsigned color)
 bool WinGridView::SetCellWrapping(int col, int row, char wrapping)
 {
     if (VCALL2_s0097_7e50(bool, this, 0xd4, col, row)) {
-        CellData** pp = 0;
-        if (mCells.GetCellPtr(col, row, &pp) && pp) {
+        CellData** pp = mCells.FindCell(col, row);
+        if (pp) {
             if (!(*pp)->pCellFormat) (*pp)->pCellFormat = NEW_G(CellFormat);
             (*pp)->pCellFormat->nWrapping = wrapping;
         } else {
-            CellData* cd = NEW_G(CellData);
-            cd->pCellFormat = NEW_G(CellFormat);
-            cd->pCellFormat->nWrapping = wrapping;
-            mCells.Set(col, row, &cd, 0);
+            CellData* pCell = NEW_G(CellData);
+            CellData* pValue = pCell;
+            pCell->pCellFormat = NEW_G(CellFormat);
+            pCell->pCellFormat->nWrapping = wrapping;
+            mCells.Set(col, row, &pValue, 0);
         }
         void* win = (char*)this - 0x208;
         VCALL0_s0097_7e50(void, win, 0x90);
@@ -8565,17 +8561,18 @@ bool WinGridView::SetCellWrapping(int col, int row, char wrapping)
 bool WinGridView::SetCellAlignment(int col, int row, char h, char v)
 {
     if (VCALL2_s0097_7e50(bool, this, 0xd4, col, row)) {
-        CellData** pp = 0;
-        if (mCells.GetCellPtr(col, row, &pp) && pp) {
+        CellData** pp = mCells.FindCell(col, row);
+        if (pp) {
             if (!(*pp)->pCellFormat) (*pp)->pCellFormat = NEW_G(CellFormat);
             (*pp)->pCellFormat->nHAlignment = h;
             (*pp)->pCellFormat->nVAlignment = v;
         } else {
-            CellData* cd = NEW_G(CellData);
-            cd->pCellFormat = NEW_G(CellFormat);
-            cd->pCellFormat->nHAlignment = h;
-            cd->pCellFormat->nVAlignment = v;
-            mCells.Set(col, row, &cd, 0);
+            CellData* pCell = NEW_G(CellData);
+            CellData* pValue = pCell;
+            pCell->pCellFormat = NEW_G(CellFormat);
+            pCell->pCellFormat->nHAlignment = h;
+            pCell->pCellFormat->nVAlignment = v;
+            mCells.Set(col, row, &pValue, 0);
         }
         void* win = (char*)this - 0x208;
         VCALL0_s0097_7e50(void, win, 0x90);
@@ -8588,17 +8585,18 @@ bool WinGridView::SetCellAlignment(int col, int row, char h, char v)
 bool WinGridView::SetCellBorder(int col, int row, unsigned border, unsigned color)
 {
     if (VCALL2_s0097_7e50(bool, this, 0xd4, col, row)) {
-        CellData** pp = 0;
-        if (mCells.GetCellPtr(col, row, &pp) && pp) {
+        CellData** pp = mCells.FindCell(col, row);
+        if (pp) {
             if (!(*pp)->pCellFormat) (*pp)->pCellFormat = NEW_G(CellFormat);
             (*pp)->pCellFormat->nBorder = border;
             (*pp)->pCellFormat->nBorderColor = color;
         } else {
-            CellData* cd = NEW_G(CellData);
-            cd->pCellFormat = NEW_G(CellFormat);
-            cd->pCellFormat->nBorder = border;
-            cd->pCellFormat->nBorderColor = color;
-            mCells.Set(col, row, &cd, 0);
+            CellData* pCell = NEW_G(CellData);
+            CellData* pValue = pCell;
+            pCell->pCellFormat = NEW_G(CellFormat);
+            pCell->pCellFormat->nBorder = border;
+            pCell->pCellFormat->nBorderColor = color;
+            mCells.Set(col, row, &pValue, 0);
         }
         void* win = (char*)this - 0x208;
         VCALL0_s0097_7e50(void, win, 0x90);

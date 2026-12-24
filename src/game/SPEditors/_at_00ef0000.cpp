@@ -10294,41 +10294,8 @@ void CtlQ::Update()
     ((Sys14*)(*(G2b**)&gpGlobalUI)->f14)->F4e90();
 }
 
-// @ 0x00efd6e0
-__declspec(noinline) bool RayHitPlane(const Vector3* plane, Vector3* out)
-{
-  Vector3 dir, origin, cam;
-  ((SP::cViewer*)((AppObj*)::SP::App())->GetViewer())->GetWorldRayFromCursor((cSPVector3*)&origin, (cSPVector3*)&dir);
-  ((SP::cViewer*)((AppObj*)::SP::App())->GetViewer())->GetCameraLocationInfo(0, (cSPVector3*)&cam, 0, 0);
-  float nx = -cam.x, ny = -cam.y, nz = -cam.z;
-  float denom = dir.z * nz + dir.y * ny + dir.x * nx;
-  float pn = -(plane->z * nz + plane->y * ny + plane->x * nx);
-  if (denom == 0.0f)
-    return false;
-  float t = -(((origin.z * nz + origin.y * ny + origin.x * nx) + pn) / denom);
-  if (t < 0.0f)
-    return false;
-  out->x = origin.x + dir.x * t;
-  out->y = origin.y + dir.y * t;
-  out->z = origin.z + dir.z * t;
-  return true;
-}
-
-// @ 0x00efd830
-__declspec(noinline) void ProjectHit(const Vector3* s, Vector3* hit, float* out)
-{
-  if (RayHitPlane(s, hit)) {
-    Vector3 d;
-    d.x = hit->x - s->x; d.y = hit->y - s->y; d.z = hit->z - s->z;
-    float inv = 1.0f / (float)sqrt((double)(s->x * s->x + s->y * s->y + s->z * s->z));
-    Vector3 n;
-    n.x = s->x * inv; n.y = s->y * inv; n.z = inv * s->z;
-    float r = 0.0f;
-    for (int i = 0; i < 3; i++)
-      r += n[(i * 2) % 3] * d[(i * 2) % 3];
-    *out = r;
-  }
-}
+bool RayHitPlane(const Vector3* plane, Vector3* out);              // 0x00efd6e0, in _at_00f00000.cpp
+void ProjectHit(const Vector3* s, Vector3* hit, float* out);       // 0x00efd830, in _at_00f00000.cpp
 
 // @ 0x00efd8e0
 __declspec(noinline) Vector3* ObjPlaneVec(Obj* obj, Vector3* result)

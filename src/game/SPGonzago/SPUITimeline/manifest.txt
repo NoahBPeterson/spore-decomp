@@ -59,3 +59,7 @@
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e3c000@cUIManager@@QAEXXZ  00e3c000  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?UpdateMarkerTexts@cSPUITimeline@@QAEXXZ  00e3caa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?SetKeyString@cSPUITradeItemInfo@@QAEXPAUResourceKey@@PAUstring16@@H@Z  00e3ce60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?StepBack@Timeline_s00e3_7f90@@QAE_NXZ  00e38bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e38fd0@@YIXPAUTimeline_s00e3_8ce0@@PAX@Z  00e38fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e390d0@@YIXPAUTimeline_s00e3_8ce0@@PAX@Z  00e390d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e39200@@YIXPAUTimeline_s00e3_8ce0@@PAX@Z  00e39200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

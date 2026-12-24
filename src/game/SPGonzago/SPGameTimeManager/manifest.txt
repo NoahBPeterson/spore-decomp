@@ -11,3 +11,5 @@
 ../src/game/SPGonzago/SPGameTimeManager.cpp  ?Clear@HubC@port_00643940@@QAEXXZ  00643940  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameTimeManager.cpp  ?resize@?$VecT@UEntry@@@@QAEXI@Z  006437d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameTimeManager.cpp  ?GetPauseGateCount@cGameTimeManager@SP@@QAEHI@Z  00b320d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameTimeManager.cpp  ??0PoolList@@QAE@XZ  00643740  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameTimeManager.cpp  ??0Hub2@@QAE@XZ  00643840  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

@@ -6648,21 +6648,28 @@ void cSpatialProxy::ApplyLinearImpulse(float* v)
     if (s > 1.5258789e-05f) {
         switch (mState) {
         case 0: {
-            float x = v[0] * s, y = v[1] * s, z = v[2] * s;
-            float vx = mVelocity.x + x;
-            y += mVelocity.y;
-            z += mVelocity.z;
-            mVelocity.x = vx;
-            mVelocity.y = y;
-            mVelocity.z = z;
+            Vector3 step;
+            step.x = v[0] * s;
+            step.y = v[1] * s;
+            step.z = v[2] * s;
+            step.x += mVelocity.x;
+            step.y += mVelocity.y;
+            step.z += mVelocity.z;
+            mVelocity.x = step.x;
+            mVelocity.y = step.y;
+            mVelocity.z = step.z;
             mVelocityChanged = true;
             break;
         }
         case 1: {
-            float x = v[0] * s, y = v[1] * s, z = v[2] * s;
-            mVelocity.x = x + mVelocity.x;
-            mVelocity.y = mVelocity.y + y;
-            mVelocity.z = mVelocity.z + z;
+            Vector3 step;
+            step.x = v[0] * s;
+            step.y = v[1] * s;
+            step.z = v[2] * s;
+            Vector3& velocity = mVelocity;
+            velocity.x += step.x;
+            velocity.y += step.y;
+            velocity.z += step.z;
             mVelocityChanged = true;
             break;
         }

@@ -1,3 +1,0 @@
-# 0x009cede0: c2's choices that make cl 15.00 build retail's bytes from gait_dynamics.cpp (tools/c2force/c2force.py)
-reg ?SampleBlendPos@RetailDynamicsFoot@nSPCreatureAnim@@QAEPAV?$Vector4Template@M$0A@@fpu@math@rw@@PAV3456@M@Z local27 xmm1
-order ?SampleBlendPos@RetailDynamicsFoot@nSPCreatureAnim@@QAEPAV?$Vector4Template@M$0A@@fpu@math@rw@@PAV3456@M@Z 0 35 < 41 < 38
