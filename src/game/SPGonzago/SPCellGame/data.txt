@@ -17,3 +17,15 @@
 016b448c sCarnivoreStateId
 016b4490 sMoveStateId
 016b4494 sHashInitFlags
+015a7c34 gCellAxisY
+015a7c1c kQuarterPi
+016b4434 gCellNegAxisY
+016b4440 gCellNegAxisYSet
+015a7c24 gAngleUnit
+014851ec kDirectionEpsilon
+013ec4b8 kVectorEpsilon
+01440f84 gCellSixth
+014853e0 SP::kFlFour
+01470f1c SP::kFlTwo
+01488874 SP::kEffectFade
+01471064 gk_1471064

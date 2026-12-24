@@ -1,3 +1,2 @@
-00c1c080  254  complete but not byte-exact: thiscall(ecx) goal-build with Vec3-by-ref args; local goal init order and the loco slot 0xdc call differ; size 310 vs 321; equiv UNSUPPORTED 0/400 (fake-arity=390)
 00c1c310  731  complete but not byte-exact: thiscall(ecx) path-plan branch with the A* search push (FUN_00b3d290 + FUN_00ac65d0); register-ABI body with stack args at +0x8c/varying; size 764 vs 679; equiv UNSUPPORTED 0/400 (fault read=392)
 00c1c5c0  649  complete but not byte-exact: thiscall(ecx) MoveToPointAndFacingAtSpeed; SSE normalize/projection path plus struct-by-value goal; size 717 vs 798; equiv UNSUPPORTED 0/400 (fake-arity=247)

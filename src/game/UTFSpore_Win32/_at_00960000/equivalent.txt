@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/UTFSpore_Win32/_at_00960000.cpp  ?FadeEffect_Ctor@@YIPAXPAX@Z  00963db0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

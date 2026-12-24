@@ -1,4 +1,3 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE)
-00e4dbc0 85 free-list slot alloc: self enregistered in ecx instead of edx (register role swap) [equiv: PASS 1200 inputs, 100% cov] flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00e4e3c0 449 /O2 /MD /Gy /EHsc /TP: other: logic complete (bilinear blend of four Vector3 cells from fluid+0x1c210 using FUN_00e4dd20 and FUN_00e4e170 twice); FUN_00e4dd20 takes its output pointer in EAX (static register convention, not expressible in C++), plus retail zero-initialises the weight locals differently; ours is 378 bytes
 00e4def0 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

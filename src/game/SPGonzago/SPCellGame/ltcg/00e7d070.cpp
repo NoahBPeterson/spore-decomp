@@ -2,12 +2,11 @@
 #pragma comment(linker, "/EXPORT:?FUN_00e7df40@@YAXHHHM@Z")
 
 // The original stores the address of this global elsewhere, so a store through a pointer may change it.
-struct CellGame;
-extern CellGame* gspCellGame;
+extern char* gCellGame;
 void keep_address_globals(void** out)
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
-    out[0] = &gspCellGame;
+    out[0] = &gCellGame;
 }
 __declspec(noinline) void FUN_00e53460(int state)
 {
@@ -31,3 +30,6 @@ float keep_alignment()
     FillAlignedVector(&vector);
     return vector.v[0];
 }
+
+// Callee in the same source file that has the standard calling convention in the original.
+#pragma comment(linker, "/EXPORT:?sUIShowHealth@SP@@YAXPAUcCell_00e62340@@H@Z")

@@ -7,7 +7,6 @@
 00844fb0 406 cParser::InstantiateMacro: complete incl. try/catch rethrow; funclet layout/sizes differ
 008454e0 8 complete StringMap::erase(key) (eastl hashtable<string8,string8>::erase): inline FNV-1a (h=0x811c9dc5, *=0x1000193, ^=byte), mod by mnBucketCount, walk the bucket with String8Equal, free every consecutive match and return oldCount-mnElementCount; body is byte-identical except the two scratch registers in the node-free block are swapped (ecx/edx) (size 215 vs 215); flags /O2 /MD /Gy /EHsc /TP /GS-
 00846280  407  cParser::DefineMacro: length matches the original exactly (407 bytes) but the body is not reproduced — ours only builds the two string8 temporaries and does not drive the macro hash_map insert/erase path the original walks. flags /O2 /MD /Gy /EHsc /TP /GS- [equiv: UNSUPPORTED — unresolved _CopyBytes extern]
-00846420  266  cParser::LookupMacroText: length matches the original exactly (266 bytes) but ours is a simplified bucket walk; the original's probe loop and the AutoRefCount payload handling are not reproduced. flags /O2 /MD /Gy /EHsc /TP /GS- [equiv: FAIL 5/5 valid — ours walks off into an unmapped bucket chain where the original returns normally]
 00846a50  0  other: restored from match/slices/s00846280/s00846280.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
 00843cc0  0  other: restored from match/slices/s00843650/s00843650.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
 00843e50  0  other: restored from match/slices/s00843650/s00843650.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-

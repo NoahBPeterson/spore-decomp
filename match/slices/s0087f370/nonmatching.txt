@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 # All twelve are complete (compile cleanly) but not byte-exact. difftest verdicts noted per line.
 0087f370  346  register schedule / code layout in the large format-string loop (371B); equiv WEAK 175 valid 9.0% cov; flags /O2 /MD /Gy /EHsc /TP /GS-
-0087ff90  136  numeric formatter (173B, mine 162B) size/schedule mismatch; the two 0x68c8c0 calls are thiscalls on the formatter (retail loads ecx from param_1 before both), so they are modelled as Loc::RepeatChar instead of a free e_repchar(int,int) - with the free call ecx was the caller's garbage and the in-image callee faulted; equiv PASS 262 valid 71% cov; flags /O2 /MD /Gy /EHsc /TP /GS-
