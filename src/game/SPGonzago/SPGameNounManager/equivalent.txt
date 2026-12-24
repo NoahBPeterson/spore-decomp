@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/SPGameNounManager.cpp  ?Load@InitStateOwner@@QAEXPAUIReader@@@Z  00b1fc80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

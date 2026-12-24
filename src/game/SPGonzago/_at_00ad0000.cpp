@@ -6625,13 +6625,41 @@ struct EditorValue
     EditorValue* copyCtor(void* src);                          // 0x00ad7ca0
 };
 
-struct IterA { BigNode* m_node; BigNode** m_bucket; };
+struct IterA
+{
+    BigNode* m_node;
+    BigNode** m_bucket;
+
+    IterA() {}
+    IterA(const IterA& x) : m_node(x.m_node), m_bucket(x.m_bucket) {}
+    IterA(BigNode** bucket) : m_node(*bucket), m_bucket(bucket) {}
+    void increment_bucket()
+    {
+        ++m_bucket;
+        while (*m_bucket == 0)
+            ++m_bucket;
+        m_node = *m_bucket;
+    }
+    void increment()
+    {
+        m_node = m_node->m_next;
+        while (m_node == 0)
+            m_node = *++m_bucket;
+    }
+};
 
 struct GameEventTable : HTbl
 {
-    IterA* eraseA(IterA* out, IterA pos);                        // 0x00adc9f0
+    IterA eraseA(IterA pos);                                     // 0x00adc9f0
     BigNode* head() { return m_bucketArray[0]; }
-    BigNode* end() { return m_bucketArray[m_bucketCount]; }
+    IterA begin()
+    {
+        IterA i(m_bucketArray);
+        if (i.m_node == 0)
+            i.increment_bucket();
+        return i;
+    }
+    IterA end() { return IterA(m_bucketArray + m_bucketCount); }
 };
 
 // ---------------------------------------------------------------- command objects
@@ -6845,36 +6873,17 @@ void SimCommand::ExecList(EA::ArgScript::cArguments_s00adccb0* args)
 // @ 0x00adda70
 void cGameState::FadeFromBlack()
 {
-    BigNode** bucket = m_events.m_bucketArray;
-    BigNode* node = *bucket;
-    if (node == 0)
-    {
-        ++bucket;
-        node = *bucket;
-        while (node == 0)
-        {
-            ++bucket;
-            node = *bucket;
-        }
-        node = *bucket;
-    }
-
-    BigNode* end = m_events.end();
-    IEditorRef* ref;
-    while (node != end)
+    IterA it = m_events.begin();
+    IterA end = m_events.end();
+    while (it.m_node != end.m_node)
     {
         EditorValue value;
-        value.copyCtor(&node->m_value);
+        value.copyCtor(&it.m_node->m_value);
 
-        ref = (IEditorRef*)value.m_resource;
+        IEditorRef* ref = (IEditorRef*)value.m_resource;
         if (ref == 0 || !ref->IsValid())
         {
-            node = node->m_next;
-            while (node == 0)
-            {
-                ++bucket;
-                node = *bucket;
-            }
+            it.increment();
             if (ref != 0)
                 ref->Release();
         }
@@ -6887,13 +6896,7 @@ void cGameState::FadeFromBlack()
             if (ref != 0)
                 ref->Release();
 
-            IterA pos;
-            pos.m_node = node;
-            pos.m_bucket = bucket;
-            IterA out;
-            IterA* next = m_events.eraseA(&out, pos);
-            node = next->m_node;
-            bucket = next->m_bucket;
+            it = m_events.eraseA(it);
         }
     }
 }

@@ -24,3 +24,4 @@ slices/s008aea40/s008aea40.cpp  ?fnt_UnaryOperand@@YAXPAUfnt_Ctx@@@Z  008aea40  
 slices/s008aea40/s008aea40.cpp  ?fnt_FDEF@@YAXPAUfnt_Ctx@@@Z  008af160  /O2 /MD /Gy /TP
 slices/s008aea40/s008aea40.cpp  ?fnt_Skip@@YAXPAUfnt_Ctx@@@Z  008aeb00  /O2 /MD /Gy /TP
 slices/s008aea40/s008aea40.cpp  ?fnt_SHZ@@YAXPAUfnt_Ctx@@@Z  008af2a0  /O2 /MD /Gy /TP
+slices/s008aea40/s008aea40.cpp  ?fnt_DeltaEngine@@YAXPAUfnt_Ctx@@P6AX0PAUfnt_Zone@@HH@ZFF@Z  008af3d0  /O2 /MD /Gy /TP /arch:SSE

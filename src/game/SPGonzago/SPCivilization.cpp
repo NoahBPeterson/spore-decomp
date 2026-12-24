@@ -402,7 +402,7 @@ public:
     void  FUN_00bf14b0();                                 // 0x00bf14b0
     __declspec(noinline) int   SuperweaponOnCooldown(int w);   // 0x00bf1790
     __declspec(noinline) float GetSuperweaponCooldown(int w);  // 0x00bf17f0
-    float FUN_00bf1880(float which);                      // 0x00bf1880
+    float FUN_00bf1880(uint32_t key);                     // 0x00bf1880
     bool  FUN_00bf19c0(cCivilization* civ);               // 0x00bf19c0
     int   FUN_00bf0130(int flag) { return ((CStub*)this)->FUN_00bf0130((CStub*)flag); }
 
@@ -1262,17 +1262,16 @@ void cCivilization::FUN_00bf1170()
     if (p != 0 && !((char*)p)[0x8d]) return;
 
     NounList* list = ((NounMgr*)SP::NounManager())->GetCivList();
-    int n = (int)(list->end - list->begin) >> 2;
+    int n = (int)(list->end - list->begin);
     for (int i = 0; i < n; ++i) {
         cCivilization* o = list->begin[i];
         if (o == this) continue;
         if (((char*)o)[0x89]) continue;
-        int m = (int)(o->mCitiesEnd - o->mCitiesBegin) >> 2;
+        int m = (int)(o->mCitiesEnd - o->mCitiesBegin);
         for (int j = 0; j < m; ++j) {
-            cNounEntity* c = o->mCitiesBegin[j];
-            int pid = GetPoliticalID();
-            if (c->FUN_00bd7fc0(pid))
-                ((Sim*)c)->sub_be9850(pid, 0.0f);
+            Sim* c = (Sim*)o->mCitiesBegin[j];
+            if (c->FUN_00bd7fc0(GetPoliticalID()))
+                c->sub_be9850(GetPoliticalID(), 0.0f);
         }
     }
 }
@@ -1400,26 +1399,37 @@ float cCivilization::GetSuperweaponCooldown(int w)
     return elapsed / total;
 }
 
-// @ 0x00bf1880
-float cCivilization::FUN_00bf1880(float which)
+template <typename T> inline const T& Max_bf1880(const T& a, const T& b) { return (a < b) ? b : a; }
+
+inline float Max3_bf1880(const float& a, const float& b, const float& c)
 {
-    float a = (float)mMilitaryCaptureCount;
-    float b = (float)mReligiousCaptureCount;
-    float c = (float)mEconomicCaptureCount;
-    float m = (b > a) ? b : a;
-    if (c > m) m = c;
-    if (m == g_civConst1) {
-        a = (float)((CStub*)this)->FUN_00bf01f0(0, 0);
-        b = (float)((CStub*)this)->FUN_00bf01f0(1, 0);
-        c = (float)((CStub*)this)->FUN_00bf01f0(2, 0);
-        m = (b > a) ? b : a;
-        if (c > m) m = c;
+    float m = Max_bf1880(a, b);
+    m = Max_bf1880(m, c);
+    return m;
+}
+
+// @ 0x00bf1880
+// The capture count named by `key` as a share of the largest of the three. Any other key
+// returns `result` unset, which cl keeps in the argument's stack slot.
+float cCivilization::FUN_00bf1880(uint32_t key)
+{
+    float military  = (float)mMilitaryCaptureCount;
+    float religious = (float)mReligiousCaptureCount;
+    float economic  = (float)mEconomicCaptureCount;
+    if (Max3_bf1880(military, religious, economic) == g_civConst1) {
+        military  = (float)((CStub*)this)->FUN_00bf01f0(0, 0);
+        religious = (float)((CStub*)this)->FUN_00bf01f0(1, 0);
+        economic  = (float)((CStub*)this)->FUN_00bf01f0(2, 0);
     }
+    float m = Max3_bf1880(military, religious, economic);
     if (m == g_civConst1) return 0.0f;
-    if (which == (float)0x0a35d0f5) return a / m;
-    if (which == (float)0x3360727f) return c / m;
-    if (which == (float)0x6aeb96a1) return b / m;
-    return which;
+    float result;
+    switch (key) {
+    case 0x6aeb96a1: result = religious / m; break;
+    case 0x3360727f: result = economic / m; break;
+    case 0x0a35d0f5: result = military / m; break;
+    }
+    return result;
 }
 
 template<typename T>

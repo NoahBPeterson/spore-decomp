@@ -485,19 +485,6 @@ static inline void PushBack(ListNode* a, ListNode* n)
     n->mpPrev->mpNext = n;
 }
 
-static inline void AppendAll(ListNode* dst, ListNode* src)
-{
-    ListNode* first = src->mpNext;
-    ListNode* last = src->mpPrev;
-    ListNode* tail = dst->mpPrev;
-    tail->mpNext = first;
-    first->mpPrev = tail;
-    last->mpNext = dst;
-    dst->mpPrev = last;
-    src->mpPrev = src;
-    src->mpNext = src;
-}
-
 static inline void SwapLists(ListNode* a, ListNode* b)
 {
     ListNode* an = a->mpNext;
@@ -986,6 +973,25 @@ struct NodePush4 {
     }
 };
 
+// Moves all of `pending` to the end of `condemned`.  The by-value NodeWrap4 arguments (iterators) keep cl from
+// shrink-wrapping UpdateDisplayList.
+static inline void AppendAll(NodeWrap4 condemned, NodeWrap4 pending)
+{
+    ListNode* dst = condemned.p;
+    ListNode* src = pending.p;
+    ListNode* first = src->mpNext;
+    if (first != src) {
+        ListNode* tail = dst->mpPrev;
+        ListNode* last = src->mpPrev;
+        tail->mpNext = first;
+        first->mpPrev = tail;
+        last->mpNext = dst;
+        dst->mpPrev = last;
+        src->mpNext = src;
+        src->mpPrev = src;
+    }
+}
+
 // @ 0x00958570
 void __cdecl PatchDisplayList(ListNode* displayList, ListNode* pending, ListNode* condemned)
 {
@@ -1042,9 +1048,10 @@ void __cdecl PatchDisplayList(ListNode* displayList, ListNode* pending, ListNode
 // @ 0x00958640
 void RetailWindowMgr::UpdateDisplayList()
 {
-    if (mbDisplayListPending == 0) return;
-    mbDisplayListPending = 0;
-    if (mbDisplayListPendingUpdate != 0) {
+    // Set by the builder thread: read through volatile, as the builder side does.
+    if (*const_cast<volatile uint8_t*>(&mbDisplayListPending) == 0) return;
+    *const_cast<volatile uint8_t*>(&mbDisplayListPending) = 0;
+    if (*const_cast<volatile uint8_t*>(&mbDisplayListPendingUpdate) != 0) {
         PatchDisplayList(&mDisplayList.mAnchor, &mPendingDisplayList.mAnchor, &mCondemnedDisplayList.mAnchor);
         return;
     }
@@ -1058,10 +1065,7 @@ void RetailWindowMgr::UpdateDisplayList()
         entry->mbActive = true;
         entry->mbReplace = false;
     }
-    ListNode* pendingHead = &mPendingDisplayList.mAnchor;
-    if (pendingHead->mpNext != pendingHead) {
-        AppendAll(&mCondemnedDisplayList.mAnchor, pendingHead);
-    }
+    AppendAll(NodeWrap4(&mCondemnedDisplayList.mAnchor), NodeWrap4(&mPendingDisplayList.mAnchor));
 }
 
 // @ 0x009586f0
@@ -2202,31 +2206,50 @@ bool RetailWindowMgr::SendMsg(IWindowIface* src, IWindowIface* win, WindowMsg* m
     return SendMsgFull(src, win, m, a4, false);
 }
 
+// EA::Thread::AutoMutex.
+struct AutoMutex {
+    EA::Thread::Mutex& mMutex;
+    AutoMutex(EA::Thread::Mutex& m) : mMutex(m) { mMutex.Lock(g_mutexTimeout); }
+    ~AutoMutex() { mMutex.Unlock(); }
+};
+
+// eastl::list<WindowMsg>::empty, on the anchor node.
+static inline bool IsEmpty(const ListNode& a) { return a.mpNext == &a; }
+
+// eastl::list<WindowMsg>::push_back.
+static inline void PushBackMsg(MsgList& list, const WindowMsg& value)
+{
+    MsgListNode* n = static_cast<MsgListNode*>(list.mAlloc->Alloc(sizeof(MsgListNode), 0, list.mAllocFlags));
+    ::new (&n->mMsg) WindowMsg(value);
+    n->mpNext = &list.mAnchor;
+    n->mpPrev = list.mAnchor.mpPrev;
+    list.mAnchor.mpPrev->mpNext = n;
+    list.mAnchor.mpPrev = n;
+}
+
+// eastl::list<WindowMsg>::splice(pos, x, i): moves the node at `i` before `pos`.  The iterators are by value.
+static inline void SpliceOne(NodeWrap4 pos, NodeWrap4 i)
+{
+    ListNode* first = i.p;
+    ListNode* second = first->mpNext;
+    if (pos.p != first && pos.p != second)
+        SpliceRange(pos.p, first, second);
+}
+
 // @ 0x0095a9a0
 void RetailWindowMgr::PostMsg(IWindowIface* src, IWindowIface* dst, const WindowMsg* m)
 {
-    mMessageQueueLock.Lock(g_mutexTimeout);
-    if (mMessageQueueFree.mAnchor.mpNext == &mMessageQueueFree.mAnchor) {
-        MsgListNode* n = static_cast<MsgListNode*>(
-            mMessageQueue.mAlloc->Alloc(sizeof(MsgListNode), 0, mMessageQueue.mAllocFlags));
-        WindowMsg* pm = &n->mMsg;
-        if (pm != 0) *pm = *m;
-        n->mpNext = &mMessageQueue.mAnchor;
-        n->mpPrev = mMessageQueue.mAnchor.mpPrev;
-        mMessageQueue.mAnchor.mpPrev->mpNext = n;
-        mMessageQueue.mAnchor.mpPrev = n;
+    AutoMutex lock(mMessageQueueLock);
+    if (IsEmpty(mMessageQueueFree.mAnchor)) {
+        PushBackMsg(mMessageQueue, *m);
     } else {
-        ListNode* first = mMessageQueueFree.mAnchor.mpNext;
-        ListNode* second = first->mpNext;
-        if (&mMessageQueue.mAnchor != first && &mMessageQueue.mAnchor != second)
-            SpliceRange(&mMessageQueue.mAnchor, first, second);
+        SpliceOne(NodeWrap4(&mMessageQueue.mAnchor), NodeWrap4(mMessageQueueFree.mAnchor.mpNext));
         static_cast<MsgListNode*>(mMessageQueue.mAnchor.mpPrev)->mMsg = *m;
         mMessageFreeCount--;
     }
-    MsgListNode* last = static_cast<MsgListNode*>(mMessageQueue.mAnchor.mpPrev);
-    last->mMsg.mSrc = src;
-    last->mMsg.mDst = dst;
-    mMessageQueueLock.Unlock();
+    WindowMsg& msg = static_cast<MsgListNode*>(mMessageQueue.mAnchor.mpPrev)->mMsg;
+    msg.mSrc = src;
+    msg.mDst = dst;
 }
 
 // @ 0x0095aa80

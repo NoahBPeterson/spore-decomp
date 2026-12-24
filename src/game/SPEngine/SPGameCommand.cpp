@@ -919,7 +919,7 @@ bool DispTeardown::Teardown()
 }
 
 // ============================================================================
-// @ 0x006899d0  cMessageCommandDispatcher::ExecuteCommand
+// cMessageCommandDispatcher::ExecuteCommand (0x006899d0) and its stand-in types
 // ============================================================================
 extern const int kDefaultInt32Value;   // 0x015d1160
 struct Property_s6899d0 {
@@ -990,17 +990,13 @@ struct EditorResDerived_s6899d0 : EditorResBase_s6899d0 {
     uint32 pad14;
     uint32 mId;
     uint32 pad1c;
-    void* m20;
-    void* m24;
-    EditorResDerived_s6899d0() : mId(0), m20(0), m24(0) {}
+    EA::AutoRefCount<ParamSetObj_s6899d0> mpInput;
+    EA::AutoRefCount<ParamSetObj_s6899d0> mpOutput;
+    EditorResDerived_s6899d0() : mId(0) {}
     __declspec(noinline) ~EditorResDerived_s6899d0();
 };
 EditorResDerived_s6899d0::~EditorResDerived_s6899d0()
 {
-    if (m24 != 0)
-        ((void(__thiscall*)(void*))(*(void***)m24)[1])(m24);
-    if (m20 != 0)
-        ((void(__thiscall*)(void*))(*(void***)m20)[1])(m20);
 }
 struct CMessageCommandDispatcher_s6899d0 : IDispBase_s6899d0, GmeRC_s6899d0 {
     Slot0c_s6899d0           mUnk0c;
@@ -1026,31 +1022,20 @@ int CMessageCommandDispatcher_s6899d0::ExecuteCommand(unsigned id, ParamSetObj_s
             mpOut.p->Reset(0);
             out = mpOut.p;
         }
-        mMessage.mId = id;
+        // Storing the id through a reference keeps cl's issue order as retail has it.
+        uint32& messageId = mMessage.mId;
+        messageId = id;
         mMessage.mIn = in;
-        ParamSetObj_s6899d0* old = (ParamSetObj_s6899d0*)mMessage.m20;
-        if (in != old) {
-            if (in)
-                in->AddRef();
-            mMessage.m20 = in;
-            if (old)
-                old->Release();
-        }
+        mMessage.mpInput = in;
         mMessage.mOut = out;
-        old = (ParamSetObj_s6899d0*)mMessage.m24;
-        if (out != old) {
-            if (out)
-                out->AddRef();
-            mMessage.m24 = out;
-            if (old)
-                old->Release();
-        }
+        mMessage.mpOutput = out;
         srv->Post(id, &mMessage, 0);
+        result = 0;
         Property_s6899d0* p = out->GetParameter(0x2b999d2b);
         if (p)
-            return *p->GetValueInt32();
-        out->Unknown2c(0);
-        result = 0;
+            result = *p->GetValueInt32();
+        else
+            out->Unknown2c(0);
     }
     return result;
 }

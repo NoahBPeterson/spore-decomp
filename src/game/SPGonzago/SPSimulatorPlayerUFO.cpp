@@ -39,6 +39,7 @@
 #include "SP/cPollinator.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "EA/AutoRefCount.h"
 namespace SP { void* __cdecl GetMissionManager(); }  // 0x00feb9f0
 struct cCivData;
 struct cEmpire;
@@ -458,6 +459,37 @@ struct tXformMsg {
     float    mf10;     // +0x10
     rw::math::fpu::Matrix33Template<float, 0> mMat;  // +0x14
 };
+struct tUFOModel_s00ffd710 {
+    virtual void v00();   virtual void v04();   virtual void v08();   virtual void v0c();
+    virtual void v10();   virtual void v14();   virtual void v18();   virtual void v1c();
+    virtual void v20();   virtual void v24();   virtual void v28();   virtual void v2c();
+    virtual void v30();   virtual void v34();   virtual void v38();   virtual void v3c();
+    virtual void v40();   virtual void v44();   virtual void v48();   virtual void v4c();
+    virtual void v50();
+    virtual void SetHighlighted(int bHighlighted);        // +0x54
+};
+struct tUFOTarget_s00ffd710 {
+    virtual void v00();   virtual void v04();
+    virtual tUFOModel_s00ffd710* GetModel();              // +0x08
+    virtual void* GetKey();                               // +0x0c
+    virtual void v10();   virtual void v14();   virtual void v18();   virtual void v1c();
+    virtual void v20();   virtual void v24();   virtual void v28();   virtual void v2c();
+    virtual void v30();   virtual void v34();   virtual void v38();   virtual void v3c();
+    virtual void v40();   virtual void v44();   virtual void v48();   virtual void v4c();
+    virtual void v50();   virtual void v54();   virtual void v58();
+    virtual void* Cast(uint32_t typeID);                  // +0x5c
+    virtual void AddRef();                                // +0x60
+    virtual void Release();                               // +0x64
+};
+inline bool SelectUFOTarget_s00ffd710(int nUid, tUFOTarget_s00ffd710* pTarget)
+{
+    pTarget->GetModel()->SetHighlighted(1);
+    return FUN_0102af80(nUid, pTarget->GetKey());
+}
+struct tUFOPlanet_s00ffd710 {
+    virtual void AddRef();                                // +0x00
+    virtual void Release();                               // +0x04
+};
 class cSPSimulatorPlayerUFO_s00ff_d220 {
 public:
     void*   mpVtable;         // +0x00
@@ -481,9 +513,9 @@ public:
     float   mfc4;             // +0xc4
     float   mfc8;             // +0xc8
     uint8_t mPadCc[0x08];     // +0xcc
-    void*   mpD4;             // +0xd4
-    void*   mpD8;             // +0xd8
-    void*   mpDc;             // +0xdc
+    EA::AutoRefCount<tUFOTarget_s00ffd710> mpD4;  // +0xd4
+    EA::AutoRefCount<tUFOTarget_s00ffd710> mpD8;  // +0xd8
+    EA::AutoRefCount<tUFOPlanet_s00ffd710> mpDc;  // +0xdc
 
     float __thiscall FUN_00ffd220(int nId);  // 0x00ffd220
     void  __thiscall FUN_00ffd280();  // 0x00ffd280 (cSPSimulatorPlayerUFO::FUN_00ffd280)
@@ -2033,62 +2065,23 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::InitForPlanet()
 // @ 0x00ffd710
 void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FUN_00ffd710(int nUid, void* pObj)
 {
-    if (mpD4 != 0) {
-        void* pA = ((void*(__thiscall*)(void*))VFN(mpD4, 0x08))(mpD4);
-        ((void(__thiscall*)(void*, int))VFN(pA, 0x54))(pA, 0);
-    }
+    tUFOTarget_s00ffd710* pTarget = (tUFOTarget_s00ffd710*)pObj;
 
-    if (pObj == 0)
-        goto lbReleaseD8;
-    {
-        void* pA = ((void*(__thiscall*)(void*))VFN(pObj, 0x08))(pObj);
-        ((void(__thiscall*)(void*, int))VFN(pA, 0x54))(pA, 1);
-        void* pKey = ((void*(__thiscall*)(void*))VFN(pObj, 0x0c))(pObj);
-        if (!FUN_0102af80(nUid, pKey))
-            goto lbReleaseD8;
-        void* pOld = mpD8;
-        if (pObj == pOld)
-            goto lbD4;
-        ((void(__thiscall*)(void*))VFN(pObj, 0x60))(pObj);
-        mpD8 = pObj;
-        if (pOld == 0)
-            goto lbD4;
-        ((void(__thiscall*)(void*))VFN(pOld, 0x64))(pOld);
-    }
-    goto lbD4;
+    if (mpD4)
+        mpD4->GetModel()->SetHighlighted(0);
 
-lbReleaseD8:
-    {
-        void* pOld = mpD8;
-        if (pOld != 0) {
-            mpD8 = 0;
-            ((void(__thiscall*)(void*))VFN(pOld, 0x64))(pOld);
-        }
-    }
+    if (pTarget && SelectUFOTarget_s00ffd710(nUid, pTarget))
+        mpD8 = pTarget;
+    else
+        mpD8 = 0;
 
-lbD4:
-    {
-        void* pOld = mpD4;
-        if (pObj != pOld) {
-            if (pObj != 0)
-                ((void(__thiscall*)(void*))VFN(pObj, 0x60))(pObj);
-            mpD4 = pObj;
-            if (pOld != 0)
-                ((void(__thiscall*)(void*))VFN(pOld, 0x64))(pOld);
-        }
-    }
+    mpD4 = pTarget;
 
-    if (mpD4 != 0 && mpDc != 0) {
-        if (mpD4 != 0) {
-            void* pO = ((void*(__thiscall*)(void*, uint32_t))VFN(mpD4, 0x5c))(mpD4, 0x436f315);
-            if (pO != 0 && ((tHost*)pO)->FUN_00bce5c0() == mpDc)
-                return;
-        }
-        void* pHold = mpDc;
-        if (pHold != 0) {
+    if (mpD4 && mpDc) {
+        _ReadWriteBarrier();   // retail tests mpD4 in memory, then loads it again for the cast
+        void* pO = mpD4 ? mpD4->Cast(0x436f315) : 0;
+        if (!pO || ((tHost*)pO)->FUN_00bce5c0() != mpDc.get())
             mpDc = 0;
-            ((void(__thiscall*)(void*))VFN(pHold, 0x04))(pHold);
-        }
     }
 }
 
@@ -2104,18 +2097,11 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FUN_00ffd830(void* pPlanet)
             return;
     }
 
-    void* pOld = mpDc;
-    if (pNew != pOld) {
-        if (pNew != 0)
-            ((void(__thiscall*)(void*))VFN(pNew, 0x00))(pNew);
-        mpDc = pNew;
-        if (pOld != 0)
-            ((void(__thiscall*)(void*))VFN(pOld, 0x04))(pOld);
-    }
+    mpDc = (tUFOPlanet_s00ffd710*)pNew;
 
     if (mpD4 != 0 && mpDc != 0) {
         if (mpD4 != 0) {
-            void* pO = ((void*(__thiscall*)(void*, uint32_t))VFN(mpD4, 0x5c))(mpD4, 0x436f315);
+            void* pO = mpD4->Cast(0x436f315);
             if (pO != 0 && ((tHost*)pO)->FUN_00bce5c0() == mpDc)
                 return;
         }

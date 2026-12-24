@@ -27,3 +27,4 @@ slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4ff50@@YAHPAD@Z  00e4ff50  /O2 /MD /Gy /
 slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4f860@@YAXPAUcCollectableView16@@H@Z  00e4f860  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e4f860/s00e4f860.cpp  ?FUN_00e500a0@cCellNotify@@QAEXHH@Z  00e500a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e4f860/s00e4f860.cpp  ?FUN_00e50220@@YAMMPAM@Z  00e50220  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e4f860/s00e4f860.cpp  ?FUN_00e4fac0@@YAXPADPAH@Z  00e4fac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

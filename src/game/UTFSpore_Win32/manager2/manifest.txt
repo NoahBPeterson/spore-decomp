@@ -52,3 +52,5 @@
 ../src/game/UTFSpore_Win32/manager2.cpp  ?Plot@RetailWindowMgr@@QAEXPBV?$RectT@M@EA@@@Z  009586f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?CallTargetWithMessage@RetailWindowMgr@@QAEDPAVRetailWindow@@PAUWindowMsg@@PAUSendEventNode@@DI@Z  00958920  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?Swap@MsgList@@QAEXAAU1@@Z  0095afd0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?UpdateDisplayList@RetailWindowMgr@@QAEXXZ  00958640  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?PostMsg@RetailWindowMgr@@QAEXPAVIWindowIface@@0PBUWindowMsg@@@Z  0095a9a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

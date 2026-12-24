@@ -1,5 +1,4 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
 00960be0  781  geometry rect accumulation: frame size and SSE schedule differ (851 vs 830 bytes); equiv: PASS 86.5%
 00960fe0  378  TestHit: rect transform and event-block layout differ (391 vs 364 bytes); equiv: PASS 76.5%
-00961150  213  ScreenToWindow: manager scan / transform schedule differs
 00961280  112  ListRemove: splice helper argument setup and this-adjust differ (115 vs 121 bytes); equiv: WEAK 37.5% coverage

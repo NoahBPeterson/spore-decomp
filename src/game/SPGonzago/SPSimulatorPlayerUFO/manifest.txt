@@ -28,3 +28,4 @@
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?PlayerHasStarOf@cSPSimulatorSpaceGame@@QAE_NPAUcEmpireRef@@@Z  00fff270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_01000dc0@@YAXXZ  01000dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_00ffc4e0@@YGHPAUICiv@@PAX@Z  00ffc4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_00ffd710@cSPSimulatorPlayerUFO_s00ff_d220@@QAEXHPAX@Z  00ffd710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

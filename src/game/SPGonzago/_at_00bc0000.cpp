@@ -3637,31 +3637,17 @@ int __fastcall FUN_00bc2240(SoundSlots* self, int, void* name, float f1, float f
     return 0;
 }
 
+inline const float& MinRef(const float& a, const float& b)
+{
+    return b < a ? b : a;
+}
+
 // @ 0x00bc22b0
-float __fastcall FUN_00bc22b0(void* thisptr, int)
+float __fastcall FUN_00bc22b0(SoundSlots* self, int)
 {
     float acc = FLT_MAX_;
-    float* base = (float*)((char*)thisptr + 0x1c);
-    int outer = 2;
-    do {
-        float* p = base;
-        for (int k = 0; k < 8; ++k) {
-            float v = p[k * 2];
-            if (v < acc)
-                acc = v;
-        }
-        base += 0x10;
-        --outer;
-    } while (outer != 0);
-    float* r = (float*)((char*)thisptr + 0x94);
-    int inner = 9;
-    do {
-        float v = *r;
-        if (v < acc)
-            acc = v;
-        r += 2;
-        --inner;
-    } while (inner != 0);
+    for (int i = 1; i < 0x18; ++i)
+        acc = MinRef(acc, self->mSlots[i].mDistance);
     return (float)sqrt((double)acc);
 }
 

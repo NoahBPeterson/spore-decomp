@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/KeyUtil.cpp  ?ReadKey@ResourceMan@EA@@YA_NPB_WAAVKey@12@@Z  008de0c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

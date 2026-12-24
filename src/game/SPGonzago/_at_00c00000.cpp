@@ -1395,33 +1395,58 @@ void __thiscall CreatureBase_s00c0_45a0::OnJumpLand()
 }
 
 // @ 0x00c04c90
+struct cLocomotionRequest {
+  char* mpBegin;
+  int mData[0x1c];
+  cLocomotionRequest();                                    // 0x00ac9850
+  __forceinline ~cLocomotionRequest()
+  {
+    if (mpBegin && ((int*)mpBegin)[-1])
+      ::operator delete[](mpBegin);
+  }
+};
+struct cLocomotive_s00c0_4c90 {                            // interface at creature +0xc0
+  virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
+  virtual void s05(); virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09();
+  virtual void s10();
+  virtual const Vector3* GetPosition();                    // 0x2c
+  virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16();
+  virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21();
+  virtual void s22();
+  virtual const Vector3* GetForward(Vector3* out);         // 0x5c
+  virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+  virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33();
+  virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38();
+  virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
+  virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+  virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53();
+  virtual void s54();
+  virtual void Submit(const cLocomotionRequest& request);  // 0xdc
+};
+struct CreatureBase_s00c1_4350 { void OnStartSwimming(); };  // 0x00c14e10 (base)
+void RefreshViewScale();                                  // 0x00d2e580
 void __thiscall CreatureBase_s00c0_45a0::OnStartSwimming()
 {
   unsigned guid = ((AnimGUIDHolder*)this)->GetCurrentAnimationGUID();
-  bool b = FUN_00c0be70(guid) != 0;
-  bool c = false;
-  if (!b)
-    c = FUN_00c0bea0(guid) != 0;
+  bool b = FUN_00c0be70(guid);
+  bool c = !b && FUN_00c0bea0(guid);
   if (b || c)
-    FUN_00c14e10(this);
+    ((CreatureBase_s00c1_4350*)this)->OnStartSwimming();
   if (*(int*)((char*)this + 0x310) != 0 && (b || c)) {
-    char* loco = (char*)this + 0xc0;
-    Vector3* vp = (Vector3*)(*(FnPtr)(*(char**)loco + 0x2c))(loco);
+    cLocomotive_s00c0_4c90* loco = (cLocomotive_s00c0_4c90*)((char*)this + 0xc0);
+    const Vector3* vp = loco->GetPosition();
     Vector3 d;
     d.x = *(float*)((char*)this + 0x2c8) - vp->x;
     d.y = *(float*)((char*)this + 0x2cc) - vp->y;
     d.z = *(float*)((char*)this + 0x2d0) - vp->z;
-    (*(FnVoid)(*(char**)loco + 0x5c))(loco);
-    float dot = vp->z * d.z + vp->y * d.y + vp->x * d.x;
-    if (0.0f < dot)
-      return;
-    LocomotionRequest req;
-    (*(FnVoid)(*(char**)loco + 0xdc))(loco);
-    if (req.mpData && *(int*)((char*)req.mpData - 4) != 0)
-      ::operator delete[](req.mpData);
+    Vector3 buffer;
+    const Vector3* dir = loco->GetForward(&buffer);
+    float dot = dir->z * d.z + dir->y * d.y + dir->x * d.x;
+    if (dot <= 0.0f)
+      loco->Submit(cLocomotionRequest());
   }
-  if ((((unsigned)mFlags0b58 >> 9) & 1) != 0)
-    FUN_00d2e580(this);
+  if (GetBit(mFlags0b58, 9))
+    RefreshViewScale();
 }
 
 // @ 0x00c04dd0

@@ -21,22 +21,22 @@ namespace EA {
 namespace ResourceMan {
 bool ReadKey(wchar_t const * pString, Key & pKey)
 {
-    wchar_t* pEnd;
-    pKey.mType = (uint32)wcstoul(pString, &pEnd, 16);
+    wchar_t* pEnd = const_cast<wchar_t*>(pString);
+    pKey.mType = (uint32)wcstoul(pEnd, &pEnd, 16);
     if (*pEnd != L':') return false;
     pKey.mGroup = (uint32)wcstoul(pEnd + 1, &pEnd, 16);
     if (*pEnd != L':') return false;
     uint64 v = FUN_0092d710(pEnd + 1, &pEnd, 16);
-    wchar_t* pStart = pEnd;
-    uint32 lo = (uint32)v;
-    uint32 hi = (uint32)(v >> 32);
-    if (*pEnd == 0) { pKey.mInstance = lo; return true; }
-    if (*pEnd == L'\'' && hi == 0) {
-        lo = (uint32)wcstoul(pEnd + 1, &pEnd, 16);
-        if ((((int)pEnd - (int)pStart) & 0xfffffffe) != 0x12) return false;
+    if (*pEnd != 0) {
+        if (*pEnd == L'\'' && v <= 0xffffffff) {
+            wchar_t* pStart = pEnd;
+            v = (v << 32) | wcstoul(pEnd + 1, &pEnd, 16);
+            if (pEnd - pStart != 9) return false;
+        }
+        if (*pEnd != 0 && *pEnd != L' ') return false;
     }
-    if (*pEnd == 0 || *pEnd == L' ') { pKey.mInstance = lo; return true; }
-    return false;
+    pKey.mInstance = (uint32)v;
+    return true;
 }
 }
 }  // namespace EA::ResourceMan
