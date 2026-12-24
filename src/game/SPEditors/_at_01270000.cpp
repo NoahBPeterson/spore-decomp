@@ -195,3 +195,4 @@ unsigned int g_015e7ecc;   // 0x015e7ecc
 extern "C" char g_15e3f18[4] = {0};   // 0x015e3f18
 extern "C" char g_15e3f1c[4] = {0};   // 0x015e3f1c
 extern "C" char g_15e3f20[4] = {0};   // 0x015e3f20
+extern "C" char g_15e6c58[4] = {0};   // 0x015e6c58

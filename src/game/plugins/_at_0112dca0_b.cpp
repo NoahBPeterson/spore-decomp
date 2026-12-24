@@ -17,6 +17,16 @@ typedef unsigned int   u32;
 
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 
+// Defined elsewhere in src/game.
+class StreamPrefix { public: unsigned int GetRequestState() const; };            // 0x011e6c40
+void __fastcall Stream_Destroy(void* self, int);                                 // 0x011e7cf0
+namespace s0112ce20 { class TimerHandle_s0112ce20; }
+struct System_s0112_dad0 { void RemoveTimer(s0112ce20::TimerHandle_s0112ce20* handle); };  // 0x0112dad0
+namespace s0112e380 {
+namespace rw { namespace audio { namespace core { struct PoolCommand; } } }
+int FUN_0112e380(rw::audio::core::PoolCommand* cmd);                             // 0x0112e380
+}
+
 namespace rw { namespace audio { namespace core {
 
 class ListDNode { public: ListDNode* pnext; ListDNode* pprev; };
@@ -32,7 +42,7 @@ struct StreamDesc
     float  priority;             // +0x8
     void*  pStreamLostCallback;  // +0xc
     void*  pStreamLostContext;   // +0x10
-    void*  pStream;              // +0x14
+    StreamPrefix* pStream;       // +0x14
     u16    refCount;             // +0x18
     u8     allocated;            // +0x1a
     char   pad[1];
@@ -133,7 +143,6 @@ class System
 
     void* Alloc(int size, const char* name, int align, int a5); // 0x0112c820
     void  Free(void* p, EA::Allocator::ICoreAllocator* allocator); // 0x0112c850
-    void  RemoveTimer(void* timerHandle);                       // 0x0112dad0
     void  FUN_0112c590();                                       // 0x0112c590
 };
 
@@ -194,8 +203,6 @@ void* FUN_011373b0(); void* FUN_01137120(); void* FUN_011370c0(); void* FUN_0113
 class DecoderRegistry { public: void* Register(void* desc); };                        // 0x0112cd60
 
 void* FUN_0112c580(System* s);                                                 // 0x0112c580
-int __fastcall FUN_011e6c40(void* p);                                          // 0x011e6c40
-void __fastcall FUN_011e7cf0(void* p);                                                   // 0x011e7cf0
 int   FUN_011e7910(int, int, int, int, int, int);                              // 0x011e7910
 void  FUN_011e7c70(void* p);                                                   // 0x011e7c70
 struct Stream { void ReleaseChunk(void* chunk); };                             // 0x011e7c70
@@ -210,7 +217,6 @@ class PlugIn
 };
 void  FUN_0112dbb0(void* plugIn);                                              // 0x0112dbb0
 void __fastcall FUN_011e7b70(void* p);                                         // 0x011e7b70
-void  FUN_0112e380(void);                                                      // 0x0112e380
 void  FUN_01133450(void);                                                      // 0x01133450
 void  FUN_01133460(void);                                                      // 0x01133460
 void  SNDPKTPLAY_submit(int a, void* b);                                      // 0x0112e9?? external
@@ -233,12 +239,12 @@ void StreamPool_ReleaseHandler(StreamPool* self)
     for (i = 0; i < (int)self->mNumStreams; ++i)
     {
         StreamDesc* desc = &self->mpStreamDesc[i];
-        if (FUN_011e6c40(desc->pStream) != 0)
+        if (desc->pStream->GetRequestState() != 0)
             return;
     }
     for (i = 0; i < (int)self->mNumStreams; ++i)
-        FUN_011e7cf0(self->mpStreamDesc[i].pStream);
-    self->mpSystem->RemoveTimer(self->mTimerHandle);
+        ((void (__fastcall*)(void*))Stream_Destroy)(self->mpStreamDesc[i].pStream);
+    ((System_s0112_dad0*)self->mpSystem)->RemoveTimer((s0112ce20::TimerHandle_s0112ce20*)self->mTimerHandle);
     self->mpSystem->FUN_0112c590();
     self->mpSystem->Free(self, self->mpAllocator);
 }
@@ -252,7 +258,7 @@ void StreamPool::QueueRelease()
     System* s = mpSystem;
     char* cmd = s->mpCommandBuffer + s->mCommandIndex;
     s->mCommandIndex += 8;
-    *(void**)cmd = (void*)&FUN_0112e380;
+    *(void**)cmd = (void*)&s0112e380::FUN_0112e380;
     *(void**)(cmd + 4) = this;
 }
 

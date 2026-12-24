@@ -44,16 +44,22 @@ extern unsigned int g_015fca24;  // 0x015fca24
 
 // ---- CrossGameData_InitProps (s012b4a70) ------------------------------------
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_00675790();
+namespace mig_006755c0 {
+struct IPropWriter;
+struct UIntHashTable;
+void FUN_00675790(IPropWriter*, UIntHashTable*);
+void FUN_00676140(IPropWriter*, UIntHashTable*);
+}
+struct IPropWriter;
+struct tIdVector_s00d0_3a40;
+void FUN_00676540(IPropWriter*, tIdVector_s00d0_3a40*);
 extern "C" void FUN_00675850();
 extern "C" void FUN_00675ff0();
-extern "C" void FUN_00676140();
 extern "C" void FUN_006761f0();
-extern "C" void FUN_00676540();
 
 
 
-extern "C" void FUN_00f27200();
+extern "C" void fn27200();
 extern "C" char g_1529330[];
 extern "C" char g_152936c[];
 extern "C" char g_15293a8[];
@@ -129,8 +135,8 @@ void __cdecl CrossGameData_InitProps()
     const unsigned int DefOff = (int)Info_AddOffset;   // Simulator::Attribute::DefaultOffset
     const unsigned int Ser    = (int)NoOp;   // UTFWin::ILayoutElement::SetSerializer
     const unsigned int Clear  = (int)ClearBuffer;   // ?ClearBuffer@@YAXPAPAC@Z
-    const unsigned int Get    = (int)FUN_00676140;
-    const unsigned int Set    = (int)FUN_00675790;
+    const unsigned int Get    = (int)mig_006755c0::FUN_00676140;
+    const unsigned int Set    = (int)mig_006755c0::FUN_00675790;
     const unsigned int F34    = (int)FUN_00675850;
     const unsigned int F38    = (int)FUN_006761f0;
 
@@ -139,7 +145,7 @@ void __cdecl CrossGameData_InitProps()
     d.name = "mAchievementSet";            d.kind = 0xabce0000;
     d.zero18 = z; d.zero1c = z;
     d.defOffset = DefOff;
-    d.getter = (int)FUN_00676540; d.setter = (int)FUN_00f27200;
+    d.getter = (int)FUN_00676540; d.setter = (int)fn27200;
     d.serializer = Ser; d.clearBuffer = Clear;
     d.fn34 = (int)SP::AlwaysTrue; d.fn38 = (int)FUN_00675ff0;
     d.offset = 0x24;
@@ -236,3 +242,4 @@ extern "C" char g_1529330[60] = {0};   // 0x01529330
 extern "C" char g_152936c[60] = {0};   // 0x0152936c
 extern "C" char g_15293a8[60] = {0};   // 0x015293a8
 extern "C" char g_15293e4[60] = {0};   // 0x015293e4
+extern "C" char g_1529420[sizeof(PropDesc_s012b4a70)] = {0};   // 0x01529420

@@ -108,3 +108,4 @@ extern "C" char g_15e3188[8] = {0};   // 0x015e3188
 extern "C" char g_15e3294[4] = {0};   // 0x015e3294
 extern "C" char g_15e3298[4] = {0};   // 0x015e3298
 extern "C" char g_15e329c[4] = {0};   // 0x015e329c
+PointerRange_s0126dae0 g_015e2f54;   // 0x015e2f54

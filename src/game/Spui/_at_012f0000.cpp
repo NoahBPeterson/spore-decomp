@@ -56,10 +56,10 @@ extern "C" char g_164b508[];
 extern "C" char g_164b50c[];
 
 struct UintArray {
-    void* Self();                                                                // 0x00572590
+    UintArray* Self();                                                           // 0x00572590
 };
 
-extern float DAT_01485720;                  // 0x01485720  common "1.0" scale
+extern float const kOne;                    // 0x01485720  common "1.0" scale
 struct DefaultVector3_s012b4a70 {
     float x, y, z;
     DefaultVector3_s012b4a70* Self();         // 0x00572590, returns this
@@ -73,7 +73,7 @@ extern DefaultVector4_s012b4a70 g_DefaultColor_0164b2a4;  // 0x0164b2a4
 extern "C" float g_fHalf;                  // 0x01471064
 
 // ---- items of slice s012f64e0 (init_* globals) ----
-extern "C" char g_154df28[];
+namespace eastl { extern void* gpEmptyBucketArray[]; }   // 0x0154df28
 extern "C" char g_164b210[];
 extern "C" char g_164b25c[];
 extern "C" char g_164b260[];
@@ -111,7 +111,7 @@ extern "C" char g_164b4ec[];
 extern "C" char g_164b4f0[];
 extern "C" char g_164f018[];
 extern "C" char g_164f03c[];
-extern "C" char g_16514ec[];
+extern unsigned int g_016514ec;             // 0x016514ec
 extern "C" char g_16679d0[];
 
 typedef unsigned int uint32_t;
@@ -148,7 +148,7 @@ extern float g_13eb18c;
 
 extern "C" int atexit(void (__cdecl*)());
 
-extern void f_013c0300();
+extern void __stdcall f_013c0300();
 extern void FUN_013c08c0(void);
 extern void FUN_013c0930(void);
 extern void FUN_013c0940(void);
@@ -157,20 +157,36 @@ extern void f_013c0c00(void);
 extern void f_013c0c50(void);
 
 extern void* EAAlloc(unsigned int size, void* name, int a, int b, const char* file, int line);
-extern void* GetDefaultAllocator0();
-extern void* __stdcall GetDefaultAllocator2(int a, int b);
+namespace EA { namespace Trace {
+extern "C" void* GetDefaultAllocatorX() throw(...);        // 0x00925cb0
+struct C25f30 { C25f30* F(int a2, int a3, int a4); };     // 0x00925f30 initialises it
+} }
 
-struct PtrVec_164e9f8 { int* mpBegin; int* mpEnd; int* mpCapacity; };
-extern "C" PtrVec_164e9f8 g_164e9f8;   // 0x0164e9f8: begin, end (0x164e9fc), capacity (0x164ea00)
+struct KeyVec { int* mpBegin; int* mpEnd; int* mpCapacity; };
+extern KeyVec g_keyVec;                 // 0x0164e9f8: begin, end (0x164e9fc), capacity (0x164ea00)
 
-struct InitVectorStorage {
-    void* begin;
-    void* end;
-    void* capacity;
-    void* allocator;
-    int state;
+namespace EA { namespace Allocator { class ICoreAllocator; } }
+namespace RT2 {
+struct RWordBreakEntryArray {
+    unsigned int mnBegin;
+    unsigned int mnEnd;
+    unsigned int mnCapacity;
+    EA::Allocator::ICoreAllocator* mpAllocator;
+    unsigned int mnReserved10;
 };
-extern InitVectorStorage g_1651994;
+extern RWordBreakEntryArray gWordBreakDictionaryEntries;   // 0x01651994
+struct RWordBreakDictionary {
+    void* mpBucketArray;
+    unsigned int mnBucketCount;
+    unsigned int mnElementCount;
+    float mfLoadFactor;
+    float mfGrowthFactor;
+    unsigned int mnReserved14;
+    EA::Allocator::ICoreAllocator* mpAllocator;
+    unsigned int mnReserved1c;
+};
+extern RWordBreakDictionary gWordBreakDictionary;          // 0x016519ac
+}
 
 // Type-registry entry layout (stride 0x18).
 struct TypeRegEntry {
@@ -183,32 +199,20 @@ struct TypeRegEntry {
     int   f6;       // +0x14
 };
 
-struct InitHashTableStorage {
-    void* p00;          // +0x00
-    int   n04;          // +0x04
-    int   n08;          // +0x08
-    float f0c;          // +0x0c
-    float f10;          // +0x10
-    int   n14;          // +0x14
-    void* allocator;    // +0x18
-    int   n1c;          // +0x1c
-};
-extern InitHashTableStorage g_16519ac;
 
 struct C0 { void m(); };
 struct SetMode { void SetMode2(int); };
-struct BufC { void init(void* alloc); };
 
 extern "C" void __declspec(dllimport) __stdcall InitializeCriticalSection(void* cs);
 
 // named globals for the /Od type-registry initializers (from slice s012f64e0_od)
-extern "C" char g_164b410[];
+extern void* sPrevBehaviorWorld;            // 0x0164b410
 
 // @ 0x012f61e0
 void __cdecl SetColor_1()
 {
     ((UintArray*)g_164b394)->Self();
-    float one = DAT_01485720;
+    float one = kOne;
     *(float*)g_164b394 = one;
     *(float*)g_164b398 = one;
     *(float*)g_164b39c = one;
@@ -227,7 +231,7 @@ void __cdecl SetColor_2()
 void __cdecl SetColor_3()
 {
     ((UintArray*)g_164b3e4)->Self();
-    *(float*)g_164b3e4 = DAT_01485720;
+    *(float*)g_164b3e4 = kOne;
     *(float*)g_164b3e8 = 0.0f;
     *(float*)g_164b3ec = 0.0f;
 }
@@ -238,7 +242,7 @@ void __cdecl SetColor_4()
     g_DefaultVector_0164b298.Self();
     float zero4 = 0.0f;
     g_DefaultVector_0164b298.x = zero4;
-    float one4 = DAT_01485720;
+    float one4 = kOne;
     g_DefaultVector_0164b298.y = one4;
     g_DefaultVector_0164b298.z = zero4;
 }
@@ -249,14 +253,14 @@ void __cdecl SetColor_5()
     ((UintArray*)g_164b4b8)->Self();
     *(float*)g_164b4b8 = 0.0f;
     *(float*)g_164b4bc = 0.0f;
-    *(float*)g_164b4c0 = DAT_01485720;
+    *(float*)g_164b4c0 = kOne;
 }
 
 // @ 0x012f62d0
 void __cdecl SetColor_6()
 {
     ((UintArray*)g_164b378)->Self();
-    float one = DAT_01485720;
+    float one = kOne;
     float zero = 0.0f;
     *(float*)g_164b378 = one;
     *(float*)g_164b37c = zero;
@@ -267,7 +271,7 @@ void __cdecl SetColor_6()
 void __cdecl SetColor_7()
 {
     ((UintArray*)g_164b4d4)->Self();
-    float one = DAT_01485720;
+    float one = kOne;
     *(float*)g_164b4d4 = one;
     *(float*)g_164b4d8 = one;
     *(float*)g_164b4dc = 0.0f;
@@ -278,7 +282,7 @@ void __cdecl SetColor_8()
 {
     ((UintArray*)g_164b504)->Self();
     *(float*)g_164b504 = 0.0f;
-    float one = DAT_01485720;
+    float one = kOne;
     *(float*)g_164b508 = one;
     *(float*)g_164b50c = one;
 }
@@ -287,7 +291,7 @@ void __cdecl SetColor_8()
 void __cdecl SetColor_9()
 {
     ((UintArray*)g_164b2c4)->Self();
-    *(float*)g_164b2c4 = DAT_01485720;
+    *(float*)g_164b2c4 = kOne;
     *(float*)g_164b2c8 = g_fHalf;
     *(float*)g_164b2cc = 0.0f;
 }
@@ -296,7 +300,7 @@ void __cdecl SetColor_9()
 void __cdecl SetColor_10()
 {
     ((UintArray*)g_164b4c4)->Self();
-    float one = DAT_01485720;
+    float one = kOne;
     *(float*)g_164b4c4 = one;
     *(float*)g_164b4c8 = one;
     *(float*)g_164b4cc = one;
@@ -310,14 +314,14 @@ void __cdecl SetColor_11()
     *(float*)g_164b330 = 0.0f;
     *(float*)g_164b334 = 0.0f;
     *(float*)g_164b338 = 0.0f;
-    *(float*)g_164b33c = DAT_01485720;
+    *(float*)g_164b33c = kOne;
 }
 
 // @ 0x012f6420
 void __cdecl SetColor_12()
 {
     ((UintArray*)g_164b26c)->Self();
-    float one = DAT_01485720;
+    float one = kOne;
     *(float*)g_164b26c = one;
     *(float*)g_164b270 = 0.0f;
     *(float*)g_164b274 = 0.0f;
@@ -329,9 +333,9 @@ void __cdecl SetColor_13()
 {
     g_DefaultColor_0164b2a4.Self();
     g_DefaultColor_0164b2a4.x = 0.0f;
-    g_DefaultColor_0164b2a4.y = DAT_01485720;
+    g_DefaultColor_0164b2a4.y = kOne;
     g_DefaultColor_0164b2a4.z = 0.0f;
-    g_DefaultColor_0164b2a4.w = DAT_01485720;
+    g_DefaultColor_0164b2a4.w = kOne;
 }
 
 // @ 0x012f64a0
@@ -340,7 +344,7 @@ void __cdecl SetColor_14()
     ((UintArray*)g_164b448)->Self();
     *(float*)g_164b448 = 0.0f;
     *(float*)g_164b44c = 0.0f;
-    float one = DAT_01485720;
+    float one = kOne;
     *(float*)g_164b450 = one;
     *(float*)g_164b454 = one;
 }
@@ -479,8 +483,8 @@ void init_164b2d0()
 // @ 0x012f6d30
 void init_164b410()
 {
-    *(int*)g_164b410 = 0;
-    atexit(&f_013c0300);
+    sPrevBehaviorWorld = 0;
+    atexit((void (__cdecl*)())&f_013c0300);
 }
 
 // @ 0x012fdc00
@@ -488,74 +492,72 @@ void init_164e9f8()
 {
     void* p = EAAlloc(0x40, (void*)"UI", 0, 0,
                       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    g_164e9f8.mpBegin = (int*)p;
-    g_164e9f8.mpCapacity = (int*)((char*)p + 0x40);
+    g_keyVec.mpBegin = (int*)p;
+    g_keyVec.mpCapacity = (int*)((char*)p + 0x40);
     ((int*)p)[0] = 0;
-    g_164e9f8.mpBegin[1] = 0;
-    g_164e9f8.mpBegin[2] = 0;
-    g_164e9f8.mpBegin[3] = 0;
-    g_164e9f8.mpBegin[4] = 0;
-    g_164e9f8.mpBegin[5] = 0;
-    g_164e9f8.mpBegin[6] = 0;
-    g_164e9f8.mpBegin[7] = 0;
-    g_164e9f8.mpBegin[8] = 0;
-    g_164e9f8.mpBegin[9] = 0;
-    g_164e9f8.mpBegin[10] = 0;
-    g_164e9f8.mpBegin[11] = 0;
-    g_164e9f8.mpBegin[12] = 0;
-    g_164e9f8.mpBegin[13] = 0;
-    g_164e9f8.mpBegin[14] = 0;
-    g_164e9f8.mpBegin[15] = 0;
-    g_164e9f8.mpEnd = g_164e9f8.mpBegin + 16;
+    g_keyVec.mpBegin[1] = 0;
+    g_keyVec.mpBegin[2] = 0;
+    g_keyVec.mpBegin[3] = 0;
+    g_keyVec.mpBegin[4] = 0;
+    g_keyVec.mpBegin[5] = 0;
+    g_keyVec.mpBegin[6] = 0;
+    g_keyVec.mpBegin[7] = 0;
+    g_keyVec.mpBegin[8] = 0;
+    g_keyVec.mpBegin[9] = 0;
+    g_keyVec.mpBegin[10] = 0;
+    g_keyVec.mpBegin[11] = 0;
+    g_keyVec.mpBegin[12] = 0;
+    g_keyVec.mpBegin[13] = 0;
+    g_keyVec.mpBegin[14] = 0;
+    g_keyVec.mpBegin[15] = 0;
+    g_keyVec.mpEnd = g_keyVec.mpBegin + 16;
     atexit(&FUN_013c08c0);
 }
 
 // @ 0x012fede0
 void init_164f018()
 {
-    void* a = GetDefaultAllocator2(0x20, 0x14);
-    ((BufC*)g_164f018)->init(a);
+    ((EA::Trace::C25f30*)g_164f018)->F((int)EA::Trace::GetDefaultAllocatorX(), 0x20, 0x14);
     atexit(&FUN_013c0930);
 }
 
 // @ 0x012fee10
 void init_164f03c()
 {
-    void* a = GetDefaultAllocator2(0x80, 0x14);
-    ((BufC*)g_164f03c)->init(a);
+    ((EA::Trace::C25f30*)g_164f03c)->F((int)EA::Trace::GetDefaultAllocatorX(), 0x80, 0x14);
     atexit(&FUN_013c0940);
 }
 
 // @ 0x012ffef0
 void init_16514ec()
 {
-    *(void**)g_16514ec = GetDefaultAllocator0();
+    g_016514ec = (unsigned int)EA::Trace::GetDefaultAllocatorX();
 }
 
 // @ 0x012fff30
 void init_16519ac()
 {
-    void* a = GetDefaultAllocator0();
-    g_16519ac.allocator = a;
-    g_16519ac.f0c = 1.0f;
-    g_16519ac.f10 = 2.0f;
-    g_16519ac.n1c = 0;
-    g_16519ac.n04 = 1;
-    g_16519ac.p00 = g_154df28;
-    g_16519ac.n08 = 0;
-    g_16519ac.n14 = 0;
+    void* a = EA::Trace::GetDefaultAllocatorX();
+    RT2::gWordBreakDictionary.mpAllocator = (EA::Allocator::ICoreAllocator*)a;
+    RT2::gWordBreakDictionary.mfLoadFactor = 1.0f;
+    RT2::gWordBreakDictionary.mfGrowthFactor = 2.0f;
+    RT2::gWordBreakDictionary.mnReserved1c = 0;
+    RT2::gWordBreakDictionary.mnBucketCount = 1;
+    RT2::gWordBreakDictionary.mpBucketArray = eastl::gpEmptyBucketArray;
+    RT2::gWordBreakDictionary.mnElementCount = 0;
+    RT2::gWordBreakDictionary.mnReserved14 = 0;
     atexit(&f_013c0c00);
 }
 
 // @ 0x012fff90
 void init_1651994()
 {
-    void* a = GetDefaultAllocator0();
-    g_1651994.begin = 0;
-    g_1651994.end = 0;
-    g_1651994.capacity = 0;
-    g_1651994.allocator = a;
-    g_1651994.state = 0;
+    void* a = EA::Trace::GetDefaultAllocatorX();
+    RT2::gWordBreakDictionaryEntries.mnBegin = 0;
+    RT2::gWordBreakDictionaryEntries.mnEnd = 0;
+    RT2::gWordBreakDictionaryEntries.mnCapacity = 0;
+    RT2::gWordBreakDictionaryEntries.mpAllocator = (EA::Allocator::ICoreAllocator*)a;
+    RT2::gWordBreakDictionaryEntries.mnReserved10 = 0;
     atexit(&f_013c0ba0);
 }
 

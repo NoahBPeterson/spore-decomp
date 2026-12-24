@@ -161,7 +161,6 @@ extern "C" long _InterlockedExchangeAdd(volatile long*, long);
 extern "C" unsigned __int64 __rdtsc(void);
 #pragma intrinsic(_InterlockedExchange, _InterlockedDecrement, _InterlockedIncrement, _InterlockedExchangeAdd)
 #pragma intrinsic(__rdtsc)
-extern "C" __declspec(dllimport) unsigned long __stdcall GetModuleFileNameW_s0093_50f0(void* mod, wchar_t* buf, unsigned long n);
 // ---- items of slice s009350f0 end
 
 // ---- items of slice s00936090 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -370,15 +369,12 @@ struct WStr {
 }
 namespace EA {
 namespace Text {
-struct WStrCtor : public WStr {
-    WStrCtor(const wchar_t* pSource, int nCount, int nExtra);
-};
 }
 }
 // ---- items of slice s0093c950 end
 
 // ---- items of slice s0093d740 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* g_154eb48;                      // 0x0154eb48: EA::Variant type-proc
+extern "C" void* g_opInvokeFn;                   // 0x0154eb48: EA::Variant type-proc
 extern "C" void* __cdecl FUN_013cc480(void*, const void*, unsigned);   // 0x013cc480
 namespace EA {
 struct Variant_s0093_d740 {
@@ -395,7 +391,7 @@ struct Variant_s0093_d740 {
     Variant_s0093_d740() : mFlags(0), mTypeId(0) {}
     ~Variant_s0093_d740() {
         if (mFlags & 4)
-            ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int) throw())g_154eb48)(1, this, 0, 0, 0, 0);
+            ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int) throw())g_opInvokeFn)(1, this, 0, 0, 0, 0);
     }
 
     void Destruct(char bFree);  // 0x0093db80 (EA::Variant::Destruct)
@@ -416,7 +412,7 @@ struct Variant_s0093_d740 {
 namespace EA {
 #define VAR_PRELUDE(N, W)                                                        \
     if (mFlags & 4) {                                                            \
-        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_154eb48)(1, this, 0, 0, 0, 0); \
+        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_opInvokeFn)(1, this, 0, 0, 0, 0); \
         if ((mFlags & 2) == 0) { mTypeId = 0; mFlags = 0; }                      \
     }                                                                            \
     unsigned short f = mFlags & 2;                                               \
@@ -426,7 +422,7 @@ namespace EA {
 // @ 0x0093df20
 Variant_s0093_d740* Variant_s0093_d740::SetBool(const unsigned char* p) {
     if (mFlags & 4) {
-        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_154eb48)(1, this, 0, 0, 0, 0);
+        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_opInvokeFn)(1, this, 0, 0, 0, 0);
         if ((mFlags & 2) == 0) { mTypeId = 0; mFlags = 0; }
     }
     if ((mFlags & 2) && mTypeId != 2) { Construct(2, 0, p, 1, 1); return this; }
@@ -624,24 +620,21 @@ namespace StdC {
 wchar_t* FtoaEnglish(double value, wchar_t* buffer, int bufferLength, int precision, bool bExponentEnabled);   // 0x0092d9b0
 }
 }
-namespace EA {
-namespace StdC {
-double   Strtod(const char* p);                                        // 0x00692700 (strtod wrapper)
-}
-}
-namespace EA {
-namespace StdC {
-double   Strtod(const wchar_t* p);                                     // 0x00622f20 (wcstod wrapper)
-}
-}
+double ReadDouble(const char* p);                                      // 0x00692700 (strtod wrapper)
+namespace SP { namespace Pollen { double ToDouble(const wchar_t* p); } } // 0x00622f20 (wcstod wrapper)
 namespace EA {
 struct Variant_s0093_e5f0 : Variant {
     Variant_s0093_e5f0() {}
     ~Variant_s0093_e5f0();                                                          // 0x00571ee0
-    Variant_s0093_e5f0& operator=(const Variant_s0093_e5f0& x);                                // 0x00542b80
+    __forceinline Variant_s0093_e5f0& operator=(const Variant_s0093_e5f0& x) {        // 0x00542b80
+        Variant::operator=(static_cast<const Variant&>(x));
+        return *this;
+    }
     Variant_s0093_e5f0& operator=(const eastl::string& x);                          // 0x004b5dd0
     Variant_s0093_e5f0& operator=(const eastl::wstring& x);                         // 0x004279d0
-    void Assign(int typeId, int flags, const void* pData, unsigned elementSize, unsigned elementCount);  // 0x0093dd80
+    __forceinline void Assign(int typeId, int flags, const void* pData, unsigned elementSize, unsigned elementCount) {
+        ((Variant_s0093_d740*)this)->Construct((unsigned short)typeId, (unsigned short)flags, pData, elementSize, elementCount);  // 0x0093dd80
+    }
     void* GetData();                                                     // 0x00446ff0
 };
 }
@@ -653,9 +646,6 @@ class VariantT : public Variant_s0093_e5f0 { public:
 }
 namespace EA {
 typedef bool (*TypeProc)(int op, Variant_s0093_e5f0* pThis, Variant_s0093_e5f0** ppArgs, int nArgs, Variant_s0093_e5f0** ppResults, int nResults);
-}
-namespace EA {
-extern TypeProc gpVariantTypeProc;                                       // 0x0154eb48
 }
 namespace EA {
 enum { kOpDestruct = 1, kOpConstruct = 2, kOpConvert = 3 };
@@ -721,16 +711,16 @@ namespace EA {
 __forceinline void FromString(uint64_t* pDest, const wchar_t* p)       { *pDest = StdC::StrtoU64(p, 0, 10); }
 }
 namespace EA {
-__forceinline void FromString(float* pDest, const char* p)             { *pDest = (float)StdC::Strtod(p); }
+__forceinline void FromString(float* pDest, const char* p)             { *pDest = (float)::ReadDouble(p); }
 }
 namespace EA {
-__forceinline void FromString(float* pDest, const wchar_t* p)          { *pDest = (float)StdC::Strtod(p); }
+__forceinline void FromString(float* pDest, const wchar_t* p)          { *pDest = (float)::SP::Pollen::ToDouble(p); }
 }
 namespace EA {
-__forceinline void FromString(double* pDest, const char* p)            { *pDest = StdC::Strtod(p); }
+__forceinline void FromString(double* pDest, const char* p)            { *pDest = ::ReadDouble(p); }
 }
 namespace EA {
-__forceinline void FromString(double* pDest, const wchar_t* p)         { *pDest = StdC::Strtod(p); }
+__forceinline void FromString(double* pDest, const wchar_t* p)         { *pDest = ::SP::Pollen::ToDouble(p); }
 }
 namespace EA {
 template <typename T>
@@ -1143,7 +1133,7 @@ uint64_t CRC64(const uint8_t* p, int len, uint64_t crc, bool finalize)
 // @ 0x00935d30
 void GetApplicationPath(wchar_t* buf)
 {
-    unsigned long n = GetModuleFileNameW_s0093_50f0(0, buf, 0x104);
+    unsigned long n = GetModuleFileNameW(0, buf, 0x104);
     if (n == 0 || n >= 0x104)
         buf[0] = 0;
 }
@@ -1579,8 +1569,8 @@ bool GetToken(char* pText, char* pTextEnd, char cDelimiter, char** ppBegin, char
 }}  // namespace EA::Text
 
 // @ 0x0093d6f0
-namespace EA { namespace Text {
-WStrCtor::WStrCtor(const wchar_t* pFirst, int nCount, int /*nExtra*/)
+namespace eastl {
+wstring::wstring(const wchar_t* pFirst, eastl_size_t nCount, const allocator_s0093_e5f0&)
 {
     mpBegin = 0;
     mpEnd = 0;
@@ -1595,7 +1585,7 @@ WStrCtor::WStrCtor(const wchar_t* pFirst, int nCount, int /*nExtra*/)
     mpEnd = pDst + nCopy;
     *mpEnd = 0;
 }
-}}  // namespace EA::Text
+}  // namespace eastl
 
 // @ 0x0093d740
 int VariantToString(const unsigned short* srcArg, int n, unsigned short sep, void** outVec, int f)
@@ -1695,7 +1685,7 @@ namespace EA {
 Variant_s0093_d740* Variant_s0093_d740::SetVariant8(const unsigned short* p) throw()
 {
     if (mFlags & 4) {
-        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_154eb48)(1, this, 0, 0, 0, 0);
+        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_opInvokeFn)(1, this, 0, 0, 0, 0);
         if ((mFlags & 2) == 0) { mTypeId = 0; mFlags = 0; }
     }
     if ((mFlags & 2) && mTypeId != 8) { Construct(8, 0, p, 2, 1); return this; }
@@ -1777,7 +1767,7 @@ bool EA::Variant_s0093_d740::Construct(unsigned short type, unsigned short flags
     args[0] = &dataArg;
     args[1] = &typeArg;
     args[2] = &flagsArg;
-    return ((bool(__cdecl*)(int, Variant_s0093_d740*, Variant_s0093_d740**, int, Variant_s0093_d740**, int) throw())g_154eb48)(2, this, args, 3, 0, 0);
+    return ((bool(__cdecl*)(int, Variant_s0093_d740*, Variant_s0093_d740**, int, Variant_s0093_d740**, int) throw())g_opInvokeFn)(2, this, args, 3, 0, 0);
 }
 
 // (not retail's 0x0093df20, which is Variant::SetBool above)
@@ -1794,7 +1784,7 @@ namespace EA {
 Variant_s0093_d740* Variant_s0093_d740::SetUInt16(const unsigned short* p)
 {
     if (mFlags & 4) {
-        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_154eb48)(1, this, 0, 0, 0, 0);
+        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_opInvokeFn)(1, this, 0, 0, 0, 0);
         if ((mFlags & 2) == 0) { mTypeId = 0; mFlags = 0; }
     }
     if ((mFlags & 2) && mTypeId != 3) { Construct(3, 0, p, 2, 1); return this; }
@@ -1812,7 +1802,7 @@ namespace EA {
 Variant_s0093_d740* Variant_s0093_d740::SetUInt8(const unsigned char* p)
 {
     if (mFlags & 4) {
-        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_154eb48)(1, this, 0, 0, 0, 0);
+        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_opInvokeFn)(1, this, 0, 0, 0, 0);
         if ((mFlags & 2) == 0) { mTypeId = 0; mFlags = 0; }
     }
     if ((mFlags & 2) && mTypeId != 5) { Construct(5, 0, p, 1, 1); return this; }
@@ -1830,7 +1820,7 @@ namespace EA {
 Variant_s0093_d740* Variant_s0093_d740::SetInt8(const unsigned char* p)
 {
     if (mFlags & 4) {
-        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_154eb48)(1, this, 0, 0, 0, 0);
+        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_opInvokeFn)(1, this, 0, 0, 0, 0);
         if ((mFlags & 2) == 0) { mTypeId = 0; mFlags = 0; }
     }
     if ((mFlags & 2) && mTypeId != 6) { Construct(6, 0, p, 1, 1); return this; }
@@ -1848,7 +1838,7 @@ namespace EA {
 Variant_s0093_d740* Variant_s0093_d740::SetUInt16b(const unsigned short* p)
 {
     if (mFlags & 4) {
-        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_154eb48)(1, this, 0, 0, 0, 0);
+        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_opInvokeFn)(1, this, 0, 0, 0, 0);
         if ((mFlags & 2) == 0) { mTypeId = 0; mFlags = 0; }
     }
     if ((mFlags & 2) && mTypeId != 7) { Construct(7, 0, p, 2, 1); return this; }
@@ -1866,7 +1856,7 @@ namespace EA {
 Variant_s0093_d740* Variant_s0093_d740::SetPtr(const unsigned short* p)
 {
     if (mFlags & 4) {
-        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_154eb48)(1, this, 0, 0, 0, 0);
+        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_opInvokeFn)(1, this, 0, 0, 0, 0);
         if ((mFlags & 2) == 0) { mTypeId = 0; mFlags = 0; }
     }
     if ((mFlags & 2) && mTypeId != 0xb) { Construct(0xb, 0, p, 8, 1); return this; }
@@ -1884,7 +1874,7 @@ namespace EA {
 Variant_s0093_d740* Variant_s0093_d740::SetDouble(const double* p)
 {
     if (mFlags & 4) {
-        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_154eb48)(1, this, 0, 0, 0, 0);
+        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_opInvokeFn)(1, this, 0, 0, 0, 0);
         if ((mFlags & 2) == 0) { mTypeId = 0; mFlags = 0; }
     }
     if ((mFlags & 2) && mTypeId != 0xe) { Construct(0xe, 0, p, 8, 1); return this; }
@@ -2055,9 +2045,9 @@ bool VariantDefaultTypeProc(int op, Variant_s0093_e5f0* pThis, Variant_s0093_e5f
                     args[0] = &dataArg;
                     args[1] = &typeArg;
                     args[2] = &flagsArg;
-                    gpVariantTypeProc(kOpConstruct, pThis, args, 3, 0, 0);
+                    ((TypeProc)g_opInvokeFn)(kOpConstruct, pThis, args, 3, 0, 0);
                 }
-                if (gpVariantTypeProc(kOpConvert, ppArgs[0], ppArgs + 1, 2, &pThis, 1))
+                if (((TypeProc)g_opInvokeFn)(kOpConvert, ppArgs[0], ppArgs + 1, 2, &pThis, 1))
                     pThis->mFlags |= Variant_s0093_e5f0::kfInvariant;
                 return true;
             }

@@ -10,7 +10,22 @@
 #include "SP/cSPEditorSkinManager.h"
 #include <math.h>
 #include "cSPVector3.h"
-namespace SP { namespace EditorUtils { void DeleteInvalidBlocks(void*, void*); } }
+#include "SP/cSPEditorAnimatedEventInfo.h"
+#include "SP/cSPEditorModel.h"
+#include "SP/Accessor.h"
+struct TransformSource;
+struct cSPEditorBlock_s004a_6f10;
+namespace SP { namespace EditorUtils { void DeleteInvalidBlocks(cSPEditorBlock_s004a_6f10*); } }   // 0x004a6f10
+struct BoundingBoxF;
+class RetailEditorBlock {  // defined in SPBake/SPEditorBlock.cpp
+public:
+    BoundingBoxF GetBBox(int, bool, bool);  // 0x0044ae00
+};
+namespace SP {
+struct cSPEditorBlock_s0044_8380 {  // defined in SPBake/SPEditorBlock.cpp
+    void SetPosition(cSPVector3 const&, bool);  // 0x00448e90
+};
+}
 #ifndef SP_EDITOR_MANIP_SCAFFOLD_H
 #endif  // SP_EDITOR_MANIP_SCAFFOLD_H
 
@@ -58,8 +73,6 @@ class EditorAnimatedEventInfo : public IObject_s005b_4170 {
  public:
   uint32_t mData[11];
   EditorAnimatedEventInfo();   // 0x0059d960
-  void MessagePost(uint32_t id, void* block, void* model, uint32_t a, bool b, float c, int d, int e,
-                   float f);   // 0x0059d840
 };
 }  // namespace SP
 struct NoUnwind {};   // a placement tag without a matching operator delete: the constructor call adds no unwind state, as in retail
@@ -137,7 +150,6 @@ struct Model {
   void SetUsingSymmetry(bool);  // 0x004adc20
   bool UsingSymmetry();         // 0x004adc40
   unsigned GetBlockCount();     // 0x004accf0
-  struct TransformSource* GetBlock(unsigned index);   // 0x004accb0
 };
 }
 namespace PM {
@@ -157,15 +169,8 @@ struct TransformSource {
   char pad3e4[0xdc8 - 0x3e4];
   uint32_t flags;     // +0xdc8
   void SetBooleanAttribute(int id, bool v);      // 0x00435a10
-  BBox* GetBBox(BBox* out, int a, int b, int c);  // 0x0044ae00
-  void SetPosition(const V3& p, bool notify);     // 0x00448e90
   void SetOrientation(const M3& m, bool notify);  // 0x00449420
   void SetSymmetrySign(int sign);                 // 0x0044e980
-};
-}
-namespace PM {
-struct Viewer {
-  void GetWorldRayFromScreenCoords(float x, float y, V3& origin, V3& dir);  // 0x007c4730
 };
 }
 namespace PM {
@@ -175,21 +180,18 @@ struct App {
   virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
   virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
   virtual void v20(); virtual void v21();
-  virtual Viewer* GetViewer();  // +0x58
+  virtual SP::cViewer* GetViewer();  // +0x58
 };
 }
 namespace PM {
-App* GetApp();  // 0x0067dd10
-}
-namespace PM {
 } using namespace ::PM; struct cSwarmManager {
-  void SetXformFrom(int id, TransformSource const *b);  // 0x0045b080
+  void SetXformFrom(int id, ::TransformSource const *b);  // 0x0045b080
   void Remove(int key);               // 0x0045b150
   void PlayFrom(uint32_t key, int mode, char* src, int key2);   // 0x0045ae40
 }; namespace PM { using ::cSwarmManager;
 }
-namespace PM {
-cSwarmManager* GetMsgMgr();  // 0x00401050
+namespace SP {
+class cSPEditorEffects* EditorEffects();  // 0x00401050
 }
 namespace PM {
 V3 Mirror(const V3& v);                // 0x004a8f40 (x -> -x)
@@ -241,13 +243,15 @@ inline RefA** RemoveBlockFromPile(RefA** first, RefA** last, RefA* const& block)
 __forceinline void PlanarInter::PostEvent(uint32_t id)
 {
   using namespace PM;
+  using PM::TransformSource;
   void* mem = operator new[](sizeof(SP::EditorAnimatedEventInfo), "Editor", 0, 0, 0, 0);
   SP::EditorAnimatedEventInfo* msg = mem ? new (mem, NoUnwind()) SP::EditorAnimatedEventInfo() : 0;
   if (msg)
     msg->AddRef();
   TransformSource* target = (TransformSource*)m1c;
   Model* model = (target == 0) ? 0 : target->model;
-  msg->MessagePost(id, target, model, 0, false, 0.0f, 0, -1, 1.0f);
+  ((SP::cSPEditorAnimatedEventInfo*)msg)->MessagePost((SP::cSPEditorAnimatedEventInfo::eAnimatedEvent)id, (SP::cSPEditorBlock*)target,
+      (SP::cSPEditorModel*)model, 0, false, 0.0f, false, -1, 1.0f);
   if (msg)
     msg->Release();
 }
@@ -257,6 +261,7 @@ bool PlanarInter::OnMouseUp(int button, float x, float y, int mods) {
   (void)button; (void)x; (void)y; (void)mods;
   if (mChangedObject) {
     using namespace PM;
+    using PM::TransformSource;
     TransformSource* block = (TransformSource*)m1c;
     uint32_t flags = block->flags;
     if ((unsigned char)(flags >> 1) & 1) {
@@ -270,20 +275,21 @@ bool PlanarInter::OnMouseUp(int button, float x, float y, int mods) {
   }
   {
     using namespace PM;
+    using PM::TransformSource;
     Model* model = ((TransformSource*)m1c)->model;
     if (model) {
       int i = 0;
       int count = (int)model->GetBlockCount();
       for (; i < count; ++i) {
-        if (model->GetBlock(i)->socket == 0) {
-          TransformSource* b = model->GetBlock(i);
+        if (((TransformSource*)((SP::cSPEditorModel*)model)->GetBlock(i))->socket == 0) {
+          TransformSource* b = (TransformSource*)((SP::cSPEditorModel*)model)->GetBlock(i);
           b->SetSymmetrySign(-2);
         }
       }
     }
-    SP::EditorUtils::DeleteInvalidBlocks((TransformSource*)m1c, &mPile);
+    ((void (*)(TransformSource*, void*))&SP::EditorUtils::DeleteInvalidBlocks)((TransformSource*)m1c, &mPile);
   }
-  PM::GetMsgMgr()->Remove(0x16d0daed);
+  ((PM::cSwarmManager*)SP::EditorEffects())->Remove(0x16d0daed);
   return true;
 }
 
@@ -291,8 +297,9 @@ bool PlanarInter::OnMouseUp(int button, float x, float y, int mods) {
 bool PlanarInter::DoOnMouseMove(float x, float y, int mods)
 {
   using namespace PM;
+  using PM::TransformSource;
   V3 origin, dir;
-  GetApp()->GetViewer()->GetWorldRayFromScreenCoords(x, y, origin, dir);
+  ((App*)SP::App())->GetViewer()->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&origin, (cSPVector3*)&dir);
   bool outside = false;
   TransformSource* block = (TransformSource*)m1c;
   if (block) {
@@ -374,12 +381,12 @@ bool PlanarInter::DoOnMouseMove(float x, float y, int mods)
     MoveBlockAndPile(block, &mPile, H, block->orient);
     if (!block->socket && block->sym && (((char*)block->kidsEnd - (char*)block->kidsBegin) & ~3) == 0) {
       TransformSource* sym = block->sym;
-      sym->SetPosition(Mirror(H), false);
+      ((SP::cSPEditorBlock_s0044_8380*)sym)->SetPosition(*(const cSPVector3*)&Mirror(H), false);
       sym = block->sym;
       sym->SetOrientation(MirrorMatrix(block->orient, 0), false);
     }
     BBox bb;
-    block->GetBBox(&bb, 0, 0, 0);
+    (((RetailEditorBlock*)block)->*(BBox* (RetailEditorBlock::*)(BBox*, int, int, int))&RetailEditorBlock::GetBBox)(&bb, 0, 0, 0);
     float floorZ = block->model->GetFloorZ();
     bool adjusted = false;
     if (bb.mn.z < floorZ) {
@@ -400,7 +407,7 @@ bool PlanarInter::DoOnMouseMove(float x, float y, int mods)
   ((TransformSource*)m1c)->model->SetUsingSymmetry(m46);
   if (!mChangedObject)
     mChangedObject = true;
-  GetMsgMgr()->SetXformFrom(0x16d0daed, (TransformSource*)m1c);
+  ((cSwarmManager*)SP::EditorEffects())->SetXformFrom(0x16d0daed, (::TransformSource*)m1c);
   return true;
 }
 

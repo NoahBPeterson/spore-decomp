@@ -11,7 +11,8 @@ using rw::audio::core::System;
 // ---- items of slice s01156960 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short u16;
 typedef unsigned int   u32;
-void  MpegList_Unlink(void* dst, void* src);                       // 0x1159710
+struct MpegListNode_s01159630;
+void  MpegList_Unlink(void** head, MpegListNode_s01159630* node);  // 0x1159710
 // ---- items of slice s01156960 end
 
 // Real spellings of the callees defined elsewhere (pointer params need only a forward declaration).
@@ -78,7 +79,7 @@ void MIX_setlowpass(int voice, float cutoff)
         _ReadWriteBarrier();   // the parameters are stored before the state is read
         Snd::FUN_01168670((Snd::SndPitchState*)mixVoice->mpLowpass, &params.mnCutoff);
     } else if (mixVoice->mpLowpass) {
-        MpegList_Unlink(mixVoice->mFilters, mixVoice->mpLowpass);
+        MpegList_Unlink(mixVoice->mFilters, (MpegListNode_s01159630*)mixVoice->mpLowpass);
         rw::audio::core::gSystem->Free(mixVoice->mpLowpass, 0);
         mixVoice->mpLowpass = 0;
     }

@@ -88,7 +88,7 @@ int* __cdecl FUN_00ed29b0(int* a, int* b, int* key);
 
 int __cdecl FUN_00ed34a0(int a, int b, int c);
 
-struct ElemB { ElemB *copy(ElemB *src); };
+struct ElemB { ElemB *CopyCtor(ElemB *src); };
 
 int* __cdecl FUN_00ed3570(int* first, int* last, int* dst);
 int* __cdecl FUN_00ed3570(int* first, int* last, int* dst)
@@ -97,7 +97,7 @@ int* __cdecl FUN_00ed3570(int* first, int* last, int* dst)
         last = (int*)((char*)last - 0x27e8);
         dst  = (int*)((char*)dst  - 0x27e8);
         *dst = *last;
-        ((ElemB*)((char*)dst + 8))->copy((ElemB*)((char*)last + 8));
+        ((ElemB*)((char*)dst + 8))->CopyCtor((ElemB*)((char*)last + 8));
     }
     return dst;
 }

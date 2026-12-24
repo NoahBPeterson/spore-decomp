@@ -5,9 +5,9 @@
 void *gEaLayer3InitFunc, *gEaLayer3LInitFunc, *gEaLayer3PInitFunc;
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_01141990();
-extern "C" void FUN_01141c30();
-extern "C" void FUN_01141f90();
+extern "C" void SFILTER_unpackealayer3pinit();
+extern "C" void SFILTER_unpackealayer3linit();
+extern "C" void SFILTER_unpackealayer3init();
 extern "C" char g_16e810c[];
 extern "C" char g_16e8110[];
 extern "C" char g_16e8114[];
@@ -28,35 +28,32 @@ extern "C" void _ReadWriteBarrier(void);
 extern uint8_t g_numStreams;              // 0x016e7bfe  number of stream slots
 extern int8_t  g_numTimers;               // 0x016e7c1d  number of timer callbacks
 extern int16_t g_numTracks;               // 0x016e7c20  number of tracks
-extern int     g_frame;                   // 0x016e7c24  frame counter
+extern volatile int g_frame;                  // 0x016e7c24  frame counter
 extern void*   g_parseFn;                 // 0x016e7c74  install-once parse callback
 extern int*    g_voiceList;               // 0x016e6268  head of active-voice list
 extern "C" int     g_numChannels;             // 0x015bfe38  output channel count
 extern int     g_key;                     // 0x015ba628  resource key compared by parsedata
 static const float kChanDefault = -1000000.0f;          // 0x014a7db0
 extern const int8_t g_chanMap[];          // 0x014a7dee  channel remap table
-extern int   __cdecl FUN_0113f1c0(int);                // 0x0113f1c0
-extern int   __cdecl FUN_01141190(void*);              // 0x01141190
+extern "C" int   __cdecl FUN_01141190(void*) throw(...);              // 0x01141190
 extern "C" int   __cdecl FUN_011411a0(void*, void*) throw(...);       // 0x011411a0
-extern int   __cdecl FUN_0113f1d0(void*, void*, void*, void*, int); // 0x0113f1d0
+extern "C" int F_0113f1d0(int, int, int, int*, int) throw(...);     // 0x0113f1d0
 extern "C" void  __cdecl F_0113f750(int) throw(...);                // 0x0113f750
-extern int   __cdecl Stream_Create(int, int, int, int, int, int);    // 0x011e7910
+extern void* __cdecl Stream_Create(unsigned, unsigned, unsigned, unsigned, unsigned, unsigned); // 0x011e7910
 extern void  __cdecl FUN_01141690(void*);              // 0x01141690
-extern int   __cdecl FUN_01141740(int, int);           // 0x01141740
+extern "C" int   __cdecl FUN_01141740(int, int) throw(...);           // 0x01141740
 extern "C" void  __cdecl SndStream_purge(int) throw(...);               // 0x01132660
-extern int   __cdecl FUN_01141200(void*);              // 0x01141200
+extern "C" int   __cdecl FUN_01141200(void*) throw(...);              // 0x01141200
 extern "C" int   __cdecl FUN_011411d0(void*, void*) throw(...);       // 0x011411d0
-extern int   __cdecl FUN_01141270(int);                // 0x01141270
+extern "C" int   __cdecl FUN_01141270(int) throw(...);                // 0x01141270
 extern "C" int   __cdecl SndStream_getState(int) throw(...);                // 0x01132300
 extern "C" int   __cdecl FUN_01141150(int) throw(...);                // 0x01141150
-extern void  __cdecl FUN_0113fec0(int);                // 0x0113fec0
-extern int   __cdecl FUN_0113fba0(void*, int);         // 0x0113fba0
-extern void  __cdecl FUN_011433b0(int);                // 0x011433b0
+extern "C" int F_0113fba0(int, unsigned) throw(...);   // 0x0113fba0
+extern "C" void FUN_011433b0(int) throw(...);          // 0x011433b0
 extern "C" void  __cdecl F_01140890(int) throw(...);                // 0x01140890
-extern void  __cdecl FUN_01140890(int);                // 0x01140890
 extern void  __cdecl FUN_011432a0(int);                // 0x011432a0
 extern void  __cdecl FUN_01143210(int);                // 0x01143210
-extern "C" int   __cdecl F_0113f720(int) throw(...);                // 0x0113f720
+extern int   __cdecl F_0113f720(int) throw(...);                    // 0x0113f720
 namespace rw { namespace audio { namespace core {
 struct SndStreamState;
 void SndStream_releaseCallback(int p);                                  // 0x01132370
@@ -74,35 +71,35 @@ typedef void (__cdecl *SndTimerFn)(void);
 extern uint8_t g_numStreams;              // 0x016e7bfe  number of stream slots
 extern int8_t  g_numTimers;               // 0x016e7c1d  number of timer callbacks
 extern int16_t g_numTracks;               // 0x016e7c20  number of tracks
-extern int     g_frame;                   // 0x016e7c24  frame counter
+extern volatile int g_frame;                  // 0x016e7c24  frame counter
 extern "C" SndTimerFn g_timers[];             // 0x016e7c28  timer callbacks
 extern void*   g_parseFn;                 // 0x016e7c74  install-once parse callback
 extern SNDSTREAMSTATE* g_streamStates[];  // 0x016e61e0  array of stream-state pointers
-extern SndTrack* g_tracks;                // 0x016e7c78  pointer to the track array
+extern "C" SndTrack* g_voices;            // 0x016e7c78  pointer to the track array
 extern int*    g_voiceList;               // 0x016e6268  head of active-voice list
 extern "C" int     g_numChannels;             // 0x015bfe38  output channel count
 extern int     g_key;                     // 0x015ba628  resource key compared by parsedata
 // 0x014a7db0
 extern const int8_t g_chanMap[];          // 0x014a7dee  channel remap table
-extern int   __cdecl FUN_01141190(void*);              // 0x01141190
+extern "C" int   __cdecl FUN_01141190(void*) throw(...);              // 0x01141190
 extern "C" int   __cdecl FUN_011411a0(void*, void*) throw(...);       // 0x011411a0
-extern int   __cdecl FUN_0113f1d0(void*, void*, void*, void*, int); // 0x0113f1d0
+extern "C" int F_0113f1d0(int, int, int, int*, int) throw(...);     // 0x0113f1d0
 extern "C" void  __cdecl F_0113f750(int) throw(...);                // 0x0113f750
-extern int   __cdecl Stream_Create(int, int, int, int, int, int);    // 0x011e7910
+extern void* __cdecl Stream_Create(unsigned, unsigned, unsigned, unsigned, unsigned, unsigned); // 0x011e7910
 extern void  __cdecl FUN_01141690(void*);              // 0x01141690
-extern int   __cdecl FUN_01141740(int, int);           // 0x01141740
+extern "C" int   __cdecl FUN_01141740(int, int) throw(...);           // 0x01141740
 extern "C" void  __cdecl SndStream_purge(int) throw(...);               // 0x01132660
-extern int   __cdecl FUN_01141200(void*);              // 0x01141200
+extern "C" int   __cdecl FUN_01141200(void*) throw(...);              // 0x01141200
 extern "C" int   __cdecl FUN_011411d0(void*, void*) throw(...);       // 0x011411d0
-extern int   __cdecl FUN_01141270(int);                // 0x01141270
+extern "C" int   __cdecl FUN_01141270(int) throw(...);                // 0x01141270
 extern "C" int   __cdecl SndStream_getState(int) throw(...);                // 0x01132300
 extern "C" int   __cdecl FUN_01141150(int) throw(...);                // 0x01141150
-extern int   __cdecl FUN_0113fba0(void*, int);         // 0x0113fba0
-extern void  __cdecl FUN_011433b0(int);                // 0x011433b0
+extern "C" int F_0113fba0(int, unsigned) throw(...);   // 0x0113fba0
+extern "C" void FUN_011433b0(int) throw(...);          // 0x011433b0
 extern "C" void  __cdecl F_01140890(int) throw(...);                // 0x01140890
 extern void  __cdecl FUN_011432a0(int);                // 0x011432a0
 extern void  __cdecl FUN_01143210(int);                // 0x01143210
-extern "C" int   __cdecl F_0113f720(int) throw(...);                // 0x0113f720
+extern int   __cdecl F_0113f720(int) throw(...);                    // 0x0113f720
 namespace rw { namespace audio { namespace core {
 struct SndStreamState;
 void SndStream_releaseCallback(int p);                                  // 0x01132370
@@ -193,7 +190,7 @@ struct SndTrack
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" SndTimerFn g_timers[];             // 0x016e7c28  timer callbacks
 extern SNDSTREAMSTATE* g_streamStates[];  // 0x016e61e0  array of stream-state pointers
-extern SndTrack* g_tracks;                // 0x016e7c78  pointer to the track array
+extern "C" SndTrack* g_voices;            // 0x016e7c78  pointer to the track array
 
 // ---- items of slice s01133a80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct CollNode
@@ -233,9 +230,9 @@ void  __cdecl Sub_1133450(void);                       // 0x1133450
 void  __cdecl Sub_1133460(void);                       // 0x1133460
 void  __cdecl Sub_11564e0(int a);                      // 0x11564e0
 int   __cdecl SNDVOICEI_alloc(int a, int b, int* out, int c, int d); // 0x1140cb0
-int   __cdecl Sub_1140b70(int a, int b, int c, int d, void* e);      // 0x1140b70
+extern "C" int FUN_01140b70(int a, int b, int c, int d, void* e) throw(...); // 0x1140b70
 extern "C" int SNDVOICEI_free(int a);                   // 0x1141020
-void  __cdecl Sub_11433b0(int a);                      // 0x11433b0
+extern "C" void FUN_011433b0(int a) throw(...);        // 0x11433b0
 extern "C" int   __cdecl FUN_01141150(int a) throw(...);                      // 0x1141150
 int   __cdecl Sub_1156660(int a, int* out);            // 0x1156660
 extern "C" void  __cdecl F_01140890(int a) throw(...);                      // 0x1140890
@@ -623,7 +620,7 @@ int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* st
 				int base = g_numChannels * 4 + 0x208;
 				char* region = (char*)state + base;
 				char* trackArea = region + numTracks * 0x28;
-				int avail = FUN_0113f1c0(a3);
+				int avail = F_0113f1c0(a3);
 
 				SNDMEMI_alloc(state, 0x208);
 				FUN_01141190(state->m_list114);
@@ -632,8 +629,8 @@ int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* st
 				for (int i = 0; i < numTracks; i++)
 					FUN_011411a0(state->m_list120, region + i * 0x28);
 
-				int res = FUN_0113f1d0((void*)&rw::audio::core::SndStream_releaseCallback, (void*)&rw::audio::core::SndStream_releaseLine,
-				                       state, trackArea, FUN_0113f1c0(a3));
+				int res = F_0113f1d0((int)&rw::audio::core::SndStream_releaseCallback, (int)&rw::audio::core::SndStream_releaseLine,
+				                       (int)state, (int*)trackArea, F_0113f1c0(a3));
 				state->m_result = res;
 				if (res < 0)
 				{
@@ -646,7 +643,7 @@ int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* st
 					unsigned align = (unsigned)(avail + (int)trackArea) & 0xf;
 					if (align != 0)
 						avail += 0x10 - align;
-					int h = Stream_Create(numTracks + 2, avail + (int)trackArea,
+					int h = (int)Stream_Create(numTracks + 2, avail + (int)trackArea,
 					                     (size - base) - numTracks * 0x28 - avail, a8, 0, 0);
 					state->m_handle = h;
 					if (h == 0)
@@ -811,9 +808,9 @@ int __cdecl FUN_01133020(int a, int b)
 // @ 0x01133250
 void __cdecl FUN_01133250(void)
 {
-	gEaLayer3InitFunc = (void*)FUN_01141f90;   // SFILTER_unpackealayer3init
-	gEaLayer3LInitFunc = (void*)FUN_01141c30;   // SFILTER_unpackealayer3linit
-	gEaLayer3PInitFunc = (void*)FUN_01141990;   // SFILTER_unpackealayer3pinit
+	gEaLayer3InitFunc = (void*)SFILTER_unpackealayer3init;   // SFILTER_unpackealayer3init
+	gEaLayer3LInitFunc = (void*)SFILTER_unpackealayer3linit;   // SFILTER_unpackealayer3linit
+	gEaLayer3PInitFunc = (void*)SFILTER_unpackealayer3pinit;   // SFILTER_unpackealayer3pinit
 	*(int*)g_16e810c = 0x20;
 	*(int*)g_16e8110 = 0x34;
 	*(int*)g_16e8114 = 0x38;
@@ -863,16 +860,14 @@ struct Track_011332c0 {
     short mnField7e;                 // +0x7e
     int mnField80;
 };
-extern Track_011332c0* gTracks_011332c0;           // 0x016e7c78
-extern volatile int gFrame_011332c0;        // 0x016e7c24
 // @ 0x011332c0
 void __cdecl FUN_011332c0(void)
 {
-    ++gFrame_011332c0;
+    ++g_frame;
     for (int i = 0; i < g_numTimers; ++i)
         g_timers[i]();
     for (int i = 0; i < g_numTracks; ++i) {
-        Track_011332c0* const track = &gTracks_011332c0[i];
+        Track_011332c0* const track = &((Track_011332c0*)g_voices)[i];
         if (track->mnState == 1) {
             if (track->mnVoice >= 0 && track->mnEffectB != 0) {
                 ++track->mnCountB;
@@ -880,7 +875,7 @@ void __cdecl FUN_011332c0(void)
                     track->mnCountB = 0;
                 track->mnField7e = 0;
                 FUN_011433b0(i);
-                FUN_01140890(i);
+                F_01140890(i);
             }
             int changed = 0;
             if (track->mnEffectA != 0) {
@@ -932,7 +927,7 @@ void __cdecl FUN_011332c0(void)
             }
             if (changed) {
                 FUN_01143210(i);
-                FUN_0113fec0(i);
+                F_0113fec0(i);
             }
         }
     }
@@ -1073,7 +1068,6 @@ struct Link_011336b0 {
     Link_011336b0* mpNext;
     Link_011336b0* mpPrevious;
 };
-extern Link_011336b0* gActive_011336b0;       // 0x016e6268
 struct Fade_011336b0 {
     float mfStart;                   // +0x00
     int mnField04;
@@ -1101,13 +1095,13 @@ struct Track_011336b0 {
     float mfTarget;                  // +0x48
     char mPad4c[0x38];
 };
-extern Track_011336b0* gTracks_011336b0;      // 0x016e7c78
+static __forceinline Track_011336b0* Tracks_011336b0() { return (Track_011336b0*)g_voices; }
 struct ChannelMap_011336b0 { signed char mSlots[6]; };
 extern const ChannelMap_011336b0 gMaps_011336b0[];      // 0x014a7dee
 static inline void Unlink_011336b0(Link_011336b0* link)
 {
-    if (link == gActive_011336b0)
-        gActive_011336b0 = gActive_011336b0->mpNext;
+    if (link == (Link_011336b0*)g_voiceList)
+        g_voiceList = *(int**)g_voiceList;
     if (link->mpPrevious)
         link->mpPrevious->mpNext = link->mpNext;
     if (link->mpNext)
@@ -1150,17 +1144,17 @@ int __cdecl FUN_011336b0(int id, int channel, float volume)
     const int voice = FUN_01141150(state->mnVoice);
     if (voice >= 0) {
         if (channel == -1) {
-            Track_011336b0* const track = &gTracks_011336b0[voice];
+            Track_011336b0* const track = &Tracks_011336b0()[voice];
             for (int i = 0; i < track->mnEntries; ++i) {
                 const int entry = track->mEntries[i];
-                SetTrackVolume_011336b0(&gTracks_011336b0[entry], entry, volume);
+                SetTrackVolume_011336b0(&Tracks_011336b0()[entry], entry, volume);
             }
         } else {
-            Track_011336b0* const track = &gTracks_011336b0[voice];
+            Track_011336b0* const track = &Tracks_011336b0()[voice];
             const int slot = gMaps_011336b0[track->mnEntries].mSlots[channel];
             if (slot != -128) {
                 const int entry = track->mEntries[slot];
-                Track_011336b0* const child = &gTracks_011336b0[entry];
+                Track_011336b0* const child = &Tracks_011336b0()[entry];
                 child->mfStep = 0.0f;
                 SetTrackVolume_011336b0(child, entry, volume);
             }
@@ -1180,7 +1174,7 @@ int __cdecl FUN_011339d0(int id, int n)
 	if (n > 0x4000)
 		n = 0x4000;
 	*(uint16_t*)(st + 0xf0) = (uint16_t)n;
-	FUN_0113fba0(*(void**)(st + 8), n);
+	F_0113fba0(*(int*)(st + 8), n);
 	return 0;
 }
 
@@ -1230,7 +1224,7 @@ void Collection::FUN_01133a80(CollNode* n)
 }
 
 // @ 0x0113f1c0
-int F_0113f1c0(int n)
+__declspec(noinline) int F_0113f1c0(int n)
 {
     return n * 0x20 + 0x98;
 }
@@ -1375,8 +1369,8 @@ extern "C" int F_0113f250(int index, int* desc, short* param3, char* param4) thr
             } while (local1c < (int)(unsigned char)*(unsigned char*)((char*)desc + 2));
         }
         *(unsigned short*)(base + 0x7e) = 0;
-        Sub_11433b0(iv);
-        int r = Sub_1140b70(iv, *(unsigned short*)(param4 + 10), *(unsigned short*)(param4 + 0xc),
+        FUN_011433b0(iv);
+        int r = FUN_01140b70(iv, *(unsigned short*)(param4 + 10), *(unsigned short*)(param4 + 0xc),
                             *(unsigned short*)(param4 + 0xe), param3);
         if (r >= 0) {
             int ecx2 = *pkt;
@@ -1465,7 +1459,7 @@ extern "C" int F_0113fba0(int a, unsigned b) throw(...)
         int o = local * 0x84 + (int)A32(0x16e7c78);
         if (*(unsigned short*)(o + 0x80) == b) return 0;
         *(unsigned short*)(o + 0x80) = (unsigned short)b;
-        Sub_11433b0(local);
+        FUN_011433b0(local);
         F_01140890(local);
         r = Sub_1156660(handle, &local);
     }
@@ -1566,7 +1560,7 @@ struct Voice_0113fdd0 {
 struct Mix_0113fdd0 {
     float mLevels[6];
 };
-extern Voice_0113fdd0* gVoices_0113fdd0;                // 0x016e7c78
+static __forceinline Voice_0113fdd0* Voices_0113fdd0() { return (Voice_0113fdd0*)g_voices; }
 extern Mix_0113fdd0* gMixes_0113fdd0;                   // 0x016e804c
 extern unsigned char gChannelCount_0113fdd0;     // 0x016e7be4
 // @ 0x0113fdd0
@@ -1578,9 +1572,9 @@ int F_0113fdd0(int a, int ch, int val)
     if (handle >= 0) {
         int index = -1;
         while (Sub_1156660(handle, &index)) {
-            const Voice_0113fdd0& voice = gVoices_0113fdd0[index];
+            const Voice_0113fdd0& voice = Voices_0113fdd0()[index];
             for (int i = 0; i < voice.mnLinkCount; ++i) {
-                gVoices_0113fdd0[voice.mLinks[i]].mpSends[ch] = (float)val * 0.007874016f;
+                Voices_0113fdd0()[voice.mLinks[i]].mpSends[ch] = (float)val * 0.007874016f;
                 F_01140a70(voice.mLinks[i], ch);
             }
         }
@@ -1589,7 +1583,7 @@ int F_0113fdd0(int a, int ch, int val)
 }
 
 // @ 0x0113fec0
-extern "C" void F_0113fec0(int a) throw(...)
+extern "C" __declspec(noinline) void F_0113fec0(int a) throw(...)
 {
     FUN_01140650(a);
     int i = 0;
@@ -1650,9 +1644,8 @@ uint8_t g_numStreams = 0;  // 0x016e7bfe
 unsigned char g_16e7c1c = 0;  // 0x016e7c1c
 int8_t g_numTimers = 0;  // 0x016e7c1d
 int16_t g_numTracks = 0;  // 0x016e7c20
-int g_frame = 0;  // 0x016e7c24
+volatile int g_frame = 0;  // 0x016e7c24
 void* g_parseFn = 0;  // 0x016e7c74
-SndTrack* g_tracks = 0;  // 0x016e7c78
 extern "C" { int* g_16e7fcc[1]; }  // 0x016e7fcc
 extern "C" { char g_16e810c[4]; }  // 0x016e810c
 extern "C" { char g_16e8110[4]; }  // 0x016e8110

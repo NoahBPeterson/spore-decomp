@@ -98,16 +98,21 @@ struct IFace : IRef {
     virtual void v2();
     virtual Holder* Query(uint32_t id);    // +0xc
 };
-struct Reg { IFace* FUN_00f31ee0(); void FUN_00f342d0(Holder* h); };
+struct Reg { IFace* FUN_00f31ee0(); };
+namespace s00f338c0 {
+struct Reporter;
+struct ReporterList { void Add(Reporter* item); };   // 0x00f342d0
+}
+namespace s00f3c060 {
+struct cContentValidationSummarizer : IFace {   // 0x18 bytes
+    char pad[0x14];
+    cContentValidationSummarizer(unsigned int a, void* b, void* c);   // 0x00f3cc40
+};
+}
 extern uint32_t g16065ec;
 extern IFace* g16065fc;
 void* __cdecl operator new(unsigned int, const char*, int, int, int, int);
 struct cSphere;
-struct ScnObj : IFace {            // 0x18 bytes
-    char pad[0x14];
-    ScnObj(cSphere* s, SimRefObject* r, int z);   // 0x00f3cc40
-};
-
 struct cSphere {
     char  pad00[0x10];
     State* mpManager;                                // +0x10
@@ -183,7 +188,8 @@ void cSphere::f45970()
         }
         ref->FUN_00dffa30(mpManager);
     }
-    ScnObj* n = new ("Simulator", 0, 0, 0, 0) ScnObj(this, ref, 0);
+    s00f3c060::cContentValidationSummarizer* n =
+        new ("Simulator", 0, 0, 0, 0) s00f3c060::cContentValidationSummarizer((unsigned int)this, ref, 0);
     IFace* old = g16065fc;
     if (n != old) {
         if (n)
@@ -213,7 +219,7 @@ void cSphere::f45a80()
             }
             h->mpRef->FUN_00dffa30(mpManager);
             reinterpret_cast<uint8_t&>(g_bEditorMode) = 1;
-            reinterpret_cast<Reg&>(g_reporterList).FUN_00f342d0(h);
+            reinterpret_cast<s00f338c0::ReporterList&>(g_reporterList).Add(reinterpret_cast<s00f338c0::Reporter*>(h));
             IFace* f = g16065fc;
             if (f) {
                 g16065fc = 0;

@@ -17,7 +17,8 @@ extern float const kOne;
 extern "C" int atexit(void (__cdecl*)());
 extern void FUN_013bd740(void);   // 0x013bd740
 extern "C" char g_151ac94[];      // 0x0151ac94
-extern "C" char g_15f0a1c[];      // 0x015f0a1c
+struct WStr_s0042_92a0;
+extern WStr_s0042_92a0 g_EmptyWStrObj;   // 0x015f0a1c
 
 extern unsigned int g_015ee440;
 extern unsigned int g_015ee3d8;
@@ -240,7 +241,7 @@ void FUN_01296440() { g_015f0944 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0
 // @ 0x012967b0
 void init_15f0a1c()
 {
-    ((cWString*)g_15f0a1c)->RangeInitialize(*(const wchar_t**)g_151ac94);
+    ((cWString*)&g_EmptyWStrObj)->RangeInitialize(*(const wchar_t**)g_151ac94);
     atexit(&FUN_013bd740);
 }
 // @ 0x01296aa0
@@ -544,3 +545,8 @@ unsigned int g_015f44d4;   // 0x015f44d4
 unsigned int g_015f453c;   // 0x015f453c
 float g_float4_15f387c[4];   // 0x016f387c
 float g_float4_15f39a0[4];   // 0x016f39a0
+extern "C" char g_15f38dc[16] = {0};   // 0x015f38dc
+float g_dst_15f3938[3];   // 0x015f3938
+float g_dst_15f3964[2];   // 0x015f3964
+Vec4f_s0129e170 g_clearVec129e170;
+Mat3_s0129e1d0 g_mat15f3a68;   // 0x015f3a68

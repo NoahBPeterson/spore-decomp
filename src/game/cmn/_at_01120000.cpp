@@ -8,7 +8,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" unsigned char g_0140d204[];  // 0x0140d204  float scale constant
 int F_0113fdd0(int a, int ch, int val);  // 0x0113fdd0
-int FUN_0113ff00(int a, int val);  // 0x0113ff00
+int F_0113ff00(int a, int val);  // 0x0113ff00
 extern "C" void* __cdecl rw_memset(void* dst, int value, unsigned bytes); // 0x011e073e
 #include <string.h>
 namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
@@ -16,7 +16,8 @@ void AudioUnlock();  // 0x01133460
 void AudioLock();  // 0x01133450
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw { namespace audio { namespace core {
-struct System {  // defined in cmn/system.cpp
+class System {  // defined in cmn/system.cpp
+public:
     void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
 }; } } }
 
@@ -134,7 +135,7 @@ namespace core {
 namespace rw {
 namespace audio {
 namespace core {
-void  SNDPKTPLAY_submit(int a, void* b);                                      // 0x0112e9?? external
+extern "C" void SNDPKTPLAY_submit_0113f5c0(int a, void* b) throw(...);        // 0x0113f5c0
 }
 }
 }
@@ -459,7 +460,7 @@ void FUN_0112e9b0(int* s, int param_2, unsigned param_3, int param_4, u8 param_5
     stream->mpDecoder->Decode(outputs, frames);
     packet.mnFrames = frames;
     AudioLock();
-    SNDPKTPLAY_submit(stream->mnPlayer, (unsigned*)&packet);
+    SNDPKTPLAY_submit_0113f5c0(stream->mnPlayer, (unsigned*)&packet);
     AudioUnlock();
     stream->mbQueued[param_4] = 1;
     stream->mnFrames += frames;
@@ -577,7 +578,7 @@ extern "C" int __cdecl FUN_0112f230(int a4, int a8)
     t1003 = (int)SseRoundToInt((float)((*(float*)&a4)));
     t1004 = (int)((int)(a8));
     t1005 = (int)(*(int*)((char*)(t1004) + 164));
-    FUN_0113ff00((unsigned int)(t1005), (unsigned int)(t1003));
+    F_0113ff00((unsigned int)(t1005), (unsigned int)(t1003));
     t1009 = (int)((int)0);
     return (int)(t1009);
 }

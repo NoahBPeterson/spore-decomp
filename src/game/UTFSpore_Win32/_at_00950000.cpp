@@ -5,7 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char vtbl_cEditorResource[];
 extern "C" char g_144064c[];
-extern "C" char g_154edd8[];
+extern "C" void* g_154edd8[];
 extern "C" char g_154ede4[];
 extern "C" char g_154ede8[];
 extern "C" char g_154edec[];
@@ -241,8 +241,8 @@ struct RectF {
 };
 struct Xform {
     float m[17];                                                    // 0x44 bytes (Matrix43)
-    void __thiscall Init(const float* trans, const float* scale);   // 0x95e810
-    void __thiscall Multiply(const Xform* o);                       // 0x95f860
+    void Init(const float* trans, const float* scale);              // 0x95e810, Mat4::SetScaleTranslate
+    void Multiply(const Xform* o);                                  // 0x95f860, CM::Multiply
 };
 struct RenderCtx;
 struct IRenderable {
@@ -390,7 +390,7 @@ struct Mat4 {
     int flags;     // 0x40: 0 identity, 1 translate/scale, 2 rotated, 3 projective
 
     void SetIdentity();
-    void SetScaleTranslate(const float* t, const float* s);
+    __declspec(noinline) void SetScaleTranslate(const float* t, const float* s);
     void Translate(const float* v);
     void Scale(const float* s);
     void RotateX(float a);
@@ -415,7 +415,7 @@ struct CM {
     __declspec(noinline) void* BuildMat33(const float* src);
     void  SetRotationAtLeast2(float* axis, float angle);
     void  Invert();
-    void  Multiply(const float* o);
+    __declspec(noinline) void  Multiply(const float* o);
     CM*   SetAxes(float* a, float* b, float* c);
 };
 // ---- items of slice s0095eeb0 end
@@ -436,6 +436,8 @@ public:
 };
 // ---- items of slice s00956e20 / s009577b0 end
 
+__forceinline void Xform::Init(const float* trans, const float* scale) { ((Mat4*)this)->SetScaleTranslate(trans, scale); }
+__forceinline void Xform::Multiply(const Xform* o) { ((CM*)this)->Multiply((const float*)o); }
 // @ 0x00950060
 int __cdecl Fn00950060(int p)
 {
@@ -775,7 +777,7 @@ void** __cdecl FUN_00957880(int a, int b)
         *(int*)g_154ede8 = b;
         *(int*)g_154edec = 0;
     }
-    return (void**)g_154edd8;
+    return g_154edd8;
 }
 
 // @ 0x009578c0
@@ -1266,6 +1268,8 @@ void CM::Multiply(const float* o)
 }
 
 // globals this file uses, with the values the game starts with
+extern "C" { void* g_154edd8[3] = { (void*)FUN_009576f0, (void*)FUN_00957710, 0 }; }  // 0x0154edd8
+StaticPair154edf0 g_staticPair_154edf0 = { { (void*)FUN_009576f0, (void*)FUN_009578c0, 0 } };   // 0x0154edf0
 extern "C" { char g_154ede4[4]; }  // 0x0154ede4
 extern "C" { char g_154ede8[4]; }  // 0x0154ede8
 extern "C" { char g_154edec[4]; }  // 0x0154edec
