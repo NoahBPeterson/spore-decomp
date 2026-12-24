@@ -3289,11 +3289,13 @@ extern "C" void RefPair_Swap(RefPair* a, RefPair* b) throw(...)
 {
     RefHandle* pa = a->ptr;
     if (pa) ++pa->refCount;
-    float tmp = a->value;
+    RefPair tmp;
+    tmp.ptr = pa;
+    tmp.value = a->value;
     ((SmartPtrSlot*)&a->ptr)->Assign(b->ptr);
     a->value = b->value;
-    ((SmartPtrSlot*)&b->ptr)->Assign(pa);
-    b->value = tmp;
+    ((SmartPtrSlot*)&b->ptr)->Assign(tmp.ptr);
+    b->value = tmp.value;
     if (pa) pa->Decrement();
 }
 
@@ -3386,18 +3388,22 @@ float Planet_PlaceDistance(void* entry, void* model, float* pos, void* out, int 
 // @ 0x00b36bb0
 void HashHolder::Drive(unsigned int id)
 {
-    void* node;
-    void* dummy;
-    (void)dummy;
-    void* obj = 0;
+    struct Iterator { void* volatile item; void* bucket; } it;
     HashOps* h = (HashOps*)((char*)this + 0x8c);
-    h->Find(&node, &id);
-    if (node == (void*)((char*)h->buckets + h->mask * 4)) return;
+    h->Find(&it, &id);
+    void* node = it.item;
+    if (node == ((void**)h->buckets)[h->mask]) return;
 
+    void*& obj = *(void**)&id;
+    obj = 0;
     EffectsManager2* mgr = (EffectsManager2*)SP_EffectsManager();
-    if (obj) ((Thiscall0)((void**)*(void**)obj)[4/4])(obj);
+    if (obj) {
+        void* old = obj;
+        obj = 0;
+        ((Thiscall0)((void**)*(void**)old)[1])(old);
+    }
     bool ok = mgr->Fn2c(*(int*)((char*)node + 8), *(int*)((char*)node + 0xc), &obj);
-    if (ok) ((Thiscall1)((void**)*(void**)node)[8/4])(node, 0);
+    if (ok) ((Thiscall1)((void**)*(void**)obj)[8/4])(obj, 0);
     if (obj) ((Thiscall0)((void**)*(void**)obj)[4/4])(obj);
 }
 

@@ -1364,21 +1364,34 @@ void cSPUILayoutManager_s00ba_a930::ReadCameraConfig()
     }
 }
 
+struct EventRandom { float FUN_009360d0(); };
+struct LayoutEvent { void FUN_00bb9b00(int mask, int enabled); };
+
 // @ 0x00baac30
 void cSPUILayoutManager_s00ba_a930::ShuffleEvents()
 {
     u8* p = (u8*)this;
     Shuffle4(*(void**)((char*)p + 0x104), *(void**)((char*)p + 0x108), &g_mathRandom);
     int n = (int)(*(int*)((char*)p + 0x108) - *(int*)((char*)p + 0x104)) >> 2;
-    for (int i = 0; i < n; i++) {
-        u32 r = (u32)FUN_009360d0();
-        u32 idx = r % (u32)n;
-        u32 tmp = *(u32*)(*(int*)((char*)p + 0x104) + i * 4);
-        *(u32*)(*(int*)((char*)p + 0x104) + i * 4) = *(u32*)(*(int*)((char*)p + 0x104) + idx * 4);
-        *(u32*)(*(int*)((char*)p + 0x104) + idx * 4) = tmp;
+    LayoutEvent**& events = *(LayoutEvent***)(p + 0x104);
+    for (int i = 0; i < n; ++i) {
+        ((EventRandom*)&g_mathRandom)->FUN_009360d0();
+        int group = 2;
+        if (i >= n - 4 && i != n - 4) {
+            if (i == n - 3) group = 3;
+            else if (i != n - 2) {
+                events[n - 2]->FUN_00bb9b00(0x400, 1);
+                return;
+            }
+        }
+        int left = group - 1;
+        do {
+            LayoutEvent** event = events + i;
+            ++i;
+            (*event)->FUN_00bb9b00(0x400, 1);
+        } while (--left);
+        events[i]->FUN_00bb9b00(0x400, 0);
     }
-    int m = (int)(*(int*)((char*)p + 0x110) - *(int*)((char*)p + 0x10c)) >> 2;
-    FUN_00bb9b00(0x400, m);
 }
 
 // @ 0x00baad00

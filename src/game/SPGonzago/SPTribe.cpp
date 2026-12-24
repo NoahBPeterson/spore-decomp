@@ -4565,8 +4565,15 @@ bool __fastcall FUN_00c8e870(Tribe* pSelf)
 }
 
 // @ 0x00c8e890
-void __fastcall F8e890(Tribe* pSelf, int, Vec6* pOut, unsigned int nKind, int)
+Vec6* __fastcall F8e890(Tribe* pSelf, int, Vec6* pOut, unsigned int nKind, int)
 {
+    Vec6 empty;
+    empty.w[0] = 0;
+    empty.w[1] = 0;
+    empty.w[2] = 0;
+    empty.w[3] = 0xffffffff;
+    ((uint8_t*)&empty.w[4])[0] = 0;
+    ((uint8_t*)&empty.w[4])[1] = 0;
     int nRow;
     if (nKind == 7) {
         nRow = 0;
@@ -4575,21 +4582,19 @@ void __fastcall F8e890(Tribe* pSelf, int, Vec6* pOut, unsigned int nKind, int)
     } else if (nKind == 9) {
         nRow = 2;
     } else {
-        pOut->w[0] = 0;
-        pOut->w[1] = 0;
-        pOut->w[2] = 0;
-        pOut->w[3] = 0xffffffff;
-        pOut->w[4] = 0;
-        pOut->w[5] = 0;
-        return;
+        *pOut = empty;
+        return pOut;
     }
-    Vec6* pRow = &pSelf->mSegmentTable_1868[nRow];
-    pOut->w[0] = pRow->w[0];
-    pOut->w[1] = pRow->w[1];
-    pOut->w[2] = pRow->w[2];
-    pOut->w[3] = pRow->w[3];
-    pOut->w[4] = pRow->w[4];
-    pOut->w[5] = pRow->w[5];
+    const Vec6& row = pSelf->mSegmentTable_1868[nRow];
+    pOut->w[0] = row.w[0];
+    pOut->w[1] = row.w[1];
+    pOut->w[2] = row.w[2];
+    pOut->w[3] = row.w[3];
+    uint32_t b = row.w[5];
+    uint32_t a = row.w[4];
+    pOut->w[4] = a;
+    pOut->w[5] = b;
+    return pOut;
 }
 
 inline bool GridHasA_8e930(const Grid* g) { if (g == 0) return false; return g->mCountA_60c > 0u; }
@@ -5848,25 +5853,20 @@ SegIter __cdecl AssignRefRange(SegIter first, SegIter last, SegIter dest)
 }
 
 // @ 0x00c90f50
-void __cdecl PromoteHeap(Vec3* heap, s32 size, s32 hole, float x, float y, float z, float px, float py, float pz)
+void __cdecl PromoteHeap(Vec3* heap, s32 size, s32 hole, Vec3 value, Vec3 origin)
 {
-  while (size < hole) {
-    s32 parent = (hole - 1) >> 1;
+  s32 parent = (hole - 1) >> 1;
+  while (hole > size) {
     Vec3* p = &heap[parent];
-    if (((pz - z) * (pz - z) + (py - y) * (py - y)) + (px - x) * (px - x) <=
-        ((px - p->x) * (px - p->x) + (pz - p->z) * (pz - p->z)) +
-            (py - p->y) * (py - p->y))
+    float x = origin.x - value.x, y = origin.y - value.y, z = origin.z - value.z;
+    float dy = origin.y - p->y, dz = origin.z - p->z, dx = origin.x - p->x;
+    if (!(x*x + y*y + z*z > dx*dx + dz*dz + dy*dy))
       break;
-    Vec3* dst = &heap[hole];
-    dst->x = p->x;
-    dst->y = p->y;
-    dst->z = p->z;
+    heap[hole] = *p;
     hole = parent;
+    parent = (hole - 1) >> 1;
   }
-  Vec3* out = &heap[hole];
-  out->x = x;
-  out->y = y;
-  out->z = z;
+  heap[hole] = value;
 }
 
 // @ 0x00c91030
@@ -6025,18 +6025,20 @@ void cTribe_s00c9_a080::UpdateToolPositions()
 void cTribe_s00c9_0b40::RefreshAreaEffect()
 {
   cPlanetModel* planet = (cPlanetModel*)PlanetModel();
-  cPlanetBody* body = planet->mpBody_24;
+  cPlanetBody* __restrict body = planet->mpBody_24;
   if (body == 0 || mAreaEffect_19d4 != 0)
     return;
 
   cTransform t;
+  extern const Vec3 g_01695374;
+  extern const Matrix33 g_01695418;
   t.mFlags_00 = 0;
   t.mStamp_02 = 0;
-  t.mPos_04.x = *(float*)0x1695374;
-  t.mPos_04.y = *(float*)0x1695378;
-  t.mPos_04.z = *(float*)0x169537c;
+  t.mPos_04.x = g_01695374.x;
+  t.mPos_04.y = g_01695374.y;
+  t.mPos_04.z = g_01695374.z;
   t.mScale_10 = 1.0f;
-  ((Matrix33Obj*)&t.mRot_14)->ctor((const void*)0x1695418);
+  ((Matrix33Obj*)&t.mRot_14)->ctor(&g_01695418);
 
   Vec3* pos = mSpatial_120.GetPosition();
   t.mPos_04 = *pos;
@@ -6044,9 +6046,8 @@ void cTribe_s00c9_0b40::RefreshAreaEffect()
   t.mStamp_02++;
 
   Quaternion* rot = mSpatial_120.GetRotation();
-  float* src = (float*)Matrix3FromQuaternion(&t.mRot_14, rot);
-  for (s32 i = 0; i < 9; i++)
-    t.mRot_14.m[i] = src[i];
+  Matrix33 temp;
+  t.mRot_14 = *(Matrix33*)Matrix3FromQuaternion(&temp, rot);
   t.mFlags_00 |= 2;
   t.mStamp_02++;
 
@@ -7726,28 +7727,46 @@ void SP::cTribe_s00c9_5980::AddExistingCreatureInternal(void* pCreature)
     }
 }
 
+struct TribeOps_00c95ee0 {
+    void* PickAPeon(); // 0x00c8f310
+    void SetLeader(void*); // 0x00c00660
+    void FUN_00c95150(void*);
+    void FUN_00c950f0(void*);
+};
+struct TribeMember_00c95ee0 {
+    bool IsLeader(); // 0x00c232d0
+    void SetTribe(void*); // 0x00c22ee0
+};
+struct TribeManager_00c95ee0 {
+    bool RemoveMember(void*); // 0x00acd410
+    void RemoveNoun(void*); // 0x00b225d0
+};
+TribeManager_00c95ee0* GetTribeManager_00c95ee0(); // 0x00b3d480
+
 // @ 0x00c95ee0
 void SP::cTribe_s00c9_5980::RemoveCreature(void* pCreature, uchar bRemove)
 {
+    TribeOps_00c95ee0* tribe = (TribeOps_00c95ee0*)this;
     uchar packing = mbPacking_334;
-    if (packing != 0 && mnCount_338 != 0) --mnCount_338;
+    if (packing != 0 && (unsigned)mnCount_338 > 0) --mnCount_338;
 
     void* cr = pCreature;
     if (!cr) {
         if (packing != 0) return;
-        cr = (void*)FUN_00c8f310();
+        cr = tribe->PickAPeon();
         if (!cr) return;
     }
 
-    if (FUN_00c232d0()) {
-        FUN_00c00660((void*)0);
+    if (((TribeMember_00c95ee0*)cr)->IsLeader()) {
+        tribe->SetLeader(0);
     }
 
-    void* spatial = (void*)((uchar*)cr + 0x58);
     if (bRemove) {
+        void* spatial = cr ? (void*)((uchar*)cr + 0x58) : 0;
         void* bm = (void*)FUN_00b3d260();
         ((void(__thiscall*)(void*, void*))vc(bm, 0x3c))(bm, spatial);
     } else {
+        void* spatial = (uchar*)cr + 0x58;
         ((void(__thiscall*)(void*))vc(spatial, 0x34))(spatial);
     }
 
@@ -7758,18 +7777,14 @@ void SP::cTribe_s00c9_5980::RemoveCreature(void* pCreature, uchar bRemove)
         ((void(__thiscall*)(void*))vc(cr, 0x8c))(cr);
     }
 
-    FUN_00c95150(cr);
-    FUN_00c950f0(cr);
+    tribe->FUN_00c95150(cr);
+    tribe->FUN_00c950f0(cr);
 
     if (bRemove) {
-        if (((uchar*)cr)[0xb67]) {
-            void* nm = (void*)FUN_00b3d480(cr);
-            if ((bool)(uint)(size_t)FUN_00acd410(nm)) return;
-        }
-        void* nm = (void*)FUN_00b3d300();
-        FUN_00b225d0(nm, cr);
+        if (!((uchar*)cr)[0xb67] || !GetTribeManager_00c95ee0()->RemoveMember(cr))
+            ((TribeManager_00c95ee0*)FUN_00b3d300())->RemoveNoun(cr);
     } else {
-        FUN_00c22ee0(cr);
+        ((TribeMember_00c95ee0*)cr)->SetTribe(0);
     }
 }
 
@@ -7908,28 +7923,45 @@ bool cTribe_s00c9_a080::Read(SP::cIObjectDatabaseIStream& iStream)
     return ret;
 }
 
+namespace port_00c95cc0 {
+struct StructureTag { StructureTag() {} };
+struct StructureVector : ObjectVector {
+    void FUN_00b48e40(ObjectPtr* first, ObjectPtr* last);
+    void FUN_00bdefa0(ObjectPtr* pos, void* first, void* last, StructureTag tag);
+};
+struct StructureSource {
+    virtual void Method0();
+    virtual void Method1();
+    virtual RefObject* GetStructure();
+};
+}
+
 // @ 0x00c966d0
 void* SP::cTribe_s00c9_5980::GetStructures()
 {
-    void* o = mpObject_368;
-    if (o) {
-        void* sub = (void*)((uchar*)o + 0x120);
-        void* r = (void*)((void*(__thiscall*)(void*))vc(sub, 8))(sub);
-        void* val = r;
-        if (val) ((void(__thiscall*)(void*))vc(val, 0xbc))(val);
-
-        void** end = (void**)mChatAreaHandles_354.mpEnd;
-        if (end < (void**)mChatAreaHandles_354.mpCapacity) {
-            mChatAreaHandles_354.mpEnd = (uchar*)end + 4;
-            if (end) *end = val;
+    using namespace port_00c95cc0;
+    StructureVector* structures = (StructureVector*)((uchar*)this + 0xd0);
+    structures->FUN_00b48e40(structures->begin(), structures->end());
+    if (mpObject_368) {
+        StructureSource* source = (StructureSource*)((uchar*)mpObject_368 + 0x120);
+        RefObject* object = source->GetStructure();
+        RefObject* value = object;
+        if (object) object->AddRef();
+        ObjectPtr* end = structures->end();
+        if (end < structures->mpCapacity) {
+            ++structures->mpEnd;
+            if (end) {
+                end->mpObject = object;
+                if (object) object->AddRef();
+            }
         } else {
-            FUN_00bab900(end, &val);
+            structures->DoInsertValue(end, *(ObjectPtr*)&value);
+            object = value;
         }
-        if (val) ((void(__thiscall*)(void*))vc(val, 0xc0))(val);
+        if (object) object->Release();
     }
-
-    FUN_00bdefa0(mChatAreaHandles_354.mpBegin, mpObject_368, mpStructVec_370, (uchar*)this + 0x36c);
-    return (void*)&mChatAreaHandles_354;
+    structures->FUN_00bdefa0(*(ObjectPtr**)((uchar*)this + 0xd4), *(void**)((uchar*)this + 0x36c), mpStructVec_370, StructureTag());
+    return structures;
 }
 
 // 0x00c967a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c967a0/s00c967a0.cpp
