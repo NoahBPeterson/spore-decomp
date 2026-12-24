@@ -1,2 +1,1 @@
-00e5fa80  120  per-type extent accumulator: the original receives its destination array base in EDI and every FUN_00e5fa00 sub-call takes its selector in EAX plus a flag on the stack (custom register ABI); recompiled alone both become ordinary stack/register arguments so the whole body shifts
 00e5fc90  524  lookat-position resolver: the 12-way switch (including the FUN_00e5eb20 / FUN_00e5aab0 / FUN_00e5aae0 branches and the GetSafe(avatar) case 0xb) was reconstructed, but the jump-table layout and block ordering differ from the original's /O2 codegen

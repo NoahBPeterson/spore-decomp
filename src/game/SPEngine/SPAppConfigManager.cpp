@@ -2005,11 +2005,12 @@ void cConfigManager::ApplyAllOptions()
     for (cOptionView* p = mState.mOptionsBegin; p != mState.mOptionsEnd; p++) {
         if (prefs != 0) {
             CfgVariant* prop;
-            if (prefs->GetProperty(p->mID, prop) && prop->type == 0xa) {
+            uint32_t id = p->mID;
+            if (prefs->GetProperty(id, prop) && prop->type == 0xa) {
                 p->mCurrentSetting = prop->GetUInt32();
             } else {
                 p->mCurrentSetting = p->mDefaultSetting;
-                CfgVariant v(p->mCurrentSetting);
+                CfgVariant v(0xa, p->mCurrentSetting);
                 prefs->SetProperty(p->mID, v);
             }
         }

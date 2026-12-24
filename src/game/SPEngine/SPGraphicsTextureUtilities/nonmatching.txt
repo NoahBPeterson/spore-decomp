@@ -1,6 +1,5 @@
 # Functions in slice s007acbb0 that are COMPLETE (all paths, calls, stores present)
 007af490  265  COMPLETE eadxt (per-block min/max reduce, DXT3/DXT5 alpha block, fast endpoint mapper vs endpoint search + mapblock); original calls its helpers through custom register conventions (7ae5b0 src=eax dst=esi stride=edi, 7ae660 eax/ecx/edi, 7ae2a0 esi, findendpoints ecx + caller-cleaned) [equiv: FAIL = checker artifact: the original callee 7ae5b0 reads its eax/esi/edi args, our cdecl stand-in passes them on the stack (fault at 0x7ae5d5)]
-007acef0  132  COMPLETE 2x2 RGBA SWAR box filter; same register-assignment divergence as FUN_007ace40. flags: /O2 /MD /Gy /EHsc /TP
 007acfe0  240  COMPLETE DXT surface downsampling dispatcher; parameter/register assignment and the cold `return false` block order differ. flags: /O2 /MD /Gy /EHsc /TP
 007ad0c0 502 COMPLETE DXT3 alpha-block expansion to RGBA4444; index-form vs retail pointer-form addressing gives an equivalent but differently-scheduled loop body. [equiv: WEAK 398 valid inputs, 15.5% coverage]. flags: /O2 /MD /Gy /EHsc /TP
 007ad400 443 COMPLETE mappixeltransparent; plain cdecl in retail, so behaviour is fully reproduced (register/scheduling diff only). [equiv: PASS 400/400 valid inputs, 100.0% coverage]. flags: /O2 /MD /Gy /EHsc /TP

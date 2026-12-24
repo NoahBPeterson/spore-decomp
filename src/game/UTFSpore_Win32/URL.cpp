@@ -439,39 +439,45 @@ bool RetailURL::CanonicalizePath(const char* pszPath, string* pstr)
 }
 }}  // namespace EA::Internet
 
-// @ 0x0094a9f0
 namespace EA { namespace Internet {
+// Inline character search, used for the '@' that ends the user-info part.
+inline const char* FindCharacter(const char* first, const char* last, char value)
+{
+    while (first != last && *first != value)
+        ++first;
+    return first;
+}
+
+inline unsigned int FindAtSign(const string& s)
+{
+    if (s.length() != 0) {
+        const char* p = FindCharacter(s.mpBegin, s.mpEnd, '@');
+        if (p != s.mpEnd)
+            return (unsigned int)(p - s.mpBegin);
+    }
+    return 0xffffffff;
+}
+
+// @ 0x0094a9f0
 bool RetailURL::ParseUsernameAndPassword(string* pstr)
 {
     msComponent[1].clear();
     msComponent[2].clear();
-    if (pstr->find("//", 0) != 0)
-        return true;
-    unsigned int len = pstr->length();
-    const char* begin = pstr->mpBegin;
-    const char* end = pstr->mpEnd;
-    unsigned int at = 0xffffffff;
-    if (len != 0) {
-        const char* p = begin;
-        if (p != end) {
-            do {
-                if (*p == '@')
-                    break;
-                ++p;
-            } while (p != end);
-            if (p != end)
-                at = (unsigned int)(p - begin);
+    if (pstr->find("//", 0) == 0) {
+        const unsigned int at = FindAtSign(*pstr);
+        const unsigned int len = pstr->length();
+        if (at < len) {
+            msComponent[1].assign(pstr->mpBegin, pstr->mpBegin + at);
+            pstr->erase(0, at + 1);
+            const unsigned int colon = msComponent[1].find(':', 0);
+            if (colon < msComponent[1].length()) {
+                // The password is the rest of the user-info after the colon.
+                const char* first = msComponent[1].mpBegin + colon + 1;
+                msComponent[2].assign(first, first + (msComponent[1].length() - colon) - 1);
+                msComponent[1].erase(colon, msComponent[1].length() - colon);
+            }
         }
     }
-    if (at >= len)
-        return true;
-    msComponent[1].assign(begin, begin + at);
-    pstr->erase(0, at + 1);
-    unsigned int colon = msComponent[1].find(':', 0);
-    if (colon >= msComponent[1].length())
-        return true;
-    msComponent[2].assign(msComponent[1].mpBegin + colon + 1, msComponent[1].mpEnd);
-    msComponent[1].erase(colon, msComponent[1].length() - colon);
     return true;
 }
 }}  // namespace EA::Internet

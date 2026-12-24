@@ -521,29 +521,32 @@ struct Civ {
     Vec3* GetCities();                               // 0x005c65e0
 };
 
+static inline Vec3 operator*(const Vec3& v, float s) { return Vec3(v.x * s, v.y * s, v.z * s); }
+static inline void Set_00ddb9f0(Vec3& out, float x, float y, float z)
+{
+    out.x = x;
+    out.y = y;
+    out.z = z;
+}
+struct View_00ddb9f0 {                               // the object at Boid::mF4
+    virtual void v00();
+    virtual void Update(unsigned int id, int arg);   // +0x04
+    Vec3 mPos;                                       // +0x04
+};
+
 // ---------------------------------------------------------------------------
 // @ 0x00ddb9f0
 // Create an element for a civ at its first city, nudged by a scaled axis.
 // ---------------------------------------------------------------------------
 int SimMgr::FUN_00ddb9f0(Civ* civ)
 {
-    int key = civ->GetKey();
-    Boid* b = (Boid*)this->FUN_00ddb880((void*)key);
+    Boid* b = (Boid*)this->FUN_00ddb880((void*)civ->GetKey());
     if (b != 0) {
-        float k = g_14007f4;
-        float dx = g_16a0ba4 * k;
-        float dy = g_16a0ba8 * k;
-        float dz = g_16a0bac * k;
-        Vec3* city = civ->GetCities();
-        b->mPos.x = dx + city->x;
-        b->mPos.y = dy + city->y;
-        b->mPos.z = dz + city->z;
-        int o = b->mF4;
-        *(float*)(o + 4) = b->mPos.x;
-        *(float*)(o + 8) = b->mPos.y;
-        *(float*)(o + 0xc) = b->mPos.z;
-        void* v = (void*)b->mF4;
-        ((void (__thiscall*)(void*, int, int))((*(void***)v)[1]))(v, 0x2481de5, 0);
+        Vec3 offset = Vec3(g_16a0ba4, g_16a0ba8, g_16a0bac) * g_14007f4;
+        const Vec3& city = *civ->GetCities();
+        Set_00ddb9f0(b->mPos, offset.x + city.x, offset.y + city.y, offset.z + city.z);
+        ((View_00ddb9f0*)b->mF4)->mPos = b->mPos;
+        ((View_00ddb9f0*)b->mF4)->Update(0x2481de5, 0);
         b->mD8 = 1;
         FUN_00dda500();
     }
