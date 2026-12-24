@@ -68,6 +68,16 @@ jobs:
         run: |
           python3 -m pip install --quiet --break-system-packages pefile
           python3 tools/ci/progress.py --out _site/PROGRESS.md
+      # bytematch.dev reads the artifact named <version>_report from successful runs on main; nothing is sent from here.
+      # functional.tsv lists the equivalent functions, which it shows beside the matches and never counts as matched.
+      - name: Progress report for ByteMatch
+        run: |
+          mkdir -p bytematch
+          python3 tools/site/objdiff_report.py --out bytematch/report.json --functional bytematch/functional.tsv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SporeApp_report
+          path: bytematch/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
