@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00ca0170  397  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast : Obj::BringGoalToAltitude; original reserves 0x24 frame and keeps dx/dy/dz/dist in x87 spills + SSE divss normalize; ours allocates 8-byte frame and keeps intermediates in registers -> 116 bytes smaller; difftest WEAK (208 valid, 29.9% cov)
 00ca04a0  547  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast : Obj::ProcessEA EA-list iteration (slots 0x6c/0x60/0x78, QI ids, invsqrt, two 8.0f muls); ours 122 bytes shorter (register/inline scheduling differs); difftest UNSUPPORTED (harness UcError: invalid memory read)

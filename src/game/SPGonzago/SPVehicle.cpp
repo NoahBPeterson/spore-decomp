@@ -900,7 +900,6 @@ float kFloatRoundMagic = 12582912.0f;   // not const: cl would fold the value in
 extern const float DAT_01471064;   // 0.5f  // 0x01471064
 extern const float g_1470f1c;   // 2.0f
 extern const float g_157d284;   // 8.0f
-extern const float g_140e87c;   // 0.6666667f
 extern "C" const float DAT_01477fbc;   // 200.0f  // 0x01477fbc
 extern "C" float gSinCosTable[];      // 16-entry (float,float) quarter-sine table  // 0x01677840
 typedef void  (__thiscall* TFnV)(void*);
@@ -952,7 +951,6 @@ struct Obj {
 
     // ---- methods (in original address order) ----
     int   __thiscall GetAltTarget();
-    bool  __thiscall BringGoalToAltitude(float* target);
     int   __thiscall GetArrayCount();
     int   __thiscall CreateInteract(int key);
     void  __thiscall ClearCreature();
@@ -2466,6 +2464,7 @@ struct VehicleObject : VehicleGameData, VehicleSpatial, VehicleAStarClient {
     VehicleSpatial* GetChaseTarget() const;              // 0x00c9fee0
     cSPVector3 FindNearestReachablePoint(const cSPVector3& center, float maxDistance);   // 0x00ca3770
     void PopToNearestValidSpot();                        // 0x00ca72a0
+    bool NeedsPathPlan(const cSPVector3& goal);          // 0x00ca0170
     void MoveWithinRangeInternal(const cSPVector3& point, float minRange, float maxRange, bool setSpeed);   // 0x00ca81d0
 
     uint8_t mPad110[0x1dc - 0x110];
@@ -4415,47 +4414,57 @@ int __thiscall Obj::GetAltTarget()
     return o->f_d64;
 }
 
-// @ 0x00ca0170
-bool __thiscall Obj::BringGoalToAltitude(float* target)
+// The check of FUN_00c9e8e0, which retail inlines in the loops of 0x00ca0170 and 0x00ca72a0.
+inline bool TerrainAllowsLocomotion(int locomotion, const cSPVector3& position)
 {
-    Obj* o = this;
-    if (o->mLocomotion == 2 && SP::GetCurrentGameMode() == 0x1654c10) return false;
+    PlanetModel_s00ca_6630* model = (PlanetModel_s00ca_6630*)SP::PlanetModel();
+    switch (locomotion) {
+    case 0: return (model->GetTerrainFlags(position) & 0x98000000) == 0;
+    case 1: return (model->GetTerrainFlags(position) & 0x58000000) == 0;
+    case 2: return ((model->GetTerrainFlags(position) >> 29) & 1) == 0;
+    }
+    return true;
+}
 
-    SP_PlanetModel();
-    float* pos = (*(TFnPF)VTFN(&o->vptr34, 0x2c / 4))(&o->vptr34);
+inline RwVector3 AddVector(const RwVector3& a, const RwVector3& b)
+{
+    RwVector3 sum;
+    sum.x = a.x + b.x;
+    sum.y = a.y + b.y;
+    sum.z = a.z + b.z;
+    return sum;
+}
+inline cSPVector3 DivideVector(const cSPVector3& v, float divisor)
+{
+    float inverse = 1.0f / divisor;
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
 
-    float dx = target[0] - pos[0];
-    float dy = target[1] - pos[1];
-    float dz = target[2] - pos[2];
-    float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
-    if (dist > DAT_01477fbc) return true;
+// @ 0x00ca0170
+// True when the goal is far away, or when the straight way to it crosses terrain that the vehicle cannot occupy.
+bool VehicleObject::NeedsPathPlan(const cSPVector3& goal)
+{
+    if (mLocomotion == 2 && SP::GetCurrentGameMode() == 0x1654c10)
+        return false;
 
-    float inv = g_1485720_s00c9_ffd0 / dist;
-    float sx = inv * dx;
-    float sy = dy * inv;
-    float sz = dz * inv;
+    SP::PlanetModel();
+    cSPVector3 delta = SubtractVector(goal, GetPosition());
+    float distance = delta.z * delta.z;
+    distance += delta.y * delta.y;
+    distance += delta.x * delta.x;
+    distance = sqrtf(distance);
+    if (distance > DAT_01477fbc)
+        return true;
 
-    pos = (*(TFnPF)VTFN(&o->vptr34, 0x2c / 4))(&o->vptr34);
-    float px = pos[0] + sx;
-    float py = pos[1] + sy;
-    float pz = pos[2] + sz;
-
-    int n = (int)(dist * g_140e87c);
-    for (int i = 0; i < n; i++) {
-        int mode = o->mLocomotion;
-        void* pm = SP_PlanetModel();
-        bool hit;
-        if (mode == 0) {
-            hit = (SP_GetAverageRadius(pm, &px) & 0x98000000) == 0;
-        } else if (mode == 1) {
-            hit = (SP_GetAverageRadius(pm, &px) & 0x58000000) == 0;
-        } else {
-            hit = (~(unsigned)SP_GetAverageRadius(pm, &px) >> 5) & 1;
-        }
-        if (hit) return true;
-        px = px + sx;
-        py = py + sy;
-        pz = pz + sz;
+    cSPVector3 step = DivideVector(delta, distance);
+    int count = SseRoundToInt(distance * 0.6666667f);
+    cSPVector3 probe = AddVector(GetPosition(), step);
+    for (int i = 0; i < count; ++i) {
+        if (!TerrainAllowsLocomotion(mLocomotion, probe))
+            return true;
+        probe.x += step.x;
+        probe.y += step.y;
+        probe.z += step.z;
     }
     return false;
 }
@@ -6630,18 +6639,6 @@ void StringOwner::FUN_00ca7250(char* text)
         ((BasicString*)&mString)->assign("",
                                          "");
     }
-}
-
-// The check of FUN_00c9e8e0, which retail inlines in the loop below.
-inline bool TerrainAllowsLocomotion(int locomotion, const cSPVector3& position)
-{
-    PlanetModel_s00ca_6630* model = (PlanetModel_s00ca_6630*)SP::PlanetModel();
-    switch (locomotion) {
-    case 0: return (model->GetTerrainFlags(position) & 0x98000000) == 0;
-    case 1: return (model->GetTerrainFlags(position) & 0x58000000) == 0;
-    case 2: return ((model->GetTerrainFlags(position) >> 29) & 1) == 0;
-    }
-    return true;
 }
 
 // @ 0x00ca72a0

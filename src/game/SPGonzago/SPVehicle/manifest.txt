@@ -127,3 +127,4 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca1210@PathSolver@@QAE?AV?$Vector3Template@M$0A@@fpu@math@rw@@PBUPathSegment@@M@Z  00ca1210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?MoveWithinRangeInternal@VehicleObject@@QAEXABUcSPVector3@@MM_N@Z  00ca81d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?PopToNearestValidSpot@VehicleObject@@QAEXXZ  00ca72a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?NeedsPathPlan@VehicleObject@@QAE_NABUcSPVector3@@@Z  00ca0170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
