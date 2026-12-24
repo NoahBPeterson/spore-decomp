@@ -10266,13 +10266,13 @@ void FUN_00dacd40(cSPCreatureCitizen_s00da_cd40* c)
 
 namespace SP {
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3Base;
-struct Vector3Value : Vector3Base {                          // a Vector3Base built from its components
-    Vector3Value(float px, float py, float pz) { x = px; y = py; z = pz; }
+struct ComponentVector3 : Vector3Base {                          // a Vector3Base built from its components
+    ComponentVector3(float px, float py, float pz) { x = px; y = py; z = pz; }
 };
-static __forceinline Vector3Value operator-(const Vector3Base& a, const Vector3Base& b) { return Vector3Value(a.x - b.x, a.y - b.y, a.z - b.z); }
-static __forceinline Vector3Value operator+(const Vector3Base& a, const Vector3Base& b) { return Vector3Value(a.x + b.x, a.y + b.y, a.z + b.z); }
-static __forceinline Vector3Value operator*(const Vector3Base& a, float s) { return Vector3Value(a.x * s, a.y * s, a.z * s); }
-static __forceinline Vector3Value operator-(const Vector3Base& a) { return Vector3Value(-a.x, -a.y, -a.z); }
+static __forceinline ComponentVector3 operator-(const Vector3Base& a, const Vector3Base& b) { return ComponentVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline ComponentVector3 operator+(const Vector3Base& a, const Vector3Base& b) { return ComponentVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline ComponentVector3 operator*(const Vector3Base& a, float s) { return ComponentVector3(a.x * s, a.y * s, a.z * s); }
+static __forceinline ComponentVector3 operator-(const Vector3Base& a) { return ComponentVector3(-a.x, -a.y, -a.z); }
 static __forceinline cSPVector3 DirectionTo(const Vector3Base& to, const Vector3Base& from)
 {
     cSPVector3 delta = to - from;
@@ -10339,7 +10339,7 @@ bool CHIEFTAIN_TOOL_INSPECT_Tick(cSPCreatureCitizen_s00da_cd40* pSelf, int, int,
 
 namespace SP {
 extern const cSPVector3 g_169f408_s00da_d0c0;                // 0x0169f408
-Vector3Value FUN_0059aed0(const cSPVector3& v, const Quat& rotation);   // 0x0059aed0
+ComponentVector3 FUN_0059aed0(const cSPVector3& v, const Quat& rotation);   // 0x0059aed0
 // @ 0x00dad0c0
 bool IDLE_VIGNETTE_Activate(cSPCreatureCitizen_s00da_cd40* c, int, int, int, int, int, VignetteMem* mem)
 {
