@@ -3,7 +3,7 @@
 00eda2f0 ?FUN_00eda2f0@InputStrategy@@QAEHIPAX@Z  # InputStrategy::FUN_00eda2f0 migrated from s00ed9f10 (verbatim, slice spelling)
 00eda6f0 ?FUN_00eda6f0@InputStrategy@@QAEHIPAX@Z  # InputStrategy::FUN_00eda6f0 migrated from s00ed9f10 (verbatim, slice spelling)
 00eda9a0 SP::Simulator::cScenarioEditModeInputStrategy::Shutdown  # close naming window, drop input capture
-00edaa80 ?FUN_00edaa80@InputStrategy@@QAEPAU1@XZ  # InputStrategy::FUN_00edaa80 migrated from s00ed9f10 (verbatim, slice spelling)
+00edaa80 ??0Strategy_00edaa80@@QAE@XZ  # the name src/game defines; was: ?FUN_00edaa80@InputStrategy@@QAEPAU1@XZ
 00edab50 SP::Simulator::cScenarioEditModeInputStrategy::~cScenarioEditModeInputStrategy  # dtor body
 00edabf0 _FUN_00edabf0  # FUN_00edabf0 migrated from s00ed9f10 (verbatim, slice spelling)
 00edac50 _FUN_00edac50  # FUN_00edac50 migrated from s00ed9f10 (verbatim, slice spelling)

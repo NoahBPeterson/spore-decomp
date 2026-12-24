@@ -1,6 +1,6 @@
 00d3b920 ?FUN_00d3b920@@YAPAPAUcSPVector3_s00d3_b920@@PAPAU1@UcSPVectorRange@@PAU1@@Z  # FUN_00d3b920 migrated from s00d3b920 (verbatim, slice spelling)
 00d3b970 ?FUN_00d3b970@@YAXPAUcSPVector3_s00d3_b920@@IPBU1@@Z  # FUN_00d3b970 migrated from s00d3b920 (verbatim, slice spelling)
-00d3b9b0 ?FUN_00d3b9b0@@YAPAUcCreatureModeStrategy_s00d3_b920@@PAU1@@Z  # FUN_00d3b9b0 migrated from s00d3b920 (verbatim, slice spelling)
+00d3b9b0 ??0cCreatureModeStrategyObject@@QAE@XZ  # the name src/game defines; was: ?FUN_00d3b9b0@@YAPAUcCreatureModeStrategy_s00d3_b920@@PAU1@@Z
 00d3bb10 ?dtor@cCreatureModeStrategy_s00d3_b920@@QAEXXZ  # cCreatureModeStrategy_s00d3_b920::dtor migrated from s00d3b920 (verbatim, slice spelling)
 00d3bcc0 ?LowerBound@cKeyMap@@QAEPAPAIPAPAIPAI@Z  # cKeyMap::LowerBound migrated from s00d3b920 (verbatim, slice spelling)
 00d3bdb0 ?FUN_00d3bdb0@@YAXD@Z  # FUN_00d3bdb0 migrated from s00d3b920 (verbatim, slice spelling)
