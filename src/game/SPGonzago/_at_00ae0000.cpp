@@ -339,6 +339,24 @@ public:
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { class cILightingManager; class cIPropertyManager; EA::Messaging::Server* MessageServer(); cILightingManager* LightingManager(); cIPropertyManager* PropertyManager(); }
+#include "SP/GonzagoSystems.h"
+#include "SP/GameMode.h"
+namespace SP { class cRelationshipManager; class cEmpire; class cPlanetRecord; cRelationshipManager* RelationshipManager(); cEmpire* GetPlayerEmpire(); unsigned int GetPlayerEmpireID(); cPlanetRecord* GetActivePlanetRecord(); void* GetMissionManager(); }
+namespace EA { namespace UTFWin { class IWindowMgr; extern "C" IWindowMgr* GetManager_00957f30(); } }
+namespace eastl { extern void* gpEmptyBucketArray[]; }
+void* __cdecl GetPlayerHomePlanet();
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
+struct TokenTranslator; extern TokenTranslator* g_pTokenTranslator;
+extern float const kOne;
+extern float const g_f1470f1c;
+extern float const C_13f9428;
+extern float kTwoPow32;
+extern float KF_167a548, KF_167a54c, KF_167a550;
+extern "C" char g_13ec458[];
+extern "C" char g_13f09b4[];
+extern "C" char const kEastlAllocFile[];
 // ---- slice s00adf840 ----
 namespace Ns00adf840 {
 
@@ -368,15 +386,6 @@ typedef void  (__thiscall *TC_pvi)(void*, void*, int);
 typedef void* (__thiscall *TC_psr)(void*, const char*);
 
 extern "C" float KF_15664a8;
-extern "C" float KF_13f9428;
-extern "C" float KF_13f4fd0;
-extern "C" float KF_1485720;
-extern "C" float KF_1470f1c;
-extern "C" float KF_167a548;
-extern "C" float KF_167a54c;
-extern "C" float KF_167a550;
-extern "C" char  D_154df28[];
-extern "C" char  VT_13ec458[];
 extern "C" char  VT_145b918[];
 extern "C" char  VT_145b908[];
 extern "C" char  VT_13eb90c[];
@@ -397,7 +406,7 @@ extern "C" void* __cdecl FUN_00b3d240();
 extern "C" void* __cdecl FUN_00b3d280();
 extern "C" void* __cdecl FUN_00b3d230(void*);
 extern "C" void* __cdecl EA_Audio_GetSystemAT();
-extern "C" void* __cdecl EA_UTFWin_GetManager();
+static __forceinline void* EA_UTFWin_GetManager() { return ::EA::UTFWin::GetManager_00957f30(); }
 extern "C" void* __cdecl FUN_00c83c90(void*, void*, void*);
 extern "C" void  __cdecl SPUIHelpers_EndModal(void*, void*, void*);
 extern "C" void  __cdecl FUN_00d2ca90(void*);
@@ -536,18 +545,18 @@ void Sim::start()
 // @ 0x00ae0640
 Simulator::cObjectContext::cObjectContext()
 {
-    float initialLoadFactor = KF_1485720;
-    *(void* volatile*)((char*)this + 8) = (void*)VT_13ec458;
+    float initialLoadFactor = kOne;
+    *(void* volatile*)((char*)this + 8) = (void*)g_13ec458;
     _ReadWriteBarrier();
     this->f0c = 0;
     this->vt0 = (void*)VT_145b918;
     this->vt08 = (void*)VT_145b908;
     this->f20 = initialLoadFactor;
-    this->f24 = KF_1470f1c;
+    this->f24 = g_f1470f1c;
     this->f1c = 0;
     this->f28 = 0;
     this->f18 = 1;
-    this->f14 = (void*)D_154df28;
+    this->f14 = (void*)eastl::gpEmptyBucketArray;
     _ReadWriteBarrier();
     this->f44 = 0;
     char* p = (char*)this + 0x48;
@@ -636,23 +645,17 @@ typedef void  (__thiscall *TC_pvi)(void*, void*, int);
 // ------------------------------------------------------------- literals / vtables
 extern "C" float KF_15664a8;
 
-extern "C" float KF_13f9428;
 
-extern "C" float KF_13f4fd0;
 
-extern "C" float KF_1485720;
 
-extern "C" float KF_167a548;
 
-extern "C" float KF_167a54c;
 
-extern "C" float KF_167a550;
 
 extern "C" void* __cdecl SP_GameTimeManager();
 
 extern "C" void* __cdecl FUN_00b3d240();
 
-extern "C" void* __cdecl EA_UTFWin_GetManager();
+static __forceinline void* EA_UTFWin_GetManager() { return ::EA::UTFWin::GetManager_00957f30(); }
 
 extern "C" void* __cdecl FUN_00b3d3c0();
 
@@ -745,13 +748,13 @@ void SimB::tick(int a1, int a2)
     }
 
     double t2 = (double)a2;
-    if (a2 < 0) t2 += KF_13f4fd0;
-    float delta = (float)(t2 * KF_13f9428);
+    if (a2 < 0) t2 += kTwoPow32;
+    float delta = (float)(t2 * C_13f9428);
     if (t2 == 0.0) {
         double t1 = (double)a1;
-        if (a1 < 0) t1 += KF_13f4fd0;
+        if (a1 < 0) t1 += kTwoPow32;
         float g = (float)t1;
-        if (g > 0.0f) delta = g * KF_13f9428;
+        if (g > 0.0f) delta = g * C_13f9428;
     }
 
     if (*(u8*)(sim->raw + 0x38) != 0 && *(u8*)(sim->raw + 0x3a) == 0) {
@@ -847,10 +850,10 @@ void SimB::tick(int a1, int a2)
             cd.f[4] = 0.0f;
             cd.f[5] = 0.0f;
             cd.f[6] = 0.0f;
-            cd.f[7] = KF_1485720;
-            cd.f[8] = KF_1485720;
-            cd.f[9] = KF_1485720;
-            cd.f[10] = KF_1485720;
+            cd.f[7] = kOne;
+            cd.f[8] = kOne;
+            cd.f[9] = kOne;
+            cd.f[10] = kOne;
             *(void**)&cd.f[11] = 0;
             void* elem = *(void**)(*(int*)(raw + 0x17c) + i * 4);
             if (((Ops*)sim)->fnB2A0(elem, cd.f)) {
@@ -1234,9 +1237,9 @@ struct ActionTarget {
     ActionTarget();
 };
 
-extern EventLogObj* __cdecl SP_EventLog_();
-extern PropMgr*     __cdecl PropertyManager_();
-extern cTriggerMgr* __cdecl GetTriggerMgr_();
+static __forceinline EventLogObj* SP_EventLog_() { return (EventLogObj*)(void*)::SP::EventLog(); }
+static __forceinline PropMgr* PropertyManager_() { return (PropMgr*)(void*)::SP::PropertyManager(); }
+static __forceinline cTriggerMgr* GetTriggerMgr_() { return (cTriggerMgr*)::SP::TribeRelationshipManager(); }
 extern int  __cdecl GetPropertyAsUint32_(void* prop, int id, int* out);
 extern int  __cdecl GetPropertyAsString8_(void* prop, int id, void* out);
 
@@ -1576,8 +1579,8 @@ struct RelBookCmp {
     int  GetRelLevel(int a, int b, int flag);
     bool HandWrittenCompare(int a, int b);
 };
-extern "C" bool __cdecl WriteTriple_WriteUint32(void* io, const void* p, int n, int endian);
-extern "C" bool __cdecl ReadTriple_ReadInt32(void* io, void* p, int n, int endian);
+static __forceinline bool WriteTriple_WriteUint32(void* io, const uint32_t* p, int n, int endian) { return EA::IO::WriteUint32((EA::IO::IStream*)io, p, n, endian); }
+static __forceinline bool ReadTriple_ReadInt32(void* io, void* p, int n, int endian) { return EA::IO::ReadInt32((EA::IO::IStream*)io, (int32_t*)p, n, endian); }
 extern "C" void* __cdecl EAAllocate(uint size, const char* tag, int a, int b, const char* file, int line);
 extern "C" void  __cdecl FUN_00b9f9b0(void* p);
 extern "C" int   __cdecl FUN_00bef920(int a);
@@ -1617,12 +1620,12 @@ struct TriggerMgrObj {
     void PostAction(uint key, void* target, int z);
     void PostAction(uint key, const struct ActionTargetObj& target, int z);
 };
-extern "C" TriggerMgrObj* __cdecl TriggerMgr(void);
+static __forceinline TriggerMgrObj* TriggerMgr() { return (TriggerMgrObj*)::SP::TribeRelationshipManager(); }
 struct TerraformMgr {
     int FUN_00bbf730(const float* pos, float v);
 };
-extern "C" TerraformMgr* __cdecl TerraformingManager(void);
-extern "C" void* __cdecl GameTimeManager(void);
+static __forceinline TerraformMgr* TerraformingManager() { return (TerraformMgr*)(void*)::SP::TerraformingManager(); }
+static __forceinline void* GameTimeManager() { return ::SP::GameTimeManager(); }
 struct cSPTimer_s00ae2e20 {
     void Start();
     void Restart();
@@ -2098,7 +2101,7 @@ bool Sim::Select(char flag, void* key)
             if (so != 0) (*(void(__thiscall**)(void*))(*(uint*)so + 0xbc))(so);
             (*(void(__thiscall**)(void*, float*))(*(uint*)so + 0x38))(so, pos);
             (*(void(__thiscall**)(void*, uint))(*(uint*)so + 0x3c))(so, h->Get30());
-            TriggerMgr()->PostAction(0xb232ef6d, ActionTargetObj(so), 0);
+            ((TriggerMgrObj*)::SP::TribeRelationshipManager())->PostAction(0xb232ef6d, ActionTargetObj(so), 0);
             (*(void(__thiscall**)(void*))(*(uint*)so + 0xc0))(so);
         }
     }
@@ -2134,7 +2137,7 @@ struct TerraformMgr {
     int FUN_00bbf730(const float* pos, float v);                              // 0x00bbf730
 };
 
-extern "C" TerraformMgr* __cdecl TerraformingManager(void);
+static __forceinline TerraformMgr* TerraformingManager() { return (TerraformMgr*)(void*)::SP::TerraformingManager(); }
 
 extern const float DAT_0145b9c4;
 
@@ -2287,8 +2290,7 @@ struct PlanetModel {
     float* BuildSurfaceOrientation(void* out, float* position, void* from);  // 0x00b7f250
     float* DirectionToSurfacePosition(void* out, float* position);  // 0x00b815a0
 };
-extern "C" void* __cdecl EAAllocate_s00ae3ed0(unsigned int size, const char* tag, int a, int b,
-                                               const char* file, int line);
+static __forceinline void* EAAllocate_s00ae3ed0(unsigned int size, const char* tag, int a, int b, const char* file, int line) { return ::operator new[](size, tag, a, b, file, line); }
 IManager_s00ae3ed0* PropertyManager();   // 0x0067de30
 IManager_s00ae3ed0* EffectsManager();    // 0x0067ddd0
 IImageSource_s00ae3ed0* GetImageSrc();   // 0x0067dd60
@@ -2322,7 +2324,7 @@ int GetRecorderState();   // 0x00435e90
 void Start3dSoundByName(unsigned int name, int state, float x, float y, float z);  // 0x00571f80
 extern float g_One_s00ae3ed0;
 extern float g_NodeConsts_s00ae3ed0[4];
-extern float g_IdQ0_s00ae3ed0, g_IdQ1_s00ae3ed0, g_IdQ2_s00ae3ed0;
+float g_IdQ0_s00ae3ed0, g_IdQ1_s00ae3ed0, g_IdQ2_s00ae3ed0;
 
 static void IntrusiveRelease(void* p) {
     if (p == 0) return;
@@ -2845,7 +2847,6 @@ extern Matrix33T g_IdentityMatrix;
 
 extern float g_ZeroVector[3];
 
-extern float g_One;
 
 namespace SP {
 // @ 0x00ae4d10
@@ -2886,7 +2887,7 @@ tMarker* cGameplayMarkerView::AddMarkerSimple(int a0, unsigned int id,
       msg.mPosition[2] = g_ZeroVector[2];
       msg.mStatus = 0;
       msg.mField2 = 0;
-      msg.mField10 = g_One;
+      msg.mField10 = kOne;
       msg.mMatrix.Assign(&g_IdentityMatrix);
       msg.mPosition[0] = position[0];
       msg.mPosition[1] = position[1];
@@ -2917,8 +2918,8 @@ void __cdecl operator_delete__(void*);  // 0x00f47380
 void* __cdecl SporeMemcpy_s00ae4fd0(void*, const void*, unsigned);
 void* __cdecl FUN_00ae4590_s00ae4fd0(void*, void*, void*);
 void* __cdecl FUN_00b3d2c0_s00ae4fd0(int, int);
-void* __cdecl SP_GetCurrentGameMode_s00ae4fd0();
-void* __cdecl SP_GetActivePlanetRecord_s00ae4fd0();
+static __forceinline void* SP_GetCurrentGameMode_s00ae4fd0() { return (void*)::SP::GetCurrentGameMode(); }
+static __forceinline void* SP_GetActivePlanetRecord_s00ae4fd0() { return ::SP::GetActivePlanetRecord(); }
 int   __cdecl FUN_00ae33b0_s00ae4fd0(void*);
 void* __cdecl FUN_00c420d0_s00ae4fd0();
 void  __cdecl EA_ReadInt32_s00ae4fd0(void*, void*, unsigned, unsigned);
@@ -2930,7 +2931,6 @@ extern "C" float g_fCombatRange_s00ae4fd0;
 extern "C" float g_f167a614_s00ae4fd0;
 extern "C" float g_f167a618_s00ae4fd0;
 extern char vtbl_13f94d4_s00ae4fd0;
-extern char g_x1654c04_s00ae4fd0;
 
 static inline void* VSlot_s00ae4fd0(void* o, unsigned off)
 {
@@ -3031,7 +3031,7 @@ void SimSingleton_s00ae4fd0::SetIsEnabled(OpaqueObj_s00ae4fd0* p1, void* p2, voi
     AE3660(p1, p2, p3);
     p1->F_00bd8bd0();
     p1->F_00beb5c0();
-    if (SP_GetCurrentGameMode_s00ae4fd0() == (void*)&g_x1654c04_s00ae4fd0 ||
+    if (SP_GetCurrentGameMode_s00ae4fd0() == (void*)0x01654c04 /* game mode id */ ||
         ((TC_s00ae4fd0*)SP_GetActivePlanetRecord_s00ae4fd0())->F_00b8dab0() != 5)
         RemoveInactiveEntries(p1);
     p1->F_00c01e20(0);
@@ -4148,8 +4148,8 @@ struct IMessageServer {
     virtual void Method2c(void* a, int msg, int arg);
 };
 IMessageServer* MessageServer();
-void* GameTimeManager(); void* NounManager(); int GetCurrentGameMode(); void* ConfigManager();
-void* GetTriggerMgr(); void* TerraformingManager(int);
+static __forceinline void* GameTimeManager() { return ::SP::GameTimeManager(); } void* NounManager(); static __forceinline int GetCurrentGameMode() { return (int)::SP::GetCurrentGameMode(); } void* ConfigManager();
+static __forceinline void* GetTriggerMgr() { return ::SP::TribeRelationshipManager(); } void* TerraformingManager(int);
 struct cGonzagoSimulatorBase { void BaseInit(); };
 void RegisterSingleton(void* self); void UnregisterSingleton(void* self);
 struct IConfig {
@@ -4180,7 +4180,6 @@ void* CivModeStrategy(); void CivModeNotify(void*); void* GetCivilizationList(vo
 void* cVarList_Construct(void* self, void* obj, const void* field, unsigned id);
 bool cVarList_Serialize(void* self, void* stream);
 
-extern char str_eastl_allocator[]; extern char str_simulator[];
 extern wchar_t str_city_simulator[]; extern wchar_t str_cities_fmt[];
 extern char str_trigger_new_city[];
 extern void* vtbl_sim_base[]; extern void* vtbl_sim_base2[];
@@ -4212,7 +4211,7 @@ struct CivStrategyT { void FUN_00cf9310(); };
 struct PlanetCoverageT { void Update(bool b); };
 struct TriggerMgrT { void PostTrigger(const wchar_t* name, int a, int b, int c, int d, int e); };
 struct IRefSlot4 { virtual void v00(); virtual void Release(); };
-void* TerraformingManager();
+static __forceinline void* TerraformingManager() { return ::SP::TerraformingManager(); }
 
 // @ 0x00ae6240
 void cCitySimulator::Update(int a, int b)
@@ -4238,7 +4237,7 @@ void cCitySimulator::Update(int a, int b)
             const int cnt = (civ[1] - civ[0]) >> 2;
             int* tmp;
             if (cnt == 0) tmp = 0;
-            else tmp = (int*)operator new((unsigned)(cnt * 4), str_simulator, 0, 0, str_eastl_allocator, 0xd1);
+            else tmp = (int*)operator new((unsigned)(cnt * 4), g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
             int* end = tmp;
             ptr_copy_range(&end, (const int*)civ[0], (const int*)civ[1], tmp, 0);
             const int count = (int)(end - tmp);
@@ -4640,17 +4639,17 @@ struct HashImpl { void* FUN_00aea1b0(void* out, const u32* key); };
 struct TriggerObj { void FUN_00ae0930(int a, int b, int c, int d, int e, int f); };
 struct GameTimeObj { void FUN_00b32250(int id); };
 
-struct StarMgr*             SP_StarManager();
+static __forceinline StarMgr* SP_StarManager() { return (StarMgr*)(void*)::SP::StarManager(); }
 struct NounMgr*             SP_NounManager();
-struct RelMgr*              SP_RelationshipManager();
-struct TriggerObj*          SP_GetTriggerMgr();
-struct GameTimeObj*         SP_GameTimeManager();
-void*                       SP_MessageServer();
-void*                       SP_EventLog();
-void*                       SP_GetPlayerEmpire();
-void*                       SP_GetPlayerHomePlanet();
-int                         SP_GetPlayerEmpireID();
-struct MissionMgr_s00ae9490*          SP_GetMissionManager();
+static __forceinline RelMgr* SP_RelationshipManager() { return (RelMgr*)(void*)::SP::RelationshipManager(); }
+static __forceinline TriggerObj* SP_GetTriggerMgr() { return (TriggerObj*)::SP::TribeRelationshipManager(); }
+static __forceinline GameTimeObj* SP_GameTimeManager() { return (GameTimeObj*)(void*)::SP::GameTimeManager(); }
+static __forceinline void* SP_MessageServer() { return ::SP::MessageServer(); }
+static __forceinline void* SP_EventLog() { return ::SP::EventLog(); }
+static __forceinline void* SP_GetPlayerEmpire() { return ::SP::GetPlayerEmpire(); }
+static __forceinline void* SP_GetPlayerHomePlanet() { return ::GetPlayerHomePlanet(); }
+static __forceinline int SP_GetPlayerEmpireID() { return (int)::SP::GetPlayerEmpireID(); }
+static __forceinline MissionMgr_s00ae9490* SP_GetMissionManager() { return (MissionMgr_s00ae9490*)::SP::GetMissionManager(); }
 struct TuningObj_s00ae9490*           GetSpaceRelationshipTuning();
 bool                        world(int mode);
 void*                       Audio_GetSystemAT();
@@ -4660,8 +4659,6 @@ void*                       FUN_00b3d490();
 void                        FUN_00c35240(void* p, int a);
 void*                       ctor_UILayout();
 
-extern void*  g_translator;
-extern void*  g_simUniverse;
 
 struct E12 {
     u32   a;
@@ -4764,7 +4761,7 @@ void* SpaceTool::FindBestByPlanet(int a, int b, int c)
             continue;
         if (EI(e, 0x44) < c)
             continue;
-        int key = SP_StarManager()->FUN_00ba6440(EI(e, 0x34));
+        int key = ((StarMgr*)(void*)::SP::StarManager())->FUN_00ba6440(EI(e, 0x34));
         if (key != b && key != -1)
             continue;
         if (EI(e, 0x44) <= bestPriority)
@@ -4783,14 +4780,14 @@ void FUN_00ae9590(int* p)
     {
         if (token == 0x7fc02fbc)
         {
-            *(float*)((char*)g_translator + 0x40) =
+            *(float*)((char*)g_pTokenTranslator + 0x40) =
                 (float)GetSpaceRelationshipTuning()->FUN_010407d0((int)SP_StarManager()->FUN_00ba9370(p[6]));
         }
     }
     else
     {
         TuningObj_s00ae9490* t = GetSpaceRelationshipTuning();
-        *(float*)((char*)g_translator + 0x40) = (float)t->m90;
+        *(float*)((char*)g_pTokenTranslator + 0x40) = (float)t->m90;
     }
     if (world(2))
     {
@@ -4885,7 +4882,7 @@ E12* copy_addref(E12* first, E12* last, E12* dest)
 }
 
 // @ 0x00ae9870
-E12* move_assign(E12* first, E12* last, E12* dest)
+__declspec(noinline) E12* move_assign(E12* first, E12* last, E12* dest)
 {
     if (first != last)
     {
@@ -4960,7 +4957,7 @@ void __stdcall FUN_00ae9930(int idA, int idB, u32* outA, u32* outB, void** outMi
                 vt0(planet, 0xc0 / 4);
         }
         u32 v = 0;
-        if (((UniverseObj*)g_simUniverse)->FUN_0100da10(&v))
+        if (((UniverseObj*)gSimUniverse)->FUN_0100da10(&v))
         {
             int x = SP_StarManager()->FUN_00885c90();
             *outB = (-(u32)(v != (u32)x) & 0xcb133b3) + 0x5eee891c;
@@ -5406,7 +5403,7 @@ u32   FUN_00ba9370(u32 a);
 int   FUN_00feb9f0(u32 a);
 int   FUN_00fee190(u32 a);
 void* FUN_00a206f0();
-void* SP_LightingManager();
+static __forceinline void* SP_LightingManager() { return ::SP::LightingManager(); }
 void* FUN_0069b440(void* out, const float* dir, const void* up);
 void  FUN_0041cb40(void* m, const void* src);
 void  FUN_00692f90_ctor(void* obj, void* p1, void* p2, u32 p3);
@@ -5887,9 +5884,9 @@ extern "C" bool EA_ReadInt32(void* s, int* p, int n, int flags);
 
 void* SP_MessageServer();
 void* SP_EventLog(int id, int a);
-void* SP_NounManager();
+static __forceinline void* SP_NounManager() { return ::SP::NounManager(); }
 void* SP_CommManager();
-void* SP_StarManager();
+static __forceinline void* SP_StarManager() { return ::SP::StarManager(); }
 void* SP_EventLogMgr();
 void* ctor_UILayout();
 void* FUN_01046fc0(int id, int a, int b);
@@ -6547,7 +6544,7 @@ GonzagoScreen::~GonzagoScreen()
     mpRefVtable = g_145bdd8;
 }
 
-void* SP_LightingManager();
+static __forceinline void* SP_LightingManager() { return ::SP::LightingManager(); }
 void* SP_LayerManager();
 void* FUN_0080ed50();
 struct CommCtl {
@@ -6753,7 +6750,7 @@ static inline void* vt4(void* p, int slot, int a, int b, int c, int d) { return 
 static inline void addref(void* p) { if (p) vt0(p, 0); }
 static inline void relref(void* p) { if (p) vt0(p, 1); }
 
-void* SP_MessageServer();
+static __forceinline void* SP_MessageServer() { return ::SP::MessageServer(); }
 void* FUN_00aed4d0();
 void  FUN_00aed3d0();
 struct CUILayout_s00aea5d0 { void classify(); };
@@ -6764,7 +6761,7 @@ struct CTerrainEditor { void* GetCurrentTerrainSphere(); };
 struct CCity { void* FUN_00bd9bf0(); };
 struct CNounMgr { void* FUN_00b25fb0(); };
 struct CPlanet { void FUN_00c74550(int* id); };
-void* SP_NounManager();
+static __forceinline void* SP_NounManager() { return ::SP::NounManager(); }
 void* FUN_00b3d300();
 int vt0_i(void* p, int slot) { return ((int (__thiscall *)(void*))(*(void***)p)[slot])(p); }
 
@@ -6874,7 +6871,7 @@ static __forceinline void E12DoInsertValue(V* self, T* position, const T& value)
   }
 }
 struct Vec12 { E12* mpBegin; E12* mpEnd; E12* mpCapacity; void DoInsertValue(E12* position, const E12& value); E12* erase(E12* first, E12* last); };
-extern "C" void* vec12_move(void* first, void* last, void* dest);
+static __forceinline void* vec12_move(void* first, void* last, void* dest) { return ::Ns00ae9490::move_assign((::Ns00ae9490::E12*)first, (::Ns00ae9490::E12*)last, (::Ns00ae9490::E12*)dest); }
 
 // @ 0x00aeae90 ?DoInsertValue@Vec12@@QAEXPAUE12@@ABU2@@Z
 void Vec12::DoInsertValue(E12* position, const E12& value) {
