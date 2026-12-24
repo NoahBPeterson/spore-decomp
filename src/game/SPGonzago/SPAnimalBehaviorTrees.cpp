@@ -13346,6 +13346,24 @@ bool __cdecl FUN_00d85e40(Citizen* c)
 }
 }  // namespace SP
 
+static __forceinline const float& TuningValue(const Variant* pValue)
+{
+    unsigned short t = pValue->mTypeId;
+    if (t == 0xd || t == 0x10) {
+        if ((pValue->mFlags & 0x30) != 0)
+            return *(const float*)pValue->mPointer.mpData;
+        return *(const float*)(t != 0 ? pValue : 0);
+    }
+    return *(const float*)g_15d9c6c;
+}
+static __forceinline float GetTuningFloat(const EA::AutoRefCount<cB4Obj>& pProps, uint32_t id, float fDefault)
+{
+    Variant* pValue;
+    if (pProps.get() != 0 && pProps.get()->Query(id, (void**)&pValue))
+        return TuningValue(pValue);
+    return fDefault;
+}
+
 // @ 0x00d85f20
 namespace SP {
 bool __cdecl EVOLVE_Activate(Citizen* c, void*, void*, void*, void*, StateEvolve* st)
@@ -13354,22 +13372,8 @@ bool __cdecl EVOLVE_Activate(Citizen* c, void*, void*, void*, void*, StateEvolve
         st->m20 = 0;
     bool instant = (c->mB58.mbB5a & 1) != 0;
     st->m8 = 0x37048f6;
-    cCreatureModeStrategy* strategy = ((cCreatureModeStrategy*)::SP::CreatureModeStrategy());
-    Variant* info;
-    float speed;
-    if (strategy->mpB4 != 0 && ((cB4Obj*)strategy->mpB4)->Query(0xc4f054b6, (void**)&info)) {
-        unsigned short t = info->mTypeId;
-        float* pv;
-        if (t != 0xd && t != 0x10)
-            pv = (float*)g_15d9c6c;
-        else if ((info->mFlags & 0x30) != 0)
-            pv = (float*)info->mPointer.mpData;
-        else
-            pv = (float*)((t != 0 ? -1 : 0) & (int)info);
-        speed = *pv;
-    } else {
-        speed = kSixty;
-    }
+    float speed = GetTuningFloat((const EA::AutoRefCount<cB4Obj>&)((cCreatureModeStrategy*)::SP::CreatureModeStrategy())->mpB4,
+                                 0xc4f054b6, 60.0f);
     st->mf0c = speed;
     st->mf10 = 0;
     st->mPos = *c->mLoco.GetPosition();
@@ -13382,20 +13386,21 @@ bool __cdecl EVOLVE_Activate(Citizen* c, void*, void*, void*, void*, StateEvolve
         if (avatar != 0 && avatar->GetTargetAsCreature() == c)
             avatar->vf84(0, 0, 0);
     } else {
-        float near = kFive;
-        float range = kTen;
         st->m0 = 0;
+        float near = 5.0f;
+        float range = 10.0f;
         cPlayerData* player = (cPlayerData*)c->GetPlayer();
-        cPlayerNear* pn = player->mpNear160;
-        if (pn != 0) {
+        if (cPlayerNear* pn = player->mpNear160) {
             near = pn->mBundle.GetRadius();
-            range = c->mLoco.GetRadius() * 2.0f + pn->mBundle.GetRadius();
+            cLoco* pNear = &player->mpNear160->mBundle;
+            range = c->mLoco.GetRadius() * 2.0f;
+            range += pNear->GetRadius();
         }
         Vec3Pod out;
         Vec3Pod* r = ((cPlanetModel_s00d8_5ad0*)((void*)::SP::PlanetModel()))->MakeRandomWorldPosition(
                       &out, player->GetPosition(), near, range);
         st->mPos = *r;
-        c->MoveToPointAtSpeed(2, &st->mPos, kOne, kTwo);
+        ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)2, (::Vec3f*)&st->mPos, 1.0f, 2.0f);
     }
     c->FUN_00c14750(0);
     c->mFlagsB58 |= 4;
