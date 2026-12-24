@@ -15941,32 +15941,34 @@ float __cdecl Decide(cCreature_s00d8_bd30* c, int p2, int p3, uint32_t flags)
 }
 
 // @ 0x00d8c3e0
-float __cdecl FUN_00d8c3e0(cAICreature* c, int, int, uint32_t flags, cStimuli_s00d8_bd30* stim, uint8_t* out)
+float __cdecl FUN_00d8c3e0(cAICreature* pCreature, int, int, uint32_t flags, cStimuli_s00d8_bd30* stim, uint8_t* out)
 {
-    cAICreature* t = c->GetTargetAsCreature();
+    cAICreature* self = pCreature;
+    cAICreature* t = self->GetTargetAsCreature();
     if (t) {
-        if (!c->CanAttack(t, 4) && t->mbB5e == 0 && c->FUN_00c02eb0(t)) {
-            if (((c->mFlagsB58 >> 8) & 1) == 0 || FUN_00d7e090(t->mLoco.GetPosition()))
+        if (!self->CanAttack(t, 4) && t->mbB5e == 0 && self->FUN_00c02eb0(t)) {
+            if (((uint8_t)(self->mFlagsB58 >> 8) & 1) == 0 || FUN_00d7e090(t->mLoco.GetPosition()))
                 return Answer(stim, out, t);
         }
     }
-    void* anim = ((cStimSet*)((char*)c->mpBehavior + 8))->PlayIdleAnimation(0x80000000, 0);
+    void* anim = ((::Stimuli*)((char*)self->mpBehavior + 8))->Find(0x80000000, 0);
     if (anim) {
         cAICreature* idle = (cAICreature*)WatchMemoryBlock(anim);
         if (idle && idle->mbB5e == 0) {
-            Vec3Pod* p = c->mLoco.GetPosition();
+            Vec3Pod* p = self->mLoco.GetPosition();
             Vec3Pod* q = idle->mLoco.GetPosition();
-            float dx = q->x - p->x;
-            float dy = q->y - p->y;
-            float dz = q->z - p->z;
-            float reach = FUN_00d38a30(5, c);
-            if (reach * reach >= dx * dx + dy * dy + dz * dz)
+            Vec3Pod d;
+            d.x = q->x - p->x;
+            d.y = q->y - p->y;
+            d.z = q->z - p->z;
+            float reach = FUN_00d38a30(5, self);
+            if (d.x * d.x + d.y * d.y + d.z * d.z <= reach * reach)
                 return Answer(stim, out, idle);
         }
     }
     cEntryIter it;
-    it.mpCur = c->mpEntries1Begin;
-    it.mpEnd = c->mpEntries1End;
+    it.mpCur = self->mpEntries1Begin;
+    it.mpEnd = self->mpEntries1End;
     if (it.mpCur != it.mpEnd) {
         if (!it.mPred.Test(*it.mpCur))
             it.SkipToValid();
@@ -15974,8 +15976,8 @@ float __cdecl FUN_00d8c3e0(cAICreature* c, int, int, uint32_t flags, cStimuli_s0
             cNeighbourEntry_s00d8_bd30* e = *it.mpCur;
             cAICreature* n = e->mpObj;
             if ((flags & 8) != 0 || n == 0 || n->GetClassId() != 0x18eb4b7) {
-                if (n->mbB5e == 0 && !c->CanAttack(n, 4) && c->FUN_00c02eb0(n)
-                    && (((c->mFlagsB58 >> 8) & 1) == 0 || FUN_00d7e090(n->mLoco.GetPosition())))
+                if (n->mbB5e == 0 && !self->CanAttack(n, 4) && self->FUN_00c02eb0(n)
+                    && (((uint8_t)(self->mFlagsB58 >> 8) & 1) == 0 || FUN_00d7e090(n->mLoco.GetPosition())))
                     return Answer(stim, out, n);
             }
             do {
