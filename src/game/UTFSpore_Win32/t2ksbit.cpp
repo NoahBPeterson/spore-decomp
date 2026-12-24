@@ -294,50 +294,60 @@ static __forceinline int ReadUnsignedByteSlow(InputStream* in)
 // ---- items of slice s008c54d0 end
 
 // @ 0x008c3ec0
-int memForSubIndexTable(void* stream)
+static int memForSubIndexTable(InputStream* in, int blocStart)
 {
-	int size   = 0;
-	int start  = Tell_InputStream(stream);
-	ReadInt32(stream);
-	ReadInt32(stream);
-	int count  = ReadInt32(stream);
-	ReadInt32(stream);
+	int size = 0;
+	int nextSizeTable = Tell_InputStream(in);
+	int offset = ReadInt32(in);	// index subtable array offset, later each subtable's offset
+	ReadInt32(in);
+	int count = ReadInt32(in);
+	ReadInt32(in);
+	nextSizeTable += 0x30;
 
-	Seek_InputStream(stream, start + 0x30);
+	int tableStart = offset + blocStart;
+	Seek_InputStream(in, tableStart);
 
-	while (count > 0)
+	for (int i = 0; i < count; i++)
 	{
-		ushort lo   = (ushort)ReadInt16(stream);
-		ushort hi   = (ushort)ReadInt16(stream);
-		int    skip = ReadInt32(stream);
-		Seek_InputStream(stream, start + skip);
+		ushort firstGlyph = ReadInt16(in);
+		ushort lastGlyph  = ReadInt16(in);
+		offset = ReadInt32(in);
+		Seek_InputStream(in, tableStart + offset);
 
-		int type = ReadInt16(stream) - 1;
-		switch (type)
+		ushort indexFormat = ReadInt16(in);
+		switch (indexFormat)
 		{
-		case 0:
-		case 2:
-			size += 0x10 + (hi - lo) * 4;
-			break;
 		case 1:
+			size += 0x10 + (lastGlyph - firstGlyph) * 4;
+			break;
+		case 2:
 			size += 0x1c;
 			break;
 		case 3:
-			size += 0x10 + ((ReadInt32(stream) * 4 + 3) & ~3);
+			size += 0x10 + (lastGlyph - firstGlyph) * 4;
 			break;
 		case 4:
-			size += 0x24 + ((ReadInt32(stream) * 2 + 3) & ~3);
+			size += 0x10 + ((ReadInt32(in) * 4 + 3) & ~3);
 			break;
-		default:
+		case 5:
+			size += 0x24 + ((ReadInt32(in) * 2 + 3) & ~3);
 			break;
 		}
 
-		Seek_InputStream(stream, start + 8);
-		--count;
+		Seek_InputStream(in, tableStart + 8);
 	}
 
-	Seek_InputStream(stream, start);
+	Seek_InputStream(in, nextSizeTable);
 	return size;
+}
+
+// Stand-in for the size-table loop of New_blocClass (0x008c75f0) so the static is emitted out of line.
+int MemForSubIndexTables(InputStream* in, int blocStart, int nTables)
+{
+	int total = 0;
+	for (int i = 0; i < nTables; i++)
+		total += memForSubIndexTable(in, blocStart);
+	return total;
 }
 
 // @ 0x008c4000

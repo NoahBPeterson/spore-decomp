@@ -9,6 +9,7 @@
 #include "SP/GonzagoAccessor.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cSPCreatureCitizen.h"
+#include "SP/cSpatialObject.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_1486518[];      // vtable of Simulator::cBundleView
@@ -17,6 +18,7 @@ static const float kOneF = 1.0f;                // 0x01485720  1.0f
 #include <math.h>
 #include "EA/UTFWin/Transform.h"
 #include "SP/cSPCreatureBase.h"
+#include "EA/ResourceMan/Key.h"
 struct cIVisualEffect_s00c3_5d10 {  // defined in SPGonzago/SmallFunctions.cpp
     bool IsInView();  // 0x00c35d10
 };
@@ -56,16 +58,41 @@ extern u32   kFadeTableA;          // 0x01486408
 extern u32   kFadeTableB;          // 0x01486498
 void* __fastcall FUN_00ac79d0(void* p);       // 0x00ac79d0
 void  FUN_00e92af0();              // 0x00e92af0
-void  FUN_00e92ca0(void* self, int a, int b);    // 0x00e92ca0
+struct cEffectViewBase {                         // the view class cEffectView extends
+    void FUN_00e92ca0(int a, int b);              // 0x00e92ca0, its update handler
+};
 extern u32   kEffectViewVtbl;      // 0x01486518
 static u32 kFadeConstLit = 0xb4b1178d;
 union Int3 { int i; int v; };
-struct cIVisualEffect {
+struct cEffectRef {
     virtual void AddRef();            // slot 0 (+0): retail 0x00a02c30
     virtual void Release();           // slot 1 (+4): retail 0x00a05270
-    char pad[0x80 - 4];
-    float mAlpha;                     // +0x80
-    char pad2[0x128 - 0x84];
+    char pad[0x34 - 4];
+};
+struct cTransform34 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void SetScale(float scale);           // slot 16 (+0x40)
+    char pad[0x7c - 4];
+    float mDesiredScale;                          // +0x7c
+};
+struct cIVisualEffect : cEffectRef {
+    cTransform34 mSpatial;                        // +0x34
+    char pad2[0x128 - 0xb4];
     struct cEffectParam* mp128;       // +0x128
     int   m12c;                       // +0x12c
     int   m130;                       // +0x130
@@ -79,26 +106,6 @@ struct cEffectState { int pad; u32 mFlags; };   // +4: bit0 "interactable", bit1
 struct cEffectParam : SP::cSPCreatureCitizen {
     void FUN_00c22870();                          // 0x00c22870
     void FUN_00c23300(const void* c, int f);      // 0x00c23300
-};
-struct cTransform34 {
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-virtual void s5();
-virtual void s6();
-virtual void s7();
-virtual void s8();
-virtual void s9();
-virtual void s10();
-virtual void s11();
-virtual void s12();
-virtual void s13();
-virtual void s14();
-virtual void s15();
-    virtual void SetDist(float d);                // slot 16 (+0x40)  0x00c88530
-    char pad[0x34];
 };
 struct cMsgTarget {
 virtual void s0();
@@ -212,9 +219,9 @@ public:
     virtual void v0();
     virtual void HandleUpdate(int a, int b);      // slot 1 (+4)
 virtual void v2();
-virtual void v3();
+    virtual cAnimatingCreature_s00e8_c120* GetData();        // slot 3 (+0xc)
     virtual void SetShown(bool b);                // slot 4 (+0x10)
-    virtual void v5();
+    virtual bool IsShown();                       // slot 5 (+0x14)
     virtual void SetActive(bool b);               // slot 6 (+0x18)
     virtual bool IsActive();                      // slot 7 (+0x1c)
     virtual void v8();
@@ -228,9 +235,7 @@ virtual void v3();
     bool mbActive;                                // +0x14
     char pad1[3];
     Vec3  mVec;                                   // +0x18
-    u32   m24;                                    // +0x24
-    u32   m28;                                    // +0x28
-    u32   m2c;                                    // +0x2c
+    EA::ResourceMan::Key mFadeKey;                // +0x24
     u32   m30;                                    // +0x30
     u32   m34;                                    // +0x34
     u32   m38;                                    // +0x38
@@ -238,7 +243,7 @@ virtual void v3();
 
     void SetTrackedEffect(cAnimatingCreature_s00e8_c120* c); // 0x00e8c9a0
     cEffectView* Initialize();                    // 0x00e8cc90
-    Vec3* ComputeFade(Vec3* out, void* c);          // 0x00e8cd30 (ret 8)
+    EA::ResourceMan::Key ComputeFade(void* c);
     cEffectView* CreateFor(cAnimatingCreature_s00e8_c120* c);                  // 0x00e8cec0
     void HandleMessage(int a, int b);             // 0x00e8cf50
 };
@@ -261,67 +266,72 @@ SP::cEffectView* SP::cEffectView::Initialize()
     mVec = one;                // +0x18
     struct Key3 { u32 a, b, c; Key3(u32 x, u32 y, u32 z) : a(x), b(y), c(z) {} };
     *(void**)this = g_1486518;   // +0x00
-    *(Key3*)&m24 = Key3(0x3f6368f1, 0, 0x5c4fce4c);   // +0x24
+    *(Key3*)&mFadeKey = Key3(0x3f6368f1, 0, 0x5c4fce4c);   // +0x24
     m34 = 0;                   // +0x34
     m38 = 1;                   // +0x38
     m3c = 0;                   // +0x3c
     return this;
 }
 
+struct cEffectSource {                                     // what c is: slot 3 returns its effect
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual cIVisualEffect* GetEffect(u32 type);           // slot 3 (+0xc)
+};
+struct cParamObject {                                      // what mp128 is: slot 5 is its cast
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void* Cast(u32 type);                          // slot 5 (+0x14)
+};
+
 // @ 0x00e8cd30
-Vec3* SP::cEffectView::ComputeFade(Vec3* out, void* c)
+EA::ResourceMan::Key SP::cEffectView::ComputeFade(void* c)
 {
-    u32* pOut = (u32*)out;
-    pOut[0] = 0;
-    pOut[1] = 0;
-    pOut[2] = 0;
+    EA::ResourceMan::Key result;
 
-    cIVisualEffect* fx = 0;
-    if (c) {
-        fx = (cIVisualEffect*)((void* (__fastcall*)(void*, int, u32))((*((void***)c))[3]))(c, 0, 0x4ffcdeda);
-        if (fx)
-            fx->AddRef();
-    }
-    if (fx) {
-        int a = fx->m12c;
-        int b = fx->FUN_00c35b60();
-        int mode = fx->m130;
+    cIVisualEffect* fx = c ? ((cEffectSource*)c)->GetEffect(0x4ffcdeda) : 0;
+    if (fx)
+        fx->AddRef();
 
-        if (m34 == (u32)a && m38 == (u32)b && m3c == (u32)mode) {
-            pOut[0] = m24;
-            pOut[1] = m28;
-            pOut[2] = m2c;
+    int a = fx->m12c;
+    int b = fx->FUN_00c35b60();
+    int mode = fx->m130;
+
+    if (m34 == (u32)a && m38 == (u32)b && m3c == (u32)mode) {
+        result = mFadeKey;
+    } else {
+        m34 = (u32)a;
+        m38 = (u32)b;
+        m3c = (u32)mode;
+
+        cParamObject* p1 = (cParamObject*)fx->mp128;
+        void* v1 = p1 ? p1->Cast(0x4f176642) : 0;
+        cParamObject* p2 = (cParamObject*)fx->mp128;
+        void* v2 = p2 ? p2->Cast(0x4f396a66) : 0;
+
+        cEffectParam* param = fx->mp128;
+        if (param == FUN_00ac79d0(SP::BundleManager()))
+            v2 = SP::NounManager()->GetPlayerTribe();
+
+        if (((v1 && !((SP::cSPCreatureBase*)v1)->IsCarnivore()) || (v2 && !FUN_00c8e870((Tribe*)v2))) && a == 3)
+            a = 0;
+
+        u32 sel = 0;
+        if (mode == 1) {
+            if (a <= 4 && b <= 6)
+                sel = (&kFadeTableA)[(a * 7) + b];
         } else {
-            m34 = (u32)a;
-            m38 = (u32)b;
-            m3c = (u32)mode;
-
-            cEffectParam* p1 = fx->mp128;
-            int v1 = p1 ? (int)((void* (__fastcall*)(cEffectParam*, int, u32))((*((void***)p1))[5]))(p1, 0, 0x4f176642) : 0;
-            cEffectParam* p2 = fx->mp128;
-            int v2 = p2 ? (int)((void* (__fastcall*)(cEffectParam*, int, u32))((*((void***)p2))[5]))(p2, 0, 0x4f396a66) : 0;
-
-            if (fx->mp128 == FUN_00ac79d0(SP::BundleManager()))
-                v2 = (int)SP::NounManager()->GetPlayerTribe();
-
-            if (((v1 && !((SP::cSPCreatureBase*)v1)->IsCarnivore()) || (v2 && !FUN_00c8e870((Tribe*)v2))) && a == 3)
-                a = 0;
-
-            u32 sel = 0;
-            if (mode == 1) {
-                if (a <= 4 && b <= 6)
-                    sel = (&kFadeTableA)[(a * 7) + b];
-            } else {
-                sel = (&kFadeTableB)[b + a * 4];
-            }
-
-            pOut[0] = sel;
-            pOut[1] = m28;
-            pOut[2] = 0xb4b1178d;
+            sel = (&kFadeTableB)[b + a * 4];
         }
-        fx->Release();
+
+        result = EA::ResourceMan::Key(sel, mFadeKey.mType, 0xb4b1178d);
     }
-    return out;
+    fx->Release();
+    return result;
 }
 
 // @ 0x00e8cec0
@@ -339,62 +349,51 @@ SP::cEffectView* SP::cEffectView::CreateFor(cAnimatingCreature_s00e8_c120* c)
     scale.x = one;
     scale.y = one;
     scale.z = one;
-    Vec3 temporary;
-    const Vec3* fade = ComputeFade(&temporary, c);
-    Vec3& cachedFade = *(Vec3*)&m24;
-    cachedFade = *fade;
+    Vec3& cachedFade = *(Vec3*)&mFadeKey;
+    mFadeKey = ComputeFade(c);
     view->SetParameters(c, SP::GonzagoModelWorld(), &cachedFade, &scale);
     return view;
+}
+
+static inline bool SameKey(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b)
+{
+    return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup;
 }
 
 // @ 0x00e8cf50
 void SP::cEffectView::HandleMessage(int a, int b)
 {
-    FUN_00e92ca0(this, a, b);
+    ((cEffectViewBase*)this)->FUN_00e92ca0(a, b);
 
-    cAnimatingCreature_s00e8_c120* c = mpCreature;
-    cIVisualEffect* fx = 0;
-    if (c) {
-        fx = (cIVisualEffect*)((void* (__fastcall*)(cAnimatingCreature_s00e8_c120*, int, u32))((*((void***)c))[3]))(c, 0, 0x4ffcdeda);
-        if (fx)
-            fx->AddRef();
-    }
+    SP::cSpatialObject* object = (SP::cSpatialObject*)mpCreature;
+    cIVisualEffect* fx = object ? (cIVisualEffect*)object->AsInterface((EA::COM::InterfaceId)0x4ffcdeda) : 0;
+    if (fx)
+        fx->AddRef();
 
-    bool inView = fx && ((cIVisualEffect_s00c3_5d10*)fx)->IsInView();
-    SetActive(!inView);
+    SetActive(!((cIVisualEffect_s00c3_5d10*)fx)->IsInView());
 
-    if (!IsActive()) {
+    if (!IsShown()) {
         if (fx)
             fx->Release();
         return;
     }
 
-    Vec3 tmp;
-    ComputeFade(&tmp, fx);
+    EA::ResourceMan::Key fade = ComputeFade(fx);
+    if (!SameKey(fade, mFadeKey)) {
+        cParamObject* p = (cParamObject*)fx->mp128;
+        cEffectParam* param = p ? (cEffectParam*)p->Cast(0x4f176642) : 0;
+        if (param && param->GetBundleAttach() == 1)
+            param->FUN_00c22870();
 
-    if (!(tmp.x == (float)m24 && tmp.y == (float)m28 && tmp.z == (float)m2c)) {
-        cEffectParam* p = fx->mp128;
-        cEffectParam* saved = p;
-        if (p) {
-            p = (cEffectParam*)((void* (__fastcall*)(cEffectParam*, int, u32))((*((void***)p))[5]))(p, 0, 0x4f176642);
-            if (p && p->GetBundleAttach() == 1)
-                p->FUN_00c22870();
-        }
-        if (kEffectNearDist > (float)fx->m130)
-            ((SpatialA*)fx)->SetValue(kEffectNearDist);
+        if (kEffectNearDist > fx->mSpatial.mDesiredScale)
+            ((SpatialA*)&fx->mSpatial)->SetValue(kEffectNearDist);
         else
-            c->mp34->SetDist(kEffectNearDist);
+            (&fx->mSpatial)->SetScale(kEffectNearDist);
+        mFadeKey = fade;
+        SetParameters(GetData(), SP::GonzagoModelWorld(), &mFadeKey, &mVec);
 
-        m24 = *(u32*)&tmp.x;
-        m28 = *(u32*)&tmp.y;
-        m2c = *(u32*)&tmp.z;
-
-        SP::cIModelWorld* h = SP::GonzagoModelWorld();
-        ((void (__stdcall*)(cEffectView*, u32*, SP::cIModelWorld*))((*((void***)this))[10]))(this, &m24, h);
-        ((void (__stdcall*)(cEffectView*, u32*))((*((void***)this))[3]))(this, &m24);
-
-        if (saved && saved->GetBundleAttach() == 1)
-            saved->FUN_00c23300(c, -1);
+        if (param && param->GetBundleAttach() == 1)
+            param->FUN_00c23300(fx, -1);
     }
 
     if (fx)

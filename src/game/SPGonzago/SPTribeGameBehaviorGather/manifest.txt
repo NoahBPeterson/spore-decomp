@@ -5,3 +5,4 @@
 ../src/game/SPGonzago/SPTribeGameBehaviorGather.cpp  ?SP_PickFruitAndMove@@YAXPAVcGameObject@@PAX111PAUFruitState@@@Z  00d755b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeGameBehaviorGather.cpp  ?SP_GetClosestGroundFruit@@YAPAVcGameObject@@PAV1@M@Z  00d75e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeGameBehaviorGather.cpp  ?SP_NearestFruitIndex@@YAIPAVcGameObject@@0@Z  00d75740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeGameBehaviorGather.cpp  ?SP_UpdateFruitTarget@@YA?AUVector3@@PAVcGameObject@@PAUFruitState@@PAM@Z  00d759a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

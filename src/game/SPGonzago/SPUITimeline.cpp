@@ -4725,31 +4725,29 @@ void cBigEditorObject::OnChange(uint32_t messageId, ChangeMessage* msg)
 }
 
 // @ 0x00e3a570
-void ClampToCirclePair(float* pOut, float x, float y, const float* c, float r1, const float* d, float r2, float sgn)
+cSPVector2 ClampToCirclePair(cSPVector2 p, const cSPVector2* c, float r1, const cSPVector2* d, float r2, float sgn)
 {
-    float yA = y;
-    float dxA = x - c[0];
-    float dyA = y - c[1];
-    if (r1 * r1 >= dxA * dxA + dyA * dyA)
-        yA = c[1] + sgn * sqrtf(r1 * r1 - dxA * dxA);
+    cSPVector2 ptA = p;
+    float ax = c->x;
+    float ay = c->y;
+    float dxA = p.x - ax;
+    float dx2A = dxA * dxA;
+    float dyA = p.y - ay;
+    if (dx2A + dyA * dyA <= r1 * r1)
+        ptA.y = ay + sgn * sqrtf(r1 * r1 - (ax - p.x) * (ax - p.x));
 
-    float yB = y;
-    float dxB = x - d[0];
-    float dyB = y - d[1];
-    if (r2 * r2 >= dxB * dxB + dyB * dyB)
-        yB = d[1] + sgn * sqrtf(r2 * r2 - dxB * dxB);
+    float bx = d->x;
+    cSPVector2 ptB = p;
+    float dxB = p.x - bx;
+    float dx2B = dxB * dxB;
+    float by = d->y;
+    float dyB = p.y - by;
+    if (dx2B + dyB * dyB <= r2 * r2)
+        ptB.y = by + sgn * sqrtf(r2 * r2 - (bx - p.x) * (bx - p.x));
 
-    float ptA[2] = { x, yA };
-    float ptB[2] = { x, yB };
-
-    const float* pSrc;
-    if (sgn >= 0.0f)
-        pSrc = (yA > yB) ? ptA : ptB;
-    else
-        pSrc = (yB > yA) ? ptA : ptB;
-
-    pOut[0] = pSrc[0];
-    pOut[1] = pSrc[1];
+    if (sgn < 0.0f)
+        return (ptB.y > ptA.y) ? ptA : ptB;
+    return (ptA.y > ptB.y) ? ptA : ptB;
 }
 
 // @ 0x00e3a6b0

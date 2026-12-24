@@ -179,8 +179,8 @@ namespace Simulator {
             mpCapacity = mpBegin + 1;
         }
 
-        // The copy constructor at 0x0056e2d0 builds a separate buffer from the source range.
-        __declspec(noinline) ScenarioFieldName(const ScenarioFieldName& other)
+        // Builds a separate buffer from the source range.
+        __declspec(noinline) ScenarioFieldName(const ScenarioFieldName& other)  // 0x0056e2d0
         {
             mpBegin = 0;
             mpEnd = 0;
@@ -243,7 +243,8 @@ struct TextObj {
   uint id28;                    // +0x28
   int fn28c50(void* stream);
   bool IsEmpty() {
-    return (id28 && id24) ? 0 == cs.c_str()[0] : ws.b == ws.e;
+    if (id28 && id24) return 0 == cs.c_str()[0];
+    return ws.b == ws.e;
   }
 };
 struct ObjD {
@@ -1814,31 +1815,17 @@ extern "C" int fn28880(ISer* ser, const char* name, TextObj* obj) throw(...)
 }
 
 // @ 0x00f289d0
-int fn289d0(ISer* ser, const char* name, ObjD* q)
+bool fn289d0(ISer* ser, const char* name, ObjD* q)
 {
-  if (q != 0) {
-    TextObj* obj = &q->t;
-    bool empty;
-    if (obj->id28 == 0 || obj->id24 == 0) {
-      empty = (obj->ws.b == obj->ws.e);
-    } else {
-      const wchar_t* p = obj->cs.c_str();
-      empty = (p[0] == 0);
-    }
-    if (!empty) {
-      String16 src;
-      WStr w;
-      buildName(name, &src, &w);
-      freeString16(src);
-      if (w.b != w.e) ser->s0(w.b);
-      ser->s0(L"cScenarioDialog");
-      fn28880(ser, "text", obj);
-      ser->s1(L"cScenarioDialog");
-      if (w.b != w.e) ser->s1(w.b);
-      freeWStr(w);
-    }
-  }
-  return 1;
+  if (q == 0 || q->t.IsEmpty()) return true;
+  Simulator::ScenarioFieldName field(
+      name ? EA::ConvertToString16(name, -1) : Simulator::ScenarioFieldName());
+  if (!field.empty()) ser->s0(field.c_str());
+  ser->s0(L"cScenarioDialog");
+  fn28880(ser, "text", &q->t);
+  ser->s1(L"cScenarioDialog");
+  if (!field.empty()) ser->s1(field.c_str());
+  return true;
 }
 
 // @ 0x00f28b30

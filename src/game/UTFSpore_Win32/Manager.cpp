@@ -6,10 +6,13 @@ extern "C" char g_1436ab8[];
 #include "game/types.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/Allocator/ZoneObject.h"
+#include "EA/AutoRefCount.h"
 #include "EA/ResourceMan/Cache.h"
 #include "EA/ResourceMan/Factory.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/ResourceMan/Resource.h"
 #include "EA/Thread/Mutex.h"
 
 #include <intrin.h>
@@ -318,6 +321,9 @@ struct HashTable {
     }
 
     void** find(void** ppOut, const uint32* pKey);          // 0x00AEA1B0
+    // The iterator-returning spelling of the same function: it writes only the returned iterator.
+    struct ResourceIter { void* mpNode; void** mpBucket; };
+    __declspec(noalias) ResourceIter find(const uint32& key);   // 0x00AEA1B0
     void** findFixed(void** ppOut, const uint32* pKey);     // 0x00645ED0
     void** findString(void** ppOut, const uint32* pKey);    // 0x00A3B2C0
     void** findKey(void** ppOut, const void* pKey);         // 0x008DB3D0
@@ -454,6 +460,9 @@ struct DatabaseListImpl {
             mpValue = 0;
             mnPriority = 0;
         }
+
+        // the retail list reads its links as atomic pointers
+        DbListNode* Next() const { return *static_cast<DbListNode* const volatile*>(&mpNext); }
     };
 
     DbListNode                     mAnchor;         // +0x00
@@ -485,7 +494,7 @@ struct CacheRes {
     virtual void v2();
     virtual void v3();
     virtual void v4();
-    virtual char Convert(AutoRefCount* ppOut);      // +0x14 (out-param slot handed out by AsPPTypeParam)
+    virtual char Convert(::AutoRefCount* ppOut);      // +0x14 (out-param slot handed out by AsPPTypeParam)
 };
 
 struct CacheSrc {
@@ -670,7 +679,7 @@ struct ManagerImpl : ZBase1 {
     char GetResource(int a1, int a2, int a3, int a4, int a5, int a6);       // 0x008df430
     char GetResourceAsync(EA::ResourceMan::Key* pKey, void** ppOut, void* p3, int a4,
                           void* a5, void* pFactory, void* p7, EA::ResourceMan::Key* pKeyOut); // 0x008df460
-    char ReloadResource(EA::ResourceMan::Key* pKey, void* p2, int a4, void* pFactory, int* p5); // 0x008df7a0
+    bool ReloadResource(const EA::ResourceMan::Key& key, EA::ResourceMan::Resource* pResource, void* pArg, EA::ResourceMan::Database* pDatabase, EA::ResourceMan::Factory* pFactory); // 0x008df7a0
     char GetPrivateResource(int a1, int a2, int a3, int a4, int a5, int a6); // 0x008df940
     int  FindTextStyleType(int nType);                     // 0x008df970
     void* FindResourceFactory(EA::ResourceMan::Key* pKey, EA::ResourceMan::Key* pOut,
@@ -1610,7 +1619,7 @@ char ManagerImpl::CheckCacheInternal(EA::ResourceMan::CacheRes* p1, EA::Resource
                 }
                 if (dst) {
                     if (flag) mMutex.Unlock();
-                    AutoRefCount& ref = *reinterpret_cast<AutoRefCount*>(&p1);
+                    ::AutoRefCount& ref = *reinterpret_cast<::AutoRefCount*>(&p1);
                     ref.mp = 0;
                     EA::ResourceMan::CacheRes* f = found;
                     bl = f->Convert(ref.AsPPTypeParam());
@@ -2001,7 +2010,7 @@ char ManagerImpl::GetResourceInternal(char bFlag, EA::ResourceMan::Key* pKey, vo
                 mMutex.Lock(*reinterpret_cast<const unsigned int*>(g_1436ab8));
                 EA::ResourceMan::CacheRes* const cachedKey = reinterpret_cast<EA::ResourceMan::CacheRes*>(pUse);
                 if (CheckCacheInternal(cachedKey,
-                        reinterpret_cast<EA::ResourceMan::CacheRes**>(reinterpret_cast<AutoRefCount*>(&cached)->AsPPTypeParam()), 0, 1)) {
+                        reinterpret_cast<EA::ResourceMan::CacheRes**>(reinterpret_cast<::AutoRefCount*>(&cached)->AsPPTypeParam()), 0, 1)) {
                     RM_VF(*ppObj, 4, FnRelease)(*ppObj);
                     *reinterpret_cast<EA::ResourceMan::CacheRes**>(ppObj) = cached.mp;
                     cached.mp = 0;
@@ -2136,55 +2145,52 @@ char ManagerImpl::GetResourceAsync(EA::ResourceMan::Key* pKey, void** ppOut, voi
 }
 
 // @ 0x008df7a0
-char ManagerImpl::ReloadResource(EA::ResourceMan::Key* pKey, void* p2, int a4, void* pFactory, int* p5)
+bool ManagerImpl::ReloadResource(const EA::ResourceMan::Key& key, EA::ResourceMan::Resource* pResource, void* pArg,
+                                 EA::ResourceMan::Database* pDatabase, EA::ResourceMan::Factory* pFactory)
 {
-    typedef void*  (__thiscall* FnVf58)(void*, EA::ResourceMan::Key*);
-    typedef void*  (__thiscall* FnVf48)(void*, uint32, uint32);
-    typedef char   (__thiscall* FnVf34)(void*, EA::ResourceMan::Key*, void**, int, int, int, int);
-    typedef char   (__thiscall* FnVf24)(void*, void*, void*, int, void*);
-    typedef void   (__thiscall* FnVf24v)(void*);
-    typedef void   (__thiscall* FnRelease)(void*);
+    struct TypeVec_s008df7a0 { uint32 mType; uint32* mpBegin; uint32* mpEnd; };
 
-    char bInit = 0;
-    char bFound = 0;
-    void* pRef = 0;
-    void* pOwner = p5;
-    if (!pFactory)
-        pFactory = RM_VF(this, 0x58, FnVf58)(this, pKey);
-    void* it[2];
-    mResourceToRecordMap.find(it, &pKey->mType);
-    bool bCleanup = false;
-    if (it[0] == mResourceToRecordMap.mpBucketArray[mResourceToRecordMap.mnBucketCount]) {
-        if (!pOwner) {
-            pOwner = RM_VF(this, 0x48, FnVf48)(this, pKey->mType, *reinterpret_cast<uint32*>(reinterpret_cast<char*>(p2) + 0xc));
-            if (!pOwner) bCleanup = true;
-        }
-        if (!bCleanup) {
-            if (pRef) { void* t = pRef; pRef = 0; RM_VF(t, 0, FnRelease)(t); }
-            bInit = RM_VF(pFactory, 0x34, FnVf34)(pFactory, pKey, &pRef, 1, 3, 1, 0);
-        }
+    EA::ResourceMan::Manager* pManager = reinterpret_cast<EA::ResourceMan::Manager*>(this);
+    bool bResult = false;
+    bool bOpen = false;
+    EA::AutoRefCount<EA::ResourceMan::Record> record;
+    if (!pDatabase)
+        pDatabase = pManager->FindDatabase(key);
+    HashTable* pMap = &mResourceToRecordMap;
+    HashTable::ResourceIter it = pMap->find(key.mType);
+    if (it.mpNode == pMap->mpBucketArray[pMap->mnBucketCount]) {
+        if (!pFactory)
+            pFactory = pManager->FindFactory(key.mType, pResource->mKey.mType);
+        if (pFactory)
+            bOpen = pDatabase->OpenRecord(key, record.AsPPTypeParam(), 1, 3, 1, 0);
     } else {
-        EA::ResourceMan::Key key = *pKey;
-        uint32* pEnd = *reinterpret_cast<uint32**>(reinterpret_cast<char*>(it[0]) + 8);
-        for (uint32* pCur = *reinterpret_cast<uint32**>(reinterpret_cast<char*>(it[0]) + 4); pCur != pEnd; ++pCur) {
-            key.mType = *pCur;
-            void* pFound = pOwner;
-            if (!pOwner) {
-                pFound = RM_VF(this, 0x48, FnVf48)(this, key.mType, *reinterpret_cast<uint32*>(reinterpret_cast<char*>(p2) + 0xc));
-                if (!pFound) continue;
+        TypeVec_s008df7a0* pTypes = static_cast<TypeVec_s008df7a0*>(it.mpNode);
+        EA::ResourceMan::Key typeKey = key;
+        uint32* pCur = pTypes->mpBegin;
+        uint32* const pEnd = pTypes->mpEnd;
+        while (pCur != pEnd) {
+            typeKey.mType = *pCur;
+            EA::ResourceMan::Factory* pFound = pFactory;
+            if (!pFound) {
+                pFound = pManager->FindFactory(typeKey.mType, pResource->mKey.mType);
+                if (!pFound) {
+                    ++pCur;
+                    continue;
+                }
             }
-            if (pRef) { void* t = pRef; pRef = 0; RM_VF(t, 0, FnRelease)(t); }
-            bInit = RM_VF(pFactory, 0x34, FnVf34)(pFactory, &key, &pRef, 1, 3, 1, 0);
-            if (bInit) { pOwner = pFound; break; }
+            bOpen = pDatabase->OpenRecord(typeKey, record.AsPPTypeParam(), 1, 3, 1, 0);
+            if (bOpen) {
+                pFactory = pFound;
+                break;
+            }
+            ++pCur;
         }
     }
-    if (pOwner && bInit && !bCleanup) {
-        bFound = RM_VF(pOwner, 0x24, FnVf24)(pOwner, pRef, p2, a4,
-                                              reinterpret_cast<void*>(*reinterpret_cast<uint32*>(reinterpret_cast<char*>(p2) + 0xc)));
-        RM_VF(pRef, 0x24, FnVf24v)(pRef);
+    if (pFactory && bOpen) {
+        bResult = pFactory->ReadResource(record, pResource, pArg, pResource->mKey.mType);
+        record->RecordClose();
     }
-    if (pRef) RM_VF(pRef, 0, FnRelease)(pRef);
-    return bFound;
+    return bResult;
 }
 
 // @ 0x008df940
@@ -3132,33 +3138,31 @@ int ManagerImpl::Fn8e0c10(void* pUnused, KeyVec_s008e08c0* pOut, uint32 nKey)
 // @ 0x008e0d30
 char ManagerImpl::RegisterDatabase(char bAdd, void* pDatabase, int a3)
 {
+    char bResult = 0;
+    EA::ResourceMan::Database* pDB = static_cast<EA::ResourceMan::Database*>(pDatabase);
     if (bAdd) {
         typedef char (__thiscall* FnVf54)(void*, void*, int);
-        if (reinterpret_cast<FnVf54>((*reinterpret_cast<void***>(this))[0x54 / 4])(this, pDatabase, 0))
-            return 0;
-        mpDatabaseList->Add(pDatabase, a3);
-        typedef void (__thiscall* FnAddRef)(void*);
-        reinterpret_cast<FnAddRef>((*reinterpret_cast<void***>(pDatabase))[0x04 / 4])(pDatabase);
-        typedef char (__thiscall* FnVf44)(void*, int, void*, int);
-        return reinterpret_cast<FnVf44>((*reinterpret_cast<void***>(pDatabase))[0x44 / 4])(pDatabase, 1, this, 1);
+        if (!reinterpret_cast<FnVf54>((*reinterpret_cast<void***>(this))[0x54 / 4])(this, pDatabase, 0)) {
+            mpDatabaseList->Add(pDatabase, a3);
+            pDB->Init();
+            bResult = pDB->Attach(true, reinterpret_cast<EA::ResourceMan::Manager*>(this), true);
+        }
+    } else {
+        for (EA::ResourceMan::DatabaseListImpl::DbListNode* pNode = mpDatabaseList->mAnchor.Next();
+             pNode; pNode = pNode->Next()) {
+            EA::ResourceMan::Database* pFound = static_cast<EA::ResourceMan::Database*>(pNode->mpValue);
+            if (pFound == pDB) {
+                pDB->AddRef();
+                mpDatabaseList->Erase(reinterpret_cast<EA::ResourceMan::DbNode**>(&pNode));
+                bResult = pDB->Attach(false, reinterpret_cast<EA::ResourceMan::Manager*>(this), true);
+                if (pFound->GetRefCount() == 1)
+                    pFound->Shutdown();
+                pDB->Release();
+                break;
+            }
+        }
     }
-    for (EA::ResourceMan::DatabaseListImpl::DbListNode* pNode = mpDatabaseList->mAnchor.mpNext;
-         pNode; pNode = pNode->mpNext) {
-        void* pFound = pNode->mpValue;
-        if (pFound != pDatabase) continue;
-        void* pSub = reinterpret_cast<char*>(pFound) + 4;
-        typedef void (__thiscall* FnVf0)(void*);
-        reinterpret_cast<FnVf0>((*reinterpret_cast<void***>(pSub))[0])(pSub);
-        mpDatabaseList->Erase(reinterpret_cast<EA::ResourceMan::DbNode**>(&pNode));
-        typedef char (__thiscall* FnVf44)(void*, int, void*, int);
-        char bOk = reinterpret_cast<FnVf44>((*reinterpret_cast<void***>(pFound))[0x44 / 4])(pFound, 0, this, 1);
-        typedef int (__thiscall* FnVf10)(void*);
-        if (reinterpret_cast<FnVf10>((*reinterpret_cast<void***>(pFound))[0x10 / 4])(pFound) == 1)
-            reinterpret_cast<FnVf0>((*reinterpret_cast<void***>(pFound))[0x08 / 4])(pFound);
-        reinterpret_cast<FnVf0>((*reinterpret_cast<void***>(pSub))[1])(pSub);
-        return bOk;
-    }
-    return 0;
+    return bResult;
 }
 
 // @ 0x008e0e10

@@ -1299,14 +1299,11 @@ struct SimObj : SelfOps {
     uint32_t mE_164;                           // +0x164
     uint32_t mF_168;                           // +0x168
     uint32_t mG_16c;                           // +0x16c
-    uint32_t pad170[(0x1b8e08 - 0x170) / 4];   // +0x170 .. +0x1b8e04
-    // +0x1b8e08 .. +0x1e5ef is a large opaque region (the same offset as
-    // +0x1e5f0 only when the object has no intervening members); modelled as
-    // an unchecked byte span so the following members land exactly.
-    uint8_t  mbFlag_1b8e08;                    // +0x1b8e08
-    uint8_t  padBig[0x57E7];                   // +0x1b8e09 .. +0x1e5ef
+    uint32_t pad170[(0x1e5f0 - 0x170) / 4];    // +0x170 .. +0x1e5ec
     void*    mpTreeRoot_1e5f0;                 // +0x1e5f0
     void*    mpTreeHead_1e5f4;                 // +0x1e5f4
+    uint8_t  padBig[0x1b8e08 - 0x1e5f8];       // +0x1e5f8 .. +0x1b8e07 (opaque)
+    uint8_t  mbFlag_1b8e08;                    // +0x1b8e08
 
     void  fillSlot(SimEnt* ent);               // 0x00b04aa0
     void* findSlot(uint id, int species);      // 0x00b04ba0
@@ -6548,52 +6545,63 @@ int FUN_00b048f0(int cur, int end, int out)
     return out;
 }
 
+// A species seen through its vtable: slot 6 (+0x18) returns the species' resource key.
+struct SpeciesVtbl {
+    void* mSlots_00[6];                                                          // +0x00
+    const Simulator::ResourceKeyValue* (__thiscall* GetKey)(Species* species);   // +0x18
+};
+struct SpeciesWithVtbl {
+    const SpeciesVtbl* mpVtbl_00;                                                // +0x00
+};
+
 // @ 0x00b04aa0
 void SimObj::fillSlot(SimEnt* ent)
 {
-    unsigned char flag = (unsigned char)(ent->mFlags_30 & 1);
-    uint   key  = ent->mId_20;
-    if (ent->mpSub_08 == 0 && flag == 0)
+    uint key  = ent->mId_20;
+    uint local = key;
+    bool flag = (ent->mFlags_30 & 1) != 0;
+    if (ent->mpSub_08 == 0 && !flag)
         return;
 
-    uint* tail = (uint*)this->mpTreeHead_1e5f4;
-    uint  local = key;
+    uint* tail  = (uint*)this->mpTreeHead_1e5f4;
     uint* found = (uint*)rbtree_find(this->mpTreeRoot_1e5f0, tail, &local,
                                      this->mbFlag_1b8e08);
-    uint* sel = tail;
+    uint* sel;
     if (found != tail && key >= *found && found != found + 0x66a)
         sel = found;
-    if (sel == tail)
+    else
+        sel = tail;
+    if (sel == (uint*)this->mpTreeHead_1e5f4)
         return;
 
-    uint32_t p = ((IdLookup*)FUN_00b3d3b0())->Lookup((Req*)ent);
+    uint32_t p = ((IdLookup*)::SP::GamePlantManager())->Lookup((Req*)ent);
     if (!p)
         return;
-    Species* sp = GetSpeciesMgr()->GetSpeciesFromID(p);
+    Species* sp = ((SpeciesMgr*)::SP::PlantSpeciesManager())->GetSpeciesFromID(p);
     if (!sp)
         return;
-    uint id = sp->GetKind();
-    uint* slot;
-    if (id == 0x29c388a)
-        slot = &sel[0xd];
-    else if (id == 0x3a8be428)
-        slot = &sel[0xa];
-    else if (id == 0x6d60a1cc)
-        slot = &sel[0x10];
-    else
+    Simulator::ResourceKeyValue* slot;
+    switch (sp->GetKind()) {
+    case 0x6d60a1cc:
+        slot = (Simulator::ResourceKeyValue*)&sel[0x10];
+        break;
+    case 0x3a8be428:
+        slot = (Simulator::ResourceKeyValue*)&sel[0xa];
+        break;
+    case 0x29c388a:
+        slot = (Simulator::ResourceKeyValue*)&sel[0xd];
+        break;
+    default:
         return;
+    }
     if (!slot)
         return;
     if (flag) {
-        slot[0] = 0;
-        slot[1] = 0;
-        slot[2] = 0;
+        *slot = Simulator::ResourceKeyValue();
         return;
     }
-    const void* src = sp->GetPosition();
-    slot[0] = ((const uint*)src)[0];
-    slot[1] = ((const uint*)src)[1];
-    slot[2] = ((const uint*)src)[2];
+    const SpeciesVtbl* vtbl = ((SpeciesWithVtbl*)sp)->mpVtbl_00;
+    *slot = *vtbl->GetKey(sp);
 }
 
 // @ 0x00b04ba0
@@ -11650,26 +11658,29 @@ void PlanetCls::FUN_00c74730(void* k1, void* k2)
     unsigned* a1 = (unsigned*)k1;
     unsigned* a2 = (unsigned*)k2;
     if (a2[0] != a1[0] || a2[1] != a1[1] || a2[2] != a1[2]) {
-        ComCtxRef* pd = mPData;
-        void* e = FUN_00ac0d80(pd->mVecD0.begin, pd->mVecD0.end, a1);
-        if (e != pd->mVecD0.end) {
+        EaVec* vec = &mPData->mVecD0;
+        void* last = vec->end;
+        void* e = FUN_00ac0d80(vec->begin, last, a1);
+        if (e != last) {
             ((unsigned*)e)[0] = a2[0];
             ((unsigned*)e)[1] = a2[1];
             ((unsigned*)e)[2] = a2[2];
         }
         if (SetSpeciesAsScanned(a1)) {
             void* k;
-            k = mPData->GetCommContext();
+            k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
             PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
             ScanNode* node = (ScanNode*)s->mScanned.find(&k);
-            *(char*)node->mMaps[0].insert(a2) = 1;
+            EaMap* maps = node->mMaps;
+            *(char*)maps->insert(a2) = 1;
         }
         {
             void* k;
-            k = mPData->GetCommContext();
+            k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
             PlanetCls* s = (PlanetCls*)((NounMgr*)NounManager())->GetCurrentTerrainSphere();
             ScanNode* node = (ScanNode*)s->mScanned.find(&k);
-            ((PlanetCls*)((char*)node + 8))->FUN_00c73350((int*)a1);
+            EaMap* maps = node->mMaps;
+            ((PlanetCls*)maps)->FUN_00c73350((int*)a1);
         }
     }
 }

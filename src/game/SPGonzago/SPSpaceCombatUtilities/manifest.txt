@@ -32,3 +32,4 @@
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _FUN_0102af80  0102af80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _FUN_0102b010  0102b010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?FUN_0102b4f0@@YAXHPAX@Z  0102b4f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _FUN_0102bc90  0102bc90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

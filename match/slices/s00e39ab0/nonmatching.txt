@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00e39ab0  669  complete; both change records are built with the same fields/calls (IntVector alloc, empire lookups, rotation triples), but MSVC rematerialises the null success value via ebp and emits a second epilogue where the original keeps `xor esi,esi` at the top and shares one epilogue; record-padding and field store order also differ (829 vs 816 bytes)
-00e3a570  273  complete ClampToCirclePair; same two-circle clamp and sqrtf branches, but the original mixes x87 loads with SSE sqrt/comiss and evaluates the r*r - dx*dx temporaries in a different order, so the frame is 0xc instead of 0x10 (293 vs 311 bytes)
