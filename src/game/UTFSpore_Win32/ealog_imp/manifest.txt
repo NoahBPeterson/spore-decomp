@@ -19,7 +19,7 @@
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?FilterEnabled@LogReporterOps@Trace@EA@@QAEHPBVTraceHelper@23@@Z  00923700  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?FilterEnabled2@LogReporterOps@Trace@EA@@QAEHPBVLogRecord@23@@Z  00923740  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?EnumerateLogReporters@Server@Trace@EA@@UAEIQAPAVILogReporter@23@I@Z  00923840  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ealog_imp.cpp  ?IsFiltered@ServerTracer@Trace@EA@@QAE_NPBVTraceHelper@23@@Z  00923930  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/ealog_imp.cpp  ?IsFiltered@Server@Trace@EA@@UBE_NABVTraceHelper@23@@Z  00923930  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?ShowAlert@LogReporterOps@Trace@EA@@QAEXPBVLogRecord@23@@Z  00923a60  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?DebugPrint@LogReporterOps@Trace@EA@@QAEHPBVLogRecord@23@@Z  00923aa0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?DoNukeSubtree@RBTreeMap@Trace@EA@@QAEXPAURBNode@23@@Z  00923b40  /O2 /MD /Gy /TP /Isrc/game/include
@@ -54,5 +54,5 @@
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?AddLogReporter@Server@Trace@EA@@UAE_NPAVILogReporter@23@@Z  009248f0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  __unwindfunclet$?InitDefaults@ServerDefaults_s697c40@Trace@EA@@QAEXXZ$0  0120d2f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ??0LogFormatterFancy_s0092_34f0@Trace@EA@@QAE@PBD@Z  009244d0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/ealog_imp.cpp  ?Trace@ServerTracer@0EA@@QAEIPBVTraceHelper@02@PBD@Z  00923990  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/ealog_imp.cpp  ?Trace@Server@0EA@@UAEHABVTraceHelper@02@PBD@Z  00923990  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ??0LogFormatterSimple_s0092_34f0@Trace@EA@@QAE@PBD@Z  009243d0  /O2 /MD /Gy /TP /Isrc/game/include

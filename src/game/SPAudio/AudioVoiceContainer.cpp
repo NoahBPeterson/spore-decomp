@@ -73,28 +73,27 @@ namespace core {
 }
 }
 }
+namespace s0112be40 { struct System { void Lock(); void Unlock(); }; }  // defined in Havok/_at_01120000.cpp
 namespace rw {
 namespace audio {
 namespace core {
 class System_s00a3_3ee0 { public:
-    void Enter();                                               // 0x0112c600
-    void Leave();                                               // 0x0112c620
     AttributeSet* GetMasteringVoice();                                // 0x00ff35d0
 };
+extern System* gSystem;                                             // 0x016e61a8
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-Voice_s00a3_3ee0* __cdecl CreateVoice(int flag, int numPlugins, PlugInConfig_s00a3_3ee0* configs, AttributeSet*** outPlugins, System_s00a3_3ee0* sys);  // 0x0112e720
+Voice_s00a3_3ee0* __cdecl CreateVoice(int flag, int numPlugins, PlugInConfig_s00a3_3ee0* configs, AttributeSet*** outPlugins, System* sys);  // 0x0112e720
 }
 }
 }
-extern rw::audio::core::System_s00a3_3ee0* g_pAudioSystem_s00a3_3ee0;   // 0x016e61a8
 struct ScopedLock {
-    ScopedLock() { rw::audio::core::System_s00a3_3ee0* s = g_pAudioSystem_s00a3_3ee0; if (s) s->Enter(); }
-    ~ScopedLock() { rw::audio::core::System_s00a3_3ee0* s = g_pAudioSystem_s00a3_3ee0; if (s) s->Leave(); }
+    ScopedLock() { rw::audio::core::System* s = rw::audio::core::gSystem; if (s) ((::s0112be40::System*)s)->Lock(); }
+    ~ScopedLock() { rw::audio::core::System* s = rw::audio::core::gSystem; if (s) ((::s0112be40::System*)s)->Unlock(); }
 };
 namespace EA {
 namespace Audio {
@@ -277,7 +276,6 @@ struct VoiceContainer_s00a2_6e10 {
     bool Reconnect();  // 0x00a34c90 (EA::Audio::VoiceContainer::Reconnect)
     bool AddPropertyBinding(uint32_t prop, uint32_t pluginId, uint32_t guid, int attr, const float* pDefault);
     void SetSendId(uint32_t id);  // 0x00a34d70 (EA::Audio::VoiceContainer::SetSendId)
-    bool HasPropertyBinding(uint32_t prop);  // 0x00a33e90 (EA::Audio::VoiceContainer::HasPropertyBinding)
 };
 }
 }
@@ -364,16 +362,14 @@ struct Binding
 }
 namespace EA {
 namespace Audio {
-struct CoreSystem
+struct CoreSystem : ::s0112be40::System
 {
-    void Lock();             // 0x0112c600
-    void Unlock();           // 0x0112c620
 };
 }
 }
 namespace EA {
 namespace Audio {
-extern CoreSystem* gpCoreSystem;    // 0x016e61a8
+inline CoreSystem* GetCoreSystem() { return (CoreSystem*)::rw::audio::core::gSystem; }
 }
 }
 namespace EA {
@@ -399,8 +395,8 @@ struct VoiceContainer_s00a2_af30
 namespace EA {
 namespace Audio {
 struct CoreSystemLock {
-    CoreSystemLock() { if (gpCoreSystem) gpCoreSystem->Lock(); }
-    ~CoreSystemLock() { if (gpCoreSystem) gpCoreSystem->Unlock(); }
+    CoreSystemLock() { if (GetCoreSystem()) GetCoreSystem()->Lock(); }
+    ~CoreSystemLock() { if (GetCoreSystem()) GetCoreSystem()->Unlock(); }
 };
 }
 }
@@ -433,7 +429,7 @@ void VoiceContainer_s00a2_af30::CommitBoundProperties()
 
 // @ 0x00a33e90
 namespace EA { namespace Audio {
-bool VoiceContainer_s00a2_af30::HasPropertyBinding(uint32_t property)
+__declspec(noinline) bool VoiceContainer_s00a2_af30::HasPropertyBinding(uint32_t property)
 {
     int count = (int)(mpBindingsEnd - mpBindingsBegin);
     int i = 0;
@@ -604,7 +600,7 @@ bool VoiceContainer_s00a2_6e10::Create(uint8_t flag)
 {
     mbConnected = false;
     ScopedLock lock;
-    mpVoice = rw::audio::core::CreateVoice(flag, ChainCount(this), mChain.mpBegin, &mppPlugins, g_pAudioSystem_s00a3_3ee0);
+    mpVoice = rw::audio::core::CreateVoice(flag, ChainCount(this), mChain.mpBegin, &mppPlugins, rw::audio::core::gSystem);
     if (!mpVoice)
         return false;
     int n = mBindings.size();
@@ -641,7 +637,7 @@ void VoiceContainer_s00a2_6e10::Destroy()
 namespace EA { namespace Audio {
 bool VoiceContainer_s00a2_6e10::ConnectToMasteringVoice(rw::audio::core::AttributeSet* plugin)
 {
-    rw::audio::core::System_s00a3_3ee0* sys = g_pAudioSystem_s00a3_3ee0;
+    rw::audio::core::System* sys = rw::audio::core::gSystem;
     if (!sys)
         return false;
     if (!plugin) {
@@ -655,7 +651,7 @@ bool VoiceContainer_s00a2_6e10::ConnectToMasteringVoice(rw::audio::core::Attribu
         plugin = last;
     }
     ScopedLock lock;
-    rw::audio::core::AttributeSet* master = sys->GetMasteringVoice();
+    rw::audio::core::AttributeSet* master = ((rw::audio::core::System_s00a3_3ee0*)sys)->GetMasteringVoice();
     plugin->Connect(0, &master);
     return true;
 }
@@ -665,7 +661,7 @@ bool VoiceContainer_s00a2_6e10::ConnectToMasteringVoice(rw::audio::core::Attribu
 namespace EA { namespace Audio {
 bool VoiceContainer_s00a2_6e10::DisconnectFromMasteringVoice(rw::audio::core::AttributeSet* plugin)
 {
-    rw::audio::core::System_s00a3_3ee0* sys = g_pAudioSystem_s00a3_3ee0;
+    rw::audio::core::System* sys = rw::audio::core::gSystem;
     if (!sys)
         return false;
     if (!plugin) {
@@ -933,7 +929,7 @@ bool VoiceContainer_s00a2_6e10::Reconnect()
 namespace EA { namespace Audio {
 bool VoiceContainer_s00a2_6e10::AddPropertyBinding(uint32_t prop, uint32_t pluginId, uint32_t guid, int attr, const float* pDefault)
 {
-    if (HasPropertyBinding(prop))
+    if (((VoiceContainer_s00a2_af30*)this)->HasPropertyBinding(prop))
         return false;
     tBinding_s00a3_3ee0 tmp;
     tmp.mProperty = 0;

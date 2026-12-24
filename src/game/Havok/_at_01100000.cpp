@@ -21,13 +21,8 @@ struct hkBoxBoxOriginCache {  // defined in Havok/_at_010d0000.cpp
 };
 
 // unnamed retail callees and globals (address in the comment)
-extern void* g_hkPredGskAgent3_createFunc;            // 0x010FF820
 extern void* g_hkPredGskAgent3_destroyFunc;           // 0x010FF800
 extern void* g_hkPredGskAgent3_cleanupFunc;           // 0x010FF880
-extern void* g_hkPredGskAgent3_removePointFunc;       // 0x010FF760
-extern void* g_hkPredGskAgent3_commitPotentialFunc;   // 0x010FF7A0
-extern void* g_hkPredGskAgent3_createZombieFunc;      // 0x010FF7D0
-extern void* g_hkPredGskAgent3_sepNormalFunc;         // 0x010FF8C0
 extern void* g_hkPredGskAgent3_processFunc;           // 0x010FF9E0
 
 // Virtual calls on objects whose classes are not known yet: only the slots used in this file are named.
@@ -44,25 +39,29 @@ struct hkSlots10_s0110
     virtual void slot10(const void* ids, int count, void* vertices);                             // +0x28
 };
 // ---- items of slice s01100cf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_hkPredGskAgent3_createFunc;            // 0x010FF820
 extern void* g_hkPredGskAgent3_destroyFunc;           // 0x010FF800
 extern void* g_hkPredGskAgent3_cleanupFunc;           // 0x010FF880
-extern void* g_hkPredGskAgent3_removePointFunc;       // 0x010FF760
-extern void* g_hkPredGskAgent3_commitPotentialFunc;   // 0x010FF7A0
-extern void* g_hkPredGskAgent3_createZombieFunc;      // 0x010FF7D0
-extern void* g_hkPredGskAgent3_sepNormalFunc;         // 0x010FF8C0
 extern void* g_hkPredGskAgent3_processFunc;           // 0x010FF9E0
+namespace mig_s010ff6d0 {
+struct hkAgent3Input;
+struct hkAgentEntry_s010ff6d0;
+void* hkGsk_cacheInit(const hkAgent3Input& input, hkAgentEntry_s010ff6d0* entry, void* cache);   // 0x010ff820
+}
+extern "C" void hkPredGskAgent3_removePoint();        // 0x010ff760
+extern "C" void hkPredGskAgent3_commitPotential();    // 0x010ff7a0
+extern "C" void hkPredGskAgent3_updatePoint();        // 0x010ff7d0
+extern "C" void hkPredGskAgent3_sepNormal();          // 0x010ff8c0
 struct Agent3Funcs {
-    void* m_createFunc;                               // +0x00  0x010FF820
+    void* (*m_createFunc)(const mig_s010ff6d0::hkAgent3Input&, mig_s010ff6d0::hkAgentEntry_s010ff6d0*, void*);                               // +0x00  0x010FF820
     void* m_destroyFunc;                              // +0x04  0x010FF800
     void* m_cleanupFunc;                              // +0x08  0x010FF880
-    void* m_removePointFunc;                          // +0x0c  0x010FF760
-    void* m_commitPotentialFunc;                      // +0x10  0x010FF7A0
-    void* m_createZombieFunc;                         // +0x14  0x010FF7D0
+    void (*m_removePointFunc)();                          // +0x0c  0x010FF760
+    void (*m_commitPotentialFunc)();                      // +0x10  0x010FF7A0
+    void (*m_createZombieFunc)();                         // +0x14  0x010FF7D0
     void* m_updateFilterFunc;                         // +0x18  null
     void* m_invalidateTimFunc;                        // +0x1c  null
     void* m_warpTimeFunc;                             // +0x20  null
-    void* m_sepNormalFunc;                            // +0x24  0x010FF8C0
+    void (*m_sepNormalFunc)();                            // +0x24  0x010FF8C0
     void* m_processFunc;                              // +0x28  0x010FF9E0
     char  m_isPredictive;                             // +0x2c  1
     char  m_ignoreSymmetricVersion;                   // +0x2d  0
@@ -267,18 +266,36 @@ public:
     unsigned char m_bool;
 };
 class hkVector4_s0110_2fc0 { public: float x, y, z, w; };
+class hkTransform_s00b6_5b10 {   // defined in Havok/_at_01080000.cpp
+public:
+    void setInverse(const hkTransform_s00b6_5b10& t);                                          // 0x01080e70
+    void setMulInverseMul(const hkTransform_s00b6_5b10& a, const hkTransform_s00b6_5b10& b);   // 0x010810f0
+};
+struct hkTransform_s01209f50;
 class hkTransform_s0110_2fc0 { public:
     hkVector4_s0110_2fc0 m_rot[3];
     hkVector4_s0110_2fc0 m_trans;
-    void setMulInverseMul(const hkTransform_s0110_2fc0& a, const hkTransform_s0110_2fc0& b);   // this = inverse(a) * b
-    void setInverse(const hkTransform_s0110_2fc0& t);
+    __forceinline void setMulInverseMul(const hkTransform_s0110_2fc0& a, const hkTransform_s0110_2fc0& b)   // this = inverse(a) * b
+    {
+        ((hkTransform_s00b6_5b10*)this)->setMulInverseMul(*(const hkTransform_s00b6_5b10*)&a, *(const hkTransform_s00b6_5b10*)&b);
+    }
+    __forceinline void setInverse(const hkTransform_s0110_2fc0& t)
+    {
+        ((hkTransform_s00b6_5b10*)this)->setInverse(*(const hkTransform_s00b6_5b10*)&t);
+    }
 };
-class hkSweptTransform { public: uint32_t m_data[20]; };                            // 0x50 bytes at hkMotionState+0x40
+struct hkSweptTransform { uint32_t m_data[20]; };                                // 0x50 bytes at hkMotionState+0x40
 class hkMotionState { public:                                                       // hkCdBody::m_motion points at one
     hkTransform_s0110_2fc0 m_transform;                                                 // +0
     hkSweptTransform m_sweptTransform;                                       // +0x40
 };
-struct hkSweptTransformUtil { static void lerp2(const hkSweptTransform& swept, float t, hkTransform_s0110_2fc0& out); };
+struct hkSweptTransformUtil {
+    static void lerp2(const hkSweptTransform& swept, float t, hkTransform_s01209f50& out);   // 0x01209c50
+    static __forceinline void lerp2(const hkSweptTransform& swept, float t, hkTransform_s0110_2fc0& out)
+    {
+        lerp2(swept, t, *(hkTransform_s01209f50*)&out);
+    }
+};
 
 class hkMemory { public:
     virtual void* allocate(int nbytes, int memClass);                        // slot 0
@@ -539,7 +556,7 @@ struct hkCollideTriangleUtil {
         hkVector4_s0110_7270 closestAminusClosestB;
         float distanceSquared;
     };
-    static int closestLineSegLineSeg(const hkVector4_s0110_7270& A, const hkVector4_s0110_7270& dA, const hkVector4_s0110_7270& B,
+    static __forceinline int closestLineSegLineSeg(const hkVector4_s0110_7270& A, const hkVector4_s0110_7270& dA, const hkVector4_s0110_7270& B,
                                      const hkVector4_s0110_7270& dB, ClosestLineSegLineSegResult& r);
 };
 extern "C" void hkCollideCapsuleUtilManifoldCapsVsCaps_s0110_7270(const float* a, float ra, const float* b, float rb,
@@ -615,6 +632,9 @@ public:
     int addPoint(const hkCdBody& bodyA, const hkCdBody& bodyB,
                  hkFeatureContactPoint& fcp);                                    // 0x010ec540
 };
+namespace ns_010ec0a0 {
+class hkBoxBoxManifold_s010ec0a0 { public: void removePoint(int index); };       // 0x010ec4a0
+}
 class hkBool_s010d_9470 { public: char m_bool; hkBool_s010d_9470() {} hkBool_s010d_9470(bool b) : m_bool(b ? 1 : 0) {} operator bool() const { return m_bool != 0; } };
 class hkContactPoint_s010d_9470 { public: float m_data[8]; };
 
@@ -671,8 +691,15 @@ struct SlotSet {
     Slot    mSlots[8];                                     // +0x00
     uint8_t m20;                                           // +0x20  added counter
     uint8_t m21;                                           // +0x21  used slot count
-    int32_t Reserve(uint32_t a, uint32_t b, Req* req);      // 0x010ec540
-    void    Release(int32_t handle);                        // 0x010ec4a0
+    __forceinline int32_t Reserve(uint32_t a, uint32_t b, Req* req)    // 0x010ec540
+    {
+        return ((hkBoxBoxManifold_s010ec0a0*)this)->addPoint(
+            *(const hkCdBody*)a, *(const hkCdBody*)b, *(hkFeatureContactPoint*)req);
+    }
+    __forceinline void Release(int32_t handle)                          // 0x010ec4a0
+    {
+        ((ns_010ec0a0::hkBoxBoxManifold_s010ec0a0*)this)->removePoint(handle);
+    }
 };
 struct Node {
     float    m00;       // +0x00
@@ -716,10 +743,26 @@ struct SlotScatter {
     float    mB0;       // +0xb0  clearance radius
 
     void Place(SlotSet* set, int32_t key, uint32_t mask, float limit);   // 0x011090b0
-    void QuerySlot(Hit* out, Req* req);                                  // 0x01108ac0
-    void CommitA(Node* node, int32_t* handle, Hit* out);                 // 0x01108a10
-    void CommitB(Node* node, int32_t* handle, Hit* out);                 // 0x01108b80
-    void CommitC(Node* node, int32_t* handle, Hit* out);                 // 0x01108c30
+    __forceinline void QuerySlot(Hit* out, Req* req)   // 0x01108ac0
+    {
+        ((hkBoxBoxCollisionDetection*)this)->faceBVertexAValidationDataFromFeatureId(
+            *(hkFeaturePointCache*)out, *(const hkFeatureContactPoint*)req);
+    }
+    __forceinline void CommitA(Node* node, int32_t* handle, Hit* out)   // 0x01108a10
+    {
+        ((hkBoxBoxCollisionDetection*)this)->faceAVertexBContactPointFromFeaturePointCache(
+            *(hkProcessCdPoint*)node, *(const hkFeatureContactPoint*)handle, *(const hkFeaturePointCache*)out);
+    }
+    __forceinline void CommitB(Node* node, int32_t* handle, Hit* out)   // 0x01108b80
+    {
+        ((hkBoxBoxCollisionDetection*)this)->faceBVertexAContactPointFromFeaturePointCache(
+            *(hkProcessCdPoint*)node, *(const hkFeatureContactPoint*)handle, *(const hkFeaturePointCache*)out);
+    }
+    __forceinline void CommitC(Node* node, int32_t* handle, Hit* out)   // 0x01108c30
+    {
+        ((hkBoxBoxCollisionDetection*)this)->edgeEdgeContactPointFromFeaturePointCache(
+            *(hkProcessCdPoint*)node, *(const hkFeatureContactPoint*)handle, *(const hkFeaturePointCache*)out);
+    }
 };
 // ---- items of slice s011090b0 end
 
@@ -792,13 +835,20 @@ struct hkBoxBoxManifold_s0110_a0d0
     unsigned char         mCount20;      // 0x20
     unsigned char         mCount21;      // 0x21
 
-    void removePoint(int index);         // @ 0x010ec4a0
+    __forceinline void removePoint(int index)         // 0x010ec4a0
+    {
+        ((ns_010ec0a0::hkBoxBoxManifold_s010ec0a0*)this)->removePoint(index);
+    }
 };
 struct TC_contactPoint
 {
     void FUN_01108a10(hkProcessCdPoint_s0110_a0d0&, const hkFeatureContactPoint_s0110_a0d0&, const hkFeaturePointCache_s0110_a0d0&);  // faceAVertexB
     void FUN_01108b80(hkProcessCdPoint_s0110_a0d0&, const hkFeatureContactPoint_s0110_a0d0&, const hkFeaturePointCache_s0110_a0d0&);  // faceBVertexA
-    void FUN_01108c30(hkProcessCdPoint_s0110_a0d0&, const hkFeatureContactPoint_s0110_a0d0&, const hkFeaturePointCache_s0110_a0d0&);  // edgeEdge
+    __forceinline void FUN_01108c30(hkProcessCdPoint_s0110_a0d0& out, const hkFeatureContactPoint_s0110_a0d0& cp, const hkFeaturePointCache_s0110_a0d0& cache)  // edgeEdge
+    {
+        ((hkBoxBoxCollisionDetection*)this)->edgeEdgeContactPointFromFeaturePointCache(
+            *(hkProcessCdPoint*)&out, *(const hkFeatureContactPoint*)&cp, *(const hkFeaturePointCache*)&cache);
+    }
 };
 struct TC_manifold
 {
@@ -889,8 +939,11 @@ struct BoxBoxDetector {
                     FeaturePointCache* d);               // 0x01108a10
   void FUN_01108b80(ProcessCdPoint* cp, FeaturePair* fp,
                     FeaturePointCache* d);               // 0x01108b80
-  void FUN_01108c30(ProcessCdPoint* cp, FeaturePair* fp,
-                    FeaturePointCache* d);               // 0x01108c30
+  __forceinline void FUN_01108c30(ProcessCdPoint* out, FeaturePair* pair, FeaturePointCache* cache)   // 0x01108c30
+  {
+    ((hkBoxBoxCollisionDetection*)this)->edgeEdgeContactPointFromFeaturePointCache(
+        *(hkProcessCdPoint*)out, *(const hkFeatureContactPoint*)pair, *(const hkFeaturePointCache*)cache);
+  }
 
   int  findClosestPoint(FeaturePairList* list, unsigned char* out,
                     FeaturePointCache* d);
@@ -1001,8 +1054,14 @@ public:
 };
 class hkBoxBoxManifold_s0110_b3a0 {
 public:
-    int  addPoint(const hkCdBody& bodyA, const hkCdBody& bodyB, hkFeatureContactPoint_s0110_b3a0& fcp);   // 0x010ec540
-    void removePoint(int index);                                                                // 0x010ec4a0
+    __forceinline int addPoint(const hkCdBody& bodyA, const hkCdBody& bodyB, hkFeatureContactPoint_s0110_b3a0& fcp)   // 0x010ec540
+    {
+        return ((hkBoxBoxManifold_s010ec0a0*)this)->addPoint(bodyA, bodyB, *(hkFeatureContactPoint*)&fcp);
+    }
+    __forceinline void removePoint(int index)   // 0x010ec4a0
+    {
+        ((ns_010ec0a0::hkBoxBoxManifold_s010ec0a0*)this)->removePoint(index);
+    }
 
     hkFeatureContactPoint_s0110_b3a0 m_contactPoints[8];
     uint8_t   m_faceVertexFeatureCount;      // +0x20
@@ -1082,18 +1141,54 @@ public:
 
     void calcManifold(hkBoxBoxManifold_s0110_b3a0& manifold) const;
 
-    void faceAVertexBValidationDataFromFeatureId(hkFeaturePointCache& fpp, const hkFeatureContactPoint_s0110_b3a0& fcp) const;   // 0x01108940
-    void faceBVertexAValidationDataFromFeatureId(hkFeaturePointCache& fpp, const hkFeatureContactPoint_s0110_b3a0& fcp) const;   // 0x01108ac0
+    __forceinline void faceAVertexBValidationDataFromFeatureId(hkFeaturePointCache& fpp, const hkFeatureContactPoint_s0110_b3a0& fcp) const   // 0x01108940
+    {
+        ((hkBoxBoxCollisionDetection*)this)->faceAVertexBValidationDataFromFeatureId(
+            *(::hkFeaturePointCache*)&fpp, *(const hkFeatureContactPoint*)&fcp);
+    }
+    __forceinline void faceBVertexAValidationDataFromFeatureId(hkFeaturePointCache& fpp, const hkFeatureContactPoint_s0110_b3a0& fcp) const   // 0x01108ac0
+    {
+        ((hkBoxBoxCollisionDetection*)this)->faceBVertexAValidationDataFromFeatureId(
+            *(::hkFeaturePointCache*)&fpp, *(const hkFeatureContactPoint*)&fcp);
+    }
     hkBool_s0110_b3a0 edgeEdgeValidationDataFromFeatureId(hkFeaturePointCache& fpp) const;                                     // 0x0110a600
-    void faceAVertexBContactPointFromFeaturePointCache(hkProcessCdPoint_s0110_b3a0& cp, const hkFeatureContactPoint_s0110_b3a0& fcp, const hkFeaturePointCache& fpp) const;   // 0x01108a10
-    void faceBVertexAContactPointFromFeaturePointCache(hkProcessCdPoint_s0110_b3a0& cp, const hkFeatureContactPoint_s0110_b3a0& fcp, const hkFeaturePointCache& fpp) const;   // 0x01108b80
-    void edgeEdgeContactPointFromFeaturePointCache(hkProcessCdPoint_s0110_b3a0& cp, const hkFeatureContactPoint_s0110_b3a0& fcp, const hkFeaturePointCache& fpp) const;      // 0x01108c30
+    __forceinline void faceAVertexBContactPointFromFeaturePointCache(hkProcessCdPoint_s0110_b3a0& cp, const hkFeatureContactPoint_s0110_b3a0& fcp, const hkFeaturePointCache& fpp) const   // 0x01108a10
+    {
+        ((hkBoxBoxCollisionDetection*)this)->faceAVertexBContactPointFromFeaturePointCache(
+            *(hkProcessCdPoint*)&cp, *(const hkFeatureContactPoint*)&fcp, *(const ::hkFeaturePointCache*)&fpp);
+    }
+    __forceinline void faceBVertexAContactPointFromFeaturePointCache(hkProcessCdPoint_s0110_b3a0& cp, const hkFeatureContactPoint_s0110_b3a0& fcp, const hkFeaturePointCache& fpp) const   // 0x01108b80
+    {
+        ((hkBoxBoxCollisionDetection*)this)->faceBVertexAContactPointFromFeaturePointCache(
+            *(hkProcessCdPoint*)&cp, *(const hkFeatureContactPoint*)&fcp, *(const ::hkFeaturePointCache*)&fpp);
+    }
+    __forceinline void edgeEdgeContactPointFromFeaturePointCache(hkProcessCdPoint_s0110_b3a0& cp, const hkFeatureContactPoint_s0110_b3a0& fcp, const hkFeaturePointCache& fpp) const   // 0x01108c30
+    {
+        ((hkBoxBoxCollisionDetection*)this)->edgeEdgeContactPointFromFeaturePointCache(
+            *(hkProcessCdPoint*)&cp, *(const hkFeatureContactPoint*)&fcp, *(const ::hkFeaturePointCache*)&fpp);
+    }
     int  checkIntersection(const hkVector4_s00b6_5b10& tolerance4) const;                                                     // 0x01109460
-    int  findClosestPoint(hkBoxBoxManifold_s0110_b3a0& manifold, hkFeatureContactPoint_s0110_b3a0& fcp, hkFeaturePointCache& fpp) const;   // 0x0110ad70
-    void tryToAddPointFaceA(hkBoxBoxManifold_s0110_b3a0& manifold, hkFeatureContactPoint_s0110_b3a0 fcp, uint16_t edgeMask, hkReal minDist) const;   // 0x01108d00
-    void tryToAddPointFaceB(hkBoxBoxManifold_s0110_b3a0& manifold, hkFeatureContactPoint_s0110_b3a0 fcp, uint16_t edgeMask, hkReal minDist) const;   // 0x011090b0
-    void addAdditionalEdges(hkBoxBoxManifold_s0110_b3a0& manifold, int edgeA, int edgeB, int otherA, int otherB,
-                            const hkVector4_s00b6_5b10& normalInA, const hkVector4_s00b6_5b10& normalInB, hkReal minDist) const;      // 0x0110ac90
+    __forceinline int findClosestPoint(hkBoxBoxManifold_s0110_b3a0& manifold, hkFeatureContactPoint_s0110_b3a0& fcp, hkFeaturePointCache& fpp) const   // 0x0110ad70
+    {
+        return ((BoxBoxDetector*)this)->findClosestPoint(
+            (FeaturePairList*)&manifold, (unsigned char*)&fcp, (FeaturePointCache*)&fpp);
+    }
+    __forceinline void tryToAddPointFaceA(hkBoxBoxManifold_s0110_b3a0& manifold, hkFeatureContactPoint_s0110_b3a0 fcp, uint16_t edgeMask, hkReal minDist) const   // 0x01108d00
+    {
+        ((hkBoxBoxCollisionDetection*)this)->tryToAddPointFaceA(
+            *(hkBoxBoxManifold_s010ec0a0*)&manifold, *(hkFeatureContactPoint*)&fcp, edgeMask, minDist);
+    }
+    __forceinline void tryToAddPointFaceB(hkBoxBoxManifold_s0110_b3a0& manifold, hkFeatureContactPoint_s0110_b3a0 fcp, uint16_t edgeMask, hkReal minDist) const   // 0x011090b0
+    {
+        ((SlotScatter*)this)->Place((SlotSet*)&manifold, *(int32_t*)&fcp, edgeMask, minDist);
+    }
+    __forceinline void addAdditionalEdges(hkBoxBoxManifold_s0110_b3a0& manifold, int edgeA, int edgeB, int otherA, int otherB,
+                            const hkVector4_s00b6_5b10& normalInA, const hkVector4_s00b6_5b10& normalInB, hkReal minDist) const   // 0x0110ac90
+    {
+        ((hkBoxBoxCollisionDetection_s0110_a0d0*)this)->FUN_0110ac90(
+            *(hkBoxBoxManifold_s0110_a0d0*)&manifold, edgeA, edgeB, otherA, otherB,
+            (const hkVector4_s0110_8460*)&normalInA, (const hkVector4_s0110_8460*)&normalInB, minDist);
+    }
     void checkCompleteness(hkBoxBoxManifold_s0110_b3a0& manifold, int maskA, int maskB) const;                              // 0x01108550
 
     const hkCdBody*           m_bodyA;        // +0x00
@@ -1297,7 +1392,7 @@ class hkContactMgr_s0110_fe20
     virtual void reserveContactPoints();
     virtual void removeContactPoint(hkContactPointId_s0110_fe20 id);   // +0x10
 };
-void __fastcall hkGskManifold_removeUnusedVertices(hkGskManifold* manifold);
+void __fastcall hkGskManifold_removeUnusedVertices(unsigned char* manifold);
 static inline const hkVector4_s0110_fe20& vertexAt(const hkGskManifoldWork& work, int byteOffset)
 {
     return *(const hkVector4_s0110_fe20*)((const char*)&work + byteOffset);
@@ -1392,6 +1487,13 @@ public:
 	                                                              const ClosestPointTriangleCache& cache,
 	                                                              ClosestPointTriangleResult& result);           // 0x01106010
 };
+__forceinline int hkCollideTriangleUtil::closestLineSegLineSeg(const hkVector4_s0110_7270& A, const hkVector4_s0110_7270& dA, const hkVector4_s0110_7270& B,
+                                       const hkVector4_s0110_7270& dB, hkCollideTriangleUtil::ClosestLineSegLineSegResult& r)
+{
+    return hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(
+        *(const hkVector4*)&A, *(const hkVector4*)&dA, *(const hkVector4*)&B, *(const hkVector4*)&dB,
+        *(hkCollideTriangleUtil_s0110_5630::ClosestLineSegLineSegResult*)&r);
+}
 extern hkReal g_triBaryLimit0;             // 0x016e42d0
 extern hkReal g_triBaryLimit1;             // 0x016e42d4
 extern hkReal g_triBaryLimit2;             // 0x016e42d8
@@ -1415,9 +1517,16 @@ public:
         hkReal m_u;
         hkReal m_pad;
     };
-    static int closestLineSegLineSeg(const hkVector4_s0110_cec0& A, const hkVector4_s0110_cec0& dA, const hkVector4_s0110_cec0& B,
+    static __forceinline int closestLineSegLineSeg(const hkVector4_s0110_cec0& A, const hkVector4_s0110_cec0& dA, const hkVector4_s0110_cec0& B,
                                      const hkVector4_s0110_cec0& dB, ClosestLineSegLineSegResult& result);  // 0x01105940
 };
+__forceinline int hkCollideTriangleUtil_s0110_cec0::closestLineSegLineSeg(const hkVector4_s0110_cec0& A, const hkVector4_s0110_cec0& dA, const hkVector4_s0110_cec0& B,
+                                       const hkVector4_s0110_cec0& dB, hkCollideTriangleUtil_s0110_cec0::ClosestLineSegLineSegResult& result)
+{
+    return hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(
+        *(const hkVector4*)&A, *(const hkVector4*)&dA, *(const hkVector4*)&B, *(const hkVector4*)&dB,
+        *(hkCollideTriangleUtil_s0110_5630::ClosestLineSegLineSegResult*)&result);
+}
 static __forceinline void hkCopy4(hkVector4_s0110_cec0& d, const hkVector4_s0110_cec0& s) { d.x = s.x; d.y = s.y; d.z = s.z; d.w = s.w; }
 // ---- items of slice s0110cec0 end
 
@@ -1627,8 +1736,13 @@ struct ClosestLineSegLineSegResult {
     float dist2;      // 0x30  |dir|^2
     char  pad_34[0x50];
 };
-unsigned int __cdecl FUN_01105940(const float* a0, const float* a1, const float* b0,
-                                  const float* b1, ClosestLineSegLineSegResult* result);
+__forceinline void FUN_01105940(const float* a0, const float* a1, const float* b0,
+                                const float* b1, ClosestLineSegLineSegResult* result)   // 0x01105940
+{
+    hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(
+        *(const hkVector4*)a0, *(const hkVector4*)a1, *(const hkVector4*)b0, *(const hkVector4*)b1,
+        *(hkCollideTriangleUtil_s0110_5630::ClosestLineSegLineSegResult*)result);
+}
 // ---- items of slice s0110c160 end
 
 // @ 0x01100cf0
@@ -1639,13 +1753,13 @@ int __cdecl FUN_01100cf0(hkCollisionDispatcher_s010cca60* dispatcher, int typeA,
     funcs.m_invalidateTimFunc      = 0;
     funcs.m_warpTimeFunc           = 0;
     funcs.m_ignoreSymmetricVersion = 0;
-    funcs.m_createFunc             = &g_hkPredGskAgent3_createFunc;
+    funcs.m_createFunc             = &mig_s010ff6d0::hkGsk_cacheInit;
     funcs.m_processFunc            = &g_hkPredGskAgent3_processFunc;
-    funcs.m_sepNormalFunc          = &g_hkPredGskAgent3_sepNormalFunc;
+    funcs.m_sepNormalFunc          = &hkPredGskAgent3_sepNormal;
     funcs.m_cleanupFunc            = &g_hkPredGskAgent3_cleanupFunc;
-    funcs.m_removePointFunc        = &g_hkPredGskAgent3_removePointFunc;
-    funcs.m_commitPotentialFunc    = &g_hkPredGskAgent3_commitPotentialFunc;
-    funcs.m_createZombieFunc       = &g_hkPredGskAgent3_createZombieFunc;
+    funcs.m_removePointFunc        = &hkPredGskAgent3_removePoint;
+    funcs.m_commitPotentialFunc    = &hkPredGskAgent3_commitPotential;
+    funcs.m_createZombieFunc       = &hkPredGskAgent3_updatePoint;
     funcs.m_destroyFunc            = &g_hkPredGskAgent3_destroyFunc;
     funcs.m_isPredictive           = 1;
     return dispatcher->registerAgent3(funcs, typeA, typeB);
@@ -1728,6 +1842,7 @@ void hkMoppObbVirtualMachine::queryAabb(const hkMoppCode_s0110_1c00* code, const
 // ---- declarations for functions migrated from slices s010c22c0 / s01102fc0 / s01103c40 / s0110c160 ----
 // 32-byte value-type copy (0x01101fd0).
 struct hkCopy32 { unsigned int w[8]; hkCopy32& copyFrom(const hkCopy32& s); };
+__forceinline void hkContactPointF::assign(const hkContactPointF& o) { ((hkCopy32*)this)->copyFrom(*(const hkCopy32*)&o); }
 // MOPP settings part B initializer lives in MoppSettings.h (included above).
 // Per-thread memory cache stand-ins (the generated header's hkThreadMemory has a different layout).
 struct hkThreadMemory_s01103bc0 {
@@ -1765,7 +1880,7 @@ inline void deallocateSector01104760(hkAgent1nSector* sector)
 struct SimplexVertex { uint32_t m_w[8]; uint16_t m_h; uint8_t m_b[14]; SimplexVertex* copyFrom(const SimplexVertex* other); };
 
 // @ 0x01101fd0
-hkCopy32& hkCopy32::copyFrom(const hkCopy32& s)
+__declspec(noinline) hkCopy32& hkCopy32::copyFrom(const hkCopy32& s)
 {
     w[0] = s.w[0];
     w[1] = s.w[1];
@@ -2993,7 +3108,7 @@ int hkPackSigns1(const hkVector4_s0110_8460& v, unsigned int hiBits)
 }
 
 // @ 0x01108940
-void hkBoxBoxCollisionDetection::faceAVertexBValidationDataFromFeatureId( hkFeaturePointCache& out, const hkFeatureContactPoint& cp)
+__declspec(noinline) void hkBoxBoxCollisionDetection::faceAVertexBValidationDataFromFeatureId( hkFeaturePointCache& out, const hkFeatureContactPoint& cp)
 {
     out.m_d38 = cp.m_id;
     hkReal sign = 1.0f;
@@ -3015,7 +3130,7 @@ void hkBoxBoxCollisionDetection::faceAVertexBValidationDataFromFeatureId( hkFeat
 }
 
 // @ 0x01108a10
-void hkBoxBoxCollisionDetection::faceAVertexBContactPointFromFeaturePointCache( hkProcessCdPoint& out, const hkFeatureContactPoint& cp, const hkFeaturePointCache& cache)
+__declspec(noinline) void hkBoxBoxCollisionDetection::faceAVertexBContactPointFromFeaturePointCache( hkProcessCdPoint& out, const hkFeatureContactPoint& cp, const hkFeaturePointCache& cache)
 {
     const int column = cp.m_id;
     out.m_d20 = cp.m_axis;
@@ -3047,7 +3162,7 @@ void hkBoxBoxCollisionDetection::faceAVertexBContactPointFromFeaturePointCache( 
 }
 
 // @ 0x01108ac0
-void hkBoxBoxCollisionDetection::faceBVertexAValidationDataFromFeatureId( hkFeaturePointCache& out, const hkFeatureContactPoint& cp)
+__declspec(noinline) void hkBoxBoxCollisionDetection::faceBVertexAValidationDataFromFeatureId( hkFeaturePointCache& out, const hkFeatureContactPoint& cp)
 {
     out.m_d38 = cp.m_id;
     hkReal sign = 1.0f;
@@ -3069,7 +3184,7 @@ void hkBoxBoxCollisionDetection::faceBVertexAValidationDataFromFeatureId( hkFeat
 }
 
 // @ 0x01108b80
-void hkBoxBoxCollisionDetection::faceBVertexAContactPointFromFeaturePointCache( hkProcessCdPoint& out, const hkFeatureContactPoint& cp, const hkFeaturePointCache& cache)
+__declspec(noinline) void hkBoxBoxCollisionDetection::faceBVertexAContactPointFromFeaturePointCache( hkProcessCdPoint& out, const hkFeatureContactPoint& cp, const hkFeaturePointCache& cache)
 {
     const int column = cp.m_id - 4;
     out.m_d20 = cp.m_axis;
@@ -3101,7 +3216,7 @@ void hkBoxBoxCollisionDetection::faceBVertexAContactPointFromFeaturePointCache( 
 }
 
 // @ 0x01108c30
-void hkBoxBoxCollisionDetection::edgeEdgeContactPointFromFeaturePointCache(hkProcessCdPoint& out, const hkFeatureContactPoint& cp, const hkFeaturePointCache& cache)
+__declspec(noinline) void hkBoxBoxCollisionDetection::edgeEdgeContactPointFromFeaturePointCache(hkProcessCdPoint& out, const hkFeatureContactPoint& cp, const hkFeaturePointCache& cache)
 {
     out.m_d20 = cp.m_axis;
     const hkTransform_s0110_8460& ta = *m_wTa;
@@ -3145,7 +3260,7 @@ void hkBoxBoxCollisionDetection::edgeEdgeContactPointFromFeaturePointCache(hkPro
 }
 
 // @ 0x01108d00
-void hkBoxBoxCollisionDetection::tryToAddPointFaceA(hkBoxBoxManifold_s010ec0a0& manifold, hkFeatureContactPoint cp, unsigned short a, hkReal tol)
+__declspec(noinline) void hkBoxBoxCollisionDetection::tryToAddPointFaceA(hkBoxBoxManifold_s010ec0a0& manifold, hkFeatureContactPoint cp, unsigned short a, hkReal tol)
 {
     hkFeaturePointCache cache;
     faceAVertexBValidationDataFromFeatureId(cache, cp);
@@ -3165,7 +3280,7 @@ void hkBoxBoxCollisionDetection::tryToAddPointFaceA(hkBoxBoxManifold_s010ec0a0& 
 }
 
 // @ 0x011090b0
-void SlotScatter::Place(SlotSet* set, int32_t key, uint32_t mask, float limit)
+__declspec(noinline) void SlotScatter::Place(SlotSet* set, int32_t key, uint32_t mask, float limit)
 {
     for (int32_t g = 0; g < 7; ++g) {
         uint16_t group = kSlotGroupMasks[g];
@@ -3656,7 +3771,7 @@ void hkBoxBoxCollisionDetection_s0110_a0d0::addAdditionalEdgeHelper(hkBoxBoxMani
 }
 
 // @ 0x0110ac90
-void hkBoxBoxCollisionDetection_s0110_a0d0::FUN_0110ac90(hkBoxBoxManifold_s0110_a0d0& manifold, int loSel, int hiSel, int p4, int p5, const hkVector4_s0110_8460* a6, const hkVector4_s0110_8460* a7, float f)
+__declspec(noinline) void hkBoxBoxCollisionDetection_s0110_a0d0::FUN_0110ac90(hkBoxBoxManifold_s0110_a0d0& manifold, int loSel, int hiSel, int p4, int p5, const hkVector4_s0110_8460* a6, const hkVector4_s0110_8460* a7, float f)
 {
     hkFeatureContactPoint_s0110_a0d0 feat;
     feat.mA = 0;
@@ -3692,7 +3807,7 @@ void hkBoxBoxCollisionDetection_s0110_a0d0::FUN_0110ac90(hkBoxBoxManifold_s0110_
 }
 
 // @ 0x0110ad70
-int BoxBoxDetector::findClosestPoint(FeaturePairList* list, unsigned char* out, FeaturePointCache* d)
+__declspec(noinline) int BoxBoxDetector::findClosestPoint(FeaturePairList* list, unsigned char* out, FeaturePointCache* d)
 {
   int counter = 8;
   do {
@@ -5058,6 +5173,6 @@ void __cdecl hkGskManifold_verifyAndGetPoints(hkGskManifold& manifold, const hkG
         const int numVerts = manifold.m_numVertsA + manifold.m_numVertsB;
         memCpy4(&manifold.m_contactPoints[manifold.m_numContactPoints], &manifold.m_contactPoints[originalNumPoints],
                 (numVerts + 1) >> 1);
-        hkGskManifold_removeUnusedVertices(&manifold);
+        hkGskManifold_removeUnusedVertices((unsigned char*)&manifold);
     }
 }

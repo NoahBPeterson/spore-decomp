@@ -51,7 +51,6 @@ enum {
 struct BigInt { int lo; int hi; };
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(BigInt* out);
 
-struct Stopwatch { void Init(int a, int b); };   // stand-in for the EA::Stopwatch ctor at 0x0093a560
 struct WStrAssignStub { };   // 0x00423650 (eastl::basic_string<wchar_t>::assign(first, last))
 struct EString {
   void Assign(unsigned short* s);   // 0x005c3d90 (equiv t3)
@@ -226,7 +225,7 @@ cSPUISearchBox::cSPUISearchBox()
   *(void**)((char*)this + 4) = (void*)g_1400e94;
   *(void**)((char*)this + 8) = (void*)g_1400e84;
   mIsVisible = false;
-  ((Stopwatch*)((char*)this + 0x18))->Init(4, 0);
+  ((EA::Stopwatch*)((char*)this + 0x18))->EA::Stopwatch::Stopwatch(4, false);
   mSearchMessageSent = true;
   _ReadWriteBarrier();
   mLayout = 0;

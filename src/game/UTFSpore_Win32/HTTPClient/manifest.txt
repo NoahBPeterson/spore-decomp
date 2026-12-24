@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?AllocBuffer@HTTPClientImpl@@QAE_NXZ  00941f20  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/HTTPClient.cpp  ?HTTPClientAllocateSocket@@YG_NHPAPAX@Z  00941f90  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/HTTPClient.cpp  ?AllocateSocket@HTTPClientImpl@@QAE_NPAURetailURL@@PAPAUStreamSocketProxy@@@Z  00941f90  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?CheckTimeout@HTTPClientImpl@@QAE_NPAURetailJob@@PAH@Z  00942010  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?FindHeaderByField@HeaderVector@@QAE_NHPAXH@Z  009420e0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/HTTPClient.cpp  ?SendCallback@HTTPClientImpl@@QAEHPBDH@Z  00942110  /O2 /MD /Gy /TP /GS- /Isrc/game/include

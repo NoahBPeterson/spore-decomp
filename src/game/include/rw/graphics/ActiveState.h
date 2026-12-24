@@ -17,6 +17,8 @@ class ActiveState {
  public:
   static void VertexDescriptorChange(rw::graphics::VertexDescriptor const *); // 0x006dd2a0
   static void Reset();                                                   // 0x011f0fc0
+  static struct Matrix44Affine* m_transform;                            // 0x016f85ac
+  static unsigned int m_shaderDataDirty[];                              // 0x016f89f8
   static void FindLights();                                              // 0x011f1130
   static void CheckUVMapping();                                          // 0x011f1210
   static void SetTexture(unsigned int, rw::graphics::Raster const *);    // 0x011f1280

@@ -6,6 +6,7 @@
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/cViewer.h"
+#include "SP/cGonzagoTimer.h"
 inline void* operator new(size_t, void* p) { return p; }  // placement new
 
 // unnamed retail callees and globals (address in the comment)
@@ -35,7 +36,6 @@ struct cGonzagoTimer {               // 0x20 bytes, overlaid list/timer block
         uint8_t  m18b;
     };
     void*  mp1c;                     // +0x1c  (object +0x94)
-    void   ctor();                   // 0x00b63890
 };
 struct cSpaceGameBehavior {
     void*         mpVtbl;            // +0x00
@@ -113,7 +113,7 @@ void FUN_013a56b0(void)
         p->mpVtbl  = (void*)&g_vtbl_1499810;
         p->mpVtbl2 = (void*)&g_vtbl_1499800;
         p->m74dw = 0;
-        p->mTimer.ctor();
+        ((SP::cGonzagoTimer*)&p->mTimer)->SP::cGonzagoTimer::cGonzagoTimer();
         p->mp98 = 0;
         g_16df328 = (void*)p;
     } else {

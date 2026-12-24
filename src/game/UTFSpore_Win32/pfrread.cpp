@@ -419,7 +419,8 @@ static __declspec(noinline) unsigned char BSearchCTbl(PFRClass* t, uint16 key, i
 extern "C" int16  AddPointRange(PFRClass* pfr, int16 a, int16 b, int16 e, int16 f);      // 0x008b20b0
 extern "C" void   ReadPFRPointSet(PFRClass* pfr, uint8 flags, uint8** cur, T2KPointSet* pts); // 0x008b0920
 static void ReadGpsSegment(T2KPointSet* pts, PFRState* st, int16* out, int16* type);     // 0x008b3680
-extern "C" char   DecodeBitmapRuns(tsiRunCtx_t* run);                                    // 0x008b1ed0
+struct DecState_s008b1ed0;
+extern "C" int    DecodeBitmapRuns(DecState_s008b1ed0* run);                                   // 0x008b1ed0
 extern "C" int    tsi_PFRGetGlyphByIndex(PFRClass* o, uint16 idx, int16* outW, uint16* outH, int reserved); // 0x008b4cc0
 
 static int16 g_foundKey = 0;
@@ -1076,7 +1077,7 @@ struct DecState_s008b1ed0 {
 };
 
 // @ 0x008b1ed0
-static int FUN_008b1ed0(DecState_s008b1ed0* p)
+extern "C" __declspec(noinline) int DecodeBitmapRuns(DecState_s008b1ed0* p)
 {
     if (p->f10 == 0)
         p->cb(p);
@@ -1318,7 +1319,7 @@ void PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCha
     run.mwPPemY    = (int16)((charCtx->mbFlags & 1) ? 0 : 1);
     run.mpCur = p;
     memmove(&run.mpSavedCur, &p, sizeof(void*));
-    (void)DecodeBitmapRuns(&run);
+    (void)DecodeBitmapRuns(reinterpret_cast<DecState_s008b1ed0*>(&run));
 }
 
 // @ 0x008b2630
@@ -2221,7 +2222,7 @@ struct PFRHmtx_s008b4cc0 {
     int16* widths;
 };
 
-extern "C" GlyphClass* FUN_008b0480(tsiMemObject* mem, int, int, int, int); // 0x008b0480
+extern "C" GlyphClass* New_EmptyGlyph(tsiMemObject* mem, int, int, int, int); // 0x008b0480
 extern "C" int         FUN_008b1b80(GlyphClass* g);                        // 0x008b1b80
 
 // @ 0x008b4cc0
@@ -2240,7 +2241,7 @@ extern "C" int tsi_PFRGetGlyphByIndex(PFRClass* o, uint16 idx, int16* outW, uint
     if (o->boldThickness != 0 && o->rendering != 0 && o->pluggedIn == 0)
         o->pluggedIn = 1;
 
-    buf = FUN_008b0480(o->mem, 0, 0, 0, 0);
+    buf = New_EmptyGlyph(o->mem, 0, 0, 0, 0);
     o->glyph = static_cast<GlyphClass*>(buf);
     o->glyph->curveType = 3;
 

@@ -4,7 +4,7 @@
 
 #include "types.h"
 
-extern "C" void* g_sndvoices;     // 0x16e7c78  voice record array (0x84)
+extern "C" void* g_voices;        // 0x16e7c78  voice record array (0x84)
 extern "C" uint8_t g_15bffe0[];   // 0x15bffe0
 extern "C" uint8_t g_15bfee0[];   // 0x15bfee0
 
@@ -31,7 +31,7 @@ extern "C" int iSNDdetunetolinear(int cents)
 // @ 0x011433b0
 extern "C" void FUN_011433b0(int index)
 {
-    char* v = (char*)g_sndvoices + index * 0x84;
+    char* v = (char*)g_voices + index * 0x84;
     if (*(int16_t*)(v + 0x7e) == 0) {
         int pitch = *(int16_t*)(v + 0x7c);
         int p = *(int*)(v + 0x78);

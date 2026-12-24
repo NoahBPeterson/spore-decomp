@@ -63,27 +63,33 @@ using SP::cCivilization;
 // ---- items of slice s00e35370 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PAD_VIRT(n) virtual void _v##n()
 struct Rectangle { float x1, y1, x2, y2; };
-bool __cdecl Vector3NotEqual(const Vector3& a, const Vector3& b);   // 0x0041DD30
-bool __cdecl Vector3Equal(const Vector3& a, const Vector3& b);      // 0x004232C0
+namespace rw { namespace math { namespace fpu {
+bool operator!=(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b);            // 0x0041DD30
+unsigned char operator==(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b);   // 0x004232C0
+} } }
+class cSpatialVec {  // defined in SPGonzago/_at_00b48110.cpp
+public:
+    struct cGameObject** erase(struct cGameObject** first, struct cGameObject** last);   // 0x00B48E40
+};
 namespace eastl {
-struct sp_vector_allocator_s00e3_5370 {
-    sp_vector_allocator_s00e3_5370() {}
+struct ObjectVectorAllocator {
+    ObjectVectorAllocator() {}
     const char* mpName;
 };
 }
 namespace eastl {
-template <class T> class vector_s00e3_5370 { public:
+template <class T> class cObjectVector { public:
     T* mpBegin;
     T* mpEnd;
     T* mpCapacity;
-    sp_vector_allocator_s00e3_5370 mAllocator;
-    vector_s00e3_5370() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~vector_s00e3_5370();                                         // 0x00AD92D0 (out of line)
+    ObjectVectorAllocator mAllocator;
+    cObjectVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~cObjectVector();                                         // 0x00AD92D0 (out of line)
     T* begin() { return mpBegin; }
     T* end() { return mpEnd; }
     int size() const { return (int)(mpEnd - mpBegin); }
     T& operator[](int i) { return mpBegin[i]; }
-    T* erase(T* first, T* last);                       // 0x00B48E40
+    T* erase(T* first, T* last) { return (T*)((cSpatialVec*)this)->erase((cGameObject**)first, (cGameObject**)last); }
 };
 }
 struct ISpatial {
@@ -162,12 +168,14 @@ struct cTurret : cGameObject {
     ISpatial mSpatial;                           // +0x34
     uint32_t pad38[(0x588 - 0x38) / 4];
     cCombatant mCombatant;                       // +0x588
-    cGameObject* GetTarget();                    // 0x00BCE5C0
+    cGameObject* GetTarget() { return (cGameObject*)((cCreatureLike_s00bc_e5c0*)this)->GetCommunity(); }
 };
 struct cCity : cGameObject {                     // owner of a city hall
     uint32_t pad04[(0x120 - 4) / 4];
     ISpatial mSpatial;                           // +0x120
-    void ShowRollover(struct cRolloverCityHall* rollover);   // 0x00BDDE70
+    void ShowRollover(struct cRolloverCityHall* rollover) {
+        ((cCity_s00bd_de70*)this)->UpdateCityHallRollover((cSPUIRolloverCivCityHall*)rollover);
+    }
 };
 struct cTarget {
     const Vector3& GetPosition();                // 0x00FA0E00
@@ -188,36 +196,58 @@ struct cHoverVehicle : cGameObject {             // FUN_00e34ef0 result
     void UpdateHover();                          // 0x00BD84E0
 };
 typedef cGameObject* ObjectRef;                  // EA::AutoRefCount<cSpatialObject>
-cVehicleInfo* __cdecl GetVehicle(ObjectRef* ref);                 // 0x00BD8440
-cGameObject*  __cdecl GetSelectable(cGameObject* obj);            // 0x00C9F060
-cAnimal*      __cdecl CastAnimal(cGameObject* obj);               // 0x00AC8960
-cSpatial34*   __cdecl CastUFO(cGameObject* obj);                  // 0x00B676E0
-cSpatial34*   __cdecl CastCityWall(cGameObject* obj);             // 0x00AE6760
-cBuilding*    __cdecl CastBuilding(cGameObject* obj);             // 0x00B67720
-cSpatial70*   __cdecl CastPlant(cGameObject* obj);                // 0x00BD8460
-cHoverVehicle* __cdecl CastHoverVehicle(cGameObject* obj);        // 0x00E34EF0
-cSpatial34*   __cdecl CastCityHall(cGameObject* obj);             // 0x00CF7D20
-cSpatial34*   __cdecl CastCommodityNode(cGameObject* obj);        // 0x00E34F10
-cTurret*      __cdecl CastTurret(cGameObject* obj);               // 0x00B18720
-void*         __cdecl CastGameBundle(cGameObject* obj);           // 0x00CCE8F0
-void*         __cdecl GetObjectInfo(cGameObject* obj);            // 0x00AE6740
+struct VObj;
+struct ITerrainCursor;
+extern "C" cAnimal* FUN_00ac8960(cGameObject* obj);
+void* FUN_00b676e0(VObj* obj);
+extern "C" cSpatial34* FUN_00ae6760(cGameObject* obj);
+extern "C" cBuilding* FUN_00b67720(cGameObject* obj);
+extern "C" cSpatial70* FUN_00bd8460(cGameObject* obj);
+extern "C" cHoverVehicle* FUN_00e34ef0(cGameObject* obj);
+extern "C" cSpatial34* FUN_00cf7d20(cGameObject* obj);
+extern "C" cSpatial34* FUN_00e34f10(cGameObject* obj);
+extern "C" cTurret* FUN_00b18720(cGameObject* obj);
+extern "C" void* FUN_00cce8f0(cGameObject* obj);
+extern "C" void* FUN_00ae6740(cGameObject* obj);
+extern "C" cGameObject* FUN_00c9f060(cGameObject* obj);
+extern "C" cVehicleInfo* FUN_00bd8440(cGameObject* const& obj);
+bool FUN_00b673c0(void* obj);
+bool FUN_00b18740(cGameObject* obj);
+extern "C" unsigned char FUN_00b18760(cGameObject* obj);
+extern "C" bool FUN_00b18790(cGameObject* obj);
+extern "C" bool FUN_00b187b0(cGameObject* obj);
+extern "C" bool FUN_00b187f0(cGameObject* obj);
+extern "C" void FUN_00b69990(void* obj);
+extern "C" unsigned char FUN_00b7c780();
+extern "C" unsigned char FUN_00e09540();
+extern "C" bool FUN_00e09ad0(void* obj);
+extern "C" unsigned char FUN_00dd1230();
+extern "C" ITerrainCursor* SP_GetGameTerrainCursor();
+extern "C" void cSPPieMenu_HideUTFMenu(char playSound);
+namespace SP { struct IQueryable; class cUIBanningContent { public: static bool GetBannability(IQueryable* object); }; }
+static __forceinline cAnimal* CastAnimal(cGameObject* obj) { return FUN_00ac8960(obj); }
+static __forceinline cSpatial34* CastUFO(cGameObject* obj) { return (cSpatial34*)FUN_00b676e0((VObj*)obj); }
+static __forceinline cSpatial34* CastCityWall(cGameObject* obj) { return FUN_00ae6760(obj); }
+static __forceinline cBuilding* CastBuilding(cGameObject* obj) { return FUN_00b67720(obj); }
+static __forceinline cSpatial70* CastPlant(cGameObject* obj) { return FUN_00bd8460(obj); }
+static __forceinline cHoverVehicle* CastHoverVehicle(cGameObject* obj) { return FUN_00e34ef0(obj); }
+static __forceinline cSpatial34* CastCityHall(cGameObject* obj) { return FUN_00cf7d20(obj); }
+static __forceinline cSpatial34* CastCommodityNode(cGameObject* obj) { return FUN_00e34f10(obj); }
+static __forceinline cTurret* CastTurret(cGameObject* obj) { return FUN_00b18720(obj); }
+static __forceinline void* CastGameBundle(cGameObject* obj) { return FUN_00cce8f0(obj); }
+static __forceinline void* GetObjectInfo(cGameObject* obj) { return FUN_00ae6740(obj); }
+static __forceinline cGameObject* GetSelectable(cGameObject* obj) { return FUN_00c9f060(obj); }
+static __forceinline cVehicleInfo* GetVehicle(ObjectRef* ref) { return FUN_00bd8440(*ref); }
+static __forceinline bool IsPieMenuOpen() { return FUN_00b7c780() != 0; }
+static __forceinline bool IsSpaceToolActive() { return FUN_00e09540() != 0; }
+static __forceinline bool CanUseSpaceTool(void* obj) { return FUN_00e09ad0(obj); }
+static __forceinline bool IsBanToolActive() { return FUN_00dd1230() != 0; }
+static __forceinline bool CanBan(cGameObject* obj) { return SP::cUIBanningContent::GetBannability((SP::IQueryable*)obj); }
+static __forceinline void HideUTFMenu(char hide) { cSPPieMenu_HideUTFMenu(hide); }
 namespace SP { void* GetActivePlanet(); }
-bool __cdecl IsTributeObject(cGameObject* obj);                   // 0x00B673C0
-bool __cdecl IsPieMenuOpen();                                     // 0x00B7C780
-bool __cdecl IsTribe(cGameObject* obj);                           // 0x00B18740
-bool __cdecl IsTribeMember(cGameObject* obj);                     // 0x00B18760
-bool __cdecl IsCity(cGameObject* obj);                            // 0x00B187B0
-bool __cdecl IsVehicle(cGameObject* obj);                         // 0x00B18790
-bool __cdecl IsBuilding(cGameObject* obj);                        // 0x00B187F0
-void __cdecl PlayRolloverSound(cGameObject* obj);                 // 0x00B69990
-bool __cdecl IsSpaceToolActive();                                 // 0x00E09540
-bool __cdecl CanUseSpaceTool(void* obj);                          // 0x00E09AD0
-bool __cdecl IsBanToolActive();                                   // 0x00DD1230
-bool __cdecl CanBan(cGameObject* obj);                            // 0x00DD18B0
 void __cdecl PositionRollover(ISpatial* object, const Rectangle& area, float* x, float* y,
                               int* flipped, float offset);       // 0x00E2EAB0
 int  __cdecl GetRecorderState();                                  // 0x00435E90
-void __cdecl HideUTFMenu(int hide);                               // 0x00B7C810
 struct IWindow {
     /* 00h */ virtual int AddRef();
     /* 04h */ virtual int Release();
@@ -310,13 +340,12 @@ template <class T> struct AutoRefCount {
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
     operator T*() const { return mpObject; }
 };
-struct cCursorManager {
-    void SetLocalCursor(uint32_t id);            // 0x00801BB0
-    void SetWindow(IWindow* window);             // 0x008017F0
+struct cCursorManager : cSPUICursorManager {
     bool IsDefaultCursor();                      // 0x00801400
     void* GetAttachment();                       // 0x00801920
 };
-cCursorManager* __cdecl CursorManager();                          // 0x0067CAB0
+namespace SP { class cSPUICursorManager; cSPUICursorManager* CursorManager(); }   // 0x0067CAB0
+static __forceinline cCursorManager* CursorManager() { return (cCursorManager*)SP::CursorManager(); }
 struct cRolloverCityHall {
 virtual void _v00();
 virtual void _v04();
@@ -327,14 +356,14 @@ virtual void _v14();
 virtual void _v18();
 virtual void _v1c();
 virtual void _v20();
-virtual void _v24();
+virtual void Hide();
     /* 28h */ virtual void SetLayout(uint32_t id);
     uint32_t pad04[(0x44 - 4) / 4];
     bool mbVisible;                              // +0x44
     uint32_t pad48[(0xa8 - 0x48) / 4];
     cGameObject* mpCity;                         // +0xa8
     void Update();                               // 0x00E2B9D0
-    IWindow* GetRootWindow();                    // 0x00828100 (cSPUIPropertyLayout)
+    IWindow* GetRootWindow() { return (IWindow*)((cSPUIPropertyLayout*)this)->GetRootWindow(); }
 };
 struct cRolloverVehicle {
     uint32_t pad[0x78 / 4];
@@ -350,7 +379,7 @@ virtual void _v14();
 virtual void _v18();
     /* 1ch */ virtual void Show();
     /* 20h */ virtual void Hide();
-    void SetObject(cGameObject* obj);            // 0x00E077D0
+    void SetObject(cGameObject* obj) { ((Meter_s00e0_77d0*)this)->SetObject((IGameObject*)obj); }
 };
 struct ITerrainCursor {
 PAD_VIRT(00);
@@ -376,8 +405,8 @@ PAD_VIRT(4c);
 PAD_VIRT(50);
 PAD_VIRT(54);
 PAD_VIRT(58);
-    /* 5ch */ virtual void GetSelectedVehicles(eastl::vector_s00e3_5370<ObjectRef>* out);
-    /* 60h */ virtual void GetSelection(eastl::vector_s00e3_5370<ObjectRef>& out, uint32_t typeID);
+    /* 5ch */ virtual void GetSelectedVehicles(eastl::cObjectVector<ObjectRef>* out);
+    /* 60h */ virtual void GetSelection(eastl::cObjectVector<ObjectRef>& out, uint32_t typeID);
 PAD_VIRT(64);
 PAD_VIRT(68);
     /* 6ch */ virtual int CountSelected(uint32_t typeID);
@@ -397,7 +426,7 @@ PAD_VIRT(a0);
 PAD_VIRT(a4);
     /* a8h */ virtual bool IsDragging();
 };
-ITerrainCursor* __cdecl GetGameTerrainCursor();                   // 0x00B30D70
+static __forceinline ITerrainCursor* GetGameTerrainCursor() { return SP_GetGameTerrainCursor(); }
 struct IGameView {
 PAD_VIRT(00);
 PAD_VIRT(04);
@@ -426,7 +455,8 @@ PAD_VIRT(5c);
     /* 60h */ virtual void PlayEffect(uint32_t id, const Vector3* pos, const Vector3* dir);
 };
 struct cGameState { uint32_t pad[0x2c / 4]; int mMode; };
-struct cInputState { bool IsBusy(); };                            // 0x00B5CA60
+extern "C" char __fastcall FUN_00b5ca60(int* state);
+struct cInputState { bool IsBusy() { return FUN_00b5ca60((int*)this) != 0; } };
 enum { kGameCiv = 0x1654C04 };
 struct cCivToolInfo { bool IsToolActive(); bool IsTargetTool(); };  // 0x00CF0FE0 / 0x00CF0E10
 struct cCivModeStrategy {
@@ -434,19 +464,22 @@ struct cCivModeStrategy {
     bool mbFlag148;
     cCivToolInfo* GetToolInfo();                 // 0x00CF74F0
 };
-cCivModeStrategy* __cdecl CivModeStrategy();                      // 0x00CF74C0
+extern "C" cCivModeStrategy* CivModeStrategy();                   // 0x00CF74C0
+struct SelfB_s00bdc350 { bool FUN_00bdc4a0(char hidden); };       // defined in SPGonzago/_at_00bd0000.cpp
+struct cCityInfo { bool IsArrowHidden(int hidden) { return ((SelfB_s00bdc350*)this)->FUN_00bdc4a0((char)hidden); } };
 struct cGameNounManager {
-    struct cCityInfo* GetCurrentCityInfo();      // 0x00B25C30
+    cCityInfo* GetCurrentCityInfo() { return (cCityInfo*)((cGameNounManager_s00b2_5c30*)this)->FUN_00b25c30(); }
 };
-struct cCityInfo { bool IsArrowHidden(int); };                    // 0x00BDC4A0
 struct cPlanetModel { void UpdateTerrainPoint(Vector3* pos); };   // 0x00B88590
 extern Vector3 gInvalidScreenPos;                                 // 0x016AC67C
 extern Vector3 gEffectDirection;                                  // 0x016ACC38
 static __forceinline cGameNounManager* Nouns() { return (cGameNounManager*)::SP::NounManager(); }
 static __forceinline cGameState* CurrentGameState() { return (cGameState*)::SP::TribeRelationshipManager(); }
 static __forceinline IGameView* TerrainView() { return (IGameView*)::SP::GameViewManager(); }
+struct cSPUIRolloverRelationship { void HideRelationshipRollover(); };   // 0x00E2A6C0
 class cSPUITCCCursorStrategy {
 public:
+    void RegisterCursors();                      // 0x00CCE610
     bool UpdateCursorStrategy(uint32_t flags);
     void HideCityRollover();                     // 0x00E352C0
     void HideRollovers();                        // 0x00E35350
@@ -456,30 +489,13 @@ public:
     bool mbTerrainEffectShown;                   // +0x0c
     cRolloverCityHall* mpCityRollover;           // +0x10
     cRolloverVehicle* mpVehicleRollover;         // +0x14
-    uint32_t pad18;
+    cSPUIRolloverRelationship* mpRelationshipRollover;   // +0x18
     cRolloverSelectionVerb* mpSelectionVerbCursor;   // +0x1c
     bool mbCityHallArrowWasHidden;               // +0x20
     bool mbDisabled;                             // +0x21
     bool mbMineralMode;                          // +0x22
     void* mpMineralBar;                          // +0x24
 };
-static __declspec(noinline) void ShowObjectRollover(cGameObject* obj)
-{
-    if (!obj || !IsTributeObject(obj) || IsPieMenuOpen())
-        return;
-    int mode = CurrentGameState()->mMode;
-    if (mode == 1 || mode == 2)
-        return;
-    if (SP::GetCurrentGameMode() == kGameCiv) {
-        if (KindIsActive((IObj *)obj))
-            return;
-        if (IsTribe(obj) && !IsTribeMember(obj))
-            return;
-        if (IsCity(obj) || IsVehicle(obj) || IsBuilding(obj))
-            return;
-    }
-    PlayRolloverSound(obj);
-}
 // ---- items of slice s00e35370 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -487,60 +503,9 @@ extern Vector3 gInvalidScreenPos;                                 // 0x016AC67C
 extern Vector3 gEffectDirection;                                  // 0x016ACC38
 
 // ---- items of slice s00ccdd70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-typedef unsigned int u32;
 struct CursorTableView                                                   // SP::CursorTableView
 {
     bool AddCursor(unsigned int id, wchar_t const *name, bool a, int b, int c);  // 0x00802050 (ret 0x14)
-};
-CursorTableView* __cdecl GetCursorTable();                               // 0x0067cab0
-struct TcRefObj                                                      // refcounted helper (+0x5c, +0xc0)
-{
-    virtual void AddRef();                                           // +0x00
-    virtual void Release();                                          // +0x04
-    virtual void Slot8();                                            // +0x08
-    virtual void Release3();                                         // +0x0c
-    void Reset();                                                    // 0x00d12fc0
-};
-struct Stopwatch                                                     // EA::Stopwatch at +0xa8
-{
-    u32 mStart;                                                      // +0x00
-    u32 mStop;                                                       // +0x04
-    u32 mDelta;                                                      // +0x08
-    u32 mPad;                                                        // +0x0c
-    void Restart();                                                  // 0x00571e80
-};
-struct TcTerrain                                                     // the planet view at +0x40
-{
-    bool TerrainHasKey(u32 key);                                     // 0x00cd4460 (ret 4)
-};
-class cSPUITCCCursorStrategy_s00cc_dd70
-{
-public:
-    void RegisterCursors();                                          // 0x00cce610 (PDB candidate: ctor)
-    void FUN_00cce5b0();                                             // 0x00cce5b0
-    void FUN_00cce5e0();                                             // 0x00cce5e0
-    void FUN_00cce940();                                             // 0x00cce940
-    void FUN_00ccea10(void* obj, bool flag);                         // 0x00ccea10 (ret 8)
-    u32  FUN_00cceae0(void* obj, u32 mode, void* arg3);              // 0x00cceae0 (ret 0xc)
-    u32  FUN_00ccebd0(void* obj, int flag, void* arg3);              // 0x00ccebd0 (ret 0xc)
-    void FUN_00ccec20(u32 flag);                                     // 0x00ccec20 (ret 4)
-    u32  FUN_00cceca0(void* a, void* b);                             // 0x00cceca0 (ret 8)
-
-    char       pad00[0x40];
-    TcTerrain* mpTerrain;                                            // +0x40
-    void*      mpHandler;                                            // +0x44
-    u32        mH48;                                                 // +0x48
-    u32        mH4c;                                                 // +0x4c
-    u32        mH50;                                                 // +0x50
-    u32        mH54;                                                 // +0x54
-    u32        mPad58;                                               // +0x58
-    TcRefObj*  mpRef5c;                                              // +0x5c
-    char       pad60[0xa0 - 0x60];
-    u32        mMode;                                                // +0xa0
-    char       padA4[0xa8 - 0xa4];
-    Stopwatch  mStop;                                                // +0xa8
-    char       padB8[0xc0 - 0xb8];
-    TcRefObj*  mpRefC0;                                              // +0xc0
 };
 // ---- items of slice s00ccdd70 end
 
@@ -594,39 +559,11 @@ struct cSwatchStripService : cSwatchStripBase, PaintSystem {
 };
 // ---- items of slice s00e34290 end
 
-// ---- items of slice s00e352c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct CastTarget;
-extern "C" CastTarget* __fastcall FUN_00b25c30(void* self);         // 0x00b25c30 cast helper
-extern "C" char  __fastcall FUN_00cf0e10(void* self);         // 0x00cf0e10 paused query
-extern "C" void* __cdecl    FUN_00cf74c0();                   // 0x00cf74c0 selector getter
-extern "C" void* __fastcall FUN_00cf74f0(void* self);         // 0x00cf74f0 +0xe8 handle
-static inline void* vfn(void* obj, unsigned off) { return ((void**)*(void***)obj)[off / 4]; }
-struct PauseState {
-    char    pad00[0x44];
-    char    mbWakeNeeded;  // +0x44  non-zero: the state has work pending
-    char    pad45[0x48 - 0x45];
-    int32_t mHandle48;     // +0x48  pending flush handle (0x00828100 reads it)
-};
-struct CastTarget {
-    void FUN_00bdc4a0(int enable);   // 0x00bdc4a0 resume the cast object
-};
-struct PauseOwner {
-    char        pad00[0x10];
-    PauseState* mpState;        // +0x10  state woken by 0x00e352c0
-    char        pad14[0x18 - 0x14];
-    PauseState* mpState18;      // +0x18  state forwarded by 0x00e35350
-    char        pad1c[0x20 - 0x1c];
-    char        mbUnpaused;     // +0x20  set to 0 once the object has resumed
-};
-extern "C" void* __fastcall FUN_00828100(PauseState* self);   // 0x00828100 flush pending handle
-extern "C" void  __fastcall FUN_00e2a6c0(PauseState* self);   // 0x00e2a6c0 sibling wake
-extern "C" void  __fastcall FUN_00e352c0(PauseOwner* self);   // this function
-// ---- items of slice s00e352c0 end
 
 // @ 0x00cce610
-void cSPUITCCCursorStrategy_s00cc_dd70::RegisterCursors()
+void cSPUITCCCursorStrategy::RegisterCursors()
 {
-    CursorTableView* t = GetCursorTable();
+    CursorTableView* t = (CursorTableView*)SP::CursorManager();
     t->AddCursor(0x3febe37, L"cursor-trg-tool-pickup-fish", 1, 0, 0);
     t->AddCursor(0x3febe38, L"cursor-trg-tool-pickup-gather", 1, 0, 0);
     t->AddCursor(0x63fe8d4, L"cursor_pickup-maracas", 1, 0, 0);
@@ -660,16 +597,7 @@ void cSPUITCCCursorStrategy_s00cc_dd70::RegisterCursors()
 }
 
 // @ 0x00e34e00
-bool __cdecl FUN_00b673c0(void* pObject);   // 0x00b673c0
-bool __cdecl FUN_00b7c780();                // 0x00b7c780
-bool __cdecl FUN_00b18740(void* pObject);   // 0x00b18740 IsDestroyedCheck
-bool __cdecl FUN_00b18760(void* pObject);   // 0x00b18760 creature tag
-bool __cdecl FUN_00b187b0(void* pObject);   // 0x00b187b0
-bool __cdecl FUN_00b18790(void* pObject);   // 0x00b18790
-bool __cdecl FUN_00b187f0(void* pObject);   // 0x00b187f0
-void __cdecl FUN_00b69990(void* pObject);   // 0x00b69990
-
-void HandleAssetSwatchObject(void* pObject)
+__declspec(noinline) void HandleAssetSwatchObject(void* pObject)
 {
     if (!pObject)
         return;
@@ -681,15 +609,16 @@ void HandleAssetSwatchObject(void* pObject)
     if (state == 1 || state == 2)
         return;
     if (SP::GetCurrentGameMode() == kGameCiv) {
+        cGameObject* object = (cGameObject*)pObject;
         if (KindIsActive((IObj *)pObject))
             return;
-        if (FUN_00b18740(pObject) && !FUN_00b18760(pObject))
+        if (FUN_00b18740(object) && !FUN_00b18760(object))
             return;
-        if (FUN_00b187b0(pObject))
+        if (FUN_00b187b0(object))
             return;
-        if (FUN_00b18790(pObject))
+        if (FUN_00b18790(object))
             return;
-        if (FUN_00b187f0(pObject))
+        if (FUN_00b187f0(object))
             return;
     }
     FUN_00b69990(pObject);
@@ -726,8 +655,13 @@ cSwatchStripService::~cSwatchStripService()
         mpWindow->Release();
 }
 
+struct cSPUIRolloverCivRelationship_s00e2_d6a0 {  // defined in SPGonzago/SPUIRolloverCivCity.cpp
+    void ShowRelationshipRollover(IWindow* window, int b, int c);   // 0x00e2d6a0
+};
 struct cSPUIRolloverCivRelationship {
-    void ShowRelationshipRollover(int32_t a, int32_t b, int32_t c);   // 0x00e2d6a0
+    void ShowRelationshipRollover(int32_t a, int32_t b, int32_t c) {
+        ((cSPUIRolloverCivRelationship_s00e2_d6a0*)this)->ShowRelationshipRollover((IWindow*)a, b, c);
+    }
 };
 struct ViewRecord {                                         // at cAssetView+0x34
     uint32_t m00;
@@ -759,33 +693,29 @@ void cAssetView::ShowRelationship(int32_t a, int32_t b, bool show)
 }
 
 // @ 0x00e352c0
-void __fastcall FUN_00e352c0(PauseOwner* self)
+__declspec(noinline) void cSPUITCCCursorStrategy::HideCityRollover()
 {
-    if (self->mpState->mbWakeNeeded != 0) {
-        void* flushed = FUN_00828100(self->mpState);
-        ((void (__thiscall*)(void*, int, int))vfn(flushed, 0x7c))(flushed, 1, 0);
-        ((void (__thiscall*)(PauseState*))vfn(self->mpState, 0x24))(self->mpState);
+    if (mpCityRollover->mbVisible) {
+        mpCityRollover->GetRootWindow()->SetFlag(1, false);
+        mpCityRollover->Hide();
 
-        if (self->mbUnpaused != 0) {
-            void* selector = FUN_00cf74c0();
-            void* handle = FUN_00cf74f0(selector);
-            if (FUN_00cf0e10(handle) == 0) {
-                self->mbUnpaused = 0;
+        if (mbCityHallArrowWasHidden) {
+            if (!CivModeStrategy()->GetToolInfo()->IsTargetTool()) {
+                mbCityHallArrowWasHidden = false;
 
-                void* object = ::SP::NounManager();
-                CastTarget* cast = FUN_00b25c30(object);
-                if (cast != 0)
-                    cast->FUN_00bdc4a0(1);
+                cCityInfo* info = Nouns()->GetCurrentCityInfo();
+                if (info)
+                    info->IsArrowHidden(1);
             }
         }
     }
 }
 
 // @ 0x00e35350
-void __fastcall FUN_00e35350(PauseOwner* self)
+__declspec(noinline) void cSPUITCCCursorStrategy::HideRollovers()
 {
-    FUN_00e352c0(self);
-    FUN_00e2a6c0(self->mpState18);
+    HideCityRollover();
+    mpRelationshipRollover->HideRelationshipRollover();
 }
 
 // @ 0x00e35370
@@ -837,7 +767,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
 
             cGameObject* selectable = GetSelectable(obj);
             if (selectable)
-                ShowObjectRollover(selectable);
+                HandleAssetSwatchObject(selectable);
 
             bool isCiv = SP::GetCurrentGameMode() == kGameCiv;
             if (isCiv && CivModeStrategy()->GetToolInfo()->IsToolActive()) {
@@ -853,7 +783,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
             bool anyMilitary = false;
             bool anyNotLand = false;
             if (selectionMode == 1) {
-                eastl::vector_s00e3_5370<ObjectRef> selection;
+                eastl::cObjectVector<ObjectRef> selection;
                 terrainCursor->GetSelection(selection, 0x137e8e0);
                 for (ObjectRef* it = selection.begin(); it != selection.end(); ++it) {
                     if (anyColonists && anyMilitary && anyNotLand)
@@ -867,7 +797,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
 
             if (isCiv && CivModeStrategy()->GetToolInfo()->IsTargetTool()) {
                 cursorMgr->SetLocalCursor(0x3febe41);
-                cursorMgr->SetWindow(0);
+                cursorMgr->SetCursorAttachment(0);
                 HideCityRollover();
                 return true;
             }
@@ -914,7 +844,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                     window->SetFlag(1, true);
                     if (!city->mSpatial.IsPlayerOwned()) {
                         cursorMgr->SetLocalCursor(0x3febe41);
-                        cursorMgr->SetWindow(0);
+                        cursorMgr->SetCursorAttachment(0);
                     }
                 }
                 return true;
@@ -935,7 +865,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                 mpSelectionVerbCursor->SetObject(commodity);
                 mpSelectionVerbCursor->Show();
                 if (selectionMode == 1) {
-                    eastl::vector_s00e3_5370<ObjectRef> selection;
+                    eastl::cObjectVector<ObjectRef> selection;
                     terrainCursor->GetSelection(selection, 0x137e8e0);
                     Vector3 pos = commodity->mSpatial.GetPosition();
                     int nodeOwner = commodity->GetPoliticalID();
@@ -987,7 +917,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
             }
 
             if (ufo && SP::GetCurrentGameMode() == kGameCiv && selectionMode == 1) {
-                eastl::vector_s00e3_5370<ObjectRef> selection;
+                eastl::cObjectVector<ObjectRef> selection;
                 terrainCursor->GetSelection(selection, 0x137e8e0);
                 Vector3 pos = ufo->mSpatial.GetPosition();
                 bool canReach = false;
@@ -1014,7 +944,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                     else
                         goto noTarget;
                     if (target) {
-                        bool moved = Vector3NotEqual(((cTarget*)target)->GetPosition(), gInvalidScreenPos);
+                        bool moved = ((cTarget*)target)->GetPosition() != gInvalidScreenPos;
                         if (anyNotLand || moved)
                             cursorMgr->SetLocalCursor(0x3570021);
                     }
@@ -1035,10 +965,10 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
                         return true;
                     }
                     TerrainView()->GetTerrainPoint(&pos, 0, gInvalidScreenPos);
-                    if (!Vector3Equal(pos, gInvalidScreenPos) && !building && !turret && !commodity) {
+                    if (!(pos == gInvalidScreenPos) && !building && !turret && !commodity) {
                         ((cPlanetModel*)::SP::PlanetModel())->UpdateTerrainPoint(&pos);
                         bool canReach = false;
-                        static eastl::vector_s00e3_5370<ObjectRef> sVehicles;
+                        static eastl::cObjectVector<ObjectRef> sVehicles;
                         terrainCursor->GetSelectedVehicles(&sVehicles);
                         for (int i = 0; i < sVehicles.size() && !canReach; i++) {
                             cVehicleInfo* vehicle = GetVehicle(&sVehicles[i]);
@@ -1054,7 +984,7 @@ bool cSPUITCCCursorStrategy::UpdateCursorStrategy(uint32_t flags)
             }
             void* attachment = mpVehicleRollover ? &mpVehicleRollover->mAttachment : 0;
             if (cursorMgr->GetAttachment() == attachment)
-                cursorMgr->SetWindow(0);
+                cursorMgr->SetCursorAttachment(0);
             return false;
         }
         HideRollovers();

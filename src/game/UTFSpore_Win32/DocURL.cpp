@@ -97,14 +97,17 @@ int* WStrErase::Fn8e3a70(uint32 pos, uint32 count)
     return pThis;
 }
 
+struct string16_s00d18860 { void appendCStr(const wchar_t*); };      // SPEditors/MoreSmallFunctions.cpp
+struct URLString_s0067_8ff0 { void assignCStr(const wchar_t*); };    // SPEditors/MoreSmallFunctions.cpp
+struct string16 { int FindFrom(unsigned short, unsigned int); };     // Spui/SPUIXHTMLTools.cpp
 // A string as retail's URL helpers see it: begin and end pointers, with the out-of-line members at their addresses.
 namespace eastl { struct URLString {
     wchar16* mpBegin;
     wchar16* mpEnd;
     void* assign(wchar16* first, wchar16* last);    // 0x00678ee0
-    void* assignCStr(const wchar16* text);          // 0x00678ff0
-    int find(unsigned short ch, unsigned int from);                   // 0x008364c0
-    void* appendCStr(const wchar16* text);          // 0x005d6fc0
+    void assignCStr(const wchar16* text) { ((URLString_s0067_8ff0*)this)->assignCStr((const wchar_t*)text); }
+    int find(unsigned short ch, unsigned int from) { return ((::string16*)this)->FindFrom(ch, from); }
+    void appendCStr(const wchar16* text) { ((string16_s00d18860*)this)->appendCStr((const wchar_t*)text); }
     void appendChar(unsigned short ch);                   // 0x008e3f10
 }; } using ::eastl::URLString;
 extern "C" const wchar16 g_1436e9c[];               // 0x01436e9c L"file:"

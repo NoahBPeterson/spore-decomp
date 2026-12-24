@@ -1,11 +1,12 @@
 // src/game/UTFSpore_Win32/png.cpp -- libpng helpers migrated from slices.
 // Function bodies keep the slice's byte-exact code; each keeps its '// @ 0xVA' marker.
 
+#include <string.h>
+
 // ---- helpers declared by the slices begin ----
 extern "C" int __cdecl FUN_00866e60(...);   // 0x00866e60 crc32
 extern "C" int __cdecl FUN_0086aaa0(...);   // 0x0086aaa0 png_free_data
 extern "C" int __cdecl FUN_0086d850(...);   // 0x0086d850 png_free
-extern "C" int __cdecl FUN_011e073e(...);   // 0x011e073e memset thunk
 // ---- helpers declared by the slices end ----
 
 // @ 0x0086aa50
@@ -60,7 +61,7 @@ extern "C" void __cdecl FUN_0086ae50(int a4, int a8)
         *(int*)((char*)(t1001) + 544) = (int)((int)0);
     }
     if (t1003 != (int)0) {
-        FUN_011e073e((unsigned int)(t1003), (unsigned int)((int)0), (unsigned int)((int)288));
+        memset((void*)t1003, 0, 288);
     }
     return;
 }

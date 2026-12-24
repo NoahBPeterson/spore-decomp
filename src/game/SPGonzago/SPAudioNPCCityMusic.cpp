@@ -165,7 +165,13 @@ virtual void v40();
 }
 namespace SP {
 namespace Audio {
-IResourceManager* GetManager();                         // 0x0067dcd0
+}
+}
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { EA::ResourceMan::Manager* ResourceManager(); }   // 0x0067dcd0
+namespace SP {
+namespace Audio {
+static __forceinline IResourceManager* GetManager() { return (IResourceManager*)SP::ResourceManager(); }
 }
 }
 namespace SP {
@@ -431,7 +437,7 @@ extern "C" void __cdecl Start3dSoundByName_00571f80(void* handle, void* object, 
 }
 namespace SP {
 namespace Audio {
-}} void __cdecl PostSoundMessage(void* object, int flags); namespace SP { namespace Audio { using ::PostSoundMessage;                        // 0x00572020
+}} void __cdecl PostSoundMessage(unsigned int objectId, unsigned int value); namespace SP { namespace Audio { using ::PostSoundMessage;                        // 0x00572020
 }
 }
 namespace SP {
@@ -490,7 +496,7 @@ namespace Audio {
 class cNPCCityMusicManager {
 public:
     void ClearChannelMaps();                            // 0x00eab520
-    ChannelNode* AcquireChannel(uint32_t id);           // 0x00eab560
+    uint32_t AcquireChannel(uint32_t id);               // 0x00eab560
     void AddChannelRef(uint32_t id, void* key);         // 0x00eab650
     void ReleaseChannel(uint32_t id, void* key);        // 0x00eab690
     void InitGonzagoSubsystem();                        // 0x00eab6e0
@@ -607,8 +613,8 @@ bool cNPCCityMusic::Read(SP::cIObjectDatabaseIStream& stream)
 }}  // namespace SP::Audio
 
 // @ 0x00eab340
-extern "C" int __cdecl FUN_00571f80(unsigned int, unsigned int, float, float, float);
-struct C_00a206f0_s00eab340 { int FUN_00a206f0(); };
+extern "C" void __cdecl Start3dSoundByName_00571f80(unsigned int, unsigned int, float, float, float);
+extern "C" void* GetSystemAT();                       // 0x00a206f0
 struct il2c_vc0_s00eab340 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
@@ -623,7 +629,7 @@ extern "C" void __fastcall FUN_00eab340(char* self, int edx_unused, int a4)
     int t1012;
     int t1013;
     t1002 = (int)((int)(self));
-    t1005 = (int)((C_00a206f0_s00eab340*)((int)(self)))->FUN_00a206f0();
+    t1005 = (int)GetSystemAT();
     if (t1005 != (int)0) {
         t1007 = (int)(t1005);
         t1011 = (int)((il2c_vc0_s00eab340*)(t1007))->s8();
@@ -633,7 +639,7 @@ extern "C" void __fastcall FUN_00eab340(char* self, int edx_unused, int a4)
     t1012 = (int)((int)(a4));
     *(int*)((char*)(t1002) + 20) = (int)(t1011);
     t1013 = (int)(*(int*)((char*)(t1002) + 16));
-    FUN_00571f80((unsigned int)(t1013), (unsigned int)(t1011), (float)(*(float*)((char*)(t1012))), (float)(*(float*)((char*)(t1012) + 4)), (float)(*(float*)((char*)(t1012) + 8)));
+    Start3dSoundByName_00571f80((unsigned int)(t1013), (unsigned int)(t1011), (float)(*(float*)((char*)(t1012))), (float)(*(float*)((char*)(t1012) + 4)), (float)(*(float*)((char*)(t1012) + 8)));
     return;
 }
 
@@ -642,14 +648,14 @@ namespace SP { namespace Audio {
 void cNPCCityMusic::ClearPosition()
 {
     if (mpAudioObject) {
-        PostSoundMessage(mpAudioObject, 0);
+        PostSoundMessage((unsigned int)mpAudioObject, 0);
         mpAudioObject = 0;
     }
 }
 }}  // namespace SP::Audio
 
 // @ 0x00eab3b0
-extern "C" int __cdecl FUN_00a37290(...);
+extern "C" int __cdecl PauseSound(...);             // 0x00a37290
 extern "C" int __fastcall FUN_00eab3b0(char* self, int edx_unused, int a4)
 {
     int t1002;
@@ -662,7 +668,7 @@ extern "C" int __fastcall FUN_00eab3b0(char* self, int edx_unused, int a4)
         t1005 = (unsigned char)((unsigned char)(a4));
         if (t1005 != (unsigned char)*(unsigned char*)((char*)(t1002) + 24)) {
             t1006 = (int)(t1005);
-            t1003 = (int)FUN_00a37290((unsigned int)(t1003), (unsigned int)(t1006));
+            t1003 = (int)PauseSound((unsigned int)(t1003), (unsigned int)(t1006));
             *(unsigned char*)((char*)(t1002) + 24) = (unsigned char)(t1005);
         }
     }
@@ -705,7 +711,7 @@ struct cCityMusicChannel : cCityMusicListener, cCityMusicRefCounted {
 cCityMusicChannel::cCityMusicChannel(uint32_t id)
     : mId(id), mHandle(0), mpAudioObject(0), mbEnabled(false)
 {
-    mHandle = FUN_00b3d500()->AcquireChannel(id);
+    mHandle = (void*)FUN_00b3d500()->AcquireChannel(id);
 }
 }}  // namespace SP::Audio
 

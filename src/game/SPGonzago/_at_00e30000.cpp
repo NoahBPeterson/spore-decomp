@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13f6b3c[];
 extern "C" char const kEastlAllocFile[];
 
 #include "game/types.h"
@@ -54,6 +53,7 @@ struct cBitVector {  // defined in SPGonzago/SPStarmap.cpp
 class cSPSwatch_s005f_07e0;  // defined in SPEditors/_at_005f0000.cpp
 class cSPSwatchManager {  // defined in SPEditors/_at_005f0000.cpp
 public:
+    void ReleaseSwatch(cSPSwatch_s005f_07e0* pSwatch);   // 0x005f0a60
     cSPSwatch_s005f_07e0* CreateSwatch(cSPSwatch_s005f_07e0* swatch);  // 0x005f0ca0
 }; }
 struct SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp
@@ -137,7 +137,7 @@ public:
 class cSPUIAssetDiscoveryCard : public IRefCounted {
 public:
     void Init();
-    void ApplyFrame(int* pData);
+    void ApplyFrame(struct CardFrame_e2fcb0* pFrame);
     cSPUIAssetDiscoveryCard* Clone();
 
     cSPUILayout_s00e2_f6e0* mpLayout;              // 0x00
@@ -235,6 +235,8 @@ extern void* g_vt_gon2;      // 0x14818c0
 #pragma intrinsic(sinf)
 void* __cdecl FUN_00847ff0(void*, void*, void*);                               // 0x847ff0
 extern "C" void* __cdecl FUN_00e2e8a0(void*, void*, void*, int) throw(...);                          // 0xe2e8a0
+struct PairIU;
+struct FixedVec8 { void DoInsertValue(PairIU* position, const PairIU& value); };   // 0x00e63d60, SPGonzago/SPCellGame.cpp
 struct TC {
     void  f_d73090(void*, void*);      // 0x00d73090
     void  f_d018d0(void*, void*);      // 0x00d018d0
@@ -253,7 +255,6 @@ struct TC {
     void  f_811ad0(int);               // 0x00811ad0
     char  f_810070(void);              // 0x00810070
     void  f_e2f6e0(int);               // 0x00e2f6e0
-    void  f_e63d60(void*, void*);      // 0x00e63d60
 };
 struct AllocHeader {
     int mRefCount;   // +0x00 (-4 from the element pointer)
@@ -384,9 +385,10 @@ struct FrameValue {
     void*        mProp;                            // +0x0c  filled by 0x00ac9480
     uint32_t     mPad10;                           // +0x10
 };
+void __fastcall FUN_0066bf20(void* pThis);   // 0x0066bf20
 struct FrameProp {
-    void AddRef();                                 // +0x00
-    void Release();                                // +0x04
+    virtual void AddRef();                         // +0x00
+    virtual void Release();                        // +0x04
 };
 struct PropertyManager {
     char pad0[0x2c];
@@ -724,14 +726,15 @@ class cViewModel {
  public:
     void Unload();                               // 0x005f0a60
 };
-cViewModel* __stdcall CastToViewModel(void* pModel);        // 0x00401020
 struct IHandler_s00e3_3270 : public IUnknown32_s00e3_3270 {
 };
+namespace SP {   // SPEditors/SPSwatchStrategies.cpp
+struct cSPSwatch_s005f_5080 { void AddModelKey(const EA::ResourceMan::Key& key); };   // 0x005f58f0
+struct cSPSwatch_s005f_5f20 { void Shutdown(); };                                  // 0x005f68a0
+}
 class cSPSwatch_s00e3_3270 : public IWinProc_s00e3_3270, public RefCountVTemplate_s00e3_3270, public IHandler_s00e3_3270 {
  public:
     cSPSwatch_s00e3_3270();                                             // 0x005f6bd0
-    void AddModelKey(EA::ResourceMan::Key_s00e3_3270 const& key);       // 0x005f58f0
-    void Shutdown();                                         // 0x005f68a0
 
     unsigned char mPad10[0x140 - 0x10];                      // +0x10 .. +0x13f
 };
@@ -825,12 +828,10 @@ struct cSPUILayout_s00e3_4290 {
     virtual void v04();
     virtual void v08();
 
-    cSPUILayout_s00e3_4290* ctor();                                              // 0x00810000
     bool Init(const EAKey& key, bool flag, uint32_t group);           // 0x008120d0
     bool SetParentWin(IWindow_s00e3_4290* pParent, bool flag, uint32_t group);   // 0x008121b0
     void SetReloadCallback(void (*pCallback)(void*, cSPUILayout_s00e3_4290*), void* pContext);  // 0x00810090
 };
-void* operator new(uint32_t cb, void* pAllocator, int32_t a, int32_t b, int32_t c, int32_t d);  // 0x00f473a0
 struct cToolButton {
     char     mPad00[0x1a];
     bool     mbActive;                                      // +0x1a
@@ -933,7 +934,6 @@ struct cAssetSwatchWidget {
     bool HandleMessage(void* window, const struct UIMessage_00e34a00* message);   // 0x00e34a00
     void HandleMessage2();                                  // 0x00e34bd0
 };
-void __fastcall LoadLayoutOfWidget(cAssetSwatchWidget* pThis);   // 0x00e34020
 void ReloadAssetSwatch(void* pContext, cSPUILayout_s00e3_4290* pLayout);  // 0x00e34200
 // ---- items of slice s00e34290 end
 
@@ -998,7 +998,6 @@ public:
                                                      bool),
                            void* pUser);                       // 0x00810090
     void* GetWindow();                                         // 0x00810570
-    cSPUILayout_s00e3_6150* InitDocument();                               // 0x00810000
 };
 class cSPUIAnimator_s00e3_6150 : public IBase {
 public:
@@ -1063,8 +1062,8 @@ virtual void V30();
 class cViewer {
 public:
     cViewer* Construct();                        // 0x007c3f70
-    bool Init(bool bFlag);                       // 0x007c4dd0
     void SetRaster(void* pRaster, bool bFlag);   // 0x007c4be0
+    bool Init(bool bFlag);                       // 0x007c4dd0
     void Shutdown();                             // 0x007c4000
 };
 class cBoundingBox {
@@ -1206,8 +1205,8 @@ void cSPUIAssetDiscoveryManager::PushCard(cSPUIAssetDiscoveryCard** ppCard, int 
     if (mpCardsEnd - mpCardsCur <= 1)
         ((SP::cBitVector*)this)->InsertAtFront(1, 1);
 
-    uint32_t pBlock = (uint32_t)(intptr_t)operator new[](0x100, (char const*)("Simulator"), 0, 0,
-                                                       (char const*)("EASTL/allocator.h"), 0xd1);
+    uint32_t pBlock = (uint32_t)(intptr_t)operator new[](0x100, "Simulator", 0, 0,
+                                                       "EASTL/allocator.h", 0xd1);
     *(uint32_t*)(mpCardsCap + 1) = pBlock;
     if (mpCardsCur != nullptr) {
         *mpCardsCur = pCard;
@@ -1464,7 +1463,7 @@ void Vec1c::insert_(Elem1c* pos, const Elem1c* val)
     const unsigned nPreviousSize = (unsigned)(end - begin);
     const unsigned nNewSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
     Elem1c* const pNewData = nNewSize != 0
-        ? (Elem1c*)operator new[](nNewSize * sizeof(Elem1c), (char const*)("Simulator"), 0, 0, (const char*)kEastlAllocFile, 0xd1)
+        ? (Elem1c*)operator new[](nNewSize * sizeof(Elem1c), "Simulator", 0, 0, kEastlAllocFile, 0xd1)
         : 0;
     Elem1c* const pOldBegin = begin;
     Elem1c* pNewEnd = (Elem1c*)FUN_00847ff0(pOldBegin, pos, pNewData);
@@ -1634,7 +1633,7 @@ MgrA::MgrA()
 // @ 0x00e30d20
 void MgrCard::Add(void** out, int p)
 {
-    Card* c = (Card*)operator new[](0x1c, (char const*)("UI/AssetDiscoveryCard"), 0, 0, 0, 0);
+    Card* c = (Card*)operator new[](0x1c, "UI/AssetDiscoveryCard", 0, 0, 0, 0);
     if (c) {
         c->rc = 0;
         ((void***)c)[1] = &g_vt_card0;
@@ -1716,7 +1715,7 @@ void MgrCard::AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e)
             fv->mText.assign(AcquireShaderProxy());
             fv->mFlag08 = 0;
             ((RefPtr_s00ac_8d00*)&fv->mProp)->assign((RefPtr_s00ac_8d00*)((void**)&prop));
-            ((cSPUIAssetDiscoveryCard*)this)->ApplyFrame((int*)fv);
+            ((cSPUIAssetDiscoveryCard*)this)->ApplyFrame((CardFrame_e2fcb0*)fv);
             el->f18 = (uint32_t)fv;
         }
     }
@@ -1796,7 +1795,7 @@ void CardView::add(uint32_t a, uint32_t b)
             *end = local;
         return;
     }
-    ((TC*)vec)->f_e63d60(end, &local);}
+    ((FixedVec8*)vec)->DoInsertValue((PairIU*)end, *(PairIU*)&local);}
 
 // @ 0x00e33d40
 void __stdcall SetSporepediaLargeAssetValue(void* pValue)
@@ -1807,7 +1806,7 @@ void __stdcall SetSporepediaLargeAssetValue(void* pValue)
 // @ 0x00e33d60
 void cSPUISwatchView::AddConfiguredModelKey()
 {
-    AddModelKey(mConfiguredModelKey);
+    ((SP::cSPSwatch_s005f_5080*)this)->AddModelKey((const EA::ResourceMan::Key&)mConfiguredModelKey);
 }
 
 // @ 0x00e33d70
@@ -1821,7 +1820,7 @@ void cSPUISwatchView::ShutdownView()
         mpEffectB->Stop(true);
         mpEffectB = 0;
     }
-    Shutdown();
+    ((SP::cSPSwatch_s005f_5f20*)this)->Shutdown();
 }
 
 // @ 0x00e33de0
@@ -1842,7 +1841,7 @@ void cUISporepediaPlanetLargeAssetView::Destroy()
 {
     mbVisible = false;
     if (mpMessageListener) {
-        CastToViewModel(mpMessageListener.Get())->Unload();
+        SP::SwatchManager()->ReleaseSwatch((SP::cSPSwatch_s005f_07e0*)mpMessageListener.Get());
         mpMessageListener = 0;
     }
     if (mpLayout) {
@@ -1857,7 +1856,7 @@ void cUISporepediaPlanetLargeAssetView::ReleaseWindows()
     if (!mbInitialized)
         return;
     if (mpColourCfg) {
-        mpColourCfg->ResetColour();
+        FUN_0066bf20(mpColourCfg.Get());
         mpColourCfg = 0;
     }
     if (mpIcon2Window)
@@ -1979,9 +1978,9 @@ void cSPSwatchView::Update(int32_t delta)
 // @ 0x00e34470
 void cAssetSwatchWidget::InitLayout()
 {
-    cSPUILayout_s00e3_4290* pNew = (cSPUILayout_s00e3_4290*)operator new(0x18, (void*)g_13f6b3c, 0, 0, 0, 0);
+    cSPUILayout_s00e3_4290* pNew = (cSPUILayout_s00e3_4290*)operator new[](0x18, kAllocNameUI, 0, 0, 0, 0);
     if (pNew)
-        pNew = pNew->ctor();
+        pNew = (cSPUILayout_s00e3_4290*)new ((void*)pNew) cSPUILayout;
     else
         pNew = 0;
     cSPUILayout_s00e3_4290* pOld = mpLayout;
@@ -1995,7 +1994,7 @@ void cAssetSwatchWidget::InitLayout()
     ((cSPUILayout*)mpLayout)->Init(EA::ResourceMan::Key(0xf0f17503, 0x0510a95b, 0x40464100), true, 0x05b598fa);
     ((cSPUILayout*)mpLayout)->SetParentWin((EA::UTFWin::IWindow*)mpParent, true, 0x05b598fa);
     mpLayout->SetReloadCallback(ReloadAssetSwatch, this);
-    LoadLayoutOfWidget(this);
+    ((cUISporepediaPlanetLargeAssetView*)this)->LoadLayout();
 }
 
 // @ 0x00e34540
@@ -2050,7 +2049,8 @@ struct UIMessage_00e34a00 {
     uint32_t pad10;
     uint32_t mValue;           // +0x14
 };
-struct StarRecordRef_00e34a00 { void* GetCommContext(); };   // 0x00ce6950
+struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };   // 0x00ce6950, SPGonzago/SmallFunctions.cpp
+struct StarRecordRef_00e34a00 : cStarRecordRef_s00ce_6950 {};
 struct SpaceObject_00e34a00 {
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c(); virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74(); virtual void s78(); virtual void s7c(); virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c(); virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c(); virtual void sa0(); virtual void sa4(); virtual void sa8(); virtual void sac(); virtual void sb0(); virtual void sb4();
     virtual StarRecordRef_00e34a00* GetStarRecordRef();   // +0xb8
@@ -2061,7 +2061,7 @@ struct CastBase_00e34a00 {
 };
 struct AssetBase_00e34a00 { virtual void s00(); uint32_t pad04[3]; };
 struct Asset_00e34a00 : AssetBase_00e34a00, CastBase_00e34a00 {};   // the castable base is at +0x10
-MessageServer_00e34a00* GetMessageServer_00e34a00();   // 0x0067dcc0
+static inline MessageServer_00e34a00* GetMessageServer_00e34a00() { return (MessageServer_00e34a00*)SP::MessageServer(); }
 
 // @ 0x00e34a00
 bool cAssetSwatchWidget::HandleMessage(void*, const UIMessage_00e34a00* message)
@@ -2426,8 +2426,8 @@ extern "C" int __fastcall FUN_00e36890(char* self, int edx_unused, int a4)
     int t1009;
     unsigned char t5;
     int t1018;
-    t1002 = (int)((int)(self));
-    *(int*)((char*)(hs_bind_s00e36890(t1002))) = (int)((int)g_01481c80);
+    t1002 = (int)(self);
+    *(int*)((char*)(hs_bind_s00e36890(t1002))) = (int)g_01481c80;
     t1003 = (int)(*(int*)((char*)(t1002) + 16));
     if (t1003 != (int)0) {
         ((VC0_s00e36890*)(t1003))->s1();
@@ -2508,7 +2508,7 @@ bool cUITimedTooltip::Init(EA::ResourceMan::Key nKey, uint32_t nId, uint32_t nTi
     m_nTimeoutA = nTimeoutA;
     m_nTimeoutB = nTimeoutB;
 
-    void* pMemory = operator new[](0x18, g_13f6b3c, 0, 0, 0, 0);
+    void* pMemory = operator new[](0x18, kAllocNameUI, 0, 0, 0, 0);
     m_pLayout = pMemory != nullptr ? new (pMemory) cSPUILayout() : nullptr;
 
     if (!m_pLayout->Init(nKey, false, 0x5b598f6)) {

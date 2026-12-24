@@ -64,6 +64,7 @@ struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
+    void FUN_00c02c20(int);                      // 0x00c02c20
 };
 struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
     unsigned int InterruptAnimation(unsigned int, int, char);  // 0x00c12310
@@ -158,10 +159,12 @@ struct StateNode {
     uint8_t  mPad00a6[0x1f0 - 0xa6];    // +0x00a6
     int32_t  mField1f0;                 // +0x01f0
 };
+class CLocoObject { public:
+    bool IsNearGoal();                  // 0x00c42e20
+};
 struct Locomotive {
     Vtbl*   mpVtable;                   // +0x00
     uint8_t mPad04[0x60];               // methods only; layout is opaque
-    char  FUN_00c42e20();               // 0xc42e20 IsNearGoal
 };
 struct CreatureFlags {
     uint32_t mBit0_3   : 4;
@@ -193,7 +196,6 @@ struct Creature {
     void  FUN_00c1aed0(int a, int b);                // 0xc1aed0 SetStealthed
     void  FUN_00c1ad10(int a);                       // 0xc1ad10 SetSprinting
     char  FUN_00c0e0c0(int a);                       // 0xc0e0c0
-    void  FUN_00c02c20(int a);                       // 0xc02c20
 };
 struct Herd {
     uint8_t mPad0000[0x160];
@@ -253,10 +255,6 @@ struct cAvatar_s00d6ca30 {
     char pad[0xb5e];
     bool mbBusy;   // +0xb5e
 };
-struct cGameNounManager_s00d6ca30 {
-    cAvatar_s00d6ca30* GetAvatar();   // 0x00b1fdb0
-};
-cGameNounManager_s00d6ca30* SP_NounManager();   // 0x00b3d300
 
 struct cCreatureAI_s00d6cb80 {
     char pad[0xb58];
@@ -267,7 +265,7 @@ struct cCreatureAI_s00d6cb80 {
 // @ 0x00d6cb80
 float FUN_00d6cb80(cCreatureAI_s00d6cb80* c)
 {
-    cAvatar_s00d6ca30* a = SP_NounManager()->GetAvatar();
+    cAvatar_s00d6ca30* a = (cAvatar_s00d6ca30*)SP::NounManager()->GetAvatar();
     if (a && !a->mbBusy) { int b = c->Bit4(); return (float)b; }
     return 0.0f;
 }
@@ -415,7 +413,7 @@ char __cdecl FUN_00d6ce10(void* c, int p2, int p3, int p4, int p5, void* state, 
 
     switch (st->mMode) {
     case 0:
-        if (loco->FUN_00c42e20()) {
+        if (((CLocoObject*)loco)->IsNearGoal()) {
             st->mMode = 1;
             st->mAnim = ((CreatureBase*)cr)->PlayAnimation(0x5e3e754, 1, -1);
             ((CreatureBase*)cr)->PlayAnimation(0x5e3e75b, 0, -1);
@@ -455,7 +453,7 @@ char __cdecl FUN_00d6ce10(void* c, int p2, int p3, int p4, int p5, void* state, 
                     int n = ((cCreature_s00c0_2c70*)cr)->GetValue2c70() - 1;
                     count = (n > 0) ? n : 0;
                 }
-                cr->FUN_00c02c20(count);
+                ((CreatureBase*)cr)->FUN_00c02c20(count);
 
                 short flag9 = cr->mFlags.mBit9;
                 void* v = ((VFn_pii)VSLOT(loco, 0x30))(loco, flag9, 6);
@@ -562,7 +560,7 @@ char __cdecl FUN_00d6d1d0(void* c, int p2, int p3, int p4, int p5, void* state, 
         ((::cSPCreatureBase_s00c1_bad0*)cr)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(pos), s3, s6);
     }
 
-    if (loco->FUN_00c42e20()) {
+    if (((CLocoObject*)loco)->IsNearGoal()) {
         if (((VFn_c)VSLOT(loco, 0x48))(loco)) {
             if (cr->FUN_00c0e0c0(0x915f7deb) == 0)
                 ((CreatureBase*)cr)->PlayAnimation(0x915f7deb, 1, -1);

@@ -27,6 +27,10 @@ namespace eastl {
 extern const char kEastlPathAddr[];              // 0x013ebb38
 }
 namespace eastl {
+struct allocator_s0060_87b0;
+template <typename T, typename A> struct basic_string_s0060_87b0 {  // defined in SPEditors/SPAuthentication.cpp
+    unsigned find(T c, unsigned pos) const;             // 0x00607580
+};
 struct StrStub {
     char* mpBegin;
     char* mpEnd;
@@ -54,7 +58,10 @@ struct StrStub {
     void assign(const char* first, const char* last);     // 0x00454cb0
     void append(const char* first, const char* last);     // 0x00455d60
     void RangeInitialize(unsigned n);                      // 0x00475ab0
-    unsigned find(char c, unsigned pos) const;             // 0x00607580
+    unsigned find(char c, unsigned pos) const
+    {
+        return ((basic_string_s0060_87b0<char, allocator_s0060_87b0>*)this)->find(c, pos);
+    }
 };
 }
 namespace eastl {
@@ -69,8 +76,7 @@ void  __cdecl operator delete(void*) throw();
 extern const int kMonthDayOffset[13];            // 0x0143f578
 int  GetDateTypeFromString(const eastl::StrStub* s);            // 0x00947540
 int  MonthStringToInteger(const char* str);                     // 0x00947500
-__int64 TimeToSeconds(int weekday, int day, int month, int year, int yday,
-                      int hour, int minute, int second);        // 0x00947410
+namespace EA { namespace Internet { unsigned int TimeToSeconds(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); } }  // 0x00947410
 bool ParseDateTimeString(const eastl::StrStub* s, int* weekday, int* day, int* month,
                          int* year, int* yday, int* hour, int* min, int* sec);  // 0x00947700
 int  TimeStringToSeconds(const eastl::StrStub* s);              // 0x00947cd0
@@ -352,6 +358,6 @@ int TimeStringToSeconds(const eastl::StrStub* s)
     int min;
     int sec;
     if (ParseDateTimeString(s, &weekday, &day, &month, &year, &yday, &hour, &min, &sec))
-        return (int)TimeToSeconds(weekday, day, month, year, yday, hour, min, sec);
+        return (int)EA::Internet::TimeToSeconds(weekday, day, month, year, yday, hour, min, sec);
     return 0;
 }

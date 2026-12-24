@@ -4,7 +4,6 @@
 #include <malloc.h>
 #include <xmmintrin.h>
 #include <intrin.h>
-extern "C" unsigned char* g_16f9138;
 extern "C" void* g_16f6568;
 extern unsigned int g_softStateUpdated;
 struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
@@ -69,7 +68,8 @@ struct StreamSource
     uint32_t m_offset;           // +0x4
     uint32_t m_stride;           // +0x8
 };
-#define g_streamSources ((StreamSource*)((uint8_t*)&g_16f9138))
+extern "C" StreamSource g_16f9138[4] = {0};   // 0x016f9138
+#define g_streamSources g_16f9138
 
 // The mesh that draws vertices straight from a vertex buffer.
 struct ImmediateMesh : rw::graphics::Mesh
@@ -90,7 +90,7 @@ static __forceinline int DrawPrimitive(uint32_t type, uint32_t start, uint32_t c
 // Declarations the functions below use (from _at_011f0000.cpp).
 // ---- 0x011f9560 ----------------------------------------------------------------------------------
 
-extern "C" unsigned char g_016f8afc[];
+extern int g_16f8afc;   // 0x016f8afc bound index buffer
 
 
 
@@ -108,7 +108,7 @@ extern "C" void __cdecl FUN_011f9560(void)
     int t1012;
     t1000 = (int)((int)(*(int*)((unsigned char*)&g_d3dDevice)));
     t1004 = (int)((int)0);
-    *(int*)g_016f8afc = (int)(t1004);
+    g_16f8afc = (int)(t1004);
     t1005 = (int)(*(int*)((char*)(t1000)));
     ((void (__stdcall*)(unsigned int, unsigned int))(*(int*)((char*)(t1005) + 416)))((unsigned int)(t1000), (unsigned int)(t1004));
     t1009 = (int)((int)0);

@@ -7,10 +7,15 @@
 #include "SP/cIPropertyManager.h"
 #include "SP/cSPEditorModel.h"
 #include "EA/Variant.h"
+#include "EA/Messaging/Server.h"
+#include "rw/math/fpu/VectorTemplates.h"
+extern const rw::math::fpu::Vector3Template<float,0> kZeroVec;        // 0x015d255c
 extern "C" float g_1488874;                           // 0x01488874  0.1f
 extern const float g_zero;
 extern float const kOne;
 namespace m00432f10 { int FindSlotIndex(unsigned int); }
+struct Stat { uint32_t id; float value; };
+namespace m00433800 { struct PropertyList; }
 struct Vector3_s0043_s0040_a9c0;
 extern "C" float VectorLength(Vector3_s0043_s0040_a9c0 const*) throw(...);  // 0x0040ae50
 
@@ -115,12 +120,6 @@ struct Elem56Vec : Elem56VecBase {
             p->~Elem56();
     }
 };
-struct DebugLog {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
-    virtual void v10(); virtual void v14();
-    virtual void Notify(uint32_t id, int a, int b, int c);   // +0x18
-    static DebugLog* Get();   // 0x0067DCC0
-};
 struct EditorResourceBase { virtual ~EditorResourceBase() {} };
 struct AbilityBase { virtual ~AbilityBase() {} };
 struct CreatureEditorResource : EditorResourceBase, AbilityBase {
@@ -139,7 +138,7 @@ struct CreatureEditorResource : EditorResourceBase, AbilityBase {
 CreatureEditorResource::~CreatureEditorResource()
 {
     if (!mQuiet)
-        DebugLog::Get()->Notify(0x355dad8, 0, 0, 0);
+        SP::MessageServer()->MessagePost(0x355dad8, 0, 0, 0);
 }
 }  // namespace m00430320
 
@@ -181,11 +180,15 @@ void Mat33_s00430e70::Set(float a4, float a8, float a12, float a16, float a20,
 // ===========================================================================
 namespace m00432f10 {
 template<int N> inline void Pad_s00432f10() { unsigned int s[N]; }
-struct WeightEntry { uint32_t id; float weight; };
+typedef ::Stat WeightEntry;
 struct WeightVector {
-    WeightEntry* begin; WeightEntry* end; WeightEntry* cap;
-    void Reserve(int n);   // 0x004338e0
-    WeightEntry& At(int i) { return begin[i]; }
+    Stat* begin;
+    Stat* end;
+    Stat* cap;
+    void Resize(uint32_t n);                                                // 0x004338e0
+    void DoInsertValuesE8(Stat *at, unsigned int cnt, Stat const &fill);    // 004CEF00
+    void EraseTail(Stat* first, Stat* last);                                // 00530C80
+    Stat& At(int i) { return begin[i]; }
 };
 extern uint32_t g_slotIds[3];          // 0x013ebd5c
 bool IsSpecialId(uint32_t id);         // 0x00433660
@@ -198,10 +201,10 @@ void NormalizeSlotWeights(WeightVector* v, float unused, float total);
 
 struct AllocTag { AllocTag() {} };
 struct Alloc { int x, y; Alloc* Init(const AllocTag& tag); };   // 0x00429360
-} using namespace ::m00432f10; struct IntVec {
+} namespace mig_s00425240 { struct ObjectVector { void Free(); }; }   // 0x00425990
+using namespace ::m00432f10; struct IntVec : mig_s00425240::ObjectVector {
     int* mBegin; int* mEnd; int* mCap; Alloc mAlloc;
     void push_back(const int& v);   // 0x00454860
-    void Free();                    // 0x00425990
     int* begin() { return mBegin; }
     int* end() { return mEnd; }
 }; namespace m00432f10 { using ::IntVec;
@@ -211,7 +214,16 @@ inline int* Find(int* first, int* last, const int& v)
     while (first != last && *first != v) ++first;
     return first;
 }
-struct RefObj { virtual void AddRef(); virtual void Release(); };
+} namespace m00433800 {
+struct PropertyValue;
+struct PropertyList {
+    virtual void AddRef(); virtual void Release(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
+    virtual bool GetProperty(uint32_t id, PropertyValue** out);   // slot 0x24
+};
+void __cdecl ApplyIntProperties(PropertyList* props, m00432f10::WeightVector* table);     // 0x00433800
+} namespace m00432f10 {
+typedef m00433800::PropertyList RefObj;
 struct RefPtr {
     RefObj* mp;
     RefPtr(RefObj* x) : mp(x) {}
@@ -228,7 +240,6 @@ struct Factory_s00432f10 {
     virtual RefObj* Create(uint32_t a, uint32_t b);                                      // slot 0x58
 };
 Factory_s00432f10* __cdecl GetFactory();                           // 0x00401010 / 0x0067de30
-void __cdecl ApplyEntry(RefObj* o, WeightVector* w);     // 0x00433800
 
 struct Entry { uint32_t id0; uint32_t id1; uint32_t pad8; int other; char pad2[0x1d8 - 0x10]; };
 struct EntryVec {
@@ -250,7 +261,6 @@ struct Entry2 {
 struct Owner2 {
     char pad0[0x58]; uint32_t key;
     uint32_t GetKey() { return key; }
-    int GetCount();                  // 0x004accf0
 };
 
 // @ 0x00433210
@@ -274,7 +284,7 @@ void ApplyOwnerEntries(Owner* o, WeightVector* w)
                     RefPtr pRes(FUN_00401010()->Create(e->id1, e->id0));
                     pRes.AddRef();
                     Pad_s00432f10<4>();
-                    ApplyEntry(pRes.mp, w);
+                    m00433800::ApplyIntProperties(pRes.mp, w);
                     used.push_back(j);
                     if (e->other != -1) {
                         used.push_back(+e->other);
@@ -298,7 +308,7 @@ void ApplyOwnerEntries2(Owner2* o, WeightVector* w)
     ids.mAlloc.Init(AllocTag());
     {
         int iEntry = 0;
-        int entryCount = o->GetCount();
+        int entryCount = ((SP::cSPEditorModel*)o)->GetBlockCount();
         for (; iEntry < entryCount; ++iEntry) {
             Entry2* pe = ((m00432f10::Entry2*)((SP::cSPEditorModel*)o)->GetBlock(iEntry));
             if (Find(ids.begin(), ids.end(), (int&)pe) != ids.end())
@@ -306,7 +316,7 @@ void ApplyOwnerEntries2(Owner2* o, WeightVector* w)
             {
                 RefPtr pModel(0);
                 SP::PropertyManager()->GetPropertyList(pe->GetA(), pe->GetB(), (SP::cPropertyList **)&pModel);
-                ApplyEntry(pModel.mp, w);
+                m00433800::ApplyIntProperties(pModel.mp, w);
                 ids.push_back((int&)pe);
                 Pad_s00432f10<2>();
                 if (pe->GetC() != 0) {
@@ -329,14 +339,14 @@ void ApplyOwnerEntries2(Owner2* o, WeightVector* w)
 void InitSlotWeights(WeightVector* v, uint32_t seed)
 {
     int count = 3;
-    v->Reserve(count);
+    v->Resize(count);
     for (int i = 0; i < count; ++i) {
         int a0, a1, a2, a3, a4, a5, a6, a7, a8, a9;   // stack temps of inlined v->At(i)
         if (IsSpecialId(g_slotIds[i]))
             v->At(i).id = RemapId(seed);
         else
             v->begin[i].id = g_slotIds[i];
-        v->begin[i].weight = 0.0f;
+        v->begin[i].value = 0.0f;
     }
 }
 
@@ -369,13 +379,13 @@ void NormalizeSlotWeights(WeightVector* v, float unused, float total)
     float sum = 0.0f;
     int n = v->end - v->begin;
     for (int i = 0; i < n; ++i)
-        sum += v->begin[i].weight;
+        sum += v->begin[i].value;
     if (sum > 0.0f) {
         if (sum < total / 3.0f)
             total = sum * 3.0f;
         for (int i = 0; i < n; ++i) {
             WeightEntry* e = &v->begin[i];
-            v->begin[i].weight = e->weight * total / sum;
+            v->begin[i].value = e->value * total / sum;
         }
     }
 }
@@ -385,7 +395,7 @@ void NormalizeSlotWeights(WeightVector* v, float unused, float total)
 // migrated from match/slices/s00433800/s00433800.cpp
 // ===========================================================================
 namespace m00433800 {
-struct Vector3_s0043 { float x, y, z; Vector3_s0043() {} Vector3_s0043(const Vector3_s0043& o) : x(o.x), y(o.y), z(o.z) {} };
+struct Vector3_s0043 { float x, y, z; Vector3_s0043() {} Vector3_s0043(const Vector3_s0043& o) : x(o.x), y(o.y), z(o.z) {} Vector3_s0043(const rw::math::fpu::Vector3Template<float,0>& o) : x(o.x), y(o.y), z(o.z) {} };
 struct Matrix3 { float m[9]; Matrix3() {} Matrix3(const Matrix3& o); };  // 0041CB40
 extern Matrix3 g_IdentityMatrix;                // 015D2638
 extern const float kStatFillValue;              // 015D1E9C
@@ -483,22 +493,7 @@ struct PropertyValue {
     uint8_t  pad[0x12];
     uint16_t type;
 };
-struct PropertyList {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
-    virtual bool GetProperty(uint32_t id, PropertyValue** out);   // slot 0x24
-};
-} struct Stat { uint32_t id; float value; }; namespace m00433800 { using ::Stat;
-struct StatTable { Stat* stats; };
 extern uint32_t g_StatIds[6];                // 013EBD44
-struct StatVec {
-    Stat* begin;
-    Stat* end;
-    void Resize(uint32_t n);
-    void DoInsertValuesE8(Stat *at, unsigned int cnt, Stat const &fill);    // 004CEF00
-    void EraseTail(Stat* first, Stat* last);                // 00530C80
-};
-extern Vector3_s0043 g_DefaultBounds;                    // 015D255C
 struct Bounds {
     Vector3_s0043 min;
     Vector3_s0043 max;
@@ -508,7 +503,7 @@ struct Bounds {
 };
 
 // @ 0x00433800
-void ApplyIntProperties(PropertyList* props, StatTable* table)
+void ApplyIntProperties(PropertyList* props, m00432f10::WeightVector* table)
 {
     int p30 = 6;
     for (int p = 0; p < p30; p++) {
@@ -527,7 +522,7 @@ void ApplyIntProperties(PropertyList* props, StatTable* table)
         if (t24) {
             y = m00432f10::FindSlotIndex(g_StatIds[p]);
             if (y != -1) {
-                float* n30 = &table->stats[y].value;
+                float* n30 = &table->begin[y].value;
                 *n30 = (float)v + *n30;
             }
         }
@@ -535,8 +530,10 @@ void ApplyIntProperties(PropertyList* props, StatTable* table)
 }
 
 // @ 0x004338e0
-void StatVec::Resize(uint32_t n)
+} namespace m00432f10 {
+void WeightVector::Resize(uint32_t n)
 {
+    using m00433800::kStatFillValue;
     if (n > (uint32_t)(end - begin)) {
         Stat value;
         value.value = kStatFillValue;
@@ -549,10 +546,11 @@ void StatVec::Resize(uint32_t n)
         EraseTail(begin + n, end);
     }
 }
+} namespace m00433800 {
 
 // @ 0x00433960
 Bounds::Bounds()
-    : min(g_DefaultBounds), max(g_DefaultBounds), pad18(0), flag(0)
+    : min(kZeroVec), max(kZeroVec), pad18(0), flag(0)
 {
 }
 
@@ -749,40 +747,32 @@ EditorState::EditorState()
 // ===========================================================================
 // migrated from match/slices/s00435d40/s00435d40.cpp
 // ===========================================================================
+struct PickSrc { void Accumulate(const PickSrc& parent); };   // 0x0040ccb0
 namespace m00435d40 {
 #define VS1_s00435d40(p) virtual void p##_a();
 #define VS2_s00435d40(p) VS1_s00435d40(p##0) VS1_s00435d40(p##1)
 #define VS4_s00435d40(p) VS2_s00435d40(p##0) VS2_s00435d40(p##1)
 #define VS8_s00435d40(p) VS4_s00435d40(p##0) VS4_s00435d40(p##1)
-struct Vector3_s0043 { float x, y, z; };
+typedef rw::math::fpu::Vector3Template<float,0> Vector3_s0043;
 template<int N> inline void Slots_s00435d40(){ uint32_t s[N]; }
-struct Matrix3 {
-    Vector3_s0043 r0, r1, r2;
-    void Assign(const Matrix3* o);               // 0x0041CB40
-};
+struct Matrix3 : rw::math::fpu::Matrix33Template<float,0> {};
 extern const Matrix3 g_IdentityMatrix;                    // 0x015D2428
-extern const Vector3_s0043 g_ZeroVector;                        // 0x015D255C
-struct PickSrc {
+struct PickSrc : ::PickSrc {
     uint16_t mFlags, mVersion;
     Vector3_s0043 mPos;
     float mScale;
     Matrix3 mRot;
     PickSrc();                                  // 0x00409930
     PickSrc(const PickSrc& o);                // 0x0040CE80
-    void Accumulate(const void* parent);          // 0x0040CCB0
     void Reset() {
         mRot = g_IdentityMatrix;
         mScale = kOne;
-        mPos = g_ZeroVector;
+        mPos = kZeroVec;
         mFlags = 0;
         mVersion = 0;
     }
 };
-struct PropertyValue {
-    uint8_t pad[0x12];
-    uint16_t mType;
-    bool* GetBool();                              // 0x0041E920
-};
+typedef EA::Variant PropertyValue;
 struct PropertyOwnerBase {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
@@ -890,7 +880,7 @@ void Entity::SyncFlagsFromProps() {
             PropertyOwnerBase* o = mpProps;
             if (o) {
                 PropertyValue* p;
-                if (o->GetProperty(0x8E31D974, &p) && p->mType == 1)
+                if (o->GetProperty(0x8E31D974, &p) && p->mTypeId == 1)
                     f = *p->GetBool();
             }
             Slots_s00435d40<1>();
@@ -903,7 +893,7 @@ void Entity::SyncFlagsFromProps() {
                 PropertyOwnerBase* o2 = mpProps;
                 if (o2) {
                     PropertyValue* p2;
-                    if (o2->GetProperty(0x0538A895, &p2) && p2->mType == 1)
+                    if (o2->GetProperty(0x0538A895, &p2) && p2->mTypeId == 1)
                         a = *p2->GetBool();
                 }
             }
@@ -915,18 +905,18 @@ void Entity::SyncFlagsFromProps() {
 // @ 0x004361C0
 Matrix3* Entity::GetRotation(Matrix3* out) {
     if (mpSource) {
-        out->Assign(&mpSource->mXform.mRot);
+        out->Assign(mpSource->mXform.mRot);
         Slots_s00435d40<22>();
         return out;
     } else {
-        out->Assign(&mRot);
+        out->Assign(mRot);
         return out;
     }
 }
 
 inline PickSrc operator*(const PickSrc& parent, const PickSrc& local) {
     PickSrc result(local);
-    result.Accumulate(&parent);
+    result.Accumulate(parent);
     Slots_s00435d40<22>();
     return result;
 }
@@ -1098,7 +1088,7 @@ struct V3 { float x, y, z; };
 Vector3_s0043 operator-(const Vector3_s0043& a, const Vector3_s0043& b);   // 0x0041db10
 Vector3_s0043 operator*(const Vector3_s0043& a, const float& s);     // 0x0041dca0
 Vector3_s0043 operator+(const Vector3_s0043& a, const Vector3_s0043& b);   // 0x0041dc10
-Matrix3* __cdecl Transposed(Matrix3* out, const Matrix3* src); // 0x0041ded0
+extern "C" Matrix3* __cdecl Matrix3_Transposed(Matrix3* out, const Matrix3* src); // 0x0041ded0
 Vector3_s0043* __cdecl PickSrc(Vector3_s0043* out, const Vector3_s0043* v, const Matrix3* m); // 0x0041daf0
 struct Bits60_s00437b00 {
     uint32_t w[2];
@@ -1139,7 +1129,6 @@ struct Entity {
     Model* mModel;      // 0x10
     char pad1[0xdc8 - 0x14];
     Bits60_s00437b00 mFlags;      // 0xdc8
-    Matrix3* GetRotation(Matrix3* out);   // 0x004361c0
     Model* GetModel() const { return mModel; }
     void Attach(struct Tracker* t);       // 0x00438700
 };
@@ -1195,7 +1184,7 @@ void Tracker::SetOffsetA(Vector3_s0043 v, bool abs)
     } else {
         Matrix3 rot, inverse;
         Vector3_s0043 result;
-        mOffsetA.Assign(*PickSrc(&result, &v, Transposed(&inverse, GetEntity()->GetRotation(&rot))));
+        mOffsetA.Assign(*PickSrc(&result, &v, Matrix3_Transposed(&inverse, (Matrix3*)((m00435d40::Entity*)GetEntity())->GetRotation((m00435d40::Matrix3*)&rot))));
     }
 }
 

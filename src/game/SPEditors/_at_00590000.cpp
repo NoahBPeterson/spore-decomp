@@ -14,6 +14,12 @@
 #include "EA/IO/StreamAdapter.h"
 #include "SP/cVarListSerializer.h"
 namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }
+struct node_005941f0;
+struct C_005941f0 { void FUN_005941f0(node_005941f0** p, unsigned int n); };  // hashtable node release, 0x005941f0
+struct FixedPool { void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int); };
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode* n);
+void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 struct cSPEditorBlock_s0049_0a70;
 int CountPileWeight(cSPEditorBlock_s0049_0a70 *, int);
 
@@ -779,6 +785,18 @@ typedef eastl::hashtable_s0059_5320<map_pair_s0059_5320<uint64_t, int>, eastl::f
 typedef eastl::hashtable_s0059_5320<map_pair_s0059_5320<uint64_t, uint64_t>, eastl::fixed_hashtable_allocator_s0059_5320> ItemRowMap_s0059_5320;
 typedef eastl::hashtable_s0059_5320<eastl::pair<uint64_t, bool>, eastl::fixed_hashtable_allocator_s0059_5320> ItemFlagMap_s0059_5320;
 typedef eastl::hashtable_s0059_5320<map_pair_s0059_5320<uint64_t, int>, eastl::allocator_s0059_5320> ItemCountMap;
+namespace eastl {
+template <>
+__forceinline void hashtable_s0059_5320<map_pair_s0059_5320<uint64_t, int>, allocator_s0059_5320, uint32_t>::DoFreeNodes(node_type** pBucketArray, uint32_t n)
+{
+    ((::C_005941f0*)this)->FUN_005941f0((::node_005941f0**)pBucketArray, n);
+}
+template <>
+__forceinline void hashtable_s0059_5320<pair<uint64_t, bool>, fixed_hashtable_allocator_s0059_5320, uint32_t>::DoFreeNodes(node_type** pBucketArray, uint32_t n)
+{
+    ((::C_005941f0*)this)->FUN_005941f0((::node_005941f0**)pBucketArray, n);
+}
+}
 
 // ---------------------------------------------------------------------------------------------
 namespace SP {
@@ -833,7 +851,7 @@ struct cItemSetNode {      // rbtree node of map<ItemId, vector<ItemId>>
     uint64_t mKey;         // +0x10
     ItemVector mValue;     // +0x18
 };
-extern "C++" cItemSetNode* RBTreeIncrement(const cItemSetNode* pNode);   // 0x00921580
+__forceinline cItemSetNode* RBTreeIncrement(const cItemSetNode* pNode) { return (cItemSetNode*)::RBTreeIncrement((::RBNode*)pNode); }
 
 class cCollectableItems {
 public:
@@ -1070,6 +1088,22 @@ bool cCollectableItems::FindBestItem(uint64_t* out)
 #include "SP/cSPEditorEconomy.h"
 #include "SP/Accessor.h"
 
+namespace eastl { class allocator; template <typename T, typename Allocator> class basic_string; }
+void FormatUInt64(eastl::basic_string<char, eastl::allocator>& dest, void* pData);  // 0x00694ec0
+void FormatUInt8(eastl::basic_string<char, eastl::allocator>& dest, void* pData);   // 0x00694f80
+namespace ContainerWriter {
+template <> __forceinline void ValueType<unsigned char>::ToString(String8* text, const unsigned char* value)
+{
+    FormatUInt8(*(eastl::basic_string<char, eastl::allocator>*)text, (void*)value);
+}
+template <> __forceinline void ValueType<unsigned __int64>::ToString(String8* text, const unsigned __int64* value)
+{
+    FormatUInt64(*(eastl::basic_string<char, eastl::allocator>*)text, (void*)value);
+}
+template <> bool ValueType<unsigned char>::sbWritesType = false;     // 0x015d8b4f
+template <> bool ValueType<unsigned __int64>::sbWritesType = false;  // 0x015d8b52
+}
+
 // @ 0x00595320 ??$WriteTypedValue@U?$ValueType@E@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBEPB_W@Z
 template bool ContainerWriter::WriteTypedValue<ContainerWriter::Uint8Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::Uint8Type::Value*, const wchar_t*);
 // @ 0x005954f0 ??$WriteTypedValue@U?$ValueType@_K@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPB_KPB_W@Z
@@ -1139,7 +1173,10 @@ struct fixed_pool_base {
     void* mpCapacity;      // +0x0c
     uint32_t mnNodeSize;   // +0x10
     void* mpBucketBuffer;  // +0x14
-    void init(void* pMemory, size_t memorySize, size_t nodeSize, size_t alignment, size_t alignmentOffset);  // 0x00921260
+    __forceinline void init(void* pMemory, size_t memorySize, size_t nodeSize, size_t alignment, size_t alignmentOffset)
+    {
+        ((::FixedPool*)this)->init((unsigned char*)pMemory, memorySize, nodeSize, alignment, alignmentOffset);
+    }
 };
 } struct PoolRehashPolicy {
     float mfMaxLoadFactor;
@@ -1275,6 +1312,9 @@ template void eastl::fixed_vector_base<uint64_t>::clear();
 
 // ---------------------------------------------------------------------------------------------
 // Migrated from match/slices/s0059e360/s0059e360.cpp -- SP::cSPEditorAppEconomy.
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
+template <typename T, int N> struct vector_s0047_3e40 { void resize(unsigned int n, const T& value); };
+extern "C" void FUN_0048c790(int, int, int) throw(...);
 namespace mig59e360 {
 
 struct ResourceKey59e360 { uint32_t instanceID, typeID, groupID; };
@@ -1318,6 +1358,11 @@ public:
             DoInsertValue(mpEnd, value);
     }
 };
+template <>
+__forceinline void vector59e360<int>::resize(unsigned int n, const int& value)
+{
+    ((::vector_s0047_3e40<unsigned int, 4>*)this)->resize(n, (const unsigned int&)value);
+}
 
 class cSPEditorBlock59e360 {
 public:
@@ -1357,12 +1402,14 @@ inline int CeilToInt(float f) { return SseCeilToInt(f); }
 
 // Helpers the affordability functions call.  Named at their retail addresses where the
 // development build's spelling is not available here.
-void GetBlockPile(cSPEditorBlock59e360* block, vector59e360<SP::EA::AutoRefCount<cSPEditorBlock59e360> >* blocks, int flags);  // 0x0048C790
 class cDirectPropertyList_s0059_e360 {
 public:
     bool GetBool(uint32_t propID);   // 0x006A25A0
 };
-extern "C" char g_015fd918[];   // SP::sAppProperties
+__forceinline void GetBlockPile(cSPEditorBlock59e360* block, vector59e360<SP::EA::AutoRefCount<cSPEditorBlock59e360> >* blocks, int flags)
+{
+    FUN_0048c790((int)block, (int)blocks, flags);
+}
 
 // @ 0x0059e360
 bool cSPEditorAppEconomy59e360::CanAfford(const ResourceKey59e360& key)
@@ -1466,7 +1513,7 @@ bool cSPEditorAppEconomy59e360::CanAffordBlockPile(cSPEditorBlock59e360* block)
         blocks.push_back(block->mpSymmetricBlock);
     }
 
-    bool limited = !(*(cDirectPropertyList_s0059_e360**)g_015fd918)->GetBool(0x677d3ea);
+    bool limited = !((cDirectPropertyList_s0059_e360*)SP::sAppProperties)->GetBool(0x677d3ea);
     size_t numBlocks = blocks.size();
     int cost1 = 0;
     int cost2 = 0;
@@ -1516,12 +1563,14 @@ void cSPEditorAppEconomy59e360::Init(int numTypes)
 
 // ---------------------------------------------------------------------------------------------
 // Migrated from match/slices/s0059acb0/s0059acb0.cpp.
+struct S_00a02c30 { int f(); };
+class cAnimatingCreature_s00a0_4d20 { public: int Release(); };
 namespace mig59acb0 {
 
 class cAnimatingCreature59acb0 {
 public:
-    void AddRef();   // 0x00a02c30
-    void Release();  // 0x00a05270
+    __forceinline void AddRef() { ((S_00a02c30*)this)->f(); }
+    __forceinline void Release() { ((cAnimatingCreature_s00a0_4d20*)this)->Release(); }
 };
 
 struct AnimatingCreatureRef59acb0 {
@@ -1614,16 +1663,26 @@ extern "C" char g_13f6374[];
 extern "C" char g_13f6364[];
 extern "C" char g_1488874[];
 
+class cSPUILayoutManager;
+namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }
+struct CPL {
+    CPL();
+    void SetKey(const wchar_t* name, int group);
+    void SetFlag(bool value);
+    virtual bool func24h();
+};
+struct cSPUIPropertyLayout_s0082_8010 { void SetAutoUpdateInterval(float seconds); };
+
 namespace mig599040 {
 
 struct Rect599040 { float left, top, right, bottom; };
-
 
 class cSPUILayoutManager599040 {
 public:
     void* GetWorldMainWindow(unsigned id);   // 0x00810620
 };
-cSPUILayoutManager599040* GetLayoutManager();   // 0x00805070
+
+
 
 class cSpaceInventory599040 {
 public:
@@ -1638,8 +1697,6 @@ public:
     void FUN_00599460();         // 0x00599460
     bool FUN_005995d0();         // 0x005995d0
     bool FUN_00828250();         // 0x00828250
-    void FUN_00828be0();         // 0x00828be0
-    void FUN_00828020(int);      // 0x00828020
 };
 
 // @ 0x00599460
@@ -1653,7 +1710,7 @@ void cSpaceInventory599040::FUN_00599460()
             ((void(__thiscall*)(void*, void*))(*(void***)y)[0xdc / 4])(y, win);
         }
     }
-    FUN_00828be0();
+    ((CPL*)this)->CPL::func24h();
 }
 
 // @ 0x005995d0
@@ -1665,12 +1722,12 @@ bool cSpaceInventory599040::FUN_005995d0()
 
     void* root = mLayout.FindWindowByID(0, 1);
     if (root) {
-        FUN_00828020(0);
+        ((CPL*)this)->SetFlag(false);
         if (mpA8) {
             void** vt = *(void***)mpA8;
             ((void(__thiscall*)(void*, int, int))vt[0x7c / 4])(mpA8, 1, 0);
         }
-        cSPUILayoutManager599040* manager = GetLayoutManager();
+        cSPUILayoutManager599040* manager = (cSPUILayoutManager599040*)SPUIHelpers::GetLayoutManager();
         void* world = manager->GetWorldMainWindow(0x5b598f6);
         ((void(__thiscall*)(void*, void*))(*(void***)world)[0xd8 / 4])(world, root);
 
@@ -1705,10 +1762,10 @@ public:
     void* mpRefCountTable;  // +0x04
     unsigned mnRefCount;    // +0x08
     unsigned pad0C[(0x78 - 0x0c) / 4];
-    PropertyLayout599040();                             // 0x008286d0
-    void SetResourceKey(const wchar_t* name, int group);  // 0x00827fc0
+    __forceinline PropertyLayout599040() { ((CPL*)this)->CPL::CPL(); }
+    __forceinline void SetResourceKey(const wchar_t* name, int group) { ((CPL*)this)->SetKey(name, group); }
     void SetRootWindowId(unsigned id);                    // 0x00c87bc0
-    void SetAutoUpdateInterval(float seconds);            // 0x00828010
+    __forceinline void SetAutoUpdateInterval(float seconds) { ((cSPUIPropertyLayout_s0082_8010*)this)->SetAutoUpdateInterval(seconds); }
 };
 
 class TraitSuperPowerRollover599040 : public PropertyLayout599040 {
@@ -1783,8 +1840,11 @@ bool RefPair59d300::Equals(const RefPair59d300& o) const
 // @ 0x00597e00
 
 namespace port_00597d00 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
-void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+__forceinline void* Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
+{
+    return ::operator new[](size, name, flags, debugFlags, file, line);
+}
+__forceinline void Deallocate(void* p) throw() { ::operator delete[](p); }
 extern const char kAllocatorName[];
 extern const char kAllocatorFile[];
 struct Hash {};
@@ -1813,7 +1873,10 @@ struct Value {
         mnElementCount = 0;
         DoFreeBuckets(mpBucketArray, mnBucketCount);
     }
-    void DoFreeNodes(void** pBucketArray, unsigned nCount) throw();                 // 0x005941f0
+    __forceinline void DoFreeNodes(void** pBucketArray, unsigned nCount) throw()
+    {
+        ((C_005941f0*)this)->FUN_005941f0((node_005941f0**)pBucketArray, nCount);
+    }
     void DoFreeBuckets(void** pBucketArray, unsigned nCount)
     {
         if (nCount > 1 && pBucketArray != mpBucketBuffer) {

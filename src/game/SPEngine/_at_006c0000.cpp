@@ -21,13 +21,13 @@ unsigned int* Median3(unsigned int*, unsigned int*, unsigned int*);  // 0x006c29
 // ---- items of slice s006c0db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
-struct CtlKey { void* KeyOf(int idx); };                   // 0x11fd860
+struct cMultiBlender { void* KeyOf(u32 index); };            // 0x11fd860
 extern u32   __fastcall sub_928a30_t(void* self, int, u32, u32, int,int,int,int,int,int); // 0x928a30
 extern void* g_16c8b44;                                    // 0x16c8b44  SP::cSPMemPool singleton
 // ---- items of slice s006c0db0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-struct cSPMemPool928a30 { u32 LockedAligned(u32, u32, int, int, int, int, int, int); }; // 0x928a30 SP::cSPMemPool::LockedAligned
+namespace mig_00927be0 { struct cSPMemPool_s00927be0 { void* LockedAligned(int, int, int, int, int, int, int, int); }; } // 0x928a30 SP::cSPMemPool::LockedAligned
 extern u32   __fastcall sub_928a30_t(void* self, int, u32, u32, int,int,int,int,int,int); // 0x928a30
 
 // ---- items of slice s006c1cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -82,8 +82,14 @@ struct Mat4 {
   float m[16];
   void SetRows(const float* r0, const float* r1, const float* r2, const float* r3); // 0x006c2740
 };
-struct Rec24 { uint32_t f0, f1, f2, f3, f4, f5; };
-void AdjustHeap(Rec24* base, int hole, int len, int top, Rec24 value);
+// the 24-byte sort/heap element: two 64-bit keys compared in order, then two payload words
+struct SortElem {
+    unsigned __int64 mKey0;
+    unsigned __int64 mKey1;
+    uint32_t mData0, mData1;
+    bool operator<(const SortElem& x) const { return mKey0 < x.mKey0 || (mKey0 == x.mKey0 && mKey1 < x.mKey1); }
+};
+void AdjustHeap(SortElem* base, int hole, int len, int top, SortElem value);
 struct RefCounted {
   virtual void AddRef();   // vtable[0]
   virtual void Release();  // vtable[1]
@@ -168,15 +174,9 @@ struct BakedArenaThing : BaseA, BakedRefCount {
 // ---- items of slice s006c2cd0 end
 
 // ---- items of slice s006c3b90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Rec24_s006c_3b90 {
-  uint64_t k0, k1, k2;
-};
-inline bool operator<(const Rec24_s006c_3b90& a, const Rec24_s006c_3b90& b) {
-  return a.k0 < b.k0 || (a.k0 == b.k0 && a.k1 < b.k1);
-}
-void AdjustHeap(Rec24_s006c_3b90* base, int hole, int len, int top, Rec24_s006c_3b90 value); // 0x006c2bc0
-void MakeHeap(Rec24_s006c_3b90* first, Rec24_s006c_3b90* last);                              // 0x006c33b0
-void SortHeap(Rec24_s006c_3b90* first, Rec24_s006c_3b90* last);                              // 0x006c3430
+void AdjustHeap(SortElem* base, int hole, int len, int top, SortElem value); // 0x006c2bc0
+void MakeHeap(SortElem* first, SortElem* last);                              // 0x006c33b0
+void SortHeap(SortElem* first, SortElem* last);                              // 0x006c3430
 struct Mat4_s006c_3b90 {
   float m[16];
   void SetRows(const float* r0, const float* r1, const float* r2, const float* r3);
@@ -220,11 +220,9 @@ static void BakeWeighted(float* outA, float* outB, const float* base, const floa
 // ---- items of slice s006c3b90 end
 
 // ---- items of slice s006c4a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Rec24_s006c_4a70 {
-  uint64_t k0, k1, k2;
-};
-Rec24_s006c_4a70* GetPartition(Rec24_s006c_4a70* first, Rec24_s006c_4a70* last, Rec24_s006c_4a70 pivot);           // 0x006c4870
-void PartialSort(Rec24_s006c_4a70* first, Rec24_s006c_4a70* middle, Rec24_s006c_4a70* last);            // 0x006c4960
+struct Rec24_s006c_4a70 : SortElem {};   // QuickSort's parameter type
+SortElem* GetPartition(SortElem* first, SortElem* last, SortElem pivot);           // 0x006c4870
+void PartialSort(SortElem* first, SortElem* middle, SortElem* last);            // 0x006c4960
 static inline int Log2(int n) {
   int i;
   for (i = 0; n; ++i)
@@ -344,6 +342,10 @@ extern "C" char g_140a364[];
 extern "C" char g_140a328[];
 
 // MemoryStream stand-in (size 0x24)
+struct MemoryStream_s0093_ba70 { int GetData(); };                                  // 0x93ba70
+namespace EA { namespace IO { struct MemoryStream_s0093_b9e0 {
+    bool SetData(void* p, unsigned int size, unsigned char copy, unsigned char freeData, void* alloc); // 0x93be30
+}; }}
 namespace EA { namespace IO { struct MemoryStreamOps {
     void* vtbl;                // +0x00
     void* mpSharedPointer;     // +0x04
@@ -355,17 +357,16 @@ namespace EA { namespace IO { struct MemoryStreamOps {
     u8    pad19[3];
     float mfResizeFactor;      // +0x1c
     int   mnResizeIncrement;   // +0x20
-    bool  SetData(const void* p, u32 size, int a, int b, void* alloc); // 0x93be30
+    bool  SetData(const void* p, u32 size, int a, int b, void* alloc) {
+        return ((MemoryStream_s0093_b9e0*)this)->SetData((void*)p, size, (unsigned char)a, (unsigned char)b, alloc);
+    }
     void  Init(const char* name);                 // 0x93bd50 ret 4
     void  Destroy();                              // 0x93bde0 ret
-    void* GetPtr();                               // 0x93ba70 (thiscall, no stack args)
+    void* GetPtr() { return (void*)((MemoryStream_s0093_ba70*)this)->GetData(); }
     bool Attach(void *key, unsigned int pos);       // 0x93bf70 ret 8
     void  SetResize(int mode, float factor);      // 0x93bb40 ret 8
 }; }} using ::EA::IO::MemoryStreamOps;
 
-struct FileStream_s006c0220 {
-    void Init(int flags);                         // 0x931da0 ret 4
-};
 
 struct ICoreAllocator_s006c0220 {
     char pad[0x10];
@@ -506,9 +507,6 @@ struct PFRecordV2 {
     bool DoRead(u32 a, u32 b, u32 n);
 };
 
-struct RecMemStream_s006c05a0 {
-    void* GetData() const;           // 0x0093ba70 (thiscall, no arguments)
-};
 
 union RecPos64_s006c05a0 { unsigned __int64 q; u32 d[2]; };
 // ---- items of slice s006bfda0 (types) end
@@ -693,7 +691,7 @@ bool PFRecordV2::DoRead(u32 a, u32 b, u32 n)
             void* sA = (char*)this + 0x24;
             const u32 avail = ((u32(__thiscall*)(void*))(*(void***)sA)[0x1c / 4])(sA);
             u32 size = n; if (size > avail) size = avail;
-            bl = parent->FUN_006bcb50((u32)((RecMemStream_s006c05a0*)sA)->GetData(), a, b, size);
+            bl = parent->FUN_006bcb50((u32)((MemoryStream_s0093_ba70*)sA)->GetData(), a, b, size);
         }
     }
     return bl;
@@ -809,15 +807,10 @@ struct InitializedMemoryStream_s006c0c40 {
     InitializedMemoryStream_s006c0c40(const char* name) { stream.Init(name); }
     __forceinline ~InitializedMemoryStream_s006c0c40() { stream.Destroy(); }
 };
-struct FileStreamLifetime_s006c0c40 {
-    char file[0x22c];
-    FileStreamLifetime_s006c0c40(int flags) { ((FileStream_s006c0220*)file)->Init(flags); }
-    ~FileStreamLifetime_s006c0c40();
-};
 struct PFRecordWriteCtorView_s006c0c40 : RecordLifetime_s006c0710::PFRecordBase_s006c0710,
                                           RecordLifetime_s006c0710::IStream_s006c0710 {
     InitializedMemoryStream_s006c0c40 mem;             // +0x24
-    FileStreamLifetime_s006c0c40 file;            // +0x48
+    EA::IO::FileStream file;                      // +0x48
     u8  mbTriedToCreateFile;      // +0x274
     u8  pad275[3];
     int mnOpenCount;              // +0x278
@@ -1108,12 +1101,12 @@ PFRecordReadC_006c0b20::PFRecordReadC_006c0b20(u32* info, u32* key, DatabasePack
 // @ 0x006c0c40
 PFRecordWriteCtorView_s006c0c40::PFRecordWriteCtorView_s006c0c40(u32 a, u32 b, u32 size, const u32* key, DatabasePackedFile_s006c0220* p)
     : RecordLifetime_s006c0710::PFRecordBase_s006c0710(key, p, 0x6492fe5, 3),
-      mem("ResourceMan/PFRecordWrite"), file(0)
+      mem("ResourceMan/PFRecordWrite"), file((const char*)0)
 {
     mbTriedToCreateFile = 0;
     _InterlockedExchange((volatile long*)&mnOpenCount, 1);
     ((void(__thiscall*)(void*))(*(void***)&mem.stream)[4 / 4])(&mem.stream);
-    ((void(__thiscall*)(void*))(*(void***)file.file)[4 / 4])(file.file);
+    ((void(__thiscall*)(void*))(*(void***)&file)[4 / 4])(&file);
     mem.stream.SetResize(1, 1.0f);
     mem.stream.SetResize(2, 1.5f);
     mem.stream.SetResize(3, 1024.0f);
@@ -1248,15 +1241,8 @@ struct RecWMemoryStream_006c0db0 {
     char mData[0x20];
     RecWMemoryStream_006c0db0(const char* name);  // 0x0093bd50
     ~RecWMemoryStream_006c0db0();                 // 0x0093bde0
-    void SetResize(int mode, float factor);       // 0x0093bb40
-    bool SetData(const void* p, u32 size, int a, int b, void* alloc); // 0x0093be30
-};
-struct RecFileStream_006c0db0 {
-    virtual void f0();
-    virtual void f1();         // +0x04
-    char mData[0x228];
-    RecFileStream_006c0db0(int flags);            // 0x00931da0
-    ~RecFileStream_006c0db0();                    // 0x00931e70
+    void SetResize(int mode, float factor) { ((MemoryStreamOps*)this)->SetResize(mode, factor); }
+    bool SetData(const void* p, u32 size, int a, int b, void* alloc) { return ((MemoryStreamOps*)this)->SetData(p, size, a, b, alloc); }
 };
 struct RecParent_006c0db0 {
     virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
@@ -1268,7 +1254,7 @@ struct RecParent_006c0db0 {
 };
 struct PFRecordWriteC_006c0db0 : RecBase_006c0b20, RecIStream_006c0b20 {
     RecWMemoryStream_006c0db0 mStreamMemory;      // +0x24
-    RecFileStream_006c0db0 mFileStream;           // +0x48
+    EA::IO::FileStream mFileStream;               // +0x48
     u8    mbTriedCreate;                          // +0x274
     RecAtomic_006c0b20 mnOpenCount;               // +0x278
     PFRecordWriteC_006c0db0(const void* data, u32 size, int flags, u32* key, DatabasePackedFile_s006c0220* parent);
@@ -1278,12 +1264,12 @@ struct PFRecordWriteC_006c0db0 : RecBase_006c0b20, RecIStream_006c0b20 {
 PFRecordWriteC_006c0db0::PFRecordWriteC_006c0db0(const void* data, u32 size, int flags, u32* key, DatabasePackedFile_s006c0220* parent)
     : RecBase_006c0b20(0x6492fe5, key, parent, 3),
       mStreamMemory("ResourceMan/PFRecordWrite"),
-      mFileStream(0),
+      mFileStream((const char*)0),
       mbTriedCreate(0),
       mnOpenCount(1)
 {
     mStreamMemory.m1();
-    mFileStream.f1();
+    ((EA::IO::IStream*)&mFileStream)->AddRef();
     mStreamMemory.SetResize(1, 1.0f);
     mStreamMemory.SetData(data, size, flags, 1, ((RecParent_006c0db0*)mpParent)->GetAllocator());
 }
@@ -1419,7 +1405,7 @@ int StateFromGlobal(u32* p)
     if (v == 1)
         return 0;
     if (v == 3) {
-        u8* q = (u8*)((CtlKey*)p)->KeyOf(0);
+        u8* q = (u8*)((cMultiBlender*)p)->KeyOf(0);
         if (q != 0) {
             if (q[8] == 1 && q[9] == 6)
                 return 1;
@@ -1435,7 +1421,7 @@ u32 MakeStream(u32* out, u32* in)
 {
     u32 b = in[1];
     u32 a = in[0];
-    u32 v = ((cSPMemPool928a30*)g_16c8b44)->LockedAligned(a, b, 0, 0, 0, 0, 0, 0);
+    u32 v = (u32)((mig_00927be0::cSPMemPool_s00927be0*)g_16c8b44)->LockedAligned(a, b, 0, 0, 0, 0, 0, 0);
     *(volatile u32*)&out[0] = 0;
     out[1] = 0;
     out[2] = 0;
@@ -1562,26 +1548,7 @@ bool KeyLess(const u32* a, const u32* b)
     const uint64_t* pb = (const uint64_t*)b;
     return pa[0] < pb[0] || (pa[0] == pb[0] && pa[1] < pb[1]);}
 
-// @ 0x006c2740
-void KeyPack::Assign(const u32* a, const u32* b, const u32* c, const u32* d)
-{
-    ((u32*)&v[0])[0] = a[0]; ((u32*)&v[0])[1] = a[1];
-    ((u32*)&v[0])[2] = a[2]; ((u32*)&v[0])[3] = a[3];
-    ((u32*)&v[1])[0] = b[0]; ((u32*)&v[1])[1] = b[1];
-    ((u32*)&v[1])[2] = b[2]; ((u32*)&v[1])[3] = b[3];
-    ((u32*)&v[2])[0] = c[0]; ((u32*)&v[2])[1] = c[1];
-    ((u32*)&v[2])[2] = c[2]; ((u32*)&v[2])[3] = c[3];
-    ((u32*)&v[3])[0] = d[0]; ((u32*)&v[3])[1] = d[1];
-    ((u32*)&v[3])[2] = d[2]; ((u32*)&v[3])[3] = d[3];
-}
 
-// the 24-byte sort/heap element: two 64-bit keys compared in order, then two payload words
-struct SortElem {
-    unsigned __int64 mKey0;
-    unsigned __int64 mKey1;
-    u32 mData0, mData1;
-    bool operator<(const SortElem& x) const { return mKey0 < x.mKey0 || (mKey0 == x.mKey0 && mKey1 < x.mKey1); }
-};
 // @ 0x006c27b0
 void InsertionSort(SortElem* first, SortElem* last)
 {
@@ -1600,6 +1567,19 @@ void InsertionSort(SortElem* first, SortElem* last)
     }
 }
 
+// @ 0x006c2740
+void KeyPack::Assign(const u32* a, const u32* b, const u32* c, const u32* d)
+{
+    ((u32*)&v[0])[0] = a[0]; ((u32*)&v[0])[1] = a[1];
+    ((u32*)&v[0])[2] = a[2]; ((u32*)&v[0])[3] = a[3];
+    ((u32*)&v[1])[0] = b[0]; ((u32*)&v[1])[1] = b[1];
+    ((u32*)&v[1])[2] = b[2]; ((u32*)&v[1])[3] = b[3];
+    ((u32*)&v[2])[0] = c[0]; ((u32*)&v[2])[1] = c[1];
+    ((u32*)&v[2])[2] = c[2]; ((u32*)&v[2])[3] = c[3];
+    ((u32*)&v[3])[0] = d[0]; ((u32*)&v[3])[1] = d[1];
+    ((u32*)&v[3])[2] = d[2]; ((u32*)&v[3])[3] = d[3];
+}
+
 
 // @ 0x006c28a0
 void InsertionSortSimple(SortElem* first, SortElem* last)
@@ -1616,12 +1596,11 @@ void InsertionSortSimple(SortElem* first, SortElem* last)
 }
 
 
-u32* Median3(u32* a, u32* b, u32* c); // 0x006c2970, the old view for the callers
 // the 24-byte sort element; its operator< is KeyLess (0x006c26f0)
 struct KeyElem { u32 mKey[4]; u32 mData0, mData1; };
 inline bool operator<(const KeyElem& a, const KeyElem& b) { return KeyLess(a.mKey, b.mKey); }
 // @ 0x006c2970
-const KeyElem& Median(const KeyElem& a, const KeyElem& b, const KeyElem& c)
+__declspec(noinline) const KeyElem& Median(const KeyElem& a, const KeyElem& b, const KeyElem& c)
 {
     // eastl::median
     if (a < b) {
@@ -1710,9 +1689,9 @@ float* ScaleMatrixReversed(float* out, const float* m, float s)
 }
 
 // @ 0x006c2e00
-void PopHeap(Rec24* first, Rec24* last)
+void PopHeap(SortElem* first, SortElem* last)
 {
-  Rec24 value = last[-1];
+  SortElem value = last[-1];
   last[-1] = first[0];
   AdjustHeap(first, 0, (int)(last - first) - 1, 0, value);
 }
@@ -1889,7 +1868,7 @@ RBNode** RBTree::insert(RBNode** out, RBNode* hint, const int* key, bool flag)
 }
 
 // @ 0x006c33b0
-void MakeHeap(Rec24* first, Rec24* last)
+void MakeHeap(SortElem* first, SortElem* last)
 {
   int len = (int)(last - first);
   if (len >= 2) {
@@ -1902,7 +1881,7 @@ void MakeHeap(Rec24* first, Rec24* last)
 }
 
 // @ 0x006c3430
-void SortHeap(Rec24* first, Rec24* last)
+void SortHeap(SortElem* first, SortElem* last)
 {
   while (last - first > 1) {
     PopHeap(first, last);
@@ -2006,26 +1985,26 @@ float* FUN_006c4200(float* outA, float* outB, const float* base, const float* di
 }
 
 // @ 0x006c4870
-Rec24_s006c_3b90* GetPartition(Rec24_s006c_3b90* first, Rec24_s006c_3b90* last, Rec24_s006c_3b90 pivot)
+SortElem* GetPartition(SortElem* first, SortElem* last, SortElem pivot)
 {
   for (;; ++first) {
     while (*first < pivot) ++first;
     --last;
     while (pivot < *last) --last;
     if (first >= last) return first;
-    Rec24_s006c_3b90 tmp = *first;
+    SortElem tmp = *first;
     *first = *last;
     *last = tmp;
   }
 }
 
 // @ 0x006c4960
-void PartialSort(Rec24_s006c_3b90* first, Rec24_s006c_3b90* middle, Rec24_s006c_3b90* last)
+void PartialSort(SortElem* first, SortElem* middle, SortElem* last)
 {
   MakeHeap(first, middle);
-  for (Rec24_s006c_3b90* i = middle; i < last; ++i) {
+  for (SortElem* i = middle; i < last; ++i) {
     if (*i < *first) {
-      Rec24_s006c_3b90 value = *i;
+      SortElem value = *i;
       *i = *first;
       AdjustHeap(first, 0, (int)(middle - first), 0, value);
     }
@@ -2034,12 +2013,12 @@ void PartialSort(Rec24_s006c_3b90* first, Rec24_s006c_3b90* middle, Rec24_s006c_
 }
 
 // @ 0x006c4a70
-void QuickSortImpl(Rec24_s006c_4a70* first, Rec24_s006c_4a70* last, int depth)
+void QuickSortImpl(SortElem* first, SortElem* last, int depth)
 {
   int n = (int)(last - first);
   while (n > 0x1c && depth > 0) {
-    Rec24_s006c_4a70 pivot = *(Rec24_s006c_4a70*)Median3((unsigned int*)first, (unsigned int*)(first + (last - first) / 2), (unsigned int*)(last - 1));
-    Rec24_s006c_4a70* mid = GetPartition(first, last, pivot);
+    SortElem pivot = *(const SortElem*)&Median(*(const KeyElem*)first, *(const KeyElem*)(first + (last - first) / 2), *(const KeyElem*)(last - 1));
+    SortElem* mid = GetPartition(first, last, pivot);
     --depth;
     QuickSortImpl(mid, last, depth);
     n = (int)(mid - first);

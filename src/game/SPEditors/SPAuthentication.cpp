@@ -47,6 +47,16 @@ extern const DialogResourceKey kAuthErrorDialogKeys[3] = {
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/UTFWin/IWindowMgr.h"
 #include "Spui/SPUIHelpers.h"
+#include "eastl/string.h"
+struct BasicString { BasicString* assign(const char* first, const char* last); };  // 0x00454cb0, SPGonzago/InteractionAgent.cpp
+struct cString8 { void RangeInitialize(int n); };                                 // 0x00475ab0, SPGonzago/InteractionAgent.cpp
+struct BasicString8;
+BasicString8* __cdecl StrSprintf(BasicString8* self, const char* pFormat, ...);   // 0x00472fe0
+static inline void StringAssign(void* s, const char* first, const char* last) { ((BasicString*)s)->assign(first, last); }
+static inline void StringAssign(void* s, const wchar_t* first, const wchar_t* last) {
+  ((eastl::basic_string<wchar_t>*)s)->assign(first, last);
+}
+namespace SP { bool GetPropertyAsString8(cPropertyList const* pList, unsigned int id, eastl::basic_string<char, eastl::allocator>* out); }  // 0x006a13b0
 extern wchar_t gEmptyString16[];
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 namespace SP {
@@ -59,6 +69,7 @@ struct cPollinator_s0061_2270 {  // defined in SPEditors/SPPollinator.cpp
 }; }
 struct URL {  // defined in UTFSpore_Win32/URL.cpp
     int Fn94baa0();  // 0x0094baa0
+    static bool ConvertPathToEncodedForm(const char* path, BasicString& out, const char* extra);  // 0x0094b610
 };
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -199,14 +210,16 @@ class IMessageServer {
 }
 using EA::AutoRefCount_s0060_68c0;
 using EA::UTFWin::IWindow_s0060_68c0;
-class cSPUILayout_s0060_68c0 {
+class __declspec(novtable) cSPUILayout_s0060_68c0 {
  public:
-  cSPUILayout_s0060_68c0();                                    // 0x810000
+  cSPUILayout_s0060_68c0() { ((cSPUILayout*)this)->cSPUILayout::cSPUILayout(); }  // 0x00810000
   virtual ~cSPUILayout_s0060_68c0();
   virtual int AddRef();
   virtual int Release();
-  bool Init(const ResourceKey& key, bool b, uint32_t groupID);  // 0x008120d0 (cSPUILayout::Init)
-  void Shutdown(bool b);  // 0x00811ad0 (cSPUILayout::Shutdown)
+  bool Init(const ResourceKey& key, bool b, uint32_t groupID) {  // 0x008120d0
+    return ((cSPUILayout*)this)->Init(*(const EA::ResourceMan::Key*)&key, b, groupID);
+  }
+  void Shutdown(bool b) { ((cSPUILayout*)this)->Shutdown(b); }  // 0x00811ad0
   uint32_t pad[2];
 };
 extern "C" void AutoSizeWindowForText_00806e40(void* window, int a, int b);  // 0x00806e40
@@ -242,7 +255,7 @@ class basic_string_s0060_68c0 {
 };
 }
 namespace eastl {
-extern wchar_t gEmptyString16[2];  // 0x01667BAC
+using ::gEmptyString16;  // 0x01667BAC
 }
 namespace eastl {
 template <> inline basic_string_s0060_68c0<wchar_t>::basic_string_s0060_68c0()
@@ -472,7 +485,7 @@ struct cAuthMessage {
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);   // s00607800 range copy
 extern "C" unsigned int __cdecl strlen(const char*);
 extern const char DAT_0151e5f0[], DAT_0151e5ec[];
-extern const wchar_t* kLoginPrefsName;            // 0x0151e23c (L"login")
+const wchar_t* kLoginPrefsName = L"login";  // 0x0151e23c
 #pragma intrinsic(strlen)
 namespace eastl {
 struct allocator_s0060_7800 {
@@ -526,7 +539,7 @@ struct basic_string_s0060_7800 {
   void DoFree(T* p, size_type) {
     if (p) operator delete[](p);
   }
-  void AllocateSelf(size_type n);  // 0x00475ab0 (char)
+  void AllocateSelf(size_type n) { ((cString8*)this)->RangeInitialize((int)n); }  // 0x00475ab0 (char)
   void RangeInitialize(const T* pBegin, const T* pEnd) {
     const size_type n = (size_type)(pEnd - pBegin);
     AllocateSelf(n + 1);
@@ -545,7 +558,7 @@ struct basic_string_s0060_7800 {
       mpEnd = mpBegin;
     }
   }
-  basic_string_s0060_7800& assign(const T* pBegin, const T* pEnd);  // 0x00454cb0 (char), 0x00423650 (wchar_t)
+  basic_string_s0060_7800& assign(const T* pBegin, const T* pEnd) { StringAssign(this, pBegin, pEnd); return *this; }
   basic_string_s0060_7800& operator=(const basic_string_s0060_7800& x) {
     if (&x != this) assign(x.mpBegin, x.mpEnd);
     return *this;
@@ -715,9 +728,13 @@ struct ResourceKey_s0060_7800 {
 };
 class cSPUILayout_s0060_7800 {
  public:
-  bool Init(const ResourceKey_s0060_7800& key, int a, uint32_t b);                // 0x008120d0
-  EA::UTFWin::IWindow_s0060_7800* FindWindowByID(uint32_t id, bool recursive);    // 0x008105b0
-  void Shutdown(bool b);                                               // 0x00811ad0
+  bool Init(const ResourceKey_s0060_7800& key, int a, uint32_t b) {  // 0x008120d0
+    return ((cSPUILayout*)this)->Init(*(const EA::ResourceMan::Key*)&key, a != 0, b);
+  }
+  EA::UTFWin::IWindow_s0060_7800* FindWindowByID(uint32_t id, bool recursive) {  // 0x008105b0
+    return (EA::UTFWin::IWindow_s0060_7800*)((cSPUILayout*)this)->FindWindowByID(id, recursive);
+  }
+  void Shutdown(bool b) { ((cSPUILayout*)this)->Shutdown(b); }  // 0x00811ad0
   uint32_t pad[3];
 };
 namespace SPUIHelpers {
@@ -725,13 +742,9 @@ void EndModal(EA::UTFWin::IWindow_s0060_7800* pWindow, uint32_t id, bool b);  //
 }
 extern "C" void FUN_00809db0(const void* a, const void* b);  // 0x00809db0
 namespace SP {
-class cString_s0060_7800 {
+class cString_s0060_7800 : public cString {
  public:
-  cString_s0060_7800();                                                    // 0x006b5060
-  ~cString_s0060_7800();                                                   // 0x006b5240
-  void Load(uint32_t tableID, uint32_t instanceID, const wchar_t* pDefault);  // 0x006b54b0
   const wchar_t* GetText(bool b);                                 // 0x006b55c0
-  uint32_t pad[5];
 };
 }
 namespace SP {
@@ -903,7 +916,7 @@ namespace Pollen {
   uint32_t pad[4];
   uint16_t pad10;
   uint16_t mnType;  // +0x12
-  bool* GetBool();  // 0x0041e920
+  bool* GetBool() { return ((EA::Variant*)this)->GetBool(); }  // 0x0041e920
 }; namespace SP { namespace Pollen { using ::PropertyValue;
 }
 }
@@ -929,7 +942,9 @@ class IPropertyManager_s0060_7800 {
 }
 namespace SP {
 namespace Pollen {
-bool GetPropertyAsString8(IPropertyList_s0060_7800* pList, uint32_t id, string8& out);  // 0x006a13b0
+inline bool GetPropertyAsString8(IPropertyList_s0060_7800* pList, uint32_t id, string8& out) {  // 0x006a13b0
+  return ::SP::GetPropertyAsString8((::SP::cPropertyList const*)pList, id, (eastl::basic_string<char, eastl::allocator>*)&out);
+}
 }
 }
 namespace EA {
@@ -1001,7 +1016,9 @@ struct Request {
 namespace EA {
 namespace Internet {
 namespace URL {
-void ConvertPathToEncodedForm(const char* p, string8& out, int flags);  // 0x0094b610
+inline void ConvertPathToEncodedForm(const char* p, string8& out, int flags) {  // 0x0094b610
+  ::URL::ConvertPathToEncodedForm(p, *(::BasicString*)&out, (const char*)flags);
+}
 }
 }
 }
@@ -1054,7 +1071,7 @@ struct basic_string_s0060_87b0 {
   void DoFree(T* p, size_type) {
     if (p) operator delete[](p);
   }
-  void AllocateSelf(size_type n);  // 0x00475ab0 (char)
+  void AllocateSelf(size_type n) { ((cString8*)this)->RangeInitialize((int)n); }  // 0x00475ab0 (char)
   void RangeInitialize(const T* pBegin, const T* pEnd) {
     const size_type n = (size_type)(pEnd - pBegin);
     AllocateSelf(n + 1);
@@ -1073,7 +1090,7 @@ struct basic_string_s0060_87b0 {
       mpEnd = mpBegin;
     }
   }
-  basic_string_s0060_87b0& assign(const T* pBegin, const T* pEnd);  // 0x00454cb0 (char), 0x00423650 (wchar_t)
+  basic_string_s0060_87b0& assign(const T* pBegin, const T* pEnd) { StringAssign(this, pBegin, pEnd); return *this; }
   basic_string_s0060_87b0& operator=(const T* p) { return assign(p, p + strlen(p)); }
   basic_string_s0060_87b0& operator=(const basic_string_s0060_87b0& x) {
     if (&x != this) assign(x.mpBegin, x.mpEnd);
@@ -1364,7 +1381,7 @@ class cSPUILayout_s0060_87b0 {
   virtual ~cSPUILayout_s0060_87b0();
   bool Init(const ResourceKey_s0060_87b0& key, int a, uint32_t b);                // 0x008120d0
   EA::UTFWin::IWindow_s0060_87b0* FindWindowByID(uint32_t id, bool recursive);    // 0x008105b0
-  void Shutdown(bool b);                                               // 0x00811ad0
+  void Shutdown(bool b) { ((cSPUILayout*)this)->Shutdown(b); }  // 0x00811ad0
   uint32_t pad[5];
 };
 namespace SPUIHelpers {
@@ -1554,7 +1571,10 @@ class cAuthManager_s0060_87b0 : public EA::UTFWin::IWinProc_s0060_87b0,
 }
 namespace SP {
 namespace Pollen {
-string8_s0060_87b0& GetEmptyString8();  // 0x006083b0
+}}  // namespace SP::Pollen
+eastl::basic_string_s0060_7800<char>& GetEmptyString8();  // 0x006083b0
+namespace SP { namespace Pollen {
+inline string8_s0060_87b0& GetEmptyString8() { return (string8_s0060_87b0&)::GetEmptyString8(); }
 }
 }
 namespace SP {
@@ -1696,6 +1716,18 @@ class RefCountTemplate_s0060_87b0 {
 }
 }
 // ---- items of slice s006087b0 end
+namespace SP { namespace Pollen {
+inline bool cConnectingDialog_s0060_87b0::Init() { return ((cConnectingDialog*)this)->Init(); }
+inline void cConnectingDialog_s0060_87b0::Show(const char* text) { ((cConnectingDialog_s0060_7800*)this)->Show((const wchar_t*)text); }
+inline void cConnectingDialog_s0060_7800::HandleResults(bool success) { ((cConnectingDialog*)this)->HandleResults(success); }
+inline bool cLoginHelpDialog_s0060_87b0::Show() { return ((cLoginHelpDialog_s0060_7800*)this)->Show(); }
+inline bool cOfflineConfirmationDialog_s0060_87b0::Init() { return ((cOfflineConfirmationDialog*)this)->Init(); }
+inline void cOfflineConfirmationDialog_s0060_87b0::SetCallback(EA::UTFWin::IModalWindowCallback_s0060_87b0* pCallback) {
+  ((cOfflineConfirmationDialog*)this)->Show((EA::UTFWin::IModalWindowCallback_s0060_68c0*)pCallback);
+}
+inline void cRegistrationDialog_s0060_87b0::Show(bool b) { ((cRegistrationDialog_s0061_fbd0*)this)->Show(b); }
+inline void cAuthManager_s0060_87b0::EndLoginDialog() { ((cAuthManager_s0060_68c0*)this)->EndLoginDialog(); }
+}}
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 namespace SP { namespace Pollen { IAuthManager* AuthManager(); }}  // 0x00607a60 (stays in the slice: not this object's)
@@ -2534,7 +2566,7 @@ bool cAuthManager_s0060_87b0::HandleMessage(uint32_t messageID, void* pMessage)
   if (messageID == 0x4bf2fc9) {
     LoginInfoMessage* pInfo = (LoginInfoMessage*)pMessage;
     mnUserServerID = pInfo->mnUserServerID;
-    mScreenName.sprintf("%ls", pInfo->mpScreenName);
+    StrSprintf((BasicString8*)&mScreenName, "%ls", pInfo->mpScreenName);
     mnUserLocalID = EA::Hash::FNV1_String8(mScreenName.c_str(), 0x811c9dc5, 1);
     return true;
   }

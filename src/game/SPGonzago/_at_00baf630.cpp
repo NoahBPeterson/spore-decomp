@@ -22,11 +22,12 @@ struct FeedbackEvent
 struct RBTree
 {
     void  find(void** pOut, const void* pKey);  // 0x00e5c780
-    void* GetOrInsert(void* p);                // 0x00dd85c0
     void  FUN_00baa110(void* p);                // 0x00baa110
 };
 
 struct cEmpire;
+struct EventSlot;
+struct EventMap_s00dd_85c0 { EventSlot& GetOrInsert(const unsigned int& key); };  // 0x00dd85c0
 extern unsigned int __fastcall cEmpireFUN_00c30e80(::cEmpire* self);  // 0x00c30e80
 
 struct PropMgrLocal
@@ -52,7 +53,7 @@ SP::cPropertyList* SP::cStarManager::GetEmpirePersonalityTuning(SP::cEmpire cons
 
     PropMgrLocal* pm = (PropMgrLocal*)(void*)SP::PropertyManager();
     FeedbackEvent** slot =
-        (FeedbackEvent**)((RBTree*)(void*)g_0156c61c)->GetOrInsert(&lookupKey);
+        (FeedbackEvent**)&((EventMap_s00dd_85c0*)(void*)g_0156c61c)->GetOrInsert(lookupKey);
     FeedbackEvent* old = *slot;
     if (old != 0)
     {
@@ -62,7 +63,7 @@ SP::cPropertyList* SP::cStarManager::GetEmpirePersonalityTuning(SP::cEmpire cons
     pm->p2c(key, (const char*)0x568de14, slot);
 
     FeedbackEvent** s2 =
-        (FeedbackEvent**)((RBTree*)(void*)g_0156c61c)->GetOrInsert(&lookupKey);
+        (FeedbackEvent**)&((EventMap_s00dd_85c0*)(void*)g_0156c61c)->GetOrInsert(lookupKey);
     return (SP::cPropertyList*)*s2;
 }
 

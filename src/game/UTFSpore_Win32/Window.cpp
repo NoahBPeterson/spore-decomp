@@ -40,6 +40,8 @@
 extern wchar_t gEmptyString16[];
 bool LanguageEquals(void const *, wchar_t const *);
 struct CM {  // defined in UTFSpore_Win32/Types.cpp
+    void TransformPoint3(float*, float const*);  // 0x0095eeb0
+    void TransformPoint3B(float*, float const*);  // 0x0095efb0
     float* TransformPoint4(float*, float const*);  // 0x0095f1c0
     void Invert();  // 0x0095f620
 };
@@ -51,8 +53,47 @@ struct StratMapErase {  // defined in SPGonzago/SPMissionManagerBase.cpp
 };
 class RetailWindow;  // defined in UTFSpore_Win32/manager2.cpp
 struct RetailWindowMgr {  // defined in UTFSpore_Win32/manager2.cpp
+  void InvalidateWindowCursor(RetailWindow* w);  // 0x009580b0
+  void InvalidateWindowCachedRenderState(RetailWindow* w);  // 0x009580e0
+  void InvalidateDisplayListOrdering();  // 0x00958110
+  void InvalidateWindowVisual(RetailWindow* w);  // 0x00958820
+  void InvalidateWindowCachedShade(RetailWindow* w);  // 0x00958860
+  void InvalidateWindowCachedTransforms(RetailWindow* w);  // 0x009588c0
+  void DetachWindow(RetailWindow* w);  // 0x00959e00
+  void AttachWindow(RetailWindow* w);  // 0x0095add0
   void LinkTickable(RetailWindow* w);  // 0x009592a0
 };
+
+static inline RetailWindowMgr* Retail(EA::UTFWin::WindowMgr* manager) {
+  return reinterpret_cast<RetailWindowMgr*>(manager);
+}
+static inline RetailWindow* Retail(EA::UTFWin::Window& window) {
+  return reinterpret_cast<RetailWindow*>(&window);
+}
+struct C_0095f990 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
+  int AddRef();  // 0x0095f990
+};
+namespace EA { namespace Trace {
+struct WinProcPool {  // defined in UTFSpore_Win32/_at_00920000.cpp
+  void Shutdown();  // 0x00925d60
+};
+} }
+struct Batch2D;  // defined in UTFSpore_Win32/Render.cpp
+struct IRenderMode;
+struct RenderCtx {
+  Batch2D* Begin2D(IRenderMode* mode);  // 0x0095bc10
+};
+struct LNode;  // defined in UTFSpore_Win32/ResourceProvider.cpp
+struct LIter {
+  LNode* mpNode;
+  LIter(void* p) : mpNode(static_cast<LNode*>(p)) {}
+};
+void __stdcall Splice(LIter pos, void* x, LIter node);  // 0x008fe6d0
+namespace eastl { extern void* gpEmptyBucketArray[]; }
+template <typename T>
+static inline T** EmptyBuckets() {
+  return reinterpret_cast<T**>(eastl::gpEmptyBucketArray);
+}
 
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma intrinsic(_InterlockedDecrement)
@@ -67,13 +108,10 @@ struct ChildCacheNode;
 extern "C" void* sWinProcPoolVtable[];                                                  // 0x0143e104
 extern "C" EA::UTFWin::SerTypeInfo* kSerTypeTable[];                                    // 0x0154eea0
 extern "C" EA::UTFWin::IWinProc sDeletedWinProcSentinel;                                // 0x0154ef48
-extern "C" UserDataNode* sEmptyUserDataBuckets[];                                       // 0x0154df28
-extern "C" ChildCacheNode* sEmptyChildCacheBuckets[];                                   // 0x0154df28
 extern "C" ChildCacheNode sEndBucketSentinel;                                           // sentinel -1
 
 extern void (*gOperatorDeleteThunk)(void*);                                             // 0x016f4aec (IAT operator delete)
 
-extern "C" void __stdcall SpliceIntrusiveList(void* pos, void* first, void* last);      // 0x008fe6d0
 extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);                      // 0x009512c0
 
 static const EA::COM::InterfaceId kIID_IWindow       = static_cast<EA::COM::InterfaceId>(0xee3f516e);
@@ -102,7 +140,6 @@ struct WinProcPool {
   unsigned int mState[7];       // +0x04..+0x1f
 
   WinProcPool(EA::Allocator::ICoreAllocator* allocator, unsigned int nodeSize, unsigned int alignment);   // 0x00925f30
-  void Shutdown();              // 0x00925d60
   void Destroy();               // 0x00925e60
 };
 
@@ -164,7 +201,7 @@ struct UserDataMap {
     policy.mfMaxLoadFactor = 1.0f;
     policy.mfGrowthFactor = 2.0f;
     mnBucketCount = 1;
-    mpBucketArray = sEmptyUserDataBuckets;
+    mpBucketArray = EmptyBuckets<UserDataNode>();
     mnElementCount = 0;
     mnNextResize = 0;
   }
@@ -286,12 +323,11 @@ ChildCacheTable sGetChildWindowCache;                                           
 typedef EA::Point2DT<float> Point2F;
 
 // Retail 4x4 transform helper matching EA::UTFWin::Transform (0x44 bytes).
-struct RetailTransform {
+struct RetailTransform : CM {
   float mMatrix[16];                                                  // +0x00
   EA::UTFWin::Transform::Type mType;                                  // +0x40
 
-  float* TransformPoint3(float* out, const float* in);                // 0x0095eeb0
-  float* TransformPoint3NoTrans(float* out, const float* in);         // 0x0095efb0
+  void TransformPoint3NoTrans(float* out, const float* in) { TransformPoint3B(out, in); }         // 0x0095efb0
 };
 
 // Complete 71-slot retail IWindow vtable (dev EA/UTFWin/IWindow.h omits slots 4..70).
@@ -402,7 +438,7 @@ struct WindowLayout : public EA::UTFWin::WindowNode,      // +0x08..+0x27
   UserDataMap mUserData;                                  // +0x1ec..+0x20b
 
   // Primary vtable (ISerializable + Window slots 6..9)
-  virtual int AddRef();                                   // 0x0095f990
+  virtual int AddRef() { return reinterpret_cast<C_0095f990*>(this)->AddRef(); }  // 0x0095f990
   virtual int Release();                                  // 0x0095f9a0
   virtual ~WindowLayout();                                // 0x00962740
   virtual bool Init() = 0;                                    // slot 6
@@ -474,7 +510,7 @@ struct WindowLayout : public EA::UTFWin::WindowNode,      // +0x08..+0x27
 __declspec(noinline) void WinProcPool::Destroy()
 {
   mpVtable = sWinProcPoolVtable;
-  Shutdown();
+  reinterpret_cast<EA::Trace::WinProcPool*>(this)->Shutdown();
 }
 
 // @ 0x0095f960
@@ -529,8 +565,8 @@ void WindowLayout::SetFillColor(unsigned int color)
     Invalidate();
     if (mpWinMgr != 0) {
       WindowStateChangeMessage msg(4); // Fill-color change.
-      mpWinMgr->SendMsg(static_cast<IRetailWindow*>(this),
-                        static_cast<IRetailWindow*>(this),
+      mpWinMgr->SendMsg(this,
+                        this,
                         reinterpret_cast<EA::UTFWin::Message&>(msg), false);
     }
   }
@@ -673,8 +709,8 @@ void WindowLayout::SetShadeColor(unsigned int color)
   if (mShadeColor != color) {
     mShadeColor = color;
     if (mpWinMgr != 0) {
-      mpWinMgr->InvalidateWindowCachedShade(AsCanonicalWindow());
-      mpWinMgr->InvalidateWindowCachedRenderState(AsCanonicalWindow());
+      Retail(mpWinMgr)->InvalidateWindowCachedShade(Retail(AsCanonicalWindow()));
+      Retail(mpWinMgr)->InvalidateWindowCachedRenderState(Retail(AsCanonicalWindow()));
     }
   }
 }
@@ -782,7 +818,7 @@ void WindowLayout::SetCursor(unsigned int cursor)
   if (mCursor != cursor) {
     mCursor = cursor;
     if (mpWinMgr != 0) {
-      mpWinMgr->InvalidateWindowCursor(AsCanonicalWindow());
+      Retail(mpWinMgr)->InvalidateWindowCursor(Retail(AsCanonicalWindow()));
     }
   }
 }
@@ -810,7 +846,7 @@ void WindowLayout::Invalidate()
   if ((mStateBits0 & 4) == 0) {
     if ((mStateBits0 & 1) != 0 || (mFlags & 1) != 0) {
       if (mpWinMgr != 0)
-        mpWinMgr->InvalidateWindowVisual(AsCanonicalWindow());
+        Retail(mpWinMgr)->InvalidateWindowVisual(Retail(AsCanonicalWindow()));
     }
   }
 }
@@ -850,7 +886,7 @@ extern "C" int __fastcall FUN_009600a0(char* self, int edx_unused)
 void WindowLayout::InvalidateTransform()
 {
   if (mpWinMgr != 0)
-    mpWinMgr->InvalidateWindowCachedTransforms(AsCanonicalWindow());
+    Retail(mpWinMgr)->InvalidateWindowCachedTransforms(Retail(AsCanonicalWindow()));
 }
 
 // @ 0x00960100
@@ -869,7 +905,7 @@ Point2F WindowLayout::WindowToScreen(Point2F pt)
   }
   float inPoint[3] = { pt.x, pt.y, 0.0f };
   float outPoint[3];
-  ((CM*)&mRenderXform)->TransformPoint4(outPoint, inPoint);
+  mRenderXform.TransformPoint4(outPoint, inPoint);
   return Point2F(outPoint[0], outPoint[1]);
 }
 
@@ -1057,7 +1093,8 @@ struct DrawArea : EA::RectT<float> {
 bool WindowLayout::OnRebuild(EA::UTFWin::RenderContext& rc)
 {
   if ((mFillColor & 0xff000000u) != 0) {
-    EA::UTFWin::Draw2D& draw2d = rc.Begin2D(0);
+    EA::UTFWin::Draw2D& draw2d =
+        *reinterpret_cast<EA::UTFWin::Draw2D*>(reinterpret_cast<RenderCtx*>(&rc)->Begin2D(0));
     draw2d.SetColor(mFillColor);
     draw2d.Fill(0.0f, 0.0f,
                 mPhysicalArea.mRight - mPhysicalArea.mLeft,
@@ -1206,7 +1243,7 @@ bool EA::UTFWin::WindowListMarshaller::Read(SerItem& dst, const SerItem& src, co
     WindowLayout* const child = WindowLayout::FromChildNode(window->mChildList.mAnchor.mpPrev);
     childList.pop_back();
     if (child->mpWinMgr != 0)
-      child->mpWinMgr->DetachWindow(child->AsCanonicalWindow());
+      Retail(child->mpWinMgr)->DetachWindow(Retail(child->AsCanonicalWindow()));
     oldChildList.push_front(child->mChildNode);
     child->mpWinParent = 0;
   }
@@ -1272,7 +1309,6 @@ struct ElemArray {
     };
     int mCount;             // +0x08
 };
-extern "C" void* g_154eea0[];   // 0x0154eea0
 // ---- items of slice s00960840 end
 
 // @ 0x00960840
@@ -1287,7 +1323,7 @@ extern "C" bool __cdecl FUN_00960840(ElemArray* out, int unused, Source* src, IA
     } while (l != head);
     out->mCount = n;
     out->mpElems = (Elem**)alloc->Alloc(n * 4, 4);
-    out->mpTable = g_154eea0[src->mFlags & 0xfff];
+    out->mpTable = kSerTypeTable[src->mFlags & 0xfff];
     if (out->mpElems) {
         Elem** p = out->mpElems;
         for (l = head->mpNext; l != head; l = l->mpNext) {
@@ -1463,7 +1499,8 @@ bool WindowLayout::GetClipArea(EA::RectT<float>& out)
     pt[0] = -((mPhysicalArea.mRight - mPhysicalArea.mLeft) * 0.5f);
     pt[1] = -((mPhysicalArea.mBottom - mPhysicalArea.mTop) * 0.5f);
     pt[2] = 0.0f;
-    float* pf = mLocalXform.TransformPoint3(tmp, pt);
+    mLocalXform.TransformPoint3(tmp, pt);
+    float* pf = tmp;
     pt[0] = pf[0] + (f7 + f9) * 0.5f;
     pt[1] = pf[1] + (f10 + f8) * 0.5f;
     pt[2] = pf[2];
@@ -1504,7 +1541,8 @@ bool WindowLayout::GetClipArea(EA::RectT<float>& out)
       float f8b = anc->mPhysicalArea.mTop;
       pt[0] = pt[0] - (anc->mPhysicalArea.mRight - anc->mPhysicalArea.mLeft) * 0.5f;
       pt[1] = pt[1] - (anc->mPhysicalArea.mBottom - anc->mPhysicalArea.mTop) * 0.5f;
-      pf = anc->mLocalXform.TransformPoint3(tmp, pt);
+      anc->mLocalXform.TransformPoint3(tmp, pt);
+      pf = tmp;
       pt[0] = pf[0] + (f7b + f9b) * 0.5f;
       pt[1] = pf[1] + (f10b + f8b) * 0.5f;
       pt[2] = pf[2];
@@ -1533,8 +1571,8 @@ void WindowLayout::SetFill(EA::UTFWin::IDrawable* drawable)
     if (mpWinMgr != 0) {
       _ReadWriteBarrier();
       WindowStateChangeMessage msg(4);
-      mpWinMgr->SendMsg(static_cast<IRetailWindow*>(this),
-                        static_cast<IRetailWindow*>(this),
+      mpWinMgr->SendMsg(this,
+                        this,
                         reinterpret_cast<EA::UTFWin::Message&>(msg), false);
     }
   }
@@ -1579,7 +1617,7 @@ bool WindowLayout::IsPointInWindow(Point2F pt)
     msg.mX = pt.x;
     msg.mY = pt.y;
     msg.mpResult = &hit;
-    mpWinMgr->SendMsg(static_cast<IRetailWindow*>(this), static_cast<IRetailWindow*>(this),
+    mpWinMgr->SendMsg(this, this,
                       reinterpret_cast<EA::UTFWin::Message&>(msg), false);
   }
   return hit;
@@ -1654,9 +1692,9 @@ void WindowLayout::ChildToFront(IRetailWindow* child)
     }
   }
   if (node != target) {
-    SpliceIntrusiveList(node, target, head);
+    Splice(node, target, head);
     if (mpWinMgr != 0)
-      mpWinMgr->InvalidateDisplayListOrdering();
+      Retail(mpWinMgr)->InvalidateDisplayListOrdering();
   }
 }
 
@@ -1691,7 +1729,7 @@ void WindowLayout::ChildToBack(IRetailWindow* child)
     }
   }
   if (mpWinMgr != 0)
-    mpWinMgr->InvalidateDisplayListOrdering();
+    Retail(mpWinMgr)->InvalidateDisplayListOrdering();
 }
 
 // @ 0x009613a0
@@ -1733,7 +1771,7 @@ void WindowLayout::CheckWinProcsForTick()
     return;
   if (mpWinMgr == 0)
     return;
-  mpWinMgr->UpdateWindowTickState(AsCanonicalWindow());
+  Retail(mpWinMgr)->LinkTickable(Retail(AsCanonicalWindow()));
 }
 
 // @ 0x00961450
@@ -1764,9 +1802,9 @@ void WindowLayout::SerUpdate()
     } else {
       static_cast<IRetailWindow*>(this)->Invalidate();
     }
-    mgr->InvalidateWindowCachedRenderState(AsCanonicalWindow());
-    mgr->InvalidateWindowCachedTransforms(AsCanonicalWindow());
-    mgr->InvalidateDisplayListOrdering();
+    Retail(mgr)->InvalidateWindowCachedRenderState(Retail(AsCanonicalWindow()));
+    Retail(mgr)->InvalidateWindowCachedTransforms(Retail(AsCanonicalWindow()));
+    Retail(mgr)->InvalidateDisplayListOrdering();
     static_cast<IRetailWindow*>(this)->InvalidateLayout();
     WindowStateChangeMessage msg(static_cast<unsigned int>(-1));
     EA::UTFWin::IWindow* self = static_cast<IRetailWindow*>(this);
@@ -1842,7 +1880,7 @@ void WindowLayout::SetFlag(unsigned int flag, bool on)
           RemoveChildFocus();
         InvalidateRecursive();
         if (mpWinMgr != 0)
-          mpWinMgr->InvalidateDisplayListOrdering();
+          Retail(mpWinMgr)->InvalidateDisplayListOrdering();
       }
       break;
     case 2:
@@ -1856,7 +1894,7 @@ void WindowLayout::SetFlag(unsigned int flag, bool on)
     case 8:
       if ((mStateBits1 & 1) == 0) {
         if (mpWinMgr != 0)
-          reinterpret_cast<RetailWindowMgr*>(mpWinMgr)->LinkTickable(reinterpret_cast<RetailWindow*>(&AsCanonicalWindow()));
+          Retail(mpWinMgr)->LinkTickable(Retail(AsCanonicalWindow()));
       }
       break;
   }
@@ -1864,7 +1902,7 @@ void WindowLayout::SetFlag(unsigned int flag, bool on)
     WindowStateChangeMessage msg(1);
     msg.mArgs[1] = oldFlags;
     msg.mArgs[2] = newFlags;
-    mgr->SendMsg(static_cast<IRetailWindow*>(this), static_cast<IRetailWindow*>(this),
+    mgr->SendMsg(this, this,
                  reinterpret_cast<EA::UTFWin::Message&>(msg), false);
   }
 }
@@ -1875,7 +1913,7 @@ void WindowLayout::BeginFading()
   if ((mStateBits0 & 1) != 0)
     return;
   if (((mFlags & 1) == 0) && mpWinMgr != 0)
-    mpWinMgr->InvalidateDisplayListOrdering();
+    Retail(mpWinMgr)->InvalidateDisplayListOrdering();
   mStateBits0 |= 1;
   UpdateChildClipFlags();
   InvalidateRecursive();
@@ -1883,8 +1921,8 @@ void WindowLayout::BeginFading()
     EA::UTFWin::Message msg(EA::UTFWin::Message::kTypeAreaChanged);
     unsigned int val = mStateBits0 & 1;
     memcpy(msg.mArgs, &val, sizeof(val));
-    mgr->SendMsg(static_cast<IRetailWindow*>(this),
-                 static_cast<IRetailWindow*>(this), msg, false);
+    mgr->SendMsg(this,
+                 this, msg, false);
   }
 }
 
@@ -1896,13 +1934,13 @@ void WindowLayout::EndFading()
   mStateBits0 &= 0xfe;
   UpdateChildClipFlags();
   if (mpWinMgr != 0)
-    mpWinMgr->InvalidateDisplayListOrdering();
+    Retail(mpWinMgr)->InvalidateDisplayListOrdering();
   if (EA::UTFWin::WindowMgr* __restrict mgr = mpWinMgr) {
     EA::UTFWin::Message msg(EA::UTFWin::Message::kTypeAreaChanged);
     unsigned int val = mStateBits0 & 1;
     memcpy(msg.mArgs, &val, sizeof(val));
-    mgr->SendMsg(static_cast<IRetailWindow*>(this),
-                 static_cast<IRetailWindow*>(this), msg, false);
+    mgr->SendMsg(this,
+                 this, msg, false);
   }
 }
 
@@ -1916,7 +1954,7 @@ void WindowLayout::RemoveProcInternal(EA::UTFWin::IWinProc* proc)
   if (node == head)
     return;
   EA::UTFWin::Message msg(0x1001);
-  proc->DoMessage(static_cast<IRetailWindow*>(this), msg);
+  proc->DoMessage(this, msg);
   proc->Release();
   if (mProcIterDepth == 0) {
     WinProcNode* nextNode = node->mpNext;
@@ -1946,7 +1984,7 @@ void WindowLayout::RemoveAllProcsInternal()
     if (proc == &sDeletedWinProcSentinel)
       continue;
     EA::UTFWin::Message msg(0x1001);
-    proc->DoMessage(static_cast<IRetailWindow*>(this), msg);
+    proc->DoMessage(this, msg);
     proc->Release();
     node->mpProc = &sDeletedWinProcSentinel;
     node->mEventMask = 0;
@@ -2018,7 +2056,7 @@ ChildCacheTable* ChildCacheTable::CopyFrom(const ChildCacheTable* src)
     return this;
   }
   mnBucketCount = 1;
-  mpBucketArray = sEmptyChildCacheBuckets;
+  mpBucketArray = EmptyBuckets<ChildCacheNode>();
   mnElementCount = 0;
   mnNextResize = 0;
   return this;
@@ -2199,8 +2237,8 @@ void WindowLayout::SetText(const wchar_t* text)
   EA::UTFWin::WindowMgr* manager = mpWinMgr;
   if (manager != 0) {
     WindowStateChangeMessage msg(2); // Text change.
-    manager->SendMsg(static_cast<IRetailWindow*>(this),
-                      static_cast<IRetailWindow*>(this),
+    manager->SendMsg(this,
+                      this,
                       reinterpret_cast<EA::UTFWin::Message&>(msg), false);
   }
 }
@@ -2247,9 +2285,9 @@ void WindowLayout::AddProc(EA::UTFWin::IWinProc* proc)
   bestPos->mpPrev = node;
   CheckWinProcsForTick();
   EA::UTFWin::Message emptyMsg;
-  proc->DoMessage(static_cast<IRetailWindow*>(this), emptyMsg);
+  proc->DoMessage(this, emptyMsg);
   if (mpWinMgr != 0)
-    proc->DoMessage(static_cast<IRetailWindow*>(this), emptyMsg);
+    proc->DoMessage(this, emptyMsg);
 }
 
 // @ 0x00962100
@@ -2398,13 +2436,13 @@ void WindowLayout::SetUserData(unsigned int key, EA::COM::IUnknown32* val)
 // @ 0x00962580
 IRetailWindow* WindowLayout::GetChild(unsigned int id, bool recursive)
 {
-  return sGetChildWindowCache.GetChild(static_cast<IRetailWindow*>(this), id, recursive);
+  return sGetChildWindowCache.GetChild(this, id, recursive);
 }
 
 // @ 0x009625b0
 void* WindowLayout::GetChildAs(unsigned int id, EA::COM::InterfaceId iid, bool recursive)
 {
-  IRetailWindow* found = sGetChildWindowCache.GetChild(static_cast<IRetailWindow*>(this), id, recursive);
+  IRetailWindow* found = sGetChildWindowCache.GetChild(this, id, recursive);
   if (found != 0)
     return found->AsInterface(iid);
   return 0;
@@ -2494,7 +2532,7 @@ bool WindowLayout::ChildAdd(IRetailWindow* child)
   childNode->mpPrev = prevNode;
   childNode->mpNext = it;
   if (mpWinMgr != 0)
-    mpWinMgr->AttachWindow(childWin->AsCanonicalWindow());
+    Retail(mpWinMgr)->AttachWindow(Retail(childWin->AsCanonicalWindow()));
   if (!childWin->Init()) {
     ChildDelete(static_cast<IRetailWindow*>(childWin));
     return false;
@@ -2513,7 +2551,7 @@ void S9628f0::f(void* win)
   sGetChildWindowCache.RemoveWindow(static_cast<IRetailWindow*>(win));
   WindowLayout* obj = static_cast<WindowLayout*>(static_cast<IRetailWindow*>(win));
   if (self->mpWinMgr != 0)
-    self->mpWinMgr->DetachWindow(obj->AsCanonicalWindow());
+    Retail(self->mpWinMgr)->DetachWindow(Retail(obj->AsCanonicalWindow()));
   eastl::intrusive_list_node* n = obj->mChildNode.mpPrev;
   eastl::intrusive_list_node* p = obj->mChildNode.mpNext;
   n->mpNext = p;
@@ -2539,7 +2577,7 @@ void ChildCacheTable::Reset()
   mfGrowthFactor = 2.0f;
   mAllocFlags = 0;
   mnBucketCount = 1;
-  mpBucketArray = sEmptyChildCacheBuckets;
+  mpBucketArray = EmptyBuckets<ChildCacheNode>();
   mnElementCount = 0;
   mnNextResize = 0;
   if (saved.mnBucketCount > 1)

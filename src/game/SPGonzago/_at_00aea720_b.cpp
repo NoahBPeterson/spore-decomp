@@ -8,7 +8,11 @@ struct il2c_vc0 {
     virtual void s1();
 };
 
-extern "C" void __cdecl FUN_006782c0(...);
+namespace EA { template <class T> class AutoRefCount; namespace COM { class IUnknown32; } }
+struct CopyImpl {
+    static EA::AutoRefCount<EA::COM::IUnknown32>* do_copy(const EA::AutoRefCount<EA::COM::IUnknown32>* first,
+        const EA::AutoRefCount<EA::COM::IUnknown32>* last, EA::AutoRefCount<EA::COM::IUnknown32>* dest);  // 0x006782c0
+};
 class VEffect;
 typedef struct {
     void RemoveVisual(VEffect*, bool);
@@ -43,7 +47,7 @@ extern "C" void __fastcall FUN_00aea720(char* self, int edx_unused, int a4, int 
                                     }
                                     t1029 = (int)(*(int*)((char*)(t1002) + 40));
                                     if ((unsigned int)(t1008) < (unsigned int)(t1029)) {
-                                        FUN_006782c0((unsigned int)(t1008), (unsigned int)(t1029), (unsigned int)(t1004));
+                                        CopyImpl::do_copy((const EA::AutoRefCount<EA::COM::IUnknown32>*)(t1008), (const EA::AutoRefCount<EA::COM::IUnknown32>*)(t1029), (EA::AutoRefCount<EA::COM::IUnknown32>*)(t1004));
                                     }
                                     *(int*)((char*)(t1002) + 40) += (int)(-4);
                                     t1033 = (int)(*(volatile int*)((char*)(t1002) + 40));

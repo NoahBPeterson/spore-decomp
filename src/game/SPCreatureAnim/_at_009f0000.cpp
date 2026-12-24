@@ -45,7 +45,7 @@ struct S_009ac2a0 {  // defined in SPCreatureAnim/SmallFunctions.cpp
     int f();  // 0x009ac2a0
 };
 void operator delete[](void*);  // 0x00f47380
-extern "C" void FUN_0099c310(float*, float const*, float const*) throw(...);  // 0x0099c310
+extern "C" float* fn_0099c310(float* out, const float* quat, const float* vec) throw(...);  // 0x0099c310
 struct Cr_s009fa9a0;
 void f_009fb830(Cr_s009fa9a0*, float);  // 0x009fb830
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -173,12 +173,6 @@ struct B_s009fa9a0 {
 	Jnt_s009fa9a0  jnt[2];        // +0x170, +0x190
 };
 void F_009b4ba0(void* out, const void* q, int n);          // 0x009b4ba0
-void F_0099c1a0(void* out, const void* q, const void* v);  // 0x0099c1a0  checkerlib::QuaternionVectorTransform
-void F_009fa170(B_s009fa9a0* body);                        // 0x009fa170
-void F_009f9dc0(Cr_s009fa9a0* cr, B_s009fa9a0* b);         // 0x009f9dc0
-void F_009f9e20(Cr_s009fa9a0* cr, B_s009fa9a0* b);         // 0x009f9e20
-void F_009fa770(Cr_s009fa9a0* cr, B_s009fa9a0* b);         // 0x009fa770
-void F_009fa870(Cr_s009fa9a0* cr, B_s009fa9a0* b);         // 0x009fa870
 void f_009fa9a0(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt);
 void f_009fae30(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt);
 void f_009fb090(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body);
@@ -433,7 +427,7 @@ float animLayoutScale(AnimLayout* self)
 }
 
 // @ 0x009f9dc0
-extern "C" void animLayoutSyncMat(void* unused, AnimLayout* self) throw(...)
+extern "C" __declspec(noinline) void animLayoutSyncMat(void* unused, AnimLayout* self) throw(...)
 {
     self->m_mat[0] = self->m_src[0];
     self->m_mat[1] = self->m_src[1];
@@ -445,7 +439,7 @@ extern "C" void animLayoutSyncMat(void* unused, AnimLayout* self) throw(...)
 }
 
 // @ 0x009f9e20
-void fn_009f9e20(AnimLayout* owner, AnimLayout* self)
+__declspec(noinline) void fn_009f9e20(AnimLayout* owner, AnimLayout* self)
 {
     struct Quat { float x, y, z, w; };
     struct Vec3 { float x, y, z; };
@@ -525,7 +519,7 @@ void fn_009f9e20(AnimLayout* owner, AnimLayout* self)
 }
 
 // @ 0x009fa170
-void fn_009fa170(AnimLayout* self)
+__declspec(noinline) void fn_009fa170(AnimLayout* self)
 {
     struct Wrap8 {
         float x;
@@ -735,7 +729,7 @@ void fn_009fa310(AnimLayout* owner, AnimLayout* self)
 }
 
 // @ 0x009fa770
-extern "C" void animLayoutEvaluateAll(AnimLayout* owner, AnimLayout* self) throw(...)
+extern "C" __declspec(noinline) void animLayoutEvaluateAll(AnimLayout* owner, AnimLayout* self) throw(...)
 {
     fn_009fa310(owner, self);
 
@@ -770,7 +764,7 @@ void animLayoutResetOne(AnimLayout* owner, AnimLayout* self)
 }
 
 // @ 0x009fa870
-extern "C" void animLayoutResetAll(AnimLayout* owner, AnimLayout* self) throw(...)
+extern "C" __declspec(noinline) void animLayoutResetAll(AnimLayout* owner, AnimLayout* self) throw(...)
 {
     animLayoutResetOne(owner, self);
 
@@ -869,7 +863,7 @@ void f_009fae30(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt)
 	{
 		Cr_s009fa9a0* ty = body->owner;
 		Vec3_s009fa9a0 r;
-		F_0099c1a0(&r, &body->jnt[1].rot, &ty->m35c);
+		fn_0099c1a0((float*)&r, (const float*)&body->jnt[1].rot, (const float*)&ty->m35c);
 
 		float f = 1.0f / ((ty->m368 * cr->m70) * -1.0f);
 		float rx = r.x * f;
@@ -883,7 +877,7 @@ void f_009fae30(float* out, Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt)
 		c.z = sc * (ry * ax - rx * ay);
 
 		Vec3_s009fa9a0 res;
-		FUN_0099c310((float*)&res, (float const*)(&body->jnt[1].rot), (float const*)&c);
+		fn_0099c310((float*)&res, (float const*)(&body->jnt[1].rot), (float const*)&c);
 		out[0] = res.x;
 		out[1] = res.y;
 		out[2] = res.z;
@@ -958,7 +952,7 @@ void f_009fb130(B_s009fa9a0* body, float dt)
 	}
 
 	if (gNormalizeQuatEnabled != 0)
-		F_009fa170(body);
+		fn_009fa170((AnimLayout*)body);
 
 	if ((1.0f - fabsf(body->m148.w) < 1e-6f) &&
 	    ((body->m158.x * body->m158.x + body->m158.y * body->m158.y) +
@@ -1115,7 +1109,7 @@ void f_009fb510(Cr_s009fa9a0* cr, B_s009fa9a0* body, float dt)
 		body->m158.z = 0.0f;
 	}
 
-	F_009f9e20(cr, body);
+	fn_009f9e20((AnimLayout*)cr, (AnimLayout*)body);
 }
 
 // @ 0x009fb7c0
@@ -1149,11 +1143,11 @@ void f_009fb830(Cr_s009fa9a0* cr, float dt)
 		{
 			if (m == 1)
 			{
-				F_009f9dc0(cr, el->link);
+				animLayoutSyncMat(cr, (AnimLayout*)el->link);
 				if (cr->m1ac <= 1)
-					F_009fa870(cr, el);
+					animLayoutResetAll((AnimLayout*)cr, (AnimLayout*)el);
 				else
-					F_009fa770(cr, el);
+					animLayoutEvaluateAll((AnimLayout*)cr, (AnimLayout*)el);
 				el->m144 = el->m144 + 1;
 			}
 			f_009fb7c0(cr, el, dt);

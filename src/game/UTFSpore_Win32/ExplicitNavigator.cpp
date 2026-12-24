@@ -22,11 +22,10 @@ extern "C" char g_1442188[];
 extern "C" char g_14421ac[];
 extern "C" char g_14421c8[];
 extern "C" void* GetDefaultAllocator_009512c0(void) throw(...);                        // 0x9512c0
-struct ExtBase {
-    void ctor963db0();      // 0x963db0
-    void dtor980420();      // 0x980420 Navigator::~Navigator
-    void ctor980430();      // 0x980430 ExplicitNavigator ctor
-};
+namespace EA { namespace UTFWinControls {           // defined in UTFSpore_Win32/Navigator.cpp
+struct Navigator { ~Navigator(); };                 // 0x00980420
+struct ExplicitNavigator { ExplicitNavigator(); };  // 0x00980430
+} }
 struct ExplicitNavigator {
     char pad[0x1c];
     void* f1c;
@@ -58,7 +57,7 @@ extern "C" char vtbl_cEditorResource[];
 void* ExplicitNavigator::ScalarDtor(unsigned flags)
 {
     *(void**)((char*)this + 0x18) = vtbl_cEditorResource;
-    ((ExtBase*)this)->dtor980420();
+    ((EA::UTFWinControls::Navigator*)this)->~Navigator();
     if (flags & 1)
         EA::UTFWin::MultiHeapObject::operator delete(this);
     return this;
@@ -73,7 +72,7 @@ void* __stdcall BasicFactory_ExplicitNavigator_CreateInstance(int unused, int al
         alloc = (int)GetDefaultAllocator_009512c0();
     void* p = AllocAligned(0x20, 4, (char const*)("UTFWin/EA::UTFWinControls::ExplicitNavigator"), (EA::Allocator::ICoreAllocator*)alloc);
     if (p) {
-        ((ExtBase*)p)->ctor980430();
+        ((EA::UTFWinControls::ExplicitNavigator*)p)->EA::UTFWinControls::ExplicitNavigator::ExplicitNavigator();
         *(void* volatile*)((char*)p + 0x18) = (void*)kWinProcBaseVtbl;
         *(void**)((char*)p + 0x00) = (void*)g_14421c8;
         *(void**)((char*)p + 0x04) = (void*)g_14421ac;

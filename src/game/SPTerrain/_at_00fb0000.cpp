@@ -216,13 +216,16 @@ void cTerrainSphereQuad_s00fb0100::TraverseSubdivided(int id, float* rect)
 } // namespace s00fb0100
 
 // ---- migrated from match/slices/s00fb1c10/s00fb1c10.cpp ----
+namespace SP { struct cCubeMapCoord; template <class T> class cTerrainMap { public: float GetFloat(cCubeMapCoord const*); }; }   // SPTerrain/SPTerrainMap.cpp
 namespace s00fb1c10 {
 struct cCubeMapCoord_s00fb1c10 { float u, v; int face; };
 
 namespace SP {
 
 struct cTerrainMapU16 {                     // SP::cTerrainMap<unsigned short>
-    float GetFloat(cCubeMapCoord_s00fb1c10* c);
+    __forceinline float GetFloat(cCubeMapCoord_s00fb1c10* c) {
+        return ((::SP::cTerrainMap<unsigned short>*)this)->GetFloat((::SP::cCubeMapCoord const*)c);
+    }
 };
 
 class cTerrainMapSet_s00fb1c10 { public:
@@ -329,7 +332,6 @@ namespace s00fb2ac0 {
 // ---------------------------------------------------------------------------
 // helpers / declarations
 // ---------------------------------------------------------------------------
-void  __cdecl operator delete(void* p);
 extern "C" const char kEastlAllocFile[];
 
 struct E8  {
@@ -438,7 +440,7 @@ E28*  __cdecl CopyElems28(E28* first, E28* last, E28* dst);
 E28*  __cdecl FillElems28(E28* dst, unsigned n, const E28* val);
 void  __cdecl MoveElems28(E28* first, E28* last, E28* dst);
 E48*  __cdecl CopyE48(E48* first, E48* last, E48* dst);
-void  __cdecl FUN_00762a30(void* p);
+extern "C" void __cdecl DestroyIndexBufferEntry(void* p) throw(...);   // 0x00762a30
 
 // element of the 8-entry raster-state table built on the stack by the render walk
 struct MeshHolder {
@@ -519,8 +521,13 @@ struct InsertIter28 { InsertElem28* mpCurrent; InsertIter28() : mpCurrent(0) {} 
 struct InsertTag28 {};
 InsertIter28 InsertUninitCopy(const InsertElem28* first, const InsertElem28* last, InsertElem28* dest, InsertTag28);   // 0x00fb05e0
 void InsertUninitFillN(InsertElem28* dest, unsigned n, const InsertElem28* value, InsertTag28);   // 0x00fb0650
-void ShiftTerrainRecords(InsertElem28* first, InsertElem28* last, InsertElem28* destEnd);   // 0x00fb3210
-void InsertFill(InsertElem28* first, InsertElem28* last, const InsertElem28* value);   // 0x00952790
+} extern "C" void FUN_00fb3210(); extern "C" void FUN_00952790(); namespace s00fb2ac0 {   // SPTerrain/SmallFunctions3.cpp, UTFSpore_Win32/SmallFunctions3.cpp
+__forceinline void ShiftTerrainRecords(InsertElem28* first, InsertElem28* last, InsertElem28* destEnd) {   // 0x00fb3210
+    ((void (__cdecl*)(InsertElem28*, InsertElem28*, InsertElem28*))&FUN_00fb3210)(first, last, destEnd);
+}
+__forceinline void InsertFill(InsertElem28* first, InsertElem28* last, const InsertElem28* value) {   // 0x00952790
+    ((void (__cdecl*)(InsertElem28*, InsertElem28*, const InsertElem28*))&FUN_00952790)(first, last, value);
+}
 InsertElem28* InsertUninitMove(InsertElem28* first, InsertElem28* last, InsertElem28* dest);   // 0x00fb06b0
 static __forceinline InsertElem28* UninitCopyTail(InsertElem28* first, InsertElem28* last, InsertElem28* dest)
 {
@@ -563,7 +570,7 @@ static __forceinline void InsertValues28(InsertVec28* v, InsertElem28* position,
         UninitFillTail(pNewEnd, n, &value);
         pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
         if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
-            operator delete(v->mpBegin);
+            operator delete[](v->mpBegin);
         v->mpBegin = pNewData;
         v->mpEnd = pNewEnd;
         v->mpCapacity = pNewData + nNewSize;
@@ -583,7 +590,10 @@ void Vec28::insert(E28* position, unsigned n, const E28* value)
 struct InsertIter200 { E200* mpCurrent; InsertIter200() : mpCurrent(0) {} };
 InsertIter200 InsertUninitCopy(const E200* first, const E200* last, E200* dest, InsertTag28);   // 0x00fb2ac0
 void InsertUninitFillN(E200* dest, unsigned n, const E200* value, InsertTag28);   // 0x00fb2ca0
-void ShiftTerrainRecords(E200* first, E200* last, E200* destEnd);   // 0x00faf100
+} namespace SP { void* ShiftTerrainRecords(void*, void*, void*); } namespace s00fb2ac0 {
+__forceinline void ShiftTerrainRecords(E200* first, E200* last, E200* destEnd) {   // 0x00faf100
+    ::SP::ShiftTerrainRecords(first, last, destEnd);
+}
 void InsertFill(E200* first, E200* last, const E200* value);   // 0x00fb05b0
 E200* InsertUninitMove(E200* first, E200* last, E200* dest);   // 0x00fb2e70
 static __forceinline E200* UninitCopyTail(E200* first, E200* last, E200* dest)
@@ -627,7 +637,7 @@ static __forceinline void InsertValues(Vec200* v, E200* position, unsigned n, co
         UninitFillTail(pNewEnd, n, &value);
         pNewEnd = UninitMoveTail(position, v->end, pNewEnd + n);
         if (v->begin && ((const int*)v->begin)[-1] != 0)
-            operator delete(v->begin);
+            operator delete[](v->begin);
         v->begin = pNewData;
         v->end = pNewEnd;
         v->cap = pNewData + nNewSize;
@@ -698,7 +708,7 @@ void FaceQuad::remove(int id)
 
             if (quad->mLayers[i].mObject)
             {
-                FUN_00762a30(quad->mLayers[i].mObject);
+                DestroyIndexBufferEntry(quad->mLayers[i].mObject);
                 quad->mLayers[i].mObject = 0;
             }
 
@@ -744,8 +754,9 @@ void Vec48::reserve(unsigned n)
 // ---- migrated from match/slices/s00fb39b0/s00fb39b0.cpp ----
 namespace s00fb39b0 {
 // ---------------------------------------------------------------------------
-extern "C" void __cdecl   FUN_00762a30(int);                       // 0x00762a30
-extern "C" void __fastcall FUN_00fb5090(void* self);               // 0x00fb5090
+} extern "C" void __cdecl DestroyIndexBufferEntry(void* p) throw(...);   // 0x00762a30
+namespace s00fb43b0 { void __fastcall FUN_00fb5090(int* self); }   // 0x00fb5090
+namespace s00fb39b0 {
 
 // 16-byte trivially-copyable element of the +0x154 vector; +4 holds an owned object.
 struct Elem16 { int a; int b; int c; int d; };
@@ -823,14 +834,14 @@ extern "C" void __fastcall FUN_00fb3e20(int self)
 {
     TreeNode* const node = (TreeNode*)self;
     if (node->mActive)
-        FUN_00fb5090((void*)self);
+        s00fb43b0::FUN_00fb5090((int*)self);
 
     const int count = node->mSlots.size();
     for (int i = 0; i < count; ++i)
     {
         if (node->mSlots[i].mObject)
         {
-            FUN_00762a30(node->mSlots[i].mObject);
+            DestroyIndexBufferEntry((void*)node->mSlots[i].mObject);
             node->mSlots[i].mObject = 0;
         }
     }
@@ -912,21 +923,19 @@ struct SphQuad {
 
 // vector-of-200-byte-element helpers (__thiscall on the same vector: ecx is passed through).
 } namespace s00fb2ac0 { struct Fb39b0Ops {
-    void FUN_00fb39b0(int dst, unsigned int n, void* buf);   // 0x00fb39b0 (_Insert_n)
-    s00fb2ac0::E200 *FUN_00fb3240(s00fb2ac0::E200 *a, s00fb2ac0::E200 *b);                          // 0x00fb3240 (erase)
+    s00fb2ac0::E200 *erase(s00fb2ac0::E200 *a, s00fb2ac0::E200 *b);                          // 0x00fb3240 (erase)
 }; } namespace s00fb43b0 { using ::s00fb2ac0::Fb39b0Ops;
 // __thiscall image callees: MSVC 7.1 rejects __thiscall on free functions, so declare them as
 // members of a holder whose qualified names still end with the target identifiers.
-struct Fb3e20Ops { void FUN_00fb3e20(); void FUN_00fb4340(); };
 // @ 0x00fb4c10
 void SphQuad::FUN_00fb4c10(unsigned int n)
 {
     int* self = (int*)this;
     char buf[200];
     if (n > (unsigned int)((self[1] - self[0]) / 200)) {
-        ((Fb39b0Ops*)this)->FUN_00fb39b0(self[1], n - (self[1] - self[0]) / 200, buf);
+        ((s00fb2ac0::Vec200*)this)->insert((s00fb2ac0::E200*)self[1], n - (self[1] - self[0]) / 200, (s00fb2ac0::E200*)buf);
     } else {
-        ((Fb39b0Ops*)this)->FUN_00fb3240((s00fb2ac0::E200 *)(self[0] + n * 200), (s00fb2ac0::E200 *)self[1]);
+        ((Fb39b0Ops*)this)->erase((s00fb2ac0::E200 *)(self[0] + n * 200), (s00fb2ac0::E200 *)self[1]);
     }
 }
 // @ 0x00fb5090
@@ -935,10 +944,10 @@ void __fastcall FUN_00fb5090(int* self)
     int* p = self + 2;                  // +8
     int n = 4;
     do {
-        ((Fb3e20Ops*)*p)->FUN_00fb3e20();
+        s00fb39b0::FUN_00fb3e20(*p);
         int o = *p;
         if (o) {
-            ((Fb3e20Ops*)o)->FUN_00fb4340();
+            s00fb39b0::FUN_00fb4340(o);
             operator delete[]((void*)o);
         }
         *p = 0;
@@ -949,6 +958,11 @@ void __fastcall FUN_00fb5090(int* self)
 } // namespace s00fb43b0
 
 // ---- migrated from match/slices/s00fb6630/s00fb6630.cpp ----
+struct cTerrainSphere_s00f9_77c0 { unsigned int GetQuadKeyA(int); unsigned int GetQuadKeyB(int); };   // SPTerrain/SPTerrainSphere.cpp
+struct cTerrainSphere { int GetKeyD(int); };                                                           // SPTerrain/_at_00f96840_b.cpp
+struct Bone;
+struct BoneVector { void* mBegin; void* mEnd; Bone* erase(Bone* first, Bone* last); };                 // SPCreatureAnim/creature_mesh_spore.cpp
+namespace SP { struct cTerrainSphereQuad_s00fa_a5c0 { bool BuildAtmosphereVertices(); }; }   // SPTerrain/_at_00fa0000.cpp
 namespace s00fb6630 {
 struct cSPVector2_s00fb6630 { float x, y; };
 
@@ -956,7 +970,9 @@ struct cSPVector2_s00fb6630 { float x, y; };
 // rw::graphics state objects (external translation units)
 // ---------------------------------------------------------------------------
 
-} class RasterState
+} class cTextureInstance; extern cTextureInstance* g_pTextureInstance;   // 0x016c9f58
+namespace rw { namespace graphics { class EmbeddedState_s00fc_2080; } }
+class RasterState
 {
 public:
     void*    mpState;   // +0x00
@@ -964,7 +980,10 @@ public:
     uint32_t mValue;    // +0x08
     uint32_t mOld;      // +0x0c
     RasterState();                                                // 0xfaed90
-    void Assign(void* st, uint32_t stage, uint32_t value);         // 0xfc27e0
+    void Assign(rw::graphics::EmbeddedState_s00fc_2080* st, uint32_t stage, uint32_t value);   // 0xfc27e0
+    __forceinline void Assign(void* st, uint32_t stage, uint32_t value) {
+        Assign((rw::graphics::EmbeddedState_s00fc_2080*)st, stage, value);
+    }
     void Clear();                                                 // 0xfc2830
     ~RasterState() { Clear(); }
 }; namespace s00fb6630 { using ::RasterState;
@@ -1057,7 +1076,9 @@ struct VertVector
     cRibbonUnmorphedVert_s00fb6630* mpCapacity;
     uint32_t              mAllocator;
 
-    void erase(cRibbonUnmorphedVert_s00fb6630* first, cRibbonUnmorphedVert_s00fb6630* last);   // 0x9c69f0
+    __forceinline void erase(cRibbonUnmorphedVert_s00fb6630* first, cRibbonUnmorphedVert_s00fb6630* last) {   // 0x9c69f0
+        ((::BoneVector*)this)->erase((::Bone*)first, (::Bone*)last);
+    }
 };
 
 // ---------------------------------------------------------------------------
@@ -1115,7 +1136,9 @@ public:
     void AddRibbonGeometryToChildren(const PolyVector& polys);     // 0xfb7640
 
     bool RebuildHeightVB();                                        // 0xfb0e00
-    bool RebuildAtmosphereVertices();                              // 0xfaf220
+    __forceinline bool RebuildAtmosphereVertices() {               // 0xfaf220
+        return ((::SP::cTerrainSphereQuad_s00fa_a5c0*)this)->BuildAtmosphereVertices();
+    }
     void SetupShaderData(int viewer);                              // 0xfb1780
     void RebuildIndices();                                         // 0xfb43b0
     void DispatchMesh(void* vb, void* ib, int start, int count);    // 0xfaef10
@@ -1133,10 +1156,10 @@ __declspec(noinline) void SetPolysInRect(const PolyVector& src, float minX, floa
 static int sCachedIndex = -1;             // 0x15b1538
 static int sCachedFace  = -1;             // 0x15b153c
 extern void* g_pIndexBuffer;              // 0x16c9e34
-extern cTextureInstance_s00fb6630* g_pTextureInstance;   // 0x16c9f58
 extern uint32_t g_ribbonEps;              // 0x14910f4 (1.52587890625e-05f)
 
-void* GetTerrainManager();                // 0x16c8eac -> 0xf48a60
+} extern "C" void* CubemapState() throw(...); namespace s00fb6630 {
+__forceinline void* GetTerrainManager() { return CubemapState(); }   // 0x16c8eac -> 0xf48a60
 
 // ===========================================================================
 // @ 0x00fb6630
@@ -1181,9 +1204,9 @@ int cTerrainSphereQuad_s00fb6630::DispatchA(int viewer, DispatchStats* stats, in
             if (st)
             {
                 char* vr = (char*)mSphere->GetInfo() + 0x2f4;
-                rasters[0].Assign(st, 0, mSphere->GetQuadKeyB(mFace));
+                rasters[0].Assign(st, 0, ((::cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyB(mFace));
                 rasters[1].Assign(st, 1, *(uint32_t*)*(void**)(vr + 0xc));
-                rasters[2].Assign(st, 2, mSphere->GetQuadKeyX(mFace));
+                rasters[2].Assign(st, 2, ((::cTerrainSphere*)mSphere)->GetKeyD(mFace));
                 rasters[3].Assign(st, 3, *(uint32_t*)g_pTextureInstance);
                 ((rw::graphics::CompiledState*)st)->Dispatch();
             }
@@ -1255,9 +1278,9 @@ int cTerrainSphereQuad_s00fb6630::DispatchD(int viewer, DispatchStats* stats, in
             if (st)
             {
                 (void)mSphere->GetInfo();
-                rasters[0].Assign(st, 0, mSphere->GetQuadKeyB(mFace));
-                rasters[1].Assign(st, 1, mSphere->GetQuadKeyA(mFace));
-                rasters[2].Assign(st, 2, mSphere->GetQuadKeyX(mFace));
+                rasters[0].Assign(st, 0, ((::cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyB(mFace));
+                rasters[1].Assign(st, 1, ((::cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyA(mFace));
+                rasters[2].Assign(st, 2, ((::cTerrainSphere*)mSphere)->GetKeyD(mFace));
                 ((rw::graphics::CompiledState*)st)->Dispatch();
             }
         }
@@ -1386,7 +1409,7 @@ extern void* FUN_00fb65b0(void*, void*, void*);            // 0x00fb65b0
 // @ 0x00fb7720  destroy/free the quad's vectors and recurse into the 4 children
 // ===========================================================================
 struct QuadElemVec { void FreeElems(void* first, void* last); };   // 0x00fa2620 (thiscall there)
-} struct BoneVector { void* mBegin; void* mEnd; void erase(void* first, void* last); }; namespace s00fb7720 { using ::BoneVector;
+} namespace s00fb7720 { using ::BoneVector;
 
 void __fastcall QuadFree(int* self)
 {
@@ -1400,7 +1423,7 @@ void __fastcall QuadFree(int* self)
     vec[1] -= (b - a) / 0x110 * 0x110;
 
     BoneVector* bv = (BoneVector*)((uint8_t*)self + 0x1a0);
-    bv->erase(bv->mBegin, bv->mEnd);
+    bv->erase((Bone*)(bv->mBegin), (Bone*)(bv->mEnd));
 
     for (int i = 0; i < 4; ++i) {
         int child = *(int*)((uint8_t*)self + 8 + i * 4);
@@ -1443,7 +1466,7 @@ struct RangeKeys
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
 void   __cdecl GetImageResource(int res);           // 0x00576650 GetImageResource
 double __cdecl EvalCurve_s00fbf570(void* p, float v);      // 0x00fb9870
-double __fastcall FUN_00fb88d0(int param_1);        // 0x00fb88d0 (__thiscall, returns a double in st(0))
+double __fastcall FUN_00fb88d0(int self);        // 0x00fb88d0 (__thiscall, returns a double in st(0))
 
 // The three coordinate args are passed as one 12-byte by-value aggregate --
 // the caller reserves them with a single `sub esp,0xc` and three dword stores,
@@ -1472,21 +1495,32 @@ struct ITextureMgr {
 struct IResOwner { bool GetImageResource(int res); };
 
 // Terrain sphere / scale hooks (both reached with `this` in ecx).
-struct CTerrainSphere { void Relevel(int a, int b); };
-struct CScaleObj { void SetScale(float v); };
+struct cTerrainSphere_s00fa_3860 { void Relevel(void*, char); };   // SPTerrain/SPTerrainSphere.cpp
+struct ItemObj_s00ff_03c0 { void SetValue(float); };                      // SPGonzago/SmallFunctions.cpp
+struct Locked;
+struct Raster_s011e_ec00 {                                                // RenderWare/rwgdrvrast.cpp
+    Raster_s011e_ec00* Lock(unsigned int, unsigned char, Locked&);
+    Raster_s011e_ec00* Unlock(Locked&);
+};
+struct CTerrainSphere {
+    __forceinline void Relevel(int a, int b) { ((::cTerrainSphere_s00fa_3860*)this)->Relevel((void*)a, (char)b); }
+};
+struct CScaleObj { __forceinline void SetScale(float v) { ((::ItemObj_s00ff_03c0*)this)->SetValue(v); } };
 namespace SP { void* App(void); }
 
 // Glyph/atlas lock interface reached through the first dword of the object at +0x328.
 struct IFont {
-    int  Lock(int a, int b, int* buf);      // __thiscall (this in ecx)
-    void Unlock(int* buf);                  // __thiscall (this in ecx)
+    __forceinline int  Lock(int a, int b, int* buf) {      // __thiscall (this in ecx)
+        return (int)((::Raster_s011e_ec00*)this)->Lock(a, (unsigned char)b, *(::Locked*)buf);
+    }
+    __forceinline void Unlock(int* buf) { ((::Raster_s011e_ec00*)this)->Unlock(*(::Locked*)buf); }
 };
 
 // @ 0x00fb9aa0 -- FUN_00fb9aa0
 // (1.0f - f2c) passed to the helper at +0x128, scaled by the float at (*(this+4))+0x38.
-double __fastcall FUN_00fb9aa0(int param_1) {
-    return EvalCurve_s00fbf570((void*)(param_1 + 0x128), 1.0f - *(float*)(param_1 + 0x2c)) *
-           *(float*)(*(int*)(param_1 + 4) + 0x38);
+double __fastcall FUN_00fb9aa0(int self) {
+    return EvalCurve_s00fbf570((void*)(self + 0x128), 1.0f - *(float*)(self + 0x2c)) *
+           *(float*)(*(int*)(self + 4) + 0x38);
 }
 
 // @ 0x00fb9870 -- EvalCurve_s00fbf570
@@ -1534,21 +1568,21 @@ struct Obj_00fb9f40 {
     SubObj_00fb9f40 m6;
     __forceinline ~Obj_00fb9f40() {}
 };
-void __fastcall FUN_00fb9f40(int param_1) {
-    ((Obj_00fb9f40*)param_1)->Obj_00fb9f40::~Obj_00fb9f40();
+void __fastcall FUN_00fb9f40(int self) {
+    ((Obj_00fb9f40*)self)->Obj_00fb9f40::~Obj_00fb9f40();
 }
 
 // @ 0x00fb9e70 -- FUN_00fb9e70
 // Samples one glyph-atlas texel: floor() the glyph metric, scale the arg to 0..255,
 // read the alpha byte of the atlas entry, lerp then normalize to 0..1.
-double __fastcall FUN_00fb9e70(int param_1, float param_2) {
-    int* o = *(int**)(param_1 + 0x328);
+double __fastcall FUN_00fb9e70(int self, float param_2) {
+    int* o = *(int**)(self + 0x328);
     if ((*(unsigned char*)((char*)o + 4) & 1) == 0) {
         ITextureMgr* mgr = (ITextureMgr*)SP::TextureManager();
         mgr->v13(o);
     }
     IFont* font = (IFont*)*(int*)o;
-    float f = (float)FUN_00fb88d0(param_1);
+    float f = (float)FUN_00fb88d0(self);
     int i = SseFloorToInt(f);
     int j = SseRoundToInt(param_2 * 255.0f);
     int buf[7];
@@ -1582,8 +1616,8 @@ struct Cache_s00fb_9420 {
 // @ 0x00fb9420 -- FUN_00fb9420
 // Caches (time, value) and the normalized screen-space anchor, then re-scales the
 // terrain sphere when the time delta is significant.
-void __fastcall FUN_00fb9420(int param_1, int junk, float param_2, float param_3, float* param_4) {
-    Cache_s00fb_9420* const cache = (Cache_s00fb_9420*)param_1;
+void __fastcall FUN_00fb9420(int self, int junk, float param_2, float param_3, float* param_4) {
+    Cache_s00fb_9420* const cache = (Cache_s00fb_9420*)self;
     if (cache->mCachedValue != param_2 || cache->mTime == -1.0f) {
         cache->mTime = param_3;
         cache->mCachedValue = param_2;
@@ -1599,37 +1633,37 @@ void __fastcall FUN_00fb9420(int param_1, int junk, float param_2, float param_3
 
 // @ 0x00fb9500 -- FUN_00fb9500// Picks the colour keyed by the current animation time out of a 4-byte-per-entry
 // table, or falls back to the plain tint when the editor/preview override applies.
-void __fastcall FUN_00fb9500(int param_1, int junk, char param_2) {
-    if (*(char*)(param_1 + 0x264) == 0) {
+void __fastcall FUN_00fb9500(int self, int junk, char param_2) {
+    if (*(char*)(self + 0x264) == 0) {
         int* app = (int*)SP::App();
         int r = (*(int(__thiscall**)(int*))(*(int*)app + 0x38))(app);
         if (r != 0x1654c10 || param_2 != 0) {
-            int n = *(int*)(*(int*)(param_1 + 500) + 0x1c) - 1;
-            float f = (float)(unsigned)n * *(float*)(param_1 + 0x30);
+            int n = *(int*)(*(int*)(self + 500) + 0x1c) - 1;
+            float f = (float)(unsigned)n * *(float*)(self + 0x30);
             int i = (int)f;
             if (f < (float)i) i--;
-            unsigned char* p = (unsigned char*)(*(int*)(*(int*)(param_1 + 500) + 0x28) + i * 4);
-            *(float*)(param_1 + 0x434) = (float)p[0] * *(float*)0x13eecd4;
-            *(float*)(param_1 + 0x430) = (float)p[1] * *(float*)0x13eecd4;
-            *(float*)(param_1 + 0x42c) = (float)p[2] * *(float*)0x13eecd4;
-            *(float*)(param_1 + 0x438) = (float)p[3] * *(float*)0x13eecd4;
+            unsigned char* p = (unsigned char*)(*(int*)(*(int*)(self + 500) + 0x28) + i * 4);
+            *(float*)(self + 0x434) = (float)p[0] * *(float*)0x13eecd4;
+            *(float*)(self + 0x430) = (float)p[1] * *(float*)0x13eecd4;
+            *(float*)(self + 0x42c) = (float)p[2] * *(float*)0x13eecd4;
+            *(float*)(self + 0x438) = (float)p[3] * *(float*)0x13eecd4;
             return;
         }
     }
-    *(float*)(param_1 + 0x42c) = *(float*)(param_1 + 0x280);
-    *(float*)(param_1 + 0x430) = *(float*)(param_1 + 0x284);
-    *(float*)(param_1 + 0x438) = 1.0f;
-    *(float*)(param_1 + 0x434) = *(float*)(param_1 + 0x288);
+    *(float*)(self + 0x42c) = *(float*)(self + 0x280);
+    *(float*)(self + 0x430) = *(float*)(self + 0x284);
+    *(float*)(self + 0x438) = 1.0f;
+    *(float*)(self + 0x434) = *(float*)(self + 0x288);
 }
 
 // 12-byte animation key: time + two ramp values.
 struct Key3 { float t, a, b; };
 
 // @ 0x00fb9610 -- FUN_00fb9610
-// Samples the key table at (param_1 + 0x158 + param_4 * 0x14) for time param_3,
+// Samples the key table at (self + 0x158 + param_4 * 0x14) for time param_3,
 // writing the interpolated pair through param_2 and returning it.
-float* __fastcall FUN_00fb9610(int param_1, int junk, float* param_2, float param_3, int param_4) {
-    int* vec = (int*)(param_1 + 0x158 + param_4 * 0x14);
+float* __fastcall FUN_00fb9610(int self, int junk, float* param_2, float param_3, int param_4) {
+    int* vec = (int*)(self + 0x158 + param_4 * 0x14);
     unsigned n = (vec[1] - vec[0]) / 12;
     *param_2 = 1.0f;
     param_2[1] = 1.0f;
@@ -1668,13 +1702,13 @@ float* __fastcall FUN_00fb9610(int param_1, int junk, float* param_2, float para
 // @ 0x00fb9740 -- FUN_00fb9740
 // Wraps a time value into a normalized [0,1) fraction and samples the same
 // (x, value) ramp table as EvalCurve_s00fbf570, clamping outside the key range.
-double __fastcall FUN_00fb9740(int param_1, int, float time)
+double __fastcall FUN_00fb9740(int self, int, float time)
 {
     time *= 0.016666668f;
     time *= 0.016666668f;
     time *= 0.041666668f;
     time = (time - (float)SseTruncToInt(time)) * 24.0f;
-    const CurveKeys& keys = *(const CurveKeys*)(param_1 + 0x1a8);
+    const CurveKeys& keys = *(const CurveKeys*)(self + 0x1a8);
     const int count = keys.size();
     float from = 1.0f;
     float to = 1.0f;
@@ -1700,7 +1734,7 @@ double __fastcall FUN_00fb9740(int param_1, int, float time)
 
 // @ 0x00fb9950 -- FUN_00fb9950
 // Samples a 12-byte-stride (time, valueA, valueB) key table for time param_3 and
-// writes the interpolated pair through param_1; clamps to the end keys.
+// writes the interpolated pair through self; clamps to the end keys.
 void __cdecl FUN_00fb9950(float* param_1, int* param_2, float param_3) {
     float f = 0.0f;
     float* p = (float*)*param_2;
@@ -1779,14 +1813,14 @@ static __forceinline void PhaseBlend(float f, const PhaseCol4* c, float* out)
 }
 
 // @ 0x00fb9ad0 -- FUN_00fb9ad0
-void __fastcall FUN_00fb9ad0(int param_1, int junk, float* param_2) {
-    PhaseBlend(*(float*)(param_1 + 0x30), (const PhaseCol4*)(param_1 + 0x50c), param_2);
+void __fastcall FUN_00fb9ad0(int self, int junk, float* param_2) {
+    PhaseBlend(*(float*)(self + 0x30), (const PhaseCol4*)(self + 0x50c), param_2);
 }
 
 // @ 0x00fb9ca0 -- FUN_00fb9ca0
 // Same blend for the second colour row (0x54c/0x55c/0x56c/0x57c).
-void __fastcall FUN_00fb9ca0(int param_1, int junk, float* param_2) {
-    PhaseBlend(*(float*)(param_1 + 0x30), (const PhaseCol4*)(param_1 + 0x54c), param_2);
+void __fastcall FUN_00fb9ca0(int self, int junk, float* param_2) {
+    PhaseBlend(*(float*)(self + 0x30), (const PhaseCol4*)(self + 0x54c), param_2);
 }
 
 struct RefVtbl {

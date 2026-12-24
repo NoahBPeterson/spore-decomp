@@ -151,7 +151,41 @@ extern "C" { unsigned int kIdentityMatrix_s005b_5110[18]; }  // 0x015e9f94
 extern "C" unsigned int kSnapAxes[20] = { 0x3f800000u, 0, 0, 0xbf800000u, 0, 0, 0, 0x3f800000u, 0, 0, 0xbf800000u, 0, 0, 0, 0x3f800000u, 0, 0, 0xbf800000u, 0x40a00000u, 0 };  // 0x01512ee0
 extern "C" { unsigned int kZeroVector_15e5b8c[128]; }  // 0x015e5b8c
 extern "C" unsigned int g_1520ce4[3] = { 0xa5b0ebcbu, 0xb1b104u, 0x490f6945u };  // 0x01520ce4
+namespace SP { extern const float g_013ec478 = 0.05f; }  // 0x013ec478
+namespace SP { extern const float g_stackScaleFactor = 0.667f; }  // 0x013f5698
+namespace SP { extern const float g_013f6b68 = 12.0f; }  // 0x013f6b68
+namespace SP { extern const float g_013f781c = 4.5f; }  // 0x013f781c
+namespace SP { extern const float g_01485548 = 1.5f; }  // 0x01485548
 
 // Constants whose users must load them from memory, as the original does: a value the compiler sees is folded in
 extern const float kVelocityAccel = 20.0f;   // 0x0152187c
 extern const float kVelocityRate = 0.3f;   // 0x01521880
+extern const float k64 = 64.0f;                  // 0x0140f334
+extern const float g_rollWidth = 120.0f;         // 0x013f1f04
+extern const float gHalf_1471064 = 0.5f;         // 0x01471064
+extern const float gOne_1485720 = 1.0f;          // 0x01485720
+extern const float gNegFive_15abdf4 = -5.0f;     // 0x015abdf4
+
+// pointer globals and strings the XHTML window and URL files read
+const wchar_t* gAttrType = L"type";
+const wchar_t* gAttrValue = L"value";
+const wchar_t* gAttrLabel = L"label";
+const wchar_t* gAttrDisabled = L"disabled";
+const wchar_t* gAttrReadonly = L"readonly";
+const wchar_t* gAttrSize = L"size";
+const wchar_t* gAttrMultiple = L"multiple";
+const wchar_t* gAttrTabIndex = L"tabindex";
+const wchar_t* gValButton = L"button";
+const wchar_t* gValSubmit = L"submit";
+const wchar_t* gValReset = L"reset";
+const wchar_t* gTypeHidden = L"hidden";
+const wchar_t* gValText = L"text";
+const char* gPollinatorHost = "pollinator.spore.com";
+const char* gCommunityHost = "community.spore.com";
+const char* gGoogleHost = "www.google.com";
+const char* gYouTubeUploadHost = "uploads.gdata.youtube.com";
+extern const char kXHTMLWinAllocName[] = "UI/cXHTMLWin";  // 0x013fdd3c
+extern const float gOne = 0.0f;  // 0x015f6de4
+extern "C" const float g_013fe160 = 0.13f;  // 0x013fe160
+unsigned int kGroupEditorConfigs = 0x40600100;  // 0x015222fc
+unsigned int kGroupEditorArenas = 0x40606000;  // 0x01522318

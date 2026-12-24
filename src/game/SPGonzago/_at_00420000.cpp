@@ -40,6 +40,249 @@ struct HNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
+inline void* operator new(unsigned int, void* p, long) { return p; }
+struct DequeIter { DequeIter& operator++(); };   // 0x004253c0, SPGonzago/_at_00425240.cpp
+namespace mig_s00426d90 { struct Elem16 { uint32_t a, b, c, d; }; }
+mig_s00426d90::Elem16* __cdecl UninitializedCopyElem16(mig_s00426d90::Elem16* first, mig_s00426d90::Elem16* last, mig_s00426d90::Elem16* result);   // 0x00427270
+// ---- migrated from slices/s00425240 ----
+namespace mig_s00425240 {
+#define PLACE_NEW_s00425240(p) new ((void*)(p), 0L)
+
+// ---- 16-byte value with out-of-line copy constructor ----
+struct Key16 { uint32_t a, b, c, d; };
+
+struct __declspec(align(8)) HashNode {
+    Key16 value;
+    HashNode* next;
+};
+
+
+struct HashTable {
+    uint32_t pad0;
+    HashNode** buckets;      // +4
+    uint32_t bucketCount;    // +8
+    uint32_t pad1[4];
+    uint32_t allocator;      // +0x1c
+
+    HashNode* DoAllocateNode(const Key16& v);
+    HashNode** DoAllocateBuckets(unsigned n);
+    void DoRehash(unsigned n);
+    inline unsigned BucketIndex(const HashNode* node, unsigned n) const { unsigned c = node->value.a; return c % n; }
+    inline void DoFreeBuckets(HashNode** p, unsigned n) { if (n > 1) { HashNode** q = p; operator delete[](q); } }
+};
+
+// @ 0x00425240
+HashNode* HashTable::DoAllocateNode(const Key16& v)
+{
+    HashNode* p = (HashNode*)EASTL_Allocate(&allocator, sizeof(HashNode), 8, 0);
+    PLACE_NEW_s00425240(&p->value) Key16(v);
+    p->next = 0;
+    return p;
+}
+
+// @ 0x004252b0
+void HashTable::DoRehash(unsigned n)
+{
+    HashNode** newBuckets = DoAllocateBuckets(n);
+    HashNode* node;
+    for (unsigned i = 0; i < bucketCount; ++i) {
+        while ((node = buckets[i]) != 0) {
+            unsigned idx = BucketIndex(node, n);
+            buckets[i] = node->next;
+            node->next = newBuckets[idx];
+            newBuckets[idx] = node;
+        }
+    }
+    DoFreeBuckets(buckets, bucketCount);
+    bucketCount = n;
+    buckets = newBuckets;
+}
+
+// ---- deque of 0x30-byte elements, 4 per subarray ----
+struct Elem {
+    uint32_t data[12];
+    Elem(const Elem&);
+    ~Elem();
+};
+
+struct Tag {};
+
+struct DequeIter {
+    Elem* cur;
+    Elem* begin;
+    Elem* end;
+    Elem** node;
+
+    DequeIter();
+    DequeIter(const DequeIter& x);
+    DequeIter(const DequeIter& x, Tag t);
+    DequeIter& operator++();
+    DequeIter operator++(int);
+    DequeIter& MoveBackwardInto(const DequeIter& first, const DequeIter& last, Tag t);
+    DequeIter operator+(int n) const;
+    DequeIter Copy(const DequeIter& a, const DequeIter& b, Tag t);
+};
+
+// Iterator difference (elements between two deque iterators).
+static inline int operator-(const DequeIter& x, const DequeIter& y)
+{
+    return 4 * ((x.node - y.node) - 1) + (x.cur - x.begin) + (y.end - y.cur);
+}
+
+struct DequeElem48 {
+    Elem** ptrArray;     // +0
+    uint32_t ptrArraySize; // +4
+    DequeIter itBegin;   // +8
+    DequeIter itEnd;     // +0x18
+    uint32_t mOpaque28;  // trailing storage; native array stride is 0x2c
+
+    DequeElem48(unsigned n, const int& a);
+    bool empty() const;
+    unsigned size() const;
+    void PushByte(const Elem& v);
+    void pop_front();
+    void pop_back();
+    void DoPushBack(const Elem& v);
+    void DoPopFront();
+    void DoInit(unsigned n);
+    void clear();
+    DequeIter erase(DequeIter position);
+    void DoFreeSubarray(Elem* p);
+};
+
+// @ 0x00425380
+DequeIter DequeIter::operator++(int)
+{
+    DequeIter tmp(*this);
+    ((::DequeIter*)this)->operator++();
+    return tmp;
+}
+
+// @ 0x00425430
+bool DequeElem48::empty() const { return itBegin.cur == itEnd.cur; }
+
+// @ 0x00425450
+unsigned DequeElem48::size() const { return itEnd - itBegin; }
+
+// @ 0x004255a0
+void DequeElem48::pop_front()
+{
+    if (itBegin.cur + 1 != itBegin.end) {
+        Elem* p = itBegin.cur++;
+        p->~Elem();
+    } else
+        DoPopFront();
+}
+
+// @ 0x00425600
+// Keep the empty-tag locals and their scopes for the unoptimized frame layout.
+DequeIter DequeElem48::erase(DequeIter pos)
+{
+    Tag t0 = {};
+    DequeIter itNext(pos, t0);
+    int index = pos - itBegin;
+    if (index < (int)(size() >> 1)) {
+        Tag g; Tag t1; Tag h;
+        itNext.MoveBackwardInto(itBegin, pos, g);
+        pop_front();
+    } else {
+        Tag g; Tag t2; Tag h;
+        pos.Copy(itNext, itEnd, h);
+        pop_back();
+    }
+    return itBegin + index;
+}
+
+// @ 0x004256e0
+void DequeElem48::clear()
+{
+    if (itBegin.node != itEnd.node) {
+        for (Elem* p = itBegin.cur; p < itBegin.end; ++p)
+            p->~Elem();
+        for (Elem* p = itEnd.begin; p < itEnd.cur; ++p)
+            p->~Elem();
+        DoFreeSubarray(itEnd.begin);
+    } else {
+        for (Elem* p = itBegin.cur; p < itEnd.cur; ++p)
+            p->~Elem();
+    }
+    for (Elem** n = itBegin.node + 1; n < itEnd.node; ++n) {
+        for (Elem* p = *n, *last = *n + 4; p < last; ++p)
+            p->~Elem();
+        DoFreeSubarray(*n);
+    }
+    itEnd = itBegin;
+}
+
+// @ 0x00425860
+DequeElem48::DequeElem48(unsigned n, const int& a) : ptrArray(0), ptrArraySize(0)
+{
+    DoInit(n);
+}
+
+// ---- segmented iterator over 0x2c-byte entries ----
+struct Entry {
+    uint32_t pad[11];
+    DequeIter BeginA();
+    DequeIter BeginB();
+};
+
+struct SegIter {
+    Entry* cur;          // +0
+    DequeIter inner;     // +4
+    void* aux;           // +0x14
+    Entry* end;          // +0x18
+
+    SegIter(Entry* c, void* a, Entry* e, const DequeIter& i);
+    void Normalize();
+};
+
+// @ 0x004258b0
+SegIter::SegIter(Entry* c, void* a, Entry* e, const DequeIter& i) : cur(c), inner(i), aux(a), end(e)
+{
+}
+
+static inline bool NotEqual(const DequeIter& a, const DequeIter& b) { return a.cur != b.cur; }
+
+// @ 0x004258f0
+void SegIter::Normalize()
+{
+    if (NotEqual(inner, cur->BeginA()))
+        return;
+    do {
+        ++cur;
+    } while (cur < end && ((DequeElem48*)cur)->empty());
+    if (cur < end)
+        inner = cur->BeginB();
+}
+
+// ---- vectors of ref-counted pointers ----
+struct ObjectVector {
+    void** begin;   // +0
+    void* end;      // +4
+    void** cap;     // +8
+    void Free();
+};
+
+// @ 0x00425990
+void ObjectVector::Free()
+{
+    void** storage;
+    void** allocation;
+    unsigned bytes;
+    if (begin) {
+        bytes = (cap - begin) * 4;
+        storage = begin;
+        if (((int*)storage)[-1]) {
+            allocation = storage;
+            operator delete[](allocation);
+        }
+    }
+}
+}  // namespace mig_s00425240
+
+namespace eastl { template <class First, class Last, class Result> Result uninitialized_copy_ptr(First first, Last last, Result result); }   // 0x00511f70
+void* operator new[](unsigned int, unsigned int, unsigned int, const char*, int, unsigned int, const char*, int);   // 0x00f473d0
 // ---- items of slice s0041f940 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
 typedef EditorSlotDequeIterator SubIter;
@@ -389,14 +632,15 @@ struct Item24Vec {
     void DoInsertValue(Item24* pos, const Item24& v);   // 0x00426e30
     void PushByte(const Item24& v);
 };
-struct Quad { uint32_t a, b, c, d; };
+typedef mig_s00426d90::Elem16 Quad;
 struct QuadVec {
     Quad* mBegin;
     Quad* mEnd;
     Quad* mCap;
-    Quad* DoAllocateAndCopy(uint32_t n, const Quad* first, const Quad* last);   // 0x00427210
-    static void __cdecl UninitCopy(const Quad* first, const Quad* last, Quad* dest);   // 0x00427270
-
+    Quad* DoAllocateAndCopy(uint32_t n, Quad* first, Quad* last);   // 0x00427210
+    uint32_t mAllocator;
+    Quad* DoAllocate(uint32_t n) { return n ? (Quad*)EASTL_Allocate(&mAllocator, n * sizeof(Quad), 4, 0) : 0; }
+    
     static void DoFree(Quad* p, uint32_t n)
     {
         if (p) {
@@ -493,11 +737,25 @@ struct Iter {
     uint32_t pad[4];
     uint32_t mLast;
     void Finish();                                       // 0x004258f0
-    Iter* Reset();
 };
-void __cdecl ThunkTarget();                              // 0x00427600
+struct HandlerA; struct HandlerB; struct HandlerC; struct HandlerD; struct EditorResource; struct Updater;
+struct FunctorA; struct RequestState; struct Finisher; struct LoadTask; class ClipPlayer; class NearbyObjectList;
+void __cdecl CallHandler(void* listener, NearbyObjectList* obj);                 // 0x00427600
+void __cdecl CallHandlerA(void* part, HandlerA* obj);                            // 0x004280f0
+void __cdecl CallHandlerB(int arg, HandlerB* obj);                               // 0x00428190
+void __cdecl CallHandlerC(int arg, HandlerC* obj);                               // 0x00428410
+void __cdecl CallHandlerD(int arg, HandlerD* obj);                               // 0x00428490
+void __cdecl CallHandlerE(int arg, ClipPlayer* obj);                             // 0x004288c0
+void __cdecl CallEditorSetup(FunctorA* parent, EditorResource* obj);             // 0x00428ec0
+void __cdecl CallEditorNotifyA(FunctorA* parent, EditorResource* obj);           // 0x00428f00
+void __cdecl CallEditorHandler419000(Finisher* finisher, LoadTask* obj);         // 0x00428f40
+void __cdecl CallEditorHandler419690(int arg, EditorResource* obj);              // 0x00428f80
+void __cdecl CallEditorNotifyB(FunctorA* parent, EditorResource* obj);           // 0x00428fc0
+void __cdecl CallUpdaterUpdateModels(RequestState* state, Updater* obj);         // 0x00429000
+void __cdecl CallUpdaterDispatch(void* callback, Updater* obj);                  // 0x00429040
+void __cdecl CallUpdaterHandler41A0C0(int arg, Updater* obj);                    // 0x00429080
 struct Thunk {
-    void (__cdecl *mFn)();
+    void (__cdecl *mFn)(void*, NearbyObjectList*);
     uint32_t mArg;
     void Init(uint32_t arg);
 };
@@ -526,7 +784,12 @@ struct Item12Vec {
 };
 struct IntVec {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
-    void DoPushBackAux(uint32_t* pos, const uint32_t& v);    // 0x004281d0
+    void DoPushBackAux(uint32_t* pos, const uint32_t& value);    // 0x004281d0
+    uint32_t mAllocator; uint32_t* mInline;
+    inline void Free(uint32_t* old, uint32_t cnt)
+    {
+        if (old && old != mInline) { void* w = old; FreeBlock(w); }
+    }
     void PushByte(const uint32_t& v);
 };
 struct Item20Vec {
@@ -536,10 +799,12 @@ struct Item20Vec {
 };
 struct Item48 { uint32_t d[12]; Item48() {} };
 struct Dummy12 { uint32_t a, b, c; };
+struct Item48Vec;
+void __fastcall Vector48_Free(Item48Vec* v);              // 0x00428130
 struct Item48Vec {
     Item48* mpBegin; Item48* mpEnd; Item48* mpCapacity;
     void DestroyRange();
-    void DoFree();                                           // 0x00428130
+    uint32_t mAllocator; Item48* mInline;
     void DoInsert(Item48* pos, uint32_t n, const Item48& v); // 0x0042b600
     void EraseRange(Item48* first, Item48* last);            // 0x00501d70
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
@@ -547,30 +812,24 @@ struct Item48Vec {
     void ReleaseScratch() { int u0, u1, u2, u3, u4, u5; }
     void resize(uint32_t n);
 };
-void Callback_004280f0();
-void Callback_00428190();
 // The two stand-in "registries" are jobs: callback registration at 0x0068f9f0 is SP::cJob::Continuation.
 typedef bool (__cdecl *ContinuationFn)(SP::cJob&, void*);
 typedef void* JobData;
 struct Registrant : SP::cJob {
-    void Register(void (*fn)(), int arg) { Continuation((ContinuationFn)fn, (JobData)arg); }
+    template <class F> void Register(F fn, int arg) { Continuation((ContinuationFn)fn, (JobData)arg); }
 };
 struct Registry : Registrant {
     void AddA(int arg);
     void AddB(int arg);
 };
-void Handler_00428410();
-void Handler_00428490();
-void Handler_004288c0();
-struct HolderA { void (*mpHandler)(); int m; void Init(int v); };
-struct HolderB { void (*mpHandler)(); int m; void Init(int v); };
-struct HolderC { void (*mpHandler)(); int m; void Init(int v); };
+struct HolderA { void (__cdecl *mpHandler)(int, HandlerC*); int m; void Init(int v); };
+struct HolderB { void (__cdecl *mpHandler)(int, HandlerD*); int m; void Init(int v); };
+struct HolderC { void (__cdecl *mpHandler)(int, ClipPlayer*); int m; void Init(int v); };
 struct KeyRec { uint32_t key, a, b; };
 inline bool KeyLess(uint32_t a, uint32_t b) { return a < b; }
 struct WStr6 {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mCap;
     uint32_t mAlloc; wchar_t* mLocal;
-    void DoAssign(wchar_t* dst, const wchar_t* b, const wchar_t* e);   // 0x00428b90
     void Insert(wchar_t* p, const wchar_t* pBegin, const wchar_t* pEnd);
     WStr6& Replace(uint32_t pos, const wchar_t* s);
     WStr6& Erase(uint32_t pos, uint32_t n);
@@ -642,9 +901,6 @@ inline void Advance(RecIter& it) { int unused; ++it; }
 // ---- items of slice s00421fb0 end
 
 // ---- items of slice s00422950 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* kVtableA[];  // 0x00428EC0
-extern void* kVtableB[];  // 0x00428F00
-extern void* kVtableC[];  // 0x00428F40
 struct IQueryable {
     virtual void Slot0();
     virtual void Slot1();
@@ -666,26 +922,20 @@ static inline int QueryThrough(IQueryable** pp) {
     return 0;
 }
 struct FunctorA {
-    void** vtbl;
+    void (__cdecl *mpCallback)(FunctorA*, EditorResource*);
     uint32_t owner;
     void Init(uint32_t o);
 };
 struct FunctorB {
-    void** vtbl;
+    void (__cdecl *mpCallback)(FunctorA*, EditorResource*);
     uint32_t owner;
     void Init(uint32_t o);
 };
 struct FunctorC {
-    void** vtbl;
+    void (__cdecl *mpCallback)(Finisher*, LoadTask*);
     uint32_t owner;
     void Init(uint32_t o);
 };
-void CallbackA();  // 0x00428F80
-void CallbackB();  // 0x00428FC0
-void CallbackC();  // 0x00428F40
-void CallbackD();  // 0x00429000
-void CallbackE();  // 0x00429040
-void CallbackF();  // 0x00429080
 struct RequestState : Registrant {
     void RegisterA(uint32_t arg);
     void RegisterB(uint32_t arg);
@@ -831,14 +1081,13 @@ template<class T> struct GIter_s0042_7270 {
 };
 template<class T> inline bool operator!=(const GIter_s0042_7270<T>& a, const GIter_s0042_7270<T>& b)
 { return a.mIterator != b.mIterator; }
-struct Elem16_s0042_7270 { uint32_t a, b, c, d; };
-typedef GIter_s0042_7270<Elem16_s0042_7270> GI16_s0042_7270;
-inline GI16_s0042_7270 UninitCopyImpl16(GI16_s0042_7270 first, GI16_s0042_7270 last,
-                                        GI16_s0042_7270 result, const false_type_s0042_7270&)
+typedef GIter_s0042_7270<mig_s00426d90::Elem16> GI16Elem;
+inline GI16Elem UninitCopyImpl16(GI16Elem first, GI16Elem last,
+                                        GI16Elem result, const false_type_s0042_7270&)
 {
-    GI16_s0042_7270 currentDest(result);
+    GI16Elem currentDest(result);
     for (; first != last; ++first, ++currentDest)
-        ::new((void*)&*currentDest) Elem16_s0042_7270(*first);
+        ::new((void*)&*currentDest) mig_s00426d90::Elem16(*first);
     return currentDest;
 }
 struct Block32_s0042_73f0 { char b[32]; };
@@ -870,7 +1119,7 @@ inline void InsertionSortTail(SortEntry* start, SortEntry* last, SortLess compar
 }
 struct TargetBaseA { virtual void a(); };
 struct TargetBaseB { virtual void b(); };
-class NearbyObjectList : public TargetBaseA, public TargetBaseB { public: void __thiscall Refresh(int arg); };
+class NearbyObjectList : public TargetBaseA, public TargetBaseB { public: void __thiscall Refresh(void* listener); };
 
 // slice s00427640
 struct Allocator_s0042_7640 { const char* mpName; };
@@ -1013,21 +1262,19 @@ struct C_004c2100_s0042bfa0 {
 // slice s00427fd0
 struct Variant_s0042_84d0 {
     uint32_t data[4]; uint16_t flags; uint16_t type;
-    void __thiscall Clear(int full);                                                  // 0x0093db80
     void __thiscall Set(int type, int fl, const void* src, int elemSize, int count);  // 0x0093dd80
     Variant_s0042_84d0() : flags(0), type(0) {}
     inline Variant_s0042_84d0(const bool* v);
-    ~Variant_s0042_84d0() { if (flags & 4) Clear(0); }
-    void __thiscall SetBool(const bool* v);                                           // 0x00422e20
+    ~Variant_s0042_84d0() { if (flags & 4) ((EA::Variant*)this)->Destruct(false); }
 };
 static const bool kTrue_s0042_84d0 = true;
 inline Variant_s0042_84d0::Variant_s0042_84d0(const bool* v)
 {
-    flags = 0; type = 0; type = 1; flags = 2; SetBool(v);
+    flags = 0; type = 0; type = 1; flags = 2; ((EA::Variant*)this)->operator=(*v);
 }
 struct HandlerBaseA { virtual void a(); };
 struct HandlerBaseB { virtual void b(); };
-struct HandlerA : HandlerBaseA, HandlerBaseB { void __thiscall ProcessCurrentPart(int arg); };  // 0x0040aeb0
+struct HandlerA : HandlerBaseA, HandlerBaseB { void __thiscall ProcessCurrentPart(void* arg); };  // 0x0040aeb0
 struct HandlerB : HandlerBaseA, HandlerBaseB { void __thiscall ProcessCurrentPart(int arg); };  // 0x0040e5b0
 struct HandlerC : HandlerBaseA, HandlerBaseB {
     uint32_t pad; bool mFired;
@@ -1037,7 +1284,7 @@ struct HandlerD : HandlerBaseA, HandlerBaseB {
     uint32_t pad[2]; uint32_t mObject; uint32_t mKind;
     bool __thiscall ProcessCurrentPart(int arg);   // 0x004284d0
 };
-struct HandlerE : HandlerBaseA, HandlerBaseB { void __thiscall ProcessCurrentPart(int arg); };  // 0x004143e0
+class ClipPlayer : public HandlerBaseA, public HandlerBaseB { public: void Rewind(int unused); };  // 0x004143e0
 struct IRef { virtual void v0(); virtual void Release(); };
 template<class T> struct Ref {
     T* mPtr;
@@ -1073,11 +1320,6 @@ struct ParamMessage_s0042_84d0 : ParamBlock_s0042_84d0, BehaviorMessageBase_s004
 static const uint32_t kBehaviorMsgId_s0042_84d0 = 0xF62DEF;
 inline uint32_t SetByte1(uint32_t v, unsigned char b)
 { v = ((b & 0xFF) << 8) | (v & 0xFFFF00FF); return v; }
-struct Elem48_s0042_8130 { char b[0x30]; };
-struct Vector48_s0042_8130 {
-    Elem48_s0042_8130* mBegin; Elem48_s0042_8130* mEnd; Elem48_s0042_8130* mCapEnd;
-    uint32_t mAllocator; Elem48_s0042_8130* mInline;
-};
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, uint32_t);
 #pragma intrinsic(memcpy)
 inline uint32_t* MoveBackward_s0042_81d0(uint32_t* first, uint32_t* last, uint32_t* result)
@@ -1095,31 +1337,23 @@ inline uint32_t* UninitCopy_s0042_81d0(uint32_t* first, uint32_t* last, uint32_t
     MarkTrivial_s0042_81d0();
     return t;
 }
-struct FVecV {
-    uint32_t* mBegin; uint32_t* mEnd; uint32_t* mCapEnd;
-    uint32_t mAllocator; uint32_t* mInline;
-    void __thiscall Insert(uint32_t* pos, const uint32_t* value);
-    inline void __thiscall Free(uint32_t* old, uint32_t cnt)
-    {
-        if (old && old != mInline) { void* w = old; FreeBlock(w); }
-    }
-};
 
 // slice s00428900
 struct MsgBaseA { virtual void a0(); };
 struct MsgBaseB { virtual void b0(); };
 struct EditorResource : MsgBaseA, MsgBaseB {
-    void Setup(int); void NotifyA(int); void NotifyB(int);
-    void Handler419000(int); void Handler419690(int);
+    bool Setup(FunctorA*); void NotifyA(FunctorA*); bool NotifyB(FunctorA*);
+    void Handler419690(int);
 };
+struct LoadTask : MsgBaseA, MsgBaseB { char Run(Finisher* finisher); };
 struct Updater : MsgBaseA, MsgBaseB {
-    void UpdateModels(int); void Dispatch(int); void Handler41A0C0(int);
+    bool UpdateModels(RequestState*); void Dispatch(void*); void Handler41A0C0(int);
 };
 struct Rec20 { uint32_t v[5]; };
 extern Rec20* __cdecl UninitMove20_8900(Rec20* first, Rec20* last, Rec20* dest);  // 0x0047b3d0
-typedef const bool& TagRef_s0042_8900;
+typedef const bool& MoveTagRef;
 __forceinline Rec20* MoveBackwardImpl20(Rec20* first, Rec20* last,
-                                                   Rec20* resultEnd, TagRef_s0042_8900, TagRef_s0042_8900, TagRef_s0042_8900)
+                                                   Rec20* resultEnd, MoveTagRef, MoveTagRef, MoveTagRef)
 {
     while (last != first)
         *--resultEnd = *--last;
@@ -1300,7 +1534,7 @@ Wrapper::Wrapper(int b)
 void IterOwner::Destroy()
 {
     SubIter it(mBegin);
-    for (; it != mEnd; it.Next()) {
+    for (; it != mEnd; ((DequeIter*)&it)->operator++()) {
         ReferenceHolder* n = (ReferenceHolder*)it.a;
         n->~ReferenceHolder();
     }
@@ -1313,7 +1547,7 @@ EditorSlotIterator EditorSlotMap::IterAt(int idx)
     EditorSlotDequeIterator tmp;
     uint32_t r = mDeques[idx].Probe(&tmp);
     EditorSlotIterator it(&mDeques[idx], mDeques, mDeques + 8, r);
-    it.Normalize();
+    ((mig_s00425240::SegIter*)&it)->Normalize();
     return it;
 }
 
@@ -1329,7 +1563,7 @@ EditorSlotIterator EditorSlotMap::IterBegin()
     EditorSlotDequeIterator tmp;
     uint32_t r = mDeques[0].Probe(&tmp);
     EditorSlotIterator it(mDeques, mDeques, mDeques + 8, r);
-    it.Normalize();
+    ((mig_s00425240::SegIter*)&it)->Normalize();
     return it;
 }
 
@@ -1339,7 +1573,7 @@ EditorSlotIterator EditorSlotMap::IterAtEnd(int idx)
     EditorSlotDequeIterator tmp;
     uint32_t r = mDeques[idx].ProbeEnd(&tmp);
     EditorSlotIterator it(&mDeques[idx], mDeques, mDeques + 8, r);
-    it.Normalize();
+    ((mig_s00425240::SegIter*)&it)->Normalize();
     return it;
 }
 
@@ -1363,7 +1597,7 @@ RangeIter HashSet::Build(SlotIter it, Key16 key, int a, int b)
     if (it.p == b)
         return RangeIter(it, key, a, b);
     key = ((Slot*)it.p)->Lookup_00425600(key);
-    it.Advance();
+    ((mig_s00425240::SegIter*)&it)->Normalize();
     return RangeIter(it, key, a, b);
 }
 
@@ -1371,7 +1605,7 @@ RangeIter HashSet::Build(SlotIter it, Key16 key, int a, int b)
 void EditorSlotMap::ResetAll()
 {
     for (int i = 0; i < 8; i++)
-        mDeques[i].Reset();
+        ((mig_s00425240::DequeElem48*)&mDeques[i])->clear();
 }
 
 // @ 0x00420480
@@ -1379,7 +1613,7 @@ int EditorSlotMap::TotalSize()
 {
     int total = 0;
     for (int i = 0; i < 8; i++)
-        total += mDeques[i].Size();
+        total += ((mig_s00425240::DequeElem48*)&mDeques[i])->size();
     return total;
 }
 
@@ -1399,7 +1633,7 @@ void EditorSlotMap::SetB(const EditorSlotRecord& rec, int index)
 bool EditorSlotMap::AllEmpty()
 {
     for (int i = 0; i < 8; i++) {
-        if (!mDeques[i].IsEmpty())
+        if (!((mig_s00425240::DequeElem48*)&mDeques[i])->empty())
             return false;
     }
     return true;
@@ -1409,8 +1643,8 @@ bool EditorSlotMap::AllEmpty()
 void EditorSlotMap::ActivateFirstNonEmpty()
 {
     for (int i = 0; i < 8; i++) {
-        if (!mDeques[i].IsEmpty()) {
-            mDeques[i].Activate();
+        if (!((mig_s00425240::DequeElem48*)&mDeques[i])->empty()) {
+            ((mig_s00425240::DequeElem48*)&mDeques[i])->pop_front();
             return;
         }
     }
@@ -1420,7 +1654,7 @@ void EditorSlotMap::ActivateFirstNonEmpty()
 int EditorSlotMap::ProcessFirstNonEmpty()
 {
     for (int i = 0; i < 8; i++) {
-        if (!mDeques[i].IsEmpty())
+        if (!((mig_s00425240::DequeElem48*)&mDeques[i])->empty())
             return mDeques[i].Process();
     }
     return 0;
@@ -1790,7 +2024,7 @@ QuadVec& QuadVec::assign(const QuadVec& x)
             mCap = mBegin + n;
         } else if (n > (uint32_t)(mEnd - mBegin)) {
             DoCopy(x.mBegin, x.mBegin + (mEnd - mBegin), mBegin);
-            UninitCopy(x.mBegin + (mEnd - mBegin), x.mEnd, mEnd);
+            UninitializedCopyElem16(x.mBegin + (mEnd - mBegin), x.mEnd, mEnd);
             ScratchSlots<11>();
         } else {
             result = DoCopy(x.mBegin, x.mEnd, mBegin);
@@ -1846,20 +2080,19 @@ void IPtrVec::resize(uint32_t n)
 }
 
 // @ 0x00421f00
-Iter* Iter::Reset()
+RecIter& RecIter::operator++()
 {
-    if (mFirst == mLast)
-        return this;
-    Tmp16 t;
-    mSub.Erase(&t, 0);
-    Finish();
-    return this;
+    if (node == mpEnd1)
+        return *this;
+    ((mig_s00425240::DequeIter*)&cursor)->operator++(0);
+    ((mig_s00425240::SegIter*)this)->Normalize();
+    return *this;
 }
 
 // @ 0x00421f40
 void Thunk::Init(uint32_t arg)
 {
-    mFn = ThunkTarget;
+    mFn = CallHandler;
     mArg = arg;
 }
 
@@ -1922,13 +2155,13 @@ bool RecMatcher::operator()(const Rec* r) const
 
 // @ 0x00422280
 void Registry::AddA(int arg)
-{ Register(Callback_004280f0, arg); }
+{ Register(CallHandlerA, arg); }
 
 // @ 0x004222a0
 void Item48Vec::DestroyRange()
 {
     for (Item48* p = mpBegin; p < mpEnd; ++p) { Dummy12 d; }
-    DoFree();
+    Vector48_Free(this);
 }
 
 // @ 0x004222e0
@@ -1943,7 +2176,7 @@ void Item48Vec::resize(uint32_t n)
 
 // @ 0x00422360
 void Registry::AddB(int arg)
-{ Register(Callback_00428190, arg); }
+{ Register(CallHandlerB, arg); }
 
 // @ 0x00422380
 void IntVec::PushByte(const uint32_t& v)
@@ -1956,11 +2189,11 @@ void IntVec::PushByte(const uint32_t& v)
 
 // @ 0x004223f0
 void HolderA::Init(int v)
-{ mpHandler = Handler_00428410; m = v; }
+{ mpHandler = CallHandlerC; m = v; }
 
 // @ 0x00422410
 void HolderB::Init(int v)
-{ mpHandler = Handler_00428490; m = v; }
+{ mpHandler = CallHandlerD; m = v; }
 
 // @ 0x00422430
 KeyRec* LowerBound(KeyRec* first, KeyRec* last, const KeyRec& value)
@@ -2002,7 +2235,7 @@ FixedVec64::FixedVec64(uint32_t n, int value)
 
 // @ 0x004227d0
 void HolderC::Init(int v)
-{ mpHandler = Handler_004288c0; m = v; }
+{ mpHandler = CallHandlerE; m = v; }
 
 // @ 0x004227f0
 void Item20Vec::PushByte(const cPrimRange& v)
@@ -2019,7 +2252,7 @@ WStr6& WStr6::Replace(uint32_t pos, const wchar_t* s)
     const wchar_t* e = s;
     while (*e) ++e;
     int len = (int)(e - s);
-    DoAssign(mpBegin + pos, s, s + len);
+    Insert(mpBegin + pos, s, s + len);
     return *this;
 }
 
@@ -2045,39 +2278,39 @@ extern "C" int QueryByHolder(QueryHolder* holder) throw(...)
 
 // @ 0x00422990
 void FunctorA::Init(uint32_t o)
-{ vtbl = kVtableA; owner = o; }
+{ mpCallback = CallEditorSetup; owner = o; }
 
 // @ 0x004229b0
 void FunctorB::Init(uint32_t o)
-{ vtbl = kVtableB; owner = o; }
+{ mpCallback = CallEditorNotifyA; owner = o; }
 
 // @ 0x004229d0
 void FunctorC::Init(uint32_t o)
-{ vtbl = kVtableC; owner = o; }
+{ mpCallback = CallEditorHandler419000; owner = o; }
 
 // @ 0x004229f0
 void RequestState::RegisterA(uint32_t arg)
-{ Register(CallbackA, arg); }
+{ Register(CallEditorHandler419690, arg); }
 
 // @ 0x00422a10
 void RequestState::RegisterB(uint32_t arg)
-{ Register(CallbackB, arg); }
+{ Register(CallEditorNotifyB, arg); }
 
 // @ 0x00422a30
 void RequestState::RegisterC(uint32_t arg)
-{ Register(CallbackC, arg); }
+{ Register(CallEditorHandler419000, arg); }
 
 // @ 0x00422a50
 void RequestState::Abort(uint32_t arg)
-{ Register(CallbackD, arg); }
+{ Register(CallUpdaterUpdateModels, arg); }
 
 // @ 0x00422a70
 void RequestState::RegisterE(uint32_t arg)
-{ Register(CallbackE, arg); }
+{ Register(CallUpdaterDispatch, arg); }
 
 // @ 0x00422a90
 void RequestState::Queue(uint32_t arg)
-{ Register(CallbackF, arg); }
+{ Register(CallUpdaterHandler41A0C0, arg); }
 
 // @ 0x00422ab0
 int QueryByHolderPtr(IQueryable** pp)
@@ -2262,7 +2495,6 @@ Matrix3* Matrix3Multiply(Matrix3* out, const Matrix3* a, const Matrix3* b)
 }
 
 // Placement new without a matching placement delete, as the original build has it: no unwind cleanup for the constructor.
-inline void* operator new(unsigned int, void* p, long) { return p; }
 
 // @ 0x00423890  find last occurrence of c in [lo, hi), scanning backwards
 wchar_t* __cdecl FindLast(wchar_t* hi, wchar_t* lo, wchar_t c)
@@ -2807,243 +3039,6 @@ RefNode* RefNodeList::DoCreateNode(const RefNode* src)
 }
 }  // namespace mig_s004248c0
 
-// ---- migrated from slices/s00425240 ----
-namespace mig_s00425240 {
-#define PLACE_NEW_s00425240(p) new ((void*)(p), 0L)
-
-// ---- 16-byte value with out-of-line copy constructor ----
-struct Key16 { uint32_t a, b, c, d; };
-
-struct __declspec(align(8)) HashNode {
-    Key16 value;
-    HashNode* next;
-};
-
-
-struct HashTable {
-    uint32_t pad0;
-    HashNode** buckets;      // +4
-    uint32_t bucketCount;    // +8
-    uint32_t pad1[4];
-    uint32_t allocator;      // +0x1c
-
-    HashNode* DoAllocateNode(const Key16& v);
-    HashNode** DoAllocateBuckets(unsigned n);
-    void DoRehash(unsigned n);
-    inline unsigned BucketIndex(const HashNode* node, unsigned n) const { unsigned c = node->value.a; return c % n; }
-    inline void DoFreeBuckets(HashNode** p, unsigned n) { if (n > 1) { HashNode** q = p; operator delete[](q); } }
-};
-
-// @ 0x00425240
-HashNode* HashTable::DoAllocateNode(const Key16& v)
-{
-    HashNode* p = (HashNode*)EASTL_Allocate(&allocator, sizeof(HashNode), 8, 0);
-    PLACE_NEW_s00425240(&p->value) Key16(v);
-    p->next = 0;
-    return p;
-}
-
-// @ 0x004252b0
-void HashTable::DoRehash(unsigned n)
-{
-    HashNode** newBuckets = DoAllocateBuckets(n);
-    HashNode* node;
-    for (unsigned i = 0; i < bucketCount; ++i) {
-        while ((node = buckets[i]) != 0) {
-            unsigned idx = BucketIndex(node, n);
-            buckets[i] = node->next;
-            node->next = newBuckets[idx];
-            newBuckets[idx] = node;
-        }
-    }
-    DoFreeBuckets(buckets, bucketCount);
-    bucketCount = n;
-    buckets = newBuckets;
-}
-
-// ---- deque of 0x30-byte elements, 4 per subarray ----
-struct Elem {
-    uint32_t data[12];
-    Elem(const Elem&);
-    ~Elem();
-};
-
-struct Tag {};
-
-struct DequeIter {
-    Elem* cur;
-    Elem* begin;
-    Elem* end;
-    Elem** node;
-
-    DequeIter();
-    DequeIter(const DequeIter& x);
-    DequeIter(const DequeIter& x, Tag t);
-    DequeIter& operator++();
-    DequeIter operator++(int);
-    DequeIter& MoveBackwardInto(const DequeIter& first, const DequeIter& last, Tag t);
-    DequeIter operator+(int n) const;
-    DequeIter Copy(const DequeIter& a, const DequeIter& b, Tag t);
-};
-
-// Iterator difference (elements between two deque iterators).
-static inline int operator-(const DequeIter& x, const DequeIter& y)
-{
-    return 4 * ((x.node - y.node) - 1) + (x.cur - x.begin) + (y.end - y.cur);
-}
-
-struct DequeElem48 {
-    Elem** ptrArray;     // +0
-    uint32_t ptrArraySize; // +4
-    DequeIter itBegin;   // +8
-    DequeIter itEnd;     // +0x18
-    uint32_t mOpaque28;  // trailing storage; native array stride is 0x2c
-
-    DequeElem48(unsigned n, const int& a);
-    bool empty() const;
-    unsigned size() const;
-    void PushByte(const Elem& v);
-    void pop_front();
-    void pop_back();
-    void DoPushBack(const Elem& v);
-    void DoPopFront();
-    void DoInit(unsigned n);
-    void clear();
-    DequeIter erase(DequeIter position);
-    void DoFreeSubarray(Elem* p);
-};
-
-// @ 0x00425380
-DequeIter DequeIter::operator++(int)
-{
-    DequeIter tmp(*this);
-    ++*this;
-    return tmp;
-}
-
-// @ 0x00425430
-bool DequeElem48::empty() const { return itBegin.cur == itEnd.cur; }
-
-// @ 0x00425450
-unsigned DequeElem48::size() const { return itEnd - itBegin; }
-
-// @ 0x004255a0
-void DequeElem48::pop_front()
-{
-    if (itBegin.cur + 1 != itBegin.end) {
-        Elem* p = itBegin.cur++;
-        p->~Elem();
-    } else
-        DoPopFront();
-}
-
-// @ 0x00425600
-// Keep the empty-tag locals and their scopes for the unoptimized frame layout.
-DequeIter DequeElem48::erase(DequeIter pos)
-{
-    Tag t0 = {};
-    DequeIter itNext(pos, t0);
-    int index = pos - itBegin;
-    if (index < (int)(size() >> 1)) {
-        Tag g; Tag t1; Tag h;
-        itNext.MoveBackwardInto(itBegin, pos, g);
-        pop_front();
-    } else {
-        Tag g; Tag t2; Tag h;
-        pos.Copy(itNext, itEnd, h);
-        pop_back();
-    }
-    return itBegin + index;
-}
-
-// @ 0x004256e0
-void DequeElem48::clear()
-{
-    if (itBegin.node != itEnd.node) {
-        for (Elem* p = itBegin.cur; p < itBegin.end; ++p)
-            p->~Elem();
-        for (Elem* p = itEnd.begin; p < itEnd.cur; ++p)
-            p->~Elem();
-        DoFreeSubarray(itEnd.begin);
-    } else {
-        for (Elem* p = itBegin.cur; p < itEnd.cur; ++p)
-            p->~Elem();
-    }
-    for (Elem** n = itBegin.node + 1; n < itEnd.node; ++n) {
-        for (Elem* p = *n, *last = *n + 4; p < last; ++p)
-            p->~Elem();
-        DoFreeSubarray(*n);
-    }
-    itEnd = itBegin;
-}
-
-// @ 0x00425860
-DequeElem48::DequeElem48(unsigned n, const int& a) : ptrArray(0), ptrArraySize(0)
-{
-    DoInit(n);
-}
-
-// ---- segmented iterator over 0x2c-byte entries ----
-struct Entry {
-    uint32_t pad[11];
-    bool IsEmpty();
-    DequeIter BeginA();
-    DequeIter BeginB();
-};
-
-struct SegIter {
-    Entry* cur;          // +0
-    DequeIter inner;     // +4
-    void* aux;           // +0x14
-    Entry* end;          // +0x18
-
-    SegIter(Entry* c, void* a, Entry* e, const DequeIter& i);
-    void Normalize();
-};
-
-// @ 0x004258b0
-SegIter::SegIter(Entry* c, void* a, Entry* e, const DequeIter& i) : cur(c), inner(i), aux(a), end(e)
-{
-}
-
-static inline bool NotEqual(const DequeIter& a, const DequeIter& b) { return a.cur != b.cur; }
-
-// @ 0x004258f0
-void SegIter::Normalize()
-{
-    if (NotEqual(inner, cur->BeginA()))
-        return;
-    do {
-        ++cur;
-    } while (cur < end && cur->IsEmpty());
-    if (cur < end)
-        inner = cur->BeginB();
-}
-
-// ---- vectors of ref-counted pointers ----
-struct ObjectVector {
-    void** begin;   // +0
-    void* end;      // +4
-    void** cap;     // +8
-    void Free();
-};
-
-// @ 0x00425990
-void ObjectVector::Free()
-{
-    void** storage;
-    void** allocation;
-    unsigned bytes;
-    if (begin) {
-        bytes = (cap - begin) * 4;
-        storage = begin;
-        if (((int*)storage)[-1]) {
-            allocation = storage;
-            operator delete[](allocation);
-        }
-    }
-}
-}  // namespace mig_s00425240
 
 // ---- migrated from slices/s00425a80 ----
 namespace mig_s00425a80 {
@@ -3658,7 +3653,6 @@ struct Elem24 {
     Elem24& operator=(const Elem24& o) { vec = o.vec; bool t = o.flag.v; flag.v = t; return *this; }
 };
 
-struct Elem16 { uint32_t a, b, c, d; };
 struct Item12 { uint32_t key, a, b; };
 
 // ---------------------------------------------------------------------------
@@ -3683,7 +3677,6 @@ Elem24* __cdecl UninitializedCopyElem24(Elem24* first, Elem24* last, Elem24* res
     return i.base();
 }
 
-Elem16* __cdecl UninitializedCopyElem16(Elem16* first, Elem16* last, Elem16* result);   // 0x00427270
 
 // 0x0042adf0: guarded uninitialized_copy (destroys on failure)
 Elem24* __cdecl UninitializedCopyGuardedElem24(Elem24* first, Elem24* last, Elem24* result);
@@ -3801,34 +3794,21 @@ Elem24* __thiscall Elem24Vector::AllocateAndCopy(uint n, Elem24* first, Elem24* 
     return pNewData;
 }
 
-// ---------------------------------------------------------------------------
-// vector<Elem16>
-// ---------------------------------------------------------------------------
-struct Elem16Vector {
-    Elem16* mBegin;
-    Elem16* mEnd;
-    Elem16* mCapEnd;
-    uint    mAllocator;
-
-    inline Elem16* DoAllocate(uint n) { return n ? (Elem16*)EASTL_Allocate(&mAllocator, n * sizeof(Elem16), 4, 0) : 0; }
-    Elem16* __thiscall AllocateAndCopy(uint n, Elem16* first, Elem16* last);
-};
+}  // namespace mig_s00426d90
 
 // @ 0x00427210
-Elem16* __thiscall Elem16Vector::AllocateAndCopy(uint n, Elem16* first, Elem16* last)
+Quad* QuadVec::DoAllocateAndCopy(uint32_t n, Quad* first, Quad* last)
 {
-    Elem16* const pNewData = DoAllocate(n);
+    Quad* const pNewData = DoAllocate(n);
     unsigned unused[11];
     UninitializedCopyElem16(first, last, pNewData);
     return pNewData;
 }
 
-}  // namespace mig_s00426d90
-
 // @ 0x00427270
-Elem16_s0042_7270* __cdecl UninitializedCopyElem16(Elem16_s0042_7270* first, Elem16_s0042_7270* last, Elem16_s0042_7270* result)
+mig_s00426d90::Elem16* __cdecl UninitializedCopyElem16(mig_s00426d90::Elem16* first, mig_s00426d90::Elem16* last, mig_s00426d90::Elem16* result)
 {
-    const GI16_s0042_7270 i(UninitCopyImpl16(GI16_s0042_7270(first), GI16_s0042_7270(last), GI16_s0042_7270(result), false_type_s0042_7270()));
+    const GI16Elem i(UninitCopyImpl16(GI16Elem(first), GI16Elem(last), GI16Elem(result), false_type_s0042_7270()));
     return i.base();
 }
 
@@ -3909,10 +3889,10 @@ void __cdecl Sort(SortEntry* first, SortEntry* last, SortLess compare)
 }
 
 // @ 0x00427600
-void __cdecl CallHandler(int arg, NearbyObjectList* obj)
+void __cdecl CallHandler(void* listener, NearbyObjectList* obj)
 {
-    void (__thiscall NearbyObjectList::*pm)(int) = &NearbyObjectList::Refresh;
-    (obj->*pm)(arg);
+    void (__thiscall NearbyObjectList::*pm)(void*) = &NearbyObjectList::Refresh;
+    (obj->*pm)(listener);
 }
 
 // @ 0x00427640
@@ -4038,19 +4018,19 @@ void VecV3::Free()
 }
 
 // @ 0x004280f0
-void __cdecl CallHandlerA(int arg, HandlerA* obj)
+void __cdecl CallHandlerA(void* part, HandlerA* obj)
 {
-    void (__thiscall HandlerA::*pm)(int) = &HandlerA::ProcessCurrentPart;
-    (obj->*pm)(arg);
+    void (__thiscall HandlerA::*pm)(void*) = &HandlerA::ProcessCurrentPart;
+    (obj->*pm)(part);
 }
 
 // @ 0x00428130
-void __fastcall Vector48_Free(Vector48_s0042_8130* v)
+void __fastcall Vector48_Free(Item48Vec* v)
 {
     void* q;
-    if (v->mBegin) {
-        int bytes = ((char*)v->mCapEnd - (char*)v->mBegin) / 0x30 * 0x30;
-        void* p = v->mBegin;
+    if (v->mpBegin) {
+        int bytes = ((char*)v->mpCapacity - (char*)v->mpBegin) / 0x30 * 0x30;
+        void* p = v->mpBegin;
         (void)bytes;
         if (p != v->mInline) {
             q = p;
@@ -4067,28 +4047,28 @@ void __cdecl CallHandlerB(int arg, HandlerB* obj)
 }
 
 // @ 0x004281d0
-void __thiscall FVecV::Insert(uint32_t* pos, const uint32_t* value)
+void IntVec::DoPushBackAux(uint32_t* pos, const uint32_t& value)
 {
-    if (mEnd != mCapEnd) {
-        const uint32_t* src = value;
-        if (src >= pos && src < mEnd)
+    if (mpEnd != mpCapacity) {
+        const uint32_t* src = &value;
+        if (src >= pos && src < mpEnd)
             ++src;
-        new (mEnd) uint32_t(*(mEnd - 1));
-        MoveBackward_s0042_81d0(pos, mEnd - 1, mEnd);
+        new (mpEnd) uint32_t(*(mpEnd - 1));
+        MoveBackward_s0042_81d0(pos, mpEnd - 1, mpEnd);
         *pos = *src;
-        ++mEnd;
+        ++mpEnd;
     } else {
-        uint b = mEnd - mBegin;
+        uint b = mpEnd - mpBegin;
         uint aa = b > 0 ? b * 2 : 1;
         uint32_t* ret = aa ? (uint32_t*)EASTL_Allocate(&mAllocator, aa * 4, 4, 0) : 0;
-        uint32_t* i = UninitCopy_s0042_81d0(mBegin, pos, ret);
-        new (i) uint32_t(*value);
+        uint32_t* i = UninitCopy_s0042_81d0(mpBegin, pos, ret);
+        new (i) uint32_t(value);
         ++i;
-        i = UninitCopy_s0042_81d0(pos, mEnd, i);
-        Free(mBegin, mCapEnd - mBegin);
-        mBegin = ret;
-        mEnd = i;
-        mCapEnd = ret + aa;
+        i = UninitCopy_s0042_81d0(pos, mpEnd, i);
+        Free(mpBegin, mpCapacity - mpBegin);
+        mpBegin = ret;
+        mpEnd = i;
+        mpCapacity = ret + aa;
     }
 }
 
@@ -4162,9 +4142,9 @@ bool __thiscall HandlerD::ProcessCurrentPart(int)
 }
 
 // @ 0x004288c0
-void __cdecl CallHandlerE(int arg, HandlerE* obj)
+void __cdecl CallHandlerE(int arg, ClipPlayer* obj)
 {
-    void (__thiscall HandlerE::*pm)(int) = &HandlerE::ProcessCurrentPart;
+    void (__thiscall ClipPlayer::*pm)(int) = &ClipPlayer::Rewind;
     (obj->*pm)(arg);
 }
 
@@ -4249,24 +4229,24 @@ void WStr6::Insert(wchar_t* p, const wchar_t* pBegin, const wchar_t* pEnd)
 }
 
 // @ 0x00428ec0
-void __cdecl CallEditorSetup(int arg, EditorResource* obj)
+void __cdecl CallEditorSetup(FunctorA* parent, EditorResource* obj)
 {
-    void (EditorResource::*pmf)(int) = &EditorResource::Setup;
-    (obj->*pmf)(arg);
+    bool (EditorResource::*pmf)(FunctorA*) = &EditorResource::Setup;
+    (obj->*pmf)(parent);
 }
 
 // @ 0x00428f00
-void __cdecl CallEditorNotifyA(int arg, EditorResource* obj)
+void __cdecl CallEditorNotifyA(FunctorA* parent, EditorResource* obj)
 {
-    void (EditorResource::*pmf)(int) = &EditorResource::NotifyA;
-    (obj->*pmf)(arg);
+    void (EditorResource::*pmf)(FunctorA*) = &EditorResource::NotifyA;
+    (obj->*pmf)(parent);
 }
 
 // @ 0x00428f40
-void __cdecl CallEditorHandler419000(int arg, EditorResource* obj)
+void __cdecl CallEditorHandler419000(Finisher* finisher, LoadTask* obj)
 {
-    void (EditorResource::*pmf)(int) = &EditorResource::Handler419000;
-    (obj->*pmf)(arg);
+    char (LoadTask::*pmf)(Finisher*) = &LoadTask::Run;
+    (obj->*pmf)(finisher);
 }
 
 // @ 0x00428f80
@@ -4277,24 +4257,24 @@ void __cdecl CallEditorHandler419690(int arg, EditorResource* obj)
 }
 
 // @ 0x00428fc0
-void __cdecl CallEditorNotifyB(int arg, EditorResource* obj)
+void __cdecl CallEditorNotifyB(FunctorA* parent, EditorResource* obj)
 {
-    void (EditorResource::*pmf)(int) = &EditorResource::NotifyB;
-    (obj->*pmf)(arg);
+    bool (EditorResource::*pmf)(FunctorA*) = &EditorResource::NotifyB;
+    (obj->*pmf)(parent);
 }
 
 // @ 0x00429000
-void __cdecl CallUpdaterUpdateModels(int arg, Updater* obj)
+void __cdecl CallUpdaterUpdateModels(RequestState* state, Updater* obj)
 {
-    void (Updater::*pmf)(int) = &Updater::UpdateModels;
-    (obj->*pmf)(arg);
+    bool (Updater::*pmf)(RequestState*) = &Updater::UpdateModels;
+    (obj->*pmf)(state);
 }
 
 // @ 0x00429040
-void __cdecl CallUpdaterDispatch(int arg, Updater* obj)
+void __cdecl CallUpdaterDispatch(void* callback, Updater* obj)
 {
-    void (Updater::*pmf)(int) = &Updater::Dispatch;
-    (obj->*pmf)(arg);
+    void (Updater::*pmf)(void*) = &Updater::Dispatch;
+    (obj->*pmf)(callback);
 }
 
 // @ 0x00429080
@@ -4414,7 +4394,7 @@ inline gi_ab80<Pair_ab80> UninitCopyW_ab80(const Pair_ab80* a, const Pair_ab80* 
 }
 inline void DestroyElem_ab80(IdPtrVec_ab80* p, int flags)
 {
-    p->Dtor();
+    ((IdPtrVec*)p)->~IdPtrVec();
     if (flags & 1) AllocatorDeallocate_ab80(p);
 }
 template<int N, int M> struct MoveHelpers_ab80
@@ -4560,7 +4540,7 @@ struct IdPtrVec : ::IdPtrVecBase
 };
 inline void DestroyElem(IdPtrVec* p, int flags)
 {
-    p->Dtor();
+    ((IdPtrVec*)p)->~IdPtrVec();
     if (flags & 1) operator delete[](p);
 }
 template<int N, int M> struct MoveHelpers
@@ -4979,7 +4959,6 @@ inline void* operator new(size_t, void* p) { return p; }
 inline void operator delete(void*, void*) {}
 static const char kEastlAllocatorFile_s0042dee0[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
-void* __cdecl EASTL_allocator_allocate_aligned(size_t n, size_t align, size_t off, const char* name, int flags, int a, const char* file, int line); // 0x00F473D0
 struct Elem48_s0042dee0 { Elem48_s0042dee0(const Elem48_s0042dee0& o); uint32_t d[12]; };
 struct Elem56_s0042dee0 { Elem56_s0042dee0(const Elem56_s0042dee0& o); uint32_t d[14]; };
 template<int N> inline void padfn_s0042dee0() { uint32_t pad[N]; }
@@ -4998,7 +4977,7 @@ void* EASTL_Allocate(void*, size_t n, size_t align, size_t offset)
         p = operator new[](n, "Editor", 0, 0, kEastlAllocatorFile_s0042dee0, 0xd1);
         return p;
     }
-    q = EASTL_allocator_allocate_aligned(n, align, offset, "Editor", 0, 0, kEastlAllocatorFile_s0042dee0, 0xe5);
+    q = ::operator new[](n, align, offset, "Editor", 0, 0, kEastlAllocatorFile_s0042dee0, 0xe5);
     return q;
 }
 template<class T, int N> __forceinline It_s0042dee0<T> uninitialized_copy_impl_s0042dee0(It_s0042dee0<T> first, It_s0042dee0<T> last, It_s0042dee0<T> dest)
@@ -5419,7 +5398,6 @@ MergeElem_s0042f160* MergeRanges(const MergeElem_s0042f160* first1, const MergeE
     return CopyElems(first2, last2, CopyElems(first1, last1, result));
 }
 
-uint32_t* UninitializedCopy(uint32_t* first, uint32_t* last, uint32_t* dest);                 // 0x00511f70
 struct UIntVectorBase_s0042f160 {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -5443,7 +5421,7 @@ struct UIntVector_s0042f160 : UIntVectorBase_s0042f160 { UIntVector_s0042f160(co
 UIntVector_s0042f160::UIntVector_s0042f160(const UIntVector_s0042f160& x) : UIntVectorBase_s0042f160((uint32_t)(x.mpEnd - x.mpBegin), x.mAllocator)
 {
     uint32_t dead[18];
-    mpEnd = UninitializedCopy(x.mpBegin, x.mpEnd, mpBegin);
+    mpEnd = eastl::uninitialized_copy_ptr<uint32_t*, uint32_t*, uint32_t*>(x.mpBegin, x.mpEnd, mpBegin);
 }
 
 struct DequeElem_s0042f160 {

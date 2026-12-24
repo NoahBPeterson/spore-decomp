@@ -1283,26 +1283,13 @@ struct Key_s005f_36d0 {
 }
 }
 namespace EA {
-struct Point2D_s005f_36d0 {
-  float x, y;
-  Point2D_s005f_36d0() {}
-  Point2D_s005f_36d0(float ax, float ay) : x(ax), y(ay) {}
-  Point2D_s005f_36d0(const Point2D_s005f_36d0& p) : x(p.x), y(p.y) {}
-  Point2D_s005f_36d0& operator=(const Point2D_s005f_36d0& p) {
-    x = p.x;
-    y = p.y;
-    return *this;
-  }
-};
-}
-namespace EA {
 struct RectT_s005f_36d0 {
   RectT_s005f_36d0() {}
   float left, top, right, bottom;
   RectT_s005f_36d0(const RectT_s005f_36d0& r) : left(r.left), top(r.top), right(r.right), bottom(r.bottom) {}
   float GetWidth() const { return right - left; }
   float GetHeight() const { return bottom - top; }
-  bool Contains(const Point2D_s005f_36d0& p) const {
+  bool Contains(const Point2D& p) const {
     return p.x >= left && p.y >= top && p.x < right && p.y < bottom;
   }
 };
@@ -1333,7 +1320,7 @@ class IWindow_s005f_36d0 : public COM::IUnknown32_s005f_36d0 {
   PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41)
   virtual int IsAnimationDone();                    // +0xa8
   PV(43) PV(44) PV(45) PV(46) PV(47)
-  virtual Point2D_s005f_36d0 GlobalToLocal(Point2D_s005f_36d0 p);         // +0xc0
+  virtual Point2D GlobalToLocal(Point2D p);         // +0xc0
   PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58)
   PV(59) PV(60) PV(61) PV(62) PV(63) PV(64)
   virtual void AddWinProc(IWinProc_s005f_36d0* proc);     // +0x104
@@ -1387,7 +1374,7 @@ using EA::ResourceMan::Key_s005f_36d0;
 using EA::UTFWin::IWindow_s005f_36d0;
 using EA::UTFWin::IWinProc_s005f_36d0;
 using EA::UTFWin::Message_s005f_36d0;
-using EA::Point2D_s005f_36d0;
+using EA::Point2D;
 using EA::RectT_s005f_36d0;
 namespace SP {
 EA::Messaging::Server_s005f_36d0* MessageServer_s005f_36d0();  // 0x0067dcc0
@@ -1493,20 +1480,6 @@ class cMWModel_s005f_36d0 {
 };
 }
 namespace SP {
-class cImageLayers_s005f_36d0 {
- public:
-  PV(0) PV(1)
-  virtual uint32_t AddLayer(uint32_t imageID, int flags);  // +0x8
-  virtual void SetLayerVisible(uint32_t layer, bool on);   // +0xc
-  virtual void SetLayerScaled(uint32_t layer, bool on);    // +0x10
-  PV(5)
-  virtual void Refresh(uint32_t layer);                    // +0x18
-  PV(7)
-  virtual void SetLayerTiled(uint32_t layer, bool on);     // +0x20
-  virtual void SetLayerAlpha(uint32_t layer, float alpha); // +0x24
-  uint32_t pad4[0x18];
-  bool mVisible;  // +0x64
-};
 }
 namespace SP {
 class cUILayeredObject_s005f_36d0 {
@@ -1523,13 +1496,6 @@ class cSwatchTexture_s005f_36d0 {
 };
 }
 namespace SP {
-class cSwatchRenderer_s005f_36d0 {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
-  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28)
-  PV(29) PV(30) PV(31) PV(32) PV(33)
-  virtual void SetTexture(void* texture);  // +0x88
-};
 }
 namespace SP {
 class cAnimWorld;
@@ -1541,7 +1507,7 @@ struct cSwatch3DView_s005f_36d0 {
   uint32_t pad08[5];                    // +0x08
   cAnimWorld* mAnimWorld;                     // +0x1c
   IWindow_s005f_36d0* mWindow;                     // +0x20
-  cSwatchRenderer_s005f_36d0* mRenderer;           // +0x24
+  cSwatchRenderer* mRenderer;           // +0x24
   void* mCamera;                        // +0x28
   cSwatchTexture_s005f_36d0* mTexture;             // +0x2c
   class cISPCreatureAnimWorld* AddCreature(uint32_t modelID, void* key, int type);  // 0x005f3930
@@ -1623,8 +1589,8 @@ class cSPSwatch_s005f_36d0 : public IWinProc_s005f_36d0, public EA::RefCountVTem
   float mTargetAngle;                     // +0x6c
   float mTargetViewportScale;             // +0x70
   RectT_s005f_36d0 mOriginalWindowArea;              // +0x74
-  Point2D_s005f_36d0 mActualViewportCenter;          // +0x84
-  Point2D_s005f_36d0 mTargetViewportCenter;          // +0x8c
+  Point2D mActualViewportCenter;          // +0x84
+  Point2D mTargetViewportCenter;          // +0x8c
   float mMaxViewportScaleFactor;          // +0x94
   float mSwatchRotation[9];               // +0x98
   bool mIsZooming;                        // +0xbc
@@ -1643,7 +1609,7 @@ class cSPSwatch_s005f_36d0 : public IWinProc_s005f_36d0, public EA::RefCountVTem
   bool mDisplay3DModel;                   // +0xea
   bool mBakedAsset;                       // +0xeb
   bool mMouseOverWindow;                  // +0xec
-  cImageLayers_s005f_36d0* mpImageLayers;            // +0xf0
+  cImageLayers* mpImageLayers;            // +0xf0
   uint32_t mLOD;                          // +0xf4 (eLODType)
   uint32_t mImageID;                      // +0xf8
   bool mImageOverlay;                     // +0xfc
@@ -1877,24 +1843,11 @@ namespace ResourceMan {
 }
 }
 namespace EA {
-struct Point2D_s005f_5080 {
-  float x, y;
-  Point2D_s005f_5080() {}
-  Point2D_s005f_5080(float ax, float ay) : x(ax), y(ay) {}
-  Point2D_s005f_5080(const Point2D_s005f_5080& p) : x(p.x), y(p.y) {}
-  Point2D_s005f_5080& operator=(const Point2D_s005f_5080& p) {
-    x = p.x;
-    y = p.y;
-    return *this;
-  }
-};
-}
-namespace EA {
 struct RectT_s005f_5080 {
   RectT_s005f_5080() {}
   float left, top, right, bottom;
   RectT_s005f_5080(const RectT_s005f_5080& r) : left(r.left), top(r.top), right(r.right), bottom(r.bottom) {}
-  bool Contains(const Point2D_s005f_5080& p) const {
+  bool Contains(const Point2D& p) const {
     return p.x >= left && p.y >= top && p.x < right && p.y < bottom;
   }
 };
@@ -1925,7 +1878,7 @@ class IWindow_s005f_5080 : public COM::IUnknown32_s005f_5080 {
   PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41)
   virtual int IsAnimationDone();                    // +0xa8
   PV(43) PV(44) PV(45) PV(46) PV(47)
-  virtual Point2D_s005f_5080 GlobalToLocal(Point2D_s005f_5080 p);         // +0xc0
+  virtual Point2D GlobalToLocal(Point2D p);         // +0xc0
   PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58)
   PV(59) PV(60) PV(61) PV(62) PV(63) PV(64)
   virtual void AddWinProc(IWinProc_s005f_5080* proc);     // +0x104
@@ -1968,7 +1921,7 @@ using EA::ResourceMan::Key;
 using EA::UTFWin::IWindow_s005f_5080;
 using EA::UTFWin::IWinProc_s005f_5080;
 using EA::UTFWin::Message_s005f_5080;
-using EA::Point2D_s005f_5080;
+using EA::Point2D;
 using EA::RectT_s005f_5080;
 namespace SP {
 class cSPSwatchManager_s005f_5080 {
@@ -2025,20 +1978,6 @@ class cMWModel_s005f_5080 {
 };
 }
 namespace SP {
-class cImageLayers_s005f_5080 {
- public:
-  PV(0) PV(1)
-  virtual uint32_t AddLayer(uint32_t imageID, int flags);  // +0x8
-  virtual void SetLayerVisible(uint32_t layer, bool on);   // +0xc
-  virtual void SetLayerScaled(uint32_t layer, bool on);    // +0x10
-  PV(5)
-  virtual void Refresh(uint32_t layer);                    // +0x18
-  PV(7)
-  virtual void SetLayerTiled(uint32_t layer, bool on);     // +0x20
-  virtual void SetLayerAlpha(uint32_t layer, float alpha); // +0x24
-  uint32_t pad4[0x18];
-  bool mVisible;  // +0x64
-};
 }
 namespace SP {
 class cUILayeredObject_s005f_5080 {
@@ -2072,13 +2011,6 @@ class vector {
 }
 }
 namespace SP {
-class cSwatchRenderer_s005f_5080 {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
-  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28)
-  PV(29) PV(30) PV(31) PV(32) PV(33)
-  virtual void SetTexture(void* texture);  // +0x88
-};
 }
 namespace SP {
 struct cSwatch3DView_s005f_5080 {
@@ -2089,7 +2021,7 @@ struct cSwatch3DView_s005f_5080 {
   uint32_t pad18;                                           // +0x18
   void* mAnimWorld;                                         // +0x1c
   IWindow_s005f_5080* mWindow;                                         // +0x20
-  cSwatchRenderer_s005f_5080* mRenderer;                               // +0x24
+  cSwatchRenderer* mRenderer;                               // +0x24
   uint32_t pad28;                                           // +0x28
   cSwatchTexture* mTexture;                                 // +0x2c
   void RemoveModel(cMWModel_s005f_5080* model);                        // 0x005f4eb0
@@ -2201,8 +2133,8 @@ class cSPSwatch_s005f_5080 : public IWinProc_s005f_5080, public EA::RefCountVTem
   float mTargetAngle;                     // +0x6c
   float mTargetViewportScale;             // +0x70
   RectT_s005f_5080 mOriginalWindowArea;              // +0x74
-  Point2D_s005f_5080 mActualViewportCenter;          // +0x84
-  Point2D_s005f_5080 mTargetViewportCenter;          // +0x8c
+  Point2D mActualViewportCenter;          // +0x84
+  Point2D mTargetViewportCenter;          // +0x8c
   float mMaxViewportScaleFactor;          // +0x94
   float mSwatchRotation[9];               // +0x98
   bool mIsZooming;                        // +0xbc
@@ -2221,7 +2153,7 @@ class cSPSwatch_s005f_5080 : public IWinProc_s005f_5080, public EA::RefCountVTem
   bool mDisplay3DModel;                   // +0xea
   bool mBakedAsset;                       // +0xeb
   bool mMouseOverWindow;                  // +0xec
-  cImageLayers_s005f_5080* mpImageLayers;            // +0xf0
+  cImageLayers* mpImageLayers;            // +0xf0
   uint32_t mLOD;                          // +0xf4 (eLODType)
   uint32_t mImageID;                      // +0xf8
   bool mImageOverlay;                     // +0xfc
@@ -2438,24 +2370,11 @@ typedef Key_s005f_4310 Key_s005f_4310;
 }
 }
 namespace EA {
-struct Point2D_s005f_4310 {
-  float x, y;
-  Point2D_s005f_4310() {}
-  Point2D_s005f_4310(float ax, float ay) : x(ax), y(ay) {}
-  Point2D_s005f_4310(const Point2D_s005f_4310& p) : x(p.x), y(p.y) {}
-  Point2D_s005f_4310& operator=(const Point2D_s005f_4310& p) {
-    x = p.x;
-    y = p.y;
-    return *this;
-  }
-};
-}
-namespace EA {
 class RectT_s005f_4310 { public:
   RectT_s005f_4310() {}
   float left, top, right, bottom;
   RectT_s005f_4310(const RectT_s005f_4310& r) : left(r.left), top(r.top), right(r.right), bottom(r.bottom) {}
-  bool Contains(const Point2D_s005f_4310& p) const {
+  bool Contains(const Point2D& p) const {
     return p.x >= left && p.y >= top && p.x < right && p.y < bottom;
   }
 };
@@ -2487,7 +2406,7 @@ class IWindow_s005f_4310 : public COM::IUnknown32_s005f_4310 {
   PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41)
   virtual int IsAnimationDone();                    // +0xa8
   PV(43) PV(44) PV(45) PV(46) PV(47)
-  virtual Point2D_s005f_4310 GlobalToLocal(Point2D_s005f_4310 p);         // +0xc0
+  virtual Point2D GlobalToLocal(Point2D p);         // +0xc0
   PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58)
   virtual void AddChild(IWindow_s005f_4310* child);            // +0xec
   PV(60) PV(61) PV(62) PV(63) PV(64)
@@ -2545,7 +2464,7 @@ using EA::UTFWin::Message_s005f_4310;
 namespace SPUIHelpers {
 void SetWindowAlpha(IWindow_s005f_4310* window, float alpha);                // 0x00804fc0
 }
-using EA::Point2D_s005f_4310;
+using EA::Point2D;
 using EA::RectT_s005f_4310;
 namespace SW {
 class cUIViewport_s005f_4310;
@@ -2669,7 +2588,7 @@ class IWindowManager_s005f_4310 {
   PV(0)
   virtual IWindow_s005f_4310* GetMainWindow();                    // +0x4
   PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
-  virtual Point2D_s005f_4310 GetMousePosition();         // +0x3c
+  virtual Point2D GetMousePosition();         // +0x3c
   PV(16) PV(17) PV(18)
   virtual void SetFocus(int which, IWindow_s005f_4310* window);   // +0x4c
   PV(20)
@@ -2736,20 +2655,6 @@ struct cMWModel_s005f_4310 { private:
 };
 }
 namespace SP {
-class cImageLayers_s005f_4310 {
- public:
-  PV(0) PV(1)
-  virtual uint32_t AddLayer(uint32_t imageID, int flags);  // +0x8
-  virtual void SetLayerVisible(uint32_t layer, bool on);   // +0xc
-  virtual void SetLayerScaled(uint32_t layer, bool on);    // +0x10
-  PV(5)
-  virtual void Refresh(uint32_t layer);                    // +0x18
-  PV(7)
-  virtual void SetLayerTiled(uint32_t layer, bool on);     // +0x20
-  virtual void SetLayerAlpha(uint32_t layer, float alpha); // +0x24
-  uint32_t pad4[0x18];
-  bool mVisible;  // +0x64
-};
 }
 namespace SP {
 class cUILayeredObject_s005f_4310 {
@@ -2765,13 +2670,6 @@ class cSwatchTexture_s005f_4310 {
 };
 }
 namespace SP {
-class cSwatchRenderer_s005f_4310 {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
-  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28)
-  PV(29) PV(30) PV(31) PV(32) PV(33)
-  virtual void SetTexture(void* texture);  // +0x88
-};
 }
 namespace SP {
 class cSwatch3DView_s005f_4310 { public:
@@ -2780,7 +2678,7 @@ class cSwatch3DView_s005f_4310 { public:
   eastl::vector<AutoRefCount_s005f_4310<cMWModel_s005f_4310> > mModels;           // +0x08
   uint32_t pad14;                                           // +0x14
   uint32_t pad18[3];
-  cSwatchRenderer_s005f_4310* mRenderer;                               // +0x24
+  cSwatchRenderer* mRenderer;                               // +0x24
   uint32_t pad28;
   cSwatchTexture_s005f_4310* mTexture;                                 // +0x2c
   void RemoveModel(cMWModel_s005f_4310* model);                        // 0x005f4eb0
@@ -2853,8 +2751,8 @@ class cSPSwatch_s005f_4310 : public IWinProc_s005f_4310, public EA::RefCountVTem
   float mTargetAngle;                     // +0x6c
   float mTargetViewportScale;             // +0x70
   RectT_s005f_4310 mOriginalWindowArea;              // +0x74
-  Point2D_s005f_4310 mActualViewportCenter;          // +0x84
-  Point2D_s005f_4310 mTargetViewportCenter;          // +0x8c
+  Point2D mActualViewportCenter;          // +0x84
+  Point2D mTargetViewportCenter;          // +0x8c
   float mMaxViewportScaleFactor;          // +0x94
   float mSwatchRotation[9];               // +0x98
   bool mIsZooming;                        // +0xbc
@@ -2873,7 +2771,7 @@ class cSPSwatch_s005f_4310 : public IWinProc_s005f_4310, public EA::RefCountVTem
   bool mDisplay3DModel;                   // +0xea
   bool mBakedAsset;                       // +0xeb
   bool mMouseOverWindow;                  // +0xec
-  cImageLayers_s005f_4310* mpImageLayers;            // +0xf0
+  cImageLayers* mpImageLayers;            // +0xf0
   uint32_t mLOD;                          // +0xf4 (eLODType)
   uint32_t mImageID;                      // +0xf8
   bool mImageOverlay;                     // +0xfc
@@ -2985,7 +2883,7 @@ class cSPOLDPaletteItemUIDragAndBuy_s005f_4310 : public cSPPaletteSwatch_s005f_4
   EA::Stopwatch_s005f_4310 mStopwatch;         // +0x1a0
   AutoRefCount_s005f_4310<IWindow_s005f_4310> mLeftText;  // +0x1b8
   AutoRefCount_s005f_4310<IWindow_s005f_4310> mRightText; // +0x1bc
-  Point2D_s005f_4310 mOriginalMousePosition;   // +0x1c0
+  Point2D mOriginalMousePosition;   // +0x1c0
 };
 }
 namespace SP {
@@ -3087,24 +2985,11 @@ class Key_s005f_5f20 { public:
 }
 }
 namespace EA {
-struct Point2D_s005f_5f20 {
-  float x, y;
-  Point2D_s005f_5f20() {}
-  Point2D_s005f_5f20(float ax, float ay) : x(ax), y(ay) {}
-  Point2D_s005f_5f20(const Point2D_s005f_5f20& p) : x(p.x), y(p.y) {}
-  Point2D_s005f_5f20& operator=(const Point2D_s005f_5f20& p) {
-    x = p.x;
-    y = p.y;
-    return *this;
-  }
-};
-}
-namespace EA {
 class RectT_s005f_5f20 { public:
   RectT_s005f_5f20() {}
   float left, top, right, bottom;
   RectT_s005f_5f20(const RectT_s005f_5f20& r) : left(r.left), top(r.top), right(r.right), bottom(r.bottom) {}
-  bool Contains(const Point2D_s005f_5f20& p) const {
+  bool Contains(const Point2D& p) const {
     return p.x >= left && p.y >= top && p.x < right && p.y < bottom;
   }
 };
@@ -3135,7 +3020,7 @@ class IWindow_s005f_5f20 : public COM::IUnknown32_s005f_5f20 {
   PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41)
   virtual int IsAnimationDone();                    // +0xa8
   PV(43) PV(44) PV(45) PV(46) PV(47)
-  virtual Point2D_s005f_5f20 GlobalToLocal(Point2D_s005f_5f20 p);         // +0xc0
+  virtual Point2D GlobalToLocal(Point2D p);         // +0xc0
   PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58)
   PV(59) PV(60) PV(61) PV(62) PV(63) PV(64)
   virtual void AddWinProc(IWinProc_s005f_5f20* proc);     // +0x104
@@ -3181,7 +3066,7 @@ using EA::UTFWin::Message_s005f_5f20;
 namespace SPUIHelpers {
 extern "C" void SetWindowImage_00807bb0(IWindow_s005f_5f20* window, const Key_s005f_5f20* key, int index) throw(...);  // 0x00807bb0
 }
-using EA::Point2D_s005f_5f20;
+using EA::Point2D;
 using EA::RectT_s005f_5f20;
 namespace SP {
 class cSPSwatchManager_s005f_5f20 {
@@ -3238,20 +3123,6 @@ struct cMWModel_s005f_5f20 { private:
 };
 }
 namespace SP {
-class cImageLayers_s005f_5f20 {
- public:
-  PV(0) PV(1)
-  virtual uint32_t AddLayer(uint32_t imageID, int flags);  // +0x8
-  virtual void SetLayerVisible(uint32_t layer, bool on);   // +0xc
-  virtual void SetLayerScaled(uint32_t layer, bool on);    // +0x10
-  PV(5)
-  virtual void Refresh(uint32_t layer);                    // +0x18
-  PV(7)
-  virtual void SetLayerTiled(uint32_t layer, bool on);     // +0x20
-  virtual void SetLayerAlpha(uint32_t layer, float alpha); // +0x24
-  uint32_t pad4[0x18];
-  bool mVisible;  // +0x64
-};
 }
 namespace SP {
 class cUILayeredObject_s005f_5f20 {
@@ -3297,13 +3168,6 @@ class vector_s005f_5f20 {
 }
 }
 namespace SP {
-class cSwatchRenderer_s005f_5f20 {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
-  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28)
-  PV(29) PV(30) PV(31) PV(32) PV(33)
-  virtual void SetTexture(void* texture);  // +0x88
-};
 }
 namespace SP {
 class cSwatch3DView_s005f_5f20 { public:
@@ -3314,7 +3178,7 @@ class cSwatch3DView_s005f_5f20 { public:
   uint32_t pad18;                                           // +0x18
   void* mAnimWorld;                                         // +0x1c
   IWindow_s005f_5f20* mWindow;                                         // +0x20
-  cSwatchRenderer_s005f_5f20* mRenderer;                               // +0x24
+  cSwatchRenderer* mRenderer;                               // +0x24
   void* mCamera;                                            // +0x28
   cSwatchTexture_s005f_5f20* mTexture;                                 // +0x2c
   void RemoveModel(cMWModel_s005f_5f20* model);                        // 0x005f4eb0
@@ -3419,8 +3283,8 @@ class cSPSwatch_s005f_5f20 : public IWinProc_s005f_5f20, public EA::RefCountVTem
   float mTargetAngle;                     // +0x6c
   float mTargetViewportScale;             // +0x70
   RectT_s005f_5f20 mOriginalWindowArea;              // +0x74
-  Point2D_s005f_5f20 mActualViewportCenter;          // +0x84
-  Point2D_s005f_5f20 mTargetViewportCenter;          // +0x8c
+  Point2D mActualViewportCenter;          // +0x84
+  Point2D mTargetViewportCenter;          // +0x8c
   float mMaxViewportScaleFactor;          // +0x94
   float mSwatchRotation[9];               // +0x98
   bool mIsZooming;                        // +0xbc
@@ -3439,7 +3303,7 @@ class cSPSwatch_s005f_5f20 : public IWinProc_s005f_5f20, public EA::RefCountVTem
   bool mDisplay3DModel;                   // +0xea
   bool mBakedAsset;                       // +0xeb
   bool mMouseOverWindow;                  // +0xec
-  cImageLayers_s005f_5f20* mpImageLayers;            // +0xf0
+  cImageLayers* mpImageLayers;            // +0xf0
   uint32_t mLOD;                          // +0xf4 (eLODType)
   uint32_t mImageID;                      // +0xf8
   bool mImageOverlay;                     // +0xfc
@@ -4944,8 +4808,8 @@ void cSPSwatch_s005f_36d0::InitInternal(IWindow_s005f_36d0* base, IWindow_s005f_
   mCurrentModelAlpha = 0.0f;
   mCamera = 0xff4641e7;
   RectT_s005f_36d0 winArea = mModelWindow->GetRealArea();
-  Point2D_s005f_36d0 center = mModelWindow->GlobalToLocal(
-      Point2D_s005f_36d0((winArea.right - winArea.left) * 0.5f, (winArea.bottom - winArea.top) * 0.5f));
+  Point2D center = mModelWindow->GlobalToLocal(
+      Point2D((winArea.right - winArea.left) * 0.5f, (winArea.bottom - winArea.top) * 0.5f));
   mTargetViewportCenter = center;
   mActualViewportCenter = center;
   mActualAngle = mTargetAngle;
@@ -5360,8 +5224,8 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnMouseUp()
   IWindow_s005f_4310* const window = mModelWindow;
   mWantToRenderModel = false;
   const RectT_s005f_4310 area = window->GetRealArea();
-  const Point2D_s005f_4310 center =
-      window->GlobalToLocal(Point2D_s005f_4310((area.right - area.left) * 0.5f, (area.bottom - area.top) * 0.5f));
+  const Point2D center =
+      window->GlobalToLocal(Point2D((area.right - area.left) * 0.5f, (area.bottom - area.top) * 0.5f));
   mTargetViewportCenter = mActualViewportCenter = center;
 }
 }  // namespace SP
@@ -5733,7 +5597,7 @@ void cSPSwatch_s005f_5080::ShutDownModel()
   ((RefVec&)mStaticEffectsTransforms).clear();
   mAdditionalModels.clear();
   mAdditionalModelKeys.clear();
-  cImageLayers_s005f_5080* effect = mpImageLayers;
+  cImageLayers* effect = mpImageLayers;
   if (effect) {
     mpImageLayers = 0;
     ((cAnimWorld_s005f_5080*)effect)->Release();
@@ -6096,7 +5960,7 @@ void cSwatch3DView_s005f_5f20::Shutdown()
     }
   }
   if (mRenderer) {
-    cSwatchRenderer_s005f_5f20* renderer = mRenderer;
+    cSwatchRenderer* renderer = mRenderer;
     mRenderer = 0;
     ((cRefVt*)renderer)->Vt4();
   }
@@ -6104,7 +5968,7 @@ void cSwatch3DView_s005f_5f20::Shutdown()
 }
 }  // namespace SP
 
-// @ 0x005f68a0
+// @ 0x005f68a0 ?Shutdown@cSPSwatch_s005f_5f20@SP@@QAEXXZ
 void SP::cSPSwatch_s005f_5f20::Shutdown()
 {
   cInputManager_s005f_5f20* input = InputManager_s005f_5f20();
@@ -6247,7 +6111,7 @@ class cSwatch3DView_s005f_6b40 {
   uint32_t pad14, pad18;
   void* mAnimWorld;                                                                     // +0x1c
   IWindow_s005f_5f20* mWindow;                                                          // +0x20
-  cSwatchRenderer_s005f_5f20* mRenderer;                                                // +0x24
+  cSwatchRenderer* mRenderer;                                                // +0x24
   void* mCamera;                                                                        // +0x28
   cSwatchTexture_s005f_5f20* mTexture;                                                  // +0x2c
   ~cSwatch3DView_s005f_6b40();                                                          // 0x005f6b40
@@ -9246,3 +9110,150 @@ extern "C" char g_13ffd30[] = "UI/TextZoomName";   // 0x013ffd30
 float g_colorR = 1.0f;   // 0x015abf30
 float g_colorG = 1.0f;   // 0x015abf34
 float g_colorB = 1.0f;   // 0x015abf38
+
+// ---------------------------------------------------------------------------
+// The slices named one object in several ways. These forwarders give each of those
+// names the body that is defined above (inlined, so the callers' code is unchanged).
+
+namespace {
+template <class T> inline T* SameObject(const void* p) { return static_cast<T*>(const_cast<void*>(p)); }
+}
+
+typedef EA::AutoRefCount_s005f_2780<SP::cMWModel_s005f_2780> SwatchModelRef;
+typedef eastl::vector_s005f_2780<SwatchModelRef> SwatchModelVector;
+
+inline void SP::ThisCallExterns::FUN_005f3680(void* first, void* last) {
+  SameObject<SwatchModelVector>(this)->DoDestroyValues(SameObject<SwatchModelRef>(first), SameObject<SwatchModelRef>(last));
+}
+inline void SP::RefVec::DoDestroyValues(EA::AutoRefCount_s005f_5080<SP::cMWModel_s005f_5080>* first,
+                                        EA::AutoRefCount_s005f_5080<SP::cMWModel_s005f_5080>* last) {
+  SameObject<SwatchModelVector>(this)->DoDestroyValues(SameObject<SwatchModelRef>(first), SameObject<SwatchModelRef>(last));
+}
+template <class T> void SP::ModelVec_s005f_6b40<T>::DoDestroyValues(T* first, T* last) {
+  SameObject<SwatchModelVector>(this)->DoDestroyValues(SameObject<SwatchModelRef>(first), SameObject<SwatchModelRef>(last));
+}
+
+inline void SP::ThisCallExterns::FUN_005f3cf0() { SameObject<SP::cSPSwatch_s005f_36d0>(this)->FrameModel(); }
+inline void SP::ThisCallExterns::FUN_005f40b0() { SameObject<SP::cSPSwatch_s005f_36d0>(this)->UpdateBakingTransform(); }
+inline void SP::ThisCallExterns::FUN_005f5080() { SameObject<SP::cSPSwatch_s005f_5080>(this)->SetDefaultDeforms(); }
+
+inline uint32_t SP::cSPSwatch_s005f_5080::SetImage(uint32_t imageID, bool overlay) {
+  return SameObject<SP::cSPSwatch_s0066_daf0>(this)->SetImage(imageID, overlay);
+}
+inline bool SP::cSPSwatch_s005f_4310::TakeCapture() { return SameObject<SP::cSPSwatch_s0066_daf0>(this)->TakeCapture(); }
+__declspec(noinline) bool SwatchExt_005f3060::HasCapture_005f3060() { return SameObject<SP::cSPSwatch_s0066_daf0>(this)->HasCapture(); }
+inline void SwatchExt_005f4750::OnLeftMouseDown_005f4750() {
+  SameObject<SP::cSPOLDPaletteItemUIDragAndBuy_s005f_4310>(this)->OnLeftMouseDown();
+}
+inline void SP::cSPPaletteSwatch_s005f_4310::UpdateCostDisplay() {
+  SameObject<SP::cSPPaletteSwatch_s005f_2780>(this)->UpdateCostDisplay();
+}
+inline void SP::cSPSwatch_s005f_5f20::ShutDownModel() { SameObject<SP::cSPSwatch_s005f_5080>(this)->ShutDownModel(); }
+inline void SP::cSPSwatch_s005f_5f20::LoadModel(EA::ResourceMan::Key_s005f_5f20& key) {
+  SameObject<SP::cSPSwatch_s005f_5080>(this)->LoadModel(*SameObject<EA::ResourceMan::Key>(&key));
+}
+
+void SP::cSPSwatch::UpdateSwatchPosition(unsigned int deltaTime) {
+  SameObject<SP::cSPSwatch_s0066_daf0>(this)->UpdateSwatchPosition(deltaTime);
+}
+void SP::cSPSwatch::Show3DModel() { SameObject<SP::cSPSwatch_s0066_daf0>(this)->Show3DModel(); }
+void SP::cSPSwatch::Hide3DModel() { SameObject<SP::cSPSwatch_s0066_daf0>(this)->Hide3DModel(); }
+void SP::cSPSwatch::EndInteraction() { SameObject<SP::cSPSwatch_s0066_daf0>(this)->EndInteraction(); }
+bool SP::cSPSwatch::HandleMessage(unsigned int messageID, void* message) {
+  return SameObject<SP::cSPSwatch_s0066_daf0>(this)->SP::cSPSwatch_s0066_daf0::HandleMessage(messageID, message);
+}
+void SP::cSPSwatch::SetModelKey(const EA::ResourceMan::Key& key) {
+  SameObject<SP::cSPSwatch_s005f_36d0>(this)->SetModelKey(SameObject<EA::ResourceMan::Key_s005f_36d0>(&key));
+}
+void SP::cSPSwatch::OnBakingIsDone() { SameObject<SP::cSPSwatch_s005f_36d0>(this)->OnBakingIsDone(); }
+void SP::cSPSwatch::RotateModel() { SameObject<SP::cSPSwatch_s005f_5080>(this)->RotateModel(); }
+void SP::cSPSwatch::SetModel(const EA::ResourceMan::Key& key) {
+  SameObject<SP::cSPSwatch_s005f_5f20>(this)->SetModel(SameObject<EA::ResourceMan::Key_s005f_5f20>(&key));
+}
+void SP::cSPSwatch::InitAdditionalModels() { SameObject<SP::cSPSwatch_s005f_5f20>(this)->InitAdditionalModels(); }
+void SP::cSPSwatch::InitStaticEffects() { SameObject<SP::cSPSwatch_s005f_5f20>(this)->InitStaticEffects(); }
+void SP::cSPSwatch::Shutdown() { SameObject<SP::cSPSwatch_s005f_5f20>(this)->Shutdown(); }
+
+namespace mig005f_6df0 { namespace SP_s005f_6df0 {
+inline void cSPSwatch_s005f_6df0::FrameModel() { SameObject< ::SP::cSPSwatch_s005f_36d0>(this)->FrameModel(); }
+inline void cSPSwatch_s005f_6df0::LoadModel(const EA_s005f_6df0::ResourceMan_s005f_6df0::Key_s005f_6df0& key) {
+  SameObject< ::SP::cSPSwatch_s005f_5080>(this)->LoadModel(*SameObject< ::EA::ResourceMan::Key>(&key));
+}
+inline void cSPSwatch_s005f_6df0::ReleaseModelWindow() { SameObject< ::SP::cSPSwatch_s005f_5f20>(this)->Shutdown(); }
+inline void cSPSwatch_s005f_6df0::OnModelLoad() { SameObject< ::SP::cSPSwatch>(this)->OnModelLoad(); }
+}}
+
+inline void SW::cSPPaletteSwatch::Init(const Key* key, IWindow* window, int a, uint32_t id, cSwatchItemInfo* info,
+                                       cSPPaletteInfo* paletteInfo, bool flag) {
+  SameObject<SP::cSPOLDPaletteItemUIDragAndBuy_s005f_4310>(this)->Init(
+      SameObject<EA::ResourceMan::Key_s005f_4310>(key), window, reinterpret_cast<void*>(a), id,
+      info, paletteInfo, flag);
+}
+
+__declspec(noinline) void ScenarioItemUI::SetMode(int mode) { SameObject<PaletteSwatch_ece140>(this)->SetMode(mode); }
+inline void SwatchRecvUI_s00eceab0::Notify(int mode) { SameObject<PaletteSwatch_ece140>(this)->SetMode(mode); }
+inline void cTrayBase_s00ecfb40::Rebind() { SameObject<SwatchRecvUI_s00eceab0>(this)->Refresh(); }
+inline void cPageControls_s00ecfb40::Rebind() { SameObject<SwatchRecvUI_s00eceab0>(this)->Refresh(); }
+inline void Fn00ecf320::fn(int a, int b, int c, int d) { SameObject<SwatchMsgHandler>(this)->FUN_00ecf320(a, b, c, d); }
+
+// Names for functions other files define.
+// (noinline above and below: inlining the body would change the callers.)
+namespace SP { extern "C" void* Canvas_0067cad0() throw(...); }
+char* __fastcall GetInnerA(char*);
+char* __fastcall GetInnerB(char*);
+char* __fastcall GetInnerBase(char*);
+extern "C" void SetWindowAlpha(EA::UTFWin::IWindow*, float) throw(...);
+float GetAlpha(UIWindowInterface*);
+unsigned int WalkFind(UIWindowInterface*);
+extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface*) throw(...);
+extern "C" void SetWindowScale_00808210(UIWindowInterface*, float) throw(...);
+extern "C" void SPUIHelpers_SetWindowSPMaterial(UIWindowInterface*, int, int) throw(...);
+void* GetWindowDrawableImage(UIWindowInterface*, int);
+char SetWindowDrawableImage(UIWindowInterface*, void*, int);
+struct KeyVector { void DoInsertValue(EA::ResourceMan::Key*, const EA::ResourceMan::Key&); };
+
+inline void SP::KeyVec::DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value) {
+  SameObject<KeyVector>(this)->DoInsertValue(position, value);
+}
+inline cStringValue::~cStringValue() { SameObject<SP::cString>(this)->~cString(); }
+inline void DualStr::Destroy() { SameObject<SP::cString>(this)->~cString(); }
+inline void RecordEvent2(int a, int b) {
+  unsigned int first = a, second = b;
+  RecordEvent2(first, second);
+}
+inline void RecordEvent2(int a, void* b) {
+  unsigned int first = a;
+  RecordEvent2(first, reinterpret_cast<unsigned int>(b));
+}
+
+__declspec(noinline) SP::cRenderManager* SP::RenderManager() { return SameObject<SP::cRenderManager>(SP::Canvas_0067cad0()); }
+__declspec(noinline) ::cSPUILayerManager* SP::LayerManager() { return SameObject< ::cSPUILayerManager>(SP::Canvas_0067cad0()); }
+inline SW::cBoundingBoxLike* SW::AddBoundingBox() { return SameObject<SW::cBoundingBoxLike>(SP::Canvas_0067cad0()); }
+
+inline int cObj2::Get() { return reinterpret_cast<int>(GetInnerB(SameObject<char>(this))); }
+inline void* SP::cSwatchTexture::GetTexture() { return GetInnerBase(SameObject<char>(this)); }
+inline SW::cSwatchTarget* SW::cSPUIModelsAndEffectsRenderer::FUN_0080d5a0() {
+  return SameObject<SW::cSwatchTarget>(GetInnerA(SameObject<char>(this)));
+}
+
+inline void SPUIHelpers::SetWindowAlpha(EA::UTFWin::IWindow_s005f_4310* window, float alpha) {
+  ::SetWindowAlpha(SameObject<EA::UTFWin::IWindow>(window), alpha);
+}
+inline void SP::SetWindowAlpha(EA::UTFWin::IWindow_s005f_5f20* window, float alpha) {
+  ::SetWindowAlpha(SameObject<EA::UTFWin::IWindow>(window), alpha);
+}
+inline void SPUIHelpers::SetWindowAreaToParent(EA::UTFWin::IWindow* window) {
+  SetWindowAreaToParent_00806bf0(SameObject<UIWindowInterface>(window));
+}
+inline void SP::SetWindowImageInfo(EA::UTFWin::IWindow_s005f_2780* window, SP::cImageInfo* image, int index) {
+  SetWindowDrawableImage(SameObject<UIWindowInterface>(window), image, index);
+}
+inline EA::UTFWin::Image* SPUIHelpers::GetWindowImage(EA::UTFWin::IWindow* window, int index) {
+  return SameObject<EA::UTFWin::Image>(GetWindowDrawableImage(SameObject<UIWindowInterface>(window), index));
+}
+
+namespace mig005f_6df0 { namespace EA_s005f_6df0 {
+inline void Stopwatch_s005f_6df0::Restart() { SameObject< ::EA::Stopwatch>(this)->Restart(); }
+inline void Stopwatch_s005f_6df0::Stop() { SameObject< ::EA::Stopwatch>(this)->Stop(); }
+inline uint64_t Stopwatch_s005f_6df0::GetElapsedTime() const { return SameObject< ::EA::Stopwatch>(this)->GetElapsedTime(); }
+}}

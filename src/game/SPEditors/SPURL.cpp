@@ -26,7 +26,7 @@ void SanitizeURL(unsigned int, char*);  // 0x00621540
 int*   LowerBound(int* first, int* last, unsigned int* key, char cmp);
 struct MapStr {                      // eastl::basic_string<wchar_t> inside a map value
     int  data[3];
-    MapStr* RangeInitialize(const wchar_t* first, const wchar_t* last);  // 0x0047d390
+    void RangeInitialize(const char* first, const char* last);  // 0x0047d390
 };
 struct EStrRaw { char* b; char* e; char* c; int pad; };
 struct MapValue {                    // eastl::pair<unsigned, MapStr>
@@ -79,10 +79,10 @@ inline MapEntryIt operator+(MapEntryIt a, int n) { MapEntryIt r = { a.p + 5 }; r
 // ---- items of slice s00621830 begin (TODO(rewrite): local stubs, replace by canonical classes)
 bool __cdecl RegisterURL(uint32_t storeKey, uint32_t typeKey, const char* path);          // 0x6216b0
 bool __cdecl RegisterInsecureURL(uint32_t storeKey, uint32_t typeKey, const char* path);  // 0x621770
-extern const char* gURL1520cf4;   // 0x1520cf4
-extern const char* gURL1520cf8;   // 0x1520cf8
-extern const char* gURL1520cfc;   // 0x1520cfc
-extern const char* gURL1520d00;   // 0x1520d00
+extern const char* gPollinatorHost;   // 0x1520cf4
+extern const char* gCommunityHost;   // 0x1520cf8
+extern const char* gGoogleHost;   // 0x1520cfc
+extern const char* gYouTubeUploadHost;   // 0x1520d00
 // ---- items of slice s00621830 end
 
 // @ 0x00546930
@@ -107,7 +107,7 @@ unsigned int* Obj42::FUN_00546930(unsigned int* key)
         v128.mv.key = *key;
         v68 = &v128.mv.str;
         v68->data[0] = 0; v68->data[1] = 0; v68->data[2] = 0;
-        v68->RangeInitialize((const wchar_t*)v66.b, (const wchar_t*)v66.e);
+        v68->RangeInitialize(v66.b, v66.e);
         v64 = InsertMap(v64, &v128.mv);
         v128.mv.Destroy();
         if (v66.c - v66.b > 1) {
@@ -247,10 +247,10 @@ namespace SP {
 namespace Pollen {
 void InitURLs()
 {
-  SanitizeURL(0x5384c3f, (char*)gURL1520cf4);
-  SanitizeURL(0x53dd8c2, (char*)gURL1520cf8);
-  SanitizeURL(0x55bdfd6, (char*)gURL1520cfc);
-  SanitizeURL(0x55e9027, (char*)gURL1520d00);
+  SanitizeURL(0x5384c3f, (char*)gPollinatorHost);
+  SanitizeURL(0x53dd8c2, (char*)gCommunityHost);
+  SanitizeURL(0x55bdfd6, (char*)gGoogleHost);
+  SanitizeURL(0x55e9027, (char*)gYouTubeUploadHost);
   RegisterURL(0x539f4e1, 0x5384c3f, "/pollinator/handshake");
   RegisterURL(0x539f864, 0x5384c3f, "/pollinator/public-interface/login");
   RegisterURL(0x5387572, 0x5384c3f, "/pollinator/public-interface/AssetUploadServlet");

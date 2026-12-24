@@ -38,9 +38,18 @@ static __forceinline void ReleaseMap(SP::cTerrainMapBase* p)
 struct HRCell { uint16_t mLo; uint16_t mHi; };
 struct HRSource { uint16_t mWords[8]; };
 
+namespace SP {
+template <class T> class cTerrainMap {  // defined in SPTerrain/SPTerrainMap.cpp
+public:
+    float GetFloat(const cCubeMapCoord* c);
+};
+}
 struct cTerrainMapU16 : SP::cTerrainMapBase {
     unsigned short* mBegin;                                            // +0x10
-    float GetFloat(const SP::cCubeMapCoord*);                          // 0x00f8d620
+    float GetFloat(const SP::cCubeMapCoord* c)
+    {
+        return reinterpret_cast<SP::cTerrainMap<unsigned short>*>(this)->GetFloat(c);
+    }
     void  GetVector4(float*, const SP::cCubeMapCoord*);                // 0x00f89e50
 };
 

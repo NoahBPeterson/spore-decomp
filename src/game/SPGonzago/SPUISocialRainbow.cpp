@@ -131,7 +131,7 @@ struct Vec2f {
     float x;
     float y;
 };
-class cSPUIAnimator_s00e3_a990 {
+class cSPUIAnimator_s007f8c20 {
  public:
     void ClearAll();                                             // 0x007f8f00
 
@@ -307,12 +307,8 @@ typedef double f64;
 #define VT(p) (*(void***)(p))
 struct cSPUISocialRainbow_s00e3_2580;
 struct COps {
-    // cSPUILayout
-    void  FUN_00810000();                            // 0x00810000 ctor
     // cSPUIAnimator
-    void  FUN_007f83e0();                            // 0x007f83e0 ctor
     void  FUN_007f8c20();                            // 0x007f8c20 dtor
-    u8    FUN_007f6210(void* win, s32 id);           // 0x007f6210 RemoveAnimation
 };
 #define MOPS(p) ((COps*)(p))
 struct cSPUIAnimator_s00e3_2580 {
@@ -383,10 +379,10 @@ struct cB20Arg {
     s32 m1c;    // +0x1c
     s32 m20;    // +0x20
 };
-extern f32 g13f0e84;
+extern const float kFourHundred;   // 0x013f0e84
 extern f32 g15a5794;
-extern f32 g1477fc0;
-extern f32 g13ec4d0;
+extern const float kf1477fc0;      // 0x01477fc0
+extern const float g_13ec4d0;      // 0x013ec4d0
 extern f32 g15a5790;
 extern f32 g13eb1bc;
 // ---- items of slice s00e32580 end
@@ -1059,7 +1055,7 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32f00()
             ((void (__thiscall*)(void*, s32, s32))VT(win)[0x7c / 4])(win, 1, 0);
     }
 
-    MOPS(&mAnimator)->FUN_007f6210(mLayout.FindWindowByID(0x562c170, 1), -1);
+    ((cSPUIAnimator*)&mAnimator)->RemoveAnimation((EA::COM::IRefCount*)mLayout.FindWindowByID(0x562c170, 1), -1);
 
     void* arr[2];
     arr[0] = mLayout.FindWindowByID(0x562c1b8, 1);
@@ -1067,7 +1063,7 @@ void cSPUISocialRainbow_s00e3_2580::FUN_00e32f00()
     for (u32 k = 0; k < 2; k++) {
         IWindow* w = (IWindow*)arr[k];
         if (w) {
-            MOPS(&mAnimator)->FUN_007f6210(w, -1);
+            ((cSPUIAnimator*)&mAnimator)->RemoveAnimation((EA::COM::IRefCount*)w, -1);
             w->SetShadeColor((w->GetShadeColor() & 0xffffff) - 0x1000000);
         }
     }
@@ -1093,21 +1089,21 @@ cSPUISocialRainbow_s00e3_2580* cSPUISocialRainbow_s00e3_2580::FUN_00e330c0()
     m08 = 0;
     *(volatile void**)&mVtbl = (void*)0x14819b0;
     *(volatile void**)&mVtbl2 = (void*)0x1481994;
-    MOPS(&mLayout)->FUN_00810000();
+    ((cSPUILayout*)&mLayout)->cSPUILayout::cSPUILayout();
 
     m24 = 1;
     m25 = 0;
     m26 = 0;
-    m28 = g13f0e84;
-    m2c = g1477fc0;
+    m28 = kFourHundred;
+    m2c = kf1477fc0;
     *(volatile f32*)&m30 = *(volatile f32*)&m28;
-    m34 = g1477fc0 + m38;
-    m38 = g13ec4d0;
+    m34 = kf1477fc0 + m38;
+    m38 = g_13ec4d0;
     m3c = g15a5790;
     m40 = g15a5794 + g15a5790;
     m44 = 0;
 
-    MOPS(&mAnimator)->FUN_007f83e0();
+    ((cSPUIAnimator*)&mAnimator)->cSPUIAnimator::cSPUIAnimator();
 
     m6c = 0;
     m70 = 0;
@@ -1454,7 +1450,7 @@ void cSPUISocialRainbow_s00e3_3270::StartFill(int nSide, int nSegments, float fM
 // @ 0x00e33ce0
 void cSPUISocialRainbow_s00e3_3270::Reset()
 {
-    ((cSPUIAnimator_s00e3_a990*)&mAnimator)->ClearAll();
+    ((cSPUIAnimator_s007f8c20*)&mAnimator)->ClearAll();
     mbInitialized = false;
     mbRebuild = true;
     mbFull = false;

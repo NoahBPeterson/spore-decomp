@@ -1,8 +1,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void ReadKey_00ae3430() throw(...);
 void NoOp(void);
-extern "C" void FUN_00c87090();
-extern "C" void FUN_00c87630();
+bool FUN_00c87630(struct VSink*, struct VObj3**);   // 0x00c87630
 
 #include <intrin.h>
 // src/game/SPGonzago/SPSpaceInventory.cpp -- migrated from slice(s) s0104bcc0, s00c87be0, s00c86aa0, s01351ae0 by tools/migrate/rewrite.py
@@ -40,6 +39,7 @@ extern "C" void FUN_00c87630();
 #include "Simulator/Serialization.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/PropertyHelpers.h"
+#include "SP/GameNounManagerHelpers.h"
 namespace SP {
 struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
     void FUN_0104cbd0(int);  // 0x0104cbd0
@@ -54,21 +54,20 @@ namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
 // unnamed retail callees and globals (address in the comment)
-extern void S3800_F34A();   // 0x00b1fbf0
-extern void S3800_F34B();   // 0x00b1fbf0
 extern void U_01353800_0_34();   // 0x00b1fbf0
+extern void S3800_F34B();   // 0x00b1fbf0
 extern void U_01353800_3_24();   // 0x00572810
 extern void U_01353800_3_28();   // 0x00572840
-extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
-extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
 extern void U_01353800_4_34();   // 0x00b1fbf0
 extern void U_01353800_7_24();   // 0x00572810
 extern void U_01353800_7_28();   // 0x00572840
 extern void U_01353800_7_2c();   // 0x00693090
-extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
-extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
 extern void U_01353800_8_2c();   // 0x00693090
 extern void U_01353800_8_34();   // 0x00b1fbf0
+extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
+extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
+extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
+extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
 
 // ---- items of slice s01351ae0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int u32;
@@ -98,33 +97,17 @@ PropDesc gPropCargoSlot;   // descriptor of the "mCargoSlot" property
 PropDesc gPropPoliticalId;   // descriptor of the "mPoliticalId" property
 PropDesc gPropItemPosition;   // descriptor of the "mItemPosition" property
 PropDesc gPropIsActive;   // descriptor of the "mIsActive" property
-extern void S3800_F34A();   // 0x00b1fbf0
-extern void S3800_F34B();   // 0x00b1fbf0
-extern void U_01353800_0_34();   // 0x00b1fbf0
-extern void U_01353800_3_24();   // 0x00572810
-extern void U_01353800_3_28();   // 0x00572840
 extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
 extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
-extern void U_01353800_4_34();   // 0x00b1fbf0
-extern void U_01353800_7_24();   // 0x00572810
-extern void U_01353800_7_28();   // 0x00572840
-extern void U_01353800_7_2c();   // 0x00693090
 extern "C" void FUN_00ac8750() throw(...);   // 0x00ac8750
 extern "C" void FUN_00ac8780() throw(...);   // 0x00ac8780
-extern void U_01353800_8_2c();   // 0x00693090
-extern void U_01353800_8_34();   // 0x00b1fbf0
 // ---- items of slice s01351ae0 end
 
 // ---- items of slice s00c86aa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t   kItemMessageIDs[1];            // 0x01473528
+uint32_t          kItemMessageIDs[1] = { 0x00f62def };   // 0x01473528
 extern void*      kItemSerializerList;           // 0x01579f50
 extern void*      kSpaceInventorySerializerList; // 0x01579ed8
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-namespace EA {
-namespace IO {
-bool WriteUint32(void* pStream, const uint32_t* pData, uint32_t nCount, int endian);
-}
-}
 namespace EA {
 namespace Messaging {
 bool RemoveHandler(Server* server, IHandler* handler, const uint32_t* ids, uint32_t count, int priority); // 0x00571db0
@@ -139,7 +122,7 @@ struct ResourceKey {
     uint32_t mGroupID;
 };
 ResourceKey kDefaultItemID;               // 0x01694cc4
-extern ResourceKey kCargoPanelID;                // 0x01579eb0
+extern "C" unsigned int kCargoPanelID[];          // 0x01579eb0
 struct VObj174 {
     virtual void        AddRef();   // 0x00
     virtual void        Release();  // 0x04
@@ -299,10 +282,9 @@ struct cProperty {
     uint16_t  mType;            // 0x12
     float*    GetFloat();       // 0x0041ea70
 };
-VObj174*     SP_PropertyManager();                       // 0x0067de30
 extern "C" VObj174*     ObjectTemplateDB_0067cb40() throw(...);                      // 0x0067cb40
-bool         SP_GetPropertyAsUint32Array(void* pList, uint32_t key, uint32_t& dstCount, void** pDst); // 0x006a0840
-VObj174*     GetUniverseContext();                      // 0x01021080
+namespace SP { bool GetPropertyAsUint32Array(cPropertyList const*, unsigned int, unsigned int&, unsigned int*&); } // 0x006a0840
+int          GetUniverseContext();                      // 0x01021080
 typedef SP::cString cLocalizedString;
 
 // These native interface destructors only finish their base lifetime.
@@ -404,8 +386,40 @@ struct cItemMsg {
     char     pad00[0x18];
     uint32_t mInstanceID;       // 0x18
 };
+template <class T> struct AutoRefCount {
+    T* mpObject;
+    AutoRefCount(T* p) throw() : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount() throw() { T* p = mpObject; if (p) p->Release(); }
+    AutoRefCount* Reset();                  // 0x00c463d0
+};
+struct InvVec {
+    cSpaceInventoryItem** mpBegin;   // 0x00
+    cSpaceInventoryItem** mpEnd;     // 0x04
+    cSpaceInventoryItem** mpCapacity;// 0x08
+    struct Alloc { char* mpName; uint32_t mFlags; } mAllocator;  // 0x0c
+    ~InvVec() throw();                                      // 0x005c7f10
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    void InsertAt(cSpaceInventoryItem** p, void* v) throw(); // 0x00f14270
+    cSpaceInventoryItem** Erase(cSpaceInventoryItem** first, cSpaceInventoryItem** last); // 0x005c2170
+    __forceinline void push_back(cSpaceInventoryItem* p) {
+        AutoRefCount<cSpaceInventoryItem> value(p);
+        if (mpEnd < mpCapacity) {
+            AutoRefCount<cSpaceInventoryItem>* pSlot = (AutoRefCount<cSpaceInventoryItem>*)mpEnd++;
+            pSlot->mpObject = p;
+            if (p) p->AddRef();
+        } else {
+            InsertAt(mpEnd, &value);
+        }
+    }
+};
+cSpaceInventoryItem** VecDoCopy(cSpaceInventoryItem** first, cSpaceInventoryItem** last,
+                                cSpaceInventoryItem** result);   // 0x0062ffd0
+struct ItemPtrRef {
+    cSpaceInventoryItem* mpObject;
+    ItemPtrRef(cSpaceInventoryItem* p) throw() { mpObject = p; p->AddRef(); }
+};
 struct cISerializableObject {
-virtual void v000() = 0;
+    virtual ~cISerializableObject();
 virtual void v004() = 0;
 virtual void v008() = 0;
 virtual void v00c() = 0;
@@ -428,21 +442,23 @@ virtual void v04c() = 0;
     virtual void v050() = 0;
 };
 struct cRefCountV {
-    virtual void r00() = 0;
+    virtual ~cRefCountV();
     virtual void r04() = 0;
 };
 struct cGameData : cISerializableObject, cRefCountV {
     cGameData();
+    virtual ~cGameData();                                // 0x00b184c0
+    bool Read(void* pStream);                            // 0x00b18600
     bool Write(void* pStream);                           // 0x00b18590
 };
 class cSpaceInventory : public cGameData {
 public:
     /* 0x08 */ char pad08[0x34 - 0x08];
-    /* 0x34 */ RawPtrVec mInventoryItems;
+    /* 0x34 */ InvVec  mInventoryItems;
     /* 0x48 */ int32_t   mMaxItemCountPerItem;
 
     cSpaceInventory();
-
+    virtual ~cSpaceInventory();
     virtual void func54h() = 0;                              // 0x54
     virtual void SetMaxCargoAmount(int amount) = 0;          // 0x58
     virtual uint32_t GetItemCount() = 0;                     // 0x5c
@@ -453,8 +469,8 @@ public:
     virtual bool HasItem(SpaceInventoryItemType type, ResourceKey const &id);  // 0x70
     virtual bool HasTool(const ResourceKey& id);                               // 0x74
     virtual bool RemoveItem(cSpaceInventoryItem* pItem);                       // 0x78
-    virtual void func7Ch() = 0;                                                    // 0x7c
-    virtual void AddItem(cSpaceInventoryItem* pItem);                          // 0x80
+    virtual bool func7Ch() = 0;                                                    // 0x7c
+    virtual bool AddItem(cSpaceInventoryItem* pItem, cSpaceInventoryItem* pSlot, bool bAdd); // 0x80
     virtual cSpaceInventoryItem* GetItemByCargoSlot(cSpaceInventoryItem* pSlot);// 0x84
     virtual uint32_t GetCargoSlotsCount();                                     // 0x88
     virtual uint32_t GetAvailableCargoSlotsCount();                            // 0x8c
@@ -463,231 +479,26 @@ public:
     virtual bool CargoSlotIsFree(cSpaceInventoryItem *pSlot);                  // 0x98
 
     bool Write(void* pStream);
-};
-struct cVarListSerializer {
-    char mData[0xa14];
-    cVarListSerializer(void* pObject, void** pList, uint32_t version);  // 0x00692f90
-    bool Serialize(void* pStream);                                      // 0x00692900
-    bool Read(void* pStream);                                           // 0x00693e10
+    bool func40h();  // 0x00c87cc0
+    bool TakeFromInventory(uint32_t index, AutoRefCount<cSpaceInventoryItem>* pOut, int amount);  // 0x00c87df0
+    bool Read(void* pStream);  // 0x00c883d0
 };
 // ---- items of slice s00c86aa0 end
 
 // ---- items of slice s00c87be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-struct cResource {
-    virtual void v00();     // 0x00
-    virtual void AddRef();  // 0x04
-    virtual void Release(); // 0x08
-};
 struct IResourceManager {
     virtual void v0();      // 0x00
     virtual void v1();      // 0x04
     virtual void v2();      // 0x08
     virtual bool IsLoaded(const ResourceKey& key, void* a, void* b, void* c, void* d, void* e); // 0x0c
 };
-struct ToolMethods {
-    bool ToolCheck();               // 0x0104cbc0
-    int  ToolCount();               // 0x00a02d30
-};
-void FUN_00ba57f0(const ResourceKey& key, int action);  // 0x00ba57f0
-void FUN_00ba5650(const ResourceKey& key, int action);  // 0x00ba5650
-struct VObj174_s00c8_7be0 {
-virtual void     v000();
-virtual void v004();
-virtual void v008();
-virtual void v00c();
-virtual void     v010();
-virtual void v014();
-virtual VObj174_s00c8_7be0* v018();
-virtual VObj174_s00c8_7be0* v01c();
-virtual VObj174_s00c8_7be0* v020();
-virtual void v024();
-virtual void v028();
-virtual float* v02c();
-virtual void     v030();
-virtual void v034();
-virtual void v038();
-virtual void v03c();
-virtual void     v040();
-virtual void v044();
-virtual void v048();
-virtual void v04c();
-virtual VObj174_s00c8_7be0* v050();
-virtual void v054();
-virtual void v058();
-virtual void v05c();
-virtual void     v060();
-virtual void v064();
-virtual void v068();
-virtual void v06c();
-virtual void     v070();
-virtual void v074();
-virtual void v078();
-virtual void v07c();
-virtual void     v080();
-virtual void v084();
-virtual void v088();
-virtual void v08c();
-virtual bool     v090(void** out);
-virtual void v094();
-virtual bool v098(void* r);
-virtual void v09c();
-virtual void     v0a0();
-virtual void v0a4();
-virtual void v0a8();
-virtual unsigned int v0ac();
-virtual void     v0b0();
-virtual void v0b4();
-virtual VObj174_s00c8_7be0* v0b8(uint32_t id, uint32_t arg);
-virtual bool     v0bc();
-virtual void v0c0();
-virtual void v0c4();
-    void GetCameraLocationInfo(void* pos, void* a, void* b, void* c);   // 0x007c3d30
-};
-struct cSpaceInventoryItem_s00c8_7be0;
-template <class T> struct AutoRefCount {
-    T* mpObject;
-    AutoRefCount(T* p) throw() : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    ~AutoRefCount() throw() { T* p = mpObject; if (p) p->Release(); }
-    AutoRefCount* Reset();                  // 0x00c463d0
-};
-template <class T> struct RefPtr_s00c8_7be0 {
-    T* mPtr;
-    RefPtr_s00c8_7be0() : mPtr(0) {}
-    RefPtr_s00c8_7be0(T* p) : mPtr(p) { if (mPtr) mPtr->AddRef(); }
-    ~RefPtr_s00c8_7be0() { T* p = mPtr; if (p) p->Release(); }
-    RefPtr_s00c8_7be0& operator=(T* p) {
-        T* pOld = mPtr;
-        if (p != pOld) {
-            if (p) p->AddRef();
-            mPtr = p;
-            if (pOld) pOld->Release();
-        }
-        return *this;
-    }
-};
-struct ItemRefCount_s00c8_7be0 {
-    virtual ~ItemRefCount_s00c8_7be0();                                    // 0x00
-    virtual void AddRef() throw();                              // 0x04
-    virtual void Release() throw();                             // 0x08
-    virtual int  GetReferenceCount();                           // 0x0c
-    virtual uint32_t GetType();                                 // 0x10
-    virtual void SetItemID(const ResourceKey& key) throw();     // 0x14
-    virtual const ResourceKey& GetItemID();                     // 0x18
-    virtual void v1c();                                         // 0x1c
-    virtual bool IsCargoType();                                 // 0x20
-    virtual void Duplicate(AutoRefCount<cSpaceInventoryItem_s00c8_7be0>* pDst); // 0x24
-    int32_t mRefCount;                                          // 0x04
-};
-class cSpaceInventoryItem_s00c8_7be0 : public ItemRefCount_s00c8_7be0, public ItemHandler, public cItemSerializable {
-public:
-    using ItemRefCount_s00c8_7be0::AddRef;
-    using ItemRefCount_s00c8_7be0::Release;
-    uint32_t mItemCount;                       // 0x10
-    uint32_t mItemType;                        // 0x14
-    uint32_t mItemCost;                        // 0x18
-    bool     mbIsUnique;                       // 0x1c
-    uint32_t mPoliticalId;                     // 0x20
-    uint32_t mItemPosition;                    // 0x24
-    bool     mbIsActive;                       // 0x28
-    RefPtr_s00c8_7be0<cResource> mpCargoSlot;             // 0x2c
-    void*    mpPropList;                       // 0x30
-    char     pad34[0x7c - 0x34];               // 0x34..0x7c (mItemID key lives at 0x5c)
-    cSpaceInventoryItem_s00c8_7be0() throw();
-};
-struct InvVec {
-    cSpaceInventoryItem_s00c8_7be0** mpBegin;   // 0x00
-    cSpaceInventoryItem_s00c8_7be0** mpEnd;     // 0x04
-    cSpaceInventoryItem_s00c8_7be0** mpCapacity;// 0x08
-    struct Alloc { char* mpName; uint32_t mFlags; } mAllocator;  // 0x0c
-    ~InvVec() throw();                                      // 0x005c7f10
-    void InsertAt(cSpaceInventoryItem_s00c8_7be0** p, void* v) throw(); // 0x00f14270
-    cSpaceInventoryItem_s00c8_7be0** Erase(cSpaceInventoryItem_s00c8_7be0** first, cSpaceInventoryItem_s00c8_7be0** last); // 0x005c2170
-    __forceinline void push_back(cSpaceInventoryItem_s00c8_7be0* p) {
-        AutoRefCount<cSpaceInventoryItem_s00c8_7be0> value(p);
-        if (mpEnd < mpCapacity) {
-            AutoRefCount<cSpaceInventoryItem_s00c8_7be0>* pSlot = (AutoRefCount<cSpaceInventoryItem_s00c8_7be0>*)mpEnd++;
-            pSlot->mpObject = p;
-            if (p) p->AddRef();
-        } else {
-            InsertAt(mpEnd, &value);
-        }
-    }
-};
-cSpaceInventoryItem_s00c8_7be0** VecDoCopy(cSpaceInventoryItem_s00c8_7be0** first, cSpaceInventoryItem_s00c8_7be0** last,
-                                cSpaceInventoryItem_s00c8_7be0** result);   // 0x0062ffd0
-struct ItemPtrRef {
-    cSpaceInventoryItem_s00c8_7be0* mpObject;
-    ItemPtrRef(cSpaceInventoryItem_s00c8_7be0* p) throw() { mpObject = p; p->AddRef(); }
-};
-struct cISerializableObject_s00c8_7be0 {
-    virtual ~cISerializableObject_s00c8_7be0();                            // 0x00
-virtual void v004() = 0;
-virtual void v008() = 0;
-virtual void v00c() = 0;
-virtual void v010() = 0;
-virtual void v014() = 0;
-virtual void v018() = 0;
-virtual void v01c() = 0;
-virtual void v020() = 0;
-virtual void v024() = 0;
-virtual void v028() = 0;
-virtual void v02c() = 0;
-virtual void v030() = 0;
-virtual void v034() = 0;
-virtual void v038() = 0;
-virtual void v03c() = 0;
-virtual void v040() = 0;
-virtual void v044() = 0;
-virtual void v048() = 0;
-virtual void v04c() = 0;
-    virtual void v050() = 0;
-};
-struct cRefCountV_s00c8_7be0 {
-    virtual ~cRefCountV_s00c8_7be0();                                      // 0x00
-    virtual void r04() = 0;                                         // 0x04
-};
-struct cGameData_s00c8_7be0 : cISerializableObject_s00c8_7be0, cRefCountV_s00c8_7be0 {
-    virtual ~cGameData_s00c8_7be0();                                       // 0x00b184c0
-    bool Read(void* pStream);                                   // 0x00b18600
-    bool Write(void* pStream);                                  // 0x00b18590
-};
-class cSpaceInventory_s00c8_7be0 : public cGameData_s00c8_7be0 {
-public:
-    char    pad08[0x34 - 0x08];
-    InvVec  mInventoryItems;            // 0x34
-    int32_t mMaxItemCountPerItem;       // 0x48
-
-    virtual ~cSpaceInventory_s00c8_7be0();
-    virtual void func54h() = 0;                                        // 0x54
-    virtual void SetMaxCargoAmount(int amount) = 0;                    // 0x58
-    virtual uint32_t GetItemCount() = 0;                               // 0x5c
-    virtual cSpaceInventoryItem_s00c8_7be0* GetItem(uint32_t index) = 0;          // 0x60
-    virtual int  IndexOf(uint32_t type, const ResourceKey& id);    // 0x64 0x00c87270
-    virtual cSpaceInventoryItem_s00c8_7be0* GetTool(const ResourceKey& id);   // 0x68 0x00c86ff0
-    virtual int  IndexOfNthItem(uint32_t type, uint32_t nth);      // 0x6c 0x00c872e0
-    virtual bool HasItem(uint32_t type, const ResourceKey& id);    // 0x70 0x00c87320
-    virtual bool HasTool(const ResourceKey& id);                   // 0x74 0x00c87020
-    virtual bool RemoveItem(cSpaceInventoryItem_s00c8_7be0* pItem);           // 0x78 0x00c87d80
-    virtual bool func7Ch() = 0;                                        // 0x7c
-    virtual bool AddItem(cSpaceInventoryItem_s00c8_7be0* pItem, cResource* pResource, bool bAdd); // 0x80 0x00c88060
-    virtual cSpaceInventoryItem_s00c8_7be0* GetItemByCargoSlot(cSpaceInventoryItem_s00c8_7be0* pSlot);// 0x84 0x00c87390
-    virtual uint32_t GetCargoSlotsCount();                         // 0x88 0x00c87420
-    virtual uint32_t GetAvailableCargoSlotsCount();                // 0x8c 0x00c873d0
-    virtual bool GetFreeCargoSlot(cSpaceInventoryItem_s00c8_7be0*& pDst);     // 0x90 0x00c87450
-    virtual void AddCargoSlots(int count);                         // 0x94 0x00c88310
-    virtual bool CargoSlotIsFree(void* pSlot);                     // 0x98 0x00c874a0
-
-    bool func40h();  // 0x00c87cc0 (cSpaceInventory::func40h)
-    bool TakeFromInventory(uint32_t index, AutoRefCount<cSpaceInventoryItem_s00c8_7be0>* pOut, int amount);  // 0x00c87df0 (cSpaceInventory::TakeFromInventory)
-    bool Read(void* pStream);  // 0x00c883d0 (cSpaceInventory::Read)
-};
-struct cVarListSerializer_s00c8_7be0 {
-    uint32_t mData[0xa14 / 4];
-    cVarListSerializer_s00c8_7be0(void* pObject, void** pList, uint32_t version);  // 0x00692f90
-    bool Serialize(void* pStream);                                      // 0x00692900
-    bool Read(void* pStream);                                           // 0x00693e10
-};
+struct ToolInst_s0104_cbc0 { bool HasFlag(); };       // 0x0104cbc0 (SP::cSPSpaceToolData::UsesAmmo)
+struct cTool_s00a0_2d30 { int GetStackCount(); };    // 0x00a02d30
+namespace ba5650 {
+void* FUN_00ba57f0(int* key, int action);  // 0x00ba57f0
+void* FUN_00ba5650(int* key, int action);  // 0x00ba5650
+}
 // ---- items of slice s00c87be0 end
 
 // ---- items of slice s0104bcc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -807,7 +618,7 @@ ResourceKey cSpaceInventoryItem::GetImageID()
 bool cSpaceInventoryItem::GetImageColors(uint32_t& dstCount, void** pDst)
 {
     void* pList = mpPropList.mPtr;
-    return SP_GetPropertyAsUint32Array(pList, 0xadc0291e, dstCount, pDst);
+    return SP::GetPropertyAsUint32Array((const SP::cPropertyList*)pList, 0xadc0291e, dstCount, (unsigned int*&)*pDst);
 }
 
 // @ 0x00c871d0
@@ -818,7 +629,7 @@ ResourceKey cSpaceInventoryItem::GetPanelID()
     key.mTypeID = 0;
     key.mGroupID = 0;
     if (IsCargoType()) {
-        key = kCargoPanelID;
+        key = reinterpret_cast<const ResourceKey&>(kCargoPanelID);
         return key;
     }
     cPropertyList* pList = mpPropList.mPtr;
@@ -954,7 +765,7 @@ bool cSpaceInventory::Write(void* pStream)
     VObj174* __restrict holder = ((VObj174*)pStream)->v020();
     uint32_t type = 0xb075dec5;
     VObj174* pIo = holder->v018();
-    EA::IO::WriteUint32(pIo, &type, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)pIo, &type, 1, 0);
     bool ok = cGameData::Write(pStream);
     SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)&kSpaceInventorySerializerList, 0x1a80d26);
     if (ok) {
@@ -970,7 +781,7 @@ bool cSpaceInventoryItem::Write(void* pStream)
     VObj174* __restrict holder = ((VObj174*)pStream)->v020();
     uint32_t type = 0x707459dd;
     VObj174* pIo = holder->v018();
-    EA::IO::WriteUint32(pIo, &type, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)pIo, &type, 1, 0);
     SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)&kItemSerializerList, 0x1a80d26);
     bool result = serializer.Serialize(*(SP::cIObjectDatabaseOStream*)pStream) ? true : false;
     return result;
@@ -989,6 +800,7 @@ bool WriteItemList(void* pStream, RawPtrVec* pItems)
 }
 
 // @ 0x00c87660
+__declspec(noinline)
 cSpaceInventoryItem::cSpaceInventoryItem()
 : mItemCount(1),
       mItemType(kItemTool),
@@ -1016,6 +828,7 @@ cSpaceInventoryItem::~cSpaceInventoryItem()
 }
 
 // @ 0x00c877f0
+__declspec(noinline)
 void cSpaceInventoryItem::SetPropList(cPropertyList* pPropList)
 {
     cPropertyList* pOld = mpPropList.mPtr;
@@ -1090,37 +903,17 @@ struct ImageManager {
 }
 
 namespace port_00c878d0 {
-ImageManager* GetImageManager();
-}
-
-namespace port_00c878d0 {
-struct Item {
-    virtual void Slot00();
-    virtual void Initialize();                                      // +0x04
-    virtual void Slot08();
-    virtual void Slot0c();
-    virtual void Slot10();
-    virtual void SetId(const unsigned& nId);                         // +0x14
-    char mPad04[0x10];
-    int  mnKind;                        // +0x14
-    char mPad18[0x64];
-    Item();                                                         // 0x00c87660
-    void SetImage(Image_s00c8_78d0* p);                                        // 0x00c877f0
-};
-}
-
-namespace port_00c878d0 {
 // @ 0x00c878d0
-void __cdecl CreateItem(Item** ppItem, unsigned nId)
+void __cdecl CreateItem(cSpaceInventoryItem** ppItem, unsigned nId)
 {
-    Item* const pItem = new ("Simulator/cSpaceInventoryItem", 0, 0, 0, 0) Item;
+    cSpaceInventoryItem* const pItem = new ("Simulator/cSpaceInventoryItem", 0, 0, 0, 0) cSpaceInventoryItem;
     if (pItem) {
-        pItem->mnKind = 5;
-        pItem->SetId(nId);
+        pItem->mItemType = kItemMultiDeliveryObject;
+        pItem->SetItemID(reinterpret_cast<const ResourceKey&>(nId));
         ImagePtr image;
-        GetImageManager()->Find(nId, 0x37d494e, image.AsParameter());
-        pItem->SetImage(image.mpObject);
-        pItem->Initialize();
+        ((ImageManager*)SP::PropertyManager())->Find(nId, 0x37d494e, image.AsParameter());
+        pItem->SetPropList((cPropertyList*)image.mpObject);
+        pItem->AddRef();
     }
     *ppItem = pItem;
 }
@@ -1133,8 +926,8 @@ bool cSpaceInventoryItem::Read(void* pStream)
     EA::IO::IStream* pIo = (EA::IO::IStream*)((VObj174*)pStream)->v020()->v018();
     EA::IO::ReadInt32(pIo, &version, 1, 0);
     cSpaceInventoryItem* pItem = static_cast<cSpaceInventoryItem*>(static_cast<cItemSerializable*>(this));
-    cVarListSerializer serializer(pItem, &kItemSerializerList, 0x1a80d26);
-    bool ok = serializer.Read(pStream) != 0;
+    SP::cVarListSerializer serializer(pItem, (SP::cDataSerializerGeneric*)&kItemSerializerList, 0x1a80d26);
+    bool ok = serializer.Serialize(*(SP::cIObjectDatabaseIStream*)pStream) != 0;
     VObj174* pPropList = 0;
     switch (mItemType) {
     case kItemPlant:
@@ -1143,15 +936,15 @@ bool cSpaceInventoryItem::Read(void* pStream)
         break;
     case kItemTool:
         pPropList = 0;
-        SP_PropertyManager()->v02c(pItem->GetPropertyListParent(0x30608f0b, &pPropList));
+        ((VObj174*)SP::PropertyManager())->v02c(pItem->GetPropertyListParent(0x30608f0b, &pPropList));
         break;
     case kItemTradingObject:
         pPropList = 0;
-        SP_PropertyManager()->v02c(pItem->GetPropertyListParent(0x34d97fa, &pPropList));
+        ((VObj174*)SP::PropertyManager())->v02c(pItem->GetPropertyListParent(0x34d97fa, &pPropList));
         break;
     case kItemMultiDeliveryObject:
         pPropList = 0;
-        SP_PropertyManager()->v02c(pItem->GetPropertyListParent(0x37d494e, &pPropList));
+        ((VObj174*)SP::PropertyManager())->v02c(pItem->GetPropertyListParent(0x37d494e, &pPropList));
         break;
     default:
         break;
@@ -1171,7 +964,7 @@ cSpaceInventory::cSpaceInventory()
 }
 
 // @ 0x00c87be0
-cSpaceInventory_s00c8_7be0::~cSpaceInventory_s00c8_7be0()
+cSpaceInventory::~cSpaceInventory()
 {
 }
 
@@ -1203,7 +996,7 @@ void* __cdecl WriteEntryList(cWriteStream_s00c87c00& stref, cEntryList_s00c87c00
     cWriteStream_s00c87c00* st = &stref;
     u32 n = (u32)(list.mpEnd - list.mpBegin);
     void* w = STREAM_IO_00c87c00(st);
-    EA::IO::WriteUint32(w, &n, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)w, &n, 1, 0);
     cHolderEntry_s00c87c00** it = list.mpBegin;
     cHolderEntry_s00c87c00** end = list.mpEnd;
     for (; it != end; ++it) {
@@ -1220,13 +1013,13 @@ void* __cdecl WriteEntryList(cWriteStream_s00c87c00& stref, cEntryList_s00c87c00
 // Emitted with the virtual destructor above: the file's manifest row names this object.
 
 // @ 0x00c87cc0
-bool cSpaceInventory_s00c8_7be0::func40h()
+bool cSpaceInventory::func40h()
 {
-    cSpaceInventoryItem_s00c8_7be0** p = mInventoryItems.mpBegin;
+    cSpaceInventoryItem** p = mInventoryItems.mpBegin;
     if (p == mInventoryItems.mpEnd)
         return true;
     do {
-        cSpaceInventoryItem_s00c8_7be0* pItem = *p;
+        cSpaceInventoryItem* pItem = *p;
         const ResourceKey& key = pItem->GetItemID();
         if (key.mTypeID != 0 && key.mGroupID != 0 && key.mInstanceID != 0) {
             IResourceManager* pManager = (IResourceManager*)SP::ResourceManager();
@@ -1234,7 +1027,7 @@ bool cSpaceInventory_s00c8_7be0::func40h()
                 if (p + 1 < mInventoryItems.mpEnd)
                     VecDoCopy(p + 1, mInventoryItems.mpEnd, p);
                 mInventoryItems.mpEnd--;
-                cSpaceInventoryItem_s00c8_7be0* pLast = *mInventoryItems.mpEnd;
+                cSpaceInventoryItem* pLast = *mInventoryItems.mpEnd;
                 if (pLast)
                     pLast->Release();
                 continue;
@@ -1246,10 +1039,10 @@ bool cSpaceInventory_s00c8_7be0::func40h()
 }
 
 // @ 0x00c87d80
-bool cSpaceInventory_s00c8_7be0::RemoveItem(cSpaceInventoryItem_s00c8_7be0* pItem)
+bool cSpaceInventory::RemoveItem(cSpaceInventoryItem* pItem)
 {
-    cSpaceInventoryItem_s00c8_7be0** p = mInventoryItems.mpBegin;
-    cSpaceInventoryItem_s00c8_7be0** end = mInventoryItems.mpEnd;
+    cSpaceInventoryItem** p = mInventoryItems.mpBegin;
+    cSpaceInventoryItem** end = mInventoryItems.mpEnd;
     while (p != end) {
         if (*p == pItem)
             goto found;
@@ -1258,12 +1051,12 @@ bool cSpaceInventory_s00c8_7be0::RemoveItem(cSpaceInventoryItem_s00c8_7be0* pIte
     return false;
 found:
     {
-        cSpaceInventoryItem_s00c8_7be0* pFound = *p;
+        cSpaceInventoryItem* pFound = *p;
         pFound->mpCargoSlot = 0;
         if (p + 1 < mInventoryItems.mpEnd)
             VecDoCopy(p + 1, mInventoryItems.mpEnd, p);
         mInventoryItems.mpEnd--;
-        cSpaceInventoryItem_s00c8_7be0* pLast = *mInventoryItems.mpEnd;
+        cSpaceInventoryItem* pLast = *mInventoryItems.mpEnd;
         if (pLast)
             pLast->Release();
     }
@@ -1271,20 +1064,20 @@ found:
 }
 
 // @ 0x00c87df0
-bool cSpaceInventory_s00c8_7be0::TakeFromInventory(uint32_t index, AutoRefCount<cSpaceInventoryItem_s00c8_7be0>* pOut, int amount)
+bool cSpaceInventory::TakeFromInventory(uint32_t index, AutoRefCount<cSpaceInventoryItem>* pOut, int amount)
 {
     if (index >= (uint32_t)(mInventoryItems.mpEnd - mInventoryItems.mpBegin))
         return false;
-    cSpaceInventoryItem_s00c8_7be0* pItem = mInventoryItems.mpBegin[index];
-    if (pItem->mItemType == 2 && amount != -1) {
-        cSpaceInventoryItem_s00c8_7be0* pTool = 0;
+    cSpaceInventoryItem* pItem = mInventoryItems.mpBegin[index];
+    if (pItem->mItemType == kItemTool && amount != -1) {
+        cSpaceInventoryItem* pTool = 0;
         if (pItem)
-            pTool = (cSpaceInventoryItem_s00c8_7be0*)static_cast<cItemSerializable*>(pItem)->Cast(0x707459f0);
-        cSpaceInventoryItem_s00c8_7be0* pOutItem = 0;
+            pTool = (cSpaceInventoryItem*)static_cast<cItemSerializable*>(pItem)->Cast(0x707459f0);
+        cSpaceInventoryItem* pOutItem = 0;
         if (pOut->mpObject)
-            pOutItem = (cSpaceInventoryItem_s00c8_7be0*)static_cast<cItemSerializable*>(pOut->mpObject)->Cast(0x707459f0);
-        if (((ToolMethods*)pTool)->ToolCheck()) {
-            int n = ((ToolMethods*)pTool)->ToolCount();
+            pOutItem = (cSpaceInventoryItem*)static_cast<cItemSerializable*>(pOut->mpObject)->Cast(0x707459f0);
+        if (((ToolInst_s0104_cbc0*)pTool)->HasFlag()) {
+            int n = ((cTool_s00a0_2d30*)pTool)->GetStackCount();
             if (n >= amount)
                 ((SP::cSPSpaceToolData_s0104_bcc0*)pTool)->FUN_0104cc00(amount);
             if (pOutItem)
@@ -1295,14 +1088,14 @@ bool cSpaceInventory_s00c8_7be0::TakeFromInventory(uint32_t index, AutoRefCount<
     pItem = mInventoryItems.mpBegin[index];
     if (!pItem->mbIsUnique && amount != -1 && pItem->mItemCount != (uint32_t)amount) {
         if ((int)pItem->mItemCount > amount) {
-            pItem->Duplicate(pOut->Reset());
+            pItem->Duplicate((cSpaceInventoryItem**)pOut->Reset());
             pOut->mpObject->mItemCount = amount;
             mInventoryItems.mpBegin[index]->mItemCount -= amount;
             return true;
         }
         return false;
     }
-    cSpaceInventoryItem_s00c8_7be0* pOld = pOut->mpObject;
+    cSpaceInventoryItem* pOld = pOut->mpObject;
     if (pItem != pOld) {
         if (pItem) pItem->AddRef();
         pOut->mpObject = pItem;
@@ -1310,11 +1103,11 @@ bool cSpaceInventory_s00c8_7be0::TakeFromInventory(uint32_t index, AutoRefCount<
     }
     pOut->mpObject->mpCargoSlot = 0;
     {
-        cSpaceInventoryItem_s00c8_7be0** p = mInventoryItems.mpBegin + index;
+        cSpaceInventoryItem** p = mInventoryItems.mpBegin + index;
         if (p + 1 < mInventoryItems.mpEnd)
             VecDoCopy(p + 1, mInventoryItems.mpEnd, p);
         mInventoryItems.mpEnd--;
-        cSpaceInventoryItem_s00c8_7be0* pLast = *mInventoryItems.mpEnd;
+        cSpaceInventoryItem* pLast = *mInventoryItems.mpEnd;
         if (pLast)
             pLast->Release();
     }
@@ -1322,9 +1115,9 @@ bool cSpaceInventory_s00c8_7be0::TakeFromInventory(uint32_t index, AutoRefCount<
 }
 
 // @ 0x00c88060
-bool cSpaceInventory_s00c8_7be0::AddItem(cSpaceInventoryItem_s00c8_7be0* pItem, cResource* pResource, bool bAdd)
+bool cSpaceInventory::AddItem(cSpaceInventoryItem* pItem, cSpaceInventoryItem* pResource, bool bAdd)
 {
-    cSpaceInventoryItem_s00c8_7be0** pp = mInventoryItems.mpBegin;
+    cSpaceInventoryItem** pp = mInventoryItems.mpBegin;
     while (pp != mInventoryItems.mpEnd) {
         if (*pp == pItem)
             break;
@@ -1334,18 +1127,18 @@ bool cSpaceInventory_s00c8_7be0::AddItem(cSpaceInventoryItem_s00c8_7be0* pItem, 
         return false;
     int count = (int)(mInventoryItems.mpEnd - mInventoryItems.mpBegin);
     for (int i = 0; i < count; i++) {
-        cSpaceInventoryItem_s00c8_7be0* p = mInventoryItems.mpBegin[i];
+        cSpaceInventoryItem* p = mInventoryItems.mpBegin[i];
         const ResourceKey& kB = pItem->GetItemID();
         const ResourceKey& kA = p->GetItemID();
         if (kA.mInstanceID == kB.mInstanceID && kA.mTypeID == kB.mTypeID &&
             kA.mGroupID == kB.mGroupID && p->mItemType == pItem->mItemType) {
-            if (p->mItemType == 2) {
-                cSpaceInventoryItem_s00c8_7be0* pToolA = (cSpaceInventoryItem_s00c8_7be0*)static_cast<cItemSerializable*>(p)->Cast(0x707459f0);
-                cSpaceInventoryItem_s00c8_7be0* pToolB = (cSpaceInventoryItem_s00c8_7be0*)static_cast<cItemSerializable*>(pItem)->Cast(0x707459f0);
-                if (((ToolMethods*)pToolA)->ToolCheck()) {
+            if (p->mItemType == kItemTool) {
+                cSpaceInventoryItem* pToolA = (cSpaceInventoryItem*)static_cast<cItemSerializable*>(p)->Cast(0x707459f0);
+                cSpaceInventoryItem* pToolB = (cSpaceInventoryItem*)static_cast<cItemSerializable*>(pItem)->Cast(0x707459f0);
+                if (((ToolInst_s0104_cbc0*)pToolA)->HasFlag()) {
                     if (!bAdd)
                         return true;
-                    int n = ((ToolMethods*)pToolB)->ToolCount();
+                    int n = ((cTool_s00a0_2d30*)pToolB)->GetStackCount();
                     ((SP::cSPSpaceToolData_s0104_bcc0*)pToolA)->FUN_0104cbd0(n);
                     return true;
                 }
@@ -1364,23 +1157,23 @@ bool cSpaceInventory_s00c8_7be0::AddItem(cSpaceInventoryItem_s00c8_7be0* pItem, 
             return true;
         }
     }
-    if (pItem->mItemType == 0 || pItem->mItemType == 1 || pItem->mItemType == 6 ||
-        pItem->mItemType == 4 || pItem->mItemType == 5) {
+    if (pItem->mItemType == kItemNone || pItem->mItemType == kItemPlant || pItem->mItemType == kItemSentient ||
+        pItem->mItemType == kItemTradingObject || pItem->mItemType == kItemMultiDeliveryObject) {
         if (pResource != 0) {
             if (!CargoSlotIsFree(pResource))
                 return false;
             pItem->mpCargoSlot = pResource;
         } else {
-            cSpaceInventoryItem_s00c8_7be0* pOut;
+            cSpaceInventoryItem* pOut;
             if (!GetFreeCargoSlot(pOut))
                 return false;
-            pItem->mpCargoSlot = (cResource*)pOut;
+            pItem->mpCargoSlot = pOut;
         }
     }
     if (bAdd) {
         ItemPtrRef ref(pItem);
         if (mInventoryItems.mpEnd < mInventoryItems.mpCapacity) {
-            AutoRefCount<cSpaceInventoryItem_s00c8_7be0>* pSlot = (AutoRefCount<cSpaceInventoryItem_s00c8_7be0>*)mInventoryItems.mpEnd++;
+            AutoRefCount<cSpaceInventoryItem>* pSlot = (AutoRefCount<cSpaceInventoryItem>*)mInventoryItems.mpEnd++;
             if (pSlot) {
                 pSlot->mpObject = pItem;
                 pItem->AddRef();
@@ -1391,33 +1184,33 @@ bool cSpaceInventory_s00c8_7be0::AddItem(cSpaceInventoryItem_s00c8_7be0* pItem, 
         ref.mpObject->Release();
         if (mMaxItemCountPerItem != -1 && (int)pItem->mItemCount > mMaxItemCountPerItem)
             pItem->mItemCount = mMaxItemCountPerItem;
-        if (pItem->mItemType == 0)
-            FUN_00ba57f0(pItem->GetItemID(), 3);
-        else if (pItem->mItemType == 1)
-            FUN_00ba5650(pItem->GetItemID(), 3);
+        if (pItem->mItemType == kItemNone)
+            ba5650::FUN_00ba57f0((int*)&pItem->GetItemID(), 3);
+        else if (pItem->mItemType == kItemPlant)
+            ba5650::FUN_00ba5650((int*)&pItem->GetItemID(), 3);
     }
     return true;
 }
 
 // @ 0x00c88310
-void cSpaceInventory_s00c8_7be0::AddCargoSlots(int count)
+void cSpaceInventory::AddCargoSlots(int count)
 {
     if (count > 0) {
         InvVec* pVec = &mInventoryItems;
         int local = count;
         do {
-            cSpaceInventoryItem_s00c8_7be0* pItem = new ("Simulator/cSpaceInventoryItem", 0, 0, 0, 0) cSpaceInventoryItem_s00c8_7be0;
-            pItem->mItemType = 3;
+            cSpaceInventoryItem* pItem = new ("Simulator/cSpaceInventoryItem", 0, 0, 0, 0) cSpaceInventoryItem;
+            pItem->mItemType = kItemCargoSlot;
             pItem->SetItemID(kDefaultItemID);
             pItem->mItemCount = 1;
             _ReadWriteBarrier();
-            cSpaceInventoryItem_s00c8_7be0* pKeep = pItem;
+            cSpaceInventoryItem* pKeep = pItem;
             {
-                cSpaceInventoryItem_s00c8_7be0* __restrict pR = pItem;
+                cSpaceInventoryItem* __restrict pR = pItem;
                 pR->AddRef();
             }
             if (pVec->mpEnd < pVec->mpCapacity) {
-                AutoRefCount<cSpaceInventoryItem_s00c8_7be0>* pSlot = (AutoRefCount<cSpaceInventoryItem_s00c8_7be0>*)pVec->mpEnd++;
+                AutoRefCount<cSpaceInventoryItem>* pSlot = (AutoRefCount<cSpaceInventoryItem>*)pVec->mpEnd++;
                 if (pSlot) {
                     pSlot->mpObject = pItem;
                     pItem->AddRef();
@@ -1433,19 +1226,19 @@ void cSpaceInventory_s00c8_7be0::AddCargoSlots(int count)
 }
 
 // @ 0x00c883d0
-bool cSpaceInventory_s00c8_7be0::Read(void* pStream)
+bool cSpaceInventory::Read(void* pStream)
 {
     InvVec* pVec = &mInventoryItems;
-    cSpaceInventoryItem_s00c8_7be0** pBegin = pVec->mpBegin;
-    cSpaceInventoryItem_s00c8_7be0** pEnd = pVec->mpEnd;
+    cSpaceInventoryItem** pBegin = pVec->mpBegin;
+    cSpaceInventoryItem** pEnd = pVec->mpEnd;
     pVec->Erase(pBegin, pEnd);
     int32_t version;
-    EA::IO::IStream* pIo = (EA::IO::IStream*)((VObj174_s00c8_7be0*)pStream)->v020()->v018();
+    EA::IO::IStream* pIo = (EA::IO::IStream*)((VObj174*)pStream)->v020()->v018();
     EA::IO::ReadInt32(pIo, &version, 1, 0);
-    bool ok = cGameData_s00c8_7be0::Read(pStream);
-    cVarListSerializer_s00c8_7be0 serializer(this, &kSpaceInventorySerializerList, 0x1a80d26);
+    bool ok = cGameData::Read(pStream);
+    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)&kSpaceInventorySerializerList, 0x1a80d26);
     if (ok) {
-        if (serializer.Read(pStream))
+        if (serializer.Serialize(*(SP::cIObjectDatabaseIStream*)pStream))
             return true;
     }
     return false;
@@ -1503,7 +1296,7 @@ void FUN_01353800(void)
     d.mFn28 = (void*)WriteUint32Value;
     d.mFn2C = (void*)ParseLong;
     d.mFn30 = (void*)FormatUInt32;
-    d.mFn34 = (void*)S3800_F34A;
+    d.mFn34 = (void*)SP::AlwaysTrue;
     d.mFn38 = (void*)Simulator::ToXmlInt32;
     d.mType = 0x10;
     gPropItemCount = d;
@@ -1517,7 +1310,7 @@ void FUN_01353800(void)
     d.mFn28 = (void*)WriteUint32Value;
     d.mFn2C = (void*)ParseLong;
     d.mFn30 = (void*)FormatUInt32;
-    d.mFn34 = (void*)S3800_F34A;
+    d.mFn34 = (void*)SP::AlwaysTrue;
     d.mFn38 = (void*)Simulator::ToXmlInt32;
     d.mType = 0x14;
     gPropItemType = d;
@@ -1559,7 +1352,7 @@ void FUN_01353800(void)
     d.mFn28 = (void*)Simulator::WriteObjectId_lookup;
     d.mFn2C = (void*)NoOp;
     d.mFn30 = (void*)ClearBuffer;
-    d.mFn34 = (void*)FUN_00c87090;
+    d.mFn34 = (void*)WriteSingleItem;
     d.mFn38 = (void*)Simulator::ToXmlObjectPtr;
     d.mType = 0x2c;
     gPropCargoSlot = d;

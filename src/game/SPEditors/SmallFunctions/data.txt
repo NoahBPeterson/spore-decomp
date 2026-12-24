@@ -1,0 +1,2 @@
+013eb430 kEditorAllocName
+013fa72c kWinProcBaseVtbl

@@ -81,20 +81,6 @@ namespace EA { namespace Audio { namespace Eapd { void binbuf_vectortext(int arg
 namespace EA {
 namespace Audio {
 namespace Eapd {
-struct t_atom_s00a4_78b0 {           // 12 bytes
-    int a_type;
-    union {
-        float    w_float;
-        int      w_index;
-        t_symbol w_symbol;
-    } a_w;
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 enum { A_NULL = 0, A_FLOAT = 1, A_SYMBOL = 2, A_SEMI = 3, A_COMMA = 4, A_DEFFLOAT = 5, A_DEFSYM = 6,
        A_DOLLAR = 7, A_DOLLSYM = 8, A_GIMME = 9 };
 }
@@ -145,8 +131,8 @@ struct t_class {
     void (*c_bangmethod)(t_pd* x);                              // +0x28
     void (*c_floatmethod)(t_pd* x, float f);                    // +0x2c
     void (*c_symbolmethod)(t_pd* x, t_symbol s);                // +0x30
-    void (*c_listmethod)(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv);   // +0x34
-    void (*c_anymethod)(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv);    // +0x38
+    void (*c_listmethod)(t_pd* x, t_symbol s, int argc, t_atom* argv);   // +0x34
+    void (*c_anymethod)(t_pd* x, t_symbol s, int argc, t_atom* argv);    // +0x38
     void*          c_propertiesfn;                              // +0x3c
     void*          c_savefn;                                    // +0x40
     void*          c_drawfunction;                              // +0x44
@@ -175,32 +161,7 @@ extern t_pd pd_objectmaker;    // 0x16753e8
 namespace EA {
 namespace Audio {
 namespace Eapd {
-struct t_binbuf_s00a4_78b0 {
-    int32_t b_n;      // +0 atoms in use
-    t_atom_s00a4_78b0* b_vec;    // +4 atoms
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void  binbuf_text(t_binbuf_s00a4_78b0* b, const char* text, int sz);                 // 0x00a46cb0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-int   binbuf_realizedollsym(t_symbol s, int ac, const t_atom_s00a4_78b0* av, int forobjectmaker,
-                            t_symbol* out);                               // 0x00a477a0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern "C" t_symbol* atom_getsymbol(t_symbol* out, t_atom_s00a4_78b0* a) throw(...);                       // 0x00a46790
+extern "C" t_symbol* atom_getsymbol(t_symbol* out, t_atom* a) throw(...);                       // 0x00a46790
 }
 }
 }
@@ -221,21 +182,21 @@ void  pd_vmess(t_pd* x, t_symbol s, const char* fmt, ...);                // 0x0
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_atom_s00a4_78b0*  gEvalBuf;      // 0x1554260  cursor into the shared binbuf_eval output buffer
+extern t_atom*  gEvalBuf;      // 0x1554260  cursor into the shared binbuf_eval output buffer
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_atom_s00a4_78b0*  gEvalBufEnd;   // 0x155425c  end of that buffer
+extern t_atom*  gEvalBufEnd;   // 0x155425c  end of that buffer
 }
 }
 }
 // ---- items of slice s00a478b0 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-namespace EA { namespace Audio { namespace Eapd { void pd_typedmess(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0* argv); }}}  // 0x00a48100 (stays in the slice: not this object's)
+namespace EA { namespace Audio { namespace Eapd { void pd_typedmess(t_pd* x, t_symbol s, int argc, t_atom* argv); }}}  // 0x00a48100 (stays in the slice: not this object's)
 
 // @ 0x00a46c20
 namespace EA { namespace Audio { namespace Eapd {
@@ -649,14 +610,12 @@ char binbuf_realizedollsym(t_symbol s, int ac, const t_atom* av, int max, t_symb
 
 // @ 0x00a478b0
 namespace EA { namespace Audio { namespace Eapd {
-t_symret atom_getsymbol(t_atom_s00a4_78b0* a);                             // 0x00a46790, returning by value
-
 // Pure Data's message stack: msp is the next free atom, ems the end.
-static t_atom_s00a4_78b0 mstack[2048];                                     // 0x0166f3e8
-static t_atom_s00a4_78b0 *msp = mstack, *ems = mstack + 2048;              // 0x01554260, 0x0155425c
+static t_atom mstack[2048];                                     // 0x0166f3e8
+static t_atom *msp = mstack, *ems = mstack + 2048;              // 0x01554260, 0x0155425c
 
 // The symbol a message is sent to; false if a dollar argument is missing or is no symbol.
-static __forceinline bool GetTarget(t_atom_s00a4_78b0* at, int argc, const t_atom_s00a4_78b0* argv, t_symbol& s)
+static __forceinline bool GetTarget(t_atom* at, int argc, const t_atom* argv, t_symbol& s)
 {
     if (at->a_type == A_DOLLAR) {
         if (at->a_w.w_index <= 0 || at->a_w.w_index > argc)
@@ -668,8 +627,10 @@ static __forceinline bool GetTarget(t_atom_s00a4_78b0* at, int argc, const t_ato
     } else if (at->a_type == A_DOLLSYM) {
         if (!binbuf_realizedollsym(at->a_w.w_symbol, argc, (const t_atom*)argv, 0, &s))
             return false;
-    } else
-        s = atom_getsymbol(at);
+    } else {
+        t_symret r;
+        s = *atom_getsymbol(&r, at);
+    }
     return true;
 }
 
@@ -677,8 +638,8 @@ enum tReadResult { kMessage, kBroken };
 
 // Copies one message to the stack, up to its semicolon or comma, with its dollar arguments filled in.
 // Messages to the object maker keep semicolons and commas as symbols ("expr" needs them).
-static __forceinline tReadResult ReadMessage(t_pd* target, int argc, const t_atom_s00a4_78b0* argv,
-                                             t_atom_s00a4_78b0*& at, int& ac, int& nargs, t_pd*& nexttarget)
+static __forceinline tReadResult ReadMessage(t_pd* target, int argc, const t_atom* argv,
+                                             t_atom*& at, int& ac, int& nargs, t_pd*& nexttarget)
 {
     while (1) {
         t_symbol s9;
@@ -734,10 +695,10 @@ static __forceinline tReadResult ReadMessage(t_pd* target, int argc, const t_ato
     }
 }
 
-void binbuf_eval(t_binbuf_s00a4_78b0* x, t_pd* target, int argc, t_atom_s00a4_78b0* argv)
+void binbuf_eval(t_binbuf* x, t_pd* target, int argc, t_atom* argv)
 {
-    t_atom_s00a4_78b0* stackwas = msp;
-    t_atom_s00a4_78b0* at = x->b_vec;
+    t_atom* stackwas = msp;
+    t_atom* at = x->b_vec;
     int ac = x->b_n;
     int nargs;
 
@@ -796,13 +757,13 @@ namespace EA { namespace Audio { namespace Eapd {
 void* glob_evaltext(const char* text, int len)
 {
     void* canvas = EA::Audio::Eapd::canvas_getcurrent();
-    t_binbuf_s00a4_78b0* b = (t_binbuf_s00a4_78b0*)getbytes(8, "EAPd/t_binbuf");
+    t_binbuf* b = (t_binbuf*)getbytes(8, "EAPd/t_binbuf");
 
     b->b_n = 0;
-    b->b_vec = (t_atom_s00a4_78b0*)getbytes(0, "EAPd/t_binbuf_atoms");
+    b->b_vec = (t_atom*)getbytes(0, "EAPd/t_binbuf_atoms");
     binbuf_text(b, text, len);
     binbuf_eval(b, 0, 0, 0);
-    EA::Audio::Eapd::freebytes(b->b_vec, b->b_n * (int)sizeof(t_atom_s00a4_78b0));
+    EA::Audio::Eapd::freebytes(b->b_vec, b->b_n * (int)sizeof(t_atom));
     EA::Audio::Eapd::freebytes(b, 8);
 
     void* newcanvas = EA::Audio::Eapd::canvas_getcurrent();

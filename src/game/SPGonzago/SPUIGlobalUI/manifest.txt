@@ -2,9 +2,9 @@
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?on_ban_content_button@@YAXXZ  00e009f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?MenuKind@@YAHXZ  00e00aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e00ac0_impl@@YADXZ  00e00ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e00bb0_impl@@YAXXZ  00e00bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e00bd0_impl@@YAXXZ  00e00bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e00bf0_impl@@YAXXZ  00e00bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e00bb0@UIThing@@QAEXXZ  00e00bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e00bd0@UIThing@@QAEXXZ  00e00bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e00bf0@UIThing@@QAEXXZ  00e00bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?GetEventFlags@NetObj@@QBEIXZ  00e00d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e00e90@NetObj@@QAEDIPAX@Z  00e00e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?Dtor@OptObj@@QAEXXZ  00e00f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -21,7 +21,7 @@
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e02950@UIThing@@QAEXXZ  00e02950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e02a20@UIThing@@QAEXXZ  00e02a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  _FUN_00e02c40  00e02c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e02c60@@YGXPAUElem24@@0@Z  00e02c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUI.cpp  ?DestroyRange@BanVec@@QAEXPAUBanEntry@@0@Z  00e02c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e02cc0@@YAPAUElem24@@PAU1@00@Z  00e02cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e02d30@@YAPAUElem24@@PAU1@00@Z  00e02d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e02da0@@YAPAUElem24@@PAU1@00@Z  00e02da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

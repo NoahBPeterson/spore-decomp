@@ -139,28 +139,36 @@ struct VecBuf {
 };
 void __cdecl SHA1(const void* data, int len, void* md);                            // 0x0117b180
 void* __cdecl FUN_01179f50();                                                      // 0x01179f50 (RSA_new)
-void* __cdecl FUN_0117ac80(const void* s, int len, void* ret);                     // 0x0117ac80 (BN_bin2bn)
+int* BN_bin2bn_s0117ac80(unsigned char* s, int len, int* ret);                      // 0x0117ac80, UTFSpore_Win32/SSLManager.cpp
+__forceinline void* BN_bin2bn(const void* s, int len, void* ret) { return BN_bin2bn_s0117ac80((unsigned char*)s, len, (int*)ret); }
 int  __cdecl BN_dec2bn(void** a, const char* str);                                 // 0x0117a720
-int  __cdecl FUN_0117a150(int type, const void* m, uint32_t mlen, void* sig, uint32_t siglen, void* rsa); // 0x0117a150 (RSA_verify)
+int __cdecl FUN_0117a150(int type, int m, int mlen, int sig, int* siglen, int rsa);  // 0x0117a150, UTFSpore_Win32/SSLManager.cpp
+__forceinline int RSA_verify(int type, const void* m, uint32_t mlen, void* sig, uint32_t siglen, void* rsa)
+{
+    return FUN_0117a150(type, (int)m, (int)mlen, (int)sig, (int*)siglen, (int)rsa);
+}
 struct RSAKey { uint32_t pad[4]; void* n; void* e; };                              // +0x10 n, +0x14 e
 void* operator new(unsigned size, const char* tag, int a, int b, int c, int d);   // 0x00f473a0
 struct ResKey { uint32_t instance, type, group; };
-bool __cdecl GetBoolProperty(cPropertyList*, uint32_t id, bool* out);             // 0x00407190
+class cPropertyList_s00dd_85c0;
+bool GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0* list, uint32_t id, bool& out);  // 0x00407190, SPBake/SPEditorBaker.cpp
+__forceinline bool GetBoolProperty(cPropertyList* list, uint32_t id, bool* out) { return GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)list, id, *out); }
 bool __cdecl GetPropertyAsUint32Array(cPropertyList*, uint32_t id, int* count, uint32_t** out); // 0x006a0840
 uint32_t* __cdecl FindU32(uint32_t* first, uint32_t* last, const uint32_t& v);     // 0x005c1cc0
 uint32_t __cdecl SPIDFromName(const char*);                                        // 0x00571cf0
 void __cdecl FullPath(wchar_t* out, const wchar_t* in, int a, int b);              // 0x00930670
-bool __cdecl RegGetU32(uint32_t root, const wchar_t* path, const wchar_t* name, uint32_t* out); // 0x006ab6c0
+bool __cdecl RegGetU32(void* root, const wchar_t* path, const wchar_t* name, uint32_t* out); // 0x006ab6c0
 struct PLPtr {
     cPropertyList* p;
     PLPtr() : p(0) {}
     void Assign(cPropertyList* q);
     ~PLPtr() { if (p) ((void (__thiscall*)(void*))VT(p)[1])(p); }
 };
+void** __fastcall ReleaseRefMember(void** ref);   // 0x00c463d0, SPGonzago/SPMission.cpp
 struct RecPtr {
     void* p;
     RecPtr() : p(0) {}
-    void** Addr();                                                                          // 0x00c463d0
+    __forceinline void** Addr() { return ReleaseRefMember(&p); }                            // 0x00c463d0
     ~RecPtr() { if (p) ((void (__thiscall*)(void*))VT(p)[2])(p); }
 };
 struct KeyFilter {
@@ -257,7 +265,7 @@ bool ReadPropRecords(void* src, int dflt) {
                                             seed = FUN_006b8ca0(*(uint32_t*)buf);
                                         uint32_t h = EA::Hash::FNV1_String16(S1.mpBegin, EA::Hash::FNV1_String16(S2.mpBegin, seed, 0), 0) ^ u32;
                                         uint32_t bid;
-                                        if (RegGetU32(0x80000002, S1.mpBegin, L"BlessID", &bid))
+                                        if (RegGetU32((void*)0x80000002, S1.mpBegin, L"BlessID", &bid))
                                             ok = (h == bid);
                                     }
                                 }
@@ -300,14 +308,18 @@ bool ReadPropRecords(void* src, int dflt) {
     ((void (__thiscall*)(void*))VT(src)[2])(src);
     return false;
 }
+namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void* p) throw(...); } }  // UTFSpore_Win32/ZoneObject.cpp
 struct IRefSub { virtual void AddRef(); virtual void Release(); };
 struct DPFile {
     void* vtbl;          // +0
     IRefSub sub;         // +4
     char pad08[0x388 - 8];
     DPFile(const wchar_t* path, void* alloc);                                   // 0x008d9f80
-    static void* operator new(size_t, const char*, int, int, int, int);         // 0x00926020
-    static void operator delete(void*, const char*, int, int, int, int);
+    static void* operator new(size_t size, const char* name, int flags, int debugFlags, int file, int line)   // 0x00926020
+    {
+        return EA::Allocator::ZoneObject::operator new(size, name, flags, debugFlags, (const char*)file, line);
+    }
+    static void operator delete(void* p, const char*, int, int, int, int) { EA::Trace::ZoneObject_delete(p); }   // 0x00926060
 };
 struct DPFile;
 struct RefGuard {
@@ -364,9 +376,13 @@ struct NotTrivial {};
 Elem28Out __cdecl UninitCopy28(const Elem28* first, const Elem28* last, Elem28* dest, NotTrivial tag); // 0x00685b40
 void      __cdecl UninitFillN28(Elem28* dest, uint32_t n, const Elem28* value, NotTrivial tag);       // 0x00685bc0
 Elem28*   __cdecl UninitReloc28(Elem28* first, Elem28* last, Elem28* dest);      // 0x00685c40
-Elem28*   __cdecl DestroyRange28(Elem28* first, Elem28* last, Elem28* out);      // 0x00685cd0
-Elem28*   __cdecl CopyBack28(Elem28* first, Elem28* last, Elem28* dstLast);      // 0x00686150
-void      __cdecl Fill28(Elem28* first, Elem28* last, const Elem28* value);      // 0x00686290
+char* FUN_00685cd0(char* first, char* last, char* out);                                  // 0x00685cd0, SPAudio/eapdinstance.cpp
+__forceinline Elem28* DestroyRange28(Elem28* first, Elem28* last, Elem28* out) { return (Elem28*)FUN_00685cd0((char*)first, (char*)last, (char*)out); }
+struct Elem;
+Elem* CopyBackElems(Elem* first, Elem* last, Elem* dstLast);                             // 0x00686150, SPAudio/eapdinstance.cpp
+void FillElems(Elem* first, Elem* last, const Elem& value);                              // 0x00686290, _at_00680000.cpp
+__forceinline Elem28* CopyBack28(Elem28* first, Elem28* last, Elem28* dstLast) { return (Elem28*)CopyBackElems((Elem*)first, (Elem*)last, (Elem*)dstLast); }
+__forceinline void Fill28(Elem28* first, Elem28* last, const Elem28* value) { FillElems((Elem*)first, (Elem*)last, *(const Elem*)value); }
 struct Vec28 {
     Elem28* b; Elem28* e; Elem28* c;
     void ResizeLoop(Elem28* position, uint32_t n, const Elem28& value);   // 0x06870a0
@@ -447,7 +463,7 @@ virtual void v10();
 struct DatabasePackedFile : DPFBase, IRefCounted {
     void Construct(const wchar_t* name, void* alloc);            // 0x008d9f80
 };
-extern "C" cDirectPropertyList* g_propList;                        // 0x015fd918
+namespace SP { extern cDirectPropertyList* sAppProperties; }        // 0x015fd918
 struct WStrT {
     wchar_t* mBegin;
     wchar_t* mEnd;
@@ -605,9 +621,9 @@ __declspec(noinline) unsigned char DecodeRecord(void* rd, uint32_t key, uint32_t
                     unsigned char digest[20];
                     SHA1(sig.b, m, digest);
                     RSAKey* rsa = (RSAKey*)FUN_01179f50();
-                    rsa->n = FUN_0117ac80((const void*)key, (int)size, 0);
+                    rsa->n = BN_bin2bn((const void*)key, (int)size, 0);
                     BN_dec2bn(&rsa->e, "65537");
-                    if (FUN_0117a150(0x40, digest, 0x14, data.b, sz, rsa) != 0)
+                    if (RSA_verify(0x40, digest, 0x14, data.b, sz, rsa) != 0)
                         flag = 1;
                 }
             }
@@ -732,7 +748,11 @@ struct PathString_006872f0 {
             mpEnd = mpBegin;
         }
     }
-    PathString_006872f0& append(const wchar_t* first, const wchar_t* last);   // 0x0042f9d0
+    __forceinline PathString_006872f0& append(const wchar_t* first, const wchar_t* last)   // 0x0042f9d0
+    {
+        ((WideFixedBuf*)this)->append(first, last);
+        return *this;
+    }
     PathString_006872f0& append(const wchar_t* text) { return append(text, text + Length_006872f0(text)); }
     PathString_006872f0& assign(const wchar_t* first, const wchar_t* last)
     {
@@ -817,8 +837,11 @@ struct PackageCount_006872f0 {
 struct Package_006872f0 : PackageBase_006872f0, PackageCount_006872f0 {
     int mData[0xe0];
     Package_006872f0(const wchar_t* path, void* allocator);   // 0x008d9f80
-    static void* operator new(size_t, const char*, int, int, int, int);         // 0x00926020
-    static void operator delete(void*, const char*, int, int, int, int);       // 0x00926060
+    static void* operator new(size_t size, const char* name, int flags, int debugFlags, int file, int line)   // 0x00926020
+    {
+        return EA::Allocator::ZoneObject::operator new(size, name, flags, debugFlags, (const char*)file, line);
+    }
+    static void operator delete(void* p, const char*, int, int, int, int) { EA::Trace::ZoneObject_delete(p); }   // 0x00926060
 };
 struct PackageRef_006872f0 {
     Package_006872f0* mpObject;
@@ -1042,7 +1065,7 @@ extern "C" bool SetupResources(const wchar_t* base, void* p2, void* p3, char fla
     path.append(L"Preload.package");
     FUN_00685770(manager, path.c_str(), preloadLevel);
 
-    g_propList->BoolProp(0xce1c9372);
+    SP::sAppProperties->BoolProp(0xce1c9372);
     const wchar_t* const directory = SP::GetDirFromID(0xa0214f);
     const int directoryPriority = priority + 100;
     if (EA::IO::Directory::Exists(directory)) {

@@ -16,7 +16,7 @@
 #include "EA/Messaging/Server.h"
 #include "EA/Messaging/HandlerHelpers.h"
 namespace SP { namespace W1G2_55 { struct ResKey3; }}
-namespace SP { namespace W1G2_55 {}} unsigned int FindModelPart(SP::W1G2_55::ResKey3 *, unsigned int); namespace SP { namespace W1G2_55 { using ::FindModelPart; }}
+namespace SP { namespace W1G2_55 { struct Key; unsigned int FindModelPart(Key *, unsigned int); }}
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 struct IItem;
 struct Params;
@@ -317,7 +317,9 @@ struct IResourceManager {
     virtual bool GetResource(const ResourceKey* k, AutoRef<IResource>* out, int a, int b, int c, int d);   // +0xC
     virtual bool GetResourceEx(const ResourceKey* k, void* slot, AutoRef<IResource>* out, int a, int b, int c, int d, int e);   // +0x10
 };
-IResourceManager* GetManager();   // 0x0067DCD0
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { EA::ResourceMan::Manager* ResourceManager(); }   // 0x0067DCD0
+static __forceinline IResourceManager* GetManager() { return (IResourceManager*)SP::ResourceManager(); }
 struct ILoadSlot : IRefCounted {
     virtual void s2(); virtual void s3();
     virtual bool IsReady();                          // +0x10
@@ -450,6 +452,8 @@ bool GetCreatorTypeEx(const ResourceKey* key)
 
 // ---- support for the timeline-sporepedia card data ------------------------
 struct EditorValidityBits { uint32_t a, b, c, d; };
+struct ValidityBits { uint32_t a, b, c, d; };         // eastl::bitset<128>
+namespace SP { namespace EditorValidity { extern ValidityBits sBits80c, sBits8e0, sBitsb18; } }  // 0x015da80c 0x015da8e0 0x015dab18
 struct cRecordList { uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap; };
 struct cRecordSource : IRefCounted { cRecordList* FUN_005507a0x(); };
 struct EditorResourceValidity : IRefCounted {
@@ -462,10 +466,9 @@ struct TmpVec {
     TmpVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
     ~TmpVec() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
 };
-bool FUN_004f5720(EditorResourceValidity* b, TmpVec* out);
-bool FUN_004f3d60(EditorValidityBits a, EditorValidityBits b);
-extern EditorValidityBits g_15da8e0, g_15dab18, g_15da80c;
-void* FUN_0067dea0();
+extern "C" bool FUN_004f5720(EditorResourceValidity* b, TmpVec* out) throw(...);
+extern "C" bool FUN_004f3d60(EditorValidityBits a, const ValidityBits b) throw(...);
+extern "C" void* PackageManager();   // 0x0067dea0
 struct cInfoRec { uint32_t pad; int mValue; };
 struct cInfoMgr { cInfoRec* FUN_007db5e0(uint32_t x); };
 void* operator new[](size_t);
@@ -541,7 +544,7 @@ struct cTimelineSporepediaCardData : cCardBaseA, cCardBaseB, cCardBaseC {
     void FUN_00642230(IResource* res);
 };
 struct AutoRefExt { void assign(IRefCounted* p); };   // 0x00B5F950
-void FUN_006ac0a0(int a, IRefCounted* p);              // 0x006AC0A0
+extern "C" bool FUN_006ac0a0(uint32_t a, IRefCounted* p) throw(...);   // 0x006AC0A0
 void FUN_005bf0e0(void* key, void* slot);              // 0x005BF0E0
 
 // @ 0x00641af0
@@ -641,10 +644,10 @@ void cTimelineSporepediaCardData::FUN_00641e40(bool arg)
     }
 }
 
+namespace mig_00612270 { struct IRefObj; struct cPollinatorLookup { bool Lookup(unsigned __int64 id, IRefObj** out, bool b); }; }   // 0x00612F50
 struct cThumbOwner { char pad[0x5c]; struct cListenerSet* pMgr; };
 struct cListenerSet {
     bool contains(uint32_t type);                                             // 0x00613860
-    bool FUN_00612f50(uint32_t a, uint32_t b, AutoRef<IRefCounted>* out, int c);  // 0x00612F50
 };
 cThumbOwner* FUN_0067cb30();   // 0x0067CB30
 
@@ -659,7 +662,7 @@ IRefCounted* cTimelineSporepediaCardData::FUN_00641fd0()
         if (m) {
             if (m->contains(mKey[1])) {
                 AutoRef<IRefCounted> tmp;
-                if (m->FUN_00612f50(id[0], id[1], &tmp, 0))
+                if (((mig_00612270::cPollinatorLookup*)m)->Lookup(*(unsigned __int64*)id, (mig_00612270::IRefObj**)&tmp, false))
                     return tmp.mpObject;
             }
         }
@@ -695,9 +698,9 @@ void cTimelineSporepediaCardData::FUN_00642230(IResource* res)
                 mField28 = bRef.mpObject->mField18;
                 EditorValidityBits col;
                 bRef.mpObject->GetValidity(&col, 1);
-                mb25 = FUN_004f3d60(col, g_15da8e0);
-                mb24 = FUN_004f3d60(col, g_15dab18);
-                mb26 = FUN_004f3d60(col, g_15da80c);
+                mb25 = FUN_004f3d60(col, SP::EditorValidity::sBits8e0);
+                mb24 = FUN_004f3d60(col, SP::EditorValidity::sBitsb18);
+                mb26 = FUN_004f3d60(col, SP::EditorValidity::sBits80c);
                 TmpVec vec;
                 if (FUN_004f5720(bRef.mpObject, &vec)) {
                     mVec.ReserveVec((int)(vec.mpEnd - vec.mpBegin));
@@ -721,10 +724,10 @@ void cTimelineSporepediaCardData::FUN_00642230(IResource* res)
         }
     }
     mField6c = 0;
-    if (FUN_0067dea0()) {
+    if (PackageManager()) {
         for (uint32_t i = 0; i < (uint32_t)(mVec.mpEnd - mVec.mpBegin); ++i) {
             uint32_t x = (uint32_t)mVec.mpBegin[i];
-            cInfoRec* r = ((cInfoMgr*)FUN_0067dea0())->FUN_007db5e0(x);
+            cInfoRec* r = ((cInfoMgr*)PackageManager())->FUN_007db5e0(x);
             if (r) {
                 int* q = &r->mValue;
                 if (r->mValue < mField6c)
@@ -764,8 +767,12 @@ struct Key3 {
     }
 };
 struct QueryKey { uint32_t a, b, c, d; };
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode* n);
 namespace eastl {
-eastl::rbtree_node_base* RBTreeIncrement(eastl::rbtree_node_base*);
+__forceinline eastl::rbtree_node_base* RBTreeIncrement(eastl::rbtree_node_base* n) {   // 0x00921580
+    return (eastl::rbtree_node_base*)::RBTreeIncrement((::RBNode*)n);
+}
 void RBTreeErase(eastl::rbtree_node_base*, eastl::rbtree_node_base*);
 void RBTreeInsert(eastl::rbtree_node_base*, eastl::rbtree_node_base*, eastl::rbtree_node_base*, int);
 }
@@ -813,8 +820,12 @@ template <class T> struct VecT {
     void Init(uint32_t n, void* alloc);
     void swap(VecT& o);
 };
+struct SpUIntVector { void DoInsertValue(unsigned int* pos, const unsigned int& v); };   // 0x004558a0
+template <> __forceinline void VecT<uint32_t>::DoInsertValue(uint32_t* pos, const uint32_t& v) {
+    ((SpUIntVector*)this)->DoInsertValue(pos, v);
+}
 typedef VecT<uint32_t> VecU;
-struct Target { void Set(const void* p); };
+namespace SP { template <class T> struct sp_vector { void push_back(const T& v); }; }   // 0x005965b0
 
 // @ 0x642530
 struct CExt_s00ec30e0 {
@@ -826,7 +837,7 @@ struct CExt_s00ec30e0 {
     union { float f; uint32_t i; } v0;
     float v1, v2;
     char pad2[4];
-    Target tgt;
+    SP::sp_vector<void*> tgt;
     void HandleMessage(const uint32_t* m);
 };
 void CExt_s00ec30e0::HandleMessage(const uint32_t* m) {
@@ -859,7 +870,7 @@ void CExt_s00ec30e0::HandleMessage(const uint32_t* m) {
         }
         return;
     case 0x17a1c72d:
-        if (m[1] == 0x2e1a75d) tgt.Set(&m[2]);
+        if (m[1] == 0x2e1a75d) tgt.push_back(*(void* const*)&m[2]);
         return;
     case 0x665f917:
         if (m[1] == 0x2e1a75d) f25 = m[2] == 1;
@@ -890,11 +901,11 @@ struct GridHelper {
 bool GridHelper::GetEventIDs(VecU* v) {
     if (AT(uint32_t, 8) == 0x2b978c46) {
         void* h = &AT(uint32_t, 4);
-        v->push_back(SP::W1G2_55::FindModelPart((SP::W1G2_55::ResKey3 *)h, 0xa426730b));
-        v->push_back(SP::W1G2_55::FindModelPart((SP::W1G2_55::ResKey3 *)h, 0xad56080c));
-        v->push_back(SP::W1G2_55::FindModelPart((SP::W1G2_55::ResKey3 *)h, 0xf71fa311));
-        v->push_back(SP::W1G2_55::FindModelPart((SP::W1G2_55::ResKey3 *)h, 0xbeb528cb));
-        v->push_back(SP::W1G2_55::FindModelPart((SP::W1G2_55::ResKey3 *)h, 0x2db6dad3));
+        v->push_back(SP::W1G2_55::FindModelPart((SP::W1G2_55::Key *)h, 0xa426730b));
+        v->push_back(SP::W1G2_55::FindModelPart((SP::W1G2_55::Key *)h, 0xad56080c));
+        v->push_back(SP::W1G2_55::FindModelPart((SP::W1G2_55::Key *)h, 0xf71fa311));
+        v->push_back(SP::W1G2_55::FindModelPart((SP::W1G2_55::Key *)h, 0xbeb528cb));
+        v->push_back(SP::W1G2_55::FindModelPart((SP::W1G2_55::Key *)h, 0x2db6dad3));
         return true;
     }
     return false;
@@ -967,19 +978,20 @@ RCObj* GridHelper::FindB(uint32_t k) {
 
 // ---- helpers called by vector<QueryKey> / rbtree ----
 void MoveUninit(QueryKey** out, QueryKey* first, QueryKey* last, QueryKey* dest, QueryKey* extra);
-QueryKey* CopyBackward(QueryKey* first, QueryKey* last, QueryKey* destEnd);
+extern "C" QueryKey* do_copy_00edba80(QueryKey* first, QueryKey* last, QueryKey* destEnd);   // 0x00edba80
 void FillRange(QueryKey* first, QueryKey* last, const QueryKey* v);
 void FillN(QueryKey* dest, uint32_t n, const QueryKey* v, QueryKey* extra);
 QueryKey* UCopy(QueryKey* first, QueryKey* last, QueryKey* dest);
 QueryKey* CopyRange(QueryKey* first, QueryKey* last, QueryKey* dest);
 struct InsertIter16 { QueryKey* mpCurrent; InsertIter16() : mpCurrent(0) {} };
 struct InsertTag16 {};
-InsertIter16 InsertUninitCopy(const QueryKey* first, const QueryKey* last, QueryKey* dest, InsertTag16);
+extern "C" void UninitCopy16();   // 0x007f1890
+typedef InsertIter16 (__cdecl* FnUninitCopy16)(const QueryKey*, const QueryKey*, QueryKey*, InsertTag16);
 void InsertUninitFillN(QueryKey* dest, unsigned n, const QueryKey* value, InsertTag16);
 static __forceinline QueryKey* UninitCopyTail(QueryKey* first, QueryKey* last, QueryKey* dest)
 {
     InsertTag16 tag;
-    const InsertIter16 i(InsertUninitCopy(first, last, dest, tag));
+    const InsertIter16 i(((FnUninitCopy16)UninitCopy16)(first, last, dest, tag));
     return i.mpCurrent;
 }
 static __forceinline QueryKey* CopyTail(QueryKey* first, QueryKey* last, QueryKey* dest) { return (QueryKey*)UCopy(first, last, dest); }
@@ -1000,7 +1012,7 @@ void VecT<QueryKey>::DoInsertValues(QueryKey* position, uint32_t n, const QueryK
             if (n < nExtra) {
                 UninitCopyTail(pEnd - n, pEnd, pEnd);
                 mpEnd += n;
-                CopyBackward(position, pEnd - n, pEnd);
+                do_copy_00edba80(position, pEnd - n, pEnd);
                 FillRange(position, position + n, &temp);
             } else {
                 UninitFillTail(pEnd, n - nExtra, &temp);
@@ -1366,7 +1378,7 @@ struct MapUU {
     Iter DoInsertValueHint(Iter hint, const uint32_t* kv, Tag);
     uint32_t* operator_idx(const uint32_t* k);
 };
-struct HubC { void Clear(); };   // 0x00643940
+namespace port_00643940 { struct HubC { void Clear(); }; }   // 0x00643940
 
 struct Tag_00643b50 { uint32_t v; Tag_00643b50() {} };
 struct Iter_00643b50 { QueryKey* p; Iter_00643b50(QueryKey* x) : p(x) {} };
@@ -1446,7 +1458,7 @@ void cBrowserConfig::ClearAll() {
     t1->size = 0;
     t1->anchor.mpNodeLeft = &t1->anchor;
     t1->anchor.mpNodeRight = &t1->anchor;
-    ((HubC*)this)->Clear();
+    ((port_00643940::HubC*)this)->Clear();
 }
 
 struct CardData { CardData* ctor(); };
@@ -1668,7 +1680,7 @@ bool cBrowserConfig::Want(const Key3* k) {
 
 // @ 0x00644550
 void cBrowserConfig::Load(VecT<Key3>* v, char b) {    AT(uint8_t, 0xa10) = 0;
-    ((HubC*)this)->Clear();
+    ((port_00643940::HubC*)this)->Clear();
     if (v) {
         if (!b) AT(VecE, 0x78).Reserve((uint32_t)(((char*)v->mpEnd - (char*)v->mpBegin) >> 4));
         else AT(VecE, 0x78).set_capacity_impl(0xffffffff);
@@ -1689,7 +1701,7 @@ void cBrowserConfig::Load2(VecT<Key3>* src) {
         tmp.push_back(e);
     }
     AT(uint8_t, 0xa10) = 0;
-    ((HubC*)this)->Clear();
+    ((port_00643940::HubC*)this)->Clear();
     int n = (int)(tmp.mpEnd - tmp.mpBegin);
     VecE& v = AT(VecE, 0x78);
     v.Reserve(n);

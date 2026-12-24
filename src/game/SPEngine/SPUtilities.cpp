@@ -24,7 +24,8 @@ struct EStrC {
     EStrC() : mpBegin((char*)gEmptyString16), mpEnd((char*)gEmptyString16), mpCapacity((char*)gEmptyString16 + 1) {}
     ~EStrC() { if ((mpCapacity - mpBegin) > 1 && mpBegin) ::operator delete[](mpBegin); }
 };
-int __cdecl EStrC_sprintf(EStrC* s, const char* fmt, ...);
+struct BasicString8;
+BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);   // 0x00472fe0
 struct EStrWInsert {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -82,7 +83,7 @@ void __cdecl SporeAlert(const char* msg, int line, int type)
     case 2: uType = 0x52010; break;
     }
     EStrC str;
-    EStrC_sprintf(&str, "%s [%d]", msg, line);
+    StrSprintf((BasicString8*)&str, "%s [%d]", msg, line);
     MessageBoxA(0, str.mpBegin, "Alert", uType);
 }
 }  // namespace SP

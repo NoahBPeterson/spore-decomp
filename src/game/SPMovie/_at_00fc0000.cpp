@@ -40,10 +40,11 @@ struct ChunkTracker {
 
 // ---- items of slice s00fcd210 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void sub_00fd2970(void*);   // 0xfd2970
-extern "C" void sub_00fd5fa0(void);    // 0xfd5fa0
-extern "C" void sub_00fd69c0(void*, int, int); // 0xfd69c0
+void FUN_00fd5fa0(void);                // 0xfd5fa0
+struct Vp6Ctx_s00fd6220;
+extern "C" int vp6_ctx_create(Vp6Ctx_s00fd6220**, int, int); // 0xfd69c0
 struct Vp6DecoderHandle;
-extern "C" int sub_00fd6c10(Vp6DecoderHandle*); // 0x00fd6c10
+extern "C" int vp6_ctx_destroy(Vp6Ctx_s00fd6220**); // 0x00fd6c10
 typedef unsigned char  u8;
 extern "C" char g_1491fd8[];
 struct Vp6Ext {
@@ -132,7 +133,7 @@ struct DcNeighbour {
     unsigned short mType;    // +0x08
     short          mDc;      // +0x0a
 };
-extern "C" byte FUN_00fd36c0(int p, short* dst, int flag,
+byte FUN_00fd36c0(int p, short* dst, int flag,
                              byte* a4, byte* a5);            // 0xfd36c0  plain PCM
 // Quantizer table index (luma 0, chroma 1) of each of a macroblock's six blocks.
 extern const byte kPlaneForBlock[6] = { 0, 0, 0, 0, 1, 1 };
@@ -208,6 +209,19 @@ void FUN_00fcf9a0(int p, int pos, int ch, byte sel, int* out);
 // ---- items of slice s00fcfe60 end
 
 // ---- items of slice s00fc9310 begin (local stand-ins for the movie decoder's classes)
+// The queue operations defined in videorenderablemanager.cpp.
+struct VideoRenderableManager {
+    void AddToRendererList(void* renderable);
+    unsigned int GetRendererListSize();
+    void AddToDecoderList(void* renderable);
+    unsigned int GetDecoderListSize();
+    unsigned int PopFromEmptyList();
+    unsigned int PeekFilledList();
+    unsigned int PopFromFilledList();
+    unsigned int PopFromRendererList();
+    unsigned int GetFromDecoderList(unsigned int i);
+    unsigned int RemoveFromDecoderList(unsigned int i);
+};
 namespace rw { namespace movie {
 struct ICoreAllocator_s00fc94f0 {
     virtual void  v0();
@@ -259,32 +273,19 @@ struct VideoRenderable_s00fc94f0 {
     void Release();
     void Reset();
 };
-struct VideoRenderableManager {
-    void* mAllocator;
-    void* mEmptyList;
-    void* mFilledList;
-    void* mSentToDecoderList;
-    void* mSentToRendererList;
-    unsigned int mPad14;
-    unsigned char mListMutex[0x30];
-    void* mComparator;
-
+struct VideoRenderableManager : ::VideoRenderableManager {
     void ShutdownAll();
     void AddToEmptyList(void* renderable);
     unsigned int GetEmptyListSize();
     void AddToFilledList(void* renderable);
     VideoRenderable_s00fc94f0* PeekFilledListIndex(unsigned int i);
     unsigned int GetFilledListSize();
-    void AddToRendererList(void* renderable);
-    unsigned int GetRendererListSize();
-    void AddToDecoderList(void* renderable);
-    unsigned int GetDecoderListSize();
-    VideoRenderable_s00fc94f0* PopFromEmptyList();
-    VideoRenderable_s00fc94f0* PeekFilledList();
-    VideoRenderable_s00fc94f0* PopFromFilledList();
-    VideoRenderable_s00fc94f0* PopFromRendererList();
-    VideoRenderable_s00fc94f0* GetFromDecoderList(unsigned int i);
-    VideoRenderable_s00fc94f0* RemoveFromDecoderList(unsigned int i);
+    VideoRenderable_s00fc94f0* PopFromEmptyList() { return (VideoRenderable_s00fc94f0*)::VideoRenderableManager::PopFromEmptyList(); }
+    VideoRenderable_s00fc94f0* PeekFilledList() { return (VideoRenderable_s00fc94f0*)::VideoRenderableManager::PeekFilledList(); }
+    VideoRenderable_s00fc94f0* PopFromFilledList() { return (VideoRenderable_s00fc94f0*)::VideoRenderableManager::PopFromFilledList(); }
+    VideoRenderable_s00fc94f0* PopFromRendererList() { return (VideoRenderable_s00fc94f0*)::VideoRenderableManager::PopFromRendererList(); }
+    VideoRenderable_s00fc94f0* GetFromDecoderList(unsigned int i) { return (VideoRenderable_s00fc94f0*)::VideoRenderableManager::GetFromDecoderList(i); }
+    VideoRenderable_s00fc94f0* RemoveFromDecoderList(unsigned int i) { return (VideoRenderable_s00fc94f0*)::VideoRenderableManager::RemoveFromDecoderList(i); }
 };
 struct Semaphore_s00fc94f0 { int Post(int count); };
 struct Thread_s00fc94f0 : EA::Thread::Thread {};
@@ -315,7 +316,7 @@ struct MovieDecoder_s00fc94f0 {
 };
 void DecodeVideoFrame(VideoRenderable_s00fc94f0* r, MovieDecoder_s00fc94f0* dec);
 }}  // namespace rw::movie
-void ThreadRelease(rw::movie::Thread_s00fc94f0* t);
+void ThreadRelease(void** t);
 void DestructSemaphore(void **s);
 // ---- items of slice s00fc9310 end
 
@@ -606,13 +607,10 @@ public:
 // ---- items of slice s00fc6640 end
 
 // ---- items of slice s00fc7430 begin (local stand-ins for the audio streams)
+#include "AVIUtils.h"
 extern "C" char g_14916c0[];   // 0x014916c0
 extern "C" char g_1491730[];   // 0x01491730
 extern "C" char g_14917c0[];   // 0x014917c0
-extern "C" char g_15b179c[];   // 0x015b179c
-extern "C" char g_15b17dc[];   // 0x015b17dc
-extern "C" char g_15b17e0[];   // 0x015b17e0
-extern "C" char g_15b17e8[];   // 0x015b17e8
 
 struct Vtbl { void* p[64]; };
 
@@ -686,14 +684,14 @@ void AudioUnlock();                                 // 0x01133460
 int FUN_011335a0(int stream, int *out);           // 0x011335a0
 int FUN_01133470(unsigned int value, int *out);            // 0x01133470
 int FUN_011336b0(int stream, int flag, float v); // 0x011336b0
-void FUN_011339d0(void* stream, int flags);         // 0x011339d0
-void FUN_01133a20(int handle, int flags);           // 0x01133a20
+int FUN_011339d0(int stream, int flags);         // 0x011339d0
+int FUN_01133a20(int handle, short flags);           // 0x01133a20
 bool FUN_00fc8300(unsigned* p);                     // 0x00fc8300
 uint8_t FUN_00fc8330(uint32_t* p);                  // 0x00fc8330
 // ---- items of slice s00fc7430 end
 
 // ---- items of slice s00fc1660 begin (lifted byte-exact form)
-struct VecBase { int DestroyRange(unsigned int, unsigned int); }; // 0x0070f520
+struct VecBase { void DestroyRange(void**, void**); }; // 0x0070f520
 // ---- items of slice s00fc1660 end
 
 // ---- items of slice s00fcb210 begin (local stand-ins for the movie timer)
@@ -745,7 +743,7 @@ extern "C" void __fastcall FUN_00fc1660(char* self, int edx_unused)
     t1010 = (int)CopyRefPtrRange((void **)((unsigned int)(t1009)), (void **)((unsigned int)(t1009)), (void **)((unsigned int)(t1008)));
     t1013 = (int)(*(int*)((char*)(t1007) + 4));
     t1014 = (int)(t1007);
-    ((VecBase*)(t1014))->DestroyRange((unsigned int)(t1010), (unsigned int)(t1013));
+    ((VecBase*)(t1014))->DestroyRange((void **)(t1010), (void **)(t1013));
     t1018 = (int)(t1009 - t1008);
     t1019 = (int)(t1018 >> (int)2);
     t1020 = (int)(-t1019);
@@ -794,7 +792,7 @@ void StreamB::SetGain(float gain)
 void StreamB::FUN_00fc8040()
 {
   AudioLock();
-  FUN_011339d0((void*)mField08, 0);
+  FUN_011339d0(mField08, 0);
   AudioUnlock();
 }
 
@@ -802,7 +800,7 @@ void StreamB::FUN_00fc8040()
 void StreamB::FUN_00fc8060()
 {
   AudioLock();
-  FUN_011339d0((void*)mField08, 0x1000);
+  FUN_011339d0(mField08, 0x1000);
   AudioUnlock();
 }
 
@@ -838,15 +836,15 @@ bool FUN_00fc8300(unsigned* p)
 {
   unsigned t = *p;
   unsigned short hi = (unsigned short)(t >> 16);
-  return t == *(unsigned*)g_15b179c || hi == *(unsigned short*)g_15b17dc ||
-         hi == *(unsigned short*)g_15b17e0;
+  return t == rw::movie::AVIUtils::FCC_RIFF || hi == rw::movie::AVIUtils::TCC_chunkTypeDIBbits ||
+         hi == rw::movie::AVIUtils::TCC_chunkTypeDIBcompressed;
 }
 
 // @ 0x00fc8330
 uint8_t FUN_00fc8330(uint32_t* p)
 {
   uint16_t hi = (uint16_t)(*(volatile uint32_t*)p >> 16);
-  return (hi == *(uint16_t*)g_15b17e8) ? 1 : 0;
+  return (hi == rw::movie::AVIUtils::TCC_chunkTypeWaveBytes) ? 1 : 0;
 }
 
 // @ 0x00fc8370
@@ -1028,7 +1026,7 @@ void MovieDecoder_s00fc94f0::Teardown()
 namespace rw { namespace movie {
 void MovieDecoder_s00fc94f0::Release()
 {
-    ThreadRelease(mVideoDecodeThread);
+    ThreadRelease((void**)mVideoDecodeThread);
     mAllocator->Free(mVideoThreadData, 0);
     DestructSemaphore((void **)mEmptyVideoRenderablesSemaphore);
     mAllocator->Free(mField30, 0);
@@ -1098,14 +1096,14 @@ void Vp6Ext::Ctor3E0(int p2, int p3, int p4)
     *(int*)(self + 0x14) = p4;
     *(int*)(self + 0x0c) = 0;
     sub_00fd2970((void*)p2);
-    sub_00fd5fa0();
-    sub_00fd69c0((void*)(self + 0x18), *(int*)(self + 0x10), *(int*)(self + 0x14));
+    FUN_00fd5fa0();
+    vp6_ctx_create((Vp6Ctx_s00fd6220**)(self + 0x18), *(int*)(self + 0x10), *(int*)(self + 0x14));
 }
 
 // @ 0x00fcd430
 void Vp6Stream43::Method430()
 {
-    sub_00fd6c10(&mDecoder);
+    vp6_ctx_destroy((Vp6Ctx_s00fd6220**)&mDecoder);
     NoOp();
 }
 

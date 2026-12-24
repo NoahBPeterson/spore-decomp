@@ -27,7 +27,7 @@ static inline u8   ld8(void* base, u32 off) { return *(u8*)((char*)base + off); 
 static inline void st8(void* base, u32 off, u8 v) { *(u8*)((char*)base + off) = v; }
 
 // ---- image globals ---------------------------------------------------------
-extern u32 g_rwFsAllocator;              // 0x016f4b10  ?g_rwFsAllocator@@3PAXA
+extern void* g_rwFsAllocator;            // 0x016f4b10
 extern u32 g_rwFsStream;                 // 0x016f4b0c  the singleton StreamImpl
 extern u32 g_driveList[32];               // 0x016f4b88  ?g_driveList@@3PADA
 
@@ -37,13 +37,21 @@ extern const int g_timeout_14f6518;       // 0x014f6518
 // ---- callees (no recovered mangled names; named by address) ----------------
 void* StreamImpl_new(u32 size);                              // 0x011e6d20
 void  __fastcall filesys_init(void* self);                   // 0x011e5a10
-struct EAMutex {
-    void Lock(const int* pTimeout);                          // 0x011ec170
-    int Unlock();                                           // 0x011ec230
+struct Mutex {
+    int Lock(unsigned int* timeout);                             // 0x011ec170
+    int Unlock();                                                // 0x011ec230
+    Mutex* ctor0(int parameters, char useDefaults);              // 0x011ec260
+    void Destroy();                                              // 0x011ec0f0
 };
 struct EAWaitObj {
-    int  condWait(void* pMutex, const int* pTimeout);            // 0x011ec410
-    char condSignal(char a);                                      // 0x011ec4e0
+    int  condWait(Mutex* mutex, unsigned int* timeout);          // 0x011ec410
+    char condSignal(char a);                                     // 0x011ec4e0
+    EAWaitObj* ctor(int parameters, char useDefaults);           // 0x011ec390
+};
+void __fastcall f_011ec2d0(char* waitObject);                    // 0x011ec2d0
+struct EAMutex {
+    void Lock(const int* pTimeout) { ((Mutex*)this)->Lock((unsigned int*)pTimeout); }
+    int Unlock() { return ((Mutex*)this)->Unlock(); }
 };
 
 // The intrusive request list at StreamImpl+8 and the StreamImpl request queue itself: both are
@@ -121,6 +129,7 @@ struct StreamFile {
     void* insertRequest(void* node);                         // 0x011e60b0
     void  openRecord();                                     // 0x011e62b0
     void  queueRequest(void* node);                          // 0x011e6340
+    void  cancelRequest(void* node, u32 reason);             // 0x011e6450
 };
 // The IResourceAllocator_s011e60b0 the stream keeps at +0x120; slot 10 (vtable +0x28) maps a request chunk
 // to its absolute position in the async window.
@@ -130,22 +139,39 @@ struct IResourceAllocator_s011e60b0 {
     virtual u64  windowBase(u32 chunk);                      // vtable +0x28
 };
 
-void  ThreadSleep(const u32& ms) throw();                       // 0x011ec7e0  SleepEx(*p,1)
+void  ThreadSleep(unsigned long* ms) throw();                   // 0x011ec7e0  SleepEx(*p,1)
+inline void ThreadSleep(const u32& ms) throw() { ThreadSleep((unsigned long*)&ms); }
 u32   GetThreadTime(void);                                   // 0x011ec7f0
-struct ThreadStarter { void createThread(void* routine, void* arg, void* context, void* name); };   // 0x011ecc20
-struct RefCountedHead { void Init(); };                      // 0x011ec800
+struct ThreadDesc;
+struct ThreadStarter { void* createThread(int routine, int arg, ThreadDesc* desc, int start); };   // 0x011ecc20
+int* __fastcall f_011ec800(int* head);                       // 0x011ec800
+int* __fastcall f_011ec830(int* count);                      // 0x011ec830
+void __fastcall f_011ecb00(int** count);                     // 0x011ecb00
+struct RefCountedHead { void Init() { f_011ec800((int*)this); } };
 u32   RefCounted_tag(void);                                  // 0x011ec820
 int FUN_011ebd30();                                    // drive-letter enumeration
 u32   FUN_011e58f0(void);                                    // global filesys context accessor
-void  StringnCopy(void* dst, const void* src, u32 n);        // 0x011eba20
+char* rw_stdc_StringnCopy(char* dst, const char* src, int n);   // 0x011eba20
 void  memset16(void* dst, int n);                            // 0x011ea8f0
 
-void  ArenaPathHolder_Split(const char* path);               // 0x011e5900
 
 // ---- the stream's sub-object: mutex + condition variables + request lists ---
-struct MutexObject { MutexObject(const void* parameters, int useDefaults) throw(); ~MutexObject() throw(); int m[11]; };   // 0x011ec260, 0x011ec0f0
-struct WaitObject { WaitObject(const void* parameters, int useDefaults) throw(); ~WaitObject() throw(); void condSignal(int all) throw(); int m[22]; };      // 0x011ec390, 0x011ec2d0
-struct StreamRefCount { StreamRefCount() throw(); ~StreamRefCount() throw(); int m; };                                                // 0x011ec830, 0x011ecb00
+struct MutexObject {                                                                  // 0x011ec260, 0x011ec0f0
+    MutexObject(const void* parameters, int useDefaults) throw() { ((Mutex*)this)->ctor0((int)parameters, (char)useDefaults); }
+    ~MutexObject() throw() { ((Mutex*)this)->Destroy(); }
+    int m[11];
+};
+struct WaitObject {                                                                   // 0x011ec390, 0x011ec2d0
+    WaitObject(const void* parameters, int useDefaults) throw() { ((EAWaitObj*)this)->ctor((int)parameters, (char)useDefaults); }
+    ~WaitObject() throw() { f_011ec2d0((char*)this); }
+    void condSignal(int all) throw() { ((EAWaitObj*)this)->condSignal((char)all); }
+    int m[22];
+};
+struct StreamRefCount {                                                               // 0x011ec830, 0x011ecb00
+    StreamRefCount() throw() { f_011ec830(&m); }
+    ~StreamRefCount() throw() { f_011ecb00((int**)this); }
+    int m;
+};
 // The requests still queued: clearing the list also takes every request out of its chain.
 struct RequestLink { RequestLink* m_next; };
 struct RequestChain
@@ -266,7 +292,7 @@ struct FileStreamList {
             last->m_00.mpNext = stream;
     }
 };
-extern FileStreamList* g_streamListHead;    // 0x016f4b0c
+extern u32 g_rwFsStream;                    // 0x016f4b0c  (the list of streams)
 
 // ------------------------------------------------------------------ path holder
 struct ArenaPathPiece {
@@ -285,7 +311,8 @@ struct ArenaPathHolder {
 };
 
 void __cdecl FUN_011ea8f0(void* p, u32 n);                   // 0x011ea8f0  memset16
-extern "C" void* __cdecl FUN_011e5ff0(const char* path, int relativeToCurrent);   // 0x011e5ff0
+struct StreamSync;
+StreamSync* __cdecl DeviceGetInstance(const char* name, int shared);   // 0x011e5ff0
 
 // @ 0x011e5900
 void ArenaPathHolder::Split(const char* path)
@@ -309,7 +336,7 @@ void ArenaPathHolder::Split(const char* path)
             ++it;
         }
         pieces[i].start = hold;
-        pieces[i].device = FUN_011e5ff0(hold, 0);
+        pieces[i].device = DeviceGetInstance(hold, 0);
         ++i;
     }
     char* end = (char*)pieces[i - 1].start;
@@ -323,7 +350,7 @@ void ArenaPathHolder::Split(const char* path)
 void __stdcall rw_stream_push(void* allocator, void* flags)
 {
     StreamSubObject* stream = new StreamSubObject(allocator, (unsigned int)flags);
-    g_streamListHead->PushBack(stream);
+    ((FileStreamList*)g_rwFsStream)->PushBack(stream);
 }
 
 // ===========================================================================
@@ -413,13 +440,13 @@ void __fastcall filesys_reset(void* self)
 
     char cwd[0x200];
     cwd[0] = 0;
-    ArenaPathHolder_Split(cwd);
+    ((ArenaPathHolder*)self)->Split(cwd);
 }
 
 // @ 0x011e5cd0
 void* filesys_create(void* desc)
 {
-    g_rwFsAllocator = ld32(desc, 4);
+    g_rwFsAllocator = (void*)ld32(desc, 4);
     u32* raw = (u32*)StreamImpl_new(0x30);
     void* out = 0;
     if (raw) {
@@ -476,7 +503,7 @@ void StreamSync::WaitForOp(void* slot, u32* deadline)
     while (ld32(slot, 4) == 0) {
         if (*deadline <= GetThreadTime())
             break;
-        ((EAWaitObj*)((char*)this + 0xc8))->condWait(mtx, (const int*)deadline);
+        ((EAWaitObj*)((char*)this + 0xc8))->condWait((Mutex*)mtx, (unsigned int*)deadline);
     }
     ((EAMutex*)mtx)->Unlock();
 }
@@ -568,7 +595,7 @@ StreamSubObject::~StreamSubObject() throw()
 // otherwise fall back to the root / current device.
 // ===========================================================================
 // @ 0x011e5ff0
-extern "C" void* __cdecl FUN_011e5ff0(const char* a4, int a8)
+StreamSync* __cdecl DeviceGetInstance(const char* a4, int a8)
 {
     int t1002;
     int t1004;
@@ -605,7 +632,7 @@ extern "C" void* __cdecl FUN_011e5ff0(const char* a4, int a8)
         t1012 = (int)(t1007 - t1002);
         t1013 = (int)(t1012 + (int)1);
         t1014 = (int)((int)&v_l16);
-        StringnCopy((void*)t1014, (const void*)t1002, (u32)t1013);
+        rw_stdc_StringnCopy((char*)t1014, (const char*)t1002, t1013);
         t1018 = (int)FUN_011e58f0();
         t1021 = (int)(*(int*)((char*)(t1018)));
         if (t1021 != (int)0) {
@@ -617,7 +644,7 @@ extern "C" void* __cdecl FUN_011e5ff0(const char* a4, int a8)
                     t1025 = (int)StringCompareNoCase((const char *)((void*)t1024), (const char *)((void*)t1023));
                     if (t1025 == (int)0) {
                         t1032 = (int)(t1021);
-                        return (void*)(t1032);
+                        return (StreamSync*)(t1032);
                     }
                     t1021 = (int)(*(int*)((char*)(t1021)));
                     if (t1021 != (int)0) {
@@ -628,7 +655,7 @@ extern "C" void* __cdecl FUN_011e5ff0(const char* a4, int a8)
             }
         }
         t1029 = (int)((int)0);
-        return (void*)(t1029);
+        return (StreamSync*)(t1029);
     }
     t1034 = (unsigned char)(*(unsigned char*)((char*)(t1002)));
     if (t1034 != (unsigned char)47) {
@@ -638,17 +665,17 @@ extern "C" void* __cdecl FUN_011e5ff0(const char* a4, int a8)
                 t1036 = (int)FUN_011e58f0();
                 t1039 = (int)(*(int*)((char*)(t1036) + 32));
                 t1040 = (int)(*(int*)((char*)(t1039) + 4));
-                return (void*)(t1040);
+                return (StreamSync*)(t1040);
             }
             t1043 = (int)FUN_011e58f0();
             t1046 = (int)(*(int*)((char*)(t1043) + 16));
-            return (void*)(t1046);
+            return (StreamSync*)(t1046);
         }
     }
     t1049 = (int)FUN_011e58f0();
     t1052 = (int)(*(int*)((char*)(t1049) + 32));
     t1053 = (int)(*(int*)((char*)(t1052) + 4));
-    return (void*)(t1053);
+    return (StreamSync*)(t1053);
 }
 
 // ===========================================================================
@@ -721,7 +748,7 @@ u32 __cdecl StreamImpl_worker(void* self)
                 ((EAMutex*)((char*)queue + 0x9c))->Unlock();
             }
             ((EAMutex*)queue->mMutex)->Lock(&g_timeout_14f6518);
-        } else if (((EAWaitObj*)queue->mEvent)->condWait(queue->mMutex, &g_timeout_14f6518) != 0) {
+        } else if (((EAWaitObj*)queue->mEvent)->condWait((Mutex*)queue->mMutex, (unsigned int*)&g_timeout_14f6518) != 0) {
             break;
         }
     } while (!queue->m_05);
@@ -748,7 +775,7 @@ void StreamFile::openRecord()
     context[3] = -1;
     *(u8*)&context[4] = 0;
     u32 tag = RefCounted_tag();
-    ((ThreadStarter*)((char*)this + 0x98))->createThread((void*)StreamImpl_worker, this, context, (void*)tag);
+    ((ThreadStarter*)((char*)this + 0x98))->createThread((int)StreamImpl_worker, (int)this, (ThreadDesc*)context, (int)tag);
     if (!mRunning) {
         do {
             ms = 1;
@@ -809,16 +836,17 @@ void StreamFile::queueRequest(void* request)
 // 0x011e6450 -- request the removal of a request record under the lock.
 // ===========================================================================
 // @ 0x011e6450
-void __fastcall StreamImpl_cancelRequest(void* self, int, void* node, u32 reason)
+void StreamFile::cancelRequest(void* node, u32 reason)
 {
-    ((EAMutex*)((char*)self + 0x14))->Lock(&g_timeout_14f6518);
-    if (((RequestList*)((char*)self + 8))->unlink(node, 0)) {
+    ((EAMutex*)((char*)this + 0x14))->Lock(&g_timeout_14f6518);
+    if (((RequestList*)((char*)this + 8))->unlink(node, 0)) {
         st32(node, 0xc, reason);
-        ((StreamFile*)self)->queueRequest(node);
+        queueRequest(node);
     }
-    ((EAMutex*)((char*)self + 0x14))->Unlock();
+    ((EAMutex*)((char*)this + 0x14))->Unlock();
 }
 
 // Globals this file owns
 const int g_timeout_14f6518 = -1;   // 0x014f6518
 u32 g_rwFsStream;   // 0x016f4b0c
+void* g_rwFsAllocator;   // 0x016f4b10

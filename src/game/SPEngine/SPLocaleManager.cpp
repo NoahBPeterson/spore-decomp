@@ -23,7 +23,13 @@ struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
 struct Deque;
-unsigned int __stdcall DirectoryIteratorRead(wchar_t const*, Deque*, wchar_t const*, unsigned char, unsigned int, bool);  // 0x0092ef40
+namespace EA { namespace IO {
+class DirectoryIterator { public:  // defined in UTFSpore_Win32/EAFileDirectory.cpp
+    unsigned mnListSize; int mnRecursionIndex; wchar_t* mpBaseDirectory; unsigned mBaseDirectoryLength;
+    unsigned Read(const wchar_t* dir, ::Deque* list, const wchar_t* pattern, unsigned flags,
+                  unsigned maxCount, bool wantTimes);  // 0x0092ef40
+};
+}}
 struct DPFile;
 struct ResKey;
 bool OpenPackageRecord(ResKey const*, void*, DPFile**, int, bool);  // 0x00686d90
@@ -899,7 +905,8 @@ bool cLocaleManager::Load(const LocaleLoad::WStrBuf* locale, bool bFlag)
         dq.mpLastBlock = 0;
         dq.mpAlloc = static_cast<EA::Allocator::ICoreAllocator*>(alloc);
         dq.DoInit(0);
-        DirectoryIteratorRead(path.mBegin, (Deque*)&dq, L"*.package", 2, 0x100000, 0);
+        EA::IO::DirectoryIterator iterator = {};
+        iterator.Read(path.mBegin, (Deque*)&dq, L"*.package", 2, 0x100000, 0);
         wchar_t fullBuf[0x100];
         fullBuf[0] = 0;
         WStrBuf full = {fullBuf, fullBuf, fullBuf + 0x100, 0};

@@ -130,7 +130,6 @@ struct cRetailEffectParams {
     cRetailEffectParams();                                 // 0x007d55e0
     ~cRetailEffectParams();                                // 0x007d4ae0
     void UnknownStore(int idx, IUnknown32* p);             // 0x007d4620
-    void FUN_007d6b00(const cRetailEffectParams& x);   // 0x007d6b00
 };
 
 struct VecOut {
@@ -141,7 +140,8 @@ struct VecOut {
 struct Matrix33 {
     float m[9];
     Matrix33(const Matrix33& o);   // 0x0041cb40
-    void Assign(const Matrix33* src) throw();   // 0x0041cb40 (Matrix3::Assign)
+    void Assign(const Matrix33* src) throw()    // 0x0041cb40 (Matrix3::Assign)
+    { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(rw::math::fpu::Matrix33Template<float, 0> const*)src); }
     Matrix33() {}
 };
 
@@ -154,8 +154,10 @@ struct cSwarmTransform {  // size 0x38, POD-compatible with EA::Swarm::cTransfor
     struct Zeroed {};
     cSwarmTransform() {}
     cSwarmTransform(Zeroed) : mFlags(0), mModificationCount(0) {}
-    cSwarmTransform& operator=(const cSwarmTransform& o);  // 0x00537dc0
-    void Concat(const cSwarmTransform& o);                 // 0x00537f40
+    cSwarmTransform& operator=(const cSwarmTransform& o)   // 0x00537dc0
+    { *(cSPTransform*)this = *(const cSPTransform*)&o; return *this; }
+    void Concat(const cSwarmTransform& o)                  // 0x00537f40
+    { ((EA::Swarm::cTransform*)this)->PreTransformBy(*(const EA::Swarm::cTransform*)&o); }
 };
 
 struct cSPTransformOps { cSPTransformOps* Assign(const void* src); };  // 0x00537dc0
@@ -204,9 +206,12 @@ __forceinline void ReleaseMWModel(cMWModel* m) {
         ((DestroyModelFn)vt[0x170 / 4])(m->mWorld, m, (unsigned char)((MWModelFlags(m) >> 31) & 1));
     }
 }
-struct AutoModelRef {
+struct Counted_s0047_8930;
+struct RefPtr { RefPtr& operator=(Counted_s0047_8930* p); };   // 0x00478db0, in SPGonzago/InteractionAgent.cpp
+struct AutoModelRef : RefPtr {
     cMWModel* mpObject;
-    void Assign(cMWModel* m);                 // 0x00478db0
+    void Assign(cMWModel* m)                  // 0x00478db0
+    { RefPtr::operator=((Counted_s0047_8930*)m); }
     ~AutoModelRef() { if (mpObject) ReleaseMWModel(mpObject); }
 };
 
@@ -268,18 +273,33 @@ struct CtrlVec : CtrlVecBase {
     void DoInsertValue(cSplitController* position, const cSplitController& value);
 };
 
+struct CSplitCtor { int* copy(int* src); };   // 0x00799450, in SPEngine/SPAppSplitModelEffect.cpp
 struct cSplitInstance {  // size 0x74
     unsigned char mFlags;                // +0x00
     cSwarmTransform mInstanceTransform;  // +0x04
     cSwarmTransform mFinalTransform;     // +0x3c
     cSplitInstance(int a, const cSwarmTransform& x, int b);  // 0x007d4a40
-    cSplitInstance(const void* src);                          // 0x799450
+    cSplitInstance(const void* src)                           // 0x799450
+    { ((CSplitCtor*)this)->copy((int*)src); }
 };
+struct cElement;
+struct Elem78Iter {
+    char* mIterator;
+    Elem78Iter(char* p) : mIterator(p) {}
+    Elem78Iter(const cElement* p) : mIterator((char*)p) {}
+    Elem78Iter& operator++() { mIterator += 0x78; return *this; }
+    bool operator!=(const Elem78Iter& x) const { return mIterator != x.mIterator; }
+};
+struct Elem78False {};
+extern "C" Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78Iter base, Elem78False) throw(...);  // 0x007d5aa0
 struct cElement {  // size 0x78
     int mNextFree;
     cSplitInstance mData;
 };
-cElement** UninitCopyElements(cElement** out, cElement* first, cElement* last, cElement* dest);  // 0x007d5aa0
+static __forceinline void UninitCopyElements(cElement** out, cElement* first, cElement* last, cElement* dest)  // 0x007d5aa0
+{
+    *out = (cElement*)UninitCopyElem78(Elem78Iter(first), Elem78Iter(last), Elem78Iter(dest), Elem78False()).mIterator;
+}
 void DestroyElementRange(cElement* first, cElement* last);  // 0x007d4940
 cElement* AssignElements(cElement* first, cElement* last, cElement* dest);   // 0x007d6250 (src, srcEnd, dest)
 
@@ -364,6 +384,7 @@ struct CtrlVec5 : CtrlVec {
 struct FloatVec {
     float* mpBegin;
     float* mpEnd;
+    FloatVec& operator=(const FloatVec& x);   // 0x0050d4e0: eastl::vector<float>::operator= (vector<int> folds with it)
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     float operator[](unsigned i) const { return mpBegin[i]; }
     bool CheckSingle(unsigned& last, float& first) const {
@@ -486,23 +507,13 @@ __forceinline void CopyXformInline(cSwarmTransform& d, const cSwarmTransform& s)
     }
 }
 
-struct Elem78Iter {
-    char* mIterator;
-    Elem78Iter(char* p) : mIterator(p) {}
-    Elem78Iter& operator++() { mIterator += 0x78; return *this; }
-    bool operator!=(const Elem78Iter& x) const { return mIterator != x.mIterator; }
-};
-struct Elem78False {};
-extern "C" Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78Iter base, Elem78False) throw(...);  // 0x007d5aa0
 struct Vec78 {
     char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc;
     Vec78(const Vec78& x);
-    void* Allocate(unsigned n, const void* alloc);   // 0x007d48e0
+    void Allocate(unsigned n, const void* alloc)     // 0x007d48e0
+    { ((VecOut*)this)->Allocate(n, (void*)alloc); }
 };
 
-cSplitInstanceList** CopyConstructToPtr(cSplitInstanceList** pDest, const cSplitInstanceList* first, const cSplitInstanceList* last, cSplitInstanceList* dest);  // 0x007d67e0
-void FillConstructN(cSplitInstanceList* dest, size_type n, const cSplitInstanceList* value);  // 0x007d68f0
-cSplitInstanceList* CopyConstructRange(const cSplitInstanceList* first, const cSplitInstanceList* last, cSplitInstanceList* dest);  // 0x007d69f0
 cSplitInstanceList* CopyAssignBackward(const cSplitInstanceList* first, const cSplitInstanceList* last, cSplitInstanceList* dest);  // 0x007d71f0
 void AssignValueRange(cSplitInstanceList* first, cSplitInstanceList* last, const cSplitInstanceList* value);  // 0x007d7240
 
@@ -538,7 +549,7 @@ struct GmeRefVec {
 };
 struct cSafeDynamicKernelStorage { void* CreateRandomKernel(); };  // 0x007df780
 int   Sub_79ab90(int a, void* b, void* c, int d);
-extern Obj* (__cdecl* g_01675ef8)(int a, int b);                   // creates a split component object
+Obj* (__cdecl* g_01675ef8)(int a, int b) = 0;                      // 0x01675ef8: creates a split component object
 struct EffectParamsHelper {
 };
 
@@ -656,6 +667,7 @@ void cGameModelEffect::SetVisible(int visible)
 }
 
 // @ 0x007d48e0
+__declspec(noinline)
 VecOut* VecOut::Allocate(unsigned n, void* alloc)
 {
     (void)alloc;
@@ -694,7 +706,7 @@ void cSplitManager::SetComponentTransform(const cSwarmTransform& t)
     }
 }
 
-extern "C" const float g_vecInitB[3];       // 0x01637118
+extern const float g_splitZeroVec[3];       // 0x01637118
 extern "C" const Matrix33 g_matIdentityB;   // 0x0163725c
 
 // @ 0x007d4a40
@@ -708,14 +720,14 @@ cSplitInstance::cSplitInstance(int a, const cSwarmTransform& x, int b)
     mInstanceTransform.mTranslation[1] = src->mTranslation[1];
     mInstanceTransform.mTranslation[2] = src->mTranslation[2];
     mInstanceTransform.mScale = src->mScale;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&mInstanceTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&src->mRotation)));
+    mInstanceTransform.mRotation.Assign(&src->mRotation);
     mFinalTransform.mFlags = 0;
     mFinalTransform.mModificationCount = 0;
-    mFinalTransform.mTranslation[0] = g_vecInitB[0];
-    mFinalTransform.mTranslation[1] = g_vecInitB[1];
-    mFinalTransform.mTranslation[2] = g_vecInitB[2];
+    mFinalTransform.mTranslation[0] = g_splitZeroVec[0];
+    mFinalTransform.mTranslation[1] = g_splitZeroVec[1];
+    mFinalTransform.mTranslation[2] = g_splitZeroVec[2];
     mFinalTransform.mScale = 1.0f;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&mFinalTransform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&g_matIdentityB)));
+    mFinalTransform.mRotation.Assign(&g_matIdentityB);
     ((cLabelOps*)this)->Propagate(&x);
 }
 
@@ -969,7 +981,7 @@ struct XfInit {
         x.mModificationCount = (uint16_t)(pair >> 16);
         SetTr(x.mTranslation, f1, f2, f3);
         x.mScale = f4;
-        ((rw::math::fpu::Matrix33Template<float, 0>*)&x.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&m)));
+        x.mRotation.Assign(&m);
     }
 };
 // a cSwarmTransform passed by value: retail copies it into the argument slot with the out-of-line copy constructor
@@ -993,7 +1005,7 @@ Elem40::Elem40(const Elem40& o)
 {
     a = o.a; b = o.b;
     f4 = o.f4; f8 = o.f8; fc = o.fc; f10 = o.f10;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&mat)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&o.mat)));
+    mat.Assign(&o.mat);
     f38 = o.f38;
     Obj* p = o.ref.mpObject;
     ref.mpObject = p;
@@ -1044,7 +1056,7 @@ extern "C" void* CopyElem38(void* self, void* a, const void* src) throw(...)
     *(float*)(s + 8) = *(const float*)(o + 8);
     *(float*)(s + 0xc) = *(const float*)(o + 0xc);
     *(float*)(s + 0x10) = *(const float*)(o + 0x10);
-    ((rw::math::fpu::Matrix33Template<float, 0>*)(s + 0x14))->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((const Matrix33*)(o + 0x14))));
+    ((Matrix33*)(s + 0x14))->Assign((const Matrix33*)(o + 0x14));
     ((EA::Swarm::cTransform*)s)->PreTransformBy(*(const EA::Swarm::cTransform*)a);
     return self;
 }
@@ -1061,7 +1073,7 @@ void cGameModelEffect::SetTransforms(const cSwarmTransform& source, const cSwarm
     if (mSplitManager.mpObject) {
         const Matrix33* srot = &source.mRotation;
         CopyXformHead(xf, source);
-        ((rw::math::fpu::Matrix33Template<float, 0>*)&xf.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(srot)));
+        xf.mRotation.Assign(srot);
         xf.mScale = mGameModelScale * xf.mScale;
         xf.mFlags |= 1;
         xf.mModificationCount += 1;
@@ -1111,7 +1123,7 @@ extern "C" Elem78Iter UninitCopyElem78(Elem78Iter first, Elem78Iter last, Elem78
      };
     Elem78Iter currentDest(base);
     for (; first != last; ++first, ++currentDest)
-        ::new ((void*)currentDest.mIterator) LocalElem(*(const LocalElem*)first.mIterator);
+        ::new (currentDest.mIterator) LocalElem(*(const LocalElem*)first.mIterator);
     return currentDest;}
 
 // @ 0x007d5af0
@@ -1155,9 +1167,9 @@ cGameModelEffect::cGameModelEffect(void* desc, int packageID)
 cSplitManager::cSplitManager()
     : mComponentTransform(cSwarmTransform::Zeroed())
 {
-    mComponentTransform.mTranslation[0] = g_vecInitB[0];
-    mComponentTransform.mTranslation[1] = g_vecInitB[1];
-    mComponentTransform.mTranslation[2] = g_vecInitB[2];
+    mComponentTransform.mTranslation[0] = g_splitZeroVec[0];
+    mComponentTransform.mTranslation[1] = g_splitZeroVec[1];
+    mComponentTransform.mTranslation[2] = g_splitZeroVec[2];
     mComponentTransform.mScale = DAT_01485720;
     mComponentTransform.mRotation.Assign(&g_matIdentityB);
     mSplitClientList.mpBegin = 0;
@@ -1284,25 +1296,17 @@ void AnimVec::DoInsertValues(cAnimationInfo* position, unsigned n, const cAnimat
 }
 
 // @ 0x007d61f0
-void* __stdcall AllocAndCopy78(unsigned n, char* first, char* last)
+cElement* CElementVector::AllocElementArray(size_type n, cElement* first, cElement* last)
 {
     char* buf = n ? (char*)operator new(n * 0x78, "App", 0, 0, EASTL_ALLOC_FILE, 0xd1) : 0;
     Elem78False f;
     UninitCopyElem78(Elem78Iter(first), Elem78Iter(last), Elem78Iter(buf), f);
-    return buf;
+    return (cElement*)buf;
 }
 
 typedef cSwarmTransform cTransform;
-struct Elem78 {                                       // cSplitInstanceList::cElement, size 0x78
-    uint32_t mNextFree;                               // +0
-    uint8_t  mFlags;                                  // +4 (cSplitInstance)
-    char pad[3];
-    cTransform mInstanceTransform;                    // +8
-    cTransform mFinalTransform;                       // +0x40
-};
-
 // @ 0x007d6250
-extern "C" Elem78* CopyElems78(Elem78* first, Elem78* last, Elem78* dst) throw(...)
+__declspec(noinline) cElement* AssignElements(cElement* first, cElement* last, cElement* dst)
 {    struct LocalSplitInstance {
          uint8_t mFlags;
          cTransform mInstanceTransform;
@@ -1310,7 +1314,7 @@ extern "C" Elem78* CopyElems78(Elem78* first, Elem78* last, Elem78* dst) throw(.
      };
     for (; first != last; ++dst, ++first) {
         dst->mNextFree = first->mNextFree;
-        *(LocalSplitInstance*)&dst->mFlags = *(const LocalSplitInstance*)&first->mFlags;
+        *(LocalSplitInstance*)&dst->mData = *(const LocalSplitInstance*)&first->mData;
     }
     return dst;}
 
@@ -1343,7 +1347,7 @@ void CtrlVec::DoInsertValue(cSplitController* position, const cSplitController& 
     if (mpEnd != mpCapacity) {
         const cSplitController* pValue = &value;
         if (pValue >= position && pValue < mpEnd) ++pValue;
-        ::new ((void*)mpEnd) cSplitController(*(mpEnd - 1));
+        ::new (mpEnd) cSplitController(*(mpEnd - 1));
         CopyBackwardsTransforms((cSplitControllerElem const*)position, (cSplitControllerElem const*)(mpEnd - 1), (cSplitControllerElem*)mpEnd);
         *position = *pValue;
         ++mpEnd;
@@ -1352,7 +1356,7 @@ void CtrlVec::DoInsertValue(cSplitController* position, const cSplitController& 
         const unsigned nNew = nPrev ? nPrev * 2 : 1;
         cSplitController* const pNew = nNew ? (cSplitController*)operator new(nNew * sizeof(cSplitController), ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1) : 0;
         cSplitController* pNewEnd = CtrlRelocate(mpBegin, position, pNew);
-        ::new ((void*)pNewEnd) cSplitController(value);
+        ::new (pNewEnd) cSplitController(value);
         ++pNewEnd;
         pNewEnd = CtrlRelocate(position, mpEnd, pNewEnd);
         if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
@@ -1533,6 +1537,7 @@ struct SplitIterator_007d69f0 {
     bool operator!=(const SplitIterator_007d69f0& other) const { return mpItem != other.mpItem; }
 };
 // @ 0x007d69f0
+__declspec(noinline)
 SplitList_007d69f0* CopyConstruct_007d69f0(const SplitList_007d69f0* first, const SplitList_007d69f0* last, SplitList_007d69f0* dest)
 {
     for (; first != last; ++first, ++dest)
@@ -1540,9 +1545,24 @@ SplitList_007d69f0* CopyConstruct_007d69f0(const SplitList_007d69f0* first, cons
     return dest;
 }
 
+// the list vector's names for the three copy helpers above
+static __forceinline void CopyConstructToPtr(cSplitInstanceList** pDest, const cSplitInstanceList* first, const cSplitInstanceList* last, cSplitInstanceList* dest)
+{
+    *(SplitIterator_007d67e0*)pDest = CopyConstruct_007d67e0(SplitIterator_007d67e0((SplitList_007d67e0*)first),
+        SplitIterator_007d67e0((SplitList_007d67e0*)last), SplitIterator_007d67e0((SplitList_007d67e0*)dest));
+}
+static __forceinline void FillConstructN(cSplitInstanceList* dest, size_type n, const cSplitInstanceList* value)
+{
+    FillConstruct_007d68f0(SplitIterator_007d68f0((SplitList_007d68f0*)dest), n, *(const SplitList_007d68f0*)value);
+}
+static __forceinline cSplitInstanceList* CopyConstructRange(const cSplitInstanceList* first, const cSplitInstanceList* last, cSplitInstanceList* dest)
+{
+    return (cSplitInstanceList*)CopyConstruct_007d69f0((const SplitList_007d69f0*)first, (const SplitList_007d69f0*)last, (SplitList_007d69f0*)dest);
+}
+
 typedef EA::Swarm::cEffectParams::cParamRec cParamRec;
-struct FloatVec_s007d_67e0 { float* mpBegin; float* mpEnd; float* mpCapacity; int mAlloc; FloatVec_s007d_67e0& FUN_0050d4e0(const FloatVec_s007d_67e0&); };  // eastl vector<float>::operator=
-struct IntVec_s007d_67e0   { int*   mpBegin; int*   mpEnd; int*   mpCapacity; int mAlloc; IntVec_s007d_67e0& FUN_0050d4e0(const IntVec_s007d_67e0&); };  // eastl vector<int>::operator=
+struct FloatVec_s007d_67e0 { FloatVec mValues; float* mpCapacity; int mAlloc; };  // eastl vector<float>::operator=
+struct IntVec_s007d_67e0   { FloatVec mValues; int*   mpCapacity; int mAlloc; };  // eastl vector<int>::operator=
 struct LocalIUnknown32 { void** vftable; };
 struct AutoRefCountIUnknown {
     LocalIUnknown32* mpObject;
@@ -1570,15 +1590,16 @@ struct cEffectParams_s007d_67e0 {                    // retail size 0xd8 (dev PD
     cEffectParams_s007d_67e0& operator=(const cEffectParams_s007d_67e0& x);
 };
 // @ 0x007d6b00
+__declspec(noinline)
 cEffectParams_s007d_67e0& cEffectParams_s007d_67e0::operator=(const cEffectParams_s007d_67e0& x)
 {
     for (int i = 0; i < 25; ++i)
         mFloatParams[i] = x.mFloatParams[i];
-    mFloatParamStorage.FUN_0050d4e0(x.mFloatParamStorage);
+    mFloatParamStorage.mValues = x.mFloatParamStorage.mValues;
     for (int i = 0; i < 9; ++i)
         mIntParams[i] = x.mIntParams[i];
     mUnk9c = x.mUnk9c;
-    mIntParamStorage.FUN_0050d4e0(x.mIntParamStorage);
+    mIntParamStorage.mValues = x.mIntParamStorage.mValues;
     for (int i = 0; i < 9; ++i)
         mUnknownParams[i] = x.mUnknownParams[i];
     return *this;
@@ -1588,9 +1609,10 @@ using EA::Random::RandomLinearCongruential;
 
 void      ResizeFloatVector(void* vec, int n);                                      // 0x007d65a0
 int       Sub_79ac10(int a, int b, int c);                                          // 0x0079ac10
-struct RecRef {
+struct RecRef : RefPtr {
     void* mp;
-    RecRef& assign(int value);   // 0x00478db0
+    void assign(int value)       // 0x00478db0
+    { RefPtr::operator=((Counted_s0047_8930*)value); }
 };
 struct cSwarmParams {
     char     pad00[0x0c];
@@ -1889,7 +1911,7 @@ cSplitInstanceRef* cSplitManager::AddSplitInstance(cSplitInstanceRef* out, int i
     if ((int)(list.mpEnd - list.mpBegin) <= index)
         list.resize((size_type)index + 1);
     cSplitInstanceList* pList = list.mpBegin + index;
-    int key = ((::Tc*)pList)->m_0079ff40((void*)&(cSplitInstance(a, mComponentTransform, b)));
+    int key = ((::Tc*)pList)->m_0079ff40(&(cSplitInstance(a, mComponentTransform, b)));
     out->mSplitID = index;
     out->mKey = key;
     return out;
@@ -1922,8 +1944,8 @@ bool cGameModelEffect::HandleSplitCommand(int a, void* desc, int value, int inde
         void* pmem = operator new[](0xd8, ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1);
         cRetailEffectParams* params = pmem ? new (pmem) cRetailEffectParams() : 0;
         if (value != 0)
-            params->FUN_007d6b00(*(const cRetailEffectParams*)value);
-        params->UnknownStore(5, (IUnknown32*)(void*)built);
+            *(cEffectParams_s007d_67e0*)params = *(const cEffectParams_s007d_67e0*)value;
+        params->UnknownStore(5, (IUnknown32*)built);
         void** dvt = *(void***)desc;
         int kindKey = ((int (__thiscall*)(void*, int, int, int))dvt[0x70 / 4])(desc, 2, *(int*)(rec + 4), mPackageID);
         Obj* component = g_01675ef8(kindKey, mPackageID);
@@ -2008,7 +2030,7 @@ void cGameModelEffect::Init(int a, void* desc, int value)
     if (value != 0) {
         void* outPtr;
         int outCount;
-        if (((EffectParamsRetail*)(void*)value)->GetIntParam(6, (int**)&outPtr, (unsigned int*)&outCount)) {
+        if (((EffectParamsRetail*)value)->GetIntParam(6, (int**)&outPtr, (unsigned int*)&outCount)) {
             mGameModelInstanceID = *(unsigned*)outPtr;
             if (outCount > 1)
                 mGameModelGroupID = *(unsigned*)((char*)outPtr + 4);

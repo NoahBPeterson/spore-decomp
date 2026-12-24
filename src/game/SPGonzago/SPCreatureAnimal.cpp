@@ -115,22 +115,16 @@ struct Attribute
 };
 }
 namespace Simulator {
+extern "C" bool ReadKey_00ae3430(ISerializerReadStream* pStream, void* pData) throw(...);
+bool Read_00b20540(ISerializerReadStream* pStream, void* pData);   // 0x00b20540
+}
+namespace Simulator {
 #define DECL_FAMILY(S) \
     bool Write_00572840_##S(ISerializerWriteStream* pStream, void* pData);   /* 0x00572840 */ \
     bool Read_00572810_##S(ISerializerReadStream* pStream, void* pData);     /* 0x00572810 */ \
     bool Validate_00b1fbf0_##S();                                            /* 0x00b1fbf0 */
-}
-namespace Simulator {
-DECL_FAMILY(s)
-}
-namespace Simulator {
-DECL_FAMILY(r0) DECL_FAMILY(r1) DECL_FAMILY(r2) DECL_FAMILY(r3) DECL_FAMILY(r4)
-}
-namespace Simulator {
-DECL_FAMILY(r5) DECL_FAMILY(r6) DECL_FAMILY(r7) DECL_FAMILY(r8) DECL_FAMILY(r9)
-}
-namespace Simulator {
-DECL_FAMILY(r10) DECL_FAMILY(r11) DECL_FAMILY(r12) DECL_FAMILY(r13) DECL_FAMILY(r14)
+DECL_FAMILY(r0) DECL_FAMILY(r1) DECL_FAMILY(r5) DECL_FAMILY(r6) DECL_FAMILY(r7) DECL_FAMILY(r8) DECL_FAMILY(r9) DECL_FAMILY(r10) DECL_FAMILY(r11)
+#undef DECL_FAMILY
 }
 // 0x00ac88f0: defined as an extern "C" function in SPGonzago/_at_00ac0000.cpp
 extern "C" bool FUN_00ac88f0(struct SerObj* p, float* pValue) throw(...);
@@ -165,15 +159,14 @@ float SP::cGameBundleContainer::GetRank(SP::cSPCreatureBase * param_2)
 namespace Simulator {
 void InitSPCreatureAnimalAttributes()
 {
-#undef DECL_FAMILY  // the declarations above are all the table below needs
     ADD_TO(cSPCreatureAnimal_sAttributes, 0, "mPlayerAlertState", 0xd2708c85, 0x101c,
            ReadInt32, (WriteFunction_t)&::WriteUint32Value, (ReadTextFunction_t)&::ParseLong, (WriteTextFunction_t)&::FormatUInt32,
            Validate_00b1fbf0_r0, ToXmlInt32)
     ADD_TO(cSPCreatureAnimal_sAttributes, 1, "mNextSpecies", 0x03f6565d, 0x1004,
-           ReadKey, WriteKey, (ReadTextFunction_t)&::ParseColorRGB, (WriteTextFunction_t)&::FormatColorRGB,
+           ReadKey_00ae3430, WriteKey, (ReadTextFunction_t)&::ParseColorRGB, (WriteTextFunction_t)&::FormatColorRGB,
            Validate_00b1fbf0_r1, ToXmlResourceKey)
     ADD_TO(cSPCreatureAnimal_sAttributes, 2, "mHerd", 0x72ae9fe0, 0x1674,
-           ReadObjectPtr_52aa6117, FUN_00bca960, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (WriteTextFunction_t)&::ClearBuffer,
+           Read_00b20540, FUN_00bca960, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (WriteTextFunction_t)&::ClearBuffer,
            (ValidateFunction_t)Valid_00b6f550, ToXmlObjectPtr)
     ADD_TO(cSPCreatureAnimal_sAttributes, 3, "mNoDamageTimer", 0x05c02449, 0xfc0,
            ReadTimer, WriteTimer, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (WriteTextFunction_t)&::ClearBuffer,

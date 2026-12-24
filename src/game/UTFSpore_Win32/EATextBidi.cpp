@@ -357,7 +357,8 @@ void BidiResolveNeutral(uint32_t baseLevel, BidiRecord* pBidiRecords, uint32_t c
 extern "C" unsigned char g_0142fd9c[];
 
 // @ 0x0089ec70
-void Func_0089ec70(int a4, int a8)
+namespace EA { namespace Text {
+void BidiResolveImplicit(BidiRecord* pRecords, uint32_t count)
 {
     int t1004;
     int t1005;
@@ -378,9 +379,9 @@ void Func_0089ec70(int a4, int a8)
     int t1020;
     int t1021;
     int t1022;
-    if ((unsigned int)((int)(a8)) > (unsigned int)0) {
-        t1004 = (int)((int)(a4) + (int)8);
-        t1005 = (int)((int)(a8));
+    if ((unsigned int)count > (unsigned int)0) {
+        t1004 = (int)pRecords + 8;
+        t1005 = (int)count;
         do {
             t1007 = (int)(((int)(*(int*)((char*)(t1004)))));
             t1008 = (int)(t1007 << (int)20);
@@ -408,12 +409,11 @@ void Func_0089ec70(int a4, int a8)
     }
     return;
 }
+}}  // namespace EA::Text
 // ---- items of slice s0089ec70 end
 
 // ---- items of slice s0089ecd0 begin
 extern "C" int __cdecl FUN_0089e6d0(...);
-extern "C" void __cdecl FUN_0089e8e0(...);
-extern "C" int __cdecl FUN_0089ec70(...);
 
 // @ 0x0089ecd0
 extern "C" void __cdecl FUN_0089ecd0(int a4, int a8, int a12, int a16)
@@ -430,9 +430,9 @@ extern "C" void __cdecl FUN_0089ecd0(int a4, int a8, int a12, int a16)
     if ((unsigned char)(t1008) != (unsigned char)0) {
         t1010 = (int)((int)(a4));
         EA::Text::BidiResolveExplicitImpl((unsigned int)(t1010), (EA::Text::BidiRecord *)((unsigned int)(t1004)), (unsigned int)(t1002), (unsigned int)((int)0), (unsigned int)((int)0));
-        FUN_0089e8e0((unsigned int)(t1010), (unsigned int)(t1004), (unsigned int)(t1002));
+        EA::Text::BidiResolveWeak((unsigned int)(t1010), (EA::Text::BidiRecord *)((unsigned int)(t1004)), (unsigned int)(t1002));
         EA::Text::BidiResolveNeutral((unsigned int)(t1010), (EA::Text::BidiRecord *)((unsigned int)(t1004)), (unsigned int)(t1002));
-        t1008 = (int)FUN_0089ec70((unsigned int)(t1004), (unsigned int)(t1002));
+        EA::Text::BidiResolveImplicit((EA::Text::BidiRecord *)((unsigned int)(t1004)), (unsigned int)(t1002));
     }
     return;
 }

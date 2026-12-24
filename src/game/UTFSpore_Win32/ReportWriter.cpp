@@ -35,10 +35,12 @@ struct MEMORYSTATUSEX {
 extern "C" __declspec(dllimport) size_t __cdecl strlen(const char*);
 extern "C" __declspec(dllimport) int __cdecl _snprintf(char*, size_t, const char*, ...);
 extern "C" __declspec(dllimport) DWORD __stdcall GetComputerNameA(char*, DWORD*);
+namespace EA { namespace Dasm { struct DasmData; } }
 struct DisassemblerX86 {
-    DisassemblerX86();                                          // 0x0091b5d0
-    ~DisassemblerX86();                                         // 0x0091b6b0
-    unsigned Dasm(unsigned a, unsigned b, void* c, int d, unsigned e, unsigned f); // 0x91b6d0
+    int mData;
+    void* Init();                                               // 0x0091b5d0
+    void Shutdown();                                            // 0x0091b6b0
+    const void* Dasm(const void* start, const void* end, EA::Dasm::DasmData& data, unsigned flags, unsigned __int64 address); // 0x0091b6d0
 };
 struct ReportWriter {
     virtual void r00();
@@ -150,10 +152,10 @@ static inline void AppendQuote(char* s)
     unsigned n2 = CStrLen(s);
     s[n2] = '"';
 }
-struct AddressRepCache {                              // EA::Callstack::AddressRepCache (0x44 bytes)
+struct cAddressRepCache {                             // EA::Callstack::AddressRepCache (0x44 bytes)
     uint32_t d[0x11];
-    void Init();                                      // 0x0091b2f0
-    void Shutdown();                                  // 0x0091b090
+    cAddressRepCache();                               // 0x0091b2f0
+    ~cAddressRepCache();                              // 0x0091b090
     unsigned GetRep(int kind, uint32_t addr, void* a, void* b, int flag);   // 0x0091b0f0 (ret 0x14)
 };
 extern "C" __declspec(dllimport) int   __cdecl isprint(int);
@@ -163,8 +165,8 @@ extern "C" __declspec(dllimport) void* __stdcall GetCurrentProcess();
 extern "C" __declspec(dllimport) int   __stdcall VirtualQuery(const void*, void*, unsigned);
 extern DWORD g_pageSize;   // 0x01667b80
 extern unsigned int __cdecl GetCallstack(void**, unsigned int, void const**); // 0x0091b3d0
-extern "C" AddressRepCache* __cdecl CS_a1c0();                      // 0x0091a1c0
-extern "C" void __cdecl CS_b580(uint32_t, char*, int);              // 0x0091b580
+extern "C" cAddressRepCache* __cdecl CS_a1c0();                      // 0x0091a1c0
+extern "C" unsigned int __cdecl FUN_0091b580(const void* address, char* moduleName, unsigned int capacity);  // 0x0091b580
 // ---- items of slice s0091f520 end
 
 // @ 0x0091e990
@@ -469,28 +471,23 @@ bool EA::Debug::ReportWriter::WriteApplicationInfo()
     return false;
 }
 
-struct Disassembler_0091f400 {
-    struct Line {
-        char mText[17];   // +0x000
-        char mBytes[32];   // +0x011
-        char mDetail[447];   // +0x031
-    };
-    int mData;
-    void *Init();   // 0x0091b5d0
-    void Shutdown();   // 0x0091b6b0
-    unsigned int Disassemble(unsigned int address, unsigned int end, Line& line, int flags, unsigned int base, int context);   // 0x0091b6d0
+struct DisassemblyLine {
+    char mText[17];   // +0x000
+    char mBytes[32];   // +0x011
+    char mDetail[447];   // +0x031
 };
 // @ 0x0091f400
 bool ReportWriter::WriteDisassembly(void* start, unsigned n, void* eip)
 {
     __try {
-        Disassembler_0091f400 disassembler;
+        DisassemblerX86 disassembler;
         disassembler.Init();
         unsigned int address = (unsigned int)start;
         const unsigned int end = address + n;
         while (address != end) {
-            Disassembler_0091f400::Line line;
-            address = disassembler.Disassemble(address, end, line, 3, address, 0);
+            DisassemblyLine line;
+            address = reinterpret_cast<unsigned int>(disassembler.Dasm(reinterpret_cast<const void*>(address), reinterpret_cast<const void*>(end),
+                (EA::Dasm::DasmData&)line, 3, address));
             if (eip && (unsigned int)eip <= address) {
                 eip = 0;
                 _snprintf(mBuffer, 0x400, "%s => %s %s\r\n", line.mText, line.mBytes, line.mDetail);
@@ -680,7 +677,7 @@ bool EA::Debug::ReportWriter::WriteCallStack(void const * ctx)
     uint32_t frame[3];
     uint32_t a[4];
     uint32_t b[4];
-    AddressRepCache repc;
+    uint32_t repcStorage[0x11];                        // constructed only when a stack was read
     uint32_t addrs[0x80];
     char line[0x200];
     frame[0] = *(uint32_t*)((char*)ctx + 0xb8);
@@ -688,14 +685,15 @@ bool EA::Debug::ReportWriter::WriteCallStack(void const * ctx)
     frame[2] = *(uint32_t*)((char*)ctx + 0xb4);
     unsigned n = GetCallstack((void**)addrs, 0x80, (void const**)frame);
     if (n != 0) {
-        AddressRepCache* cache = CS_a1c0();
-        repc.Init();
+        cAddressRepCache* cache = CS_a1c0();
+        cAddressRepCache& repc = (cAddressRepCache&)repcStorage;
+        repc.cAddressRepCache::cAddressRepCache();
         if (cache == 0)
             cache = &repc;
         for (unsigned i = 0; i < n; i++) {
             unsigned flags = cache->GetRep(0xf, addrs[i], a, b, 1);
             BeginSection("Callstack entry");
-            CS_b580(addrs[i], line, 0x200);
+            FUN_0091b580(reinterpret_cast<const void*>(addrs[i]), line, 0x200);
             WriteText(line, 1);
             if (flags & 8) WriteText((const char*)a[3], 1);
             if (flags & 1) WriteFormatted("%s: %d\r\n", a[0], b[0]);
@@ -703,7 +701,7 @@ bool EA::Debug::ReportWriter::WriteCallStack(void const * ctx)
             if (flags & 4) WriteText((const char*)a[2], 1);
             EndSection("Callstack entry");
         }
-        repc.Shutdown();
+        repc.~cAddressRepCache();
         return true;
     }
     WriteText("Callstack not available\r\n", 0);

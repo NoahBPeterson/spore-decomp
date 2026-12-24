@@ -120,11 +120,11 @@ struct Drawable_s0062_2130 : RefObj {
   virtual void v2();
   virtual RefObj* GetDrawable(uint32_t id);      // +0x0c (slot 3)
 };
+struct RetailStdDrawable { RetailStdDrawable(); };   // 0x988420
 struct StdDrawable : Drawable_s0062_2130 {
   uint32_t pad4[2];
   ImageSet set;       // +0x0c
   uint32_t pad[27];   // to 0x7c
-  StdDrawable();      // 0x988420
 };
 struct ScrollbarDrawable : Drawable_s0062_2130 {
   uint32_t pad4[2];
@@ -171,7 +171,7 @@ struct cXHTMLControlAppearance31 {
 };
 static inline StdDrawable* NewStd() {
   void* m = AllocAligned(0x7c, 4, "UI/ControlAppearance/StdDrawable", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-  return m ? new (m) StdDrawable : 0;
+  return m ? (StdDrawable*)new (m) RetailStdDrawable : 0;
 }
 static inline ScrollbarDrawable* NewScroll() {
   void* m = AllocAligned(0x2c, 4, "UI/ControlAppearance/ComboBoxDrawable", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));

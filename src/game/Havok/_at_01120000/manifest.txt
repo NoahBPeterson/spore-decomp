@@ -1,101 +1,101 @@
-../src/game/Havok/_at_01120000.cpp  ?costDirect@hkMoppCompilerSettingsBlock@s0111ffc0@@QAEMPAUMoppChainLeaf@2@@Z  01120460  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?costRange@hkMoppCompilerSettingsBlock@s0111ffc0@@QAEMPAUMoppChainLeaf@2@@Z  01120470  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?costSpanA@hkMoppCompilerSettingsBlock@s0111ffc0@@QAEMPAUMoppChainLeaf@2@@Z  011204d0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?costSpanB@hkMoppCompilerSettingsBlock@s0111ffc0@@QAEMPAUMoppChainLeaf@2@@Z  01120570  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  @FUN_01120610@12  01120610  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?costSplitA@hkMoppCompilerSettingsBlock@s0111ffc0@@QAEMPAUMoppChainLeaf@2@@Z  01120660  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?costSplitB@hkMoppCompilerSettingsBlock@s0111ffc0@@QAEMPAUMoppChainLeaf@2@@Z  011206c0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  @FUN_01120710@16  01120710  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?findTriangleOnNearestPlane@hkWingedEdge@s0111ffc0@@QAEPAUhkWingedEdgeTriangle@2@XZ  01120770  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?initializeWithTetrahedron@hkWingedEdge@s0111ffc0@@QAEXPAX00@Z  01120850  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?addPointToSimplex@hkConvexPenetrationUtil@s0111ffc0@@QAEXABUhkWingedEdgeVertex@2@@Z  01120a00  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?tryToExpandPolytope@hkConvexPenetrationUtil@s0111ffc0@@QAEHAAUhkWingedEdge@2@PAUhkWingedEdgeTriangle@2@PAUhkWingedEdgeVertex@2@AAH@Z  01120a80  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?convertResultToFeature@hkConvexPenetrationUtil@s0111ffc0@@QAEXAAUhkWingedEdge@2@PAUhkWingedEdgeTriangle@2@AAUhkGskOut@2@@Z  01120c40  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?randomVector@hkConvexPenetrationUtil@s0111ffc0@@SAXHMMAAVhkVector4_s0112@2@@Z  01120eb0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?init@hkConvexPenetrationUtil@s01120f40@@QAEXPAUhkConvexShape@2@0ABUhkTransform_s0112@2@MPAX2PAUhkVector4_s0112@2@PAH@Z  01120f40  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?getPointForSimplex@hkConvexPenetrationUtil@s01120f40@@QAEXABUhkVector4_s0112@2@AAUhkWingedEdgeVertex@2@@Z  01120fb0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?findBestProjection@hkConvexPenetrationUtil@s01120f40@@QAEXABUhkVector4_s0112@2@0AAUhkWingedEdgeVertex@2@AAM@Z  011210c0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?case1To2@hkConvexPenetrationUtil@s01120f40@@QAEXXZ  011212f0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?case2To3@hkConvexPenetrationUtil@s01120f40@@QAEXXZ  011213e0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?calculatePenetrationDepth@hkConvexPenetrationUtil@s01120f40@@QAEHAAUhkGskOut@2@@Z  01121c60  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  _FUN_011223b0  011223b0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?calculateTriangleData@Triangle@hkWingedEdge@s01122d50@@QAEXXZ  01122f70  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?findTriangleNearestOrigin@hkWingedEdge@s01122d50@@QAEPAVTriangle@12@PAV312@@Z  01123070  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?addVertex@hkWingedEdge@s01122d50@@QAE?AW4WingedEdgeStatus@12@PAVTriangle@12@ABVhkVector4_s0112@2@AAHAAPAUTriVertex@12@@Z  01123510  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?addTetrahedron@hkWingedEdge@s01122d50@@QAEXXZ  01123580  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?computeSphereVolumeMassProperties@hkInertiaTensorComputer_s0112@s01123850_inertia@@SA?AW4hkResult_s0112@2@MMAAUhkMassProperties_s0112@2@@Z  01124060  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?shiftInertiaToCom@hkInertiaTensorComputer_s0112@s01123850_inertia@@SAXAAUhkVector4_s0112@2@MAAUhkMatrix3_s0112@2@@Z  011241e0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?shiftInertiaFromCom@hkInertiaTensorComputer_s0112@s01123850_inertia@@SAXAAUhkVector4_s0112@2@MAAUhkMatrix3_s0112@2@@Z  01124280  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?computeInertialTensorInternal@InternalInertiaTensorComputer2_s0112@s01123850_inertia@@QAEXMMAAUhkVector4_s0112@2@AAUhkMatrix3_s0112@2@@Z  01124820  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?combineMassProperties@hkInertiaTensorComputer@s011249c0@@SA?AW4hkResult@2@ABV?$hkArray@UhkMassElement@s011249c0@@@2@AAUhkMassProperties@2@@Z  011249c0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?compShift@InternalInertiaTensorComputer@s011249c0@@SA?AVhkVector4_s011249c0@2@PBUhkGeometry@2@@Z  01125000  /vc71 /O2 /MD /Gy /TP
+../src/game/Havok/_at_01120000.cpp  ?costDirect@hkMoppCompilerSettingsBlock@s0111ffc0@@QAEMPAUMoppChainLeaf@2@@Z  01120460  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?costRange@hkMoppCompilerSettingsBlock@s0111ffc0@@QAEMPAUMoppChainLeaf@2@@Z  01120470  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?costSpanA@hkMoppCompilerSettingsBlock@s0111ffc0@@QAEMPAUMoppChainLeaf@2@@Z  011204d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?costSpanB@hkMoppCompilerSettingsBlock@s0111ffc0@@QAEMPAUMoppChainLeaf@2@@Z  01120570  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  @FUN_01120610@12  01120610  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?costSplitA@hkMoppCompilerSettingsBlock@s0111ffc0@@QAEMPAUMoppChainLeaf@2@@Z  01120660  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?costSplitB@hkMoppCompilerSettingsBlock@s0111ffc0@@QAEMPAUMoppChainLeaf@2@@Z  011206c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  @FUN_01120710@16  01120710  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?findTriangleOnNearestPlane@hkWingedEdge@s0111ffc0@@QAEPAUhkWingedEdgeTriangle@2@XZ  01120770  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?initializeWithTetrahedron@hkWingedEdge@s0111ffc0@@QAEXPAX00@Z  01120850  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?addPointToSimplex@hkConvexPenetrationUtil@s0111ffc0@@QAEXABUhkWingedEdgeVertex@2@@Z  01120a00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?tryToExpandPolytope@hkConvexPenetrationUtil@s0111ffc0@@QAEHAAUhkWingedEdge@2@PAUhkWingedEdgeTriangle@2@PAUhkWingedEdgeVertex@2@AAH@Z  01120a80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?convertResultToFeature@hkConvexPenetrationUtil@s0111ffc0@@QAEXAAUhkWingedEdge@2@PAUhkWingedEdgeTriangle@2@AAUhkGskOut@2@@Z  01120c40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?randomVector@hkConvexPenetrationUtil@s0111ffc0@@SAXHMMAAVhkVector4_s0112@2@@Z  01120eb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?init@hkConvexPenetrationUtil@s01120f40@@QAEXPAUhkConvexShape@2@0ABUhkTransform_s0112@2@MPAX2PAUhkVector4_s0112@2@PAH@Z  01120f40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?getPointForSimplex@hkConvexPenetrationUtil@s01120f40@@QAEXABUhkVector4_s0112@2@AAUhkWingedEdgeVertex@2@@Z  01120fb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?findBestProjection@hkConvexPenetrationUtil@s01120f40@@QAEXABUhkVector4_s0112@2@0AAUhkWingedEdgeVertex@2@AAM@Z  011210c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?case1To2@hkConvexPenetrationUtil@s01120f40@@QAEXXZ  011212f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?case2To3@hkConvexPenetrationUtil@s01120f40@@QAEXXZ  011213e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?calculatePenetrationDepth@hkConvexPenetrationUtil@s01120f40@@QAEHAAUhkGskOut@2@@Z  01121c60  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  _FUN_011223b0  011223b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?calculateTriangleData@Triangle@hkWingedEdge@s01122d50@@QAEXXZ  01122f70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?findTriangleNearestOrigin@hkWingedEdge@s01122d50@@QAEPAVTriangle@12@PAV312@@Z  01123070  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?addVertex@hkWingedEdge@s01122d50@@QAE?AW4WingedEdgeStatus@12@PAVTriangle@12@ABVhkVector4_s0112@2@AAHAAPAUTriVertex@12@@Z  01123510  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?addTetrahedron@hkWingedEdge@s01122d50@@QAEXXZ  01123580  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?computeSphereVolumeMassProperties@hkInertiaTensorComputer_s0112@s01123850_inertia@@SA?AW4hkResult_s0112@2@MMAAUhkMassProperties_s0112@2@@Z  01124060  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?shiftInertiaToCom@hkInertiaTensorComputer_s0112@s01123850_inertia@@SAXAAUhkVector4_s0112@2@MAAUhkMatrix3_s0112@2@@Z  011241e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?shiftInertiaFromCom@hkInertiaTensorComputer_s0112@s01123850_inertia@@SAXAAUhkVector4_s0112@2@MAAUhkMatrix3_s0112@2@@Z  01124280  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?computeInertialTensorInternal@InternalInertiaTensorComputer2_s0112@s01123850_inertia@@QAEXMMAAUhkVector4_s0112@2@AAUhkMatrix3_s0112@2@@Z  01124820  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?combineMassProperties@hkInertiaTensorComputer@s011249c0@@SA?AW4hkResult@2@ABV?$hkArray@UhkMassElement@s011249c0@@@2@AAUhkMassProperties@2@@Z  011249c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?compShift@InternalInertiaTensorComputer@s011249c0@@SA?AVhkVector4_s011249c0@2@PBUhkGeometry@2@@Z  01125000  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 
-../src/game/Havok/_at_01120000.cpp  ?computeVertexHullVolumeMassProperties@hkInertiaTensorComputer@s011249c0@@SA?AW4hkResult@2@PBMHHMAAUhkMassProperties@2@@Z  011252d0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?computeGeometryVolumeMassProperties@hkInertiaTensorComputer@s011249c0@@SA?AW4hkResult@2@PBUhkGeometry@2@MAAUhkMassProperties@2@@Z  011251e0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?computeShapeVolumeMassProperties@s01126f80@@YAXPBVhkShape_s01126f80@1@MPAUhkMassProperties@1@@Z  01127680  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?constructMouseSpringAction@s01126f80@@YAXPAVhkMouseSpringAction_s01126f80@1@@Z  01127830  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ??0hkMouseSpringAction_s01126f80@s01126f80@@QAE@PAVhkAction_s0120ae50@@@Z  01127850  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ??0hkMouseSpringAction_s01126f80@s01126f80@@QAE@ABVhkVector4_s01126f80@1@0MMMPAVhkAction_s0120ae50@@@Z  011278b0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?entityRemovedCallback@hkMouseSpringAction_s01126f80@s01126f80@@UAEXPAVhkAction_s0120ae50@@@Z  01127920  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?getAxis@hkQuaternion_s01209f50@s01126f80@@QBEXAAVhkVector4_s01126f80@2@@Z  01127dc0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ??0AccelerationInfo@hkKeyFrameUtility@s01126f80@@QAE@XZ  01127e90  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  @FUN_011285f0@20  011285f0  /O2 /MD /Gy /EHsc /TP /fp:fast
-../src/game/Havok/_at_01120000.cpp  ?applyAction@hkSpringAction@s01127ee0@@QAEXABVhkStepInfo_s01127ee0@2@@Z  01128640  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ??1hkObjectList3006d0@s01127ee0@@UAE@XZ  01128910  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ??0hkDisableEntityCollisionFilter@s01129d50@@QAE@VhkFinishLoadedObjectFlag@1@@Z  01129d50  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?finishLoadedObject_hkDisableEntityCollisionFilter@s01129d50@@YAXPAX@Z  01129e10  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ??1hkDisableEntityCollisionFilter@s01129d50@@UAE@XZ  01129e30  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?isCollisionEnabled@hkConstrainedSystemFilter@s01129d50@@UBE?AVhkBool_s01129d50@2@ABUhkCollisionInput_s01129d50@2@ABVhkCdBody_s01129d50@2@1ABVhkShapeCollection@2@I@Z  0112a2b0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?isCollisionEnabled@hkConstrainedSystemFilter@s01129d50@@UBE?AVhkBool_s01129d50@2@ABUhkShapeRayCastInput@2@ABVhkShapeCollection@2@I@Z  0112a300  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  @FUN_0112a3c0@12  0112a3c0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  @FUN_0112a430@20  0112a430  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?getOriginalContentsVersion@hkBinaryPackfileReader@s01129d50@@UAEPBDXZ  0112a910  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?getSectionIndex@hkBinaryPackfileReader@s01129d50@@UAEHPBD@Z  0112a940  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?getContentsClassName@hkBinaryPackfileReader@s01129d50@@UAEPBDXZ  0112a990  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?fixupGlobalReferences@hkBinaryPackfileReader@s01129d50@@QAE?AW4hkResult@2@XZ  0112a9c0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?getSectionDataByIndex@hkBinaryPackfileReader@s01129d50@@UAEPAXHH@Z  0112aa90  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?loadEntireFileInplace@hkBinaryPackfileReader@s01129d50@@UAE?AW4hkResult@2@PAXH@Z  0112aab0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?loadFileHeader@hkBinaryPackfileReader@s01129d50@@QAE?AW4hkResult@2@PAVhkStreamReader@2@PAUhkPackfileHeader@2@@Z  0112ac40  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  @FUN_0112ad10@16  0112ad10  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  @FUN_0112b620@16  0112b620  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  @FUN_0112b680@12  0112b680  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  @FUN_0112bbf0@12  0112bbf0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  @FUN_0112bc30@12  0112bc30  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?loadSectionNoSeek@hkBinaryPackfileReader@s0112adf0@@QAE?AW4hkResult@2@PAVhkStreamReader@2@HPAX@Z  0112adf0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?finishLoadedObjects@hkBinaryPackfileReader@s0112adf0@@QAE?AW4hkResult@2@ABVhkFinishLoadedObjectRegistry@2@@Z  0112af00  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?loadEntireFile@hkBinaryPackfileReader@s0112adf0@@UAE?AW4hkResult@2@PAVhkStreamReader@2@@Z  0112b090  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?getContentsWithRegistry@hkBinaryPackfileReader@s0112adf0@@UAEPAXPBDPBVhkFinishLoadedObjectRegistry@2@@Z  0112b390  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ??0hkPackfileObjectUpdateTracker@s0112adf0@@QAE@PAUhkPackfileData@1@@Z  0112b460  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?addAllocation@hkPackfileObjectUpdateTracker@s0112adf0@@UAEXPAX@Z  0112b4d0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?addChunk@hkPackfileData@s0112adf0@@QAEXPAXHH@Z  0112b520  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?replaceObject@hkPackfileObjectUpdateTracker@s0112adf0@@UAEXPAX0PBVhkClass@2@@Z  0112b570  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?objectPointedBy@hkPackfileObjectUpdateTracker@s0112adf0@@UAEXPAX0@Z  0112b600  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?getUpdateTracker@hkBinaryPackfileReader@s0112adf0@@UAEAAVhkObjectUpdateTracker@2@XZ  0112b7f0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?addType@hkBuiltinTypeRegistry@s0112adf0@@UAEXPAVhkTypeInfo@2@PAVhkClass@2@@Z  0112ba20  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?registerList@hkClassNameRegistry@s0112adf0@@UAEXPBQBVhkClass@2@@Z  0112ba70  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?registerClass@hkClassNameRegistry@s0112adf0@@UAEXPBVhkClass@2@PBD@Z  0112baa0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?getClassByName@hkClassNameRegistry@s0112adf0@@UBEPBVhkClass@2@PBD@Z  0112bad0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?registerTypeInfo@hkFinishLoadedObjectRegistry@s0112adf0@@UAEXPBVhkTypeInfo@2@@Z  0112baf0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?finishLoadedObject@hkFinishLoadedObjectRegistry@s0112adf0@@UBEXPAXPBD@Z  0112bb10  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?merge@hkFinishLoadedObjectRegistry@s0112adf0@@UAEXABV12@@Z  0112bb40  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?getClassFromVirtualInstance@hkVtableClassRegistry@s0112adf0@@UBEPBVhkClass@2@PBX@Z  0112bbd0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ??0hkDefaultBuiltinTypeRegistry@s0112adf0@@QAE@XZ  0112bc70  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ??1hkDefaultBuiltinTypeRegistry@s0112adf0@@UAE@XZ  0112bd80  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?hkDefaultBuiltinTypeRegistry_create@s0112adf0@@YAPAUhkDefaultBuiltinTypeRegistry@1@XZ  0112bdf0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?getContents@hkBinaryPackfileReader@s0112adf0@@UAEPAXPBD@Z  0112be10  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?convertClassVersion1Inplace@hkPackfileReader@s0112be40@@SAXPAVhkClass@2@@Z  0112be40  /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/Havok/_at_01120000.cpp  ??1AllocatedData@hkPackfileReader@s0112be40@@QAE@XZ  0112bec0  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/Havok/_at_01120000.cpp  ??0hkStructureLayout@s0112be40@@QAE@XZ  0112bf90  /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/Havok/_at_01120000.cpp  @FUN_0112c640@12  0112c640  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/Havok/_at_01120000.cpp  @FUN_0112da30@8  0112da30  /vc71 /O2 /MD /Gy /TP /G7
-../src/game/Havok/_at_01120000.cpp  @FUN_0112da60@8  0112da60  /vc71 /O2 /MD /Gy /TP /G7
-../src/game/Havok/_at_01120000.cpp  ?FUN_0112e380@s0112e380@@YAHPAUPoolCommand@core@audio@rw@1@@Z  0112e380  /O2 /MD /Gy /EHsc /TP
-../src/game/Havok/_at_01120000.cpp  ?FUN_0112e9a0@s0112e9a0@@YAXXZ  0112e9a0  /O2 /MD /Gy /EHsc /TP
-../src/game/Havok/_at_01120000.cpp  ?hkStructureLayout_getMemberSize@s0112be40@@YAIPAVhkClassMember@1@PBEI@Z  0112bfa0  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?hkStructureLayout_getMemberAlignment@s0112be40@@YAHPAVhkClassMember@1@IH@Z  0112c150  /vc71 /O2 /MD /Gy /TP
-../src/game/Havok/_at_01120000.cpp  ?registerClass@hkVtableClassRegistry@s0112be40@@QAEXPAVhkClass@2@PAVhkPointerMap@2@@Z  0112c4c0  /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/Havok/_at_01120000.cpp  ?lockVoiceList@System@s0112be40@@QAEXXZ  0112c560  /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/Havok/_at_01120000.cpp  ?setValue@System@s0112be40@@QAEXPAI@Z  0112c5f0  /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/Havok/_at_01120000.cpp  ?Lock@System@s0112be40@@QAEXXZ  0112c600  /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/Havok/_at_01120000.cpp  ?Unlock@System@s0112be40@@QAEXXZ  0112c620  /O2 /MD /Gy /EHsc /TP /arch:SSE
-../src/game/Havok/_at_01120000.cpp  ??0TimerManager_s0112ce20@s0112ce20@@QAE@XZ  0112da90  /vc71 /O2 /MD /Gy /TP /arch:SSE
+../src/game/Havok/_at_01120000.cpp  ?computeVertexHullVolumeMassProperties@hkInertiaTensorComputer@s011249c0@@SA?AW4hkResult@2@PBMHHMAAUhkMassProperties@2@@Z  011252d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?computeGeometryVolumeMassProperties@hkInertiaTensorComputer@s011249c0@@SA?AW4hkResult@2@PBUhkGeometry@2@MAAUhkMassProperties@2@@Z  011251e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?computeShapeVolumeMassProperties@s01126f80@@YAXPBVhkShape_s01126f80@1@MPAUhkMassProperties@1@@Z  01127680  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?constructMouseSpringAction@s01126f80@@YAXPAVhkMouseSpringAction_s01126f80@1@@Z  01127830  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??0hkMouseSpringAction_s01126f80@s01126f80@@QAE@PAVhkAction_s0120ae50@@@Z  01127850  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??0hkMouseSpringAction_s01126f80@s01126f80@@QAE@ABVhkVector4_s01126f80@1@0MMMPAVhkAction_s0120ae50@@@Z  011278b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?entityRemovedCallback@hkMouseSpringAction_s01126f80@s01126f80@@UAEXPAVhkAction_s0120ae50@@@Z  01127920  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?getAxis@hkQuaternion_s01209f50@s01126f80@@QBEXAAVhkVector4_s01126f80@2@@Z  01127dc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??0AccelerationInfo@hkKeyFrameUtility@s01126f80@@QAE@XZ  01127e90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  @FUN_011285f0@20  011285f0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?applyAction@hkSpringAction@s01127ee0@@QAEXABVhkStepInfo_s01127ee0@2@@Z  01128640  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??1hkObjectList3006d0@s01127ee0@@UAE@XZ  01128910  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??0hkDisableEntityCollisionFilter@s01129d50@@QAE@VhkFinishLoadedObjectFlag@1@@Z  01129d50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?finishLoadedObject_hkDisableEntityCollisionFilter@s01129d50@@YAXPAX@Z  01129e10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??1hkDisableEntityCollisionFilter@s01129d50@@UAE@XZ  01129e30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?isCollisionEnabled@hkConstrainedSystemFilter@s01129d50@@UBE?AVhkBool_s01129d50@2@ABUhkCollisionInput_s01129d50@2@ABVhkCdBody_s01129d50@2@1ABVhkShapeCollection@2@I@Z  0112a2b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?isCollisionEnabled@hkConstrainedSystemFilter@s01129d50@@UBE?AVhkBool_s01129d50@2@ABUhkShapeRayCastInput@2@ABVhkShapeCollection@2@I@Z  0112a300  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  @FUN_0112a3c0@12  0112a3c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  @FUN_0112a430@20  0112a430  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?getOriginalContentsVersion@hkBinaryPackfileReader@s01129d50@@UAEPBDXZ  0112a910  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?getSectionIndex@hkBinaryPackfileReader@s01129d50@@UAEHPBD@Z  0112a940  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?getContentsClassName@hkBinaryPackfileReader@s01129d50@@UAEPBDXZ  0112a990  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?fixupGlobalReferences@hkBinaryPackfileReader@s01129d50@@QAE?AW4hkResult@2@XZ  0112a9c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?getSectionDataByIndex@hkBinaryPackfileReader@s01129d50@@UAEPAXHH@Z  0112aa90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?loadEntireFileInplace@hkBinaryPackfileReader@s01129d50@@UAE?AW4hkResult@2@PAXH@Z  0112aab0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?loadFileHeader@hkBinaryPackfileReader@s01129d50@@QAE?AW4hkResult@2@PAVhkStreamReader@2@PAUhkPackfileHeader@2@@Z  0112ac40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  @FUN_0112ad10@16  0112ad10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  @FUN_0112b620@16  0112b620  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  @FUN_0112b680@12  0112b680  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  @FUN_0112bbf0@12  0112bbf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  @FUN_0112bc30@12  0112bc30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?loadSectionNoSeek@hkBinaryPackfileReader@s0112adf0@@QAE?AW4hkResult@2@PAVhkStreamReader@2@HPAX@Z  0112adf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?finishLoadedObjects@hkBinaryPackfileReader@s0112adf0@@QAE?AW4hkResult@2@ABVhkFinishLoadedObjectRegistry@2@@Z  0112af00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?loadEntireFile@hkBinaryPackfileReader@s0112adf0@@UAE?AW4hkResult@2@PAVhkStreamReader@2@@Z  0112b090  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?getContentsWithRegistry@hkBinaryPackfileReader@s0112adf0@@UAEPAXPBDPBVhkFinishLoadedObjectRegistry@2@@Z  0112b390  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??0hkPackfileObjectUpdateTracker@s0112adf0@@QAE@PAUhkPackfileData@1@@Z  0112b460  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?addAllocation@hkPackfileObjectUpdateTracker@s0112adf0@@UAEXPAX@Z  0112b4d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?addChunk@hkPackfileData@s0112adf0@@QAEXPAXHH@Z  0112b520  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?replaceObject@hkPackfileObjectUpdateTracker@s0112adf0@@UAEXPAX0PBVhkClass@2@@Z  0112b570  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?objectPointedBy@hkPackfileObjectUpdateTracker@s0112adf0@@UAEXPAX0@Z  0112b600  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?getUpdateTracker@hkBinaryPackfileReader@s0112adf0@@UAEAAVhkObjectUpdateTracker@2@XZ  0112b7f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?addType@hkBuiltinTypeRegistry@s0112adf0@@UAEXPAVhkTypeInfo@2@PAVhkClass@2@@Z  0112ba20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?registerList@hkClassNameRegistry@s0112adf0@@UAEXPBQBVhkClass@2@@Z  0112ba70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?registerClass@hkClassNameRegistry@s0112adf0@@UAEXPBVhkClass@2@PBD@Z  0112baa0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?getClassByName@hkClassNameRegistry@s0112adf0@@UBEPBVhkClass@2@PBD@Z  0112bad0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?registerTypeInfo@hkFinishLoadedObjectRegistry@s0112adf0@@UAEXPBVhkTypeInfo@2@@Z  0112baf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?finishLoadedObject@hkFinishLoadedObjectRegistry@s0112adf0@@UBEXPAXPBD@Z  0112bb10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?merge@hkFinishLoadedObjectRegistry@s0112adf0@@UAEXABV12@@Z  0112bb40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?getClassFromVirtualInstance@hkVtableClassRegistry@s0112adf0@@UBEPBVhkClass@2@PBX@Z  0112bbd0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??0hkDefaultBuiltinTypeRegistry@s0112adf0@@QAE@XZ  0112bc70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??1hkDefaultBuiltinTypeRegistry@s0112adf0@@UAE@XZ  0112bd80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?hkDefaultBuiltinTypeRegistry_create@s0112adf0@@YAPAUhkDefaultBuiltinTypeRegistry@1@XZ  0112bdf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?getContents@hkBinaryPackfileReader@s0112adf0@@UAEPAXPBD@Z  0112be10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?convertClassVersion1Inplace@hkPackfileReader@s0112be40@@SAXPAVhkClass@2@@Z  0112be40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??1AllocatedData@hkPackfileReader@s0112be40@@QAE@XZ  0112bec0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??0hkStructureLayout@s0112be40@@QAE@XZ  0112bf90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  @FUN_0112c640@12  0112c640  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  @FUN_0112da30@8  0112da30  /vc71 /O2 /MD /Gy /TP /G7 /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  @FUN_0112da60@8  0112da60  /vc71 /O2 /MD /Gy /TP /G7 /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?FUN_0112e380@s0112e380@@YAHPAUPoolCommand@core@audio@rw@1@@Z  0112e380  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?FUN_0112e9a0@s0112e9a0@@YAXXZ  0112e9a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?hkStructureLayout_getMemberSize@s0112be40@@YAIPAVhkClassMember@1@PBEI@Z  0112bfa0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?hkStructureLayout_getMemberAlignment@s0112be40@@YAHPAVhkClassMember@1@IH@Z  0112c150  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?registerClass@hkVtableClassRegistry@s0112be40@@QAEXPAVhkClass@2@PAVhkPointerMap@2@@Z  0112c4c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?lockVoiceList@System@s0112be40@@QAEXXZ  0112c560  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?setValue@System@s0112be40@@QAEXPAI@Z  0112c5f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?Lock@System@s0112be40@@QAEXXZ  0112c600  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?Unlock@System@s0112be40@@QAEXXZ  0112c620  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??0TimerManager_s0112ce20@s0112ce20@@QAE@XZ  0112da90  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

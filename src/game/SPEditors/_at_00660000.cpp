@@ -18,6 +18,7 @@ extern "C" bool  FeedListReserve(void* vec, unsigned key, int* countOut, void** 
 #include "SP/SPUISpaceFuncs.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "Spui/SPUIHelpers.h"
+#include "EA/Variant.h"
 namespace SP { namespace Pollen { class IAuthManager; }}
 namespace SP { namespace Pollen { SP::Pollen::IAuthManager * AuthManager(); }}
 template <int> struct FeedListCategoryTag {}; struct cSPUIFeedListCategory : FeedListCategoryTag<(0)> {  // defined in SPEditors/SPUIFeedListCategory.cpp
@@ -35,9 +36,6 @@ static inline void* Vslot(void* o, int off) { return ((void**)(*(void**)o))[off 
 struct ThCategory {                                  // SP::cSPUIFeedListCategory
     char  Init(void* a, void* b, void* c, void* d);  // 0x006661d0
     void  SetFlag(char v);                           // 0x006644e0
-};
-struct PropertyValue {                                      // cSPProperty
-    bool *GetBoolPtr();                              // 0x0041e920
 };
 struct ThVec {                                       // eastl::vector<AutoRefCount<...>>
     void PushBackSlow(void* pos, void* src);         // 0x005c9f20
@@ -330,7 +328,7 @@ void cSPUIFeedList::FUN_006634d0()
         if (cfg) {
             if ((*(char(__thiscall*)(void*, unsigned, int*))Vslot(cfg, 0x24))(cfg, 0xea7e4c1c, &v)
                 && *(short*)((char*)&v + 0x12) == 1) {
-                skip = (*(char*)((PropertyValue*)v)->GetBoolPtr() != 0);
+                skip = (*(char*)((const EA::Variant*)v)->GetBool() != 0);
             }
         }
         if (skip) ((ThCategory*)*(void**)(p + 0x38))->SetFlag(0);
@@ -668,13 +666,13 @@ typedef char             (__cdecl   *Fn_chuu)(unsigned int, unsigned int);
 // unnamed retail callees and globals (address in the comment)
 namespace SP { class cTelemetry; cTelemetry* Telemetry(); }
 namespace SP { extern "C" void* StatusDisplay(); }
-extern float gF13ef61c;   // 0x013ef61c
+extern const float g_13ef61c;   // 0x013ef61c
 extern float const kOne;
 namespace UI { void CalloutMessageBox(void* self, void* fmt); }  // 0x00809db0
 extern char g_15282b4[];  // 0x015282b4 callout format
 extern char g_15282c0[];  // 0x015282c0 callout format
 extern char g_15282cc[];  // 0x015282cc callout format
-void  __cdecl FUN_00806e40();                        // 0x00806e40 AutoSizeWindowForText
+extern "C" void AutoSizeWindowForText_00806e40(UIWindowInterface* w, int param2) throw(...);   // 0x00806e40
 void  __cdecl FUN_00472f50();                        // 0x00472f50 formatted string build
 typedef uint16_t wchar16;
 
@@ -908,7 +906,7 @@ void LargeView_s0066f980::FUN_0066f980(void* arg) {
     do {
         if (*p && ((*p)->GetFlags() & 1)) {
             float v[4];
-            v[3] = SPUIHelpers::GetElapsedSeconds() * gF13ef61c;
+            v[3] = SPUIHelpers::GetElapsedSeconds() * g_13ef61c;
             v[0] = 0.0f;
             v[1] = 0.0f;
             v[2] = *(float*)&kOne;
@@ -939,7 +937,7 @@ void __fastcall FUN_0066f9f0(void* self, void* edx, char arg) {
         void* img = o->mpCard[2][i];
         if (img != 0) {
             ((Fn_vp)VS(img, 0x80))(img, r->mText.mpBegin);
-            ((void (__cdecl*)(void*, int, int))FUN_00806e40)(img, 0, 0);
+            ((void (__cdecl*)(void*, int, int))AutoSizeWindowForText_00806e40)(img, 0, 0);
             if (((Fn_p)VS(img, 0x10))(img) != 0) {
                 void* child = ((Fn_p)VS(img, 0x10))(img);
                 float* r1 = ((Fn_f)VS(child, 0x38))(child);

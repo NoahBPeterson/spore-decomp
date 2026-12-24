@@ -30,6 +30,8 @@ using EA::Messaging::AutoHandler;
 using EA::Messaging::Server;
 using EA::ResourceMan::Key;
 
+namespace EA { namespace Audio { class FactoryConfiguration { public: FactoryConfiguration(); }; } }
+
 void operator delete[](void* pBlock);
 void* operator new(size_t sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 namespace eastl { extern void* gpEmptyBucketArray[]; }
@@ -322,7 +324,6 @@ struct MixModeFilterRaw {
 };
 struct FactoryConfigurationRaw {
     void* mpVtbl;
-    void Construct();           // 0x00a19d60 (FactoryConfiguration constructor)
 };
 struct cFactoryBase : EA::Allocator::ZoneObject {
     cFactoryBase();
@@ -387,11 +388,10 @@ public:
 
 // Declared external helpers for cMixMode and ZoneObject::operator delete
 struct cMixModeDispatch {
-    bool Start();             // 0x00ea8f90
     bool Stop(bool flag);     // 0x00ea9260
 };
 inline bool MixMode_Start(cMixMode* mode) {
-    return ((cMixModeDispatch*)mode)->Start();
+    return mode->Start();
 }
 inline bool MixMode_Stop(cMixMode* mode, bool flag) {
     return ((cMixModeDispatch*)mode)->Stop(flag);
@@ -953,7 +953,7 @@ bool cMixModeManagerImpl::Init()
     FactoryConfigurationRaw* factory =
         (FactoryConfigurationRaw*)EA::Allocator::ZoneObject::operator new(0x70, "Audio", 0, 0, (const char*)0, 0);
     if (factory) {
-        factory->Construct();
+        new (factory) EA::Audio::FactoryConfiguration;   // 0x00a19d60
         factory->mpVtbl = (void*)g_014880b0;
     }
     ((IResourceManager*)SP::ResourceManager())->RegisterFactory(true, factory, 0);

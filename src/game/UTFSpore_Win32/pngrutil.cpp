@@ -286,9 +286,6 @@ png_size_t *newlength);
 extern "C" void png_do_read_interlace(png_structp png_ptr);
 extern "C" void png_handle_IHDR(png_structp png_ptr, png_infop info_ptr, png_uint_32 length);
 extern "C" void png_handle_gAMA(png_structp png_ptr, png_infop info_ptr, png_uint_32 length);
-extern "C" unsigned char g_0142266c[];  // error-message string used by png_get_uint_31
-extern "C" unsigned char g_014227a4[];  // warning string used by png_handle_IEND
-extern "C" unsigned char g_014227c0[];  // error string used by png_handle_IEND
 
 // @ 0x00872210
 extern "C" void __cdecl FUN_00872210(int a4, int a8, int a12)
@@ -695,7 +692,7 @@ extern "C" int __cdecl FUN_00873280(int a4, int a8)
     t1011 = (int)(t1010 + t1005);
     if ((unsigned int)(t1011) > (unsigned int)2147483647) {
         t1012 = (int)((int)(a4));
-        png_error((png_structp)t1012, (png_const_charp)g_0142266c);
+        png_error((png_structp)t1012, "PNG unsigned integer out of range.");
     }
     t1016 = (int)(t1011);
     return (int)(t1016);
@@ -776,12 +773,12 @@ extern "C" void __cdecl FUN_00873700(int a4, int a8, int a12)
     t1002 = (int)(*(int*)((char*)(t1001) + 104));
     t1 = (unsigned char)((unsigned char)(t1002) & (unsigned char)1);
     if (t1 == (unsigned char)0 || (t3 = (unsigned char)((unsigned char)(t1002) & (unsigned char)4), t3 == (unsigned char)0)) {
-        png_error((png_structp)t1001, (png_const_charp)g_014227c0);
+        png_error((png_structp)t1001, "No image in file");
     }
     t1008 = (int)((int)(a12));
     *(int*)((char*)(t1001) + 104) |= (int)24;
     if (t1008 != (int)0) {
-        png_warning((png_structp)t1001, (png_const_charp)g_014227a4);
+        png_warning((png_structp)t1001, "Incorrect IEND chunk length");
     }
     png_crc_finish((png_structp)t1001, (png_uint_32)t1008);
     return;
@@ -951,9 +948,10 @@ typedef struct { png_uint_16 year; png_byte month, day, hour, minute, second; } 
 #define PNG_INTERLACE               0x02
 #endif
 
-void png_set_tIME(PngStruct* png_ptr, PngInfo* info_ptr, png_time* mod_time);
+extern "C" void png_set_tIME(PngStruct* png_ptr, PngInfo* info_ptr, png_time* mod_time);
 void png_reset_crc(png_structp png_ptr);
-void png_chunk_error(PngStruct* png_ptr, const char* msg);
+extern "C" void png_chunk_error(png_structp png_ptr, const char* msg);
+inline void png_chunk_error(PngStruct* png_ptr, const char* msg) { png_chunk_error((png_structp)png_ptr, msg); }
 void png_check_chunk_name(PngStruct* png_ptr, png_byte* chunk_name);
 int  png_handle_as_unknown(PngStruct* png_ptr, png_byte* chunk_name);
 void* png_malloc(PngStruct* png_ptr, png_size_t size);

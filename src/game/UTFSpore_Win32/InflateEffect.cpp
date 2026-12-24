@@ -9,10 +9,10 @@ extern "C" char g_14434b8[];
 extern "C" char g_14434d0[];
 extern "C" char g_14435a0[];
 extern "C" char g_14435bc[];
-extern "C" char g_1485720[];
 
 #include "game/types.h"
 #include <math.h>
+extern float const kOne;  // 0x01485720
 #include "EA/UTFWin/AllocAligned.h"
 void * __fastcall FadeEffect_Ctor(void *);
 
@@ -56,8 +56,11 @@ struct InflateEffect_s0097e690 {
 // ---------------------------------------------------------------------------
 // BiStateEffect / effect helpers
 // ---------------------------------------------------------------------------
-struct Sink33 {                                  // 3x4-ish matrix sink at 0x95ea30 (ret 4)
+struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     void Scale(float const *v);                        // 0x0095ea30
+};
+struct Sink33 {                                  // 3x4-ish matrix sink at 0x95ea30 (ret 4)
+    void Scale(float const *v) { ((Mat4*)this)->Scale(v); }
 };
 
 struct BiStateEffect {                           // UI::InflateEffect / GlideEffect base region
@@ -110,7 +113,7 @@ struct InflateEffect {                           // UI::InflateEffect : FadeEffe
 InflateEffect::InflateEffect()
 {
     FadeEffect_Ctor(this);
-    const float one = *(const float*)g_1485720;
+    const float one = kOne;
     *(void* volatile*)((char*)this + 0x60) = (void*)g_14426a0;
     *(void**)this = (void*)g_14434d0;
     *(void**)((char*)this + 4) = (void*)g_14434b8;
@@ -131,8 +134,6 @@ extern "C" {
 // factory objects: CreateInstance is __thiscall(factory, unused, group) -> ret 8
 struct BasicFactory_Inflate { void* CreateInstance(int unused, int grp); };
 
-extern const float g_kOne;
-namespace EA { namespace UTFWin { void* GetDefaultAllocator(); } }
 
 // @ 0x0097e710
 void* BasicFactory_Inflate::CreateInstance(int unused, int grp)
@@ -140,11 +141,11 @@ void* BasicFactory_Inflate::CreateInstance(int unused, int grp)
     char* p;
 
     if (grp == 0)
-        grp = ((int)EA::UTFWin::GetDefaultAllocator());
+        grp = ((int)GetDefaultAllocator_009512c0());
     p = (char*)AllocAligned(0xb8, 8, (const char*)g_14435bc, (EA::Allocator::ICoreAllocator *)grp);
     if (p != 0) {
         FadeEffect_Ctor(p);
-        float one = g_kOne;
+        float one = kOne;
         *(void* volatile*)(p + 0x60) = (void*)g_14426a0;
         *(void**)p = (void*)g_14434d0;
         *(void**)(p + 4) = (void*)g_14434b8;

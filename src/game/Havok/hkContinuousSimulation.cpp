@@ -63,8 +63,9 @@ struct hkMonitorStreamRecord
     uint32_t m_pad;       // +0x08
 };
 template <typename T> struct hkFixedArray { T* m_data; };
-struct hkMotionState
+class hkMotionState
 {
+public:
     char m_transform[0x40];       // +0x00 hkTransform
     char m_sweptTransform[0x50];  // +0x40 hkSweptTransform
 };
@@ -155,7 +156,7 @@ static inline void hkArrayDeallocate(void* data, int capacityAndFlags, int elemS
     if (capacityAndFlags >= 0)
         ((hkThreadMemory*)hkThreadMemoryGet())->deallocateChunk(data, (capacityAndFlags & 0x3fffffff) * elemSize, 0x14);
 }
-void hkString_memSet(void* dst, int value, int n);                       // 0x0107F470 (cdecl)
+class hkString { public: static void memSet(void* dst, int value, int n); };   // 0x0107F470 (cdecl)
 __declspec(align(16)) struct hkVector4 { float x, y, z, w; };
 struct hkStepInfo_s010f43c0 { public:
     float m_startTime;      // +0x0
@@ -268,7 +269,7 @@ class hkContactMgr { public:
     virtual void processContact(hkLinkedCollidable_s010f_3460& a, hkLinkedCollidable_s010f_3460& b, hkProcessCollisionInput_s010f_3460& input,
                                 hkProcessCollisionOutput& output);     // +0x14
 };
-struct hkMotionState;
+class hkMotionState;
 class hkMotion_s010f_3460 { public:
     virtual void vslot0();
     virtual void vslot1();
@@ -372,7 +373,7 @@ struct hkQueuedReintegrateOperation {                // hkWorldOperation::Reinte
     hkRigidBody_s00ae_f610** m_entities;                           // +0x04
     int16_t m_numEntities;                           // +0x08
 };
-void hkSweptTransformUtil_backStepMotionState(float time, hkMotionState& ms);   // 0x0120A260 (cdecl)
+class hkSweptTransformUtil { public: static void backStepMotionState(float time, hkMotionState& ms); };   // 0x0120A260 (cdecl)
 bool hkSolverCheckKeycode(int level);                                            // 0x010BFBE0 (cdecl)
 struct hkToiResourceMgr_s010f_3460;
 void hkLs_localizedSolveToi(const hkToiResources_s010f_3460& toiResources, hkConstraintSolverResources_s010f_3460& solverResources,
@@ -380,6 +381,16 @@ void hkLs_localizedSolveToi(const hkToiResources_s010f_3460& toiResources, hkCon
                             hkEntityArray& entitiesOut, hkFixedArray<unsigned char>& flags);   // 0x010F25F0
 void hkAgentNnMachine_processAgent(hkAgentNnEntry_s010f_3460* entry, hkProcessCollisionInput_s010f_3460& input,
                                    hkProcessCollisionOutput& output);            // 0x010FC180 (cdecl)
+namespace mig_s010f1df0 {
+class hkEntity_s010f1df0;
+class hkWorld_s010f1df0;
+class CritSec;
+class hkContinuousSimulation {
+public:
+    void collideEntitiesBroadPhaseContinuous(hkEntity_s010f1df0** entities, int numEntities, hkWorld_s010f1df0* world,
+                                             CritSec* criticalSection);   // 0x010F1DF0
+};
+}
 class hkContinuousSimulation_s010f_3460 {
 public:
     virtual void vslot0();
@@ -401,7 +412,13 @@ public:
     hkArray_s010f_3460<hkToiEvent_s010f_3460> m_toiEvents;                 // +0x18 .. +0x23
     hkToiResourceMgr_s010f_3460* m_toiResourceMgr;              // +0x24
 
-    void collideEntitiesBroadPhaseContinuous(hkRigidBody_s00ae_f610** entities, int numEntities, hkWorld_s00ae_f610* world, int flag);   // 0x010F1DF0
+    __forceinline void collideEntitiesBroadPhaseContinuous(hkRigidBody_s00ae_f610** entities, int numEntities,
+                                                           hkWorld_s00ae_f610* world, int flag)   // 0x010F1DF0
+    {
+        ((mig_s010f1df0::hkContinuousSimulation*)this)->collideEntitiesBroadPhaseContinuous(
+            (mig_s010f1df0::hkEntity_s010f1df0**)entities, numEntities,
+            (mig_s010f1df0::hkWorld_s010f1df0*)world, (mig_s010f1df0::CritSec*)flag);
+    }
     void processAgentsOfEntities(hkRigidBody_s00ae_f610** entities, int numEntities, hkProcessCollisionInput_s010f_3460* input,
                                  void (hkContinuousSimulation_s010f_3460::*cb)(hkAgentNnEntry_s010f_3460*, const hkProcessCollisionInput_s010f_3460&, hkProcessCollisionOutput&)); // 0x01099BE0
     void processAgentCollideContinuous(hkAgentNnEntry_s010f_3460* entry, const hkProcessCollisionInput_s010f_3460& input, hkProcessCollisionOutput& output); // 0x010F1CC0
@@ -490,7 +507,7 @@ void hkContinuousSimulation_s010f_3460::reintegrateAndRecollideEntities(hkRigidB
 
     for (int i = 0; i < numEntities; ++i) {
         hkRigidBody_s00ae_f610* entity = entities[i];
-        hkSweptTransformUtil_backStepMotionState(world->m_currentTime, *(hkMotionState*)((char*)entity->m_motion + 0x10));
+        hkSweptTransformUtil::backStepMotionState(world->m_currentTime, *(hkMotionState*)((char*)entity->m_motion + 0x10));
         entity->m_motion->step(stepInfo);
     }
 
@@ -614,7 +631,7 @@ void hkContinuousSimulation_s010f_3460::simulateToi(hkWorld_s00ae_f610* world, h
                                                               : event.m_entities[0]->m_simulationIsland;
     const int numIslandEntities = island->m_entities.m_size;
     char* flags = hkAllocateStackChars(numIslandEntities);
-    hkString_memSet(flags, 0, numIslandEntities);
+    hkString::memSet(flags, 0, numIslandEntities);
 
     // solve; collects the entities moved to the TOI and flags (value 8) those of this island
     hkFixedArray<unsigned char> flagArray;
@@ -665,7 +682,7 @@ void hkContinuousSimulation_s010f_3460::simulateToi(hkWorld_s00ae_f610* world, h
             const int numMovedIslandEntities = movedIsland->m_entities.m_size;
             char* touched = hkAllocateStackChars(numMovedIslandEntities);
             int touchedCapacityAndFlags = numMovedIslandEntities | 0x80000000;
-            hkString_memSet(touched, 0, numMovedIslandEntities);
+            hkString::memSet(touched, 0, numMovedIslandEntities);
 
             hkProcessCollisionOutput output;
             output.m_toi = HK_REAL_MAX;

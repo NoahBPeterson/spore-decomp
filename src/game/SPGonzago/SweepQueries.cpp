@@ -73,7 +73,7 @@ struct World
     u32 f20;             // +0x20
     u32 f24;             // +0x24
     Vector3 p;              // +0x28
-    u32 d34, d38, d3c;   // +0x34
+    Vector3 v34;         // +0x34
     u8 flag40;           // +0x40
     u8 pad41[7];
     Vector3 q;              // +0x48
@@ -83,9 +83,7 @@ struct World
     Vector3 r5;             // +0xd8
     Vector3 r7;             // +0xe4
 };
-extern "C" extern u32 g_default34;              // 0x0167ae24
-extern "C" extern u32 g_default38;              // 0x0167ae28
-extern "C" extern u32 g_default3c;              // 0x0167ae2c
+extern Vector3 gInvalidVec;                     // 0x0167ae24 zero vector, the "no result" sentinel
 // ---- items of slice s00af08e0 end
 
 // ---- items of slice s00af1910 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -124,10 +122,25 @@ struct cSweepResult {
 // ---- items of slice s00af1910 end
 
 // ---- items of slice s00af1a90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char   FUN_004232c0(const float* a, const float* b);                   // 0x4232c0 Vector3Equal
-extern float* FUN_00699800(float* out, const float* a, float r,
-                           const float* b, const float* c);                   // 0x699800
-extern float       DAT_0167ae24, DAT_0167ae28, DAT_0167ae2c;
+namespace rw { namespace math { namespace fpu {
+bool operator!=(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b);           // 0x0041dd30
+unsigned char operator==(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b);  // 0x004232c0
+} } }
+namespace SP {
+float DistanceToLine(const Vector3& point, const Vector3& start, const Vector3& end);              // 0x00698b30
+cSPVector3 ClosestPointOnLine(const Vector3& point, const Vector3& start, const Vector3& end);     // 0x00698e00
+Vector3* TangentToSphere(Vector3* out, const Vector3& center, float radius, const Vector3& point,
+                         const Vector3& direction);                                               // 0x00699800
+bool PointInPolygon(const Vector3* polygon, int n, const Vector3& point);                          // 0x0069a050
+bool LineIntersectsConvexPolygon(const Vector3& start, const Vector3& end, const Vector3* polygon, int n,
+                                 Vector3& outStart, Vector3& outEnd);                             // 0x0069a240
+}
+static __forceinline float* TangentToSphere(float* out, const float* center, float radius,
+                                            const float* point, const float* direction)
+{
+    return &SP::TangentToSphere((Vector3*)out, *(const Vector3*)center, radius,
+                                *(const Vector3*)point, *(const Vector3*)direction)->x;
+}
 extern const float DAT_0167ae78, DAT_0167ae7c, DAT_0167ae80;
 #define PROC_SAMPLE(px, py, pz)                                                  \
     {                                                                            \
@@ -181,8 +194,8 @@ struct cPlanetModel {
     float __thiscall GetRadiusAt(const Vector3* p);               // 0xb7ef70
     Vector3* __thiscall ToSurface(Vector3* out, const Vector3* in);     // 0xb81630
 };
-void __cdecl FUN_00af1610(void* a, cPlanetModel* pm, Vector3* p0, Vector3* p1, Vector3* p2, Vector3* p3, Vector3* p4, float f);
-void __cdecl FUN_00af1570(void* a, cPlanetModel* pm, Vector3* p0, Vector3* p1, float f, int z0, int z1);
+void __cdecl InitWorld(World* dst, u32 a2, const Vector3* a3, const Vector3* a4, float a5, u8 a6, const Block* blk);
+void __cdecl InitWorld2(World* dst, u32 a2, const Vector3* a3, const Vector3* a4, const Vector3* a5, const Vector3* a6, const Vector3* a7, float a8);
 static __forceinline int CubeIndex(float x, float y, float z, int dim, int dimSq, float half) {
   float ax = fabsf(x), ay = fabsf(y), az = fabsf(z);
   int u, v, face;
@@ -207,7 +220,7 @@ struct cRayQueryBase {
   char pad[0xf0];
   float mValue;  // +0xf0
   Vector3 mPoint;   // +0xf4
-  void __thiscall AssignBase(const cRayQueryBase& src);  // 0xaf1910
+  __forceinline void AssignBase(const cRayQueryBase& src) { *(cSweepResult*)this = *(const cSweepResult*)&src; }
   cRayQueryBase& __thiscall Assign(const cRayQueryBase& src);
 };
 struct ProbeRay {
@@ -220,21 +233,17 @@ struct ProbeRay {
 // ---- items of slice s00af4da0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short u16;
 typedef float          f32;
-extern "C" u8    __cdecl FUN_0069a240(const f32* a, const f32* b, const f32* poly, int n, f32* outA, f32* outB); // 0x0069a240 SP::ClipSegmentToPolygon
-extern "C" f32   __cdecl FUN_00698b30(const f32* q, const f32* a, const f32* b); // 0x00698b30 SP::QuaternionSlerp
-extern "C" f32   __cdecl FUN_00698e00(const f32* out, const f32* p, const f32* a, const f32* b); // 0x00698e00 SP::DistancePointSegment
-extern "C" f32 DAT_0167ae24;
-extern "C" f32 DAT_0167ae28;
-extern "C" f32 DAT_0167ae2c;
 extern "C" f32 DAT_0167ae78_s00af_4da0;
 extern "C" f32 DAT_0167ae7c_s00af_4da0;
 extern "C" f32 DAT_0167ae80_s00af_4da0;
 extern f32 gDefaultTransformBasis[9];
 typedef rw::math::fpu::Vector3Template<float, 0> Vec3_s00af_4da0;
-extern "C" Vec3_s00af_4da0 DAT_0167ae24_v;
 struct Mat33 {
     f32 m[9];
-    void* __thiscall Assign(const f32* src);   // 0x0041cb40 Matrix33Template<float,0> ctor
+    __forceinline void Assign(const f32* src) {   // 0x0041cb40
+        typedef rw::math::fpu::Matrix33Template<float, 0> Matrix;
+        ((Matrix*)this)->Assign(*(const Matrix*)src);
+    }
 };
 struct cSPTransform_s00af_4da0 {
     u16   flags0;      // 0x70
@@ -242,7 +251,7 @@ struct cSPTransform_s00af_4da0 {
     Vec3_s00af_4da0  origin;      // 0x74
     f32   scale;       // 0x80
     Mat33 basis;       // 0x84
-    void* __thiscall Assign(const void* src);       // 0x00537dc0 cSPTransform::operator=
+    __forceinline void Assign(const void* src) { *(cSPTransform*)this = *(const cSPTransform*)src; }  // 0x00537dc0
 };
 struct Orientation { u32 w[8]; };
 struct SPShape {
@@ -276,10 +285,6 @@ struct SPBox {
 // ---- items of slice s00af4da0 end
 
 // ---- items of slice s00af5b40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-bool Vector3_NotEqual(const Vector3* a, const Vector3* b);                    // 0x0041dd30 (cdecl)
-float SegmentDistance(const Vector3* p, const Vector3* a, const Vector3* b);     // 0x00698b30 (cdecl, float in st0)
-void ClosestOnSegment(Vector3* out, const Vector3* p, const Vector3* a, const Vector3* b);  // 0x00698e00 (cdecl)
-bool PointInsidePolygon(const Vector3* verts, int count, const Vector3* p);  // 0x0069a050 (cdecl)
 struct Shape {
     uint32_t pad0[9];        // 0x00
     int type;                // +0x24
@@ -373,20 +378,51 @@ __declspec(align(16)) struct Hit {
     Vector3     pos;        // +0xf4
     uint32_t pFC;
 
-    Hit();                       // 0x00af4da0
-    Hit(const Hit& src);         // 0x00af6250
-    void Copy(const Hit* src);   // 0x00af1910
+    __forceinline Hit() { ((SPShape*)this)->InitDefault(); }
+    __forceinline Hit(const Hit& src) { *(ShapeCopy*)this = *(const ShapeCopy*)&src; }
+    __forceinline void Copy(const Hit* src) { *(cSweepResult*)this = *(const cSweepResult*)src; }
 };
 typedef float (*CastFn)(void* ctx, const Vector3* origin, const Vector3* dir, float maxDist, Hit* hit);
-bool  Steer(const Vector3* pos, const Vector3* end, Vector3* outPt, float side, float margin, Hit* hit, int extra);  // 0x00af1a90 (cdecl)
-char  ProbeHit(Hit* hit, const Vector3* a, const Vector3* b, int push, char* moved, float margin);                // 0x00af5b40 (cdecl)
-bool  SweepSphere(Hit* hit, int id, const Vector3* pos, const Vector3* center, const Vector3* dir, float* len,
-                  float margin, float radius, int flag, Hit* hit2);                                         // 0x00af17f0 (cdecl)
-bool  SweepBox(Hit* hit, int id, const Vector3* pos, const Vector3* center, const Vector3* dir, float* len,
-               float margin, const void* xform, const void* box, int flag, Hit* hit2);                       // 0x00af5060 (cdecl)
-bool  SweepMesh(Hit* hit, int id, const Vector3* pos, const Vector3* center, const Vector3* end, const Vector3* dir,
-                float* len, float margin, const void* xform, const void* meshPt, float meshRadius,
-                const Vector3* verts, uint32_t nVerts, float radius, int flag, Hit* hit2);                     // 0x00af5400 (cdecl)
+bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin, cSweepResult* hit);  // 0x00af1a90
+bool ProbeShape(Shape* s, const Vector3* q, cSPVector3* p, bool push, char* moved, float margin);       // 0x00af5b40
+bool __cdecl SweepWorld(World* dst, u32 id, const Vector3* origin, const Vector3* center, const Vector3* dir,
+                        Vector3* tvec, float scale, float radius, u8 flag, const Block* blk);           // 0x00af17f0
+extern "C" u8 __cdecl FUN_00af5060(SPShape* obj, int kind, const Vector3* start, const Vector3* arg4, const Vector3* dir,
+                                   f32* out, f32 radius, const SPBox* box, const cSPBoundingBox* boxF, int p10, int p11);
+extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind, const Vector3* p3, const Vector3* p4, const Vector3* p5,
+                                    const Vector3* p6, f32* p7, f32 p8, cSPTransform* xform, const Vector3* p10, f32 p11,
+                                    const Vector3* poly, int npoly, f32 p14, int p15, const Orientation* p16);
+int SweepSide(void* ctx, float margin, CastFn cast, const Vector3* start, const Vector3* end, float side, const Hit* src,
+              Hit* out, int count, const Hit* prev, int prevCount, float* outDist, int extra);          // 0x00af6400
+static __forceinline bool Steer(const Vector3* pos, const Vector3* end, Vector3* outPt, float side, float margin,
+                                Hit* hit, int)
+{
+    return FUN_00af1a90((float*)pos, (float*)end, (float*)outPt, side, margin, (cSweepResult*)hit);
+}
+static __forceinline char ProbeHit(Hit* hit, const Vector3* a, const Vector3* b, int push, char* moved, float margin)
+{
+    return ProbeShape((Shape*)hit, a, (cSPVector3*)b, push != 0, moved, margin);
+}
+static __forceinline bool SweepSphere(Hit* hit, int id, const Vector3* pos, const Vector3* center, const Vector3* dir,
+                                      float* len, float margin, float radius, int flag, Hit* hit2)
+{
+    return SweepWorld((World*)hit, id, pos, center, dir, (Vector3*)len, margin, radius, (u8)flag, (const Block*)hit2);
+}
+static __forceinline bool SweepBox(Hit* hit, int id, const Vector3* pos, const Vector3* center, const Vector3* dir,
+                                   float* len, float margin, const void* xform, const void* box, int flag, Hit* hit2)
+{
+    return FUN_00af5060((SPShape*)hit, id, pos, center, dir, len, margin, (const SPBox*)xform,
+                        (const cSPBoundingBox*)box, flag, (int)hit2) != 0;
+}
+static __forceinline bool SweepMesh(Hit* hit, int id, const Vector3* pos, const Vector3* center, const Vector3* end,
+                                    const Vector3* dir, float* len, float margin, const void* xform,
+                                    const void* meshPt, float meshRadius, const Vector3* verts, uint32_t nVerts,
+                                    float radius, int flag, Hit* hit2)
+{
+    return FUN_00af5400((SPShape*)hit, id, pos, center, end, dir, len, margin, (cSPTransform*)xform,
+                        (const Vector3*)meshPt, meshRadius, verts, nVerts, radius, flag,
+                        (const Orientation*)hit2) != 0;
+}
 // ---- items of slice s00af6400 end
 
 // ---- items of slice s00af6bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -402,15 +438,22 @@ struct Hit_s00af_6bf0 {
     float w;
     Vector3  pos;
 
-    Hit_s00af_6bf0();                          // 0x00af4da0 (default-initialises the record)
-    void CopyBase(const Hit_s00af_6bf0* src);  // 0x00af1910 (copies bytes 0..0xef)
-    void CopyAll(const Hit_s00af_6bf0* src);   // 0x00af3e00 (CopyBase + w/pos)
+    __forceinline Hit_s00af_6bf0() { ((SPShape*)this)->InitDefault(); }
+    __forceinline void CopyBase(const Hit_s00af_6bf0* src) { *(cSweepResult*)this = *(const cSweepResult*)src; }
+    __forceinline void CopyAll(const Hit_s00af_6bf0* src) { ((cRayQueryBase*)this)->Assign(*(const cRayQueryBase*)src); }
 };
-extern Vector3 gInvalidVec;                              // 0x0167ae24 sentinel vector
 typedef float (*CastFn_s00af_6bf0)(void* ctx, const float* origin, const float* dir, float maxDist, Hit_s00af_6bf0* hit);
-char ProbeHit(Hit_s00af_6bf0* hit, const float* a, const float* b, bool flag, char* outFlag, float p3);  // 0x00af5b40
-int SweepSide(void* ctx, float p3, CastFn_s00af_6bf0 cast, const float* a, const float* b, float side,
-              Hit_s00af_6bf0* hit, Hit_s00af_6bf0* outArr, int count, Hit_s00af_6bf0* outBase, int idx, float* outDist, int extra);  // 0x00af6400
+static __forceinline char ProbeHit(Hit_s00af_6bf0* hit, const float* a, const float* b, bool flag, char* outFlag, float p3)
+{
+    return ProbeShape((Shape*)hit, (const Vector3*)a, (cSPVector3*)b, flag, outFlag, p3);
+}
+static __forceinline int SweepSide(void* ctx, float p3, CastFn_s00af_6bf0 cast, const float* a, const float* b, float side,
+                                   Hit_s00af_6bf0* hit, Hit_s00af_6bf0* outArr, int count, Hit_s00af_6bf0* outBase, int idx,
+                                   float* outDist, int extra)
+{
+    return SweepSide(ctx, p3, (CastFn)cast, (const Vector3*)a, (const Vector3*)b, side, (const Hit*)hit,
+                     (Hit*)outArr, count, (const Hit*)outBase, idx, outDist, extra);
+}
 static inline bool IsInvalid(const Vector3& v)
 {
     return v.x == gInvalidVec.x && v.y == gInvalidVec.y && v.z == gInvalidVec.z;
@@ -427,7 +470,6 @@ static inline void StoreHitPoint(Hit_s00af_6bf0* dst, const Hit_s00af_6bf0* src)
 
 // ---- items of slice s00af7c60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kZero;     // 0x01485378 (0.0f, loaded from memory by the original)
-extern Vector3 gInvalidVec_s00af_7c60;   // 0x0167ae24 sentinel vector
 struct Transform {
     uint16_t mFlags;        // +0x00
     uint16_t mChangeCount;  // +0x02
@@ -439,8 +481,9 @@ struct Transform {
     void SetScale(float scale) { mScale = scale; mChangeCount++; }
     void SetOffset(const Vector3& offset) { mOffset = offset; mFlags |= 4; mChangeCount++; }
 };
-struct IProps;
-bool GetBoolProperty(IProps* props, uint32_t id, bool* out);  // 0x00407190 (cdecl)
+class cPropertyList_s00dd_85c0;
+typedef cPropertyList_s00dd_85c0 IProps;
+bool GetBoolProperty_s00dd_85c0(IProps* props, uint32_t id, bool& out);  // 0x00407190 (cdecl)
 void  operator delete[](void* p);                            // 0x00F47380
 struct cSweepResult_s00af_7c60 {
     uint32_t mNounID;         // +0x00
@@ -459,8 +502,8 @@ struct cSweepResult_s00af_7c60 {
     float    mRadius;         // +0x54
     uint32_t pad58[(0xF0 - 0x58) / 4];
 
-    cSweepResult_s00af_7c60();                                // 0x00af4da0
-    void Copy(const cSweepResult_s00af_7c60* src);            // 0x00af1910
+    __forceinline cSweepResult_s00af_7c60() { ((SPShape*)this)->InitDefault(); }
+    __forceinline void Copy(const cSweepResult_s00af_7c60* src) { *(cSweepResult*)this = *(const cSweepResult*)src; }
 };
 struct cCollisionMesh {
     uint32_t pad00[0x3c / 4];
@@ -514,11 +557,15 @@ struct cObjectManager {
 };
 bool RaySphere(const Vector3* origin, const Vector3* dirScaled, float lenSq, const Vector3* center,
                float radius, float* t);                                          // 0x00af16f0
-bool SweepSphereVsMesh(cSweepResult_s00af_7c60* result, void* owner, const Vector3* pos, const Vector3* center,
-                       Vector3* endPos, const Vector3* dir, float* dist, float scale,
-                       Transform* xf, const Vector3* meshCenter, float meshRadius,
-                       Vector3* tris, uint32_t numVerts, float radius, int flags,
-                       cSweepResult_s00af_7c60* result2);                                    // 0x00af5400
+static __forceinline bool SweepSphereVsMesh(cSweepResult_s00af_7c60* result, void* owner, const Vector3* pos,
+                                            const Vector3* center, Vector3* endPos, const Vector3* dir, float* dist,
+                                            float scale, Transform* xf, const Vector3* meshCenter, float meshRadius,
+                                            Vector3* tris, uint32_t numVerts, float radius, int flags,
+                                            cSweepResult_s00af_7c60* result2)
+{
+    return FUN_00af5400((SPShape*)result, (int)owner, pos, center, endPos, dir, dist, scale, (cSPTransform*)xf,
+                        meshCenter, meshRadius, tris, numVerts, radius, flags, (const Orientation*)result2) != 0;
+}
 struct cGameDataTransform {
     void** mpVtbl;                             // +0x00
     const Vector3* GetPosition();              // vtable slot 0x2c/4
@@ -542,7 +589,7 @@ extern "C" cNounGameData* FUN_00ac9310(void* list, const Vector3* pos, int flag)
 // ---- items of slice s00af7c60 end
 
 // @ 0x00af1570
-void __cdecl InitWorld(World* dst, u32 a2, const Vector3* a3, const Vector3* a4, float a5, u8 a6, const Block* blk)
+__declspec(noinline) void __cdecl InitWorld(World* dst, u32 a2, const Vector3* a3, const Vector3* a4, float a5, u8 a6, const Block* blk)
 {
     dst->f20 = a2;
     dst->f24 = 0;
@@ -550,9 +597,7 @@ void __cdecl InitWorld(World* dst, u32 a2, const Vector3* a3, const Vector3* a4,
     dst->q = *a4;
     dst->f54 = a5;
     dst->flag40 = a6;
-    dst->d34 = g_default34;
-    dst->d38 = g_default38;
-    dst->d3c = g_default3c;
+    dst->v34 = gInvalidVec;
     if (blk != 0)
     {
         *(Block*)dst = *blk;
@@ -564,7 +609,7 @@ void __cdecl InitWorld(World* dst, u32 a2, const Vector3* a3, const Vector3* a4,
 }
 
 // @ 0x00af1610
-void __cdecl InitWorld2(World* dst, u32 a2, const Vector3* a3, const Vector3* a4, const Vector3* a5, const Vector3* a6, const Vector3* a7, float a8)
+__declspec(noinline) void __cdecl InitWorld2(World* dst, u32 a2, const Vector3* a3, const Vector3* a4, const Vector3* a5, const Vector3* a6, const Vector3* a7, float a8)
 {
     dst->f20 = a2;
     dst->f24 = 3;
@@ -576,9 +621,7 @@ void __cdecl InitWorld2(World* dst, u32 a2, const Vector3* a3, const Vector3* a4
     dst->r6 = *a6;
     dst->r7 = *a7;
     dst->flag40 = 0;
-    dst->d34 = g_default34;
-    dst->d38 = g_default38;
-    dst->d3c = g_default3c;
+    dst->v34 = gInvalidVec;
     dst->tree.unk00 = 0;
     dst->tree.base = 0;
     dst->tree.end = 0;
@@ -630,7 +673,7 @@ bool __cdecl RaySphere(const Vector3* p, const Vector3* dir, float scale, const 
 }
 
 // @ 0x00af17f0
-bool __cdecl SweepWorld(World* dst, u32 id, const Vector3* origin, const Vector3* center, const Vector3* dir, Vector3* tvec, float scale, float radius, u8 flag, const Block* blk)
+__declspec(noinline) bool __cdecl SweepWorld(World* dst, u32 id, const Vector3* origin, const Vector3* center, const Vector3* dir, Vector3* tvec, float scale, float radius, u8 flag, const Block* blk)
 {
     Vector3 local;
     float t = tvec->x;
@@ -655,7 +698,7 @@ bool __cdecl SweepWorld(World* dst, u32 id, const Vector3* origin, const Vector3
 }
 
 // @ 0x00af1910
-cSweepResult& cSweepResult::operator=(const cSweepResult& src)
+__declspec(noinline) cSweepResult& cSweepResult::operator=(const cSweepResult& src)
 {
     mHead      = src.mHead;             // +0x00..+0x1F, one aggregate copy
     mHitKind   = src.mHitKind;          // +0x20
@@ -681,10 +724,10 @@ cSweepResult& cSweepResult::operator=(const cSweepResult& src)
 }
 
 // @ 0x00af1a90
-bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin, cSweepResult* hit)
+__declspec(noinline) bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin, cSweepResult* hit)
 {
     char  cVar2;
-    float *pfVar3, *pfVar8;
+    float *pfVar3, *pfVar8, *vert;   // vert: the sampled vertex being tested
     cSPVector3* pfVar3v;
     int   iVar1, iVar4, iVar5, iVar6, iVar7;
     float fVar9, fVar10, fVar11, fVar12, fVar13, fVar14, fVar15, fVar16,
@@ -719,19 +762,19 @@ bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin
         local_v[0] = (pfVar8[2] * local_f8 - pfVar8[1] * local_f4) * side;
         local_v[1] = (pfVar8[0] * local_f4 - local_fc * pfVar8[2]) * side;
         local_v[2] = (local_fc * pfVar8[1] - pfVar8[0] * local_f8) * side;
-        pfVar8 = FUN_00699800(local_84, pfVar3, hit->mRadius, pos, (const float*)&local_v);
+        pfVar8 = TangentToSphere(local_84, pfVar3, hit->mRadius, pos, (const float*)&local_v);
         outPt[0] = pfVar8[0];
         outPt[1] = pfVar8[1];
         outPt[2] = pfVar8[2];
-        if (((outPt[0] == DAT_0167ae24) && (outPt[1] == DAT_0167ae28)) &&
-            (outPt[2] == DAT_0167ae2c)) {
+        if (((outPt[0] == gInvalidVec.x) && (outPt[1] == gInvalidVec.y)) &&
+            (outPt[2] == gInvalidVec.z)) {
             fVar19 = hit->mRadius;
             fVar13 = hit->mHitCenter.y;
             fVar16 = hit->mHitCenter.z;
             outPt[0] = pfVar3[0] - local_fc * fVar19;
             outPt[1] = fVar13 - fVar19 * local_f8;
             outPt[2] = fVar16 - fVar19 * local_f4;
-            cVar2 = FUN_004232c0(outPt, &DAT_0167ae24);
+            cVar2 = *(const Vector3*)outPt == gInvalidVec;
             if (cVar2 != 0)
                 return 0;
         }
@@ -850,64 +893,64 @@ bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin
             fVar11 = 3.402823466e+38f;
             iVar7 = 0;
             if (3 < iVar5) {
-                pfVar3 = base + 3;
+                vert = base + 3;
                 iVar4 = (iVar5 - 4U >> 2) + 1;
                 iVar7 = iVar4 * 4;
                 do {
-                    fVar15 = ((pfVar3[-3] - fVar19) * (pfVar3[-3] - fVar19) +
-                              (pfVar3[-1] - fVar16) * (pfVar3[-1] - fVar16)) +
-                             (pfVar3[-2] - fVar13) * (pfVar3[-2] - fVar13);
+                    fVar15 = ((vert[-3] - fVar19) * (vert[-3] - fVar19) +
+                              (vert[-1] - fVar16) * (vert[-1] - fVar16)) +
+                             (vert[-2] - fVar13) * (vert[-2] - fVar13);
                     if (fVar15 < fVar11) {
-                        local_ec = pfVar3[-2];
-                        local_f0 = pfVar3[-3];
-                        local_e8 = pfVar3[-1];
+                        local_ec = vert[-2];
+                        local_f0 = vert[-3];
+                        local_e8 = vert[-1];
                         fVar11 = fVar15;
                     }
-                    fVar15 = ((pfVar3[0] - fVar19) * (pfVar3[0] - fVar19) +
-                              (pfVar3[2] - fVar16) * (pfVar3[2] - fVar16)) +
-                             (pfVar3[1] - fVar13) * (pfVar3[1] - fVar13);
+                    fVar15 = ((vert[0] - fVar19) * (vert[0] - fVar19) +
+                              (vert[2] - fVar16) * (vert[2] - fVar16)) +
+                             (vert[1] - fVar13) * (vert[1] - fVar13);
                     if (fVar15 < fVar11) {
-                        local_ec = pfVar3[1];
-                        local_f0 = pfVar3[0];
-                        local_e8 = pfVar3[2];
+                        local_ec = vert[1];
+                        local_f0 = vert[0];
+                        local_e8 = vert[2];
                         fVar11 = fVar15;
                     }
-                    fVar15 = ((pfVar3[3] - fVar19) * (pfVar3[3] - fVar19) +
-                              (pfVar3[5] - fVar16) * (pfVar3[5] - fVar16)) +
-                             (pfVar3[4] - fVar13) * (pfVar3[4] - fVar13);
+                    fVar15 = ((vert[3] - fVar19) * (vert[3] - fVar19) +
+                              (vert[5] - fVar16) * (vert[5] - fVar16)) +
+                             (vert[4] - fVar13) * (vert[4] - fVar13);
                     if (fVar15 < fVar11) {
-                        local_ec = pfVar3[4];
-                        local_f0 = pfVar3[3];
-                        local_e8 = pfVar3[5];
+                        local_ec = vert[4];
+                        local_f0 = vert[3];
+                        local_e8 = vert[5];
                         fVar11 = fVar15;
                     }
-                    fVar15 = ((pfVar3[6] - fVar19) * (pfVar3[6] - fVar19) +
-                              (pfVar3[8] - fVar16) * (pfVar3[8] - fVar16)) +
-                             (pfVar3[7] - fVar13) * (pfVar3[7] - fVar13);
+                    fVar15 = ((vert[6] - fVar19) * (vert[6] - fVar19) +
+                              (vert[8] - fVar16) * (vert[8] - fVar16)) +
+                             (vert[7] - fVar13) * (vert[7] - fVar13);
                     if (fVar15 < fVar11) {
-                        local_ec = pfVar3[7];
-                        local_f0 = pfVar3[6];
-                        local_e8 = pfVar3[8];
+                        local_ec = vert[7];
+                        local_f0 = vert[6];
+                        local_e8 = vert[8];
                         fVar11 = fVar15;
                     }
-                    pfVar3 += 12;
+                    vert += 12;
                     iVar4 = iVar4 - 1;
                 } while (iVar4 != 0);
             }
             if (iVar7 < iVar5) {
                 iVar5 = iVar5 - iVar7;
-                pfVar3 = base + iVar7 * 3;
+                vert = base + iVar7 * 3;
                 do {
-                    fVar15 = ((pfVar3[0] - fVar19) * (pfVar3[0] - fVar19) +
-                              (pfVar3[2] - fVar16) * (pfVar3[2] - fVar16)) +
-                             (pfVar3[1] - fVar13) * (pfVar3[1] - fVar13);
+                    fVar15 = ((vert[0] - fVar19) * (vert[0] - fVar19) +
+                              (vert[2] - fVar16) * (vert[2] - fVar16)) +
+                             (vert[1] - fVar13) * (vert[1] - fVar13);
                     if (fVar15 < fVar11) {
-                        local_ec = pfVar3[1];
-                        local_f0 = pfVar3[0];
-                        local_e8 = pfVar3[2];
+                        local_ec = vert[1];
+                        local_f0 = vert[0];
+                        local_e8 = vert[2];
                         fVar11 = fVar15;
                     }
-                    pfVar3 += 3;
+                    vert += 3;
                     iVar5 = iVar5 - 1;
                 } while (iVar5 != 0);
             }
@@ -915,58 +958,58 @@ bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin
         iVar7 = 0;
         fVar16 = local_f0;
         if (3 < cnt) {
-            pfVar3 = base + 3;
+            vert = base + 3;
             iVar5 = 2;
             pfVar8 = base + 7;
             do {
-                if (WTEST1(pfVar3[-3], pfVar3[-2])) {
-                    fVar16 = pfVar3[-3];
-                    local_ec = pfVar3[-2];
-                    local_e8 = pfVar3[-1];
+                if (WTEST1(vert[-3], vert[-2])) {
+                    fVar16 = vert[-3];
+                    local_ec = vert[-2];
+                    local_e8 = vert[-1];
                     local_f0 = fVar16;
                     local_e4 = iVar7;
                 }
-                if (WTEST1(pfVar3[0], pfVar3[1])) {
-                    fVar16 = pfVar3[0];
-                    local_ec = pfVar3[1];
-                    local_e8 = pfVar3[2];
+                if (WTEST1(vert[0], vert[1])) {
+                    fVar16 = vert[0];
+                    local_ec = vert[1];
+                    local_e8 = vert[2];
                     local_e4 = iVar5 - 1;
                     local_f0 = fVar16;
                 }
-                if (WTEST1(pfVar3[3], pfVar3[4])) {
-                    fVar16 = pfVar3[3];
-                    local_ec = pfVar3[4];
-                    local_e8 = pfVar3[5];
+                if (WTEST1(vert[3], vert[4])) {
+                    fVar16 = vert[3];
+                    local_ec = vert[4];
+                    local_e8 = vert[5];
                     local_f0 = fVar16;
                     local_e4 = iVar5;
                 }
-                if (WTEST1(pfVar3[6], pfVar3[7])) {
-                    fVar16 = pfVar3[6];
-                    local_ec = pfVar3[7];
-                    local_e8 = pfVar3[8];
+                if (WTEST1(vert[6], vert[7])) {
+                    fVar16 = vert[6];
+                    local_ec = vert[7];
+                    local_e8 = vert[8];
                     local_e4 = iVar5 + 1;
                     local_f0 = fVar16;
                 }
                 (void)pfVar8;
                 iVar7 = iVar7 + 4;
-                pfVar3 += 12;
+                vert += 12;
                 pfVar8 += 12;
                 iVar5 = iVar5 + 4;
             } while (iVar7 < cnt - 3);
         }
         iVar5 = cnt;
         if (iVar7 < iVar5) {
-            pfVar3 = base + iVar7 * 3;
+            vert = base + iVar7 * 3;
             do {
-                if (WTEST1(pfVar3[0], pfVar3[1])) {
-                    fVar16 = pfVar3[0];
-                    local_ec = pfVar3[1];
-                    local_e8 = pfVar3[2];
+                if (WTEST1(vert[0], vert[1])) {
+                    fVar16 = vert[0];
+                    local_ec = vert[1];
+                    local_e8 = vert[2];
                     local_e4 = iVar7;
                     local_f0 = fVar16;
                 }
                 iVar7 = iVar7 + 1;
-                pfVar3 += 3;
+                vert += 3;
             } while (iVar7 < iVar5);
         }
         if (local_e4 == -1) {
@@ -974,52 +1017,52 @@ bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin
             local_f8 = hit->mMeshPoint.y;
             iVar7 = 0;
             if (3 < iVar5) {
-                pfVar3 = base + 3;
+                vert = base + 3;
                 iVar5 = 2;
                 pfVar8 = base + 7;
                 do {
-                    if (WTEST2(pfVar3[-3], pfVar3[-2])) {
-                        local_fc = pfVar3[-3];
-                        local_f8 = pfVar3[-2];
-                        local_f4 = pfVar3[-1];
+                    if (WTEST2(vert[-3], vert[-2])) {
+                        local_fc = vert[-3];
+                        local_f8 = vert[-2];
+                        local_f4 = vert[-1];
                         local_e4 = iVar7;
                     }
-                    if (WTEST2(pfVar3[0], pfVar3[1])) {
-                        local_fc = pfVar3[0];
-                        local_f8 = pfVar3[1];
-                        local_f4 = pfVar3[2];
+                    if (WTEST2(vert[0], vert[1])) {
+                        local_fc = vert[0];
+                        local_f8 = vert[1];
+                        local_f4 = vert[2];
                         local_e4 = iVar5 - 1;
                     }
-                    if (WTEST2(pfVar3[3], pfVar3[4])) {
-                        local_fc = pfVar3[3];
-                        local_f8 = pfVar3[4];
-                        local_f4 = pfVar3[5];
+                    if (WTEST2(vert[3], vert[4])) {
+                        local_fc = vert[3];
+                        local_f8 = vert[4];
+                        local_f4 = vert[5];
                         local_e4 = iVar5;
                     }
-                    if (WTEST2(pfVar3[6], pfVar3[7])) {
-                        local_fc = pfVar3[6];
-                        local_f8 = pfVar3[7];
-                        local_f4 = pfVar3[8];
+                    if (WTEST2(vert[6], vert[7])) {
+                        local_fc = vert[6];
+                        local_f8 = vert[7];
+                        local_f4 = vert[8];
                         local_e4 = iVar5 + 1;
                     }
                     (void)pfVar8;
                     iVar7 = iVar7 + 4;
-                    pfVar3 += 12;
+                    vert += 12;
                     pfVar8 += 12;
                     iVar5 = iVar5 + 4;
                 } while (iVar7 < cnt - 3);
             }
             if (iVar7 < cnt) {
-                pfVar3 = base + iVar7 * 3;
+                vert = base + iVar7 * 3;
                 do {
-                    if (WTEST2(pfVar3[0], pfVar3[1])) {
-                        local_fc = pfVar3[0];
-                        local_f8 = pfVar3[1];
-                        local_f4 = pfVar3[2];
+                    if (WTEST2(vert[0], vert[1])) {
+                        local_fc = vert[0];
+                        local_f8 = vert[1];
+                        local_f4 = vert[2];
                         local_e4 = iVar7;
                     }
                     iVar7 = iVar7 + 1;
-                    pfVar3 += 3;
+                    vert += 3;
                 } while (iVar7 < cnt);
             }
             if (local_e4 == -1)
@@ -1031,41 +1074,41 @@ bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin
         iVar4 = (local_e4 - 1 + cnt) % cnt;
         local_d0 = 0.0f;
         float* pcur = base + local_e4 * 3;
-        pfVar3 = base + iVar4 * 3;
-        fVar19 = pcur[0] - pfVar3[0];
-        fVar16 = pcur[2] - pfVar3[2];
-        fVar13 = pcur[1] - pfVar3[1];
+        vert = base + iVar4 * 3;
+        fVar19 = pcur[0] - vert[0];
+        fVar16 = pcur[2] - vert[2];
+        fVar13 = pcur[1] - vert[1];
         fVar19 = (fVar19 * fVar19 + fVar16 * fVar16) + fVar13 * fVar13;
         for (; (fVar19 < 1.5258789e-05f && ((int)local_d0 < cnt));
              local_d0 = (float)((int)local_d0 + 1)) {
             iVar4 = (iVar4 - 1 + cnt) % cnt;
-            pfVar3 = base + iVar4 * 3;
-            fVar19 = pcur[0] - pfVar3[0];
-            fVar16 = pcur[2] - pfVar3[2];
-            fVar13 = pcur[1] - pfVar3[1];
+            vert = base + iVar4 * 3;
+            fVar19 = pcur[0] - vert[0];
+            fVar16 = pcur[2] - vert[2];
+            fVar13 = pcur[1] - vert[1];
             fVar19 = (fVar19 * fVar19 + fVar16 * fVar16) + fVar13 * fVar13;
         }
         iVar6 = (local_e4 + 1) % cnt;
         local_d0 = 0.0f;
-        pfVar3 = base + iVar6 * 3;
-        fVar19 = pcur[0] - pfVar3[0];
-        fVar16 = pcur[2] - pfVar3[2];
-        fVar13 = pcur[1] - pfVar3[1];
+        vert = base + iVar6 * 3;
+        fVar19 = pcur[0] - vert[0];
+        fVar16 = pcur[2] - vert[2];
+        fVar13 = pcur[1] - vert[1];
         fVar19 = (fVar19 * fVar19 + fVar16 * fVar16) + fVar13 * fVar13;
         for (; (fVar19 < 1.5258789e-05f && ((int)local_d0 < cnt));
              local_d0 = (float)((int)local_d0 + 1)) {
             iVar6 = (iVar6 + 1) % cnt;
-            pfVar3 = base + iVar6 * 3;
-            fVar19 = pcur[0] - pfVar3[0];
-            fVar16 = pcur[2] - pfVar3[2];
-            fVar13 = pcur[1] - pfVar3[1];
+            vert = base + iVar6 * 3;
+            fVar19 = pcur[0] - vert[0];
+            fVar16 = pcur[2] - vert[2];
+            fVar13 = pcur[1] - vert[1];
             fVar19 = (fVar19 * fVar19 + fVar16 * fVar16) + fVar13 * fVar13;
         }
         fVar19 = pcur[0];
         fVar13 = pcur[1];
         fVar16 = pcur[2];
         local_bc = hit->mRadius;
-        pfVar3 = pcur;
+        vert = pcur;
         float* pa = base + iVar4 * 3;
         fVar11 = pa[0];
         local_d4 = pa[1];
@@ -1147,12 +1190,12 @@ bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin
             local_f0 = (local_104 * DAT_0167ae80 - local_100 * DAT_0167ae7c) * side;
             local_ec = (local_100 * DAT_0167ae78 - local_108 * DAT_0167ae80) * side;
             local_e8 = (local_108 * DAT_0167ae7c - local_104 * DAT_0167ae78) * side;
-            pfVar8 = FUN_00699800(local_90, pcur, local_bc, &local_e0, &local_f0);
+            pfVar8 = TangentToSphere(local_90, pcur, local_bc, &local_e0, &local_f0);
             outPt[0] = pfVar8[0];
             outPt[1] = pfVar8[1];
             outPt[2] = pfVar8[2];
-            if (((outPt[0] == DAT_0167ae24) && (outPt[1] == DAT_0167ae28)) &&
-                (outPt[2] == DAT_0167ae2c)) {
+            if (((outPt[0] == gInvalidVec.x) && (outPt[1] == gInvalidVec.y)) &&
+                (outPt[2] == gInvalidVec.z)) {
                 fVar19 = hit->mRadius * margin;
                 fVar13 = pcur[0] - local_108 * fVar19;
                 fVar16 = pcur[1] - local_104 * fVar19;
@@ -1160,8 +1203,8 @@ bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin
                 outPt[0] = fVar13;
                 outPt[1] = fVar16;
                 outPt[2] = fVar19;
-                if (((fVar13 == DAT_0167ae24) && (fVar16 == DAT_0167ae28)) &&
-                    (fVar19 == DAT_0167ae2c))
+                if (((fVar13 == gInvalidVec.x) && (fVar16 == gInvalidVec.y)) &&
+                    (fVar19 == gInvalidVec.z))
                     return 0;
             }
             if (((outPt[0] - local_e0) * (outPt[0] - local_e0) +
@@ -1208,9 +1251,9 @@ bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin
                         DAT_0167ae80 * (fVar19 * local_108)) * side;
             local_e8 = (DAT_0167ae7c * (fVar19 * local_108) -
                         (local_104 * fVar19) * DAT_0167ae78) * side;
-            pfVar3 = FUN_00699800(local_78, pcur, hit->mRadius, &local_cc, &local_f0);
-            if (((pfVar3[0] != DAT_0167ae24) || (pfVar3[1] != DAT_0167ae28)) ||
-                (pfVar3[2] != DAT_0167ae2c)) {
+            pfVar3 = TangentToSphere(local_78, pcur, hit->mRadius, &local_cc, &local_f0);
+            if (((pfVar3[0] != gInvalidVec.x) || (pfVar3[1] != gInvalidVec.y)) ||
+                (pfVar3[2] != gInvalidVec.z)) {
                 fVar19 = outPt[0];
                 fVar10 = fVar19 - pfVar3[0];
                 fVar13 = outPt[1];
@@ -1283,7 +1326,7 @@ bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin
 }
 
 // @ 0x00af3e00
-cRayQueryBase& cRayQueryBase::Assign(const cRayQueryBase& src)
+__declspec(noinline) cRayQueryBase& cRayQueryBase::Assign(const cRayQueryBase& src)
 {
   AssignBase(src);
   mValue = src.mValue;
@@ -1399,7 +1442,7 @@ bool FUN_00af3e50(const Vector3* origin, const Vector3* dir, float t0, float unu
         Vector3 tmp;
         pr.start = *pm->ToSurface(&tmp, &pp);
       }
-      FUN_00af1610(ctx, pm, &out, &out, &probe[1].start, &probe[0].start, &probe[2].start, t0);
+      InitWorld2((World*)ctx, (u32)pm, &out, &out, &probe[1].start, &probe[0].start, &probe[2].start, t0);
       return found;
     }
     t = t + cellLen;
@@ -1450,7 +1493,7 @@ bool FUN_00af4870(const Vector3* origin, const Vector3* dir, float t0, float ste
       mid.x = origin->x + dir->x * (hs + t);
       mid.y = origin->y + dir->y * (hs + t);
       mid.z = origin->z + dir->z * (hs + t);
-      FUN_00af1570(ctx, pm, &mid, &mid, hs, 0, 0);
+      InitWorld((World*)ctx, (u32)pm, &mid, &mid, hs, 0, 0);
       *tMax = t;
       return found;
     }
@@ -1467,7 +1510,7 @@ struct Vec3Init_00af4da0 {
 
 struct Box_00af4da0 { Vec3Init_00af4da0 lo, hi; __forceinline void Reset() { lo = Vec3Init_00af4da0(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f); hi = Vec3Init_00af4da0(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f); } };
 // @ 0x00af4da0
-SPShape* __thiscall SPShape::InitDefault()
+__declspec(noinline) SPShape* __thiscall SPShape::InitDefault()
 {
     SPShape* self = this;
     self->radiusA = 0.0f;
@@ -1477,9 +1520,9 @@ SPShape* __thiscall SPShape::InitDefault()
     ((Box_00af4da0*)&self->lo)->Reset();
     self->xf.flags0 = 0;
     self->xf.flags2 = 0;
-    self->xf.origin.x = DAT_0167ae24;
-    self->xf.origin.y = DAT_0167ae28;
-    self->xf.origin.z = DAT_0167ae2c;
+    self->xf.origin.x = gInvalidVec.x;
+    self->xf.origin.y = gInvalidVec.y;
+    self->xf.origin.z = gInvalidVec.z;
     self->xf.scale = 1.0f;
     self->xf.basis.Assign(gDefaultTransformBasis);
     memset(&self->orient, 0, sizeof(self->orient));
@@ -1499,7 +1542,7 @@ extern "C" void __cdecl FUN_00af4ea0(SPShape* self, int kind, const Vec3_s00af_4
     memcpy(&self->hi.z, &src6->mMax.z, sizeof(f32));
     self->lo = src6->mMin;
     self->flag40 = flag;
-    self->worldPos = DAT_0167ae24_v;
+    self->worldPos = gInvalidVec;
     if (orient) {
         self->orient = *orient;
         return;
@@ -1520,7 +1563,7 @@ extern "C" void __cdecl FUN_00af4f70(SPShape* self, int kind, const Vec3_s00af_4
     self->fieldB8 = b4;
     self->fieldB4 = b8;
     self->flag40 = flag;
-    self->worldPos = DAT_0167ae24_v;
+    self->worldPos = gInvalidVec;
     if (orient != 0) {
         self->orient = *orient;
         return;
@@ -1529,7 +1572,7 @@ extern "C" void __cdecl FUN_00af4f70(SPShape* self, int kind, const Vec3_s00af_4
 }
 
 // @ 0x00af5060
-extern "C" u8 __cdecl FUN_00af5060(SPShape* obj, int kind, const Vec3_s00af_4da0* start, const Vec3_s00af_4da0* arg4, const Vec3_s00af_4da0* dir, f32* out, f32 radius, const SPBox* box, const cSPBoundingBox* boxF, int p10, int p11)
+__declspec(noinline) extern "C" u8 __cdecl FUN_00af5060(SPShape* obj, int kind, const Vec3_s00af_4da0* start, const Vec3_s00af_4da0* arg4, const Vec3_s00af_4da0* dir, f32* out, f32 radius, const SPBox* box, const cSPBoundingBox* boxF, int p10, int p11)
 {
     f32 invScale;
     Vec3_s00af_4da0 p0, p1;
@@ -1597,7 +1640,7 @@ extern "C" u8 __cdecl FUN_00af5060(SPShape* obj, int kind, const Vec3_s00af_4da0
 }
 
 // @ 0x00af5400
-extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind, const Vec3_s00af_4da0* p3, const Vec3_s00af_4da0* p4, const Vec3_s00af_4da0* p5, const Vec3_s00af_4da0* p6, f32* p7, f32 p8, cSPTransform* xform, const Vec3_s00af_4da0* p10, f32 p11, const Vec3_s00af_4da0* poly, int npoly, f32 p14, int p15, const Orientation* p16)
+__declspec(noinline) extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind, const Vec3_s00af_4da0* p3, const Vec3_s00af_4da0* p4, const Vec3_s00af_4da0* p5, const Vec3_s00af_4da0* p6, f32* p7, f32 p8, cSPTransform* xform, const Vec3_s00af_4da0* p10, f32 p11, const Vec3_s00af_4da0* poly, int npoly, f32 p14, int p15, const Orientation* p16)
 {
     f32 l70, l6c, l68, l64, l60, l5c, l58, l54, l50, l4c, l48, l44, l40, l3c, l38, l34, l30;
     f32 outB;
@@ -1709,7 +1752,8 @@ extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind, const Vec3_s00af_4da
         l3c = l48;
     }
     l54 = l48;
-    if (FUN_0069a240(&l50, &l5c, &poly->x, npoly, &l38, &outB)) {
+    if (SP::LineIntersectsConvexPolygon(*(const Vector3*)&l50, *(const Vector3*)&l5c, poly, npoly,
+                                    *(Vector3*)&l38, *(Vector3*)&outB)) {
         obj->contact.x = l50;
         obj->contact.y = l4c;
         obj->contact.z = l48;
@@ -1744,7 +1788,7 @@ extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind, const Vec3_s00af_4da
     if (1 < npoly) {
         do {
             const Vec3_s00af_4da0* pfVar4 = pfVar2 + 1;
-            f32 fVar5 = FUN_00698b30(&l5c, &l44, &pfVar4->x);
+            f32 fVar5 = SP::DistanceToLine(*(const Vector3*)&l5c, *(const Vector3*)&l44, *pfVar4);
             l60 = fVar5;
             if (fVar5 < l70) {
                 l70 = l60;
@@ -1760,7 +1804,7 @@ extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind, const Vec3_s00af_4da
             obj->contact.x = l50;
             obj->contact.y = l4c;
             obj->contact.z = l48;
-            FUN_00698e00(l20, &l5c, &poly[(int)l6c - 1].x, &poly[(int)l6c].x);
+            *(cSPVector3*)l20 = SP::ClosestPointOnLine(*(const Vector3*)&l5c, poly[(int)l6c - 1], poly[(int)l6c]);
             FUN_00af4f70(obj, kind, p4, (const Vec3_s00af_4da0*)l20, p14, xform, p10, p11, (int)poly, npoly,
                          (u8)p15, p16);
             return 1;
@@ -1770,7 +1814,7 @@ extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind, const Vec3_s00af_4da
 }
 
 // @ 0x00af5b40
-bool ProbeShape(Shape* s, const Vector3* q, cSPVector3* p, bool push, char* moved, float margin)
+__declspec(noinline) bool ProbeShape(Shape* s, const Vector3* q, cSPVector3* p, bool push, char* moved, float margin)
 {
     bool result = false;
     switch (s->type) {
@@ -1783,7 +1827,7 @@ bool ProbeShape(Shape* s, const Vector3* q, cSPVector3* p, bool push, char* move
         result = true;
         if (push) {
             Vector3 d, n;
-            if (Vector3_NotEqual(p, &s->center)) {
+            if (*p != s->center) {
                 d.x = p->x - s->center.x;
                 d.y = p->y - s->center.y;
                 d.z = p->z - s->center.z;
@@ -1794,7 +1838,7 @@ bool ProbeShape(Shape* s, const Vector3* q, cSPVector3* p, bool push, char* move
                 p->z = s->center.z + n.z * k;
                 *moved = 1;
             }
-            if (Vector3_NotEqual(q, &s->center)) {
+            if (*q != s->center) {
                 d.x = q->x - s->center.x;
                 d.y = q->y - s->center.y;
                 d.z = q->z - s->center.z;
@@ -1837,20 +1881,19 @@ bool ProbeShape(Shape* s, const Vector3* q, cSPVector3* p, bool push, char* move
         int n = s->vertCount;
         for (int i = 1; i < n; ++i) {
             const Vector3* cur = s->verts + i;
-            float d = SegmentDistance(&w, &prev, cur);
+            float d = SP::DistanceToLine(w, prev, *cur);
             if (d < best) {
                 best = d;
                 bestIdx = i;
             }
             prev = *cur;
         }
-        if (s->radius <= best && !PointInsidePolygon(s->verts, s->vertCount, &w))
+        if (s->radius <= best && !SP::PointInPolygon(s->verts, s->vertCount, w))
             return false;
         result = true;
         if (push && bestIdx != 0) {
-            Vector3 c;
             const Vector3* v = s->verts + bestIdx;
-            ClosestOnSegment(&c, &w, v - 1, v);
+            cSPVector3 c = SP::ClosestPointOnLine(w, v[-1], *v);
             float dEnd = Sq(s->pathRef.x - c.x) + Sq(s->pathRef.z - c.z) + Sq(s->pathRef.y - c.y);
             float dPt = Sq(s->pathRef.x - w.x) + Sq(s->pathRef.z - w.z) + Sq(s->pathRef.y - w.y);
             Vector3 dir, nrm;
@@ -1891,7 +1934,7 @@ bool ProbeShape(Shape* s, const Vector3* q, cSPVector3* p, bool push, char* move
 }
 
 // @ 0x00af6250
-ShapeCopy& ShapeCopy::operator=(const ShapeCopy& other)
+__declspec(noinline) ShapeCopy& ShapeCopy::operator=(const ShapeCopy& other)
 {
     ShapeCopy* dst = this;
     const ShapeCopy* src = &other;
@@ -1947,7 +1990,7 @@ ShapeCopy& ShapeCopy::operator=(const ShapeCopy& other)
 }
 
 // @ 0x00af6400
-int SweepSide(void* ctx, float margin, CastFn cast, const Vector3* start, const Vector3* end, float side, const Hit* src, Hit* out, int count, const Hit* prev, int prevCount, float* outDist, int extra)
+__declspec(noinline) int SweepSide(void* ctx, float margin, CastFn cast, const Vector3* start, const Vector3* end, float side, const Hit* src, Hit* out, int count, const Hit* prev, int prevCount, float* outDist, int extra)
 {
     Vector3 pos, tgt, dir, back;
     float len, c, t;
@@ -2435,7 +2478,7 @@ bool SweepSphereVsTerrain(const Vector3* pos, const Vector3* dir, float radius, 
         hit.mpHitObject = obj;
         hit.pad24 = 0;
         hit.mHitCenter = obj->mCenter;
-        hit.mHitNormal = gInvalidVec_s00af_7c60;
+        hit.mHitNormal = gInvalidVec;
         hit.mbFlag = false;
         hit.mHitPos = end;
         hit.mRadius = objRadius + radius;
@@ -2446,7 +2489,7 @@ bool SweepSphereVsTerrain(const Vector3* pos, const Vector3* dir, float radius, 
             if (obj->mType == 3 && obj->mpMeshOwner != 0) {
                 useMesh = true;
             } else if (obj->mType == 4 && obj->mpOwner != 0 &&
-                       GetBoolProperty(obj->mpOwner->mpProps, 0x3EB2E21, &big) && big) {
+                       GetBoolProperty_s00dd_85c0(obj->mpOwner->mpProps, 0x3EB2E21, big) && big) {
                 useMesh = true;
             }
         }
@@ -2526,7 +2569,7 @@ bool SweepSphereVsNoun(const Vector3* pos, const Vector3* dir, float scale, cSwe
             result->mHitPos.y = pos->y + dir->y * *dist;
             result->mHitPos.z = pos->z + dir->z * *dist;
             result->mRadius = radius;
-            result->mHitNormal = gInvalidVec_s00af_7c60;
+            result->mHitNormal = gInvalidVec;
             result->mNounID = 0;
             result->mpObject = 0;
             result->mSpeedFactor = 0;

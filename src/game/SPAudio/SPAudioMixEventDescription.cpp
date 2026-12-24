@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cCommandBase.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern char  PTR_FUN_01453930[];            // ICommand vtable for the mixevent inline command
@@ -15,11 +16,6 @@ void* operator new(unsigned int, const char* pName, int flags, unsigned debugFla
 inline void* operator new(unsigned int, void* p) { return p; }
 extern char  PTR_FUN_01453930[];            // ICommand vtable for the mixevent inline command
 extern char  PTR_FUN_01453918[];            // NotifyAttack command vtable
-namespace EA {
-namespace ArgScript {
-void cCommandBase_ctor(void* p);
-}
-}
 inline char* VT(int obj) { return *(char**)obj; }
 // ---- items of slice s00a3cbb0 end
 
@@ -27,7 +23,7 @@ void operator delete(void*, const char* pName, int flags, unsigned debugFlags, c
 const char* gMixEventKeyword = "mixevent";  // keyword the inline mix-event command registers under
 struct CommandBase_a3cce0 {
     const void* mpVTable;                   // +0x00
-    void Init();                            // 0x0083c800 cCommandBase::cCommandBase
+    void Init() { new (this) EA::ArgScript::cCommandBase; }   // 0x0083c800
 };
 struct MixEventInlineCommand : CommandBase_a3cce0 {
     char pad04[0xc];

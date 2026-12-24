@@ -15,7 +15,7 @@ extern "C" int**                     g_16f1704;   // 0x16f1704
 extern "C" int                       g_16f1710;   // 0x16f1710
 
 // unnamed retail callees (address in the comment)
-void SNDMEMI_alloc(void* dst, int size);          // 0x113ec90
+extern "C" void SNDMEMI_alloc(void* dst, int size);   // 0x113ec90
 
 // @ 0x011566f0
 void MIX_createFxglobals(void) {

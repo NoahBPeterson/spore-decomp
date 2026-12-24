@@ -19,12 +19,15 @@
 extern "C" const wchar_t g_13f01bc[];                      // 0x013f01bc
 #include <math.h>
 #include <intrin.h>
+struct MissionWideString;
 #include "SP/GonzagoSystems.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 int GetUniverseContext();                           // 0x01021080
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void FUN_00c47180(unsigned int);  // 0x00c47180
+    void FUN_00c471c0();  // 0x00c471c0
+    void FUN_00c472e0();  // 0x00c472e0
     void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
 }; }
 struct cSPPlayerInventory;
@@ -37,6 +40,8 @@ namespace SP { class cSPPaletteItem; }
 struct cSPMission_s00c4_5860 {  // defined in SPGonzago/SPMission.cpp
     void RemoveToolVector1bc();  // 0x00c461d0
     void RemoveToolVector1a8();  // 0x00c46250
+    void RemoveToolVector194();  // 0x00c46160
+    void ShutdownSystems();      // 0x00c46590
 };
 namespace SP {
 struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
@@ -44,7 +49,23 @@ struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.c
 }; }
 struct cSPMission_s00c4_7a10 {  // defined in SPGonzago/SPMission.cpp
     void TriggerUIUpdate();  // 0x00c47d80
+    void GetText(MissionWideString*, int);  // 0x00c487d0
 };
+struct SelfB_s00bdc350 {  // defined in SPGonzago/_at_00bd0000.cpp
+    bool FUN_00bdc4a0(char);  // 0x00bdc4a0
+};
+struct CargoItem;
+bool __fastcall FUN_00ac0c30(CargoItem*);  // 0x00ac0c30
+bool __fastcall FUN_00ac0c50(CargoItem*);  // 0x00ac0c50
+struct Owner;
+struct Src;
+void FUN_00acdff0(Owner*, Src*);           // 0x00acdff0
+extern "C" void FUN_00b1e500();            // 0x00b1e500
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* CreateGameDataVector();  // 0x00cd7d10
+extern "C" void Fn_00d3d420();             // 0x00d3d420
+extern "C" int FUN_01021240();             // 0x01021240
+namespace EA { namespace ResourceMan { class Key; bool operator!=(const Key&, const Key&); } }  // 0x005f78f0
 namespace SP {
 struct cCityData_s00fe_ff80 {  // defined in SPGonzago/SPPlanetSim.cpp
     int GetNumTurrets() const;  // 0x00ff0760
@@ -110,8 +131,6 @@ struct cToolID {
 };
 struct cTool {
     uint32_t pad00[0x7c / 4];
-    bool FUN_00ac0c30();            // 0x00ac0c30
-    bool FUN_00ac0c50();            // 0x00ac0c50
 };
 struct cGameDataInterface {
     PV2 PV
@@ -184,7 +203,8 @@ public:
     bool Init();                                        // 0x00c4ad50
     bool IsActive();                                    // 0x00c44c80
     cPlanet* PickPlanet(const cPlanetPickParams* pParams);   // 0x00c47e20
-    void GetText(uint32_t id, wstring* pOut);           // 0x00c487d0
+    void GetText(uint32_t id, wstring* pOut)            // 0x00c487d0
+    { ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)id, (int)pOut); }
     void GetUITitle(wstring* pOut);                     // 0x00c48d40
     bool GetTagString(uint32_t tag, wstring* pOut);     // 0x00c491c0
     float FUN_00c44d00(cPlanet* pPlanet, void* arg);    // 0x00c44d00
@@ -257,12 +277,7 @@ struct Mission {
     void* FUN_00b21340(int a, int b, int c, int d, int e);
     void  FUN_00ba95a0(void* src);
     void  FUN_00bdc4a0(bool arg);
-    void  FUN_00c46160();
-    void  FUN_00c46590();
-    void  FUN_00c47d80();
     void  FUN_00c4a6b0(int msg, int arg);
-    void  FUN_00c471c0();
-    void  FUN_00c472e0();
     void* FUN_00bfc5f0();
     char  FUN_00fe4180(int id);
     char  FUN_00c308e0(int arg);
@@ -273,9 +288,7 @@ struct Mission {
     void* FUN_00ba6dc0(int arg);
     void* FUN_00b1fdb0();
 };
-void* FUN_01021260();
 void* FUN_00b3d430();
-char  FUN_005f78f0(const void* a, const void* b);
 namespace SP { char  HasColony(void* civs, void* owner, int flag); }
 typedef char (__thiscall* VTCFn)(void*);
 typedef void (__thiscall* VTVFn)(void*);
@@ -402,9 +415,9 @@ bool cSPMissionObj1f5::IsStageTwoComplete()
         cTool* pTool = (cTool*)pEntry->mInterface.Find(0x30fc270b);
         if (pTool == 0)
             continue;
-        if (pTool->FUN_00ac0c30())
+        if (FUN_00ac0c30((CargoItem*)pTool))
             countA++;
-        if (pTool->FUN_00ac0c50())
+        if (FUN_00ac0c50((CargoItem*)pTool))
             countB++;
     }
     if (countA + faces >= 2 && countB + values >= 1)
@@ -475,7 +488,7 @@ float cSPMissionObj1f5::ScoreTerraformStep(cPlanet* pPlanet, void* arg)
 
 // unnamed retail callees used by the terraform title lookup (address in the comment)
 namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); void* GetActivePlanet(); }                  // 0x010212a0
-int  __cdecl IsArchivedMission();                       // 0x01021240
+inline int IsArchivedMission() { return FUN_01021240(); }  // 0x01021240
 void* __cdecl FUN_00b8de30(void* pRecord);              // 0x00b8de30
 
 // @ 0x00c61070
@@ -577,10 +590,6 @@ bool cSPMissionObj1f5::GetTagString(uint32_t tag, wstring* pOut)
 }
 
 // unnamed retail globals (address in the comment)
-extern void* FUN_00cd7d10;
-extern void* FUN_00d3d420;
-extern void* FUN_00acdff0;
-extern void* FUN_00b1e500;
 void operator delete[](void*);  // 0x00f47380
 
 // @ 0x00c61390
@@ -595,7 +604,7 @@ void Mission::FUN_00c61390(bool arg)
 
     void* nm = SP::NounManager();
     void* vec = ((Mission*)nm)->FUN_00b21340(
-        (int)&FUN_00cd7d10, (int)&FUN_00d3d420, (int)&FUN_00acdff0, (int)&FUN_00b1e500, 0x018c43e8);
+        (int)&CreateGameDataVector, (int)&Fn_00d3d420, (int)&FUN_00acdff0, (int)&FUN_00b1e500, 0x018c43e8);
     int local[5];
     ((Mission*)local)->FUN_00ba95a0((char*)vec + 4);
     int* begin = (int*)local[0];
@@ -626,7 +635,7 @@ bool cTerraformMission_s00c61450::HandleMessage(unsigned int msg, void* arg)
     switch (msg) {
     case 0x248975f:
         if (mMissionID == 0xd85005e9 && mTerraformState == 0)
-            ((Mission*)this)->FUN_00c46160();
+            ((cSPMission_s00c4_5860*)this)->RemoveToolVector194();
         // fall through
     case 0x43f2583:
         // vtable +0xf8
@@ -648,7 +657,7 @@ bool cTerraformMission_s00c61450::HandleMessage(unsigned int msg, void* arg)
 // @ 0x00c61550
 void Mission::FUN_00c61550()
 {
-    this->FUN_00c46590();
+    ((cSPMission_s00c4_5860*)this)->ShutdownSystems();
     this->FUN_00c61390(0);
 }
 
@@ -662,10 +671,10 @@ void Mission::FUN_00c61570()
         if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
             this->FUN_00c61390(0);
         *(int*)((char*)this + 0x1f0) = 4;
-        this->FUN_00c47d80();
+        ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
     }
-    this->FUN_00c472e0();
-    this->FUN_00c471c0();
+    ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c472e0();
+    ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c471c0();
 }
 
 // @ 0x00c615c0
@@ -713,7 +722,7 @@ int cSPMissionObj1f5::FUN_00c615c0(int deltaMs)
     switch (*(int*)((char*)this + 0x1f0)) {
     case 0: {
         void* planet = ((SP::cSPMission*)this)->GetTargetPlanet();
-        if (FUN_01021260() == planet && GetUniverseContext() == 0) {
+        if (SP::GetActivePlanet() == planet && GetUniverseContext() == 0) {
             int f = ((Mission*)((SP::cSPMission*)this)->GetTargetPlanet())->FUN_00c70fb0();
             int score = GetTargetTerraformScore();
             if (score > f) {
@@ -751,17 +760,17 @@ int cSPMissionObj1f5::FUN_00c615c0(int deltaMs)
             break;
         int score = GetTargetTerraformScore();
         ResourceKey k1, k2, k3;
-        if (!FUN_005f78f0(
-                ((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&k1, score, 0x6d60a1cc, 0),
-                (void*)0x01693170))
+        if (!EA::ResourceMan::operator!=(
+                (const EA::ResourceMan::Key&)*((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&k1, score, 0x6d60a1cc, 0),
+                *(const EA::ResourceMan::Key*)0x01693170))
             break;
-        if (!FUN_005f78f0(
-                ((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&k2, score, 0x029c388a, 0),
-                (void*)0x01693170))
+        if (!EA::ResourceMan::operator!=(
+                (const EA::ResourceMan::Key&)*((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&k2, score, 0x029c388a, 0),
+                *(const EA::ResourceMan::Key*)0x01693170))
             break;
-        if (!FUN_005f78f0(
-                ((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&k3, score, 0x3a8be428, 0),
-                (void*)0x01693170))
+        if (!EA::ResourceMan::operator!=(
+                (const EA::ResourceMan::Key&)*((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&k3, score, 0x3a8be428, 0),
+                *(const EA::ResourceMan::Key*)0x01693170))
             break;
 
         if (*(int*)((char*)this + 0x78) != (int)0xd85005e9) {
@@ -782,17 +791,17 @@ int cSPMissionObj1f5::FUN_00c615c0(int deltaMs)
             break;
         int score = GetTargetTerraformScore();
         ResourceKey k1, k2, k3;
-        if (!FUN_005f78f0(
-                ((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&k1, score, 0, 0),
-                (void*)0x01693170))
+        if (!EA::ResourceMan::operator!=(
+                (const EA::ResourceMan::Key&)*((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&k1, score, 0, 0),
+                *(const EA::ResourceMan::Key*)0x01693170))
             break;
-        if (!FUN_005f78f0(
-                ((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&k2, score, 1, 0),
-                (void*)0x01693170))
+        if (!EA::ResourceMan::operator!=(
+                (const EA::ResourceMan::Key&)*((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&k2, score, 1, 0),
+                *(const EA::ResourceMan::Key*)0x01693170))
             break;
-        if (!FUN_005f78f0(
-                ((cTerraformingManager*)SP::TerraformingManager())->QueryValue(&k3, score, 0),
-                (void*)0x01693170))
+        if (!EA::ResourceMan::operator!=(
+                (const EA::ResourceMan::Key&)*((cTerraformingManager*)SP::TerraformingManager())->QueryValue(&k3, score, 0),
+                *(const EA::ResourceMan::Key*)0x01693170))
             break;
 
         if (*(int*)((char*)this + 0x78) == (int)0xd85005e9) {

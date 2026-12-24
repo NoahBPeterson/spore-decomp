@@ -1,0 +1,14 @@
+01521294 gAttrType
+01521298 gAttrValue
+0152129c gAttrLabel
+015212a0 gAttrDisabled
+015212a4 gAttrReadonly
+015212a8 gAttrSize
+015212ac gAttrMultiple
+015212b0 gAttrTabIndex
+015212b4 gValButton
+015212b8 gValSubmit
+015212bc gValReset
+015212c0 gTypeHidden
+015212c4 gValText
+013fdd3c kXHTMLWinAllocName

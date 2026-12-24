@@ -105,7 +105,8 @@ static __forceinline unsigned ReadBits(LpcVoice* v, int n)
     return r;
 }
 
-extern "C" void __cdecl FUN_011741c0(LpcVoice* v, int sparse, float* out, int stride);
+struct BitReader;
+void FUN_011741c0(BitReader* br, int flag, float* out, int stride);
 
 #define LPC_TAP(k, j) a[((k) + (j)) % 12] * v->hist[k]
 #define LPC_STEP(j)                                                                        \
@@ -726,7 +727,7 @@ void Interpolate(int n, const float* in, float* out, int* pos, unsigned* frac,
 
 // =============================================================== 0x011741c0
 // @ 0x011741c0
-void FUN_011741c0(BitReader* br, int flag, float* out, int stride)
+__declspec(noinline) void FUN_011741c0(BitReader* br, int flag, float* out, int stride)
 {
     if (flag == 0) {
         int idx = 0;
@@ -992,11 +993,11 @@ void DecodeFrame(LpcVoice* v)
         float gain = v->gain[ReadBits(v, 6)];
 
         if (v->mode == 0) {
-            FUN_011741c0(v, sparseSel, buf, 1);
+            FUN_011741c0((BitReader*)v, sparseSel, buf, 1);
         } else {
             unsigned off = ReadBits(v, 1);
             unsigned zero = ReadBits(v, 1);
-            FUN_011741c0(v, sparseSel, buf + off, 2);
+            FUN_011741c0((BitReader*)v, sparseSel, buf + off, 2);
             if (zero == 0) {
                 for (int k = 0; k < 5; k++) { work[k] = 0.0f; work[113 + k] = 0.0f; }
                 float* q = buf + (6 - off);

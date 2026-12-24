@@ -8,12 +8,10 @@
 #include <string.h>
 struct S_00a47f30;
 extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
-struct S_00a47f70;
-extern "C" bool FUN_00a47f70(S_00a47f70*, void*) throw(...);  // 0x00a47f70
+namespace EA { namespace Audio { namespace Eapd { struct t_class; bool class_addlist(t_class* c, void* fn) throw(...); } } }  // 0x00a47f70
 struct S_00a47f10;
 extern "C" bool FUN_00a47f10(S_00a47f10*, void*) throw(...);  // 0x00a47f10
-struct S_00a47f90;
-extern "C" bool FUN_00a47f90(S_00a47f90*, void*) throw(...);  // 0x00a47f90
+namespace EA { namespace Audio { namespace Eapd { struct t_class; bool class_addanything(t_class* c, void* fn) throw(...); } } }  // 0x00a47f90
 namespace EA { namespace Audio { namespace Eapd { class _class; } } }
 namespace EA { namespace Audio { namespace Eapd { void pd_bang(EA::Audio::Eapd::_class**); } } }  // 0x00a49560
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
@@ -562,8 +560,8 @@ bool obj_init()
     ok &= FUN_00a47f10((S_00a47f10*)spInletClass, (void*)inlet_bang);
     ok &= FUN_00a47f30((S_00a47f30*)spInletClass, (void*)inlet_float);
     ok &= FUN_00a47f50(spInletClass, (void*)inlet_symbol);
-    ok &= FUN_00a47f70((S_00a47f70*)spInletClass, (void*)inlet_list);
-    ok &= FUN_00a47f90((S_00a47f90*)spInletClass, (void*)inlet_anything);
+    ok &= class_addlist(spInletClass, (void*)inlet_list);
+    ok &= class_addanything(spInletClass, (void*)inlet_anything);
     spFloatinletClass = class_new(*gensym(&s, "inlet"), 0, 0, 0x28, 1, 0);
     ok &= spFloatinletClass != 0;
     ok &= FUN_00a47f30((S_00a47f30*)spFloatinletClass, (void*)floatinlet_float);

@@ -14,6 +14,7 @@ extern "C" __declspec(dllimport) double __cdecl ceil(double);   // msvcr90!ceil
 #include <xmmintrin.h>
 
 // ---- items of slice s011388f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+class TimerHandle_0113cbf0;
 typedef unsigned char u8;
 typedef unsigned short u16;
 template <class T> static inline T& A(void* p, int off) { return *(T*)((char*)p + off); }
@@ -65,9 +66,10 @@ class DecoderRegistry_s0113_88f0 {
 namespace rw {
 namespace audio {
 namespace core {
-}}} struct TimerMgr {
-    char AddTimer(void*, void*, void*, const char*, int, int); // 0x0112d8e0
-}; namespace rw { namespace audio { namespace core { using ::TimerMgr;
+class TimerManager_s00a168c0 {  // defined in cmn/timermanager.cpp
+public:
+    bool AddTimer(::TimerHandle_0113cbf0*, void*, void*, char const*, int, unsigned char); // 0x0112d8e0
+};
 }
 }
 }
@@ -101,9 +103,9 @@ int __cdecl FUN_01139500(void* rec)
     A<float>(self, 0x5c) = -1.0f;
     A<int>(self, 0x64) = 0; A<int>(self, 0x68) = 0; A<u8>(self, 0x7c) = 0; A<u8>(self, 0x7d) = 2;
     char* const system = A<char*>(self, 4);
-    char ok = ((TimerMgr*)(system + 0x60))->AddTimer(
-                   (void*)((char*)self + 0x24), (void*)&FUN_011393d0, self, "SampleCapture", 1, 1);
-    if (ok == 0) {
+    bool ok = ((TimerManager_s00a168c0*)(system + 0x60))->AddTimer(
+                   (::TimerHandle_0113cbf0*)((char*)self + 0x24), (void*)&FUN_011393d0, self, "SampleCapture", 1, 1);
+    if (!ok) {
         A<u8>(self, 0x7e) = 1; A<float>(self, 0x40) = g_one;
     }
     return A<int>(rec, 8);

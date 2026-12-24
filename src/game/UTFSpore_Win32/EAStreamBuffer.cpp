@@ -8,7 +8,7 @@
 // unnamed retail callees and globals (address in the comment)
 #include <intrin.h>
 #include <string.h>
-struct SPMemPoolStub { void* LockedAlloc(unsigned int, int, int, int, int, int); };
+struct cSPMemPool { void* LockedAlloc(unsigned int, int, int, int, int, int); };
 struct LightMemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
@@ -199,7 +199,7 @@ bool StreamBuffer::SetBufferSizes(size_type readSize, size_type writeSize)
         mnReadBufferUsed = 0;
     }
     char* oldRead = mpReadBuffer;
-    char* newRead = oldRead == 0 ? (char*)((SPMemPoolStub*)gpCoreAllocator)->LockedAlloc(readSize, 0, 0, 0, 0, 0)
+    char* newRead = oldRead == 0 ? (char*)((cSPMemPool*)gpCoreAllocator)->LockedAlloc(readSize, 0, 0, 0, 0, 0)
                                  : (char*)gpCoreAllocator->Realloc(oldRead, readSize, 0);
     mpReadBuffer = newRead;
     if (newRead != 0)
@@ -217,7 +217,7 @@ bool StreamBuffer::SetBufferSizes(size_type readSize, size_type writeSize)
     if (writeSize < mnWriteBufferSize)
         FlushWriteBuffer();
     char* oldWrite = mpWriteBuffer;
-    char* newWrite = oldWrite == 0 ? (char*)((SPMemPoolStub*)gpCoreAllocator)->LockedAlloc(writeSize, 0, 0, 0, 0, 0)
+    char* newWrite = oldWrite == 0 ? (char*)((cSPMemPool*)gpCoreAllocator)->LockedAlloc(writeSize, 0, 0, 0, 0, 0)
                                    : (char*)gpCoreAllocator->Realloc(oldWrite, writeSize, 0);
     mpWriteBuffer = newWrite;
     if (newWrite != 0)

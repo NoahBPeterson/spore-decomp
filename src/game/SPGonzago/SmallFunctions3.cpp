@@ -2,6 +2,9 @@
 #include <new>
 #include "EA/IO/StreamAdapter.h"
 #include "SP/cString.h"
+#include "SP/cMovingFormation.h"
+#include "cSPTransform.h"
+#include "Simulator/cSpatialObject.h"
 struct Brush_s00fe_8630 {  // defined in SPGonzago/_at_00fe0000.cpp
     char ReadBrush(void*);  // 0x00fe8880
 };
@@ -9,6 +12,27 @@ struct cVarListSerializer_s00d2_dd20 {  // defined in SPGonzago/SPCreatureModeSt
     bool Load(unsigned int);  // 0x00d2e9b0
 };
 typedef unsigned int size_t;
+struct KeyVec { char d[0x14]; KeyVec& operator=(const KeyVec&); };  // 0x006609a0, SPEditors/SPUIFeedFilter.cpp
+struct Sub {  // defined in SPGonzago/_at_00bc0000.cpp
+    char d[0x7b4];
+    Sub& Assign(const Sub&);  // 0x00bc6360
+    Sub& operator=(const Sub& o) { Assign(o); return *this; }
+};
+struct Rec70 { char d[0x70]; Rec70* operator=(const Rec70&); };  // 0x00f147e0, SPGonzago/_at_00f10000.cpp
+struct Blk28 { char d[0x28]; Blk28& operator=(const Blk28&); };  // 0x010685a0
+struct Rec_s00bc_74d0 {  // defined in SPGonzago/_at_00bc0000.cpp
+    char d[0x3c];
+    Rec_s00bc_74d0* FUN_00bc7920(Rec_s00bc_74d0*);  // 0x00bc7920
+    Rec_s00bc_74d0& operator=(Rec_s00bc_74d0& o) { FUN_00bc7920(&o); return *this; }
+};
+namespace mig_s00b90480 {  // SPGonzago/_at_00b90000.cpp
+struct ISRefObj;
+struct ISPtr { char d[4]; };
+void MergeSort(ISPtr*, ISPtr*, char (*)(ISRefObj*, ISRefObj*));  // 0x00b90a40
+}
+struct RefObj;
+void FUN_00bbe970(RefObj**, RefObj**, bool (*)(RefObj*, RefObj*));  // 0x00bbe970
+extern "C" void FUN_00e26410(mig_s00b90480::ISPtr*, mig_s00b90480::ISPtr*, int, int);  // 0x00e26410
 
 
 struct Nd { Nd* l; Nd* r; };
@@ -94,8 +118,7 @@ extern "C" S_00ae6880** FUN_00ae6880(S_00ae6880** first, S_00ae6880** last, S_00
 }
 
 // @ 0x00aed470
-struct S_00aed470 { char d[0x14]; S_00aed470& operator=(const S_00aed470&); };
-extern "C" S_00aed470* FUN_00aed470(S_00aed470* first, S_00aed470* last, S_00aed470* dest) throw(...) {
+extern "C" SP::cString* FUN_00aed470(SP::cString* first, SP::cString* last, SP::cString* dest) throw(...) {
     while (last != first) *--dest = *--last;
     return dest;
 }
@@ -350,35 +373,30 @@ extern "C" R00bc56b0* FUN_00bc56b0(R00bc56b0* r, I00bc56b0 first, I00bc56b0 last
 }
 
 // @ 0x00bc6570
-struct S_00bc6570 { char d[0x7b4]; S_00bc6570& operator=(const S_00bc6570&); };
-extern "C" S_00bc6570* FUN_00bc6570(S_00bc6570* first, S_00bc6570* last, S_00bc6570* dest) throw(...) {
+extern "C" Sub* FUN_00bc6570(Sub* first, Sub* last, Sub* dest) throw(...) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
 
 // @ 0x00bc65b0
-struct S_00bc65b0 { char d[0x7b4]; S_00bc65b0& operator=(const S_00bc65b0&); };
-extern "C" S_00bc65b0* FUN_00bc65b0(S_00bc65b0* first, S_00bc65b0* last, S_00bc65b0* dest) throw(...) {
+extern "C" Sub* FUN_00bc65b0(Sub* first, Sub* last, Sub* dest) throw(...) {
     while (last != first) *--dest = *--last;
     return dest;
 }
 
 // @ 0x00bc6f40
-struct S_00bc6f40 { char d[0x7b4]; void destroy(int); };
-extern "C" void FUN_00bc6f40(S_00bc6f40* first, S_00bc6f40* last, int arg) throw(...) {
-    for (; first != last; ++first) first->destroy(arg);
+extern "C" void FUN_00bc6f40(Sub* first, Sub* last, const Sub& value) throw(...) {
+    for (; first != last; ++first) *first = value;
 }
 
 // @ 0x00bc79f0
-struct S_00bc79f0 { char d[0x3c]; S_00bc79f0& operator=(const S_00bc79f0&); };
-S_00bc79f0* FUN_00bc79f0(S_00bc79f0* first, S_00bc79f0* last, S_00bc79f0* dest) {
+Rec_s00bc_74d0* FUN_00bc79f0(Rec_s00bc_74d0* first, Rec_s00bc_74d0* last, Rec_s00bc_74d0* dest) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
 
 // @ 0x00bc7a30
-struct S_00bc7a30 { char d[0x3c]; S_00bc7a30& operator=(const S_00bc7a30&); };
-S_00bc7a30* FUN_00bc7a30(S_00bc7a30* first, S_00bc7a30* last, S_00bc7a30* dest) {
+Rec_s00bc_74d0* FUN_00bc7a30(Rec_s00bc_74d0* first, Rec_s00bc_74d0* last, Rec_s00bc_74d0* dest) {
     while (last != first) *--dest = *--last;
     return dest;
 }
@@ -445,9 +463,9 @@ extern "C" S_00bfc6e0* FUN_00bfc6e0(S_00bfc6e0* first, S_00bfc6e0* last, S_00bfc
 }
 
 // @ 0x00c06120
-struct Cmp_c04960 { int x; };
-void FUN_00c04960(int*, int, int, int, int, Cmp_c04960);
-extern "C" void FUN_00c06120(int* first, int* last, Cmp_c04960 pred) throw(...) {
+struct Cmp_c04960 { void* mpCtx; };
+void FUN_00c04960(void**, int, int, int, void*, Cmp_c04960);  // 0x00c04960
+extern "C" void FUN_00c06120(void** first, void** last, Cmp_c04960 pred) throw(...) {
   int bottom = last - first;
   if (2 <= bottom) {
     int hole = ((bottom - 2) >> 1) + 1;
@@ -512,10 +530,10 @@ extern "C" S_00c79b20* FUN_00c79b20(S_00c79b20* first, S_00c79b20* last, S_00c79
 }
 
 // @ 0x00c7aca0
-struct PPD { unsigned pad[42]; PPD *init(PPD const &); };
+struct PPD { unsigned pad[42]; PPD *Assign(PPD const &); };
 struct El_00c7aca0 { unsigned a; unsigned pre[1]; PPD b; };
 extern "C" El_00c7aca0* FUN_00c7aca0(El_00c7aca0* destroy, El_00c7aca0* l, El_00c7aca0* d) throw(...) {
-    for (; destroy != l; ++destroy, ++d) { d->a = destroy->a; d->b.init(destroy->b); }
+    for (; destroy != l; ++destroy, ++d) { d->a = destroy->a; d->b.Assign(destroy->b); }
     return d;
 }
 
@@ -587,8 +605,7 @@ extern "C" void* FUN_00c87070(C_00c87070* p) throw(...) {
 }
 
 // @ 0x00c88d10
-struct S_00c88d10 { char d[0x3c]; S_00c88d10& operator=(const S_00c88d10&); };
-extern "C" S_00c88d10* FUN_00c88d10(S_00c88d10* first, S_00c88d10* last, S_00c88d10* dest) throw(...) {
+extern "C" Simulator::tEffectInfo* FUN_00c88d10(Simulator::tEffectInfo* first, Simulator::tEffectInfo* last, Simulator::tEffectInfo* dest) throw(...) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
@@ -627,10 +644,10 @@ extern "C" bool FUN_00cd6630(int, T00cd6630* t) throw(...) {
 }
 
 // @ 0x00ce5a00
-struct PlannerGroupVector { unsigned pad[5]; void init(const PlannerGroupVector&); };
+struct PlannerGroupVector { unsigned pad[5]; PlannerGroupVector* FUN_00ce5050(const PlannerGroupVector*); };
 struct El_00ce5a00 { unsigned a; PlannerGroupVector b; };
 extern "C" El_00ce5a00* FUN_00ce5a00(El_00ce5a00* destroy, El_00ce5a00* l, El_00ce5a00* d) throw(...) {
-    for (; destroy != l; ++destroy, ++d) { d->a = destroy->a; d->b.init(destroy->b); }
+    for (; destroy != l; ++destroy, ++d) { d->a = destroy->a; d->b.FUN_00ce5050(&destroy->b); }
     return d;
 }
 
@@ -716,8 +733,7 @@ AgentIter_s00dc8d10* AgentUninitCopy_s00dc8d10(AgentIter_s00dc8d10* r, AgentIter
 }
 
 // @ 0x00dcec60
-struct S_00dcec60 { char d[0x178]; S_00dcec60& operator=(const S_00dcec60&); };
-S_00dcec60* FUN_00dcec60(S_00dcec60* first, S_00dcec60* last, S_00dcec60* dest) {
+SP::cMovingFormation* FUN_00dcec60(SP::cMovingFormation* first, SP::cMovingFormation* last, SP::cMovingFormation* dest) {
     while (last != first) *--dest = *--last;
     return dest;
 }
@@ -840,36 +856,31 @@ void FUN_00e1f330(HeapElem* first, HeapElem* last, HeapKeyLess pred) {
 }
 
 // @ 0x00e26de0
-struct ISPtr { char d[4]; };
-void FUN_00e26410(ISPtr*, ISPtr*, int, int);
-extern "C" void FUN_00bbe970(ISPtr*, ISPtr*, int) throw(...);
-void MergeSort(ISPtr*, ISPtr*, int);
-extern "C" void FUN_00e26de0(ISPtr* first, ISPtr* last, int cmp) throw(...) {
+extern "C" void FUN_00e26de0(mig_s00b90480::ISPtr* first, mig_s00b90480::ISPtr* last,
+                             char (*cmp)(mig_s00b90480::ISRefObj*, mig_s00b90480::ISRefObj*)) throw(...) {
     if (first != last) {
         int lg = L2(last - first);
-        FUN_00e26410(first, last, lg * 2 - 2, cmp);
+        FUN_00e26410(first, last, lg * 2 - 2, (int)cmp);
         if (last - first > 28) {
-            FUN_00bbe970(first, first + 28, cmp);
-            MergeSort(first + 28, last, cmp);
-        } else FUN_00bbe970(first, last, cmp);
+            FUN_00bbe970((RefObj**)first, (RefObj**)(first + 28), (bool (*)(RefObj*, RefObj*))cmp);
+            mig_s00b90480::MergeSort(first + 28, last, cmp);
+        } else FUN_00bbe970((RefObj**)first, (RefObj**)last, (bool (*)(RefObj*, RefObj*))cmp);
     }
 }
 
 // @ 0x00e2a6f0
-struct S_00e2a6f0 { char d[0x14]; S_00e2a6f0& operator=(const S_00e2a6f0&); };
-extern "C" S_00e2a6f0* FUN_00e2a6f0(S_00e2a6f0* first, S_00e2a6f0* last, S_00e2a6f0* dest) throw(...) {
+extern "C" SP::cString* FUN_00e2a6f0(SP::cString* first, SP::cString* last, SP::cString* dest) throw(...) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
 
 // @ 0x00e2aaa0
-struct S_00e2aaa0 { char d[0x14]; void destroy(int); };
-extern "C" void FUN_00e2aaa0(S_00e2aaa0* first, S_00e2aaa0* last, int arg) throw(...) {
-    for (; first != last; ++first) first->destroy(arg);
+extern "C" void FUN_00e2aaa0(SP::cString* first, SP::cString* last, const SP::cString& value) throw(...) {
+    for (; first != last; ++first) *first = value;
 }
 
 // @ 0x00e2aad0
-struct S00e2aad0 { char d[0x14]; S00e2aad0(const S00e2aad0&) throw(); };
+struct S00e2aad0 : SP::cString { S00e2aad0(const S00e2aad0& o) throw() : SP::cString(o) {} };
 struct R00e2aad0 { S00e2aad0* p; };
 struct I00e2aad0 { S00e2aad0* p; S00e2aad0& operator*() const { return *p; } I00e2aad0& operator++() { ++p; return *this; }
   bool operator!=(const I00e2aad0& o) const { return p != o.p; } };
@@ -910,23 +921,20 @@ struct S00f14120 { int a; int b; void AppendVSprintf(int, const int&); };
 extern "C" S00f14120* FUN_00f14120(S00f14120* t, int x, int y) throw(...) { t->b = t->a; t->AppendVSprintf(x, y); return t; }
 
 // @ 0x00f14900
-struct S_00f14900 { char d[0x70]; S_00f14900& operator=(const S_00f14900&); };
-extern "C" S_00f14900* FUN_00f14900(S_00f14900* first, S_00f14900* last, S_00f14900* dest) throw(...) {
+extern "C" Rec70* FUN_00f14900(Rec70* first, Rec70* last, Rec70* dest) throw(...) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
 
 // @ 0x00f14940
-struct S_00f14940 { char d[0x70]; S_00f14940& operator=(const S_00f14940&); };
-extern "C" S_00f14940* FUN_00f14940(S_00f14940* first, S_00f14940* last, S_00f14940* dest) throw(...) {
+extern "C" Rec70* FUN_00f14940(Rec70* first, Rec70* last, Rec70* dest) throw(...) {
     while (last != first) *--dest = *--last;
     return dest;
 }
 
 // @ 0x00f16300
-struct S_00f16300 { char d[0x70]; void destroy(int); };
-extern "C" void FUN_00f16300(S_00f16300* first, S_00f16300* last, int arg) throw(...) {
-    for (; first != last; ++first) first->destroy(arg);
+extern "C" void FUN_00f16300(Rec70* first, Rec70* last, const Rec70& value) throw(...) {
+    for (; first != last; ++first) *first = value;
 }
 
 // @ 0x00f26770
@@ -960,15 +968,13 @@ struct C_00f293f0_00f28c50 { void FUN_00f28c50(int); };
 extern "C" bool FUN_00f293f0(int a, C_00f293f0_00f28c50* p) throw(...) { p->FUN_00f28c50(a); return true; }
 
 // @ 0x00f339d0
-struct S_00f339d0 { char d[0x38]; S_00f339d0& operator=(const S_00f339d0&); };
-S_00f339d0* FUN_00f339d0(S_00f339d0* first, S_00f339d0* last, S_00f339d0* dest) {
+cSPTransform* FUN_00f339d0(cSPTransform* first, cSPTransform* last, cSPTransform* dest) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
 
 // @ 0x00f33a80
-struct S_00f33a80 { char d[0x38]; S_00f33a80& operator=(const S_00f33a80&); };
-extern "C" S_00f33a80* FUN_00f33a80(S_00f33a80* first, S_00f33a80* last, S_00f33a80* dest) throw(...) {
+extern "C" cSPTransform* FUN_00f33a80(cSPTransform* first, cSPTransform* last, cSPTransform* dest) throw(...) {
     while (last != first) *--dest = *--last;
     return dest;
 }
@@ -1003,16 +1009,14 @@ extern "C" R0104f100* FUN_0104f100(R0104f100* r, I0104f100 first, I0104f100 last
 }
 
 // @ 0x0104f1b0
-struct KeyVec { char d[0x14]; KeyVec& operator=(const KeyVec&); };
 extern "C" KeyVec* FUN_0104f1b0(KeyVec* first, KeyVec* last, KeyVec* dest) throw(...) {
     while (last != first) *--dest = *--last;
     return dest;
 }
 
 // @ 0x0104f900
-struct S_0104f900 { char d[0x14]; void destroy(int); };
-extern "C" void FUN_0104f900(S_0104f900* first, S_0104f900* last, int arg) throw(...) {
-    for (; first != last; ++first) first->destroy(arg);
+extern "C" void FUN_0104f900(KeyVec* first, KeyVec* last, const KeyVec& value) throw(...) {
+    for (; first != last; ++first) *first = value;
 }
 
 // @ 0x01068400
@@ -1034,16 +1038,14 @@ extern "C" E_01068690* FUN_01068690(E_01068690* a, E_01068690* b, E_01068690* d)
 }
 
 // @ 0x010686d0
-struct Blk28 { char d[0x28]; Blk28& operator=(const Blk28&); };
 extern "C" Blk28* FUN_010686d0(Blk28* first, Blk28* last, Blk28* dest) throw(...) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
 
 // @ 0x0106cc40
-struct S_0106cc40 { char d[0x28]; void destroy(int); };
-extern "C" void FUN_0106cc40(S_0106cc40* first, S_0106cc40* last, int arg) throw(...) {
-    for (; first != last; ++first) first->destroy(arg);
+extern "C" void FUN_0106cc40(Blk28* first, Blk28* last, const Blk28& value) throw(...) {
+    for (; first != last; ++first) *first = value;
 }
 
 // @ 0x010779a0

@@ -24,7 +24,7 @@ template<class HsT> __forceinline HsT hs_cp(HsT x) { HsT r = x; return r; }
 #include "rw/audio/core/Voice.h"
 #include <math.h>
 #include <stddef.h>
-namespace s0112be40 { struct System { void Lock(); }; }
+namespace s0112be40 { struct System { void Lock(); void Unlock(); }; }
 struct Node;
 struct NodeList {  // defined in cmn/system.cpp
     Node* find(unsigned int);  // 0x0112cd30
@@ -48,7 +48,9 @@ static const float kMaxTimeStretch = 2.0f;                      // 0x01470f1c (2
 static const float kUnitFloat = 1.0f;                           // 0x01485720 (1.0f)
 extern float kTwoPi;                               // 0x0166d884 (2*pi)
 static const float kRadToDeg = 57.29578f;                            // 0x01449310 (180/pi)
-extern rw::audio::core::System* gRwAudioSystem;    // 0x016e61a8
+namespace rw { namespace audio { namespace core { extern System* gSystem; } } }   // 0x016e61a8
+// RW audio PlugIn::GetAttribute as cmn/system.cpp defines it.
+struct AttributeSet { void getDouble(int i, double* out); };   // 0x0112cca0
 extern wchar_t gEmptyString16[];                   // 0x01667bac
 
 // Retail helpers used by VoiceContainer / ResourceVoiceTemplate / EmitterSndPlayer.
@@ -143,10 +145,13 @@ static inline void ReleaseRef(RefPtrLocal<T>& slot)
     ReleaseRef(slot.mpObject);
 }
 
+// The core system as Havok/_at_01120000.cpp defines its Lock and Unlock.
+static __forceinline s0112be40::System* CoreSystemLock() { return (s0112be40::System*)rw::audio::core::gSystem; }
+
 // Inline RW audio core lock guard matching inlined AutoLockRWAC sites.
 struct RwAudioLockGuard {
-    RwAudioLockGuard()  { if (gRwAudioSystem) ((s0112be40::System*)gRwAudioSystem)->Lock(); }
-    ~RwAudioLockGuard() { if (gRwAudioSystem) gRwAudioSystem->Unlock(); }
+    RwAudioLockGuard()  { if (rw::audio::core::gSystem) CoreSystemLock()->Lock(); }
+    ~RwAudioLockGuard() { if (rw::audio::core::gSystem) CoreSystemLock()->Unlock(); }
 };
 
 // Retail vtable interface for EA::ResourceMan::IAsyncRequest / SP::cAsyncResourceRequest
@@ -385,19 +390,19 @@ struct IEmitterPrimary {
                                          float minDistance, float maxDistance) = 0;                    // +0x40
     virtual void EmitterSlot17() = 0;                                                                  // +0x44
     virtual void EmitterSlot18() = 0;                                                                  // +0x48
-    virtual bool Load();                                                                           // +0x4c
-    virtual bool ParseResource();                                                                  // +0x50
+    virtual bool Load() = 0;                                                                       // +0x4c
+    virtual bool ParseResource() = 0;                                                              // +0x50
     virtual void OnParseFailed() = 0;                                                                  // +0x54
-    virtual bool CreateVoice();                                                                    // +0x58
-    virtual bool DestroyVoice();                                                                   // +0x5c
-    virtual bool FinalStop(float f);                                                               // +0x60
-    virtual bool SetGain(float f);                                                                 // +0x64
-    virtual bool CommitPosition(float* pos);                                                       // +0x68
-    virtual bool SetTimeStretch(float f);                                                          // +0x6c
-    virtual void UpdateParameters(float f, bool force);                                            // +0x70
-    virtual void FinishStop();                                                                     // +0x74
+    virtual bool CreateVoice() = 0;                                                                // +0x58
+    virtual bool DestroyVoice() = 0;                                                               // +0x5c
+    virtual bool FinalStop(float f) = 0;                                                           // +0x60
+    virtual bool SetGain(float f) = 0;                                                             // +0x64
+    virtual bool CommitPosition(float* pos) = 0;                                                   // +0x68
+    virtual bool SetTimeStretch(float f) = 0;                                                      // +0x6c
+    virtual void UpdateParameters(float f, bool force) = 0;                                        // +0x70
+    virtual void FinishStop() = 0;                                                                 // +0x74
     virtual void SetDistance(float dist) = 0;                                                          // +0x78
-    virtual void UpdatePerformanceLevel(int level);                                                // +0x7c
+    virtual void UpdatePerformanceLevel(int level) = 0;                                            // +0x7c
 };
 
 #pragma pack(push, 4)
@@ -739,8 +744,8 @@ bool EmitterSndPlayer::SetGain(float f)
 // @ 0x00a112c0
 void EmitterSndPlayer::FinishStop()
 {
-    if (!gRwAudioSystem) return;
-    if (!gRwAudioSystem->IsCommandComplete(mStopTimeStamp)) return;
+    if (!rw::audio::core::gSystem) return;
+    if (!rw::audio::core::gSystem->IsCommandComplete(mStopTimeStamp)) return;
     if (mFlags & 2) {
         mFlags &= ~2;
         GetSystemAT()->RemoveFromTick(static_cast<EA::Audio::ITickable*>(this));
@@ -774,13 +779,13 @@ namespace EA {
 namespace Audio {
 AutoLockRWAC::AutoLockRWAC()
 {
-    if (gRwAudioSystem) ((s0112be40::System*)gRwAudioSystem)->Lock();
+    if (rw::audio::core::gSystem) CoreSystemLock()->Lock();
 }
 
 // @ 0x00a11370
 AutoLockRWAC::~AutoLockRWAC()
 {
-    if (gRwAudioSystem) gRwAudioSystem->Unlock();
+    if (rw::audio::core::gSystem) CoreSystemLock()->Unlock();
 }
 }  // namespace Audio
 }  // namespace EA
@@ -976,7 +981,7 @@ bool EmitterSndPlayer::GetProperty(uint32_t key, float* value)
         if (mpSndPlayerPlugin) {
             EA::Audio::AutoLockRWAC guard;
             double d;
-            mpSndPlayerPlugin->GetAttribute(1, &d);
+            ((AttributeSet*)mpSndPlayerPlugin)->getDouble(1, &d);
             *value = static_cast<float>(d);
         } else {
             *value = 0.0f;
@@ -1108,9 +1113,9 @@ bool EmitterSndPlayer::Prepare()
             {
                 RwAudioLockGuard guard;
                 mpSndPlayerPlugin->Event(1, 0);
-                mStopTimeStamp = hs_cp(gRwAudioSystem->mCommandTimeStamp);
+                mStopTimeStamp = hs_cp(rw::audio::core::gSystem->mCommandTimeStamp);
             }
-        } else if (gRwAudioSystem->IsCommandComplete(mStopTimeStamp)) {
+        } else if (rw::audio::core::gSystem->IsCommandComplete(mStopTimeStamp)) {
             if (!Load())
                 OnParseFailed();
         }
@@ -1182,8 +1187,8 @@ bool EmitterSndPlayer::DestroyVoice()
 {
     RwAudioLockGuard guard;
 
-    if (gRwAudioSystem)
-        mStopTimeStamp = hs_cp(gRwAudioSystem->mCommandTimeStamp);
+    if (rw::audio::core::gSystem)
+        mStopTimeStamp = hs_cp(rw::audio::core::gSystem->mCommandTimeStamp);
 
     if (mVoiceContainer.mPlugInChain.mpBegin != mVoiceContainer.mPlugInChain.mpEnd) {
         EA::Audio::VoiceContainer* vc = mVoiceContainer.AsCanonical();
@@ -1494,7 +1499,7 @@ namespace Audio {
 // @ 0x00a12f90
 bool ResourceVoiceTemplate::ConstructVoice(int mode, EA::Audio::VoiceContainer& voiceRef)
 {
-    rw::audio::core::System* rwSys = gRwAudioSystem;
+    rw::audio::core::System* rwSys = rw::audio::core::gSystem;
     if (rwSys == 0)
         return false;
 

@@ -384,3 +384,7 @@ void DefaultCreateNameFromKey(Key const & key, eastl::basic_string<wchar_t, east
 }
 }
 }  // namespace EA::ResourceMan
+
+// The two name/key converters, replaceable at run time through FUN_008dd8d0.
+void* g_pfn_154c464 = &FUN_008dd8f0;                               // 0x0154c464
+void* g_pfn_154c468 = &EA::ResourceMan::DefaultCreateNameFromKey;  // 0x0154c468

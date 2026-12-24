@@ -17,6 +17,25 @@
 #include "EA/Messaging/Server.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/Swarm/cTransform.h"
+#include "cSPTransform.h"
+namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; class FixedAllocatorBase_s0092_6410 { public: bool AddCore(CoreBlock_s0092_6410* block, unsigned int size); }; } }
+extern "C" void* ReadIntVector(void* stream, void* vec) throw(...);    // 0x007d27d0
+extern "C" void* ReadVec3Vec(void* stream, void* vec) throw(...);      // 0x007ed920
+extern "C" void* FUN_00a85b00(void* stream, void* curve) throw(...);
+extern "C" void fill_pair8(struct Pair8* first, struct Pair8* last, const struct Pair8* value) throw(...); // 0x00a52da0
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33_t;
+namespace s00aae8c0b_ns {
+struct Particle;
+extern const float kMaxStep;       // 0x01459420 (1/15)
+extern Particle* sFreeParticles;   // 0x01679490
+}
+extern float gFrac05;                  // 0x013ec478 (0.05)
+extern "C" const float g_013f11c8;     // 0x013f11c8 (1e-6)
+extern "C" float g1418f90;             // 0x01418f90
+extern float gFar;                     // 0x013f0620
+extern double g1454410;                // 0x01454410
+struct Matrix3;
+extern Matrix3 g_Identity3;            // 0x01679540
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" void* const kRefCountBaseVtbl[];
 extern float const kOne;
@@ -45,10 +64,13 @@ namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 // unnamed retail callees and globals (address in the comment)
 bool g_bStackReady = false;          // 0x0167a1b5
 char g_szStackHeader[] = "Interaction Stack:\n";      // 0x01459b54 "Interaction Stack:\n"
-extern char g_szEmptyText[];        // 0x01459b67 ""
+char g_szEmptyText[] = "";          // 0x01459b67 ""
 char g_szPtrLine[] = "%s (ptr 0x%08x)\n";          // 0x01459b40 "%s (ptr 0x%08x)\n"
 char g_szDots[] = "... \n";             // 0x01459b38 "... \n"
 // 0x005f9450 append_sprintf -- defined in SPEditors/SPThumbnailImportExport.cpp as a __thiscall member
+namespace eastl {
+template <class T> class vector_s004c_10e0 { public: void DoInsertValues(T* position, unsigned int n, const T& value); };
+}
 namespace eastl {
 template <typename T>
 class basic_string_s005f_8fe0 {
@@ -174,11 +196,11 @@ void deque<basic_string<char, allocator>, allocator, 16>::DoInit(unsigned int n)
     unsigned int nNewPtrArraySize = (n >> 4) + 1;
     const unsigned int kMinPtrArraySize = 8;
     mnPtrArraySize = MaxUAbf9e0(kMinPtrArraySize, nNewPtrArraySize + 2);
-    mpPtrArray = (value_type**)operator new[](mnPtrArraySize * 4, g_13f09b4, 0, 0, ((char*)kEastlAllocFile), 0xd1);
+    mpPtrArray = (value_type**)operator new[](mnPtrArraySize * 4, g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
     value_type** pPtrArrayBegin = mpPtrArray + ((mnPtrArraySize - nNewPtrArraySize) >> 1);
     value_type** pPtrArrayEnd = pPtrArrayBegin + nNewPtrArraySize;
     for (value_type** p = pPtrArrayBegin; p < pPtrArrayEnd; ++p)
-        *p = (value_type*)operator new[](0x100, g_13f09b4, 0, 0, ((char*)kEastlAllocFile), 0xd1);
+        *p = (value_type*)operator new[](0x100, g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
     mItBegin.mpCurrentArrayPtr = pPtrArrayBegin;
     mItBegin.mpBegin = *pPtrArrayBegin;
     mItBegin.mpEnd = mItBegin.mpBegin + 16;
@@ -491,7 +513,8 @@ struct Transform_s00ab22f0 {   // size 0x38
     Vector3_s00ab22f0 mOffset;
     float mfScale;
     float mRotation[9];
-    void InverseTransformPoint(Vector3_s00ab22f0& v) const;   // 0x007cda70
+    __forceinline void InverseTransformPoint(Vector3_s00ab22f0& v) const   // 0x007cda70
+    { ((const ::EA::Swarm::cTransform*)this)->BackTransformPoint(*(::rw::math::fpu::Vector3Template<float, 0>*)&v); }
 };
 struct FloatVector_s00ab22f0 {
     float* mpBegin; float* mpEnd; float* mpCapacity;
@@ -516,7 +539,8 @@ struct SurfaceRecVector_s00ab22f0 {
 struct ByteVector_s00ab22f0 {
     unsigned char* mpBegin; unsigned char* mpEnd; unsigned char* mpCapacity;
     uint32_t mAllocator[2];
-    void DoInsertValues(unsigned char* pos, unsigned n, const bool* value);   // 0x004c10e0
+    __forceinline void DoInsertValues(unsigned char* pos, unsigned n, const bool* value)   // 0x004c10e0
+    { ((::eastl::vector_s004c_10e0<bool>*)this)->DoInsertValues((bool*)pos, n, *value); }
     unsigned char* erase(unsigned char* first, unsigned char* last)
     {
         memcpy(first, last, (unsigned)(mpEnd - last));
@@ -557,7 +581,7 @@ struct cRibbonDescription_s00ab22f0 {
     Vector3_s00ab22f0 mDirection;                       // +0x234
     bool Flag(int bit) const { return (mFlags >> bit) & 1; }
 };
-extern const Vector3_s00ab22f0 g_1679474;               // 0x01679474
+} namespace EA { namespace Swarm { struct Vector3_s00ab0590; extern const Vector3_s00ab0590 kVectorZero; } } namespace SP {   // 0x01679474
 struct MapKey_s00ab22f0 {
     uint32_t a, b;
     MapKey_s00ab22f0(uint32_t ia, uint32_t ib) : a(ia), b(ib) {}
@@ -644,9 +668,9 @@ struct RibbonRegistration_s00ab22f0 {
     int defaultValue1c;
 };
 extern RibbonRegistration_s00ab22f0 gRibbonRegistration;  // 0x01675ed0
-} namespace EA { namespace Swarm { void* CreateRibbonComponent(void*, void*); }} namespace SP { using ::EA::Swarm::CreateRibbonComponent;      // 0x00ab17e0
+} int FUN_00aa8d30(int, int, unsigned int*, int);
+namespace EA { namespace Swarm { struct cComponentBase_s00ab1400; cComponentBase_s00ab1400* CreateRibbonComponent(unsigned int, unsigned int); }} namespace SP {     // 0x00ab17e0
 void* CreateRibbonDescription(void*, int);      // 0x00ab28c0
-int CollectRibbonResources(int, int, uint32_t*, int);  // 0x00aa8d30
 struct Big_s00ab22f0 {
     uint8_t pad00[0xd4];
     void Destroy();  // 0x00ab2950
@@ -657,11 +681,10 @@ struct IRead_s00ab22f0 {
     virtual void r20(); virtual void r24(); virtual void r28(); virtual void r2c();
     virtual void ReadBytes(void* dst, int n);   // 0x30
 };
-void EA_IO_ReadInt32(IRead_s00ab22f0* stream, void* dst, int count, int flag);  // 0x0093a780
-void EA_IO_ReadBool (IRead_s00ab22f0* stream, void* dst, int count, int flag);  // 0x0093a800
-void FUN_007d27d0(IRead_s00ab22f0* stream, void* dst);
-void FUN_007ed920(IRead_s00ab22f0* stream, void* dst);
-void FUN_00a85b00(IRead_s00ab22f0* stream, void* dst);
+__forceinline void EA_IO_ReadInt32(IRead_s00ab22f0* stream, void* dst, int count, int flag)  // 0x0093a780
+{ ::EA::IO::ReadInt32((::EA::IO::IStream*)stream, (int*)dst, count, flag); }
+__forceinline void EA_IO_ReadUint64(IRead_s00ab22f0* stream, void* dst, int count, int flag)  // 0x0093a800
+{ ::EA::IO::ReadUint64((::EA::IO::IStream*)stream, (unsigned __int64*)dst, count, flag); }
 
 // @ 0x00ab3060
 void Ribbon_s00ab22f0::Enable(int)
@@ -707,9 +730,9 @@ int FUN_00ab2910()
 {
     int v = 1;
     gRibbonRegistration.initialize = s00aae8c0b_ns::SwarmModuleInit;
-    gRibbonRegistration.createComponent = CreateRibbonComponent;
+    gRibbonRegistration.createComponent = (void* (*)(void*, void*))::EA::Swarm::CreateRibbonComponent;
     gRibbonRegistration.createDescription = CreateRibbonDescription;
-    gRibbonRegistration.collectResources = CollectRibbonResources;
+    gRibbonRegistration.collectResources = ::FUN_00aa8d30;
     gRibbonRegistration.defaultValue18 = v;
     gRibbonRegistration.defaultValue1c = v;
     return v;
@@ -743,30 +766,30 @@ void FUN_00ab2ea0(IRead_s00ab22f0* stream, int, char* dst)
     EA_IO_ReadInt32(s, &stream, 1, 0);
     *(uint*)(dst + 8) = (uint)stream & 0x3fff;
     s->ReadBytes(d + 0xc, 8);
-    FUN_007d27d0(s, d + 0x14);
-    FUN_007d27d0(s, d + 0x28);
+    ::ReadIntVector(s, d + 0x14);
+    ::ReadIntVector(s, d + 0x28);
     EA_IO_ReadInt32(s, d + 0x3c, 1, 0);
     EA_IO_ReadInt32(s, d + 0x40, 1, 0);
     EA_IO_ReadInt32(s, d + 0x44, 1, 0);
-    FUN_007ed920(s, d + 0x48);
-    FUN_007d27d0(s, d + 0x5c);
-    FUN_007ed920(s, d + 0x70);
-    FUN_007d27d0(s, d + 0x84);
-    FUN_007ed920(s, d + 0x98);
-    FUN_007d27d0(s, d + 0xac);
-    FUN_007d27d0(s, d + 0xc0);
-    FUN_007d27d0(s, d + 0xd4);
+    ::ReadVec3Vec(s, d + 0x48);
+    ::ReadIntVector(s, d + 0x5c);
+    ::ReadVec3Vec(s, d + 0x70);
+    ::ReadIntVector(s, d + 0x84);
+    ::ReadVec3Vec(s, d + 0x98);
+    ::ReadIntVector(s, d + 0xac);
+    ::ReadIntVector(s, d + 0xc0);
+    ::ReadIntVector(s, d + 0xd4);
     EA_IO_ReadInt32(s, d + 0xe8, 1, 0);
     EA_IO_ReadInt32(s, d + 0xec, 1, 0);
-    FUN_00a85b00(s, d + 0xf0);
+    ::FUN_00a85b00(s, d + 0xf0);
     EA_IO_ReadInt32(s, d + 0x110, 1, 0);
     EA_IO_ReadInt32(s, d + 0x114, 1, 0);
     EA_IO_ReadInt32(s, d + 0x118, 1, 0);
     s->ReadBytes(d + 0x120, 0xc);
     EA_IO_ReadInt32(s, d + 0x12c, 1, 0);
     EA_IO_ReadInt32(s, d + 0x130, 1, 0);
-    EA_IO_ReadBool (s, d + 0x138, 1, 0);
-    EA_IO_ReadBool (s, d + 0x140, 1, 0);
+    EA_IO_ReadUint64(s, d + 0x138, 1, 0);
+    EA_IO_ReadUint64(s, d + 0x140, 1, 0);
     EA_IO_ReadInt32(s, d + 0x148, 1, 0);
 }
 
@@ -787,7 +810,7 @@ void RibbonBase_s00ab22f0::FUN_00ab22f0(IRes* mgr)
         mWorldTransform.InverseTransformPoint(mDirection);
         mfDirectionW = 1.0f;
     } else {
-        mDirection = g_1679474;
+        mDirection = *(const Vector3_s00ab22f0*)&::EA::Swarm::kVectorZero;
         mfDirectionW = 0.0f;
     }
 
@@ -1106,6 +1129,9 @@ int RibbonQuadWriter_s00ab22f0::FUN_00ab3100(int param_2, int param_3, int param
 
 }  // namespace SP
 
+struct Vec3;
+Vec3* CopyVec3Range(Vec3* first, Vec3* last, Vec3* dest);
+__forceinline void* CopyVec3Range(void* first, void* last, void* dst) { return CopyVec3Range((Vec3*)first, (Vec3*)last, (Vec3*)dst); }
 // ---- remaining functions of this address range, migrated from match/slices ----
 // Their notes (and, for the byte-exact ones, their full source) live in the row files beside this .cpp.
 // @ 0x00ab1400  -- EA::Swarm::cParticlesEffect::AddRateCurveParticles (match/slices/s00ab1400)
@@ -1122,7 +1148,6 @@ extern "C" char g_13f2194[];
 extern "C" char g_1459638[];
 extern "C" char g_145963c[];
 extern "C" char g_1459678[];
-void* __cdecl CopyVec3Range(void* first, void* last, void* dst);
 struct V3_s00ab9220 { float x, y, z; };
 typedef V3_s00ab9220 V3;
 struct V2_s00ab9220 { float x, y; };
@@ -1131,7 +1156,7 @@ extern float g_1459634;
 extern const float g_1485720;
 extern V2 g_16797c0;
 extern V3 g_1679790;
-struct M3Assign { char m[0x24]; void Assign(const void* src); };
+struct M3Assign { char m[0x24]; __forceinline void Assign(const void* src) { ((Matrix33_t*)this)->Assign(*(const Matrix33_t*)src); } };
 extern "C" char g_1565734[];
 struct Cfg {
     int   m000, m004, m008, m00C, m010, m014, m018, m01C, m020, m024;
@@ -1145,6 +1170,18 @@ struct Cfg {
     float m114, m118;
     char  pad11C[0x138 - 0x11C];
     int   m138, m13C, m140, m144;
+};
+struct V12_s00ab9220 {
+    V3_s00ab9220* mBegin;
+    V3_s00ab9220* mEnd;
+    V3_s00ab9220* mCap;
+    int   m01C;
+    void* mInline;
+    __declspec(noinline) void reserve(unsigned n);
+    void  insert_n(V3_s00ab9220* pos, unsigned n, const V3_s00ab9220& v);
+    V3_s00ab9220* insert_one(V3_s00ab9220* pos, const V3_s00ab9220& v);
+    void  resize(unsigned n, const V3_s00ab9220& v);
+    V3_s00ab9220* erase(V3_s00ab9220* first, V3_s00ab9220* last);
 };
 struct V12 {
     V3*   mBegin; V3* mEnd; V3* mCap; int m01C; void* mInline;
@@ -1214,11 +1251,12 @@ struct Mat3x3 { V3 r0, r1, r2; };
 struct cSPTransformOps {
     uint16_t mFlags; uint16_t mModificationCount;
     V3 mTranslation; float mScale; Mat3x3 mRotation;
-    cSPTransformOps* Assign(const void* src);
+    __forceinline cSPTransformOps* Assign(const void* src) { return (cSPTransformOps*)&(*(cSPTransform*)this = *(const cSPTransform*)src); }
 };
 extern Mat3x3 g_1679888;
 extern V3 g_16797dc;
-void* __cdecl FUN_007d5590(void* out, const void* a, const void* b);
+extern "C" void* CopyElem38(void* self, void* a, const void* src) throw(...);  // 0x007d5590
+__forceinline void* FUN_007d5590(void* out, const void* a, const void* b) { return CopyElem38(out, (void*)a, b); }
 struct SwarmXformPair {
     char pad00[0x10]; Cfg* mCfg;
     char pad14[0x60 - 0x14];
@@ -1378,10 +1416,10 @@ void Big::Init(int* a2, int* a3, int unused3)
     *(float*)(s + 0x02C) = (float)(1.0 / v);
     cfg = *(Cfg**)(s + 0x010);
     *(int*)(s + 0x034) = cfg->m0E8;
-    ((V12*)(s + 0x130))->reserve((unsigned)cfg->m0E8 + 1);
+    ((V12_s00ab9220*)(s + 0x130))->reserve((unsigned)cfg->m0E8 + 1);
     ((VF*)(s + 0x56C))->reserve_f((unsigned)(*(Cfg**)(s + 0x010))->m0E8 + 1);
     cfg = *(Cfg**)(s + 0x010);
-    ((V12*)(s + 0x538))->reserve((((unsigned)cfg->m008 >> 6) & 1) ? (unsigned)cfg->m0E8 + 1 : 2u);
+    ((V12_s00ab9220*)(s + 0x538))->reserve((((unsigned)cfg->m008 >> 6) & 1) ? (unsigned)cfg->m0E8 + 1 : 2u);
     cfg = *(Cfg**)(s + 0x010);
     *(float*)(s + 0x030) = cfg->m0EC;
     {
@@ -1660,7 +1698,7 @@ void FUN_00abb5b0() {
 }
 
 // @ 0x00abb5f0   uninitialized_fill_n of an 8-byte element
-Pair8* FUN_00abb5f0(Pair8* dst, unsigned int n, const Pair8* val) {
+__declspec(noinline) Pair8* FUN_00abb5f0(Pair8* dst, unsigned int n, const Pair8* val) {
   for (; n > 0; --n, ++dst)
     if (dst) {
       dst->a = val->a;
@@ -1679,10 +1717,11 @@ void* operator new(unsigned int size, const char* name, int flags, unsigned debu
   do { if ((p) && ((int*)(p))[-1] != 0) operator delete[](p); } while (0)
 
 // eastl::vector<bool, fixed_vector_allocator<1,16,1,0,1>> storage view (begin/end/cap)
+struct cByteVec { cByteVec& Assign(const cByteVec& x); };   // 0x006f6770
 struct VBoolRef {
   void* begin; void* end; void* cap;
   void CopyFrom(const VBoolRef& o);
- public: void __thiscall Assign(const VBoolRef* src);
+ public: __forceinline void Assign(const VBoolRef* src) { ((cByteVec*)this)->Assign(*(const cByteVec*)src); }
 };
 inline void VBoolRef::CopyFrom(const VBoolRef& o) {
   int size = (char*)o.end - (char*)o.begin;
@@ -1797,8 +1836,8 @@ struct FloatPairIter { FloatPair* mpCurrent;
     FloatPairIter() : mpCurrent(0) {} };
 struct FloatPairTag {};
 FloatPairIter __cdecl FloatPairUninitMove(FloatPair* first, FloatPair* last, FloatPair* dest, FloatPairTag);   // 0x00714bc0
-void __cdecl FloatPairFill(FloatPair* first, FloatPair* last, const FloatPair& value);   // 0x00a52da0
-void __cdecl FloatPairFillN(FloatPair* first, unsigned n, const FloatPair& value);   // 0x00abb5f0
+__forceinline void FloatPairFill(FloatPair* first, FloatPair* last, const FloatPair& value) { fill_pair8((Pair8*)first, (Pair8*)last, (const Pair8*)&value); }
+__forceinline void FloatPairFillN(FloatPair* first, unsigned n, const FloatPair& value) { FUN_00abb5f0((Pair8*)first, n, (const Pair8*)&value); }
 FloatPair* __cdecl UninitCopyVec2(FloatPair* first, FloatPair* last, FloatPair* dest);   // 0x00838b90
 struct FloatPairVec { FloatPair *mpBegin, *mpEnd, *mpCapacity; };
 static __forceinline FloatPair* FloatPairMoveTail(FloatPair* first, FloatPair* last, FloatPair* dest)
@@ -1854,7 +1893,8 @@ void __thiscall VecP8::InsertN_B(Pair8* pos, unsigned int n, const Pair8* val)
 }
 
 // @ 0x00abb9e0   destructor (derived dtor body: frees three arrays, resets vtable)
-struct StateVec { void __thiscall Destroy(); };  // FilterChain_StateVector_Destroy
+void __fastcall FUN_006f66d0(int*);
+struct StateVec { __forceinline void Destroy() { FUN_006f66d0((int*)this); } };  // FilterChain_StateVector_Destroy
 struct FilterChainObj {
   void* vtbl;
   uint32_t pad04[3];
@@ -1942,7 +1982,7 @@ ConfigObj* __fastcall ConfigObj::Ctor() {
 
 // ---------------------------------------------------------------------------
 // Stream (de)serialization helpers.
-extern int __cdecl io_ReadInt32(EA::IO::IStream* s, void* dst, int count, int flags);   // 0x93a780
+__forceinline int io_ReadInt32(EA::IO::IStream* s, void* dst, int count, int flags) { return ::EA::IO::ReadInt32(s, (int*)dst, count, flags); }   // 0x93a780
 
 // @ 0x00abbb80   read a vector<pair<float,float>>-sized array: count, then 8 bytes per element
 EA::IO::IStream* __cdecl FUN_00abbb80(EA::IO::IStream* s, VecP8* v) {
@@ -1973,7 +2013,7 @@ EA::IO::IStream* __cdecl FUN_00abbbf0(EA::IO::IStream* s, VecP8* v) {
 }
 
 // @ 0x00abbc80   uninitialized_copy of FilterElem[first,last) -> dest
-FilterElem* __cdecl FUN_00abbc80(FilterElem* first, FilterElem* last, FilterElem* dest) {
+__declspec(noinline) FilterElem* __cdecl FUN_00abbc80(FilterElem* first, FilterElem* last, FilterElem* dest) {
   for (; first != last; ++first, ++dest) {
     if (dest) {
       dest->a = first->a;
@@ -1987,7 +2027,7 @@ FilterElem* __cdecl FUN_00abbc80(FilterElem* first, FilterElem* last, FilterElem
 }
 
 // @ 0x00abbd30   copy-assign FilterElem range from a single source
-void __cdecl FUN_00abbd30(FilterElem* first, FilterElem* last, FilterElem* src) {
+__declspec(noinline) void __cdecl FUN_00abbd30(FilterElem* first, FilterElem* last, FilterElem* src) {
   if (first != last) {
     do {
       first->a = src->a;
@@ -2012,7 +2052,7 @@ struct FilterElemCopy : FilterElem {
 };
 inline void* operator new(unsigned int, FilterElemCopy* p) { return p; }
 // @ 0x00abbd80   uninitialized_fill_n of FilterElem
-void __cdecl FUN_00abbd80(GenericIter_abbd80<FilterElemCopy> first, unsigned int n, const FilterElemCopy& value,
+__declspec(noinline) void __cdecl FUN_00abbd80(GenericIter_abbd80<FilterElemCopy> first, unsigned int n, const FilterElemCopy& value,
                           FalseType_abbd80) {
   GenericIter_abbd80<FilterElemCopy> currentDest(first);
   for (; n > 0; --n, ++currentDest)
@@ -2020,7 +2060,7 @@ void __cdecl FUN_00abbd80(GenericIter_abbd80<FilterElemCopy> first, unsigned int
 }
 
 // @ 0x00abbe20   copy_backward of FilterElem range
-FilterElem* __cdecl FUN_00abbe20(FilterElem* first, FilterElem* last, FilterElem* dest) {
+__declspec(noinline) FilterElem* __cdecl FUN_00abbe20(FilterElem* first, FilterElem* last, FilterElem* dest) {
   if (last != first) {
     FilterElem* d = dest;
     do {
@@ -2081,9 +2121,9 @@ struct FilterIter { FilterRecord* mpCurrent; FilterIter() : mpCurrent(0) {} };
 struct FilterTag {};
 FilterIter FilterUninitCopy(const FilterRecord* first, const FilterRecord* last, FilterRecord* dest, FilterTag);   // 0x006f8710
 void FilterFillN(FilterRecord* dest, unsigned n, const FilterRecord* value, FilterTag);   // 0x00abbd80
-void FilterCopyBackward(FilterRecord* first, FilterRecord* last, FilterRecord* destEnd);   // 0x00abbe20
-void FilterFill(FilterRecord* first, FilterRecord* last, const FilterRecord* value);   // 0x00abbd30
-FilterRecord* FilterMoveStart(FilterRecord* first, FilterRecord* last, FilterRecord* dest);   // 0x00abbc80
+__forceinline void FilterCopyBackward(FilterRecord* first, FilterRecord* last, FilterRecord* destEnd) { FUN_00abbe20((FilterElem*)first, (FilterElem*)last, (FilterElem*)destEnd); }
+__forceinline void FilterFill(FilterRecord* first, FilterRecord* last, const FilterRecord* value) { FUN_00abbd30((FilterElem*)first, (FilterElem*)last, (FilterElem*)value); }
+__forceinline FilterRecord* FilterMoveStart(FilterRecord* first, FilterRecord* last, FilterRecord* dest) { return (FilterRecord*)FUN_00abbc80((FilterElem*)first, (FilterElem*)last, (FilterElem*)dest); }
 FilterRecord* FilterMoveCommit(FilterRecord* first, FilterRecord* last, FilterRecord* dest);   // 0x00abb620
 struct FilterVec { FilterRecord *mpBegin, *mpEnd, *mpCapacity; };
 static __forceinline FilterRecord* FilterCopyTail(FilterRecord* first, FilterRecord* last, FilterRecord* dest)
@@ -2148,6 +2188,7 @@ void __thiscall VecFE::InsertN(FilterElem* pos, unsigned int n, const FilterElem
 // Placement operator new needed by the byte-exact Vec0C::insert below (slice form).
 inline void* operator new(unsigned int, void* p) { return p; }
 // Wrapped in a namespace so this slice's stand-ins cannot collide with the other slices' names.
+void FUN_00a9ae50(float const* in, float* out) throw();   // 0x00a9ae50
 namespace s00abc1a0_ns {
 
 typedef unsigned int uint;
@@ -2156,24 +2197,23 @@ typedef unsigned short uint16;
 struct P3 { float x, y, z; };
 struct E3 { uint a, b, c; };
 
-extern "C" bool __cdecl ReadInt32(void* io, void* p, int n, int endian);      // 0x0093a780
-extern "C" bool __cdecl ReadInt64(void* io, void* p, int n, int endian);     // 0x0093a800
-extern "C" bool __cdecl ReadFloatCurve(void* io, void* p);                    // 0x007d27d0
-extern "C" bool __cdecl ReadEmbed(void* io, void* p);                         // 0x007ed920
-extern "C" void __cdecl FUN_00abbe70(void* io, void* p);                      // 0x00abbe70
-extern "C" void __cdecl FUN_00abbb80(void* io, void* p);                      // 0x00abbb80
-extern "C" void __cdecl FUN_00abbbf0(void* io, void* p);                      // 0x00abbbf0
-extern "C" void __cdecl FUN_00abbec0(void* io, void* p);                      // 0x00abbec0
+__forceinline bool ReadInt32(void* io, void* p, int n, int endian) { return ::EA::IO::ReadInt32((::EA::IO::IStream*)io, (int*)p, n, endian); }
+__forceinline bool ReadInt64(void* io, void* p, int n, int endian) { return ::EA::IO::ReadUint64((::EA::IO::IStream*)io, (unsigned __int64*)p, n, endian); }
+__forceinline void ReadFloatCurve(void* io, void* p) { ::ReadIntVector(io, p); }
+__forceinline void ReadEmbed(void* io, void* p) { ::ReadVec3Vec(io, p); }
+__forceinline void FUN_00abbe70(void* io, void* p) { ::FUN_00abbe70((::EA::IO::IStream*)io, (::ByteVec*)p); }
+__forceinline void FUN_00abbb80(void* io, void* p) { ::FUN_00abbb80((::EA::IO::IStream*)io, (::VecP8*)p); }
+__forceinline void FUN_00abbbf0(void* io, void* p) { ::FUN_00abbbf0((::EA::IO::IStream*)io, (::VecP8*)p); }
+__forceinline void FUN_00abbec0(void* io, void* p) { ::FUN_00abbec0((::EA::IO::IStream*)io, (::U64Vec*)p); }
 extern "C" void __cdecl FUN_00abbf20(void* dst, void* src);                   // 0x00abbf20
 extern "C" void __cdecl FUN_00abbf70(void* end, uint n, void* value);          // 0x00abbf70
 extern "C" void __cdecl Fill0C(void* first, void* last, const void* value);   // 0x00a177f0
 extern "C" void* __cdecl d_copy_backward_AnalysisInfo(void* first, void* last, void* dst); // 0x00abced0
-extern "C" void __cdecl FUN_00a9ae50(void* a, void* b);                       // 0x00a9ae50
 extern "C" void* __cdecl FUN_00ba7960(void* a, void* b, void* c);              // 0x00ba7960
 extern "C" void __cdecl FUN_009e0480();                                       // 0x009e0480
 extern "C" void __fastcall Vec0C_erase2(void* self, void* unused, void* first, void* last); // 0x009e0480
 
-extern const float  DAT_01485720;   // 1.0f
+
 extern const float  DAT_013eb8b0[]; // {-0.0f x4}
 extern const float  DAT_013f4fd0;   // 4294967296.0f
 extern const float  DAT_016799d0;
@@ -2186,12 +2226,12 @@ extern char sz_alloc_tag2[];        // 0x013f1fdc "Swarm"
 extern "C" char g_1459844[];        // 0x01459844
 extern "C" char g_14599e8[];        // 0x014599e8
 
-#define EA_ALLOC(sz, tag) operator new[]((sz), (tag), 0, 0, ((char*)((char*)kEastlAllocFile)), 0xd1)
+#define EA_ALLOC(sz, tag) operator new[]((sz), (tag), 0, 0, kEastlAllocFile, 0xd1)
 #define EA_FREE(p)        operator delete[](p)
 
 // 0x00abc1a0 -- lifted byte-exact version (grow/reorder helper for a vector of 0x28-byte elements).
 struct C_00abbf20 { void FUN_00abbf20(unsigned int, unsigned int); };
-struct C_00abbf70 { void FUN_00abbf70(unsigned int, unsigned int, unsigned int); };
+struct C_00abbf70 { __forceinline void FUN_00abbf70(unsigned int a, unsigned int b, unsigned int c) { ((::VecFE*)this)->InsertN((::FilterElem*)a, b, (const ::FilterElem*)c); } };
 // @ 0x00abc1a0
 extern "C" void __fastcall FUN_00abc1a0(char* self, int edx_unused, int a4)
 {
@@ -2208,21 +2248,21 @@ extern "C" void __fastcall FUN_00abc1a0(char* self, int edx_unused, int a4)
     int t1030;
     int t9;
     int t10;
-    t1002 = (int)(*(int*)((char*)((int)(self))));
-    t1006 = (int)(*(int*)((char*)((int)(self)) + 4));
+    t1002 = (*(int*)((char*)(self)));
+    t1006 = (*(int*)((char*)(self) + 4));
     t1007 = (int)(t1006);
     t1008 = (int)(t1007 - t1002);
     t1015 = (int)(t1008 / (int)40);
-    if ((unsigned int)((int)(a4)) > (unsigned int)(t1015)) {
+    if ((unsigned int)((a4)) > (unsigned int)(t1015)) {
         int v_l40[10];
-        t1016 = (int)((int)&v_l40);
-        t1017 = (int)(((int)(*(int*)((char*)((int)(self)) + 4))));
-        t1018 = (int)(t1017 - ((int)(*(int*)((char*)((int)(self))))));
+        t1016 = (int)(&v_l40);
+        t1017 = (int)(((*(int*)((char*)(self) + 4))));
+        t1018 = (int)(t1017 - ((*(int*)((char*)(self)))));
         t1025 = (int)(t1018 / (int)40);
         t1026 = (int)((int)(a4) - t1025);
-        (*(int*)&v_l40[4]) = (int)((int)0);
-        (*(int*)&v_l40[5]) = (int)((int)0);
-        (*(int*)&v_l40[6]) = (int)((int)0);
+        (*(int*)&v_l40[4]) = (int)(0);
+        (*(int*)&v_l40[5]) = (int)(0);
+        (*(int*)&v_l40[6]) = (int)(0);
         ((C_00abbf70*)((int)(self)))->FUN_00abbf70((unsigned int)(t1006), (unsigned int)(t1026), (unsigned int)(t1016));
         t1030 = (int)((*(int*)&v_l40[4]));
         if (t1030 == (int)0) {
@@ -2256,7 +2296,7 @@ struct Tmp28 { uint d0; void* ptr4; uint pad8[2]; void* b10; void* e14; void* c1
 struct Vec28 {
     E28* mpBegin; E28* mpEnd; E28* mpCapacity;
     void grow(uint index);
-    void InsertN(E28* pos, uint n, const E28* val);   // 0x00abbf70 ret 0xc
+    __forceinline void InsertN(E28* pos, uint n, const E28* val) { ((::VecFE*)this)->InsertN((::FilterElem*)pos, n, (const ::FilterElem*)val); }   // 0x00abbf70
     E28* Erase(E28* first, E28* last);                // 0x00abbf20 ret 8
 };
 // Hand-written grow (used by the readers below; the lift above is the byte-exact row).
@@ -2462,7 +2502,7 @@ void D::Activate(int)
         if ((*(bool(__thiscall**)(void*, EmbedRec*, char*))(*(uint*)res + 0x64))(res, &r, out)) {
             d = (char*)mDesc0c;
             if (*(float*)(d + 0x4c) > 0.0f)
-                mRate24 = DAT_01485720 / *(float*)(d + 0x4c);
+                mRate24 = ::kOne / *(float*)(d + 0x4c);
             else
                 mRate24 = 0.0f;
             mVal20 = -(*(float*)(d + 0x50) * mRate24);
@@ -2514,12 +2554,12 @@ void D::Update(float dt, float t, float)
 
     float cur = mRate24 * dt + mVal20;
     mVal20 = cur;
-    if (cur > DAT_01485720) {
+    if (cur > ::kOne) {
         DDesc* d = mDesc0c;
         if ((d->mFlags & 1) != 0) {
-            mVal20 = cur - DAT_01485720;
+            mVal20 = cur - ::kOne;
         } else if (((d->mFlags >> 1) & 1) != 0) {
-            mVal20 = DAT_01485720;
+            mVal20 = ::kOne;
         } else {
             (*(void(__thiscall**)(void*, int))(*(uint*)this + 0xc))(this, 0);
             return;
@@ -2590,13 +2630,13 @@ void D::Update(float dt, float t, float)
             pt[0] = mCur40;
             pt[1] = mCur44;
             pt[2] = mCur48;
-            FUN_00a9ae50((char*)mParam10 + 0x1c, pt);
+            FUN_00a9ae50((float const*)((char*)mParam10 + 0x1c), (float*)pt);
             m = pt[1] * pt[1] + pt[0] * pt[0];
         }
-        amt = amt * (DAT_01485720 / (d->mDist * m + DAT_01485720));
+        amt = amt * (::kOne / (d->mDist * m + ::kOne));
     }
 
-    float fade = DAT_01485720;
+    float fade = ::kOne;
     if (d->mFadeDiv > 0.0f) {
         float* b0 = d->mFadeCurve.mpBegin;
         uint n = (uint)(d->mFadeCurve.mpEnd - b0) - 1;
@@ -2676,7 +2716,7 @@ void* AList::ctor(void* a1)
     float zz = 0.0f;
     *(float*)(s + 0x20) = zz;
     *(float*)(s + 0x24) = zz;
-    float one = DAT_01485720;
+    float one = ::kOne;
     *(void**)(s + 0) = (void*)g_1459844;
     *(void**)(s + 4) = (void*)g_14599e8;
     *(void**)(s + 0xc) = a1;
@@ -2886,25 +2926,12 @@ extern "C" char g_13f2194[];
 extern "C" char g_1459638[];
 extern "C" char g_145963c[];
 extern "C" char g_1459678[];
-void* __cdecl CopyVec3Range(void* first, void* last, void* dst);
 void  __cdecl operator_new_arr(void* dst, int zero, unsigned size);
 extern float g_1459634;
 extern const float g_1485720;
 extern V2_s00ab9220 g_16797c0;
 extern V3_s00ab9220 g_1679790;
-struct M3Assign_s00ab9220 { char m[0x24]; void Assign(const void* src); };
-struct V12_s00ab9220 {
-    V3_s00ab9220* mBegin;
-    V3_s00ab9220* mEnd;
-    V3_s00ab9220* mCap;
-    int   m01C;
-    void* mInline;
-    __declspec(noinline) void reserve(unsigned n);
-    void  insert_n(V3_s00ab9220* pos, unsigned n, const V3_s00ab9220& v);
-    V3_s00ab9220* insert_one(V3_s00ab9220* pos, const V3_s00ab9220& v);
-    void  resize(unsigned n, const V3_s00ab9220& v);
-    V3_s00ab9220* erase(V3_s00ab9220* first, V3_s00ab9220* last);
-};
+struct M3Assign_s00ab9220 { char m[0x24]; __forceinline void Assign(const void* src) { ((Matrix33_t*)this)->Assign(*(const Matrix33_t*)src); } };
 struct VF_s00ab9220 {
     float* mBegin;
     float* mEnd;
@@ -2930,26 +2957,23 @@ struct Big_s00ab9220 {
     int m580;
     char pad584[0x6D4 - 0x584];
     int m6D4, m6D8, m6DC, m6E0;
-    Big_s00ab9220* ctor(int param);
+    __forceinline Big_s00ab9220* ctor(int param) { return (Big_s00ab9220*)((Big*)this)->ctor(param); }
     void dtor();
     char* base() { return (char*)this; }
 };
-typedef void (__cdecl* TrailFn)();
-extern TrailFn g_1679690[0x20];
-extern TrailFn g_1679710[0x20];
-void __cdecl FUN_00ab7720();
-void __cdecl FUN_00ab86d0();
-void __cdecl FUN_00ab3370();
+namespace mig_00ab3370 { class cRibbonEffect; class cIRibbonStream; void cRibbonEffect_StreamQuads(cRibbonEffect*, cIRibbonStream*); }
+namespace mig_00ab7720 { struct TrailData; struct VertexSink; void Trail_FillVertices(TrailData*, VertexSink*); void Trail_FillStrip(TrailData*, VertexSink*); }
+
 
 // @ 0x00ab9220
 void __cdecl FUN_00ab9220(char param_1)
 {
     if (param_1 != 0) {
-        operator_new_arr(g_1679690, 0, sizeof(g_1679690));
-        operator_new_arr(g_1679710, 0, sizeof(g_1679710));
-        g_1679710[0] = FUN_00ab7720;
-        g_1679710[8] = FUN_00ab86d0;
-        g_1679690[0] = FUN_00ab3370;
+        operator_new_arr(::SP::EA::Swarm::g_ribbonStreamers, 0, sizeof(::SP::EA::Swarm::g_ribbonStreamers));
+        operator_new_arr(::SP::EA::Swarm::g_ribbonStreamersAlt, 0, sizeof(::SP::EA::Swarm::g_ribbonStreamersAlt));
+        ::SP::EA::Swarm::g_ribbonStreamersAlt[0] = (::SP::EA::Swarm::StreamFn)mig_00ab7720::Trail_FillVertices;
+        ::SP::EA::Swarm::g_ribbonStreamersAlt[8] = (::SP::EA::Swarm::StreamFn)mig_00ab7720::Trail_FillStrip;
+        ::SP::EA::Swarm::g_ribbonStreamers[0] = (::SP::EA::Swarm::StreamFn)mig_00ab3370::cRibbonEffect_StreamQuads;
     }
 }
 
@@ -3168,7 +3192,8 @@ struct Vector2_s00ab0590 {
 };
 struct Matrix3_s00ab0590 {
     float m[9];
-    Matrix3_s00ab0590& operator=(const Matrix3_s00ab0590& o);   // 0x0041cb40
+    __forceinline Matrix3_s00ab0590& operator=(const Matrix3_s00ab0590& o)   // 0x0041cb40
+    { ((::Matrix33_t*)this)->Assign(*(const ::Matrix33_t*)&o); return *this; }
 };
 struct IRefCounted_s00ab0590 {
     virtual void r0();
@@ -3269,22 +3294,33 @@ struct cParticle {
     Vector3_s00ab0590 mVelocity;                // +0x1c
 };
 typedef cParticlesDescription_s00ab0590 cParticlesDescription;
-extern cParticle* sFreeParticles;               // 0x01679490
+#define sFreeParticles (reinterpret_cast<cParticle*&>(::s00aae8c0b_ns::sFreeParticles))
 extern EA::Allocator::FixedAllocatorBase sParticlePool;                      // 0x01679480
 class cParticlesEffect;
 typedef bool (__cdecl *tUpdateParticleFn)(cParticle*, float, cParticlesDescription*, cParticlesEffect*);
 extern tUpdateParticleFn kUpdateFns[];          // 0x015655dc
-extern const float kMaxStep;                    // 0x01459420 (1/15)
-extern const float kPoolStepThreshold;          // 0x013ec478 (0.05)
-extern const float kRateEpsilon;                // 0x013f11c8 (1e-6)
+#define kMaxStep ::s00aae8c0b_ns::kMaxStep
+#define kPoolStepThreshold ::gFrac05
+} }
+namespace EA { namespace Swarm {
+#define kRateEpsilon ::g_013f11c8
 extern const Vector3_s00ab0590 kVectorZero;     // 0x01679474
 extern const Vector3_s00ab0590 kVector1679420;  // 0x01679420
 extern const Vector2_s00ab0590 kVector2Init;    // 0x01679450
-extern const Matrix3_s00ab0590 kMatrixIdentity; // 0x01679540
-extern const double  kInverseRateInit;          // 0x01454410
-extern const float   kFloat1418f90;             // 0x01418f90
-extern const float   kFloat13f0620;             // 0x013f0620
-bool __cdecl UpdatePhysicsTimeStep(cParticle*, float, cParticlesDescription*, cParticlesEffect*);  // 0x00aae900
+#define kMatrixIdentity (reinterpret_cast<const Matrix3_s00ab0590&>(::g_Identity3))
+#define kInverseRateInit ::g1454410
+#define kFloat1418f90 ::g1418f90
+#define kFloat13f0620 ::gFar
+} }
+namespace s00aae8c0b_ns {
+struct Particle; struct Desc; class ParticleEffectB;
+bool UpdatePhysicsTimeStep(Particle*, float, Desc*, ParticleEffectB*);   // 0x00aae900
+class ParticleEffectB { public: bool StepParticle(Particle*, float); void KillParticle(Particle*); };
+}
+namespace s00aae8c0a_ns { struct Particle; class ParticleEffectB { public: bool InitParticle(Particle*); }; }
+namespace EA { namespace Swarm {
+__forceinline bool UpdatePhysicsTimeStep(cParticle* p, float dt, cParticlesDescription* d, cParticlesEffect* e)
+{ return s00aae8c0b_ns::UpdatePhysicsTimeStep((s00aae8c0b_ns::Particle*)p, dt, (s00aae8c0b_ns::Desc*)d, (s00aae8c0b_ns::ParticleEffectB*)e); }
 
 static __forceinline double RandomRange_s00ab0590(double lo, double hi)
 {
@@ -3375,9 +3411,12 @@ public:
     void Update(float dt);                                  // 0x00ab0d90
     void Emit(float dt);                                    // 0x00ab0590
     void StepFrame();                                       // 0x00ab0720
-    bool InitParticle(cParticle* p);                        // 0x00aaeb90
-    bool StepParticle(cParticle* p, float dt);              // 0x00aaeb20
-    void DestroyParticle(cParticle* p);                     // 0x00aaf670
+    __forceinline bool InitParticle(cParticle* p)           // 0x00aaeb90
+    { return ((s00aae8c0a_ns::ParticleEffectB*)this)->InitParticle((s00aae8c0a_ns::Particle*)p); }
+    __forceinline bool StepParticle(cParticle* p, float dt) // 0x00aaeb20
+    { return ((s00aae8c0b_ns::ParticleEffectB*)this)->StepParticle((s00aae8c0b_ns::Particle*)p, dt); }
+    __forceinline void DestroyParticle(cParticle* p)        // 0x00aaf670
+    { ((s00aae8c0b_ns::ParticleEffectB*)this)->KillParticle((s00aae8c0b_ns::Particle*)p); }
 };
 
 // @ 0x00ab0790
@@ -3545,7 +3584,7 @@ void cParticlesEffect::Update(float dt)
             for (;;) {
                 p = sFreeParticles;
                 if (!p) {
-                    if (sParticlePool.AddCore(0, 0))
+                    if (((EA::Allocator::FixedAllocatorBase_s0092_6410&)sParticlePool).AddCore(0, 0))
                         continue;
                     p = 0;
                 } else {
@@ -3643,7 +3682,7 @@ void cParticlesEffect::Emit(float dt)
         for (;;) {
             p = sFreeParticles;
             if (!p) {
-                if (sParticlePool.AddCore(0, 0))
+                if (((EA::Allocator::FixedAllocatorBase_s0092_6410&)sParticlePool).AddCore(0, 0))
                     continue;
                 p = 0;
             } else {
@@ -3742,6 +3781,7 @@ extern "C" SwarmObject* __cdecl FUN_00abcd70(int arg)
 
 // ---- items of slice s00abd170 begin ----
 // Wrapped in a namespace so this slice's stand-ins cannot collide with the other slices' names.
+extern "C" char g_13f1fdc[];        // 0x013f1fdc, "Swarm"
 namespace s00abd170_ns {
 
 #define VFN(p, off)     (((void**)*(void**)(p))[(off) / 4])
@@ -3760,27 +3800,32 @@ namespace s00abd170_ns {
 #define SF(p, off) (*(volatile float*)((char*)(p) + (off)))
 #define SW(p, off) (*(volatile unsigned short*)((char*)(p) + (off)))
 
-} struct RefVecObj {
+} struct P;
+namespace EA { namespace Swarm { class cIVisualEffect; } }
+struct PtrVec { EA::Swarm::cIVisualEffect** erase(EA::Swarm::cIVisualEffect** first, EA::Swarm::cIVisualEffect** last); };
+struct RefVecObj {
     int* mpBegin;
     int* mpEnd;
     int* mpCapacity;
     void Resize(int n);                          // 0x00abd0f0
-    void Dtor();                                 // 0x004b5440
-    void Erase(void* first, void* last);         // 0x00533500
-    void push_back(void** p);                         // 0x00a7f430
+    void FUN_004b5440();
+    __forceinline void Dtor() { FUN_004b5440(); }   // 0x004b5440
+    __forceinline void Erase(void* first, void* last)         // 0x00533500
+    { ((PtrVec*)this)->erase((EA::Swarm::cIVisualEffect**)first, (EA::Swarm::cIVisualEffect**)last); }
+    void push_back(const P& v);                       // 0x00a7f430
 }; namespace s00abd170_ns { using ::RefVecObj;
 struct IntList { int* mpBegin; int* mpEnd; };
 struct Mat3 {
     float f0, f1, f2, f3, f4, f5, f6, f7, f8;
     Mat3() {}
     Mat3(const Mat3& o) { Assign(&o); }
-    void Assign(const void* src);                // 0x0041cb40
+    __forceinline void Assign(const void* src) { ((::Matrix33_t*)this)->Assign(*(const ::Matrix33_t*)src); }   // 0x0041cb40
 };
 struct CTrans {
     short a; short b; float x, y, z; float w; Mat3 mat;
     void PreTransformBy(const CTrans& o);        // 0x00537f40
 };
-struct SPTransOps { void* Assign(const void* src); };   // 0x00537dc0
+struct SPTransOps { __forceinline void* Assign(const void* src) { return &(*(::cSPTransform*)this = *(const ::cSPTransform*)src); } };   // 0x00537dc0
 } struct TxtFactory { void* Make(int idx, int a, int b); }; namespace s00abd170_ns { using ::TxtFactory; // 0x00a71410
 struct AutoRef { void Set(void* p); };                   // 0x00b5f950
 
@@ -3799,13 +3844,13 @@ extern const float k9e88;                         // 0x01679e88
 extern float* g_tabA_begin;                       // 0x01679e5c
 extern float* g_tabA_end;                         // 0x01679e60
 extern float* g_tabB_begin;                       // 0x01679e8c
-extern const char kSwarm[];                       // 0x013f1fdc
+#define kSwarm ::g_13f1fdc
 struct RandObj { double RandomDoubleUniform(); }; // 0x009360d0
 extern RandObj g_random_16778dc;                  // 0x016778dc
 
-void  __cdecl ReadInt32(void* s, void* out, int n, int a);                   // 0x0093a780
+__forceinline void ReadInt32(void* s, void* out, int n, int a) { ::EA::IO::ReadInt32((::EA::IO::IStream*)s, (int*)out, n, a); }   // 0x0093a780
 void  __cdecl ReadU8(void* s, void* out, int n);                             // 0x0093a6c0
-void  __cdecl Ser7d27d0(void* s, void* out);                                 // 0x007d27d0
+__forceinline void Ser7d27d0(void* s, void* out) { ::ReadIntVector(s, out); }   // 0x007d27d0
 float __cdecl FUN_007cdb90(void* entry);                                     // 0x007cdb90
 extern "C" double __cdecl sqrt(double);
 
@@ -3834,33 +3879,33 @@ struct il2c_vc0 {
     virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
     virtual void s12(int, int);
 };
-struct C_00abd0f0 { void FUN_00abd0f0(unsigned int); };
+struct C_00abd0f0 { __forceinline void FUN_00abd0f0(unsigned int n) { ((::s00abc1a0_ns::Vec0C*)this)->resize(n); } };
 
 // @ 0x00abd170 -- byte-exact lifted source from s00abd170_lifted.cpp
 extern "C" int __cdecl FUN_00abd170(int a4, int a8)
 {
     int t1002; int t1003; int t1008; int t1009; int t1013; int t1016;
     int t1017; int t1018; int t1021; int t1022; int t1026; int t1032;
-    t1002 = (int)((int)(a4));
-    t1003 = (int)((int)&a4);
-    EA::IO::ReadInt32((EA::IO::IStream *)((unsigned int)(t1002)), (int32_t *)((unsigned int)(t1003)), (unsigned int)((int)1), (unsigned int)((int)0));
-    t1008 = (int)((int)(a4));
-    t1009 = (int)((int)(a8));
+    t1002 = (int)((a4));
+    t1003 = (int)(&a4);
+    EA::IO::ReadInt32((EA::IO::IStream *)((t1002)), (int32_t *)((t1003)), 1, 0);
+    t1008 = (int)((a4));
+    t1009 = (int)((a8));
     ((C_00abd0f0*)(t1009))->FUN_00abd0f0((unsigned int)(t1008));
-    t1013 = (int)((int)0);
-    if ((unsigned int)((int)(a4)) > (unsigned int)(t1013)) {
-        t1016 = (int)((int)0);
+    t1013 = (int)(0);
+    if ((unsigned int)((a4)) > (unsigned int)(t1013)) {
+        t1016 = (int)(0);
         do {
-            t1017 = (int)((int)(a8));
-            t1018 = (int)(*(int*)((char*)(t1017)));
+            t1017 = (int)((a8));
+            t1018 = (*(int*)((char*)(t1017)));
             t1021 = (int)(t1018 + t1016);
             t1022 = (int)(t1002);
-            ((il2c_vc0*)(t1022))->s12((int)(t1021), (int)((int)8));
+            ((il2c_vc0*)(t1022))->s12((int)(t1021), (int)(8));
             t1026 = (int)(t1021 + (int)8);
-            EA::IO::ReadInt32((EA::IO::IStream *)((unsigned int)(t1002)), (int32_t *)((unsigned int)(t1026)), (unsigned int)((int)1), (unsigned int)((int)0));
+            EA::IO::ReadInt32((EA::IO::IStream *)((t1002)), (int32_t *)((t1026)), 1, 0);
             t1013 = (int)(t1013 + (int)1);
             t1016 = (int)(t1016 + (int)12);
-        } while ((unsigned int)(t1013) < (unsigned int)((int)(a4)));
+        } while ((unsigned int)(t1013) < (unsigned int)((a4)));
     }
     t1032 = (int)(t1002);
     return (int)(t1032);
@@ -4075,7 +4120,7 @@ void Eff::FUN_00abd6f0(float dt, int a, int b) {
                     popped = true;
             }
             if (!popped) {
-                ((RefVecObj*)((char*)this + 0xac))->push_back((void**)((char*)this + 0xa8));
+                ((RefVecObj*)((char*)this + 0xac))->push_back(*(const P*)((char*)this + 0xa8));
                 FUN_00abd640();
             }
             if (D(this, 0xa8) != 0) {
@@ -4162,7 +4207,8 @@ struct TargetVector {
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
     Target*& operator[](unsigned n) { return mpBegin[n]; }
-    Target** erase(Target** first, Target** last);                  // 0x00533500
+    __forceinline Target** erase(Target** first, Target** last)                  // 0x00533500
+    { return (Target**)((::PtrVec*)this)->erase((::EA::Swarm::cIVisualEffect**)first, (::EA::Swarm::cIVisualEffect**)last); }
     void clear() { erase(mpBegin, mpEnd); }
 };
 struct Interaction {
@@ -4207,10 +4253,9 @@ extern char g_vtbl_14599e8;
 extern char g_vtbl_1459a88;
 extern char g_vtbl_1452a38;
 extern char g_vtbl_13eb90c;
-extern float g_mapFrequency; // 0x13ec478
 
-extern "C" void FUN_00abe010();
-extern "C" void EA_IO_ReadInt32(void* io, u32* out, int count, void* flags);
+void* FUN_00abe010(int);
+static __forceinline void EA_IO_ReadInt32(void* io, u32* out, int count, void* flags) { EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)out, count, (int)flags); }
 
 struct MsgServer_s00abe110 { void* mSlots[8]; };
 typedef MsgServer_s00abe110 MessageServer;
@@ -4334,7 +4379,7 @@ struct ShapeTransform {
   float mField10;          // +0x10
   float mMatrix[9];        // +0x14
 };
-struct Matrix3 { void assign(const float* src); };
+struct Matrix3 { __forceinline void assign(const float* src) { ((Matrix33_t*)this)->Assign(*(const Matrix33_t*)src); } };
 struct Float3 { float x, y, z; };
 struct LocalTransform {
   unsigned short mField0;  // +0x00
@@ -4493,7 +4538,7 @@ MapDescription* MapDescription::create(void* a, void* b) {
   MapDescription* p = (MapDescription*)operator new[](0x28, "Swarm", 0, 0, 0, 0);
   MapDescription* result = 0;
   if (p) {
-    float frequency = g_mapFrequency;
+    float frequency = gFrac05;
     p->mpField04 = 0;
     p->mpVtbl = (void*)&reinterpret_cast<char&>(kMapDescriptionVtable);
     _ReadWriteBarrier();
@@ -4720,7 +4765,8 @@ typedef char check_desc[(sizeof(cRibbonDescription) == 0xf0) ? 1 : -1];
 typedef char check_hist[(sizeof(SpVector<float>) == 0x14) ? 1 : -1];
 
 // 0x006e6df0: v / sqrt(|v|^2 + 1e-8)
-Vector3 Normalize(const Vector3& v);  // 0x006e6df0
+extern "C" float* Normalize3(float* out, const float* in) throw(...);  // 0x006e6df0
+__forceinline Vector3 Normalize(const Vector3& v) { Vector3 r; Normalize3((float*)&r, (const float*)&v); return r; }
 
 __forceinline float Lerp(float a, float b, float f) { return (b - a) * f + a; }
 __forceinline Vector3 Lerp(const Vector3& a, const Vector3& b, float f)
@@ -5161,7 +5207,8 @@ struct TrailEmitter {
     float    scale;
     float    m[3][3];
     // 0x007cdee0: in-place point transform
-    void __thiscall TransformPoint(Vec3f* p);  // 0x007cdee0
+    void __thiscall TransformVectorByMatrix(float* p);  // 0x007cdee0
+    __forceinline void TransformPoint(Vec3f* p) { TransformVectorByMatrix((float*)p); }
 }; namespace mig_00ab7720 { using ::GroundCoverTransform;
 
 struct TrailData {
@@ -5582,3 +5629,33 @@ void Trail_FillStrip(TrailData* self, VertexSink* sink)
 extern "C" { float g_fHalf = 0.5f; }
 // 0x013eecd8
 extern "C" { float g_kTwenty = 20.0f; }
+
+// Globals this file owns
+namespace SP {
+RibbonRegistration_s00ab22f0 gRibbonRegistration;   // 0x01675ed0
+namespace EA { namespace Swarm {
+StreamFn g_ribbonStreamers[32];      // 0x01679690
+StreamFn g_ribbonStreamersAlt[32];   // 0x01679710
+} }
+}
+void* g_1676070;   // 0x01676070
+void* g_1676078;   // 0x01676078
+void* g_167607c;   // 0x0167607c
+void* g_1676084;   // 0x01676084
+int g_1676088;     // 0x01676088
+int g_167608c;     // 0x0167608c
+extern "C" float DAT_014595f4 = -999.0f;   // 0x014595f4
+extern "C" float DAT_014595f8 = 0.066f;    // 0x014595f8
+extern "C" { float DAT_016795bc; }   // 0x016795bc
+extern "C" { float DAT_016795c0; }   // 0x016795c0
+extern "C" { float DAT_016795c4; }   // 0x016795c4
+float g_1459634 = -999.0f;   // 0x01459634
+V2_s00ab9220 g_16797c0;   // 0x016797c0
+V3_s00ab9220 g_1679790;   // 0x01679790
+V3_s00ab9220 g_16797dc;   // 0x016797dc
+Mat3x3 g_1679888;         // 0x01679888
+namespace EA { namespace Swarm {
+extern const Vector3_s00ab0590 kVectorZero = Vector3_s00ab0590();      // 0x01679474
+extern const Vector3_s00ab0590 kVector1679420 = Vector3_s00ab0590();   // 0x01679420
+extern const Vector2_s00ab0590 kVector2Init = Vector2_s00ab0590();     // 0x01679450
+} }

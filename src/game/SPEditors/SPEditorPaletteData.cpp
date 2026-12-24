@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPEditorPaletteData.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/cSPPaletteCategory.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPPalette.h"
@@ -141,7 +142,7 @@ class RefCountVTemplate {
   virtual ~RefCountVTemplate() {}
   virtual int AddRef() = 0;             // 0x005454f0
   virtual int Release() = 0;            // 0x00453540
-  virtual int GetReferenceCount();  // 0x004535b0
+  virtual int GetReferenceCount() { return mRefCount; }  // 0x004535b0
   int mRefCount;
 };
 }
@@ -358,7 +359,9 @@ class cSPPalette_s005c_6340 : public EA::RefCountVTemplate_s005c_6340<int>, publ
   virtual int Release();
   bool Init_005c6810(const EA::ResourceMan::Key& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID,
             unsigned int optionalImageGroupID, int startupCategory, eModelType_s005c_6340 modelType);
-  void LoadDefinitionPart(const EA::ResourceMan::Key& key);  // 0x005c6010
+  __forceinline void LoadDefinitionPart(const EA::ResourceMan::Key& key) {
+    ((cSPPalette_s005c_53c0*)this)->LoadDefinitionPart((SP::Key*)&key);
+  }
 };
 }
 namespace SP {
@@ -544,7 +547,8 @@ struct IProp_s005c_6010 {
   virtual int Release();
 };
 bool GetPropertyArray_s005c_6010(IProp_s005c_6010* prop, uint32_t id, int* count, Key** data);         // 0x006a0ae0
-void GetPropertyAsKey_s005c_6010(IProp_s005c_6010* prop, uint32_t id, Key* out);                       // 0x006a1250
+extern "C" bool GetPropertyAsKey_006a1250(IProp_s005c_6010* prop, uint32_t id, Key* out);
+__forceinline void GetPropertyAsKey_s005c_6010(IProp_s005c_6010* prop, uint32_t id, Key* out) { GetPropertyAsKey_006a1250(prop, id, out); }
 struct AppGlobals3_s005c_6010 { char pad[0x118]; int mFlag; };
 struct AppGlobals_s005c_6010 { char pad[0x3c]; AppGlobals3_s005c_6010* mSub; };
 
@@ -552,7 +556,7 @@ struct AppGlobals_s005c_6010 { char pad[0x3c]; AppGlobals3_s005c_6010* mSub; };
 
 // @ 0x005c6010
 namespace SP {
-void cSPPalette_s005c_53c0::LoadDefinitionPart(Key* defKey)
+__declspec(noinline) void cSPPalette_s005c_53c0::LoadDefinitionPart(Key* defKey)
 {
   IProp_s005c_6010* prop = 0;
   SP::cIPropertyManager* pm = SP::PropertyManager();

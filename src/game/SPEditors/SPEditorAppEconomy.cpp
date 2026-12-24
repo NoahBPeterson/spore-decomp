@@ -81,19 +81,7 @@ public:
 };
 }
 namespace SP {
-class cString_s0059_e360 {
-public:
-    void Load(uint32_t tableID, uint32_t instanceID, int flags);   // 0x006B54B0
-    uint32_t pad[5];
-};
-}
-namespace SP {
-class cDirectPropertyList_s0059_e360 {
-public:
-};
-}
-namespace SP {
-extern cDirectPropertyList_s0059_e360* sAppProperties;   // 0x015FD918
+extern cDirectPropertyList* sAppProperties;   // 0x015FD918
 }
 namespace SP {
 class cComplexityManager {
@@ -177,8 +165,8 @@ public:
 }
 namespace SP {
 struct cCantAffordReason {
-    cString_s0059_e360  mTitle;      // +0x0
-    cString_s0059_e360  mText;       // +0x14
+    cString  mTitle;      // +0x0
+    cString  mText;       // +0x14
     uint32_t mUnk28;      // +0x28
     uint32_t mImageID;    // +0x2c
     bool     mbBlocking;  // +0x30
@@ -217,7 +205,7 @@ public:
 // @ 0x0059e580
 int SP::cSPEditorAppEconomy_s0059_e360::CanAffordWithReason(const ResourceKey& key, SP::cCantAffordReason* pReason)
 {
-    bool limited = !((SP::cDirectPropertyList*)SP::sAppProperties)->BoolProp(0x677d3ea);
+    bool limited = !SP::sAppProperties->BoolProp(0x677d3ea);
     EA::AutoRefCount<SP::cPropertyList> propList;
     SP::PropertyManager()->GetPropertyList(key.instanceID, key.groupID, propList.AsPPTypeParam());
 

@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include "EA/Locale/EALocale.h"
+#include "eastl/string.h"
+template <> eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(const wchar_t* first, const wchar_t* last);  // 0x00423650
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Locale { int EA::Locale::SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 
@@ -19,13 +21,14 @@ struct WString
     wchar_t* mpCapacity;     // +8
 
     WString& assign(const wchar_t* s);                            // 0x005c3d90 (ret 4)
-    WString& Assign(const wchar_t* first, const wchar_t* last);   // 0x00423650 (ret 8)
 };
+namespace SP {
 class cSpeciesProfile
 {
 public:
-    void GetUiName(WString* out);            // 0x004da330 (ret 4)
+    void GetUiName(eastl::basic_string<wchar_t, eastl::allocator>& out) const;  // 0x004da330 (ret 4)
 };
+}
 class cCivTokenTranslator
 {
 public:
@@ -42,7 +45,7 @@ public:
     uint32_t mValue10;               // +0x10
     uint32_t mValue14;               // +0x14
     uint32_t mValue18;               // +0x18
-    cSpeciesProfile* mpProfile;      // +0x1c
+    SP::cSpeciesProfile* mpProfile;  // +0x1c
     int32_t mValue20;                // +0x20
     int32_t mValue24;                // +0x24
     const wchar_t* mpText;           // +0x28 (null = no token)
@@ -56,7 +59,7 @@ static inline void AssignWideLiteral(WString* out, const wchar_t* s)
     const wchar_t* end = s;
     while (*end != 0)
         ++end;
-    out->Assign(s, end);
+    ((eastl::basic_string<wchar_t>*)out)->assign(s, end);
 }
 // ---- items of slice s00d48010 end
 
@@ -70,7 +73,7 @@ bool cCreatureTokenTranslator::TranslateToken(const wchar_t* token, WString* out
         AssignWideLiteral(out, kTokenError);
         if (mpProfile == 0)
             return true;
-        mpProfile->GetUiName(out);
+        mpProfile->GetUiName(*(eastl::basic_string<wchar_t>*)out);
         return true;
 
     case 0x4276d4e:                         // signed count

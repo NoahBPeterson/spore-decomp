@@ -120,6 +120,12 @@ struct basic_string_s0060_b730 {
 }
 typedef eastl::basic_string_s0060_b730<char> string8;
 static EA::Internet::HTTPMultipartRelatedPostBodyStream* AsRealPostBodyStream(const void* p);
+unsigned int FUN_0060c630();  // 0x0060c630, SPEditors/SmallFunctions.cpp
+namespace EA { namespace Internet {
+struct HTTPMultipartRelatedPostBodyStream_s0094_5ed0 {  // defined in UTFSpore_Win32/httppostbodystream.cpp
+    bool SetPosition(int position, int positionType);  // 0x00946b30
+};
+}}
 static eastl::string8& AsRealString8(string8& s);
 namespace EA {
 namespace Thread {
@@ -136,18 +142,18 @@ class IStream_s0060_b730 {
  public:
   IStream_s0060_b730() {}
   virtual ~IStream_s0060_b730() {}
-  virtual int AddRef();
-  virtual int Release();
-  virtual uint32_t GetType() const;
-  virtual int GetAccessFlags() const;
-  virtual int GetState() const;
-  virtual bool Close();
-  virtual uint32_t GetSize() const;
+  virtual int AddRef() = 0;
+  virtual int Release() = 0;
+  virtual uint32_t GetType() const = 0;
+  virtual int GetAccessFlags() const = 0;
+  virtual int GetState() const = 0;
+  virtual bool Close() = 0;
+  virtual uint32_t GetSize() const = 0;
   virtual bool SetSize(uint32_t size) { return AsRealPostBodyStream(this)->EA::Internet::HTTPMultipartRelatedPostBodyStream::SetSize(size); }
   virtual int GetPosition(int positionType) const { return AsRealPostBodyStream(this)->EA::Internet::HTTPMultipartRelatedPostBodyStream::GetPosition(EA::IO::PositionType(positionType)); }
-  virtual bool SetPosition(int position, int positionType);
-  virtual uint32_t GetAvailable() const;
-  virtual uint32_t Read(void* pData, uint32_t nSize);
+  virtual bool SetPosition(int position, int positionType) = 0;
+  virtual uint32_t GetAvailable() const = 0;
+  virtual uint32_t Read(void* pData, uint32_t nSize) = 0;
   virtual bool Flush() { return AsRealPostBodyStream(this)->EA::Internet::HTTPMultipartRelatedPostBodyStream::Flush(); }
   virtual bool Write(const void* pData, uint32_t nSize) { return AsRealPostBodyStream(this)->EA::Internet::HTTPMultipartRelatedPostBodyStream::Write(pData, nSize); }
 };
@@ -158,6 +164,16 @@ namespace IO {
 class MemoryStream_s0060_b730 : public IStream_s0060_b730 {
  public:
   MemoryStream_s0060_b730(void* pData, uint32_t nSize, const char* pName);  // 0x0093c270
+  virtual int AddRef();
+  virtual int Release();
+  virtual uint32_t GetType() const;
+  virtual int GetAccessFlags() const;
+  virtual int GetState() const;
+  virtual bool Close();
+  virtual uint32_t GetSize() const;
+  virtual bool SetPosition(int position, int positionType);
+  virtual uint32_t GetAvailable() const;
+  virtual uint32_t Read(void* pData, uint32_t nSize);
   char pad[0x24 - 4];
 };
 }
@@ -178,15 +194,15 @@ class IHTTPPostBodyStream_s0060_b730 : public IO::IStream_s0060_b730 {
  public:
   virtual void pv3c() = 0;
   virtual bool GetContentTypeString(string8& sContentType) { return AsRealPostBodyStream(this)->EA::Internet::HTTPMultipartRelatedPostBodyStream::GetContentTypeString(AsRealString8(sContentType)); }  // +0x40
-  virtual bool Finalize();                                    // +0x44
+  virtual bool Finalize() = 0;                                    // +0x44
   virtual bool SetBoundary(const char* pBoundary) { return AsRealPostBodyStream(this)->EA::Internet::HTTPMultipartRelatedPostBodyStream::SetBoundary(pBoundary); }            // +0x48
   virtual const char* GetBoundary() const = 0;                    // +0x4c
   virtual void pv50() = 0;
   virtual bool AddFormData(const char* pName, const char* pValue) = 0;  // +0x54
-  virtual bool AddFormDataXML(const char* pXML);                    // +0x58
+  virtual bool AddFormDataXML(const char* pXML) = 0;                    // +0x58
   virtual void pv5c() = 0;
   virtual void WriteToStream(const char* pText, IO::IStream_s0060_b730* pStream) = 0;  // +0x60
-  virtual bool WriteEndBoundary();                                      // +0x64
+  virtual bool WriteEndBoundary() = 0;                                      // +0x64
   virtual bool pv68() = 0;
 };
 }
@@ -253,14 +269,14 @@ class HTTPMultipartRelatedPostBodyStream_s0060_b730 : public IHTTPPostBodyStream
 
   virtual int AddRef() = 0;
   virtual int Release() = 0;
-  virtual uint32_t GetType() const;  // 0x0060c630 (EA::Internet::HTTPMultipartRelatedPostBodyStream::GetType)
+  virtual uint32_t GetType() const { return FUN_0060c630(); }  // 0x0060c630 (EA::Internet::HTTPMultipartRelatedPostBodyStream::GetType)
   virtual int GetAccessFlags() const = 0;
   virtual int GetState() const = 0;
   virtual bool Close() = 0;
   virtual uint32_t GetSize() const = 0;
   virtual bool SetSize(uint32_t size) { return AsRealPostBodyStream(this)->EA::Internet::HTTPMultipartRelatedPostBodyStream::SetSize(size); }  // 0x00946800 (EA::Internet::HTTPMultipartRelatedPostBodyStream::SetSize)
   virtual int GetPosition(int positionType) const { return AsRealPostBodyStream(this)->EA::Internet::HTTPMultipartRelatedPostBodyStream::GetPosition(EA::IO::PositionType(positionType)); }  // 0x0060c0b0 (EA::Internet::HTTPMultipartRelatedPostBodyStream::GetPosition)
-  virtual bool SetPosition(int position, int positionType);  // 0x00946b30 (EA::Internet::HTTPMultipartRelatedPostBodyStream::SetPosition)
+  virtual bool SetPosition(int position, int positionType) { return ((HTTPMultipartRelatedPostBodyStream_s0094_5ed0*)this)->SetPosition(position, positionType); }  // 0x00946b30 (EA::Internet::HTTPMultipartRelatedPostBodyStream::SetPosition)
   virtual uint32_t GetAvailable() const = 0;
   virtual uint32_t Read(void* pData, uint32_t nSize);  // 0x0060c3f0 (EA::Internet::HTTPMultipartRelatedPostBodyStream::Read)
   virtual bool Flush() { return AsRealPostBodyStream(this)->EA::Internet::HTTPMultipartRelatedPostBodyStream::Flush(); }  // 0x0060c140 (EA::Internet::HTTPMultipartRelatedPostBodyStream::Flush)

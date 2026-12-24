@@ -329,12 +329,13 @@ extern char g_0141cc84;
 extern "C" void* FUN_0086aec0() throw(...) { return &g_0141cc84; }
 
 // @ 0x0087cef0
-void FUN_0087d4c0();
-extern "C" void FUN_0087cef0() throw(...) { FUN_0087d4c0(); }
+bool __stdcall gfree(void* p);  // 0x0087d4c0 (the tail jump passes the argument through)
+extern "C" void FUN_0087cef0() throw(...) { ((void (__cdecl*)())&gfree)(); }
 
 // @ 0x00883870
-extern unsigned int g_016514cc;
-extern "C" unsigned int FUN_00883870(unsigned int p) throw(...) { unsigned int o = g_016514cc; g_016514cc = p; return o; }
+namespace EA { namespace Messaging { class Server; } }
+extern EA::Messaging::Server* gMessageServer;  // 0x016514cc
+extern "C" unsigned int FUN_00883870(unsigned int p) throw(...) { unsigned int o = (unsigned int)gMessageServer; gMessageServer = (EA::Messaging::Server*)p; return o; }
 
 // @ 0x00885c90
 #pragma pack(push, 1)
@@ -435,8 +436,8 @@ struct StyleState_s008f_ba70 { char pad[0x2a0]; int field; bool HasBackground();
 bool StyleState_s008f_ba70::HasBackground() { return field != 0; }
 
 // @ 0x008fe480
-extern char* g_01667b24;
-extern "C" unsigned GetResourceProvider() throw(...) { return *(unsigned*)(g_01667b24 + 16); }
+extern "C" void* gResourceProvider;  // 0x01667b24
+extern "C" unsigned GetResourceProvider() throw(...) { return ((unsigned*)gResourceProvider)[4]; }
 
 // @ 0x00900680
 #pragma pack(push, 1)
@@ -474,8 +475,8 @@ unsigned int GetDefaultAffinity() { return g_01668898; }
 unsigned int FUN_00922bf0() { return 0x4u; }
 
 // @ 0x00926640
-void FUN_009265b0();
-extern "C" void FUN_00926640() throw(...) { FUN_009265b0(); }
+namespace EA { namespace Allocator { bool __fastcall FUN_009265b0(void* self); } }
+extern "C" void FUN_00926640() throw(...) { ((void (__cdecl*)())&EA::Allocator::FUN_009265b0)(); }
 
 // @ 0x00928f70
 #pragma pack(push, 1)
@@ -498,8 +499,8 @@ struct cResManager { char pad0[0x210]; int fa; int fb; void SetCallback(int a0, 
 void cResManager::SetCallback(int a0, int a1) { fa = a0; fb = a1; }
 
 // @ 0x00936400
-extern unsigned int g_01669948;
-extern "C" unsigned int FUN_00936400() throw(...) { return g_01669948; }
+extern "C" void* gpSharedLibraryRegistry;  // 0x01669948
+extern "C" unsigned int FUN_00936400() throw(...) { return (unsigned int)gpSharedLibraryRegistry; }
 
 // @ 0x0093b6c0
 #pragma pack(push, 1)
@@ -550,8 +551,9 @@ extern void (*g_013cc130)();
 extern "C" void FUN_0094d340() throw(...) { g_013cc130(); }
 
 // @ 0x0094f0d0
-extern unsigned int g_0166aaa8;
-extern "C" unsigned int FUN_0094f0d0() throw(...) { return g_0166aaa8; }
+namespace EA { namespace SSL { class SSLManager; } }
+extern EA::SSL::SSLManager* g_spSSLManager;  // 0x0166aaa8
+extern "C" unsigned int FUN_0094f0d0() throw(...) { return (unsigned int)g_spSSLManager; }
 
 // @ 0x00950ea0
 bool __stdcall FUN_00950ea0(int, int) { return false; }

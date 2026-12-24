@@ -48,12 +48,13 @@ struct PacketPlayer_0113f5c0 {
     char mPad5f[0x19];
     Packet_0113f5c0 mPackets[1];            // +0x78
 };
-extern "C" PacketPlayer_0113f5c0* gPlayers_0113f5c0[]; // 0x016e7fcc
+struct Player_0113f780;
+extern Player_0113f780* gPlayers_0113f780[];        // 0x016e7fcc
 extern "C" int SNDPKTPLAY_submit_0113f5c0(int index, int src) throw(...)
 {
     if (g_16e7c1c == 0)
         return -10;
-    PacketPlayer_0113f5c0* const player = gPlayers_0113f5c0[index];
+    PacketPlayer_0113f5c0* const player = (PacketPlayer_0113f5c0*)gPlayers_0113f780[index];
     if (player == 0)
         return -1;
     for (int i = 0; i < player->mnChannels; ++i) {
@@ -84,14 +85,13 @@ struct Voice_0113f6c0 {
     char mPad42[0x1c];
     unsigned char mnCount;   // +0x5e
 };
-extern "C" Voice_0113f6c0* gVoices_0113f6c0[];   // 0x016e7fcc
 // @ 0x0113f6c0
 int F_0113f6c0(int index)
 {
     int highest = 0;
     if (!g_16e7c1c)
         return -10;
-    Voice_0113f6c0* const voice = gVoices_0113f6c0[index];
+    Voice_0113f6c0* const voice = (Voice_0113f6c0*)gPlayers_0113f780[index];
     if (!voice)
         return -1;
     for (int i = 0; i < voice->mnCount; ++i) {
@@ -134,15 +134,14 @@ struct Event_0113f780 {
     short mnPlayer;
     int mpData;
 };
-extern Player_0113f780* g_016e7fcc_players[];
-extern volatile int g_016e7cc8_count;
-extern Event_0113f780 g_016e7ccc_events[];
+extern volatile int gEventCount_0113f780;                  // 0x016e7cc8
+extern Event_0113f780 gEvents_0113f780[];              // 0x016e7ccc
 
 // @ 0x0113f720
 int F_0113f720(int index)
 {
     if (g_16e7c1c == 0) return -10;
-    Player_0113f780* const player = g_016e7fcc_players[index];
+    Player_0113f780* const player = gPlayers_0113f780[index];
     if (player == 0) return -1;
     return player->mnPlayed + player->mnQueued;
 }
@@ -158,9 +157,6 @@ extern "C" int F_0113f750(int index) throw(...)
     return 0;
 }
 
-extern Player_0113f780* gPlayers_0113f780[];        // 0x016e7fcc
-extern volatile int gEventCount_0113f780;                  // 0x016e7cc8
-extern Event_0113f780 gEvents_0113f780[];              // 0x016e7ccc
 // @ 0x0113f780
 int F_0113f780(int index, int ch, int* out1, int* out2)
 {
@@ -217,23 +213,20 @@ int F_0113f780(int index, int ch, int* out1, int* out2)
 // @ 0x0113f8f0
 void F_0113f8f0(int index, int field42, int samples)
 {
-    Player_0113f780* const player = g_016e7fcc_players[index];
+    Player_0113f780* const player = gPlayers_0113f780[index];
     if (player && field42 == player->mnField42) {
         player->mnPlayed -= samples;
         if (player->mnField54) {
-            Event_0113f780* const event = &g_016e7ccc_events[g_016e7cc8_count];
+            Event_0113f780* const event = &gEvents_0113f780[gEventCount_0113f780];
             event->mnType = 0;
             event->mnPlayer = (short)index;
             event->mpData = samples;
-            ++g_016e7cc8_count;
+            ++gEventCount_0113f780;
         }
     }
 }
 
 // 0x0113f940: C++ lifted from retail's machine code (vs2005-cpp lift2il); byte-exact.
-extern "C" unsigned char g_016e7cc8[];
-extern "C" unsigned char g_016e7cd0[];
-extern "C" unsigned char g_016e7fcc[];
 
 // @ 0x0113f940
 extern "C" void __cdecl FUN_0113f940(void)
@@ -248,12 +241,12 @@ extern "C" void __cdecl FUN_0113f940(void)
     int t1011;
     int t1012;
     int t1013;
-    t1001 = (int)((int)0);
-    if ((int)(*(int*)g_016e7cc8) > t1001) {
-        t1003 = (int)((int)g_016e7cd0);
+    t1001 = 0;
+    if ((int)(*(int*)&gEventCount_0113f780) > t1001) {
+        t1003 = (int)&gEvents_0113f780[0].mpData;
         do {
             t1004 = (int)(*(unsigned short*)((char*)(t1003) - 2));
-            t1005 = (int)(*(int*)((char*)((t1004)*4) + (int)g_016e7fcc));
+            t1005 = (int)(*(int*)((char*)((t1004)*4) + (int)gPlayers_0113f780));
             if (t1005 != (int)0) {
                 if ((unsigned short)*(unsigned short*)((char*)(t1003) - 4) == (unsigned short)0) {
                     t1006 = (int)(*(int*)((char*)(t1005) + 88));
@@ -269,11 +262,11 @@ extern "C" void __cdecl FUN_0113f940(void)
             }
             t1001 = (int)(t1001 + (int)1);
             t1003 = (int)(t1003 + (int)8);
-        } while (t1001 < (int)(*(int*)g_016e7cc8));
-        *(int*)g_016e7cc8 = (int)((int)0);
+        } while (t1001 < (int)(*(int*)&gEventCount_0113f780));
+        *(int*)&gEventCount_0113f780 = 0;
         return;
     }
-    *(int*)g_016e7cc8 = (int)(t1001);
+    *(int*)&gEventCount_0113f780 = (int)(t1001);
     return;
 }
 
@@ -334,4 +327,4 @@ int F_0113f9b0(int index)
 // Globals this file owns
 volatile int gEventCount_0113f780;   // 0x016e7cc8
 Player_0113f780* gPlayers_0113f780[32];   // 0x016e7fcc
-extern "C" unsigned char g_016e7cd0[764] = {0};   // 0x016e7cd0
+Event_0113f780 gEvents_0113f780[96];   // 0x016e7ccc

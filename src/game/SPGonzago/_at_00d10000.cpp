@@ -118,7 +118,7 @@ void   __stdcall FUN_010829f0(void* pArg);                  // 0x010829f0
 
 // ---- items of slice s00d1cdf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned int __cdecl strlen(const char* s);
-extern char  gEmptyStr16[];      // 0x01667bac  shared eastl empty string
+extern wchar_t gEmptyString16[];   // 0x01667bac  shared eastl empty string
 extern "C" char  g_1667bad[];     // 0x01667bad  &gEmptyStr16 + 1
 extern float gDefVec_169dd88;    // 0x0169dd88  default (1,0,0)-ish vector
 extern float gDefVec_169dd8c;    // 0x0169dd8c
@@ -129,17 +129,19 @@ extern "C" float DAT_01485720;       // 0x01485720  1.0f
 float g_c10_1473c70 = 10.0f;      // 0x01473c70  10.0f
 typedef unsigned int   uint;
 typedef unsigned char  u8;
-void __fastcall cGameData_ctor(void* self);         // 0x00b18660
-void __fastcall cSpatialObject_ctor(void* self);    // 0x00c89630
-void __fastcall cGameData_dtor(void* self);         // 0x00b184c0
+struct IStreamB;
+struct Strm;
+namespace SP { struct cGameData_s00b1_81d0 { cGameData_s00b1_81d0(); void DtorBody(); void Write(IStreamB*); }; }
+struct cGameData_s00b1_8600 { void Read(Strm*); };                  // 0x00b18600
+struct cGameData_s00b1_8460 { void* AsInterface(unsigned int) const; };  // 0x00b18460
+struct SpatialObjS_s00b308f0 { SpatialObjS_s00b308f0(); };          // 0x00c89630
 struct cGameData {
     void* mpVtbl_00;
     void* mpVtbl_04;
-    void Write(void* stream);      // 0x00b18590  (external)
-    void Read(void* stream);       // 0x00b18600  (external)
+    void Write(void* stream) { ((SP::cGameData_s00b1_81d0*)this)->Write((IStreamB*)stream); }
+    void Read(void* stream) { ((cGameData_s00b1_8600*)this)->Read((Strm*)stream); }
 };
 void* __cdecl FUN_0059aed0(float* out, const float* def, void* m); // 0x0059aed0
-int   __cdecl WriteUint32(void* s, const void* p, int n, int f);   // 0x0093aa70
 typedef void   (__thiscall *VFn0) (void*);
 typedef void*  (__thiscall *VFnR) (void*);
 typedef void   (__thiscall *VFn1) (void*, void*);
@@ -162,7 +164,7 @@ struct EaString {                // eastl::basic_string<char>
     char* mpBegin_00;
     char* mpEnd_04;
     char* mpCap_08;
-    void SetEmpty() { mpBegin_00 = gEmptyStr16; mpEnd_04 = gEmptyStr16; mpCap_08 = g_1667bad; }
+    void SetEmpty() { mpBegin_00 = (char*)gEmptyString16; mpEnd_04 = (char*)gEmptyString16; mpCap_08 = g_1667bad; }
     void FreeIfOwned() {
         if (mpCap_08 - mpBegin_00 > 1 && mpBegin_00 != 0)
             operator delete[](mpBegin_00);
@@ -311,7 +313,7 @@ namespace RetailRotationQuery {
 class cGameData {
     uint32_t mStorage[0x34 / 4];
 public:
-    void* AsInterface(uint32_t type); // 0x00b18460, thiscall, ret 4
+    void* AsInterface(uint32_t type) { return ((const cGameData_s00b1_8460*)this)->AsInterface(type); }
 };
 class cSpatialObject {
     const void* mVTable;
@@ -340,7 +342,7 @@ struct StreamImpl_d1d540 {
     virtual void v4(); virtual void v5();
     virtual void* Iface();   // +0x18
 };
-inline void WriteTag_d1d540(void* s, uint v) { WriteUint32(s, &v, 1, 0); }
+inline void WriteTag_d1d540(void* s, uint v) { EA::IO::WriteUint32((EA::IO::IStream*)s, &v, 1, 0); }
 
 // @ 0x00d1d540
 char cRotationBall::Write(void* stream)
@@ -417,9 +419,9 @@ extern char g_1479fd0[];   // 0x01479fd0  cRotationBall vftable (+0x34 member)
 // @ 0x00d1d810
 cRotationBall* cRotationBall::InitBall()
 {
-    cGameData_ctor(this);
+    ((SP::cGameData_s00b1_81d0*)this)->SP::cGameData_s00b1_81d0::cGameData_s00b1_81d0();
     cSpatialObject* sp = &mSpatial_34;
-    cSpatialObject_ctor(sp);
+    ((SpatialObjS_s00b308f0*)sp)->SpatialObjS_s00b308f0::SpatialObjS_s00b308f0();
     mpVtbl_00 = g_147a0a8;
     mpVtbl_04 = g_147a094;
     sp->mpVtbl_00 = g_1479fd0;
@@ -499,7 +501,7 @@ void cRotationBall::FiniBall()
     if (mpModel_108)
         (*(VFn0)VSLOT(mpModel_108, 0xc0))(mpModel_108);
     FUN_00c8a420((Spatial*)sp);
-    cGameData_dtor(this);
+    ((SP::cGameData_s00b1_81d0*)this)->DtorBody();
 }
 
 // @ 0x00d1dac0
@@ -550,9 +552,9 @@ extern char g_147a128[];   // 0x0147a128  cRotationRing vftable (+0x34 member)
 // @ 0x00d1dc20
 cRotationRing* cRotationRing::InitRing()
 {
-    cGameData_ctor(this);
+    ((SP::cGameData_s00b1_81d0*)this)->SP::cGameData_s00b1_81d0::cGameData_s00b1_81d0();
     cSpatialObject* sp = &mSpatial_34;
-    cSpatialObject_ctor(sp);
+    ((SpatialObjS_s00b308f0*)sp)->SpatialObjS_s00b308f0::SpatialObjS_s00b308f0();
     mpVtbl_00 = g_147a200;
     mpVtbl_04 = g_147a1ec;
     sp->mpVtbl_00 = g_147a128;

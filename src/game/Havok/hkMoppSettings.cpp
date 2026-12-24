@@ -143,11 +143,16 @@ inline hkVector4 operator-(const hkVector4& a, const hkVector4& b)
 // ---- items of slice s0110e510 end
 
 // the arena counter proper is 0x14 bytes after the three block pointers; init, the builder and getCode all work on it
+struct hkMoppCode_s0111_e2c0;
+namespace s0111ffc0 {  // defined in Havok/_at_01120000.cpp
+struct MoppInterface; struct MoppContainerA; struct MoppChainNode;
+struct MoppCompiler { MoppChainNode* compile(MoppInterface* ifaceB, int arg2, MoppContainerA* ifaceA, void* scratch, unsigned int* arena); };  // 0x011202d0
+}
 struct hkMoppCounter_01103670
 {
     uint32_t m_data[5];
     hkMoppCounter_01103670 *init(int bytes);                                // 0x0111eab0
-    void* getCode();                                   // 0x0111eef0
+    hkMoppCode_s0111_e2c0* getCode();                   // 0x0111eef0
 };
 struct hkMoppArena_01103670
 {
@@ -178,7 +183,11 @@ struct hkMoppCompiler_01103670
 {
     uint32_t m_data[15];
     hkMoppCompiler_01103670 *finalize();                                     // 0x0111fbd0
-    void* compile(hkMoppSource* src, hkMoppCompilerSettings_01103670* settings, hkMoppAssembler_01103670* assembler, const hkMoppSettingsPartA* a, hkMoppArena_01103670* arena);   // 0x011202d0
+    __forceinline void* compile(hkMoppSource* src, hkMoppCompilerSettings_01103670* settings, hkMoppAssembler_01103670* assembler, const hkMoppSettingsPartA* a, hkMoppArena_01103670* arena)
+    {
+        return ((s0111ffc0::MoppCompiler*)this)->compile((s0111ffc0::MoppInterface*)src, (int)settings,
+            (s0111ffc0::MoppContainerA*)assembler, (void*)a, (unsigned int*)arena);   // 0x011202d0
+    }
     void destroy();                                      // 0x005725f0
 };
 

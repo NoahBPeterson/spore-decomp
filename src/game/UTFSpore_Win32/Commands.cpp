@@ -63,6 +63,7 @@ struct CmdHashTable {
     int      mnElementCount;  // +0x0c
     void DoFreeNodes(void* bucketArray, int bucketCount);   // 0x0083cad0
 };
+struct DescInstaller { void InstallA(const char* name, int index, int arg); };  // 0x00a6f9c0, in Swarm/EffectsParser.cpp
 namespace EA { namespace ArgScript {
 struct cBlockCommandBase {
     void** vtbl;              // +0x00
@@ -93,7 +94,6 @@ struct AppPropsFields {
 inline void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, name, flags, debugFlags, file, line); }
 
-extern "C" void __cdecl FUN_00f47380(...);  // 0x00f47380
 
 namespace EA { namespace ArgScript {
 struct cIParser_s535880 {
@@ -118,8 +118,10 @@ struct cSPSkinPaintFloodDescription_s535880;
 namespace EA { namespace Swarm { struct cEffectsParser_s535880 {
     virtual ~cEffectsParser_s535880();
     unsigned char mData[8];
-    cSPSkinPaintFloodDescription_s535880* GetInheritedDescription(const char* const* args, unsigned numArgs, int type);  // 0x00a6f090
-    void SetDescription(const char* name, int type, cSPSkinPaintFloodDescription_s535880* desc);  // 0x00a6f9c0
+    int GetInheritedDescription(int args, int numArgs, void* type);  // 0x00a6f090
+    cSPSkinPaintFloodDescription_s535880* GetInheritedDescription(const char* const* args, unsigned numArgs, int type) {
+        return (cSPSkinPaintFloodDescription_s535880*)GetInheritedDescription((int)args, (int)numArgs, (void*)type);
+    }
 }; }} using ::EA::Swarm::cEffectsParser_s535880;
 
 struct cSPSkinPaintFloodDescription_s535880 {
@@ -171,9 +173,9 @@ void cSPSkinPaintFloodEffectBlockCommand_s535880::ParseLine(const EA::ArgScript:
 {
     int numArgs;
     const char* const* argv = args.MainArguments(&numArgs, 1, 3);
-    if ((int)numArgs > 1) {
+    if (numArgs > 1) {
         cSPSkinPaintFloodDescription_s535880* parent =
-            (cSPSkinPaintFloodDescription_s535880*)mState->GetInheritedDescription(argv, (unsigned)numArgs, 0x27);
+            mState->GetInheritedDescription(argv, numArgs, 0x27);
         mpDesc = new("Skinner", 0, 0, 0, 0) cSPSkinPaintFloodDescription_s535880(*parent);
     } else
         mpDesc = new("Skinner", 0, 0, 0, 0) cSPSkinPaintFloodDescription_s535880();
@@ -189,7 +191,7 @@ void cSPSkinPaintFloodEffectBlockCommand_s535880::OnEndBlock(bool cancelled)
     if (!cancelled) {
         cSPSkinPaintFloodDescription_s535880* desc = mpDesc.mpObject;
         const char* name = mName.c_str();
-        mState->SetDescription(name, 0x27, desc);
+        ((DescInstaller*)mState)->InstallA(name, 0x27, (int)desc);
     }
     mpDesc = 0;
     mpEvalList = 0;
@@ -268,10 +270,15 @@ struct CommandMapInsertResult {
     CommandMapInsertResult(CommandMapNode* n, CommandMapNode** b, bool r) { mpNode = n; mpBucket = b; mbInserted = r; }
 };
 struct CommandMapRehashRequest { bool first; unsigned second; };
+struct PoolRehashPolicy { void GetRehashRequired(unsigned char* out, int bucketCount, int elementCount, int elementAdd); };  // 0x00921440
 struct CommandMapRehashPolicy {
     float mfMaxLoadFactor;
     float mfGrowthFactor;
-    CommandMapRehashRequest GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd);  // 0x00921440
+    __forceinline CommandMapRehashRequest GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd) {  // 0x00921440
+        CommandMapRehashRequest r;
+        ((PoolRehashPolicy*)this)->GetRehashRequired((unsigned char*)&r, nBucketCount, nElementCount, nElementAdd);
+        return r;
+    }
 };
 struct CommandMapTable {
     unsigned mFunctors;  // +0x00
@@ -393,7 +400,7 @@ struct CommandMap : CommandMapTable {
 };
 
 
-void* HashmapCommandLookup(void* self, const void* key);  // 0x0083cb70 (CommandMap::Lookup above)
+namespace port_0083cb70 { __declspec(noinline) int __fastcall HashmapFileNotifyLookup(int* self, int, int key); }   // 0x0083cb70 (CommandMap::Lookup above)
 
 // Declarations the functions below use (from s0083c900.cpp).
 namespace port_0083cb70 {
@@ -446,12 +453,17 @@ struct FileNotifyHashNode {
 }
 
 namespace port_0083cb70 {
-} namespace HT_007e2ea0 { struct iterator {
-    int node;
-    int bucket;
-    iterator() {}
-    iterator(int n, int b) : node(n), bucket(b) {}
-}; } namespace port_0083cb70 { using ::HT_007e2ea0::iterator;
+}
+struct HT_007e2ea0 {  // defined in SPEngine/SPAppStateManager.cpp
+    struct iterator {
+        int node;
+        int bucket;
+        iterator() {}
+        iterator(int n, int b) : node(n), bucket(b) {}
+    };
+    iterator find(const char* const& key);  // 0x007e2ea0
+};
+namespace port_0083cb70 { typedef ::HT_007e2ea0::iterator iterator;
 }
 
 namespace port_0083cb70 {
@@ -470,7 +482,9 @@ struct HT_007e2ea0 {
     int  mPad0;       // +0x00
     int* mpBuckets;   // +0x04
     int  mnBuckets;   // +0x08
-    iterator FUN_007e2ea0(const void* key);                                   // 0x007e2ea0 thiscall, ret 8
+    __forceinline iterator find(const void* key) {                            // 0x007e2ea0 thiscall, ret 8
+        return ((::HT_007e2ea0*)this)->find(*(const char* const*)key);
+    }
     __declspec(noalias) FileNotifyPair_83ff30 FUN_0083c900(const FileNotifyHashNode& value, HashTag_83ff30 tag);  // 0x0083c900 thiscall, ret 0xc
     iterator end() {
         int* b = mpBuckets + mnBuckets;
@@ -489,7 +503,7 @@ int __fastcall HashmapFileNotifyLookup(int* self, int, int key)
     struct ZeroRef { FileChangeNotificationRef* p; ZeroRef() : p(0) {} ~ZeroRef() { _ReadWriteBarrier(); } };
     HT_007e2ea0* m = (HT_007e2ea0*)self;
     {
-        iterator it = m->FUN_007e2ea0((const void*)key);
+        iterator it = m->find((const void*)key);
         if (it.node != m->end().node)
             return it.node + 0x10;
     }
@@ -504,7 +518,7 @@ void HashmapSetCommand(void* self, const char* name, int* cmd)
     eastl::string8_s0083_c900 s;
     s.assign(name, name + 0);
     MakeCaseInsensitive(&s);
-    int** slot = (int**)HashmapCommandLookup(0, &s);
+    int** slot = (int**)port_0083cb70::HashmapFileNotifyLookup(0, 0, (int)&s);
     (void)slot;
     (void)self; (void)cmd;
 }
@@ -522,7 +536,6 @@ EA::ArgScript::cBlockCommandBase::~cBlockCommandBase()
 
 // ---- support for the lifted vector-dtor moved from slice s0083ce20 ----
 extern "C" unsigned char g_0141b5e4[];  // 0x0141b5e4
-struct C_0083cad0_s83ce20 { void FUN_0083cad0(unsigned int, unsigned int); };  // 0x0083cad0
 
 // @ 0x0083ce20
 extern "C" int __fastcall FUN_0083ce20(char* self, int edx_unused, int a4)
@@ -533,15 +546,14 @@ extern "C" int __fastcall FUN_0083ce20(char* self, int edx_unused, int a4)
     int t1005 = *(int*)(t1004 + 8);
     int t1006 = *(int*)(t1004 + 4);
     int t1007 = t1004;
-    ((C_0083cad0_s83ce20*)t1007)->FUN_0083cad0((unsigned int)t1006, (unsigned int)t1005);
-    *(int*)(t1004 + 12) = (int)0;
+    ((CmdHashTable*)t1007)->DoFreeNodes((void*)t1006, t1005);
+    *(int*)(t1004 + 12) = 0;
     if ((unsigned int)*(int*)(t1004 + 8) > (unsigned int)1) {
         int t1011 = *(int*)(t1004 + 4);
-        FUN_00f47380((unsigned int)t1011);
+        operator delete[]((void*)t1011);
     }
-    unsigned char t6 = (unsigned char)((unsigned char)a4 & (unsigned char)1);
-    if (t6 != (unsigned char)0) {
-        FUN_00f47380((unsigned int)t1003);
+    if (a4 & 1) {
+        operator delete[]((void*)t1003);
     }
     int t1018 = t1003;
     return (int)t1018;

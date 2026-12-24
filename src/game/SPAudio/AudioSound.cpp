@@ -64,7 +64,8 @@ using EA::Audio::tInstrumentZone;
 typedef rw::math::fpu::Vector3Template<float, 0> AudioVec3;
 
 // External runtime and container helpers used by AudioSound.
-void* AllocPrimitiveObject(uint32_t size);                                               // 0x00a17090
+void* FUN_00a17090(unsigned int size);                                                    // 0x00a17090
+void* FUN_00a16ad0(unsigned int size);                                                    // 0x00a16ad0
 void* ConstructPrimitiveObject(void* obj, void* owner);                                  // 0x00a17100
 void  __stdcall GrowUint32Vector(void* end, const void* value);                          // 0x00899480
 void* InsertPointerVector(void* pos, const void* value);                                 // 0x00a80dd0
@@ -143,7 +144,7 @@ struct RetailResponsePrimitive : IRetailAudioPrimitive {
 struct RetailFxPrimitive : IRetailAudioPrimitive {
     RetailFxPrimitive(Sound2* owner);           // 0x00a17100
     void SetLevel(float value);                           // 0x00a16fd0
-    static void* operator new(unsigned size);             // 0x00a17090
+    static void* operator new(unsigned size) { return FUN_00a17090(size); }
     static void operator delete(void* ptr);
     uint8_t mStorage[0x1c - 4];
 };
@@ -221,10 +222,10 @@ struct IRetailAudioMixable {
     virtual void MixAddRef() = 0;                                            // +0x00
     virtual void MixRelease() = 0;                                           // +0x04
     virtual uint32_t MixId() = 0;                                            // +0x08
-    virtual void MixSetProperty(uint32_t key, float value, bool arg);   // +0x0c
+    virtual void MixSetProperty(uint32_t key, float value, bool arg) = 0;   // +0x0c
     virtual bool MixGetProperty(uint32_t key, float* out) = 0;               // +0x10
     virtual bool MixHasProperty(uint32_t key) = 0;                           // +0x14
-    virtual bool MixConnectPrimitive(uint32_t key, IRetailAudioPrimitive* prim); // +0x18
+    virtual bool MixConnectPrimitive(uint32_t key, IRetailAudioPrimitive* prim) = 0; // +0x18
     virtual void MixDisconnectPrimitive(uint32_t key, IRetailAudioPrimitive* prim) = 0; // +0x1c
 
     void DispatchSetProperty(uint32_t key, float value, bool arg);         // 0x00a1d830
@@ -667,10 +668,10 @@ struct IRetailSoundTickable {
     virtual int AddRef() = 0;                                                            // +0x00
     virtual int Release() = 0;                                                           // +0x04
     virtual void Tick(float time, float dt) = 0;                                         // +0x08
-    virtual bool Init();                                                             // +0x0c
+    virtual bool Init() = 0;                                                         // +0x0c
     virtual bool Shutdown() = 0;                                                         // +0x10
-    virtual bool Start(double time);                                                 // +0x14
-    virtual bool Stop(int reason, bool force);                                       // +0x18
+    virtual bool Start(double time) = 0;                                             // +0x14
+    virtual bool Stop(int reason, bool force) = 0;                                   // +0x18
     virtual int Pause(bool pause, uint32_t index, float fade, bool force) = 0;           // +0x1c
     virtual bool Paused(uint32_t idx, char flag) = 0;                                    // +0x20
     virtual bool PausedIgnoring(unsigned int idx) = 0;                                   // +0x24
@@ -684,8 +685,8 @@ struct IRetailSoundTickable {
     virtual double AttenuatedGain() = 0;                                                 // +0x60
     virtual void SetData(uint32_t id, void* arg, uint32_t size) = 0;                     // +0x64
     virtual float RunningAttenuation() = 0;                                              // +0x68
-    virtual bool CreateEmitter();                                                    // +0x6c
-    virtual bool StartEmitter(float dt);                                             // +0x70
+    virtual bool CreateEmitter() = 0;                                                // +0x6c
+    virtual bool StartEmitter(float dt) = 0;                                         // +0x70
     virtual void CreatePrimitive(uint32_t id) = 0;                                       // +0x74
     virtual void UpdatePropertiesFromPrimitives(bool all) = 0;                           // +0x78
     virtual void CommitAllProperties() = 0;                                              // +0x7c
@@ -871,15 +872,6 @@ struct FloatBits {
         uint32_t u;
     };
 };
-
-// @ 0x00a1ac70
-float __stdcall NoteToFrequencyRatio(int noteA, int noteB)
-{
-    // Note -> frequency ratio: 440 * 2^((n - 69) * 0.0577623).
-    double freqA = 440.0 * exp(((double)noteA - 69.0) * 0.0577623);
-    double freqB = 440.0 * exp(((double)noteB - 69.0) * 0.0577623);
-    return (float)(freqA / freqB);
-}
 
 // @ 0x00a1acd0
 bool Sound2::ClearFlag1()
@@ -2486,7 +2478,7 @@ struct RetailConnectAggregate : IRetailAudioPrimitive, IRetailPrimitiveAggregate
     using IRetailAudioPrimitive::AddRef;
     using IRetailAudioPrimitive::Release;
     RetailConnectAggregate(Sound2* owner);        // 0x00a17100
-    static void* operator new(size_t size);                 // 0x00a17090
+    static void* operator new(size_t size) { return FUN_00a16ad0(size); }
     static void  operator delete(void* ptr);
     uint8_t mStorage[0x6c - 8];
 };
@@ -2570,7 +2562,7 @@ void IRetailAudioMixable::DispatchDisconnectPrimitive(uint32_t key, IRetailAudio
 struct RetailRoutePrimitive : IRetailAudioPrimitive {
     RetailRoutePrimitive(Sound2* owner);          // 0x00a17100
     void SetLevel(float value);                             // 0x00a16fd0
-    static void* operator new(size_t size);                 // 0x00a17090
+    static void* operator new(size_t size) { return FUN_00a17090(size); }
     static void  operator delete(void* ptr);
     uint8_t mStorage[0x1c - 4];
 };

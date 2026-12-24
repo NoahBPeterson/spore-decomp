@@ -12,7 +12,7 @@
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?ResetRenderState@cPlanetLike@@QAEXXZ  00fbdb10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?Initialize@cPlanetLike@@QAEXXZ  00fbe7d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ??0cPlanetLike@@QAE@PAUITerrainSphereRetail@@@Z  00fbe130  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainStateMgr.cpp  ??0StateOutputParms@@QAE@ABU0@@Z  00fbe410  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainStateMgr.cpp  ??4StateOutputParms@@QAEAAU0@ABU0@@Z  00fbe410  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ??4TerrainStateParms@@QAEAAU0@ABU0@@Z  00fc03c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?Reset@cPlanetLike@@QAEX_N@Z  00fc04b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?RatioToHeight@cPlanetLike@@QAEOM@Z  00fbd9d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -28,3 +28,4 @@
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?UpdateEffects@cPlanetLike@@QAEXXZ  00fbdc60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?SetTemperature@cTerrainStateMgr_00fbc130@@QAEXM@Z  00fbcc20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?SetWaterHeight@cPlanetLike@@QAEXM@Z  00fb7bf0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?Assign@PlanarDef@@QAEAAU1@ABU1@@Z  00fbe390  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -46,14 +46,17 @@ extern "C" T_0080aee0* FUN_0080aee0(T_0080aee0* first, T_0080aee0* last, T_0080a
 }
 
 // @ 0x0080cab0
-struct S_0080cab0 { char d[0x42c]; S_0080cab0& operator=(const S_0080cab0&); };
+struct cSPUIInfoLine {  // defined in Spui/_at_00800000.cpp
+    cSPUIInfoLine* assign(const cSPUIInfoLine* o);  // 0x0080c9f0
+};
+struct S_0080cab0 { char d[0x42c]; S_0080cab0& operator=(const S_0080cab0& o) { ((cSPUIInfoLine*)this)->assign((const cSPUIInfoLine*)&o); return *this; } };
 extern "C" S_0080cab0* FUN_0080cab0(S_0080cab0* first, S_0080cab0* last, S_0080cab0* dest) throw(...) {
     for (; first != last; ++first, ++dest) *dest = *first;
     return dest;
 }
 
 // @ 0x0080caf0
-struct S_0080caf0 { char d[0x42c]; S_0080caf0& operator=(const S_0080caf0&); };
+struct S_0080caf0 { char d[0x42c]; S_0080caf0& operator=(const S_0080caf0& o) { ((cSPUIInfoLine*)this)->assign((const cSPUIInfoLine*)&o); return *this; } };
 extern "C" S_0080caf0* FUN_0080caf0(S_0080caf0* first, S_0080caf0* last, S_0080caf0* dest) throw(...) {
     while (last != first) *--dest = *--last;
     return dest;

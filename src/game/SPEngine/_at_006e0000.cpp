@@ -6,8 +6,7 @@
 #include "SP/Accessor.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
-#include "EA/ArgScript/cICommand.h"
-using EA::ArgScript::cICommand;
+#include "EA/ArgScript/cCommandBase.h"
 
 // Retail globals whose names are not known yet (address in the comment).
 int gVertexBufferListHead;   // head of the vertex buffer list
@@ -19,23 +18,22 @@ extern void* PTR_FUN_0140a9a8;   // 0x0140a9a8: vtable for the index buffer chea
 
 extern "C" void* operator_new(unsigned n, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
 
-// Local stand-ins for the command classes. CreateBufferCheats is still non-matching and uses these shapes, so they stay.
-// TODO(rewrite): replace with EA::ArgScript::cICommand / cCommandBase once CreateBufferCheats matches.
-struct cCommandBase : cICommand {
-    cCommandBase();   // 0x0083c800
-    int mFields[3];
+// The buffer dump cheats (vtables 0x0140a92c and 0x0140a9a8).
+struct VertexBufferCheat : EA::ArgScript::cCommandBase {
+    void Execute(EA::ArgScript::cArguments* args);
+    const char* Description(EA::ArgScript::tHelpType type) const;
+    int mUnknown0c;
 };
-struct VertexBufferCheat : cCommandBase {
-    virtual void v8();   // vtable 0x0140a92c
-};
-struct IndexBufferCheat : cCommandBase {
-    virtual void v8();   // vtable 0x0140a9a8
+struct IndexBufferCheat : EA::ArgScript::cCommandBase {
+    void Execute(EA::ArgScript::cArguments* args);
+    const char* Description(EA::ArgScript::tHelpType type) const;
+    int mUnknown0c;
 };
 void* operator new(unsigned n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
 // Graphics global state (slice s006e6100). TODO(rewrite): use the real GlobalState class header.
-extern uint32_t g_activeColor[4];         // 0x016f6590
+extern float g_colorActive[4];            // 0x016f6590
 extern int g_colorIsWhite;                // 0x016f89c4
 extern int g_softStateDirty;              // 0x016f9528
 extern uint32_t g_globalColorBits[4];     // 0x016f96a8
@@ -87,34 +85,34 @@ void VisitIndexBuffers()
 // @ 0x006e1010
 void RegisterBufferCheats()
 {
-    cCommandBase* p = (cCommandBase*)SP::CheatManager();
+    void* p = SP::CheatManager();
     (*(void(__thiscall**)(void*, void*))(*(int*)p + 0x1c))(p, PTR_DAT_01532db0);
-    p = (cCommandBase*)SP::CheatManager();
+    p = SP::CheatManager();
     (*(void(__thiscall**)(void*, void*))(*(int*)p + 0x1c))(p, PTR_DAT_01532dac);
 }
 
 // @ 0x006e1040
-void __stdcall CommandDumpVertex(EA::ArgScript::cArguments* args)
+void VertexBufferCheat::Execute(EA::ArgScript::cArguments* args)
 {
     if (args->HasFlag("used"))
         VisitCharts();
 }
 
 // @ 0x006e1060
-const char* __stdcall CommandDumpVertexHelp(int)
+const char* VertexBufferCheat::Description(EA::ArgScript::tHelpType) const
 {
     return "vb -<used> dumps information about the RenderWare vertex buffer free (or used) lists.";
 }
 
 // @ 0x006e1070
-void __stdcall CommandDumpIndex(EA::ArgScript::cArguments* args)
+void IndexBufferCheat::Execute(EA::ArgScript::cArguments* args)
 {
     if (args->HasFlag("used"))
         VisitIndexBuffers();
 }
 
 // @ 0x006e1090
-const char* __stdcall CommandDumpIndexHelp(int)
+const char* IndexBufferCheat::Description(EA::ArgScript::tHelpType) const
 {
     return "vb -<used> dumps information about the RenderWare index buffer free (or used) lists.";
 }
@@ -131,10 +129,11 @@ void CreateBufferCheats()
 // @ 0x006e6500
 void SetActiveColor(const float* c)
 {
-    g_activeColor[0] = ((const uint32_t*)c)[0];
-    g_activeColor[1] = ((const uint32_t*)c)[1];
-    g_activeColor[2] = ((const uint32_t*)c)[2];
-    g_activeColor[3] = ((const uint32_t*)c)[3];
+    uint32_t* const active = (uint32_t*)g_colorActive;
+    active[0] = ((const uint32_t*)c)[0];
+    active[1] = ((const uint32_t*)c)[1];
+    active[2] = ((const uint32_t*)c)[2];
+    active[3] = ((const uint32_t*)c)[3];
     if (1.0f == c[0] && 1.0f == c[1] && 1.0f == c[2] && 1.0f == c[3]) {
         g_colorIsWhite = 1;
     } else {

@@ -46,11 +46,13 @@ virtual void d5();
 virtual void d6();
     virtual int Size();                 // +0x1c
 };
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace XHTML { namespace DOM { class XmlParser { public: int Parse(EA::IO::IStream*); }; } } }  // XmlParser.cpp
 struct XmlParser {
     char raw[0x43c];
     XmlParser(DomDoc* doc);                // 0x008e5ea0
     ~XmlParser();                          // 0x008e5ca0
-    int Parse(DomStream* s);               // 0x008e60a0
+    int Parse(DomStream* s) { return ((EA::XHTML::DOM::XmlParser*)this)->Parse((EA::IO::IStream*)s); }
 };
 struct DocRequest {
     char pad0[8];

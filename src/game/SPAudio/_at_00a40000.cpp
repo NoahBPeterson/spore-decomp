@@ -1,3 +1,4 @@
+#include "EA/Allocator/ZoneObject.h"
 #include "EA/Audio/Eapd/t_atom.h"
 // src/game/SPAudio/_at_00a40000.cpp -- migrated from slice(s) s00a4d340, s00a49670, s00a488d0, s00a478b0, s00a469b0, s00a459d0, s00a41c40, s00a40cd0 by tools/migrate/rewrite.py
 // Object file: SPAudio/_at_00a40000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -65,7 +66,7 @@ extern "C" int* EapdGetSingletonPtr() throw(...);                          // 0x
 }
 namespace SP {
 } struct LightMemPool {
-    void Dtor(int value);                        // 0x009276c0
+    void Release(int value);                     // 0x009276c0
 }; namespace SP { using ::LightMemPool;
 }
 namespace SP {
@@ -242,9 +243,12 @@ virtual void v15();
 virtual void v16();
 virtual void v17(int, void*, int);
 };
-struct FactoryConfiguration { FactoryConfiguration(); virtual void v0(); };                // 0x00a19d60
-struct ErrObj : FactoryConfiguration {
-    static void* operator new(unsigned, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x00926020
+namespace EA { namespace Audio {
+class FactoryConfiguration { public: FactoryConfiguration(); virtual void v0(); };          // 0x00a19d60
+}}
+struct ErrObj : EA::Audio::FactoryConfiguration {
+    static void* operator new(unsigned n, const char* pName, int flags, int debugFlags, const char* pFile, int line)
+    { return EA::Allocator::ZoneObject::operator new(n, pName, flags, debugFlags, pFile, line); }   // 0x00926020
     static void  operator delete(void*, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x00926060
     char m_pad[0x70 - 4];
 };
@@ -881,7 +885,7 @@ unsigned char AudioReader_00a418b0::BeginLoad(int a, int self, int c, int d)
             result = eapd->Read(reader->mFirst, reader->mSecond, &reader->mOut);
     }
     if (saved != 0)
-        ((SP::LightMemPool*)SP::DAT_016c8b44)->Dtor(saved);
+        ((SP::LightMemPool*)SP::DAT_016c8b44)->Release(saved);
     return result;
 }
 
@@ -993,12 +997,16 @@ extern "C" void pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0*
 }
 }}}  // namespace EA::Audio::Eapd
 
-struct InstanceManager_s00a48050 {
-    int CreateCanvas_00a655f0(EA::Audio::Eapd::t_symbol s, int argc, EA::Audio::Eapd::t_atom* argv);  // 0x00a655f0
+namespace EA { namespace Audio { namespace Eapd {
+struct PgSymbol { uint32_t mHash; const char* mpName; };
+class InstanceManager {
+public:
+    uint32_t CreateCanvas(PgSymbol name, int argc, t_atom* argv);  // 0x00a655f0
 };
+}}}
 extern "C" void* pd_newest_016753f4;                                                  // 0x016753f4
 extern "C" int FUN_00a49450(EA::Audio::Eapd::t_symbol s);                             // 0x00a49450 sys_register_loader
-extern "C" InstanceManager_s00a48050* FUN_00a67cd0();                                 // 0x00a67cd0 System::GetInstanceManager
+extern "C" EA::Audio::Eapd::InstanceManager* FUN_00a67cd0();                                 // 0x00a67cd0 System::GetInstanceManager
 extern "C" void FUN_00a4a3f0(uint32_t hash, const char* name);                         // 0x00a4a3f0 canvas_setnewfile2
 
 // @ 0x00a48050
@@ -1006,8 +1014,8 @@ extern "C" void __cdecl FUN_00a48050(void* dummy, EA::Audio::Eapd::t_symbol s, i
 {
     pd_newest_016753f4 = 0;
     if (FUN_00a49450(s) == 0) {
-        InstanceManager_s00a48050* m = FUN_00a67cd0();
-        int canvas = m->CreateCanvas_00a655f0(s, argc, argv);
+        EA::Audio::Eapd::InstanceManager* m = FUN_00a67cd0();
+        int canvas = m->CreateCanvas(*(EA::Audio::Eapd::PgSymbol*)&s, argc, argv);
         if (canvas != 0)
             pd_newest_016753f4 = (void*)canvas;
         FUN_00a4a3f0(0, 0);

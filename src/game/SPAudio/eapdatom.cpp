@@ -33,8 +33,11 @@ struct Sym2 {
     Sym2() {}
     Sym2(const Sym2& o) { a = o.a; b = o.b; }
 };
-extern Sym2 gFloatSymbol;   // 0x16758c4 ("float")
-extern Sym2 gEmptySymbol;   // 0x167589c
+namespace EA { namespace Audio { namespace Eapd {
+struct PgSymbol : ::Sym2 {};
+extern PgSymbol gEmptySymbol;   // 0x167589c
+extern t_symbol s_float;        // 0x16758c4 ("float")
+}}}
 
 extern "C" int  __cdecl hk_snprintf(char* buf, unsigned int n, const char* fmt, ...);   // 0x0107f390 (equiv t2)
 
@@ -60,7 +63,7 @@ extern "C" Sym2 atom_getsymbol(Atom* in) throw(...)
 {
     if (in->type == 2)
         return *(Sym2*)in->v;
-    return gFloatSymbol;
+    return *(const Sym2*)&EA::Audio::Eapd::s_float;
 }
 
 // @ 0x00a467c0
@@ -125,10 +128,10 @@ extern "C" int atom_getint_at(int i, int n, Atom* arr) throw(...)
 extern "C" Sym2 atom_getsymbol_at(int i, int n, Atom* arr) throw(...)
 {
     if (n <= i)
-        return gEmptySymbol;
+        return EA::Audio::Eapd::gEmptySymbol;
     if (arr[i].type == 2)
         return *(Sym2*)arr[i].v;
-    return gEmptySymbol;
+    return EA::Audio::Eapd::gEmptySymbol;
 }
 
 // @ 0x00a469b0

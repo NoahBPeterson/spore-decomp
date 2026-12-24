@@ -9,7 +9,6 @@
 #include "SP/cSPPaletteItem.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern char g_vt0dummy;
 extern "C" char g_1461580[];
 extern "C" char g_1461578[];
 extern "C" void _ReadWriteBarrier(void);
@@ -27,7 +26,6 @@ struct GameModeObj
 {
     TrayData* GetData();         // 0x00a42730 (used by GetCurrentGameMode below)
 };
-extern char g_vt0dummy;
 // ---- items of slice s00b5b540 end
 
 // @ 0x00b5b800
@@ -125,6 +123,6 @@ cGonzagoSubsystem::cGonzagoSubsystem()
 // @ 0x00b5b9a0
 cGonzagoSubsystem::~cGonzagoSubsystem()
 {
-    vt0 = (void**)&g_vt0dummy;
+    vt0 = (void**)g_1461580;
     vt4 = (void**)&kRefCountBaseVtbl;
 }

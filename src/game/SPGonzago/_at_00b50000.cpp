@@ -5,7 +5,6 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char kEastlAllocFile[];
 extern "C" char g_13f8990[];
-extern "C" char g_167ecd0[];
 extern "C" char g_1569c98[];
 extern "C" char g_146144c[];
 extern "C" char g_13ef534[];
@@ -511,7 +510,8 @@ class hkWorld_s00b5_09b0 { public:
     void updateCollisionFilterOnWorld(int a, int b);            // 0x10869e0
 };
 struct PlanetModelB { char pad[0x24]; };
-extern hkWorld_s00b5_09b0*     g_hkWorld;                                  // 0x167ecd0
+class hkWorld_s00ae_f610;
+hkWorld_s00ae_f610* sWorld;                                                // 0x167ecd0
 extern hkRigidBody_s00b5_09b0* g_planetBody;                               // 0x167ecd4
 u8    __cdecl GetPropBool (SP::cPropertyList* p, u32 id, u8 def);       // 0x64f350
 extern u8 g_b0, g_b1, g_b2;                                     // 0x167ecd9 / ecda / ecd8
@@ -547,7 +547,6 @@ struct PoolRehashPolicy {
     int GetNextBucketCount(unsigned int);   // 0x921360 bucket-count lookup
     void GetRehashRequired(unsigned char *out, int buckets, int count, int add);   // 0x921440
 };
-void* __cdecl operator_new_a(unsigned n, unsigned align, int a, const char* name, int b, int c, const char* file, int line);   // 0xf473d0
 struct TblA {
     char pad0[4];
     NodeA** buckets;                                            // 4
@@ -672,7 +671,7 @@ struct cCreaturePart {
 struct hkAabbPhantom_d0b0 {
     void FUN_01087820(void*);
     void FUN_01087840(void*);
-    void FUN_0108dde0(hkAabb_d0b0 const &);
+    void setAabb(hkAabb_d0b0 const &);
 };
 int* __cdecl FUN_00b51e30(int*, unsigned);
 extern "C" void __cdecl FUN_00b51e80(unsigned, float) throw(...);
@@ -684,7 +683,8 @@ void __cdecl FUN_00b523e0(void*, void*);
 char __cdecl IsValidDirection_s005ab7a0(void*);
 void __cdecl FUN_00b4dfe0(void*, void*, void*);
 void __cdecl FUN_00b4e0c0(void*, void*, void*);
-void __cdecl FUN_00b54000(void*, void*);
+struct CObj;
+extern "C" void FUN_00b54000(CObj* p, int a2);
 // eastl::fixed_hashtable pieces shared by every fixed-pool hash table in this file (BodyMap, the pair-timer table).
 struct FixedPool {
     void*    mpHead;            // +0x1c free list
@@ -748,7 +748,8 @@ struct Big {
 extern "C" int  FUN_00b53940(void*);
 extern "C" void FUN_00b4d8e0(void*, int);
 extern "C" void FUN_00b658c0(void*, void*);
-extern "C" void   FUN_00b55680(void*, void*, int);
+struct Actor_s00b5_5680; struct hkRigidBody_s00b5_5680;
+void __cdecl FUN_00b55680(Actor_s00b5_5680* self, hkRigidBody_s00b5_5680* other, char flag);
 extern "C" int  eastl_sprintf(void* s, const char* fmt, ...);
 extern int* g_1569c9c;
 int g_1569ca0 = 1;
@@ -1184,8 +1185,8 @@ struct Body_s00b5_5680 {
     virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
     virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
     virtual void v20(); virtual void v21();
-    virtual void slot22(void* tag);                                 // +0x58
-    virtual void slot23(void* tag);                                 // +0x5c
+    virtual void slot22(const void* tag);                                 // +0x58
+    virtual void slot23(const void* tag);                                 // +0x5c
 };
 namespace SP {
 } struct cPlanetModel_s00b82470 {
@@ -1240,7 +1241,6 @@ extern float g_13eecd8;                                             // 0x013eecd
 extern float g_1569b04;                                             // 0x01569b04
 extern float g_1461294_f;                                           // 0x01461294
 extern char g_1569ab8;                                              // 0x01569ab8
-extern char g_16e42d0;                                              // 0x016e42d0
 extern char g_13ef52c;                                              // 0x013ef52c
 void __cdecl FUN_00b4dd70(void* self, void* proxy);                 // 0x00b4dd70
 void __cdecl FUN_00b3e620(void* self, int mode, int a3, int a4, int a5, int a6); // 0x00b3e620
@@ -1286,8 +1286,6 @@ struct HkPtrConverter {
     virtual void v14(void** out, int count, HkPtrPair* pair);
     void Convert(HkPtrPair* pair);
 };
-void* __cdecl opnew_f473a0(void* allocator, const char* name, int a, int b,
-                           const char* file, unsigned size);  // 0x00f473a0
 struct HkNodeData {
     uint32_t m_a;   // +0x0
     uint32_t m_b;   // +0x4
@@ -1371,9 +1369,9 @@ struct HkRefOwner {
     void Remove(HkRangeSource* range);
 };
 uint32_t g_167ecdc_s00b5_6fe0;  // 0x0167ecdc
-void* __cdecl FUN_00b53940_s00b5_6fe0(void* obj);  // 0x00b53940
 struct HkWorld {
-    void AddPair(void* a, void* b, float t);  // 0x00b54b40
+    void AddPair(void* a, void* b, float t)    // 0x00b54b40
+        { ((cPairMap*)this)->Insert((uint32_t)a, (uint32_t)b, t); }
     void removePhantom(void* phantom);        // 0x01083400
 };
 struct HkHashIter {
@@ -1525,7 +1523,7 @@ struct AccessorDummy {
 struct CacheDummy {
     void __thiscall FUN_00b520a0();                      // 0x00b520a0
 };
-#define DAT_0167ecd0 (*(void**)g_167ecd0)      // hkWorld*
+#define DAT_0167ecd0 (*(void**)&sWorld)      // hkWorld*
 #define DAT_0167ecd4 (*(void**)g_167ecd4)      // hkWorldObject*
 #define DAT_0167ecdc (*(void**)0x0167ecdc)      // editor callback object
 #define DAT_01569ca4 (*(u32*)g_1569ca4)
@@ -1562,9 +1560,9 @@ struct HavokSystem {
 // ---- items of slice s00b5a260 end
 
 // ---- items of slice s00b5a750 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern bool sRebuildBuildingBodies;      // 0x0167ece0
+bool sRebuildBuildingBodies;      // 0x0167ece0
 bool sRebuildPlanetBodies = false;        // 0x0167ecdb
-extern bool sUseModelCollision;          // 0x0167ecda
+bool sUseModelCollision;          // 0x0167ecda
 extern "C" float sCollisionScaleA;           // 0x01569b0c
 extern "C" float sCollisionScaleB;           // 0x01569b10
 extern float sPhantomHeight;             // 0x01569ad0
@@ -1659,6 +1657,16 @@ public:
     hkSphereShape_s010c3770(float radius);                                             // 0x010c3770
     u8 pad[0x10 - 8];
 };
+class hkPhantom_s0108_2350;
+class hkRigidMotion { public: enum MotionType { MOTION_INVALID = 0 }; };
+enum hkEntityActivation_s0108_69e0 { HK_ENTITY_DO_NOT_ACTIVATE = 0, HK_ENTITY_DO_ACTIVATE = 1 };
+enum hkUpdateCollisionFilterOnEntityMode_s0108_69e0 { HK_UPDATE_FILTER_ON_ENTITY_FULL_CHECK = 0 };
+struct hkVector4_s00ae_f610;
+class hkRigidMotion_s0108_7b00 { public: float getMass() const; };  // Havok/_at_01080000.cpp
+class hkBool_s0108_8960 { public: char b; };
+enum hkEntityActivation { HK_ENTITY_ACTIVATION_DO_NOT_ACTIVATE = 0, HK_ENTITY_ACTIVATION_DO_ACTIVATE = 1 };
+enum hkUpdateCollisionFilterOnWorldMode_s0108_69e0 { HK_UPDATE_FILTER_ON_WORLD_FULL_CHECK = 0 };
+enum hkUpdateCollectionFilterMode_s0108_69e0 { HK_UPDATE_COLLECTION_FILTER_IGNORE_SHAPE_COLLECTIONS = 0 };
 class hkWorldObject_s00b5_a750 : public hkReferencedObject_s00b5_a750 {
 public:
     void* m_world;                                                           // 0x08
@@ -1669,8 +1677,12 @@ public:
 class hkRigidBody_s00ae_f610 : public hkWorldObject_s00b5_a750 {
 public:
     void setRotation(const hkVector4_s00ae_f610& q);                                 // 0x01087840
+    void setPosition(const hkVector4_s00ae_f610& p);                                 // 0x01087820
+    void setMotionType(hkRigidMotion::MotionType, hkEntityActivation_s0108_69e0, hkUpdateCollisionFilterOnEntityMode_s0108_69e0);
     void setPosition(const hkVector4_s00b5_a750& p);                                    // 0x01087820
-    void setMotionType(int motionType, int activation, int collisionFilterUpdate);   // 0x01087520
+    void setMotionType(int motionType, int activation, int collisionFilterUpdate)    // 0x01087520
+        { setMotionType((hkRigidMotion::MotionType)motionType, (hkEntityActivation_s0108_69e0)activation,
+                        (hkUpdateCollisionFilterOnEntityMode_s0108_69e0)collisionFilterUpdate); }
 };
 class hkPhantom_s00b5_a750 : public hkWorldObject_s00b5_a750 {};
 class hkSimpleShapePhantom : public hkPhantom_s00b5_a750 {
@@ -1686,15 +1698,52 @@ public:
     u8 pad[0x130 - 0x10];
 };
 class hkBool_s00ae_f610 { public: char m_bool; };
-class hkWorld_s00ae_f610 {
-public:
-    hkRigidBody_s00ae_f610* addEntity(hkRigidBody_s00ae_f610* entity, int activation);             // 0x01082ee0
-    hkBool_s00ae_f610 removeEntity(hkRigidBody_s00ae_f610* entity);                                // 0x01083110
-    hkPhantom_s00b5_a750* addPhantom(hkPhantom_s00b5_a750* phantom);                               // 0x01083320
- public:  // defined in Havok/hkWorld.cpp
-    void removePhantom(HkRef *);  // 0x01083400
+struct hkWorld_s0108_3400 {  // defined in Havok/hkWorld.cpp
+    void removePhantom(HkRef*);
     void addCollisionListener(void*);
 };
+class hkWorld_s00ae_f610 {
+public:
+    hkRigidBody_s00ae_f610* addEntity(hkRigidBody_s00ae_f610* entity, hkEntityActivation activation);   // 0x01082ee0
+    hkRigidBody_s00ae_f610* addEntity(hkRigidBody_s00ae_f610* entity, int activation)
+        { return addEntity(entity, (hkEntityActivation)activation); }
+    void updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnWorldMode_s0108_69e0, hkUpdateCollectionFilterMode_s0108_69e0);  // 0x010869e0
+    hkBool_s00ae_f610 removeEntity(hkRigidBody_s00ae_f610* entity);                                // 0x01083110
+    hkPhantom_s0108_2350* addPhantom(hkPhantom_s0108_2350* phantom);                               // 0x01083320
+    hkPhantom_s00b5_a750* addPhantom(hkPhantom_s00b5_a750* phantom)
+        { return (hkPhantom_s00b5_a750*)addPhantom((hkPhantom_s0108_2350*)phantom); }
+    void removePhantom(HkRef* phantom) { ((hkWorld_s0108_3400*)this)->removePhantom(phantom); }          // 0x01083400
+    void addCollisionListener(void* listener) { ((hkWorld_s0108_3400*)this)->addCollisionListener(listener); }
+};
+// stand-ins above that name these hkWorld members
+inline void* hkWorld_s00b5_09b0::addEntity(hkRigidBody_s00b5_09b0* b, int mode)
+{ return ((hkWorld_s00ae_f610*)this)->addEntity((hkRigidBody_s00ae_f610*)b, (hkEntityActivation)mode); }
+inline void hkWorld_s00b5_09b0::updateCollisionFilterOnWorld(int a, int b)
+{ ((hkWorld_s00ae_f610*)this)->updateCollisionFilterOnWorld((hkUpdateCollisionFilterOnWorldMode_s0108_69e0)a, (hkUpdateCollectionFilterMode_s0108_69e0)b); }
+inline hkPhantom_s00b5_5680* hkWorld_s00b5_5680::addPhantom(hkPhantom_s00b5_5680* p)
+{ return (hkPhantom_s00b5_5680*)((hkWorld_s00ae_f610*)this)->addPhantom((hkPhantom_s0108_2350*)p); }
+inline void hkWorld_s00b5_5680::removePhantom(hkPhantom_s00b5_5680* p)
+{ ((hkWorld_s00ae_f610*)this)->removePhantom((HkRef*)p); }
+inline void HkWorld::removePhantom(void* p)
+{ ((hkWorld_s00ae_f610*)this)->removePhantom((HkRef*)p); }
+inline void HkWorldOps::FUN_01083110(uint8_t* result, void* entity)
+{ *(hkBool_s00ae_f610*)result = ((hkWorld_s00ae_f610*)this)->removeEntity((hkRigidBody_s00ae_f610*)entity); }
+inline void AccessorDummy::FUN_01083110(void* result, void* entity)
+{ *(hkBool_s00ae_f610*)result = ((hkWorld_s00ae_f610*)this)->removeEntity((hkRigidBody_s00ae_f610*)entity); }
+inline void* HkWorld_s00b5_37f0::addPhantom(void* p)
+{ return ((hkWorld_s00ae_f610*)this)->addPhantom((hkPhantom_s0108_2350*)p); }
+inline void CObj::setMotionType(int type, int activation, int filterUpdate)
+{ ((hkRigidBody_s00ae_f610*)this)->setMotionType(type, activation, filterUpdate); }
+inline void CObj::setPosition(const void* p)
+{ ((hkRigidBody_s00ae_f610*)this)->setPosition(*(const hkVector4_s00ae_f610*)p); }
+inline float CObj::getMass() const
+{ return ((const hkRigidMotion_s0108_7b00*)this)->getMass(); }
+inline void CObj::activate()
+{ ((hkEntity_s0108_8960*)this)->activate(); }
+inline void hkAabbPhantom_d0b0::FUN_01087820(void* p)
+{ ((hkRigidBody_s00ae_f610*)this)->setPosition(*(const hkVector4_s00ae_f610*)p); }
+inline void hkAabbPhantom_d0b0::FUN_01087840(void* q)
+{ ((hkRigidBody_s00ae_f610*)this)->setRotation(*(const hkVector4_s00ae_f610*)q); }
 class hkRigidBodyCinfo_s00b5_a750 { public:
     u32 m_collisionFilterInfo;                                               // 0x00
     hkShape_s00b5_a750* m_shape;                                                        // 0x04
@@ -1886,7 +1935,6 @@ struct BodyVector {
 struct PhantomVector {
     void push_back(hkSimpleShapePhantom* const& value);                      // 0x00c072f0
 };
-extern hkWorld_s00ae_f610* sWorld;                  // 0x0167ecd0
 extern Vector3 sZeroVector;   // 0x0169f28c, defined in SPCitizenBehaviorTree.cpp
 extern BodyMap sBuildingBodies;          // 0x01683e98
 extern BodyVector sPlanetBodies;         // 0x01569b68
@@ -2093,7 +2141,10 @@ public:
     hkPhantom_s00b5_2690* addPhantom(hkPhantom_s00b5_2690* phantom);                               // 0x01083320
     void removePhantom(hkPhantom_s00b5_2690* phantom);                                  // 0x01083400
 };
-extern hkWorld_s00b5_2690* g_hkWorld_s00b5_2690;                                                   // 0x0167ecd0
+inline hkPhantom_s00b5_2690* hkWorld_s00b5_2690::addPhantom(hkPhantom_s00b5_2690* p)
+{ return (hkPhantom_s00b5_2690*)((hkWorld_s00ae_f610*)this)->addPhantom((hkPhantom_s0108_2350*)p); }
+inline void hkWorld_s00b5_2690::removePhantom(hkPhantom_s00b5_2690* p)
+{ ((hkWorld_s00ae_f610*)this)->removePhantom((HkRef*)p); }
 class cSpatialObject {
 public:
     PV8 PV2 PV
@@ -2578,7 +2629,7 @@ extern "C" bool __cdecl LoadHavokShape(u32 key, ShapeHolder* holder) throw(...)
 // @ 0x00b512f0
 void CreatePlanetBody()
 {
-    if (g_hkWorld && !g_planetBody && (PlanetModelB*)SP::PlanetModel()) {
+    if (sWorld && !g_planetBody && (PlanetModelB*)SP::PlanetModel()) {
         hkRigidBodyCinfo info;
         hkShape2* shape = new hkShape2((PlanetModelB*)SP::PlanetModel());
         info.v[1] = 1.0f;
@@ -2597,8 +2648,8 @@ void CreatePlanetBody()
         body->setPosition(zero);
         g_planetBody->addProperty(0, hkPropertyValue_b512f0(1));
         g_planetBody->addProperty(1, hkPropertyValue_b512f0((void*)SP::PlanetModel()));
-        g_hkWorld->addEntity(body, 1);
-        g_hkWorld->updateCollisionFilterOnWorld(0, 1);
+        sWorld->addEntity((hkRigidBody_s00ae_f610*)body, 1);
+        ((hkWorld_s00b5_09b0*)sWorld)->updateCollisionFilterOnWorld(0, 1);
     }
 }
 
@@ -2623,7 +2674,7 @@ void __cdecl LoadPlanetTuning(SP::cPropertyList* p)
 // @ 0x00b515e0
 void PlanetWatcher::Update()
 {
-    if (g_hkWorld) {
+    if (sWorld) {
         if (g_planetBody) {
             PlanetBodyData* d = *(PlanetBodyData**)((char*)g_planetBody + 0x1c);
             bool diff = d->planet != (PlanetModelB*)SP::PlanetModel();
@@ -2721,7 +2772,7 @@ void* TblA::DoInsertValue(void* outp, const void* vp, int tag)
         DoRehash(rr.newCount);
     u32 code = v[2] ^ v[0];
     u32 idx = code % bucketCount;
-    NodeA* nn = (NodeA*)operator_new_a(0xa0, 0x10, 0, "Simulator", 0, 0, kEastlAllocFile, 0xe5);
+    NodeA* nn = (NodeA*)operator new[](0xa0, 0x10, 0, "Simulator", 0, 0, kEastlAllocFile, 0xe5);
     if (nn)
         new (nn) NodeA(vp);
     nn->next = 0;
@@ -3319,8 +3370,8 @@ void __cdecl FUN_00b523e0(void* a1, void* a2)
             int obj = *(int*)((char*)esi + 0x1c);
             float ftmp = *(float*)0x1569ab4;
             ((VOB*)obj)->f0c((void*)(*(int*)((char*)esi + 0x58) + 0x10), ftmp, v);
-            ((hkAabbPhantom_d0b0*)iv)->FUN_0108dde0((const hkAabb_d0b0 &)v);
-            FUN_00b54000(ebx, (void*)iv);
+            ((hkAabbPhantom_d0b0*)iv)->setAabb((const hkAabb_d0b0 &)v);
+            FUN_00b54000((CObj*)ebx, iv);
         }
     }
 }
@@ -3411,7 +3462,7 @@ void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_s00b5_2690* body, boo
 
     hkSimpleShapePhantom_s00b5_2690* phantom =
         new hkSimpleShapePhantom_s00b5_2690(body->m_shape, *(const hkTransform_s00b5_2690*)((char*)body->m_motion + 0x10), 0xc);
-    g_hkWorld_s00b5_2690->addPhantom(phantom);
+    ((hkWorld_s00b5_2690*)sWorld)->addPhantom(phantom);
     phantom->removeReference();
 
     hkLinearCastInput_s00b5_2690 input;
@@ -3456,7 +3507,7 @@ void SweepShapeOnSurface(const Vector3* extents, const hkQuaternionOps* orientat
     phantom->m_memSizeAndFlags = 0x130;
     phantom->construct((hkShape_s00b5_2690*)shape, transform, 6);
     shape->removeReference();
-    g_hkWorld_s00b5_2690->addPhantom(phantom);
+    ((hkWorld_s00b5_2690*)sWorld)->addPhantom(phantom);
     phantom->removeReference();
 
     ((void (__thiscall*)(void*))VFN(physObj, 0xac))(physObj);
@@ -3700,7 +3751,7 @@ extern "C" void FUN_00b537f0(CObj* p, int a2, bool a3, bool a4)
 }
 
 // @ 0x00b53940
-extern "C" int FUN_00b53940(void* p)
+extern "C" __declspec(noinline) int FUN_00b53940(void* p)
 {
     if (p != 0 && ((CObj*)p)->m46(0x0116dd1b) != 0) {
         void* pKey = p;
@@ -3960,7 +4011,7 @@ extern "C" void FUN_00b54000(CObj* p, int a2)
         v[2] = rb2[2] * s;
         res->v14(v);
         FUN_00b539e0(res);
-        FUN_00b55680(res, (void*)child, 1);
+        FUN_00b55680((Actor_s00b5_5680*)res, (hkRigidBody_s00b5_5680*)child, 1);
     }
     if (ph != 0)
         ((hkWorld_s00ae_f610*)HKWORLD_S_INSTANCE)->removePhantom((HkRef*)ph);
@@ -4231,7 +4282,7 @@ uint32_t* cPairMapInner::Lookup(const SPKeyPair* key)
     return (uint32_t*)(local.m00 + 8);}
 
 // @ 0x00b54b40
-void cPairMap::Insert(uint32_t a, uint32_t b, float c)
+__declspec(noinline) void cPairMap::Insert(uint32_t a, uint32_t b, float c)
 {    if (b < a) {
         uint32_t tmp = a;
         a = b;
@@ -4381,7 +4432,7 @@ void __cdecl FUN_00b55680(Actor_s00b5_5680* self, hkRigidBody_s00b5_5680* otherA
         if ((self->mFlags50 & 0x2000) != 0) {
             FUN_00b3e620(self, 1, 0, 0, 0, 0);
             FUN_00b54230(self, (CObj*)other);
-            FUN_00b54000(self, 0);
+            FUN_00b54000((CObj*)self, 0);
             return;
         }
         if (self->mField71 != 0 && (self->mFlags50 & 0x4000) == 0) {
@@ -4456,7 +4507,7 @@ void __cdecl FUN_00b55680(Actor_s00b5_5680* self, hkRigidBody_s00b5_5680* otherA
             (hkSimpleShapePhantom_s00b5_5680*)((hkMemory_s00b5_5680*)g_16e4178)->allocate(0x130, 0x2e);
         ph->mSize = 0x130;
         new (ph) hkSimpleShapePhantom_s00b5_5680(other->mpShape, other->mpBody->mXform10, 0xc);
-        ((hkWorld_s00b5_5680*)*(void**)g_167ecd0)->addPhantom((hkPhantom_s00b5_5680*)ph);
+        ((hkWorld_s00b5_5680*)*(void**)&sWorld)->addPhantom((hkPhantom_s00b5_5680*)ph);
         ph->removeReference();
 
         hkVector4_s00b5_5680 target;
@@ -4488,11 +4539,11 @@ void __cdecl FUN_00b55680(Actor_s00b5_5680* self, hkRigidBody_s00b5_5680* otherA
             other->setPosition(corrected);
             FUN_00b52230(self, other);
             other->activate();
-            other->mpBody->slot23(&g_16e42d0);
+            other->mpBody->slot23(&hkVector4_zero);
             other->activate();
-            other->mpBody->slot22(&g_16e42d0);
+            other->mpBody->slot22(&hkVector4_zero);
         }
-        ((hkWorld_s00b5_5680*)*(void**)g_167ecd0)->removePhantom((hkPhantom_s00b5_5680*)ph);
+        ((hkWorld_s00b5_5680*)*(void**)&sWorld)->removePhantom((hkPhantom_s00b5_5680*)ph);
         (void)pushed;
         return;
     }
@@ -4553,7 +4604,7 @@ void __cdecl FUN_00b55680(Actor_s00b5_5680* self, hkRigidBody_s00b5_5680* otherA
     }
 
     if (g_1569ab8 != 0 && (self->mFlags50 & 0x2000) != 0) {
-        FUN_00b54000(self, 0);
+        FUN_00b54000((CObj*)self, 0);
         return;
     }
 }
@@ -4685,9 +4736,10 @@ public:
     hkPropertyValue getProperty(uint32_t key) const;
     hkPropertyValue editProperty(uint32_t key, hkPropertyValue v);
     hkBool isActive() const;
-    void activate();
+    void activate() { ((::hkEntity_s0108_8960*)this)->activate(); }
     void deactivate();
-    void setMotionType(int type, int activation, int filterUpdate);
+    void setMotionType(int type, int activation, int filterUpdate)
+        { ((::hkRigidBody_s00ae_f610*)this)->setMotionType(type, activation, filterUpdate); }
     hkPropertyValue findProperty(uint32_t key) const
     {
         for (int i = 0; i < m_numProperties; i++)
@@ -4954,15 +5006,12 @@ extern float g_HitRadiusScale;
 extern float g_MinHitSpeedSq;
 
 bool  IsValidDirection_s005ab7a0(const Vector3* v);
-void  FUN_00b537f0(cLocomotiveObject* e, SPCreatureProxy* p, bool a, bool b);
 void  FUN_00b4b040(cLocomotiveObject* e, uint32_t deltaMs, bool farAway);
-void  FUN_00b523e0(cSpatialObject* o, hkRigidBody* b);
 bool  FUN_00b4ed50(float dt, void* object, void* entity, hkRigidBody* body, float waterHeight, float gravity);
 } void FUN_00b65820(int b, float *v); namespace s00b57c40 { using ::FUN_00b65820;
 void  FUN_00f31220(cCollisionInfo* info);
 void  FUN_00b4dd70(cLocomotiveObject* e, SPCreatureProxy* p);
 void  FUN_00b421b0(cLocomotiveObject* e, bool flag, const Vector3& pos, const Quat& rot);
-void  FUN_00b52230(cSpatialObject* o, hkRigidBody* b);
 void  FUN_00b4e1d0(void* key, hkPhantom* phantom);
 struct cHavokListener { void Update(float dt); };
 
@@ -5043,7 +5092,7 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
                     if (entity->mFlags & 1)
                     {
                         entity->mFlags &= ~1u;
-                        FUN_00b537f0(entity, proxy, false, false);
+                        ::FUN_00b537f0((CObj*)entity, (int)proxy, false, false);
                     }
                 }
             }
@@ -5241,7 +5290,7 @@ void cGonzagoPhysics_s00b5_7c40::UpdateHavok(uint32_t deltaMs)
         if (entity->mFlags & 1)
         {
             entity->mFlags &= ~1u;
-            FUN_00b537f0(entity, proxy, true, true);
+            ::FUN_00b537f0((CObj*)entity, (int)proxy, true, true);
         }
     }
 
@@ -5710,7 +5759,7 @@ void HkNodePool::AddNode(const HkNodeData* data)
         m_freeList = node->m_next;
     else {
         void* allocator = m_allocator;
-        node = (HkPoolNode*)opnew_f473a0(allocator, "Simulator", 0, 0,
+        node = (HkPoolNode*)operator new[]((size_t)allocator, "Simulator", 0, 0,
                                          (const char*)kEastlAllocFile, 0xd1);
     }
     if (node != 0) {
@@ -5888,8 +5937,8 @@ void __cdecl FUN_00b57bf0(void* a, void* b, float t)
 {
     if (g_167ecdc_s00b5_6fe0 == 0)
         return;
-    void* ra = FUN_00b53940_s00b5_6fe0(a);
-    void* rb = FUN_00b53940_s00b5_6fe0(b);
+    void* ra = (void*)FUN_00b53940(a);
+    void* rb = (void*)FUN_00b53940(b);
     if (ra != 0 && rb != 0)
         ((HkWorld*)g_167ecdc_s00b5_6fe0)->AddPair(ra, rb, t);
 }
@@ -6162,7 +6211,7 @@ void RebuildStaticCollision()
         body->addProperty(1, (u32)&object);
         body->addProperty(5, (__int64)((object->mType == 3) + 10));
         body->setMotionType(7, 1, 0);
-        sWorld->addEntity(body, 1);
+        sWorld->addEntity((hkRigidBody_s00ae_f610*)body, 1);
         sBuildingBodies[object->mID] = body;
         body->removeReference();
     }
@@ -6268,7 +6317,7 @@ void RebuildStaticCollision()
                 body->addProperty(1, 0);
                 body->addProperty(5, 0xb);
                 body->setMotionType(7, 1, 0);
-                sWorld->addEntity(body, 1);
+                sWorld->addEntity((hkRigidBody_s00ae_f610*)body, 1);
                 body->removeReference();
                 sPlanetBodies.push_back(body);
                 continue;
@@ -6414,7 +6463,8 @@ struct cPlanetModel_s00b8_d190
 extern "C" cPlanetModel_s00b8_d190* FUN_00b3d350();            // 0x00b3d350
 
 // ---- declarations for the functions moved from s00b5b540 and the one-string slices s00b5c060..s00b5c970 ----
-extern "C" char g_16870e4[], g_16870f0[], g_156a118[];
+extern char D_016870e4[], D_016870f0[];
+extern "C" char g_156a118[];
 extern "C" unsigned int g_1461810[12];   // 0x01461810: the twelve message ids registered by 0x00b5bf80
 extern "C" void* FUN_0067dcc0();                      // 0x0067dcc0 message server
 extern "C" void  FUN_00586800(void*, int);
@@ -6428,13 +6478,13 @@ extern "C" void  RegisterAppMode_cCellMode(void*);
 __declspec(noinline) void FUN_00b5d3f0(int*);                              // 0x00b5d3f0, defined below
 extern "C" void  FUN_00b6a530();
 extern "C" void  FUN_00c103f0();
-extern "C" void  FUN_00d1f2a0();
+void FUN_00d1f2a0();
 extern "C" void  FUN_00ec40b0();
 extern "C" void  FUN_00b13b20();
 extern "C" char  FUN_00dd18d0(int);
 extern "C" void* FUN_00d38840();                      // creature strategy
 extern "C" void* FUN_00cf74c0();                      // civ strategy
-extern "C" void* FUN_00fd9c60();                      // space strategy
+extern "C" void* AppModeSpace();                      // space strategy
 extern "C" void* FUN_0067de90();                      // telemetry
 extern "C" void  FUN_00b5c990();
 extern "C" void  FUN_00b5ca50();
@@ -6469,53 +6519,55 @@ void* cGonzagoSubsystem::ScalarDeletingDtor(char flags)
 }
 
 extern "C" int g_1686aec;
-extern "C" int g_1686ae8;
-extern "C" int g_1686ae4;
-extern "C" int g_1686ae0;
-extern "C" int g_1686adc;
-extern "C" int g_1686ad8;
-extern "C" int g_1686ad4;
-extern "C" int g_1686ad0;
-extern "C" int g_1686acc;
-extern "C" int g_1686ac8;
-extern "C" int g_1686ac4;
-extern "C" int g_1686ac0;
-extern "C" int g_1686abc;
-extern "C" int g_1686ab8;
-extern "C" int g_1686ab4;
-extern "C" int g_1686ab0;
-extern "C" int g_1686aac;
-extern "C" int g_1686aa8;
-extern "C" int g_1686aa4;
-extern "C" int g_1686aa0;
-extern "C" int g_1686a9c;
-extern "C" int g_1686a98;
-extern "C" int g_1686a94;
-extern "C" int g_1686a90;
-extern "C" int g_1686a8c;
-extern "C" int g_1686a88;
-extern "C" int g_1686a84;
-extern "C" int g_1686a80;
-extern "C" int g_1686a7c;
-extern "C" int g_1686a78;
-extern "C" int g_1686a74;
-extern "C" int g_1686a70;
-extern "C" int g_1686a6c;
-extern "C" int g_1686a68;
-extern "C" int g_1686a64;
-extern "C" int g_1686a60;
-extern "C" int g_1686a5c;
-extern "C" int g_1686a58;
-extern "C" int g_1686a54;
-extern "C" int g_1686a50;
-extern "C" int g_1686a4c;
-extern "C" int g_1686a48;
-extern "C" int g_1686a44;
-extern "C" int g_1686a40;
-extern "C" int g_1686a3c;
-extern "C" int g_1686a38;
-extern "C" int g_1686a34;
-extern "C" int g_1686a30;
+// the simulator service slots (SPGonzagoSystem.cpp) hold one object pointer each
+static __forceinline void SetServiceSlot(char* slot, const void* object) { *(const void**)slot = object; }
+extern char D_01686ae8[];
+extern char D_01686ae4[];
+extern char D_01686ae0[];
+extern char D_01686adc[];
+extern char D_01686ad8[];
+extern char D_01686ad4[];
+extern char D_01686ad0[];
+extern char D_01686acc[];
+extern char D_01686ac8[];
+extern char D_01686ac4[];
+extern char D_01686ac0[];
+extern char D_01686abc[];
+extern char D_01686ab8[];
+extern char D_01686ab4[];
+extern char D_01686ab0[];
+extern char D_01686aac[];
+extern char D_01686aa8[];
+extern char D_01686aa4[];
+extern char D_01686aa0[];
+extern char D_01686a9c[];
+extern char D_01686a98[];
+extern char D_01686a94[];
+extern char D_01686a90[];
+extern char D_01686a8c[];
+extern char D_01686a88[];
+extern char D_01686a84[];
+extern char D_01686a80[];
+extern char D_01686a7c[];
+extern char D_01686a78[];
+extern char D_01686a74[];
+extern char D_01686a70[];
+extern char D_01686a6c[];
+extern char D_01686a68[];
+extern char D_01686a64[];
+extern char D_01686a60[];
+extern char D_01686a5c[];
+extern char D_01686a58[];
+extern char D_01686a54[];
+extern char D_01686a50[];
+extern char D_01686a4c[];
+extern char D_01686a48[];
+extern char D_01686a44[];
+extern char D_01686a40[];
+extern char D_01686a3c[];
+extern char D_01686a38[];
+extern char D_01686a34[];
+extern char D_01686a30[];
 // ---------------------------------------------------------------------------
 // 0x00b5ba30 — refresh the simulator container slots.  With a non-zero
 // argument the two global resource keys are rebuilt first (planet key from
@@ -6595,8 +6647,8 @@ struct cSimulatorSubSystems_s00b5ba30
 };
 
 
-static Key3_s00b5ba30* const        g_planetKey        = (Key3_s00b5ba30*)g_16870e4;      // sPlanetKey
-static Key3_s00b5ba30* const        g_avatarKey        = (Key3_s00b5ba30*)g_16870f0;      // sAvatarSpecies
+static Key3_s00b5ba30* const        g_planetKey        = (Key3_s00b5ba30*)D_016870e4;      // sPlanetKey
+static Key3_s00b5ba30* const        g_avatarKey        = (Key3_s00b5ba30*)D_016870f0;      // sAvatarSpecies
 
 // Container slots (data pointers published by the "s*Container" records in
 // 0x0131ea90); every value is (subsystem + strategy offset).
@@ -6633,60 +6685,60 @@ void FUN_00b5ba30(char rebuildKeys)
 
     cSimulatorSubSystems_s00b5ba30* s = (cSimulatorSubSystems_s00b5ba30*)FUN_00b3d220();
     g_1686aec        = (int)s->mpGameTimeManager;
-    if (s->mpGameViewManager) g_1686ae8 = (int)s->mpGameViewManager + 8; else g_1686ae8 = 0;
-    if (s->mpPlanetModel) g_1686ae4 = (int)s->mpPlanetModel + 4; else g_1686ae4 = 0;
-    g_1686ae0   = (int)s->mpAnimalSpeciesManager;
-    if (s->mpFruitManager) g_1686adc = (int)s->mpFruitManager + 4; else g_1686adc = 0;
-    if (s->mpObstacleManager) g_1686ad8 = (int)s->mpObstacleManager + 4; else g_1686ad8 = 0;
-    g_1686ad4    = (int)s->mpPlantSpeciesManager;
-    if (s->mpGameInputManager) g_1686ad0 = (int)s->mpGameInputManager + 0xc; else g_1686ad0 = 0;
-    if (s->mpAStar) g_1686acc = (int)s->mpAStar + 4; else g_1686acc = 0;
-    if (s->mpGameBehaviorManager) g_1686ac8 = (int)s->mpGameBehaviorManager + 4; else g_1686ac8 = 0;
-    if (s->mpGameNounManager) g_1686ac4 = (int)s->mpGameNounManager + 4; else g_1686ac4 = 0;
-    g_1686ac0          = (int)s->mpBundleManager;
-    g_1686abc            = (int)s->mpStarManager;
-    if (s->mpGonzagoPhysics) g_1686ab8 = (int)s->mpGonzagoPhysics + 4; else g_1686ab8 = 0;
-    g_1686ab4        = (int)s->mpGameModeManager;
-    g_1686ab0              = (int)s->mpSimTicker;
-    if (s->mpGamePersistenceManager) g_1686aac = (int)s->mpGamePersistenceManager + 4; else g_1686aac = 0;
-    g_1686aa8            = (int)s->mpToolManager;
-    if (s->mpCheatObjectManager) g_1686aa4 = (int)s->mpCheatObjectManager + 4; else g_1686aa4 = 0;
-    g_1686aa0    = (int)s->mpTerraformingManager;
-    if (s->mpGamePlantManager) g_1686a9c = (int)s->mpGamePlantManager + 4; else g_1686a9c = 0;
-    g_1686a98               = (int)s->mpSpaceGfx;
-    g_1686a94    = (int)s->mpCommGraphicsManager;
-    g_1686a90            = (int)s->mpCommManager;
-    g_1686a8c         = (int)s->mpLivingUniverse;
-    g_1686a88           = (int)s->mpSpaceTrading;
-    if (s->mpUIEventLog) g_1686a84 = (int)s->mpUIEventLog + 4; else g_1686a84 = 0;
-    if (s->mpUIMissionLogManager) g_1686a80 = (int)s->mpUIMissionLogManager + 4; else g_1686a80 = 0;
-    if (s->mpUITimeline) g_1686a7c = (int)s->mpUITimeline + 8; else g_1686a7c = 0;
-    g_1686a78 = (int)s->mpCastingManager;
-    if (s->mpSpeciesRelationshipManager) g_1686a74 = (int)s->mpSpeciesRelationshipManager + 4; else g_1686a74 = 0;
-    if (s->mpPlanetImpostorManager) g_1686a70 = (int)s->mpPlanetImpostorManager + 4; else g_1686a70 = 0;
-    g_1686a6c       = (int)s->mpBlobShadowManager;
-    if (s->mpCinematicManager) g_1686a68 = (int)s->mpCinematicManager + 4; else g_1686a68 = 0;
-    g_1686a64        = (int)s->mpEventLogCommManager;
-    g_1686a60    = (int)s->mpVignetteManager;
-    g_1686a5c    = (int)s->mpNPCCityMusicManager;
-    g_1686a58 = (int)s->mpUIAssetDiscoveryManager;
-    g_1686a54     = (int)s->mpUIMissionCardPanel;
-    g_1686a50       = (int)s->mpNanoDroneManager;
-    g_1686a4c  = (int)s->mpScenarioVehicleTicker;
+    if (s->mpGameViewManager) SetServiceSlot(D_01686ae8, (char*)s->mpGameViewManager + 8); else SetServiceSlot(D_01686ae8, 0);
+    if (s->mpPlanetModel) SetServiceSlot(D_01686ae4, (char*)s->mpPlanetModel + 4); else SetServiceSlot(D_01686ae4, 0);
+    SetServiceSlot(D_01686ae0, s->mpAnimalSpeciesManager);
+    if (s->mpFruitManager) SetServiceSlot(D_01686adc, (char*)s->mpFruitManager + 4); else SetServiceSlot(D_01686adc, 0);
+    if (s->mpObstacleManager) SetServiceSlot(D_01686ad8, (char*)s->mpObstacleManager + 4); else SetServiceSlot(D_01686ad8, 0);
+    SetServiceSlot(D_01686ad4, s->mpPlantSpeciesManager);
+    if (s->mpGameInputManager) SetServiceSlot(D_01686ad0, (char*)s->mpGameInputManager + 0xc); else SetServiceSlot(D_01686ad0, 0);
+    if (s->mpAStar) SetServiceSlot(D_01686acc, (char*)s->mpAStar + 4); else SetServiceSlot(D_01686acc, 0);
+    if (s->mpGameBehaviorManager) SetServiceSlot(D_01686ac8, (char*)s->mpGameBehaviorManager + 4); else SetServiceSlot(D_01686ac8, 0);
+    if (s->mpGameNounManager) SetServiceSlot(D_01686ac4, (char*)s->mpGameNounManager + 4); else SetServiceSlot(D_01686ac4, 0);
+    SetServiceSlot(D_01686ac0, s->mpBundleManager);
+    SetServiceSlot(D_01686abc, s->mpStarManager);
+    if (s->mpGonzagoPhysics) SetServiceSlot(D_01686ab8, (char*)s->mpGonzagoPhysics + 4); else SetServiceSlot(D_01686ab8, 0);
+    SetServiceSlot(D_01686ab4, s->mpGameModeManager);
+    SetServiceSlot(D_01686ab0, s->mpSimTicker);
+    if (s->mpGamePersistenceManager) SetServiceSlot(D_01686aac, (char*)s->mpGamePersistenceManager + 4); else SetServiceSlot(D_01686aac, 0);
+    SetServiceSlot(D_01686aa8, s->mpToolManager);
+    if (s->mpCheatObjectManager) SetServiceSlot(D_01686aa4, (char*)s->mpCheatObjectManager + 4); else SetServiceSlot(D_01686aa4, 0);
+    SetServiceSlot(D_01686aa0, s->mpTerraformingManager);
+    if (s->mpGamePlantManager) SetServiceSlot(D_01686a9c, (char*)s->mpGamePlantManager + 4); else SetServiceSlot(D_01686a9c, 0);
+    SetServiceSlot(D_01686a98, s->mpSpaceGfx);
+    SetServiceSlot(D_01686a94, s->mpCommGraphicsManager);
+    SetServiceSlot(D_01686a90, s->mpCommManager);
+    SetServiceSlot(D_01686a8c, s->mpLivingUniverse);
+    SetServiceSlot(D_01686a88, s->mpSpaceTrading);
+    if (s->mpUIEventLog) SetServiceSlot(D_01686a84, (char*)s->mpUIEventLog + 4); else SetServiceSlot(D_01686a84, 0);
+    if (s->mpUIMissionLogManager) SetServiceSlot(D_01686a80, (char*)s->mpUIMissionLogManager + 4); else SetServiceSlot(D_01686a80, 0);
+    if (s->mpUITimeline) SetServiceSlot(D_01686a7c, (char*)s->mpUITimeline + 8); else SetServiceSlot(D_01686a7c, 0);
+    SetServiceSlot(D_01686a78, s->mpCastingManager);
+    if (s->mpSpeciesRelationshipManager) SetServiceSlot(D_01686a74, (char*)s->mpSpeciesRelationshipManager + 4); else SetServiceSlot(D_01686a74, 0);
+    if (s->mpPlanetImpostorManager) SetServiceSlot(D_01686a70, (char*)s->mpPlanetImpostorManager + 4); else SetServiceSlot(D_01686a70, 0);
+    SetServiceSlot(D_01686a6c, s->mpBlobShadowManager);
+    if (s->mpCinematicManager) SetServiceSlot(D_01686a68, (char*)s->mpCinematicManager + 4); else SetServiceSlot(D_01686a68, 0);
+    SetServiceSlot(D_01686a64, s->mpEventLogCommManager);
+    SetServiceSlot(D_01686a60, s->mpVignetteManager);
+    SetServiceSlot(D_01686a5c, s->mpNPCCityMusicManager);
+    SetServiceSlot(D_01686a58, s->mpUIAssetDiscoveryManager);
+    SetServiceSlot(D_01686a54, s->mpUIMissionCardPanel);
+    SetServiceSlot(D_01686a50, s->mpNanoDroneManager);
+    SetServiceSlot(D_01686a4c, s->mpScenarioVehicleTicker);
 
     void* p;
     p = SP::GetEditMode();
-    if (p) g_1686a48 = (int)p + 8; else g_1686a48 = 0;
+    if (p) SetServiceSlot(D_01686a48, (char*)p + 8); else SetServiceSlot(D_01686a48, 0);
     p = FUN_00d38840();
-    if (p) g_1686a44 = (int)p + 8; else g_1686a44 = 0;
+    if (p) SetServiceSlot(D_01686a44, (char*)p + 8); else SetServiceSlot(D_01686a44, 0);
     p = SP::TribeModeStrategy();
-    if (p) g_1686a40 = (int)p + 0xc; else g_1686a40 = 0;
+    if (p) SetServiceSlot(D_01686a40, (char*)p + 0xc); else SetServiceSlot(D_01686a40, 0);
     p = FUN_00cf74c0();
-    if (p) g_1686a3c = (int)p + 4; else g_1686a3c = 0;
-    p = FUN_00fd9c60();
-    if (p) g_1686a38 = (int)p + 8; else g_1686a38 = 0;
-    g_1686a34            = (int)FUN_0067de90();
-    g_1686a30   = (int)g_15e4ef0;
+    if (p) SetServiceSlot(D_01686a3c, (char*)p + 4); else SetServiceSlot(D_01686a3c, 0);
+    p = AppModeSpace();
+    if (p) SetServiceSlot(D_01686a38, (char*)p + 8); else SetServiceSlot(D_01686a38, 0);
+    SetServiceSlot(D_01686a34, FUN_0067de90());
+    SetServiceSlot(D_01686a30, g_15e4ef0);
 }
 
 struct CVarListSerializer_s00b5be60
@@ -6919,7 +6971,7 @@ extern "C" unsigned char g_01654c02[];
 extern "C" unsigned char g_01654c04[];
 extern "C" unsigned char g_01654c06[];
 extern "C" unsigned char g_01654c08[];
-extern "C" unsigned char g_01654c10[];
+extern "C" char g_1654c10;
 extern "C" unsigned char g_01654c11[];
 
 // @ 0x00b5c9d0
@@ -6933,8 +6985,8 @@ int __cdecl FUN_00b5c9d0(int a4)
     t12 = (int)((int)(a4));
     do {
         il2c_f1 = 0;
-        if ((unsigned int)(t12) <= (unsigned int)((int)g_01654c10)) {
-            if (t12 == (int)g_01654c10) {
+        if ((unsigned int)(t12) <= (unsigned int)((int)&g_1654c10)) {
+            if (t12 == (int)&g_1654c10) {
                 break;
             }
             if ((unsigned int)(t12) <= (unsigned int)((int)g_01654c06)) {
@@ -7254,7 +7306,6 @@ void cGonzagoSimulatorFrame_s00b5ce70::Update(unsigned dt)
 // ---- migrated s00b5cfe0 declarations ----
 extern "C" int   atexit(void (*)(void));
 extern "C" void  FUN_013c29f0(void);
-extern "C" void  operator_delete_00f47380(void*);
 extern "C" void  FUN_0060c4a0(void*);                           // 0x0060c4a0
 extern unsigned g_168710c;
 extern int g_16870fc, g_1687100, g_1687104;
@@ -7268,7 +7319,6 @@ extern "C" void* FUN_bc8000();
 extern "C" void* cCreatureModeStrategy_d38840();
 extern "C" void* cTribeModeStrategy_cd40b0();
 extern "C" void* cCivModeStrategy_cf74c0();
-extern "C" void* FUN_fd9c60();
 extern "C" void* GetEditSelection_d1bf00();
 extern "C" void  FUN_b335d0(unsigned, unsigned);
 extern "C" void* FUN_91ba90(void*, void*, const char*);
@@ -7536,7 +7586,7 @@ bool cGonzagoMode::FUN_00b5db40(int param)
             void* data = node->mpValue;
             if (data)
                 ((void(__thiscall*)(void*))g_vfn(data, 8))(data);
-            operator_delete_00f47380(node);
+            operator delete[](node);
             return it;
         }
     };
@@ -7667,12 +7717,11 @@ int __fastcall FUN_00b5e050(void* self, void* dummy, const int* key)
 
 // ---- 0x00b5d870: machine-shaped lifted source (byte-exact) ----
 namespace port_00b5d870 {
-void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
 extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
 extern "C" unsigned __cdecl strlen(const char* p);
 #pragma intrinsic(strlen)
-extern const char kAllocatorName[];
-extern const char kAllocatorFile[];
+extern "C" char g_13f09b4[];
+extern "C" char kEastlAllocFile[];
 extern char gEmptyString[2];
 static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
 {
@@ -7691,12 +7740,12 @@ struct String {
     __forceinline ~String()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            Deallocate(mpBegin);
+            ::operator delete[](mpBegin);
     }
     __forceinline void AllocateSelf(unsigned n)
     {
         if (n > 1) {
-            mpBegin = (char*)operator new[](n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpBegin = (char*)operator new[](n, g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
             mpCapacity = mpBegin + n;
         } else {
             mpBegin = gEmptyString;
@@ -7730,7 +7779,7 @@ struct WideString {
     __forceinline ~WideString()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            Deallocate(mpBegin);
+            ::operator delete[](mpBegin);
     }
 };
 struct CommandLine_s00b5d870 {
@@ -7821,7 +7870,7 @@ void __fastcall FUN_00b5d220(void* self, void* dummy, unsigned n)
         }
         else
         {
-            operator_delete_00f47380((void*)old);
+            operator delete[]((void*)old);
         }
     }
     *(void**)((char*)self + 4) = nb;
@@ -7996,8 +8045,8 @@ bool cGonzagoMode::FUN_00b5d540()
         bool r = ((bool (__thiscall*)(void*, int))g_vfn(o, 0x24))(o, a);
         res = r && res;
     }
-    {   // FUN_00fd9c60() + 8
-        void* o = AdjustBase(FUN_fd9c60(), 8);
+    {   // AppModeSpace() + 8
+        void* o = AdjustBase(AppModeSpace(), 8);
         int a = *(int*)((char*)SP::GameModeManager() + 0x20);
         bool r = ((bool (__thiscall*)(void*, int))g_vfn(o, 0x24))(o, a);
         res = r && res;
@@ -8052,7 +8101,7 @@ void cGonzagoMode::FUN_00b5dbb0(unsigned a1, unsigned a2)
         ((void (__thiscall*)(void*, unsigned, unsigned))g_vfn(o, 0x18))(o, a1, a2);
     }
     {
-        void* o = (char*)FUN_fd9c60() + 8;
+        void* o = (char*)AppModeSpace() + 8;
         ((void (__thiscall*)(void*, unsigned, unsigned))g_vfn(o, 0x18))(o, a1, a2);
     }
     {
@@ -8112,23 +8161,23 @@ void cGonzagoMode::FUN_00b5dbb0(unsigned a1, unsigned a2)
                 if (p != (void*)&str)
                     eastlAssign_454cb0(&str, 0, ((char**)p)[0], ((char**)p)[1]);
                 if (out.end - out.begin > 1 && out.begin)
-                    operator_delete_00f47380(out.begin);
+                    operator delete[](out.begin);
 
                 void* p2 = FUN_91ba90(&out, &str, (const char*)0x13eb430);
                 if (p2 != (void*)&str)
                     eastlAssign_454cb0(&str, 0, ((char**)p2)[0], ((char**)p2)[1]);
                 if (out.end - out.begin > 1 && out.begin)
-                    operator_delete_00f47380(out.begin);
+                    operator delete[](out.begin);
             }
             if ((((char*)ws.end - (char*)ws.begin) & ~1) > 2 && ws.begin)
-                operator_delete_00f47380(ws.begin);
+                operator delete[](ws.begin);
         }
     }
 
     ((void (__thiscall*)(void*))g_vfn(this, 0x58))(this);
 
     if (str.end - str.begin > 1 && str.begin)
-        operator_delete_00f47380(str.begin);
+        operator delete[](str.begin);
 }
 
 // ---- migrated s00b5df40 declarations ----
@@ -8155,7 +8204,6 @@ extern "C" void* __cdecl FUN_00b5df40()
 // ---- migrated s00b5e0b0 declarations ----
 extern "C" void __fastcall CGonzagoSubsystem_ctor_s00b5e0b0(void* self);   // 0x00b5b960
 extern "C" void __fastcall CGonzagoSubsystem_dtor_s00b5e0b0(void* self);   // 0x00b5b9a0
-extern "C" void __cdecl EA_operator_delete_s00b5e0b0(void* p);             // 0x00f47380
 
 
 struct VMHash {                       // 0x20-byte eastl::hashtable
@@ -8236,13 +8284,13 @@ void GonzSub2::Destroy()
         ht->DoFreeBuckets((void **)ht->mpBucketArray, ht->mnBucketCount);
         ht->mnElementCount = 0;
         if (ht->mnBucketCount > 1)
-            EA_operator_delete_s00b5e0b0(ht->mpBucketArray);
+            operator delete[](ht->mpBucketArray);
     }
     CGonzagoSubsystem_dtor_s00b5e0b0(this);
 }
 
 // ---- migrated 0x00b5e9a0 declarations ----
-cSPUILayoutManager* __cdecl GetLayoutManager_s00b5e9a0();  // 0x00805070
+namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }
 
 struct cB3d320_s00b5e9a0 { char pad[0x28]; u8 mFlag28; };
 
@@ -8350,7 +8398,7 @@ struct VisMap_s00b5e9a0 {
                 *(void**)mpBucketArray = mpPoolHead;
                 mpPoolHead = mpBucketArray;
             } else
-                EA_operator_delete_s00b5e0b0(mpBucketArray);
+                operator delete[](mpBucketArray);
         }
     }
 };
@@ -8361,7 +8409,7 @@ void __stdcall UpdateWorldVisibility(int unused)
     TagA_s00b5e9a0 tagA;
     TagB_s00b5e9a0 tagB;
     VisMap_s00b5e9a0 map(tagA, tagB);
-    cSPUILayoutManager* lm = GetLayoutManager_s00b5e9a0();
+    cSPUILayoutManager* lm = SPUIHelpers::GetLayoutManager();
 
     for (u32 i = 0; i < 12; i++) {
         const u32 id = kWorldIds[i];
@@ -8761,7 +8809,7 @@ void __fastcall FUN_00b5e3f0(TimeMgr_s00b5e3f0* self, int dummy, unsigned mode)
 }
 
 // ---- migrated s00b5f040 declarations ----
-extern "C" void  FUN_00b2fbe0(void);
+namespace s00b2f870 { void FUN_00b2fbe0(); }
 extern "C" void* FUN_0067dcc0(void);
 extern "C" void  FUN_00b6d190(void);
 struct MixHolder { void Shutdown(); };
@@ -8769,9 +8817,9 @@ extern "C" void  FUN_00b7c810(int);
 struct PtrVecOps_s00b5f040 { void FUN_00e25bd0(void** first, void** last); };
 extern "C" void* FUN_00c37370(void);
 extern "C" void* FUN_010407c0(void);
-extern "C" void  FUN_00d1f3c0(void);
-extern "C" void  FUN_00d1e670(void);
-extern "C" void  FUN_00d49450(void);
+void FUN_00d1f3c0();
+void FUN_00d1e670();
+void FUN_00d49450();
 extern "C" void* FUN_01002bd0(int, int);
 extern "C" void  FUN_00e5c560(void);
 extern "C" void* FUN_00ad49b0(void);
@@ -8790,8 +8838,8 @@ extern "C" void  FUN_00b1e500(void);
 extern "C" void  FUN_00572620(void*);
 extern "C" int   FUN_00571ef0(void);
 extern unsigned char DAT_01686b50;
-extern unsigned char DAT_0168bd6c;
-extern int* DAT_0168df68;
+unsigned char DAT_0168bd6c;
+int* DAT_0168df68;
 extern unsigned char DAT_018c6de8;
 extern int g_156acd0;
 
@@ -8858,16 +8906,13 @@ struct il2c_vc7_b5f040 {
 extern "C" unsigned char g_01654c08[];
 extern "C" unsigned char g_01686af0[];
 extern "C" int __cdecl FUN_0067cab0_lift(...);
-extern "C" int __cdecl FUN_00805070_lift(...);
 struct C_00812d60_b5f040 { void FUN_00812d60(unsigned int); };
 struct SPUIMainWin { void CloseAll(); };
-extern "C" void __cdecl FUN_00b2fbe0_lift(...);
 struct C_00b31a90_b5f040 { void UpdateTimeAtStartOfFrame(); };
 extern "C" void __cdecl FUN_00b33970_lift(...);
 struct C_00b5e3f0_b5f040 { void FUN_00b5e3f0(unsigned int); };
 extern "C" int __cdecl FUN_00cf74c0_lift(...);
 extern "C" int __cdecl FUN_00d38840_lift(...);
-extern "C" int __cdecl FUN_00fd9c60_lift(...);
 
 // @ 0x00b5f040
 extern "C" void __fastcall FUN_00b5f040(char* self, int edx_unused, int a4, int a8)
@@ -8895,10 +8940,10 @@ extern "C" void __fastcall FUN_00b5f040(char* self, int edx_unused, int a4, int 
     }
     ((C_00b31a90_b5f040*)(int)SP::GameTimeManager())->UpdateTimeAtStartOfFrame();
     if (a8 == 46977490 || !(a8 != -1 && a8 != (int)g_01654c08)) {
-        FUN_00b2fbe0_lift();
+        s00b2f870::FUN_00b2fbe0();
     }
     ((C_00b5e3f0_b5f040*)(int)self)->FUN_00b5e3f0((unsigned int)a8);
-    t1026 = (int)FUN_00805070_lift();
+    t1026 = (int)SPUIHelpers::GetLayoutManager();
     if ((unsigned char)(int)((cSPUILayoutManager*)t1026)->GetWorldVisibility((unsigned int)95787254) == (unsigned char)0) {
         ((cSPUILayoutManager*)t1026)->SetWorldVisibility((unsigned int)95787254, (unsigned int)1);
     }
@@ -8921,7 +8966,7 @@ extern "C" void __fastcall FUN_00b5f040(char* self, int edx_unused, int a4, int 
     ((il2c_vc2_b5f040*)((int)FUN_00d38840_lift() + 8))->s5(a4, a8);
     ((il2c_vc3_b5f040*)((int)SP::TribeModeStrategy() + 12))->s5(a4, a8);
     ((il2c_vc4_b5f040*)((int)FUN_00cf74c0_lift() + 4))->s5(a4, a8);
-    ((il2c_vc5_b5f040*)((int)FUN_00fd9c60_lift() + 8))->s5(a4, a8);
+    ((il2c_vc5_b5f040*)((int)AppModeSpace() + 8))->s5(a4, a8);
     ((il2c_vc6_b5f040*)((int)SP::GetEditMode() + 8))->s5(a4, a8);
     ((il2c_vc7_b5f040*)(int)self)->s17();
     ((cSPUICursorManager*)(int)FUN_0067cab0_lift())->SetCursorAttachment((unsigned int)0);
@@ -8929,7 +8974,6 @@ extern "C" void __fastcall FUN_00b5f040(char* self, int edx_unused, int a4, int 
 }
 
 // ---- remaining s00b5f040 declarations ----
-extern "C" void* FUN_00fd9c60(void);                 // 0x00fd9c60
 
 typedef void (__thiscall *Thunk0_f040)(void*);
 typedef void (__thiscall *Thunk1i_f040)(void*, int);
@@ -9030,7 +9074,7 @@ int cCommandTeardown_s00b5f040::FUN_00b5f1d0()
 
     mFlag0D = 0;
     FUN_00b7c810(0);
-    FUN_00b2fbe0();
+    s00b2f870::FUN_00b2fbe0();
 
     if (mRef1C != 0) {
         ((MixHolder*)mRef1C)->Shutdown();
@@ -9348,9 +9392,9 @@ void cSuperPowersCommand::FUN_00b5fde0(int a)
         return;
     }
 
-    char* m1 = (char*)FUN_00fd9c60();
+    char* m1 = (char*)AppModeSpace();
     *(unsigned char*)(*(int*)(m1 + 0x188) + 0x48) = 0;
-    char* m2 = (char*)FUN_00fd9c60();
+    char* m2 = (char*)AppModeSpace();
     *(unsigned char*)(*(int*)(m2 + 0x188) + 0x49) = 0;
 
     int mm1 = (int)FUN_00feb9f0();

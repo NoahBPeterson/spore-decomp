@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include "EA/Audio/Eapd/t_symbol.h"
 extern float const kOne;
+extern const float kf1477fc0;   // 0x01477fc0 (300.0f)
 void NoOp(void);
 namespace EA { namespace Audio { namespace Eapd { struct t_inlet; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_object; } } }
@@ -38,6 +39,10 @@ typedef t_class* t_pd;
 
 
 
+struct PgSymbol : t_symbol {};
+struct t_binbuf;
+struct t_rtext;
+struct t_guiconnect;
 struct t_methodentry {
     t_symbol me_name;
     void*    me_fun;
@@ -151,10 +156,10 @@ struct t_atom {
 
 struct t_editor {
     uint8_t  e_reserved00[0xc];  // +0x00
-    void*    e_rtext;            // +0x0c
+    t_rtext* e_rtext;            // +0x0c
     uint8_t  e_reserved10[0x14]; // +0x10..+0x24
-    void*    e_binbuf1;          // +0x24
-    void*    e_binbuf2;          // +0x28
+    t_binbuf* e_binbuf1;          // +0x24
+    t_binbuf* e_binbuf2;          // +0x28
     void*    e_guiconnect;       // +0x2c
     t_glist* e_glist;            // +0x30
     uint8_t  e_reserved34[0x20]; // +0x34..+0x54
@@ -194,8 +199,9 @@ struct cAtom {
     uint32_t mW1;
 };
 
-struct EapdCallbackManager {
-    uint32_t NewEntryNode(t_glist* c, void (*fn)()); // 0x00a643b0
+struct CallbackNode;
+struct CallbackManager {
+    CallbackNode* NewEntryNode(void* c, void (*fn)()); // 0x00a643b0
 };
 
 t_glist* gpCanvasList = 0;     // 0x01675464
@@ -203,12 +209,9 @@ t_symbol gSymNewFile;      // 0x01675474
 t_symbol gSymNewFile2;     // 0x0167547c
 extern t_symbol gHashXSymbol;     // 0x016758bc
 t_class* gpCanvasClass = 0;    // 0x01675490
-extern uint32_t gHashXSymbolU;    // 0x016758bc
-uint32_t gSymbolArg2 = 0;      // 0x016758c0
 uint32_t gpCanvasClassU = 0;   // 0x01675490
-extern uint32_t gEmptySymbol;     // 0x0167589c
+extern PgSymbol gEmptySymbol;     // 0x0167589c
 extern uint32_t gSymbolSymbol;    // 0x01675894
-extern uint32_t gGfxstubDataA0;   // 0x016758a0
 uint32_t gSymbol5 = 0;         // 0x016758a0
 
 t_symbol* gensym(t_symbol* out, const char* s);                             // 0x00a675f0
@@ -220,26 +223,26 @@ struct t_symret : t_symbol {
 };
 t_symret gensym(const char* s);                                             // 0x00a675f0
 void     pd_unbind(void* x, t_symbol s);                                    // 0x00a671b0
-void     pd_bind(void* x, t_symbol s);                                      // 0x00a67620
+extern "C" bool     pd_bind(void* x, t_symbol s) throw(...);              // 0x00a67620
 t_glist* glist_getcanvas(t_glist* g);                                       // 0x00a4d410
 extern "C" t_gobj*  pd_checkobject_00a4a1c0(t_gobj* o) throw(...);                                         // 0x00a4a1c0
 extern "C" void     pd_pushsym_00a49490(void* x, ...) throw(...);                                          // 0x00a49490
 extern "C" void     pd_popsym_00a49500(void* x, ...) throw(...);                                           // 0x00a49500
 void     canvas_setgraph(t_glist* g, int n);                                // 0x00a4ca40
 void*    guiconnect_new(t_glist* target, t_symbol sym);                       // 0x00a4e6c0
-void*    binbuf_new();                                                      // 0x00a46c20
+t_binbuf* binbuf_new();                                                    // 0x00a46c20
 extern "C" void*    getbytes(int n, const char* tag) throw(...);                       // 0x00a49610
 extern "C" int      atom_getint_at(int i, int n, t_atom* a) throw(...);                           // 0x00a46920
 extern "C" int      obj_noutlets(t_gobj* o) throw(...);                                           // 0x00a4a0b0
 int      obj_ninlets(t_object* x);                                                      // 0x00a4a0d0
 void*    FUN_00a4a100(t_object* x, t_outlet** out, int which);                           // 0x00a4a100
 void     gobj_getrect(t_gobj* o, t_glist* g, int* x1, int* y1, int* x2, int* y2); // 0x00a4c630
-void     binbuf_realizedollsym(uint32_t a, uint32_t b, uint32_t c, uint32_t d, int n, void* out); // 0x00a477a0
+char     binbuf_realizedollsym(t_symbol s, int ac, const t_atom* av, int max, t_symbol* out); // 0x00a477a0
 void     canvas_loadbang(t_glist* g);                                       // 0x00a4a660
 void     canvas_resortinlets(t_glist* c);                                   // 0x00a4d4d0
 void     canvas_resortoutlets(t_glist* c);                                  // 0x00a4d6a0
 void     canvas_rename(t_glist* x, t_symbol s, t_symbol dir);               // 0x00a4ae50
-extern "C" EapdCallbackManager* FUN_00a67ce0() throw(...);                                  // 0x00a67ce0
+extern "C" CallbackManager* FUN_00a67ce0() throw(...);                                  // 0x00a67ce0
 extern "C" int canvas_loadbanghandler(t_glist* g) throw(...);                // 0x00a4a6b0
 
 // Declarations used by the functions moved here from match/slices.
@@ -248,28 +251,27 @@ extern "C" char g_13ec47c[];                                                // 0
 extern "C" char g_014544c0[];                                               // 0x014544c0
 extern "C" char g_014544d8[];                                               // 0x014544d8
 extern "C" int  __cdecl FUN_00a4d410(...);                                  // 0x00a4d410
-void*    zgetfn(void* obj, uint32_t sel_a, void* sel_b);                   // 0x00a488d0
-void     pd_vmess(void* obj, uint32_t sel_a, void* sel_b, void* fmt);       // 0x00a487f0
-void     pd_typedmess(void* obj, uint32_t sel_a, void* sel_b, int n, void* atoms); // 0x00a48100
-void     pd_bind(void* obj, uint32_t sel_a, void* sel_b);                   // 0x00a67620
-t_gobj*  pd_checkobject(t_gobj* o);                                         // 0x00a4a1c0
-void     rtext_new(t_glist* g, t_gobj* o);                                  // 0x00a4e8a0
-void     rtext_free(void* r);                                               // 0x00a4e920
+void*    zgetfn(t_class** x, t_symbol s);                                    // 0x00a488d0
+void     pd_vmess(t_class** x, t_symbol s, const char* fmt, ...);             // 0x00a487f0
+void     pd_typedmess(t_class** x, t_symbol s, int argc, t_atom* argv);      // 0x00a48100
+static __forceinline t_gobj* pd_checkobject(t_gobj* o) { return pd_checkobject_00a4a1c0(o); }
+t_rtext* rtext_new(t_glist* g, t_text* x);                                   // 0x00a4e8a0
+void     rtext_free(t_rtext* r);                                             // 0x00a4e920
 void     glist_noselect(t_glist* g);                                        // 0x00a4d1d0
-void     guiconnect_notarget(void* c, void* target);                        // 0x00a4e780
-void     binbuf_free(void* b);                                              // 0x00a46c50
-void     freebytes(void* p, int n);                                         // 0x00a49650
-void     obj_disconnect(void* a, void* b, void* c, void* d);                // 0x00a4a010
+void     guiconnect_notarget(t_guiconnect* gc);                              // 0x00a4e780
+void     binbuf_free(t_binbuf* b);                                           // 0x00a46c50
+void     freebytes(void* p, unsigned int n);                                 // 0x00a49650
+void     obj_disconnect(t_object* a, int outno, t_object* b, int inno);      // 0x00a4a010
 void     canvas_reflecttitle(t_glist* g);                                   // 0x00a4a870
 void     canvas_pause(t_glist* g, float v);                                 // 0x00a4a6e0
 void*    FUN_011922c0(void* b);                                             // 0x011922c0
 int      FUN_011838a0(void* b);                                             // 0x011838a0
-t_class* class_new_m1(uint32_t hash, const char* name, void* newm, void* freem, int size, int flags, void* a); // 0x00a48e50
-bool     class_addmethod0(t_class* c, void* fn, uint32_t hash, const char* name, void* a); // 0x00a48a30
-bool     class_addmethod1(t_class* c, void* fn, uint32_t hash, const char* name, void* a, void* b); // 0x00a48a80
-bool     class_addmethod2(t_class* c, void* fn, uint32_t hash, const char* name, void* a, void* b, void* d); // 0x00a48ad0
-bool     class_addmethod5(t_class* c, void* fn, uint32_t hash, const char* name, void* a, void* b, void* d, void* e, void* f, void* g); // 0x00a48b90
-bool     class_addcreator_m2(void* fn, uint32_t hash, const char* name, void* a, void* b); // 0x00a48e00
+t_class* class_new(t_symbol name, void* newm, void* freem, int size, int flags, int arg1); // 0x00a48e50
+bool     class_addmethod(t_class* c, void* fn, t_symbol s, int a1);           // 0x00a48a30
+bool     class_addmethod(t_class* c, void* fn, t_symbol s, int a1, int a2);   // 0x00a48a80
+bool     class_addmethod(t_class* c, void* fn, t_symbol s, int a1, int a2, int a3); // 0x00a48ad0
+bool     class_addmethod(t_class* c, void* fn, t_symbol s, int a1, int a2, int a3, int a4, int a5, int a6); // 0x00a48b90
+bool     class_addcreator(void* fn, t_symbol s, int a1, int a2);              // 0x00a48e00
 void     class_setdrawfunction(t_class* c, void* fn);                       // 0x00a48040
 bool     graph_setup();                                                     // 0x00a4de30
 bool     g_editor_setup();                                                  // 0x00a4cff0
@@ -282,11 +284,11 @@ void     canvas_properties(t_glist* c);                                     // 0
 void     glist_clear(t_glist* c);                                           // 0x00a4df80
 int      subcanvas_new(t_symbol s);                                         // 0x00a4bc40
 void     canvas_rename_method(t_glist* x, t_symbol s, int ac, t_atom* av);  // 0x00a4b540
-void     canvas_obj(void* a, t_symbol s, int n, t_atom* argv);               // 0x00a4f4b0
+void     canvas_obj(t_glist* gl, t_symbol s, int argc, t_atom* argv);         // 0x00a4f4b0
 void     canvas_msg(void* a, t_symbol s, int n, t_atom* argv);               // 0x00a4fa40
 void     canvas_floatatom(void* a, void* b, void* c, void* d, void* e);      // 0x00a50990
-void     canvas_symbolatom(void* a, void* b, void* c, void* d, void* e);     // 0x00a509c0
-void     glist_text(void* a, t_symbol s, int n, t_atom* argv);               // 0x00a4f1e0
+void     canvas_symbolatom(t_glist* gl, t_symbol s, int argc, t_atom* argv);  // 0x00a509c0
+void     glist_text(t_glist* gl, t_symbol s, int argc, t_atom* argv);         // 0x00a4f1e0
 t_class* gpMakerClass;      // 0x01675408
 t_symbol gDefaultCanvasName; // 0x01675474
 t_symbol gLoadbangSym;      // 0x01675488
@@ -294,7 +296,7 @@ t_symbol gPauseSym;         // 0x01675468
 
 // Declarations used by the functions moved here from match/slices.
 extern t_glist* gpEditingCanvas;                                // 0x01675470
-extern "C" EA::Audio::Eapd::t_glist* g_01675484;                // 0x01675484 (gpFocusCanvas)
+t_glist* gpFocusCanvas = 0;                                     // 0x01675484
 void     canvas_noundo(t_glist* g);                             // 0x00a4c7e0
 void     gfxstub_deleteforkey(void* key);                       // 0x00a4c170
 void     glist_delete(t_glist* g, t_gobj* o);                   // 0x00a4de50
@@ -307,15 +309,14 @@ extern "C" void FUN_00a4c650(t_gobj* x, t_glist* parent, int dx, int dy); // 0x0
 extern "C" void FUN_00a4c6d0(t_gobj* x, t_glist* parent, int flag);       // 0x00a4c6d0 (gobj_vis)
 extern "C" void FUN_00a4c670(t_gobj* x, t_glist* parent, int flag);       // 0x00a4c670
 extern "C" const float g_01485378;                                        // 0x01485378 (0.0f)
-extern "C" void* FUN_00a671f0(unsigned a, unsigned b, void* c);          // 0x00a671f0 (pd_findbyclass, 3 args)
-extern "C" char  g_01454650[];                                           // 0x01454650 "/SUBPATCH/"
+t_class** pd_findbyclass(t_symbol s, t_class* c);                          // 0x00a671f0
 extern "C" float g_0145464c;                                             // 0x0145464c
-extern "C" float g_01477fc0;                                             // 0x01477fc0
-extern "C" void* pd_new_00a49390(t_class* cls);                          // 0x00a49390
-t_symret  atom_getsymbol_at(int idx, int argc, t_atom* argv);             // 0x00a46950
-t_symret  GetGroupSymbol();                                              // 0x00a635d0
+extern "C" void* pd_new(t_class* cls) throw(...);                           // 0x00a49390
+extern "C" t_symret atom_getsymbol_at(int idx, int argc, t_atom* argv) throw(...); // 0x00a46950
+PgSymbol* GetGroupSymbol(PgSymbol* out);                                    // 0x00a635d0
 int       sys_nearestfontsize(int font);                                 // 0x00a4d280
-struct InstanceManager { unsigned AddInstance(unsigned x); };           // 0x00a66300
+class Instance;
+class InstanceManager { public: Instance* AddInstance(void* glist); };      // 0x00a66300
 InstanceManager* FUN_00a67cd0();                                        // 0x00a67cd0
 // only this file uses them (file-static in Pure Data)
 static int       gNewArgc;                                               // 0x0167547c
@@ -430,7 +431,7 @@ extern "C" void* canvas_realizedollar(void** out, void* env, void* a3, const cha
         pd_pushsym_00a49490(env);
         t_symbol tmp;
         t_symbol* g = gensym(&tmp, s + 1);
-        binbuf_realizedollsym(g->mHash, (uint32_t)g->mpName, e->ce_argc, e->ce_argv, 1, out);
+        binbuf_realizedollsym(*g, e->ce_argc, (const t_atom*)e->ce_argv, 1, (t_symbol*)out);
         pd_popsym_00a49500(env);
         return out;
     }
@@ -485,8 +486,8 @@ extern "C" inline void linetraverser_start(t_linetraverser* t, t_glist* g) throw
 void canvas_loadbang(t_glist* g)
 {
     for (t_gobj* o = g->gl_list; o != 0; o = o->g_next) {
-        if (zgetfn(o, gLoadbangSym.mHash, (void*)gLoadbangSym.mpName) != 0)
-            pd_vmess(o, gLoadbangSym.mHash, (void*)gLoadbangSym.mpName, (void*)g_13ec47c);
+        if (zgetfn(&o->g_pd, gLoadbangSym) != 0)
+            pd_vmess(&o->g_pd, gLoadbangSym, g_13ec47c);
     }
 }
 
@@ -512,8 +513,8 @@ void canvas_pause(t_glist* g, float v)
     atoms[0] = 1;
     *(float*)&atoms[1] = v;
     for (t_gobj* o = g->gl_list; o != 0; o = o->g_next) {
-        if (zgetfn(o, gPauseSym.mHash, (void*)gPauseSym.mpName) != 0)
-            pd_typedmess(o, gPauseSym.mHash, (void*)gPauseSym.mpName, 1, atoms);
+        if (zgetfn(&o->g_pd, gPauseSym) != 0)
+            pd_typedmess(&o->g_pd, gPauseSym, 1, (t_atom*)atoms);
     }
 }
 
@@ -636,7 +637,7 @@ static __declspec(noinline) void editor_free(void* p, t_glist* glist)
     t_editor* x = (t_editor*)p;
     glist_noselect(glist);
     if (x->e_guiconnect != 0)
-        guiconnect_notarget(x->e_guiconnect, x->e_glist);
+        ((void (*)(void*, t_glist*))&guiconnect_notarget)(x->e_guiconnect, x->e_glist);
     binbuf_free(x->e_binbuf1);
     binbuf_free(x->e_binbuf2);
     freebytes(x, 0x54);
@@ -651,7 +652,7 @@ void canvas_create_editor(t_glist* g, int flag)
             for (t_gobj* o = g->gl_list; o != 0; o = o->g_next) {
                 t_gobj* c = pd_checkobject(o);
                 if (c != 0)
-                    rtext_new(g, c);
+                    rtext_new(g, (t_text*)c);
             }
         }
     } else {
@@ -714,8 +715,8 @@ void canvas_free(t_glist* x)
     canvas_noundo(x);
     if (gpEditingCanvas == x)
         gpEditingCanvas = 0;
-    if (g_01675484 == x)
-        g_01675484 = 0;
+    if (gpFocusCanvas == x)
+        gpFocusCanvas = 0;
     glist_noselect(x);
     if (!(x->gl_flags & 8))
         glist_getcanvas(x);      // Pure Data hides the window here; only the lookup is left
@@ -746,8 +747,8 @@ void canvas_pop(t_glist* g)
     canvas_resortinlets(g);
     canvas_resortoutlets(g);
     g->gl_flags &= 0xfffffff7u;
-    EapdCallbackManager* manager = FUN_00a67ce0();
-    g->gl_bind = manager->NewEntryNode(g, (void (*)())canvas_loadbanghandler);
+    CallbackManager* manager = FUN_00a67ce0();
+    g->gl_bind = (uint32_t)manager->NewEntryNode(g, (void (*)())canvas_loadbanghandler);
 }
 
 // @ 0x00a4ad50
@@ -786,7 +787,7 @@ void canvas_rename(t_glist* x, t_symbol s, t_symbol dir)
         pd_bind(x, canvas_makebindsym(s));
     if (!(x->gl_flags & 8) && (glist_getcanvas(x)->gl_flags & 2))
         canvas_reflecttitle(x);
-    if (dir.mHash != gEmptySymbol) {
+    if (dir.mHash != gEmptySymbol.mHash) {
         t_glist* g = x;
         while (!g->gl_env)
             g = g->gl_owner;
@@ -883,7 +884,7 @@ void canvas_deletelinesfor(t_glist* canvas, void* obj)
         if (t.tr_ob == (t_object*)obj || t.tr_ob2 == obj) {
             if (*(void**)((char*)canvas + 0x60) != 0)
                 ((int (*)(const char* fmt, ...))&NoOp)(".x%lx.c delete l%lx\n", (unsigned)glist_getcanvas(canvas), l);
-            obj_disconnect((void*)t.tr_ob, (void*)t.tr_outno, t.tr_ob2, (void*)t.tr_inno);
+            obj_disconnect(t.tr_ob, t.tr_outno, t.tr_ob2, t.tr_inno);
         }
         l = (int)linetraverser_next(&t);
     }
@@ -900,7 +901,7 @@ void canvas_deletelinesforio(t_glist* canvas, void* src, void* dst, void* ins)
             (t.tr_ob2 == src && t.tr_inlet == (t_inlet*)dst)) {
             if (*(void**)((char*)canvas + 0x60) != 0)
                 ((int (*)(const char* fmt, ...))&NoOp)(".x%lx.c delete l%lx\n", (unsigned)glist_getcanvas(canvas), l);
-            obj_disconnect((void*)t.tr_ob, (void*)t.tr_outno, t.tr_ob2, (void*)t.tr_inno);
+            obj_disconnect(t.tr_ob, t.tr_outno, t.tr_ob2, t.tr_inno);
         }
         l = (int)linetraverser_next(&t);
     }
@@ -943,10 +944,10 @@ void canvas_restore(t_glist* c, int a2, int a3, int argc, cAtom* av)
             while (o->gl_env == 0)
                 o = o->gl_owner;
             t_canvasenv* info = o->gl_env;
-            binbuf_realizedollsym(av->mW0, av->mW1, info->ce_argc, info->ce_argv, 1, &local);
-            canvas_rename(c, local, *(const t_symbol*)&gEmptySymbol);
+            binbuf_realizedollsym(*(const t_symbol*)&av->mW0, info->ce_argc, (const t_atom*)info->ce_argv, 1, &local);
+            canvas_rename(c, local, gEmptySymbol);
         } else if (av->mType == 2) {
-            canvas_rename(c, *(const t_symbol*)&av->mW0, *(const t_symbol*)&gEmptySymbol);
+            canvas_rename(c, *(const t_symbol*)&av->mW0, gEmptySymbol);
         }
     }
 
@@ -954,8 +955,8 @@ void canvas_restore(t_glist* c, int a2, int a3, int argc, cAtom* av)
     canvas_resortinlets(c);
     canvas_resortoutlets(c);
     c->gl_flags &= 0xfffffff7u;
-    EapdCallbackManager* f = FUN_00a67ce0();
-    c->gl_bind = f->NewEntryNode(c, (void (*)())canvas_loadbanghandler);
+    CallbackManager* f = FUN_00a67ce0();
+    c->gl_bind = (uint32_t)f->NewEntryNode(c, (void (*)())canvas_loadbanghandler);
     union { t_class** c; t_glist* g; } o2conv;
     o2conv.c = pd_findbyclass(gHashXSymbol, gpCanvasClass);
     t_glist* o2 = o2conv.g;
@@ -977,8 +978,8 @@ void canvas_rename_method(t_glist* x, t_symbol s, int ac, t_atom* av)
         t_canvasenv* e = g->gl_env;
         t_symbol name;
         pd_pushsym_00a49490(x);
-        binbuf_realizedollsym(((const t_symbol*)&av->a_w)->mHash, (uint32_t)((const t_symbol*)&av->a_w)->mpName,
-                              e->ce_argc, e->ce_argv, 1, &name);
+        ((void (*)(uint32_t, uint32_t, uint32_t, uint32_t, int, void*))&binbuf_realizedollsym)(((const t_symbol*)&av->a_w)->mHash,
+            (uint32_t)((const t_symbol*)&av->a_w)->mpName, e->ce_argc, e->ce_argv, 1, &name);
         canvas_rename(x, name, *(const t_symbol*)&gEmptySymbol);
         pd_popsym_00a49500(x);
     } else
@@ -987,7 +988,6 @@ void canvas_rename_method(t_glist* x, t_symbol s, int ac, t_atom* av)
 
 struct t_selection_s00a4b630 { t_gobj* sel_what; t_selection_s00a4b630* sel_next; };
 struct t_editorsel_s00a4b630 { uint32_t pad00[4]; t_selection_s00a4b630* e_selection; }; // +0x10
-extern "C" void __cdecl FUN_00a4b140(...);   // 0x00a4b140
 
 // @ 0x00a4b630
 void canvas_map(t_glist* c, float flag)
@@ -1002,7 +1002,7 @@ void canvas_map(t_glist* c, float flag)
              sel != 0; sel = sel->sel_next)
             FUN_00a4c670(sel->sel_what, c, 1);
         *(int*)((char*)c + 0x78) |= 2;
-        FUN_00a4b140();
+        ((void (*)())&canvas_drawlines)();   // c stays where the caller has it
         if ((c->gl_flags & 0x100) != 0 && (c->gl_flags & 0x80) != 0) {
             int y1 = c->gl_screeny1;
             int x1 = c->gl_screenx1;
@@ -1091,10 +1091,10 @@ struct t_canvasenvironment {
 // @ 0x00a4b8c0
 int canvas_new(int kind, t_symbol* s_hash, t_symbol* s_name, int argc, t_atom* argv)
 {
-    t_glist* x = (t_glist*)pd_new_00a49390(gpCanvasClass);
+    t_glist* x = (t_glist*)pd_new(gpCanvasClass);
     if (x) {
-        t_glist* owner = (t_glist*)FUN_00a671f0((unsigned)gHashXSymbolU, (unsigned)gSymbolArg2, gpCanvasClass);
-        t_symbol s = *(const t_symbol*)&gEmptySymbol;
+        t_glist* owner = (t_glist*)pd_findbyclass(gHashXSymbol, gpCanvasClass);
+        t_symbol s = gEmptySymbol;
         int vis = 0, width = 450, height = 300;
         int xloc = 0, yloc = 0;
         int font = owner ? *(int*)&owner->gl_x6c : gDefaultFont;
@@ -1117,12 +1117,12 @@ int canvas_new(int kind, t_symbol* s_hash, t_symbol* s_name, int argc, t_atom* a
         }
         ((t_objtype*)((char*)x + 0x1c))->te_type = 1;      // T_OBJECT
         x->gl_owner = owner;
-        *(t_symbol*)&x->gl_nameHash = (s.mHash != gEmptySymbol) ? s : gDefaultCanvasName;
+        *(t_symbol*)&x->gl_nameHash = (s.mHash != gEmptySymbol.mHash) ? s : gDefaultCanvasName;
         if (!owner) {
             x->gl_nextwin = gpCanvasList;
             gpCanvasList = x;
             InstanceManager* pManager = FUN_00a67cd0();
-            x->gl_instance = (void*)pManager->AddInstance((unsigned)x);
+            x->gl_instance = pManager->AddInstance(x);
         } else
             x->gl_instance = owner->gl_instance;
 
@@ -1130,8 +1130,9 @@ int canvas_new(int kind, t_symbol* s_hash, t_symbol* s_name, int argc, t_atom* a
         if (!bNamed) {
             t_canvasenvironment* env = (t_canvasenvironment*)getbytes(sizeof(t_canvasenvironment), "EAPd/t_canvasenvironment");
             x->gl_env = (t_canvasenv*)env;
-            env->ce_dir = GetGroupSymbol();
-            if (gEmptySymbol == env->ce_dir.mHash)
+            PgSymbol dir;
+            env->ce_dir = *GetGroupSymbol(&dir);
+            if (gEmptySymbol.mHash == env->ce_dir.mHash)
                 env->ce_dir = *(const t_symbol*)&x->gl_nameHash;
             env->ce_argc = gNewArgc;
             env->ce_argv = (t_atom*)getbytes(gNewArgc * sizeof(t_atom), "EAPd/t_canvas_atoms");
@@ -1177,24 +1178,24 @@ struct t_atom_a4bc40 { int a_type; uint32_t a_w; uint32_t a_pad; };
 int subcanvas_new(t_symbol s)
 {
     t_atom_a4bc40 a[6];
-    t_glist* z = (t_glist*)FUN_00a671f0((unsigned)gHashXSymbolU, (unsigned)gSymbolArg2, gpCanvasClass);
-    if (gEmptySymbol == s.mHash) {
+    t_glist* z = (t_glist*)pd_findbyclass(gHashXSymbol, gpCanvasClass);
+    if (gEmptySymbol.mHash == s.mHash) {
         t_symbol t;
-        s = *(t_symbol*)gensym(&t, g_01454650);
+        s = *(t_symbol*)gensym(&t, "/SUBPATCH/");
     }
     a[0].a_type = 1; *(float*)&a[0].a_w = 0.0f;
     a[1].a_type = 1; *(float*)&a[1].a_w = 0.0f;
     a[2].a_type = 1; *(float*)&a[2].a_w = g_0145464c;
-    a[3].a_type = 1; *(float*)&a[3].a_w = g_01477fc0;
+    a[3].a_type = 1; *(float*)&a[3].a_w = kf1477fc0;
     a[4].a_type = 2; a[4].a_w = s.mHash; a[4].a_pad = (uint32_t)s.mpName;
     a[5].a_type = 1; *(float*)&a[5].a_w = kOne;
-    t_glist* x = (t_glist*)(uintptr_t)canvas_new(0, (t_symbol*)gEmptySymbol, (t_symbol*)gGfxstubDataA0, 6, (t_atom*)a);
+    t_glist* x = (t_glist*)(uintptr_t)canvas_new(0, (t_symbol*)gEmptySymbol.mHash, (t_symbol*)gEmptySymbol.mpName, 6, (t_atom*)a);
     x->gl_owner = z;
     pd_popsym_00a49500(x);
     canvas_resortinlets(x);
     canvas_resortoutlets(x);
     *(int*)((char*)x + 0x78) &= -9;
-    EapdCallbackManager* m = FUN_00a67ce0();
+    CallbackManager* m = FUN_00a67ce0();
     *(void**)((char*)x + 0x80) = (void*)m->NewEntryNode(x, (void (*)())canvas_loadbanghandler);
     return (int)(uintptr_t)x;
 }
@@ -1203,55 +1204,55 @@ int subcanvas_new(t_symbol s)
 bool g_canvas_setup()
 {
     t_symbol tmp;
-    gDefaultCanvasName.mHash = (uint32_t)gEmptySymbol;
-    gDefaultCanvasName.mpName = (const char*)gGfxstubDataA0;
+    gDefaultCanvasName.mHash = gEmptySymbol.mHash;
+    gDefaultCanvasName.mpName = gEmptySymbol.mpName;
     t_symbol* p = gensym(&tmp, "loadbang");
     gLoadbangSym = *p;
     p = gensym(&tmp, "pause");
     gPauseSym = *p;
     p = gensym(&tmp, "canvas");
-    gpCanvasClass = class_new_m1(p->mHash, p->mpName, 0, (void*)canvas_free, 0x84, 8, 0);
+    gpCanvasClass = class_new(*p, 0, (void*)canvas_free, 0x84, 8, 0);
     bool ok = gpCanvasClass != 0;
     p = gensym(&tmp, "canvas");
-    ok &= class_addmethod1(gpMakerClass, (void*)canvas_new, p->mHash, p->mpName, (void*)9, 0);
+    ok &= class_addmethod(gpMakerClass, (void*)canvas_new, *p, 9, 0);
     p = gensym(&tmp, "restore");
-    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_restore, p->mHash, p->mpName, (void*)9, 0);
+    ok &= class_addmethod(gpCanvasClass, (void*)canvas_restore, *p, 9, 0);
     p = gensym(&tmp, "coords");
-    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_coords, p->mHash, p->mpName, (void*)9, 0);
+    ok &= class_addmethod(gpCanvasClass, (void*)canvas_coords, *p, 9, 0);
     p = gensym(&tmp, "obj");
-    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_obj, p->mHash, p->mpName, (void*)9, 0);
+    ok &= class_addmethod(gpCanvasClass, (void*)canvas_obj, *p, 9, 0);
     p = gensym(&tmp, "msg");
-    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_msg, p->mHash, p->mpName, (void*)9, 0);
+    ok &= class_addmethod(gpCanvasClass, (void*)canvas_msg, *p, 9, 0);
     p = gensym(&tmp, "floatatom");
-    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_floatatom, p->mHash, p->mpName, (void*)9, 0);
+    ok &= class_addmethod(gpCanvasClass, (void*)canvas_floatatom, *p, 9, 0);
     p = gensym(&tmp, "symbolatom");
-    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_symbolatom, p->mHash, p->mpName, (void*)9, 0);
+    ok &= class_addmethod(gpCanvasClass, (void*)canvas_symbolatom, *p, 9, 0);
     p = gensym(&tmp, "text");
-    ok &= class_addmethod1(gpCanvasClass, (void*)glist_text, p->mHash, p->mpName, (void*)9, 0);
+    ok &= class_addmethod(gpCanvasClass, (void*)glist_text, *p, 9, 0);
     p = gensym(&tmp, "pop");
-    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_pop, p->mHash, p->mpName, (void*)5, 0);
+    ok &= class_addmethod(gpCanvasClass, (void*)canvas_pop, *p, 5, 0);
     p = gensym(&tmp, "relocate");
-    ok &= class_addmethod2(gpCanvasClass, (void*)canvas_relocate, p->mHash, p->mpName, (void*)2, (void*)2, 0);
+    ok &= class_addmethod(gpCanvasClass, (void*)canvas_relocate, *p, 2, 2, 0);
     p = gensym(&tmp, "vis");
-    ok &= class_addmethod1(gpCanvasClass, (void*)(int (__cdecl *)(...))&NoOp, p->mHash, p->mpName, (void*)1, 0);
+    ok &= class_addmethod(gpCanvasClass, (void*)(int (__cdecl *)(...))&NoOp, *p, 1, 0);
     p = gensym(&tmp, "menu-open");
-    ok &= class_addmethod0(gpCanvasClass, (void*)(int (__cdecl *)(...))&NoOp, p->mHash, p->mpName, 0);
+    ok &= class_addmethod(gpCanvasClass, (void*)(int (__cdecl *)(...))&NoOp, *p, 0);
     p = gensym(&tmp, "map");
-    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_map, p->mHash, p->mpName, (void*)1, 0);
+    ok &= class_addmethod(gpCanvasClass, (void*)canvas_map, *p, 1, 0);
     class_setdrawfunction(gpCanvasClass, (void*)canvas_properties);
     p = gensym(&tmp, "pause");
-    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_pause, p->mHash, p->mpName, (void*)1, 0);
+    ok &= class_addmethod(gpCanvasClass, (void*)canvas_pause, *p, 1, 0);
     p = gensym(&tmp, "clear");
-    ok &= class_addmethod0(gpCanvasClass, (void*)glist_clear, p->mHash, p->mpName, 0);
+    ok &= class_addmethod(gpCanvasClass, (void*)glist_clear, *p, 0);
     p = gensym(&tmp, "pd");
-    ok &= class_addcreator_m2((void*)subcanvas_new, p->mHash, p->mpName, (void*)6, 0);
+    ok &= class_addcreator((void*)subcanvas_new, *p, 6, 0);
     p = gensym(&tmp, "page");
-    ok &= class_addcreator_m2((void*)subcanvas_new, p->mHash, p->mpName, (void*)6, 0);
+    ok &= class_addcreator((void*)subcanvas_new, *p, 6, 0);
     p = gensym(&tmp, "click");
-    ok &= class_addmethod5(gpCanvasClass, (void*)(int (__cdecl *)(...))&NoOp, p->mHash, p->mpName,
-                           (void*)1, (void*)1, (void*)1, (void*)1, (void*)1, 0);
+    ok &= class_addmethod(gpCanvasClass, (void*)(int (__cdecl *)(...))&NoOp, *p,
+                           1, 1, 1, 1, 1, 0);
     p = gensym(&tmp, "rename");
-    ok &= class_addmethod1(gpCanvasClass, (void*)canvas_rename_method, p->mHash, p->mpName, (void*)9, 0);
+    ok &= class_addmethod(gpCanvasClass, (void*)canvas_rename_method, *p, 9, 0);
     ok &= graph_setup();
     ok &= g_editor_setup();
     return ok;

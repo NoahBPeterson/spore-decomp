@@ -17,7 +17,19 @@ class hkEntity_s010a07c0;
 class hkSimulation_s010a07c0;
 void hkSimulation_removeEntity(hkSimulation_s010a07c0 *, hkEntity_s010a07c0 *);
 class hkMotionState;
-namespace hkSweptTransformUtil { void backStepMotionState(float, hkMotionState &); }
+class hkSweptTransformUtil { public: static void backStepMotionState(float, hkMotionState &); };
+class hkWorld_s00ae_f610 { public: void executePendingOperations(); };   // 0x01082bf0
+class hkSimulation;
+namespace mig_s010f1df0 {
+class hkEntity_s010f1df0;
+struct hkProcessCollisionInput_s010f1df0;
+class hkDiscreteSimulation {
+    friend class ::hkSimulation;
+protected:
+    void collideEntitiesNarrowPhaseDiscrete(hkEntity_s010f1df0** entities, int numEntities,
+                                            const hkProcessCollisionInput_s010f1df0& input);   // 0x010f25d0
+};
+}
 
 // unnamed retail callees and globals (address in the comment)
 extern int vtbl_014a1aa8;
@@ -196,8 +208,13 @@ public:
                                                     hkWorld_s0109_8e50* world, const void* stepInfo);  // +0x08
     virtual void v0c();
     // hkDiscreteSimulation::collideEntitiesNarrowPhaseDiscrete(entities, count, input), a non-virtual thiscall
-    void collideEntitiesDiscrete(hkEntity_s0109_8e50** entities, int numEntities,
-                                 const void* collisionInput);  // 0x010f25d0
+    __forceinline void collideEntitiesDiscrete(hkEntity_s0109_8e50** entities, int numEntities,
+                                               const void* collisionInput)  // 0x010f25d0
+    {
+        ((mig_s010f1df0::hkDiscreteSimulation*)this)->collideEntitiesNarrowPhaseDiscrete(
+            (mig_s010f1df0::hkEntity_s010f1df0**)entities, numEntities,
+            *(const mig_s010f1df0::hkProcessCollisionInput_s010f1df0*)collisionInput);
+    }
     hkInt32 m_type;                            // +0x2c
 };
 class hkDiscreteSimulation : public hkSimulation
@@ -318,6 +335,6 @@ void hkBackstepSimulation::simulateToi(hkWorld_s0109_8e50* world, hkToiEvent& ev
 
     if (--world->m_criticalSectionLock == 0 && world->m_pendingOperations != 0
         && world->m_executePendingOperations == 0) {
-        ((hkWorldPending_01099480*)world)->executePendingOperations();
+        ((hkWorld_s00ae_f610*)world)->executePendingOperations();
     }
 }

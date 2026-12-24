@@ -4,6 +4,8 @@
 
 #include "types.h"
 #include "EA/IO/StreamAdapter.h"
+#include "SP/cVarListSerializer.h"
+#include "SP/MissionMgr.h"
 
 #define PV(n) virtual void s##n();
 
@@ -12,10 +14,10 @@ extern char g_vtbl_01478cc4[];
 extern char g_vtbl_01478ca0[];
 extern char g_vtbl_01478c90[];
 extern char g_str_01581ec8[];
-extern void* g_0169d3cc;                 // 0x00169d3cc
+extern unsigned int g_0169d3cc;          // 0x0169d3cc
 
 void __fastcall base_ctor_00b70820(void* p);
-void __fastcall base_dtor_00b705a0(void* p);
+struct MMgr { void NotifyAll(); };    // 0x00b6f7d0
 
 // ------------------------------------------------------------------ classes
 class cMissionManagerFactory {
@@ -32,28 +34,15 @@ class cMissionTicker {
 public:
     unsigned char mPad0[0x70];
     bool mFlag70;                     // +0x70
-    void OnTick();                    // 0xb6f7d0
-    void Apply(void* a, void* b);     // 0xb6f650
+    void OnTick() { ((MMgr*)this)->NotifyAll(); }
+    void Apply(void* a, void* b) { ((MissionMgr*)this)->RefreshAll((int)a, (int)b); }
     void FUN_00d00560(void* a, void* b);
 };
 
-namespace EA { namespace IO {
-    bool WriteUint32(void* stream, const void* value, int count, int flags);
-}}
-
 static __forceinline bool WriteVersion32(void* s, unsigned v)
 {
-    return EA::IO::WriteUint32(s, &v, 1, 0);
+    return EA::IO::WriteUint32((EA::IO::IStream*)s, &v, 1, 0);
 }
-
-class cVarListSerializer_s00d00600 {
-public:
-    int mData[0xa14 / 4];
-    cVarListSerializer_s00d00600(void* object, const char* fieldName, unsigned id);
-    bool Serialize(void* stream);
-    bool Read(void* stream);
-    void SerializeNode(void* data, const char* fieldName, const wchar_t* typeName);
-};
 
 class cSaveStreamObject {
 public:
@@ -100,7 +89,7 @@ cMissionManagerFactory* cMissionManagerFactory::Destroy(unsigned char flags)
     mVtbl2 = g_vtbl_01478ca0;
     mVtbl4 = g_vtbl_01478c90;
     g_0169d3cc = 0;
-    base_dtor_00b705a0(this);
+    ((MissionMgr*)this)->Dtor();
     if (flags & 1)
         operator delete[](this);
     return this;
@@ -112,8 +101,8 @@ bool cSPCivMissionManager::Write(void* stream)
     cSaveStreamObject* w = ((cSaveStream*)stream)->GetWriter();
     WriteVersion32(w->GetStream(), 0x58b3212);
     bool ok = cSPMissionManagerBase::Write(stream);
-    cVarListSerializer_s00d00600 ser((char*)this - 8, g_str_01581ec8, 0x1a80d26);
-    if (ok && ser.Serialize(stream))
+    SP::cVarListSerializer ser((char*)this - 8, (SP::cDataSerializerGeneric*)g_str_01581ec8, 0x1a80d26);
+    if (ok && ser.Serialize(*(SP::cIObjectDatabaseOStream*)stream))
         return true;
     return false;
 }
@@ -126,8 +115,8 @@ bool cSPCivMissionManager::Read(void* stream)
     int value;
     EA::IO::ReadInt32((EA::IO::IStream *)s, &value, 1, 0);
     bool ok = cSPMissionManagerBase::Read(stream);
-    cVarListSerializer_s00d00600 ser((char*)this - 8, g_str_01581ec8, 0x1a80d26);
-    if (ok && ser.Read(stream))
+    SP::cVarListSerializer ser((char*)this - 8, (SP::cDataSerializerGeneric*)g_str_01581ec8, 0x1a80d26);
+    if (ok && ser.Serialize(*(SP::cIObjectDatabaseIStream*)stream))
         return true;
     return false;
 }

@@ -78,7 +78,9 @@ struct cActionCircle_s00af_d1c0 {  // defined in SPGonzago/SPFormationUtilities.
 }; }
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
-struct InfoRec;
+struct InfoRec {   // defined in SPGonzago/SPCity.cpp
+    InfoRec(const InfoRec& o) throw();   // 0x00be0d70
+};
 InfoRec* CopyInfoRecsFwd(InfoRec*, InfoRec*, InfoRec*) throw(...);  // 0x00be0e80
 struct Rec20;
 extern "C" Rec20* copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bf0
@@ -175,6 +177,7 @@ struct LogReporterRefVec {            // vector<AutoRefCount<ILogReporter>>
     void* mpCap;
     void erase(void* first, void* last);                        // 0x00e25bd0
 };
+struct ILaneObjectX_s00c014c0;
 struct ILaneObject {
 virtual void v00();
 virtual void v01();
@@ -226,7 +229,6 @@ virtual void v31();
     uint32_t padF0[(0x11c - 0xf0) / 4];                        // +0xf0
     IRefCounted* mpAt11c;                                      // +0x11c
 
-    void FUN_00c014c0();                                       // 0x00c014c0
     void UpdateZone(bool force);                               // 0x00c01e20
     void ClearLanes();                                         // 0x00c01e80
 };
@@ -240,11 +242,6 @@ virtual void s5();
 virtual void s6();
     virtual bool Close();                                      // slot 7 (+0x1c)
     virtual IStreamHolder* Open();                             // slot 8 (+0x20)
-};
-struct cVarListSerializer_s00c0_15e0 {
-    uint8_t mStorage[0xa14];
-    void Construct(void* record, uint32_t key, uint32_t type);  // 0x00692f90
-    void Serialize(void* object);                               // 0x00693e10
 };
 struct cEmptyBubble {
     float mX, mY, mZ, mW;
@@ -266,8 +263,6 @@ struct LaneRec {
     };
     float mRadius;             // +0x18
     int   mIndex;              // +0x1c
-
-    void Construct(const LanePayload* src);                            // 0x00be0d70
 };
 struct AllocBlockHeader {
     uint32_t mRefCount;
@@ -293,8 +288,8 @@ struct PtrVec {
     void** mpEnd;
     void** mpCap;
 };
-struct ILaneZone {
-    bool Contains(const Vector3* point);                     // 0x00bec0f0
+struct cCityWalls_s00be_b6d0 {  // defined in SPGonzago/SPCity.cpp
+    unsigned int PointInsideWall(const Vector3& point);      // 0x00bec0f0
 };
 struct ILaneSource {
 virtual void s00();
@@ -403,7 +398,7 @@ struct Vec4 {
 };
 extern "C" void* CivModeStrategy() throw(...);                                // 0x00cf74c0 cCivModeStrategy::Get()
 void  FUN_00cf9040();                                // 0x00cf9040, thiscall warning on the strategy
-void  FUN_00ae09b0();                                // 0x00ae09b0, thiscall send
+namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int, int, int); }; }   // 0x00ae09b0, _at_00ae0000.cpp
 // Real spellings of the callees below (each defined in its own file):
 struct CamInfo { CamInfo* initDefault(void*); };                              // 0x00ad7a30, _at_00ad79d0.cpp
 struct CActTarget_s00ad_7ad0 { void Dtor(); };                                // 0x00ad7ad0, SmallFunctions.cpp
@@ -413,7 +408,6 @@ struct cCity_s00bd_9b40 { cCityHall* GetCityHall(); };                        //
 // SP::cGameTimeManager::GetTimeAtStartOfFrame (0x00b316c0), cHashTableD::Contains (0x00c772c0),
 // SP::cPlayer_s00c7_7380::HasFlagOrInsert (0x00c77bf0) and SP::cTerrainEditor::GetCurrentTerrainSphere
 // (0x00f67d90) are declared in the headers included above.
-int GetPlayerEmpireOrMinus1();  // noun manager -> player civilization
 #define VTABLE(obj)         (*(void***)(obj))
 #define VSLOT(obj, off)     (VTABLE(obj)[(off) / 4])
 struct SlotMessage {
@@ -557,13 +551,19 @@ struct cPlanetModel_s00c014c0 {
 extern "C" cPlanetModel_s00c014c0* __cdecl FUN_00b3d350();                    // 0x00b3d350 SP::PlanetModel()
 extern "C" const float g_13eeda0;                                            // 0x013eeda0 radius limit
 
-struct Quad16; extern "C" Quad16* CopyRunInfo(const Quad16* first, const Quad16* last, Quad16* result);
+struct Quad16; extern "C" Quad16* copy_705250(const Quad16* first, const Quad16* last, Quad16* result) throw(...);
+__forceinline Quad16* CopyRunInfo(const Quad16* first, const Quad16* last, Quad16* result) { return copy_705250(first, last, result); }
+namespace rw { namespace math { namespace vpu { class Vector4; } } }
+struct Vector4Array {  // defined in SPGonzago/_at_00c60000.cpp
+    void insert(rw::math::vpu::Vector4* dest, const rw::math::vpu::Vector4* value);
+};
 struct Vec4Array_s00c014c0 {
     Vec4_s00c014c0* mpBegin;      // +0x3c of the owner
     Vec4_s00c014c0* mpEnd;        // +0x40
     Vec4_s00c014c0* mpCap;        // +0x44
     void Reserve(unsigned int n);               // 0x00c00e90 (ret 4)
-    void insert(Vec4_s00c014c0* pos, const Vec4_s00c014c0* v);  // 0x00c67440 (ret 8)
+    void insert(Vec4_s00c014c0* pos, const Vec4_s00c014c0* v)    // 0x00c67440 (ret 8)
+    { ((Vector4Array*)this)->insert((rw::math::vpu::Vector4*)pos, (const rw::math::vpu::Vector4*)v); }
     void clear()
     {
         Vec4_s00c014c0* const first = mpBegin;
@@ -696,32 +696,6 @@ struct Attribute
     /* 34h */ ValidateFunction_t validateFunction;
     /* 38h */ ToXmlFunction_t toXmlFunction;
 };
-}
-namespace Simulator {
-#define DECL_FAMILY(S) \
-    void WriteText_00694fc0_##S(char* pBuffer, void* pData);                 /* 0x00694fc0 */ \
-    bool Write_00572840_##S(ISerializer* pStream, void* pData);   /* 0x00572840 */ \
-    void ReadText_006930b0_##S(const string8_s0133_29c0& text, void* pData);            /* 0x006930b0 */ \
-    void ReadText_00693090_##S(const string8_s0133_29c0& text, void* pData);            /* 0x00693090 */ \
-    bool Write_00ac88f0_##S(ISerializer* pStream, void* pData);   /* 0x00ac88f0 */ \
-    void ReadText_00692ff0_##S(const string8_s0133_29c0& text, void* pData);            /* 0x00692ff0 */ \
-    bool Read_00572810_##S(ISerializerReadStream* pStream, void* pData);     /* 0x00572810 */ \
-    void WriteText_00694f00_##S(char* pBuffer, void* pData);                 /* 0x00694f00 */ \
-    bool Validate_00b1fbf0_##S();                                            /* 0x00b1fbf0 */ \
-    bool ToXml_00675ca0_##S(void* pData, const char* pName, int depth);      /* 0x00675ca0 */ \
-    bool ToXml_00acbb80_##S(void* pData, const char* pName, int depth);      /* 0x00acbb80 */
-}
-namespace Simulator {
-DECL_FAMILY(s)
-}
-namespace Simulator {
-DECL_FAMILY(r0) DECL_FAMILY(r1) DECL_FAMILY(r2) DECL_FAMILY(r3) DECL_FAMILY(r4)
-}
-namespace Simulator {
-DECL_FAMILY(r5) DECL_FAMILY(r6) DECL_FAMILY(r7) DECL_FAMILY(r8) DECL_FAMILY(r9)
-}
-namespace Simulator {
-DECL_FAMILY(r10) DECL_FAMILY(r11) DECL_FAMILY(r12) DECL_FAMILY(r13) DECL_FAMILY(r14)
 }
 namespace Simulator {
 extern "C" bool FUN_00bca960(ISerializer* pStream, void* pData) throw(...);
@@ -946,7 +920,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
     mLastAttack[type] = SP::GameTimeManager()->GetTimeAtStartOfFrame();
 
     if (type != kDiplomaticAttack && isSpaceMode) {
-        int playerCiv = ((int (__thiscall*)(void*))GetPlayerEmpireOrMinus1)(SP::NounManager());
+        int playerCiv = (int)SP::NounManager()->GetPlayerPoliticalID();
         if (((int (__thiscall*)(void*))VSLOT(self, 0x4c))(self) == playerCiv) {
             if (((SP::cSPTimer*)&mPlayerWarningTimer)->GetElapsedTime() > 15000) {
                 SP::cCivilization* attacker = SP::NounManager()->GetCivilizationById(attackerId);
@@ -987,8 +961,8 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
 
                         ((CamInfo*)&scratch.marker)->initDefault(markerPos);
 
-                        ((void (__thiscall*)(void*, u32, void*, int))FUN_00ae09b0)
-                            (SP::TribeRelationshipManager(), 0x48ecbb8au, &scratch.marker, 0);
+                        ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())
+                            ->PostAction((int)0x48ecbb8au, (int)&scratch.marker, 0);
 
                         ((cTriggerMgr*)SP::TribeRelationshipManager())
                             ->PostTrigger((int)(u32)g_1469ca8, 1, 0, 0, 0, 0);
@@ -1165,7 +1139,7 @@ void Vec20::FUN_00c01310()
 }
 
 // @ 0x00c014c0 ?RebuildObstacles@ILaneObjectX@@QAEXXZ
-void ILaneObjectX_s00c014c0::RebuildObstacles()
+__declspec(noinline) void ILaneObjectX_s00c014c0::RebuildObstacles()
 {
     SphereList_s00c014c0* list = GetSpheres();
     mbDirty = 0;
@@ -1212,9 +1186,9 @@ bool Simulator::Read_00c01ce0(Simulator::ISerializerReadStream* pStream, void* p
         cEmptyBubble value;
         value.mW = 0.0f;
         value.mFlags = 0;
-        cVarListSerializer_s00c0_15e0 serializer;
-        serializer.Construct(&value, (int)gEmptyBubbleVarList, 0x1a80d26);
-        serializer.Serialize(object);
+        SP::cVarListSerializer serializer(&value,
+            (SP::cDataSerializerGeneric*)gEmptyBubbleVarList, 0x1a80d26);
+        serializer.Serialize(*(SP::cIObjectDatabaseIStream*)object);
 
         if (vec->mpEnd < vec->mpCap) {
             cEmptyBubble* slot = vec->mpEnd;
@@ -1239,7 +1213,7 @@ void ILaneObject::UpdateZone(bool force)
     if (mZoneValid == 0 && !force)
         return;
 
-    FUN_00c014c0();
+    ((ILaneObjectX_s00c014c0*)this)->RebuildObstacles();
     Zone* zone = GetZone();
     if (zone == 0) {
         mOuterRadius = 0.0f;
@@ -1285,22 +1259,22 @@ void cCommunity::UpdateLanes()
     if (sources->mpBegin == sources->mpEnd)
         return;
 
-    ILaneZone* zone = (ILaneZone*)GetLaneZone();
+    cCityWalls_s00be_b6d0* zone = (cCityWalls_s00be_b6d0*)GetLaneZone();
 
     LaneRecVec points;
     points.mpBegin = 0;
     points.mpEnd = 0;
     points.mpCap = 0;
-    points.ReservePoints((int)(sources->mpEnd - sources->mpBegin) + 1);
+    points.ReservePoints(sources->mpEnd - sources->mpBegin + 1);
 
-    int sourceCount = (int)(sources->mpEnd - sources->mpBegin);
+    int sourceCount = sources->mpEnd - sources->mpBegin;
     int index = 0;
     int i = 0;
     while (i < sourceCount) {
         ILaneSource* source = (ILaneSource*)sources->mpBegin[i];
         bool keep = true;
         if (zone != 0)
-            keep = zone->Contains(source->GetPosition());
+            keep = zone->PointInsideWall(*source->GetPosition()) != 0;
         if (keep) {
             LaneRec* entry;
             if (points.mpEnd < points.mpCap) {
@@ -1352,7 +1326,7 @@ void cCommunity::UpdateLanes()
     }
 
     cActionCircle circle;
-    int laneCount = (int)(points.mpEnd - points.mpBegin);
+    int laneCount = points.mpEnd - points.mpBegin;
     for (int lane = 0; lane < laneCount; ++lane) {
         LaneRec* point = points.mpBegin + lane;
         int laneIndex = point->mIndex;
@@ -1388,7 +1362,7 @@ void cCommunity::UpdateLanes()
         }
     }
 
-    int nodeCount = (int)(mOut.mpEnd - mOut.mpBegin);
+    int nodeCount = mOut.mpEnd - mOut.mpBegin;
     if (nodeCount - 6 > 0) {
         int window = 6;
         int a = 0;
@@ -1444,15 +1418,14 @@ bool Simulator::Read_00c024f0(Simulator::ISerializerReadStream* pStream, void* p
         value.mpData = 0;
         value.mPad10[0] = 0;
         value.mPad10[1] = 0;
-        cVarListSerializer_s00c0_15e0 serializer;
-        serializer.Construct(&value, (int)gLanePayloadVarList, 0x1a80d26);
-        serializer.Serialize(object);
+        SP::cVarListSerializer serializer(&value,
+            (SP::cDataSerializerGeneric*)gLanePayloadVarList, 0x1a80d26);
+        serializer.Serialize(*(SP::cIObjectDatabaseIStream*)object);
 
         if (vec->mpEnd < vec->mpCap) {
             LaneRec* slot = vec->mpEnd;
             vec->mpEnd = slot + 1;
-            if (slot != 0)
-                slot->Construct(&value);
+            new (slot) InfoRec(*(const InfoRec*)&value);
         } else {
             ((InfoRecVec*)vec)->Insert((InfoRec_s00be_6f90*)((InfoRec_s00be_6f90*)vec->mpEnd), (InfoRec_s00be_6f90*)((InfoRec_s00be_6f90*)&value));
         }
@@ -1487,9 +1460,10 @@ struct Attribute_s013340b0 {
 typedef Attribute_s013340b0 Attribute_s01334200;
 }
 extern "C" bool FUN_00ac88f0(void* stream, float* pValue);
-void __cdecl FUN_00b04e00_0();
-void __cdecl FUN_00b1fbf0_1();
+namespace SP { class cIObjectDatabaseIStream; }
+void __stdcall FUN_00b04e00(void* unused, int* vec, SP::cIObjectDatabaseIStream* pObj);   // 0x00b04e00, SPPlanet.cpp
 void NoOp(void);
+void __cdecl FUN_00b1fbf0_1();
 void __cdecl FUN_00c761c0_0();
 void __cdecl FUN_00eafe40_0();
 // ---- items of slices s013340b0 / s01334200 end
@@ -1537,7 +1511,7 @@ void FUN_01334200()
     { Simulator::Attribute_s01334200 a;
       a.name = "mConnections"; a.id = 0x03e2de55;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
-      a.readFunction = (void*)FUN_00b04e00_0; a.writeFunction = (void*)FUN_00c761c0_0;
+      a.readFunction = (void*)FUN_00b04e00; a.writeFunction = (void*)FUN_00c761c0_0;
       a.readTextFunction = (void*)NoOp; a.writeTextFunction = (void*)ClearBuffer;
       a.validateFunction = (void*)FUN_00b1fbf0_1; a.toXmlFunction = (void*)FUN_00eafe40_0;
       a.offset = 0xc;
@@ -1548,9 +1522,8 @@ void FUN_01334200()
 namespace Simulator {
 void InitCommunityAttributes()
 {
-#undef DECL_FAMILY  // the callback names below come from the slice's macro block
     ADD_TO(cCommunity_sAttributes, 0, "mCommunitySize", 0x03223734, 0x38,
-           Simulator::ReadInt32, Write_00572840_s, ReadText_00692ff0_s, (void (__cdecl*)(char*, void*))&FormatUInt32,
+           Simulator::ReadInt32, (WriteFunction_t)&::WriteUint32Value, (void (__cdecl*)(const string8_s0133_29c0&, void*))&::ParseLong, (void (__cdecl*)(char*, void*))&FormatUInt32,
            SP::AlwaysTrue, Simulator::ToXmlInt32)
     ADD_TO(cCommunity_sAttributes, 1, "mAssemblyBubbles", 0x03223735, 0x70,
            Read_00c01ce0, Write_00c006a0, (void (__cdecl*)(const string8_s0133_29c0&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer,

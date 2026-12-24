@@ -117,13 +117,8 @@ struct OwnerRef { virtual void AddRef(); virtual void Release(); };   // refcoun
 struct RefVt { virtual void AddRef(); virtual void Release(); };
 struct RefA { uint32_t pad0; RefVt ref; };       // polymorphic subobject at +0x4
 struct RefB { virtual void AddRef(); virtual void Release(); };
-struct RefPair {
-  RefA* a;
-  RefB* b;
-  RefPair* Assign(const RefPair* o);             // 0x6b1ef0
-};
-// the constructors' and destructor's view of RefPair: two reference-holding members; constructing one adds a
-// reference, destroying one releases it, and a throw while building the second unwinds the first
+// a save area node value: two reference-holding members; constructing one adds a reference, destroying one
+// releases it, and a throw while building the second unwinds the first
 struct RefAHold {
   RefA* p;
   RefAHold(RefA* x) : p(x) { if (p != 0) { p->ref.AddRef(); } }
@@ -137,13 +132,11 @@ struct RefBHold {
 struct RefPairObj {
   RefAHold a;
   RefBHold b;
-  RefPairObj(RefA* x, RefB* y);                  // 0x6b1dc0
-  ~RefPairObj();                                 // 0x6b1e20
-};
-struct RefPairCopy {
-  RefAHold a;
-  RefBHold b;
-  RefPairCopy(const RefPairCopy& o);             // 0x6b1e90
+  RefPairObj() : a(0), b(0) {}
+  __declspec(noinline) RefPairObj(RefA* x, RefB* y);                     // 0x6b1dc0
+  __declspec(noinline) RefPairObj(const RefPairObj& o);                  // 0x6b1e90
+  __declspec(noinline) ~RefPairObj();                                    // 0x6b1e20
+  __declspec(noinline) RefPairObj& operator=(const RefPairObj& o);       // 0x6b1ef0
 };
 struct EaHeader { uint32_t mRefCount; };            // 4 bytes in front of every EA allocation
 static inline void FreeOwned(void* p) {
@@ -272,29 +265,15 @@ virtual void s6c();
 // ---- items of slice s006b18c0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern SaveAreaMap g_saveAreas;
 
 // ---- items of slice s006b27f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void EnsureDirectoryExists(const wchar_t* dir);           // 0x00932ae0
-extern void ReadExtensionMappingsFromPropFile(uint32_t group, void* db);   // 0x006b2110
+extern bool EnsureDirectoryExists(const wchar_t* dir);           // 0x00932ae0
+extern void ReadExtensionMappingsFromPropFile(uint32_t group, IExtMapSink* db);   // 0x006b2110
 static const float g_13eb95c = 3.0f;                                          // 0x013eb95c
-extern bool CreateDirectorySave(uint32_t id, const wchar_t* a, void* b, void* c);   // 0x006b2620
-struct RefVt5 { virtual void AddRef(); virtual void Release(); };
-struct RefA5 { uint32_t pad0; RefVt5 ref; };
-struct RefB5 { virtual void AddRef(); virtual void Release(); };
-struct RefPair5 {
-  RefA5* a;
-  RefB5* b;
-  RefPair5() : a(0), b(0) {}
-  RefPair5(void* pa, void* pb);               // 0x006b1dc0
-  RefPair5(const RefPair5& o);                // 0x006b1e90
-  ~RefPair5();                                // 0x006b1e20
-  RefPair5& operator=(const RefPair5& o);     // 0x006b1ef0
-};
 struct SavePair {                             // eastl::pair<const unsigned, cSPSaveArea>
   uint32_t first;
-  RefPair5 second;
-  SavePair(const uint32_t& k, const RefPair5& v) : first(k), second(v) {}
+  RefPairObj second;
+  SavePair(const uint32_t& k, const RefPairObj& v) : first(k), second(v) {}
 };
 struct SavePairResult { struct RBNode5* node; bool inserted; };
 struct RBNode5;
@@ -304,7 +283,7 @@ struct RBNode5 {
   uint32_t m8;      // +0x08
   uint32_t mc;      // +0x0c
   uint32_t m10;     // +0x10
-  RefPair5 val;     // +0x14
+  RefPairObj val;     // +0x14
 };
 struct SaveObj5 {
   virtual void v0();
@@ -322,10 +301,11 @@ struct SaveMap5 {
   uint32_t f10;      // +0x10
   uint32_t f14;      // +0x14
   void Nuke(RBNode5* n);   // 0x6b2aa0 (thiscall, this ignored)
-  RefPair5& Index(const uint32_t& key);      // 0x6b3680 operator[]
+  RefPairObj& Index(const uint32_t& key);      // 0x6b3680 operator[]
   void DoInsertValue(SavePairResult* sret, RBNode5* hint, const SavePair& v, TrueTag5 unique);   // 0x6b3520
 };
 extern SaveMap5 g_m5;
+static __forceinline SaveAreaMap& SaveAreas() { return *(SaveAreaMap*)&g_m5; }
 struct IRef6 { virtual void AddRef(); virtual void Release(); };      // plain AddRef/Release interface
 struct IRefSub { virtual void AddRef(); virtual void Release(); };    // refcount sub-object at +4 of the db objects
 struct WStrA {
@@ -404,11 +384,6 @@ struct IRef6_s006b_37d0 {
 struct SaveObj6 { uint32_t pad0; IRef6_s006b_37d0 ref; };   // refcounted through the +4 subobject
 struct SaveRef6 { SaveObj6* p; SaveRef6() : p(0) {} ~SaveRef6() { if (p) p->ref.Release(); } };
 struct Ref6b { IRef6_s006b_37d0* p; Ref6b() : p(0) {} ~Ref6b() { if (p) p->Release(); } };
-struct cString6 {
-  cString6();   // 0x006b5060
-  ~cString6();   // 0x006b5240
-  char data[8];
-};
 bool CreateDirectorySave(uint32_t root, const wchar_t* name, SaveObj6** out, uint32_t key);   // 0x006b2620
 extern "C" bool SP_CreateLocationSave(uint32_t id, const wchar_t* name, IRef6** out, void* extra, bool package) throw(...);   // 0x006b3430
 extern "C" bool SP_CreatePackageSave(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile) throw(...);   // 0x006b3240
@@ -423,7 +398,7 @@ extern PropListFn6* g_appProps6;   // 0x15fd918
 struct WStr6 : SP::string {
   wchar_t* b; wchar_t* e; wchar_t* cap; void* alloc;
   WStr6() : b(0), e(0), cap(0) {}
-  int rfind(wchar_t c, int pos);   // 0x0041dfc0
+  int rfind(wchar_t c, unsigned int pos);   // 0x0041dfc0
   ~WStr6() { if ((((char*)cap - (char*)b) & ~1) > 2 && b) operator delete[](b); }   // byte capacity, signed compare
 };
 struct Key3 { uint32_t inst, type, group; };
@@ -461,7 +436,7 @@ struct Fmt6 {
   V6(0) V6(1) V6(2) V6(3) V6(4) V6(5) V6(6) V6(7) V6(8) V6(9)
   virtual bool Write(void* key, IStream6* strm, int z, uint32_t type);   // 0x28
 };
-void SPKeyFromName(void* k, const wchar_t* name, uint32_t type, uint32_t group);   // 0x0068d840
+bool SPKeyFromNameW(EA::ResourceMan::Key* k, const wchar_t* name, uint32_t type, uint32_t group);   // 0x0068d840
 #define REL6(s) do { if (s) { out.p = 0; (s)->ref.Release(); } } while (0)
 #define SAVE_DIR6(root, nm, key) \
   ok = CreateDirectorySave(root, nm, &out.p, key); s = out.p; if (ok) SP_RegisterSaveArea(key, s, 0)
@@ -496,41 +471,41 @@ RefPairObj::~RefPairObj()
 }
 
 // @ 0x006b1e90
-RefPairCopy::RefPairCopy(const RefPairCopy& o)
+RefPairObj::RefPairObj(const RefPairObj& o)
   : a(o.a.p), b(o.b.p)
 {
 }
 
 // @ 0x006b1ef0
-RefPair* RefPair::Assign(const RefPair* o)
+RefPairObj& RefPairObj::operator=(const RefPairObj& o)
 {
-  RefA* const pa = o->a;
-  RefA* const oldA = a;
+  RefA* const pa = o.a.p;
+  RefA* const oldA = a.p;
   if (pa != oldA) {
     if (pa != 0)
       pa->ref.AddRef();
-    a = pa;
+    a.p = pa;
     if (oldA != 0)
       oldA->ref.Release();
   }
-  RefB* const pb = o->b;
-  RefB* const oldB = b;
+  RefB* const pb = o.b.p;
+  RefB* const oldB = b.p;
   if (pb != oldB) {
     if (pb != 0)
       pb->AddRef();
-    b = pb;
+    b.p = pb;
     if (oldB != 0)
       oldB->Release();
   }
-  return this;
+  return *this;
 }
 
 // @ 0x006b1f60
 namespace SP {
 extern "C" bool IsSaveArea(EA::ResourceMan::Database const * p) throw(...)
 {
-  uint32_t* it = g_saveAreas.root;
-  while (it != &g_saveAreas.head) {
+  uint32_t* it = SaveAreas().root;
+  while (it != &SaveAreas().head) {
     if (it[5] == (uint32_t)p) {
       return true;
     }
@@ -544,8 +519,8 @@ extern "C" bool IsSaveArea(EA::ResourceMan::Database const * p) throw(...)
 void* SP_GetSaveArea(uint32_t key)
 {
   uint32_t* out;
-  g_saveAreas.find((void**)&out, &key);
-  if (out != &g_saveAreas.head) {
+  SaveAreas().find((void**)&out, &key);
+  if (out != &SaveAreas().head) {
     return (void*)out[5];
   }
   return 0;
@@ -555,7 +530,7 @@ void* SP_GetSaveArea(uint32_t key)
 namespace SP {
 void FlushAllSaveAreas()
 {
-  for (uint32_t* it = g_saveAreas.root; it != &g_saveAreas.head;
+  for (uint32_t* it = SaveAreas().root; it != &SaveAreas().head;
        it = (uint32_t*)RBTreeIncrement((RBNode*)it)) {
     SaveObj* o = (SaveObj*)it[6];
     if (o != 0) {
@@ -570,8 +545,8 @@ bool FUN_006b2000(void* p, char flag)
 {
   uint32_t key = 0x11ac19c;
   uint32_t* out;
-  g_saveAreas.find((void**)&out, &key);
-  if (out == &g_saveAreas.head) {
+  SaveAreas().find((void**)&out, &key);
+  if (out == &SaveAreas().head) {
     return false;
   }
   SaveObj* o = (SaveObj*)out[5];
@@ -592,8 +567,8 @@ void __cdecl SendSel::FreeTarget(Target* p, int flag)
 {
   uint32_t key = 0x11ac1ac;
   uint32_t* out;
-  g_saveAreas.find((void**)&out, &key);
-  if (out == &g_saveAreas.head) {
+  SaveAreas().find((void**)&out, &key);
+  if (out == &SaveAreas().head) {
     return;
   }
   SaveObj* o = (SaveObj*)out[5];
@@ -639,7 +614,7 @@ void ReadExtensionMappingsFromPropFile(uint32_t propKey, IExtMapSink* sink)
 // @ 0x006b22a0
 void* SP_UpdateSaveAreas(void* p)
 {
-  for (uint32_t* it = g_saveAreas.root; it != &g_saveAreas.head;
+  for (uint32_t* it = SaveAreas().root; it != &SaveAreas().head;
        it = (uint32_t*)RBTreeIncrement((RBNode*)it)) {
     SaveObj* o = (SaveObj*)it[5];
     if (o->Call34(p, 0, (void*)1, (void*)6, (void*)1, 0)) {
@@ -653,7 +628,7 @@ void* SP_UpdateSaveAreas(void* p)
 void* FUN_006b22f0(void* p)
 {
   ResourceMgr4* rm = (ResourceMgr4*)SP::ResourceManager();
-  for (uint32_t* it = g_saveAreas.root; it != &g_saveAreas.head;
+  for (uint32_t* it = SaveAreas().root; it != &SaveAreas().head;
        it = (uint32_t*)RBTreeIncrement((RBNode*)it)) {
     SaveObj* o = (SaveObj*)it[5];
     if (rm->Call30(p, 0, o) != 0) {
@@ -666,7 +641,7 @@ void* FUN_006b22f0(void* p)
 // @ 0x006b2350
 void SP_SomethingAllSaveAreas()
 {
-  for (uint32_t* it = g_saveAreas.root; it != &g_saveAreas.head;
+  for (uint32_t* it = SaveAreas().root; it != &SaveAreas().head;
        it = (uint32_t*)RBTreeIncrement((RBNode*)it)) {
     SaveObj* o = (SaveObj*)it[5];
     o->Call24();
@@ -677,8 +652,8 @@ void SP_SomethingAllSaveAreas()
 extern "C" void FUN_006b2400(uint32_t key) throw(...)
 {
   uint32_t* out;
-  g_saveAreas.find((void**)&out, &key);
-  if (out == &g_saveAreas.head) {
+  SaveAreas().find((void**)&out, &key);
+  if (out == &SaveAreas().head) {
     return;
   }
   SaveAreaObj* o = (SaveAreaObj*)out[5];
@@ -762,10 +737,10 @@ extern "C" bool __cdecl SP_cAppSystem_CreateHTTPServer(uint32_t id, const wchar_
         return false;
     }
     srv->Release();
-    ReadExtensionMappingsFromPropFile(0x1c7ac81, files);
+    ReadExtensionMappingsFromPropFile(0x1c7ac81, (IExtMapSink*)files);
     if (extraGroup) {
         files->SetMappingFile(extraGroup);
-        ReadExtensionMappingsFromPropFile(extraGroup, files);
+        ReadExtensionMappingsFromPropFile(extraGroup, (IExtMapSink*)files);
     }
     if (srv->Start(3, 4, 0)) {
         if (((IResManager6*)SP::ResourceManager())->RegisterDatabase(1, srv, 1000)) {
@@ -783,9 +758,9 @@ extern "C" bool __cdecl SP_cAppSystem_CreateHTTPServer(uint32_t id, const wchar_
     return false;
 }
 
-// Destruction view of the node value (RefPair5, ~ at 0x006b1e20) as Nuke inlines it: b is released, then a.
-struct RefAHold5 { RefA5* p; ~RefAHold5() { if (p) p->ref.Release(); } };
-struct RefBHold5 { RefB5* p; ~RefBHold5() { if (p) p->Release(); } };
+// Destruction view of the node value (RefPairObj, ~ at 0x006b1e20) as Nuke inlines it: b is released, then a.
+struct RefAHold5 { RefA* p; ~RefAHold5() { if (p) p->ref.Release(); } };
+struct RefBHold5 { RefB* p; ~RefBHold5() { if (p) p->Release(); } };
 struct RefPairView5 { RefAHold5 a; RefBHold5 b; };
 
 // @ 0x006b2aa0
@@ -969,7 +944,7 @@ extern "C" bool __cdecl SP_CreateLocationSave(uint32_t id, const wchar_t* name, 
         ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)((unsigned short const*)(L".package")), (unsigned short const*)((unsigned short const*)(WStrEnd(L".package"))));
         return cDirectoriesCheat_Execute(id, kEmptyString16, path.mpBegin, out);
     }
-    return CreateDirectorySave(id, name, out, extra);
+    return CreateDirectorySave(id, name, (SaveObj6**)out, (uint32_t)extra);
 }
 
 // @ 0x006b3610
@@ -989,7 +964,7 @@ void FUN_006b3610()
 }
 
 // @ 0x006b3680
-RefPair5& SaveMap5::Index(const uint32_t& key)
+RefPairObj& SaveMap5::Index(const uint32_t& key)
 {
   RBNode5* end = (RBNode5*)&head;
   RBNode5* pRangeEnd = end;
@@ -1004,7 +979,7 @@ RefPair5& SaveMap5::Index(const uint32_t& key)
   }
   RBNode5* it = pRangeEnd;
   if (it == end || key < it->m10) {
-    RefPair5 tmp;
+    RefPairObj tmp;
     SavePair p(key, tmp);
     SavePairResult r;
     DoInsertValue(&r, it, p, TrueTag5());
@@ -1016,30 +991,30 @@ RefPair5& SaveMap5::Index(const uint32_t& key)
 // @ 0x006b3760
 void __cdecl SP_RegisterSaveArea(uint32_t key, void* a, void* b)
 {
-  g_m5.Index(key) = RefPair5(a, b);
+  g_m5.Index(key) = RefPairObj((RefA*)a, (RefB*)b);
 }
 
 // @ 0x006b37d0
 void SP_CreateDefaultSaveAreas()
 {
-  cString6 str;
+  SP::cString str;
   SaveRef6 out;
   Ref6b out2;
   SaveObj6* s;
   bool ok;
 
-  ((SP::cString*)&str)->Load(0x19f76d11, 0x5ca8d99, L"Pictures");
-  ok = CreateDirectorySave(0xa0214b, ((SP::cString*)&str)->c_str(), &out.p, 0x11ac196);
+  str.Load(0x19f76d11, 0x5ca8d99, L"Pictures");
+  ok = CreateDirectorySave(0xa0214b, str.c_str(), &out.p, 0x11ac196);
   s = out.p;
   if (ok) SP_RegisterSaveArea(0x11ac196, s, 0);
-  ((SP::cString*)&str)->Load(0x19f76d11, 0x5ca8d98, L"Movies");
+  str.Load(0x19f76d11, 0x5ca8d98, L"Movies");
   REL6(s);
-  ok = CreateDirectorySave(0xa0214b, ((SP::cString*)&str)->c_str(), &out.p, 0x11ac197);
+  ok = CreateDirectorySave(0xa0214b, str.c_str(), &out.p, 0x11ac197);
   s = out.p;
   if (ok) SP_RegisterSaveArea(0x11ac197, s, 0);
-  ((SP::cString*)&str)->Load(0x19f76d11, 0x5ca8d9a, L"Animations");
+  str.Load(0x19f76d11, 0x5ca8d9a, L"Animations");
   REL6(s);
-  ok = CreateDirectorySave(0xa0214b, ((SP::cString*)&str)->c_str(), &out.p, 0x11ac198);
+  ok = CreateDirectorySave(0xa0214b, str.c_str(), &out.p, 0x11ac198);
   s = out.p;
   if (ok) SP_RegisterSaveArea(0x11ac198, s, 0);
   REL6(s);
@@ -1162,7 +1137,7 @@ extern "C" bool SP_SaveNamedResource(KeyRef6* key, const wchar_t* name, Res6* re
     if (ext) ((UrlString_s0059_9bb0*)&str)->AppendString(ext);
     else str.sprintf("0x%08x", k.type);
   }
-  SPKeyFromName(&k.inst, str.b, k.type, k.group);
+  SPKeyFromNameW((EA::ResourceMan::Key*)&k.inst, str.b, k.type, k.group);
   if (r2) {
     wchar_t buf[256];
     if (r2->GetPath(&k.inst, buf)) {

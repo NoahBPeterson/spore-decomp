@@ -84,15 +84,9 @@ struct MyVector8 {
     void resize(unsigned n);
     void DoInsertValue(void* pos, void* v);   // 0x007e1340
 };
-typedef void* (__thiscall* AddSplitInstanceFn)(void* self, void* out, int key, cSPTransform_s007e_06b0* t, int flag);
-void* AddSplitInstance(void* out, int key, cSPTransform_s007e_06b0* t, int flag);  // 0x007d7640
-struct SplitInstRef_s007e_15b0 {
-    int mKey;
-    int mIndex;
-    SplitInstRef_s007e_15b0() {}
-};
-struct SplitMgr_s007e_15b0 {
-    SplitInstRef_s007e_15b0 AddSplitInstance(int key, cSPTransform_s007e_06b0* t, int flag);  // 0x007d7640
+struct cSplitInstanceRef { int mSplitID; int mKey; };
+struct cSplitManager {
+    cSplitInstanceRef* AddSplitInstance(cSplitInstanceRef* out, int index, int a, int b);  // 0x007d7640
 };
 struct VtblObj {
 virtual void v0();
@@ -267,11 +261,12 @@ void cSplitControllerEffect::Start(int unused)
 {
     (void)unused;
     if (!field14 && mpState) {
-        SplitInstRef_s007e_15b0* end = (SplitInstRef_s007e_15b0*)vecEnd;
-        for (SplitInstRef_s007e_15b0* it = (SplitInstRef_s007e_15b0*)vecBegin; it != end; ++it)
+        cSplitInstanceRef* end = (cSplitInstanceRef*)vecEnd;
+        for (cSplitInstanceRef* it = (cSplitInstanceRef*)vecBegin; it != end; ++it)
         {
-            SplitMgr_s007e_15b0* mgr = (SplitMgr_s007e_15b0*)mpState;
-            *it = mgr->AddSplitInstance(it->mKey, &mTransform, 0);
+            cSplitManager* mgr = (cSplitManager*)mpState;
+            cSplitInstanceRef ref;
+            *it = *mgr->AddSplitInstance(&ref, it->mSplitID, (int)&mTransform, 0);
         }
         field14 = 1;
     }

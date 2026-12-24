@@ -1,0 +1,12 @@
+{
+  "rw::graphics::ActiveState": {
+    "decl_overrides": [
+      {
+        "decl": "static void Reset()",
+        "replace": "static void Reset();\n  static struct Matrix44Affine* m_transform;                            // 0x016f85ac\n  static unsigned int m_shaderDataDirty[];                              // 0x016f89f8",
+        "evidence": "static data of the D3D9 driver mirror: dev PDB names m_transform (0x016f85ac) and m_shaderDataDirty (0x016f89f8), stored by CompiledState and ActiveState::Reset"
+      }
+    ],
+    "evidence": "static data members and declaration overrides only; layout is the PDB layout"
+  }
+}

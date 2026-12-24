@@ -49,7 +49,7 @@ struct Patch19 {             // patch/params argument of the init functions
 struct Codec {               // decoder instance (this = Dec19::codec)
     int  FUN_01156df0(void** out, int n);          // 0x1156df0
     int FUN_01156dd0();                           // 0x1156dd0
-    void FUN_01156d70(void* p, int n, void* q);    // 0x1156d70
+    int FUN_01156d70(int p, int n, int q);       // 0x1156d70
     void FUN_01157410();                           // 0x1157410
     void FUN_01157430();                           // 0x1157430
 };
@@ -68,7 +68,7 @@ static __forceinline void StartCodec_01141f90(const Patch19* patch)
     Codec* const codec = new Layer3Codec_01141f90;
     gEaLayer3Decoder->codec = codec;
     codec->FUN_01156dd0();
-    ((Codec*)gEaLayer3Decoder->codec)->FUN_01156d70((void*)patch->f00, 0x7fffffff, (void*)patch->f0c);
+    ((Codec*)gEaLayer3Decoder->codec)->FUN_01156d70((int)patch->f00, 0x7fffffff, (int)patch->f0c);
 }
 // @ 0x01141f90
 extern "C" int FUN_01141dd0(SndFilter* f, int n, int unused, void* buf);   // 0x01141dd0 (mix/_at_01140000.obj)

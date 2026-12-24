@@ -5,16 +5,16 @@
 #include "game/types.h"
 #include "rw/audio/core/System.h"
 
-// local stand-in for the EALayer3Core constructor (0x01149f70), defined in ealayer31/ealayer3core.cpp
+#include <string.h>
+#include <new>
+// the EALayer3Core constructor (0x01149f70), defined in ealayer31/ealayer3core.cpp
 namespace rw { namespace audio { namespace core {
-class EALayer3Core_s01149f70 {
+class EALayer3Core {
 public:
-    void* FUN_01149f70(int);   // 0x01149f70 EALayer3Core::EALayer3Core(int)
+    EALayer3Core(int n);
 };
 } } }
-
-// 0x011e073e: the array operator new that builds the per-core storage
-extern void __cdecl operator_new_arr(void*, int, int);
+#pragma function(memset)
 
 static rw::audio::core::System* sys_of(int p) { return (rw::audio::core::System*)*(int*)(p + 4); }
 
@@ -41,9 +41,9 @@ bool __cdecl FUN_01136cc0(int param_1, uint8_t param_2)
         uint32_t p = (uint32_t)(base + 0xf) & ~0xf;
         *(uint32_t*)slot = p;
         base = p + 0x2e0;
-        operator_new_arr((void*)p, 0, 0x2e0);
+        memset((void*)p, 0, 0x2e0);
         void* core = (void*)*(int*)slot;
-        void* r = core ? ((rw::audio::core::EALayer3Core_s01149f70*)core)->FUN_01149f70(half + 1) : 0;
+        void* r = core ? new (core) rw::audio::core::EALayer3Core(half + 1) : 0;
         *(int*)slot = (int)r;
         *(int*)(*(int*)slot + 0x2dc) = *(int*)(param_1 + 4);
     }

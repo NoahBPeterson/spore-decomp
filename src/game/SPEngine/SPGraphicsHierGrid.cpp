@@ -31,7 +31,7 @@ inline int CeilToInt(float f)
 extern "C" const uint16_t kMortonTable[32];                             // 0x015352a8
 extern const float kHierGridRadiusScale;                            // 0x01535500
 namespace eastl { extern void* gpEmptyBucketArray[]; }
-extern void* gSpApp;                                                // 0x015fd918
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
 
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 void operator delete(void* p);                                      // 0x00f47380
@@ -41,18 +41,66 @@ inline void* operator new(size_t size, const char* pName, int flags, unsigned de
 }
 inline void operator delete(void*, const char*, int, unsigned, const char*, int) {}
 inline void* operator new(size_t, void* p) { return p; }
-void EFreeNothrow(void* p) throw();                                 // 0x00f47380
+void operator delete[](void* p) throw();                             // 0x00f47380
 
 unsigned __cdecl CellMaskHash(unsigned cellID);                     // 0x00700c00
 void __cdecl GetParentChildInfo(unsigned cellID, unsigned* parent, unsigned* child); // 0x00700b70
 void __cdecl ChildCellIDs(unsigned cellID, int* out8);              // 0x00700bb0
-void __stdcall HashTableClearBuckets(void** buckets, unsigned count); // 0x00702660
 
+struct SlotRecord {
+    unsigned mHeader;
+    int mGridLevel;
+    unsigned mKey;
+    void* mPtr;
+};
+
+struct SlotDeque {
+    SlotRecord** mBlocks;       // +0x00
+    SlotRecord** mBlocksEnd;    // +0x04
+    SlotRecord** mBlocksCap;    // +0x08
+    void* mAllocator;           // +0x0c
+    unsigned mReserved;         // +0x10
+    int mTailIndex;             // +0x14
+    unsigned mSlotFree;         // +0x18
+    unsigned mSlotNext;         // +0x1c
+
+    unsigned DestroySlot(unsigned index);                                                 // 0x00700ff0
+    void Grow();                                                                          // 0x00702e00
+    unsigned CreateSlot(const void* value);                                               // 0x00703470
+    void DestroyAll(int unused);                                                          // 0x007075e0
+};
+
+struct CellEntry_00702a10 {
+    int mValue[5];   // +0x00
+    CellEntry_00702a10* mpNext;   // +0x14
+};
+struct RehashPolicy_00702a10 {
+    int mnMaxLoadFactor;   // +0x00
+    int mnGrowthFactor;   // +0x04
+    unsigned int mnNextResize;   // +0x08
+};
+struct CellTable_00702a10 {
+    int mnFunctors;   // +0x00
+    CellEntry_00702a10** mpBucketArray;   // +0x04
+    unsigned int mnBucketCount;   // +0x08
+    unsigned int mnElementCount;   // +0x0c
+    RehashPolicy_00702a10 mRehashPolicy;   // +0x10
+    static __forceinline CellEntry_00702a10** AllocateBuckets(unsigned int count)
+    {
+        CellEntry_00702a10** const buckets = (CellEntry_00702a10**)operator new((count + 1) * 4, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+        memset(buckets, 0, count * 4);
+        *(unsigned int*)(buckets + count) = 0xffffffff;
+        return buckets;
+    }
+    CellTable_00702a10(const CellTable_00702a10& other);
+};
 namespace {
 
 typedef eastl::ListNode<void*> ObjListNode;
 typedef eastl::hash_node<eastl::pair<const unsigned int, SP::cCellInfo> > CellNode;
 typedef eastl::hash_map<unsigned int, SP::cCellInfo, eastl::hash<unsigned int>, eastl::equal_to<unsigned int>, eastl::allocator, 0> CellHashMap;
+
+inline void* NodeValue(eastl::ListNodeBase* node) { return static_cast<ObjListNode*>(node)->mValue; }
 
 struct ListIterator {
     ObjListNode* mpNode;
@@ -90,69 +138,46 @@ struct CellMap : public CellHashMap {
         return out;
     } // 0x00a3b2c0
     CellNode* Insert(HashIterator* out, const value_type& value, UniqueKeys unique);       // 0x00702ea0
-    HashIterator* Erase(HashIterator* out, CellNode* node, CellNode** bucket);            // 0x007028e0
-    CellIter DoErase(CellIter i);                                           // 0x007028e0 (eastl erase(iterator))
-    void* CloneEntry(CellNode* src);                                                      // 0x00702980
-    CellMap* CopyConstruct(const CellMap& src);                                           // 0x00702a10
+    __declspec(noinline) CellIter DoErase(CellIter i);                                           // 0x007028e0 (eastl erase(iterator))
+    __declspec(noinline) void* CloneEntry(CellNode* src);                                                      // 0x00702980
     CellMap& Assign(const CellMap& src);                                                  // 0x00702f60
     SP::cCellInfo* Index(unsigned* key);                                                  // 0x00703360
     void SwapWith(CellMap* other);                                                        // 0x00dc8ba0
-    void ClearBuckets(CellNode** buckets, unsigned count);
+    void ClearBuckets(CellNode** buckets, unsigned count) throw();                        // 0x00702660
 };
 
-struct CellMapTemp : public CellHashMap {
-    CellMapTemp(const CellMap& src);                                                      // 0x00702a10
-    void FreeNodes(CellNode** buckets, unsigned count) throw();                           // 0x00702660
+inline CellTable_00702a10& AsCellTable(const CellHashMap& map)
+{
+    return *reinterpret_cast<CellTable_00702a10*>(const_cast<CellHashMap*>(&map));
+}
+
+struct CellMapTemp : public CellTable_00702a10 {
+    unsigned mAllocator;
+    CellMapTemp(const CellMap& src)                                                       // 0x00702a10
+        : CellTable_00702a10(AsCellTable(src)) {}
     ~CellMapTemp()
     {
-        FreeNodes(mpBucketArray, mnBucketCount);
+        reinterpret_cast<CellMap*>(this)->ClearBuckets(reinterpret_cast<CellNode**>(mpBucketArray), mnBucketCount);
         mnElementCount = 0;
         if (mnBucketCount > 1)
-            EFreeNothrow(mpBucketArray);
+            operator delete[](mpBucketArray);
     }
 };
 
 struct cGridAccess : public SP::cGrid {
-    void Destroy();                                                                       // 0x00702ff0
+    void Destroy() throw();                                                               // 0x00702ff0
     cGridAccess* CopyConstruct(const SP::cGrid& src);                                     // 0x00703050
 };
 
 struct GridVector : public eastl::vector<SP::cGrid, eastl::sp_vector_allocator> {
-    SP::cGrid* Erase(SP::cGrid* first, SP::cGrid* last);                                  // 0x00703da0
-    void Insert(SP::cGrid* pos, unsigned n, const SP::cGrid* value);                      // 0x00703df0
+    __declspec(noinline) SP::cGrid* Erase(SP::cGrid* first, SP::cGrid* last);             // 0x00703da0
+    __declspec(noinline) void Insert(SP::cGrid* pos, unsigned n, const SP::cGrid* value); // 0x00703df0
     void Destroy(SP::cGrid* first, SP::cGrid* last);                                      // 0x007035a0
     void Resize(unsigned n);                                                              // 0x00704140
 };
 
-struct SlotRecord {
-    unsigned mHeader;
-    int mGridLevel;
-    unsigned mKey;
-    void* mPtr;
-};
-
-struct SlotDeque {
-    SlotRecord** mBlocks;       // +0x00
-    SlotRecord** mBlocksEnd;    // +0x04
-    SlotRecord** mBlocksCap;    // +0x08
-    void* mAllocator;           // +0x0c
-    unsigned mReserved;         // +0x10
-    int mTailIndex;             // +0x14
-    unsigned mSlotFree;         // +0x18
-    unsigned mSlotNext;         // +0x1c
-
-    unsigned DestroySlot(unsigned index);                                                 // 0x00700ff0
-    void Grow();                                                                          // 0x00702e00
-    unsigned CreateSlot(const void* value);                                               // 0x00703470
-    void DestroyAll(int unused);                                                          // 0x007075e0
-};
-
-struct ObjListWrapper : public eastl::list<void*, eastl::allocator> {
-    ObjListWrapper* CopyFrom(const ObjListWrapper& other);                                // 0x00701170
-};
-
 // eastl::list<void*>'s copy constructor as retail compiled it (eastl/list.h declares no constructors, so the
-// callers above reach it through ObjListWrapper::CopyFrom, the same address). ListBase's constructor makes the
+// callers construct it in place). ListBase's constructor makes the
 // empty anchor and its destructor frees the nodes if the insert throws.
 struct FalseType {};
 struct ObjListBase {
@@ -168,6 +193,11 @@ struct ObjList : public ObjListBase {
     };
     void DoInsert(eastl::ListNodeBase* pos, const_iterator first, const_iterator last, FalseType);   // 0x007010b0
 };
+
+inline ObjList& AsObjList(const eastl::ListNodeBase& node)
+{
+    return *reinterpret_cast<ObjList*>(const_cast<eastl::ListNodeBase*>(&node));
+}
 
 struct EhLocalGuard {
     int mState;
@@ -188,8 +218,7 @@ struct CellInfoCopy {
     unsigned char mOctantFlags;
     CellInfoCopy(const CellInfoCopy& other)
     {
-        reinterpret_cast<ObjListWrapper*>(&mNode)->CopyFrom(
-            *reinterpret_cast<const ObjListWrapper*>(&other.mNode));
+        AsObjList(mNode).ObjList::ObjList(AsObjList(other.mNode));
         mOctantFlags = other.mOctantFlags;
     }
 };
@@ -319,21 +348,17 @@ inline SlotDeque* AsSlotDeque(unsigned char* bytes)
 }  // namespace
 
 // SP/cCellInfo.h declares this copy constructor with no body. Retail inlines it (0x00703360): the object list is
-// copied by the list's copy constructor 0x00701170 (ObjListWrapper::CopyFrom, a helper of this file, since
+// copied by the list's copy constructor 0x00701170 (ObjList, a helper of this file, since
 // eastl/list.h has no constructors), then the octant flags. The body needs that helper, so it is defined here.
 inline SP::cCellInfo::cCellInfo(const SP::cCellInfo& other)
 {
-    static_cast<ObjListWrapper*>(&mObjects)->CopyFrom(static_cast<const ObjListWrapper&>(other.mObjects));
+    AsObjList(mObjects.mNode).ObjList::ObjList(AsObjList(other.mObjects.mNode));
     mOctantFlags = other.mOctantFlags;
 }
 
-void __stdcall GridDestroyCount(SP::cGrid* first, SP::cGrid* last);                         // 0x007035a0
 SP::cGrid* __cdecl GridCopyForward(SP::cGrid* first, SP::cGrid* last, SP::cGrid* dst);    // 0x00703620
-void __cdecl SlotVectorDestroy(void* self, unsigned index);                                 // 0x00700ff0
 SP::cGrid* __cdecl GridAssignBackward(SP::cGrid* first, SP::cGrid* last, SP::cGrid* dstEnd); // 0x00703690
 void __cdecl GridAssignFill(SP::cGrid* first, SP::cGrid* last, const SP::cGrid* src);     // 0x00703c80
-SP::cGrid* __cdecl GridUninitCopy(SP::cGrid** out, SP::cGrid* first, SP::cGrid* last, const SP::cGrid* dst); // 0x007030a0
-void __cdecl GridFillN(SP::cGrid* dst, unsigned n, const SP::cGrid* value);               // 0x00703160
 SP::cGrid* __cdecl GridCopyConstructRange(SP::cGrid* first, SP::cGrid* last, SP::cGrid* dst); // 0x00703210
 SP::cGrid* __cdecl GridDestroyRange(SP::cGrid* first, SP::cGrid* last, SP::cGrid* ended); // 0x007032e0
 
@@ -475,6 +500,11 @@ unsigned __thiscall SlotDeque::DestroySlot(unsigned index)
     return index;
 }
 
+inline ObjListBase::~ObjListBase()
+{
+    ListFreeAnchor0(static_cast<ObjListNode*>(&mNode));
+}
+
 // @ 0x00701050
 ObjListNode** __stdcall ListInsertBefore(ObjListNode** out, ListIterator position, void** value)
 {
@@ -493,11 +523,11 @@ ObjListNode** __stdcall ListInsertBefore(ObjListNode** out, ListIterator positio
 }
 
 // @ 0x007010b0
-void __stdcall ListInsertRange(ObjListNode* pos, ListIterator first, ListIterator last, int tag)
+__declspec(noinline) void ObjList::DoInsert(eastl::ListNodeBase* where, const_iterator first, const_iterator last, FalseType)
 {
-    (void)tag;
-    for (; first.mpNode != last.mpNode; first.mpNode = static_cast<ObjListNode*>(first.mpNode->mpNext)) {
-        void** val = &first.mpNode->mValue;
+    ObjListNode* const pos = static_cast<ObjListNode*>(where);
+    for (; first.mpNode != last.mpNode; first.mpNode = static_cast<const ObjListNode*>(first.mpNode->mpNext)) {
+        void* const* val = &first.mpNode->mValue;
         ObjListNode* node = static_cast<ObjListNode*>(operator new[](sizeof(ObjListNode), "Graphics", 0, 0, kEastlAllocFile, 0xd1));
         if (&node->mValue)
             new (&node->mValue) void*(*val);
@@ -576,7 +606,7 @@ bool SP::cHierGrid::CullCellList(SP::cFrustumCull& frustum, unsigned int clipFla
             for (eastl::ListNodeBase* it = anchor->mpNext; it != anchor; it = it->mpNext) {
                 if (mQueryListIt == mQueryListEnd)
                     return true;
-                *mQueryListIt = static_cast<ObjListNode*>(it)->mValue;
+                *mQueryListIt = NodeValue(it);
                 mQueryListIt++;
             }
             if (level == mLeafLevel) {
@@ -695,7 +725,7 @@ void SP::cHierGrid::SphereRangeQueryFlat(float radius, const cSPVector3& pos)
                                 for (eastl::ListNodeBase* it = anchor->mpNext; it != anchor; it = it->mpNext) {
                                     if (mQueryListIt == mQueryListEnd)
                                         return;
-                                    *mQueryListIt = static_cast<ObjListNode*>(it)->mValue;
+                                    *mQueryListIt = NodeValue(it);
                                     mQueryListIt++;
                                 }
                             }
@@ -763,7 +793,7 @@ void SP::cHierGrid::BoxRangeQueryFlat(const cSPVector3& p0, const cSPVector3& p1
                                 for (eastl::ListNodeBase* it = anchor->mpNext; it != anchor; it = it->mpNext) {
                                     if (mQueryListIt == mQueryListEnd)
                                         return;
-                                    *mQueryListIt = static_cast<ObjListNode*>(it)->mValue;
+                                    *mQueryListIt = NodeValue(it);
                                     mQueryListIt++;
                                 }
                             }
@@ -848,7 +878,7 @@ void SP::cHierGrid::LineQueryFlat(const cSPVector3& p0, const cSPVector3& p1, fl
                                 for (eastl::ListNodeBase* it = anchor->mpNext; it != anchor; it = it->mpNext) {
                                     if (mQueryListIt == mQueryListEnd)
                                         return;
-                                    *mQueryListIt = static_cast<ObjListNode*>(it)->mValue;
+                                    *mQueryListIt = NodeValue(it);
                                     mQueryListIt++;
                                 }
                             }
@@ -864,13 +894,7 @@ void SP::cHierGrid::LineQueryFlat(const cSPVector3& p0, const cSPVector3& p1, fl
     } while (level <= mLeafLevel);
 }
 
-void __fastcall FUN_007075e0(void* self, int, int unused);   // 0x007075e0 SlotDeque::DestroyAll
-
 // Declarations the functions below use (from s00701a00.cpp).
-namespace port_00702500 {
-void __cdecl Deallocate(void* p) throw();
-}
-
 namespace port_00702500 {
 struct AllElements {};
 }
@@ -880,13 +904,12 @@ struct VectorStorage {
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
-    ~VectorStorage() { if (mpBegin != 0) Deallocate(mpBegin); }
+    ~VectorStorage() { if (mpBegin != 0) operator delete[](mpBegin); }
 };
 }
 
 namespace port_00702500 {
 struct OwnedVector : VectorStorage {
-    void DestroyElements(AllElements tag);      // 0x007075e0
     ~OwnedVector();
 };
 }
@@ -896,7 +919,7 @@ namespace port_00702500 {
 OwnedVector::~OwnedVector()
 {
     AllElements tag;
-    DestroyElements(tag);
+    reinterpret_cast<SlotDeque*>(this)->DestroyAll(*reinterpret_cast<int*>(&tag));   // 0x007075e0
 }
 }
 
@@ -936,7 +959,7 @@ void __thiscall PtrVector::Insert(void** pos, void** value)
 }
 
 // @ 0x00702660
-void __stdcall HashTableClearBuckets(CellNode** buckets, unsigned count)
+__declspec(noinline) void CellMap::ClearBuckets(CellNode** buckets, unsigned count) throw()
 {
     int i = 0;
     int v_l4 = i;
@@ -972,7 +995,7 @@ int SP::cHierGrid::FrustumQuery(SP::cFrustumCull& frustum, int count, void** con
 {
     if (count <= 0)
         return 0;
-    void* app = gSpApp;
+    void* app = SP::sAppProperties;
     void* renderer = *reinterpret_cast<void**>(static_cast<char*>(app) + 0x3c);
     mDebugDraw = *reinterpret_cast<int*>(static_cast<char*>(renderer) + 0x40) != 0;
     mQueryListIt = buffer;
@@ -981,7 +1004,7 @@ int SP::cHierGrid::FrustumQuery(SP::cFrustumCull& frustum, int count, void** con
     for (eastl::ListNodeBase* node = mOutOfGridObjects.mNode.mpNext; mQueryListIt < mQueryListEnd; node = node->mpNext) {
         if (node == &mOutOfGridObjects.mNode)
             break;
-        *mQueryListIt = static_cast<ObjListNode*>(node)->mValue;
+        *mQueryListIt = NodeValue(node);
         mQueryListIt++;
     }
     int result = mQueryListIt - buffer;
@@ -1001,7 +1024,7 @@ int SP::cHierGrid::SphereRangeQuery(float radius, const cSPVector3& pos, int cou
     for (eastl::ListNodeBase* node = mOutOfGridObjects.mNode.mpNext; mQueryListIt < mQueryListEnd; node = node->mpNext) {
         if (node == &mOutOfGridObjects.mNode)
             break;
-        *mQueryListIt = static_cast<ObjListNode*>(node)->mValue;
+        *mQueryListIt = NodeValue(node);
         mQueryListIt++;
     }
     int result = mQueryListIt - buffer;
@@ -1021,7 +1044,7 @@ int SP::cHierGrid::BoxRangeQuery(const cSPVector3& p0, const cSPVector3& p1, int
     for (eastl::ListNodeBase* node = mOutOfGridObjects.mNode.mpNext; mQueryListIt < mQueryListEnd; node = node->mpNext) {
         if (node == &mOutOfGridObjects.mNode)
             break;
-        *mQueryListIt = static_cast<ObjListNode*>(node)->mValue;
+        *mQueryListIt = NodeValue(node);
         mQueryListIt++;
     }
     int result = mQueryListIt - buffer;
@@ -1041,7 +1064,7 @@ int SP::cHierGrid::LineQuery(const cSPVector3& p0, const cSPVector3& p1, float r
     for (eastl::ListNodeBase* node = mOutOfGridObjects.mNode.mpNext; mQueryListIt < mQueryListEnd; node = node->mpNext) {
         if (node == &mOutOfGridObjects.mNode)
             break;
-        *mQueryListIt = static_cast<ObjListNode*>(node)->mValue;
+        *mQueryListIt = NodeValue(node);
         mQueryListIt++;
     }
     int result = mQueryListIt - buffer;
@@ -1092,31 +1115,6 @@ void* __thiscall CellMap::CloneEntry(CellNode* src)
     return node;
 }
 
-struct CellEntry_00702a10 {
-    int mValue[5];   // +0x00
-    CellEntry_00702a10* mpNext;   // +0x14
-};
-struct RehashPolicy_00702a10 {
-    int mnMaxLoadFactor;   // +0x00
-    int mnGrowthFactor;   // +0x04
-    unsigned int mnNextResize;   // +0x08
-};
-struct CellTable_00702a10 {
-    int mnFunctors;   // +0x00
-    CellEntry_00702a10** mpBucketArray;   // +0x04
-    unsigned int mnBucketCount;   // +0x08
-    unsigned int mnElementCount;   // +0x0c
-    RehashPolicy_00702a10 mRehashPolicy;   // +0x10
-    CellEntry_00702a10* AllocateNode(const CellEntry_00702a10* source);   // 0x00702980
-    static __forceinline CellEntry_00702a10** AllocateBuckets(unsigned int count)
-    {
-        CellEntry_00702a10** const buckets = (CellEntry_00702a10**)operator new((count + 1) * 4, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
-        memset(buckets, 0, count * 4);
-        *(unsigned int*)(buckets + count) = 0xffffffff;
-        return buckets;
-    }
-    CellTable_00702a10(const CellTable_00702a10& other);
-};
 // @ 0x00702a10
 CellTable_00702a10::CellTable_00702a10(const CellTable_00702a10& other)
     : mnFunctors(other.mnFunctors), mnBucketCount(other.mnBucketCount), mnElementCount(other.mnElementCount), mRehashPolicy(other.mRehashPolicy)
@@ -1127,7 +1125,8 @@ CellTable_00702a10::CellTable_00702a10(const CellTable_00702a10& other)
             const CellEntry_00702a10* source = other.mpBucketArray[i];
             CellEntry_00702a10** destination = mpBucketArray + i;
             while (source) {
-                *destination = AllocateNode(source);
+                *destination = static_cast<CellEntry_00702a10*>(reinterpret_cast<CellMap*>(this)->CloneEntry(
+                    reinterpret_cast<CellNode*>(const_cast<CellEntry_00702a10*>(source))));
                 destination = &(*destination)->mpNext;
                 source = source->mpNext;
             }
@@ -1200,8 +1199,8 @@ void* SP::cHierGrid::Clear(int index)
                 mGrids.mpBegin[lvl].mChildMask[w] &= static_cast<unsigned char>(~m);
             }
         }
-        HashIterator out;
-        AsCellMap(grid->mCells)->Erase(&out, it.mpNode, it.mpBucket);
+        CellIter found = { it.mpNode, it.mpBucket };
+        AsCellMap(grid->mCells)->DoErase(found);
         if (grid->mCells.mnElementCount == 0) {
             int lvl = rec->mGridLevel;
             int leaf = mLeafLevel;
@@ -1309,7 +1308,7 @@ CellMap& __thiscall CellMap::Assign(const CellMap& src)
 }
 
 // @ 0x00702ff0
-void __thiscall cGridAccess::Destroy()
+void __thiscall cGridAccess::Destroy() throw()
 {
     if (mMask) {
         operator delete(mMask);
@@ -1334,7 +1333,7 @@ cGridAccess* __thiscall cGridAccess::CopyConstruct(const SP::cGrid& src)
     mCentreOrigin.x = src.mCentreOrigin.x;
     mCentreOrigin.y = src.mCentreOrigin.y;
     mCentreOrigin.z = src.mCentreOrigin.z;
-    AsCellMap(mCells)->CopyConstruct(*AsCellMap(src.mCells));
+    AsCellTable(mCells).CellTable_00702a10::CellTable_00702a10(AsCellTable(src.mCells));
     mMask = src.mMask;
     mChildMask = src.mChildMask;
     return this;
@@ -1342,12 +1341,9 @@ cGridAccess* __thiscall cGridAccess::CopyConstruct(const SP::cGrid& src)
 
 // cGrid as eastl's uninitialized_copy constructs it: seven floats, the cell map (copied out of line),
 // the two mask pointers.
-struct GridCellsBase {
-    char mBytes[0x20];
-    GridCellsBase(const GridCellsBase& src);   // 0x00702a10 (hashtable copy constructor)
-};
-struct GridCellsV : GridCellsBase {     // hash_map: its copy ctor forwards to the base
-    GridCellsV(const GridCellsV& x) : GridCellsBase(x) {}
+struct GridCellsV : CellTable_00702a10 {     // hash_map: its copy ctor forwards to the base (0x00702a10)
+    unsigned mAllocator;
+    GridCellsV(const GridCellsV& x) : CellTable_00702a10(x) {}
 };
 struct GridV {
     float mCellSize, mHalfCellSize, mInvCellSize, mCellRadius;
@@ -1368,6 +1364,7 @@ struct GridIter {
 };
 inline bool operator!=(const GridIter& a, const GridIter& b) { return a.mIterator != b.mIterator; }
 struct GridNotTrivialTag {};
+inline GridIter GridAt(SP::cGrid* p) { return GridIter(reinterpret_cast<GridV*>(p)); }
 
 // @ 0x007030a0
 GridIter __cdecl GridUninitCopy(GridIter first, GridIter last, GridIter dest, GridNotTrivialTag)
@@ -1452,7 +1449,7 @@ unsigned __thiscall SlotDeque::CreateSlot(const void* value)
 }
 
 // @ 0x007035a0
-void __stdcall GridDestroyCount(SP::cGrid* first, SP::cGrid* last)
+__declspec(noinline) void GridVector::Destroy(SP::cGrid* first, SP::cGrid* last)
 {
     for (; first < last; ++first)
         AsGridAccess(first)->Destroy();
@@ -1620,16 +1617,17 @@ void __thiscall GridVector::Insert(SP::cGrid* pos, unsigned n, const SP::cGrid* 
             AsGridAccess(tmp)->CopyConstruct(*value);
             unsigned tail = static_cast<unsigned>(mpEnd - pos);
             SP::cGrid* oldEnd = mpEnd;
-            SP::cGrid* scratch;
             if (n < tail) {
-                GridUninitCopy(&scratch, oldEnd - n, oldEnd, oldEnd);
+                GridUninitCopy(GridAt(oldEnd - n), GridAt(oldEnd),
+                               GridAt(oldEnd), GridNotTrivialTag());
                 mpEnd += n;
                 GridAssignBackward(pos, oldEnd - n, oldEnd);
                 GridAssignFill(pos, pos + n, tmp);
             } else {
-                GridFillN(oldEnd, n - tail, tmp);
+                GridFillN(GridAt(oldEnd), n - tail, *GridAt(tmp), GridNotTrivialTag());
                 mpEnd += n - tail;
-                GridUninitCopy(&scratch, pos, oldEnd, mpEnd);
+                GridUninitCopy(GridAt(pos), GridAt(oldEnd),
+                               GridAt(mpEnd), GridNotTrivialTag());
                 mpEnd += tail;
                 GridAssignFill(pos, oldEnd, tmp);
             }
@@ -1646,11 +1644,11 @@ void __thiscall GridVector::Insert(SP::cGrid* pos, unsigned n, const SP::cGrid* 
             newBegin = static_cast<SP::cGrid*>(operator new(newCap * sizeof(SP::cGrid), "Graphics", 0, 0, kEastlAllocFile, 0xd1));
         SP::cGrid* p = GridCopyConstructRange(mpBegin, pos, newBegin);
         GridDestroyRange(mpBegin, pos, newBegin);
-        GridFillN(p, n, value);
+        GridFillN(GridAt(p), n, *GridAt(const_cast<SP::cGrid*>(value)), GridNotTrivialTag());
         SP::cGrid* q = GridCopyConstructRange(pos, mpEnd, p + n);
         GridDestroyRange(pos, mpEnd, p + n);
         if (mpBegin != 0 && reinterpret_cast<int*>(mpBegin)[-1] != 0)
-            EFreeNothrow(mpBegin);
+            operator delete[](mpBegin);
         mpBegin = newBegin;
         mpEnd = q;
         mpCapacity = newBegin + newCap;
@@ -1670,7 +1668,7 @@ bool SP::cHierGrid::Shutdown()
     SP::cGrid* begin = mGrids.mpBegin;
     SP::cGrid* end = mGrids.mpEnd;
     GridCopyForward(end, end, begin);
-    GridDestroyCount(end, end);
+    static_cast<GridVector*>(&mGrids)->Destroy(end, end);
     mGrids.mpEnd = end - (end - begin);
     for (eastl::ListNodeBase* n = mOutOfGridObjects.mNode.mpNext; n != &mOutOfGridObjects.mNode;) {
         eastl::ListNodeBase* nextNode = n->mpNext;
@@ -1679,7 +1677,7 @@ bool SP::cHierGrid::Shutdown()
     }
     mOutOfGridObjects.mNode.mpNext = &mOutOfGridObjects.mNode;
     mOutOfGridObjects.mNode.mpPrev = &mOutOfGridObjects.mNode;
-    SlotVectorDestroy(static_cast<void*>(mObjInfoSlots), 0);
+    AsSlotDeque(mObjInfoSlots)->DestroyAll(0);
     SlotDeque* slots = AsSlotDeque(mObjInfoSlots);
     slots->mSlotFree = 0x3fffffff;
     slots->mSlotNext = 0x3fffffff;
@@ -1708,12 +1706,20 @@ struct GridValue_00704140 {
     GridValue_00704140() : mA(0.0f), mB(0.0f), mC(0.0f), mD(0.0f), mX(0.0f), mY(0.0f), mZ(0.0f), mMask(0), mChildMask(0)
     {
     }
-    ~GridValue_00704140() throw();   // 0x00702ff0
+    ~GridValue_00704140() throw() { reinterpret_cast<cGridAccess*>(this)->Destroy(); }   // 0x00702ff0
 };
 struct GridVector_00704140 {
     GridValue_00704140* mpBegin; GridValue_00704140* mpEnd; GridValue_00704140* mpCapacity;
-    void DoInsertValues(GridValue_00704140* position, unsigned n, const GridValue_00704140& value);   // 0x00703df0
-    GridValue_00704140* erase(GridValue_00704140* first, GridValue_00704140* last);                  // 0x00703da0
+    void DoInsertValues(GridValue_00704140* position, unsigned n, const GridValue_00704140& value)   // 0x00703df0
+    {
+        reinterpret_cast<GridVector*>(this)->Insert(reinterpret_cast<SP::cGrid*>(position), n,
+                                                    reinterpret_cast<const SP::cGrid*>(&value));
+    }
+    GridValue_00704140* erase(GridValue_00704140* first, GridValue_00704140* last)                  // 0x00703da0
+    {
+        return reinterpret_cast<GridValue_00704140*>(reinterpret_cast<GridVector*>(this)->Erase(
+            reinterpret_cast<SP::cGrid*>(first), reinterpret_cast<SP::cGrid*>(last)));
+    }
     __forceinline void resize(unsigned n)
     {
         if (n > static_cast<unsigned>(mpEnd - mpBegin))

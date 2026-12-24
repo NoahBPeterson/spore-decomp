@@ -16,6 +16,8 @@ typedef unsigned short wchar_t_;
 struct AsyncOp_s011e8640;
 struct StreamSync;
 struct Handle;
+struct StreamFile { void queueRequest(void* node); void cancelRequest(void* node, unsigned int reason); };   // 0x011e6340, 0x011e6450
+void* StreamImpl_new(unsigned int size);                 // 0x011e6d20
 
 struct FsManager {                                   // 07 style manager (retail +0x10)
     char pad[0x10];
@@ -96,19 +98,17 @@ struct Handle {
     unsigned int pad24;                              // +0x24
     Handle(const char* path, unsigned int posHi, StreamSync* device) throw();   // 0x011ecdf0
     void Close();                                    // 0x011ecf40
-    void* operator new(unsigned int size);           // 0x011e6d20
+    void* operator new(unsigned int size) { return StreamImpl_new(size); }   // 0x011e6d20
 };
 
-struct StreamSync {
+struct StreamSync : StreamFile {
     char pad0[4];
     char mRunning;                                   // +0x04
     char mTerminate;                                 // +0x05
     char mIsVirtual;                                 // +0x06
     char pad7[0x119];
     void* mDriver;                                   // +0x120
-    int InsertOp(AsyncOp_s011e8640* op);                       // 0x011e6340
-    void WaitForOp(const AsyncOp_s011e8640* op, const unsigned int* timeout);     // 0x011e5da0
-    int ChangeOpPriority(AsyncOp_s011e8640* op, int prio);                   // 0x011e6450
+    void WaitForOp(void* slot, unsigned int* deadline);   // 0x011e5da0
     void* Open(const char* name, unsigned int flags, Handle** out); // 0x011e5b80
 };
 
@@ -214,7 +214,7 @@ int __cdecl AsyncOpDoRead(AsyncOp_s011e8640* op)
     op->mData = (char*)op->mData + got;
     if (op->mAmount > 0 && got == size)
     {
-        op->mDevice->InsertOp(op);
+        op->mDevice->queueRequest(op);
         return 0;
     }
     return 1;
@@ -247,7 +247,7 @@ void AsyncOp_s011e8640::SetPriority(int prio)
         StreamSync* dev = mDevice;
         if (dev->mIsVirtual)
             dev = GetFsManager()->mpDefaultDevice;
-        dev->ChangeOpPriority(this, prio);
+        dev->cancelRequest(this, prio);
     }
 }
 
@@ -259,7 +259,7 @@ int AsyncOp_s011e8640::GetStatus(const unsigned int& wait)
         StreamSync* dev = mDevice;
         if (dev->mIsVirtual)
             dev = GetFsManager()->mpDefaultDevice;
-        dev->WaitForOp(this, &wait);
+        dev->WaitForOp(this, (unsigned int*)&wait);
     }
     return mStatus;
 }
@@ -270,7 +270,7 @@ void* AsyncOp_s011e8640::GetResultHandle()
     StreamSync* dev = mDevice;
     if (dev->mIsVirtual)
         dev = GetFsManager()->mpDefaultDevice;
-    dev->WaitForOp(this, (const unsigned int*)g_14f6584);
+    dev->WaitForOp(this, (unsigned int*)g_14f6584);
     return mFileHandle;
 }
 
@@ -280,7 +280,7 @@ unsigned __int64 AsyncOp_s011e8640::GetResultSize()
     StreamSync* dev = mDevice;
     if (dev->mIsVirtual)
         dev = GetFsManager()->mpDefaultDevice;
-    dev->WaitForOp(this, (const unsigned int*)g_14f6584);
+    dev->WaitForOp(this, (unsigned int*)g_14f6584);
     return mTotalBytes;
 }
 
@@ -323,7 +323,7 @@ void AsyncOp_s011e8640::Read(IoStream* stream, void* data, unsigned __int64 pos,
         fn = NoOpCallback;
     mCallbackFunc = fn;
     mExecFunc = AsyncOpDoRead;
-    mDevice->InsertOp(this);
+    mDevice->queueRequest(this);
 }
 
 // @ 0x011e88a0
@@ -346,7 +346,7 @@ void AsyncOp_s011e8640::Write(IoStream* stream, void* data, unsigned __int64 pos
         fn = NoOpCallback;
     mCallbackFunc = fn;
     mExecFunc = AsyncOpDoWrite;
-    mDevice->InsertOp(this);
+    mDevice->queueRequest(this);
 }
 
 struct FreeRecord_s011e8920 {
@@ -405,7 +405,7 @@ void AsyncOp_s011e8640::Close(IoStream* stream, CompletionCallback cb, void* con
     mTotalBytes = 0;
     mDevice = stream->mpDevice;
     mExecFunc = AsyncOpDoClose;
-    mDevice->InsertOp(this);
+    mDevice->queueRequest(this);
 }
 
 // What the filesystem allocator is asked for: four pairs of size and alignment, of which the first is used here.
@@ -445,8 +445,8 @@ void AsyncOp_s011e8640::Open(const char* name, unsigned int flags, CompletionCal
     mCallbackFunc = cb;
     mExecFunc = AsyncOpDoOpen;
     if (mDevice->mIsVirtual)
-        GetFsManager()->mpDefaultDevice->InsertOp(this);
+        GetFsManager()->mpDefaultDevice->queueRequest(this);
     else
-        mDevice->InsertOp(this);
+        mDevice->queueRequest(this);
 }
 

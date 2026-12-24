@@ -35,7 +35,10 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "Simulator/cSpatialObject.h"
 #include "cSPTransform.h"
 #include "SP/cGameTimeManager.h"
+#include "SP/cGonzagoTimer.h"
 #include "cSPVector3.h"
+namespace EA { namespace Swarm { struct cTransform_s005a2600 { void PreRotateX(float); }; } }  // SPCinematicManager.cpp
+struct Loco_s00d2_0610 { int* GetVelocity(); };  // defined in SPGonzago/SmallFunctions.cpp
 namespace Simulator { struct SpatialEffect; }
 struct Vec3;
 struct cVehicle {  // defined in SPGonzago/SPVehicle.cpp
@@ -53,6 +56,7 @@ struct CStub_s00c9_ef20 {  // defined in SPGonzago/SPVehicle.cpp
     float* FUN_00c9f650(Vec3&);  // 0x00c9f650
 };
 struct cCivModeStrategy {  // defined in SPGonzago/SPCityModeStrategy.cpp
+    int HasCivTutorialOccurred(unsigned int);  // 0x00cf7830
     void* FindBuildableVehicle(unsigned int);  // 0x00cf7d40
 };
 namespace Simulator { struct SpatialEffect; }
@@ -329,10 +333,8 @@ class cEffectToggle {
     // members that never read `this` (Update passes it in ecx; they return with ret 8)
     void FUN_00e948b0(cEmitter* self, cEffectTarget* target);  // 0x00e948b0 start the target's emitters
     void FUN_00e94900(cEmitter* self, cEffectTarget* target);  // 0x00e94900 stop them
+    void AttachEffect(cEmitter* emitter, cEffectTarget* target, int i);   // 0x00e94ad0
 };
-}
-namespace SP {
-void __stdcall FUN_00e94ad0(cEmitter* self, cEffectTarget* target, int i);       // 0x00e94ad0
 }
 // ---- items of slice s00e93c60 end
 
@@ -340,7 +342,10 @@ void __stdcall FUN_00e94ad0(cEmitter* self, cEffectTarget* target, int i);      
 
 // ---- items of slice s00e94b60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);  // 0x00572020
-extern       void  __cdecl FUN_0059c190(float* out, void* quat);        // 0x0059c190 Matrix3FromQuaternion
+namespace SP {
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out,
+                                                                const rw::math::fpu::QuaternionTemplate<float, 0>& q);   // 0x0059C190
+}
 extern const char aSimulatorCVehicleView[] = "Simulator/cVehicleView";                       // 0x01460cdc "Simulator/cVehicleView"
 extern float  DAT_014853e0;                    // 0x014853e0 tether angle bias
 float gZeroVector3[3];                         // default position for mb4/mb8/mbc
@@ -353,12 +358,6 @@ uint32_t DAT_015a8a4c = 0x3f800000;                  // 0x015a8a4c
 uint32_t DAT_015a8a50 = 0x3f800000;                  // 0x015a8a50
 #define VFN(obj, off) (*(void**)((char*)(*(void**)obj) + (off)))
 extern "C" void* __cdecl FUN_00b3d520(cSPVector3* pos, void* parent);        // 0x00b3d520 SP::GonzagoModelWorld
-class tHost {
-public:
-    void   __thiscall FUN_00b63890();                 // 0x00b63890 SP::cGonzagoTimer::cGonzagoTimer
-    void   __thiscall FUN_00b638b0();                 // 0x00b638b0 SP::cGonzagoTimer::~cGonzagoTimer
-    void   __thiscall FUN_005a2d90(float angle);      // 0x005a2d90 cXform::PreRotateX
-};
 struct cTransform {
     uint16_t mFlags;              // +0x00
     uint16_t mModificationCount;  // +0x02
@@ -378,7 +377,7 @@ class cVehicleView_s00e9_4b60 : public cSpatialObjectView_s00e9_4b60 {
 public:
     struct TimerCtor {
         uint8_t pad[0x20];
-        TimerCtor() { ((tHost*)this)->FUN_00b63890(); }
+        TimerCtor() { ((SP::cGonzagoTimer*)this)->cGonzagoTimer::cGonzagoTimer(); }
     };
     TimerCtor m038;                             // +0x038 cGonzagoTimer (effects)
     TimerCtor m058;                             // +0x058 cGonzagoTimer (path)
@@ -403,9 +402,9 @@ public:
     ~cVehicleView_s00e9_4b60();
 
     void* __thiscall FUN_00e94d10(void* param_1);
-    void  __thiscall FUN_00e94e50(int param_2);
-    void  __thiscall UpdateTowedItem(void* param_2, void* param_3, int param_4, char param_5);  // 0x00e94f30 (cVehicleView::UpdateTowedItem)
-    void  __thiscall ConnectBalloonString(int param_2, void* param_3);  // 0x00e953a0 (cVehicleView::ConnectBalloonString)
+    void  __thiscall SpawnCargoEffect(void* vehicle);  // 0x00e94e50
+    void  __thiscall UpdateTowedItem(void* param_2, void* param_3, unsigned int param_4, char param_5);  // 0x00e94f30 (cVehicleView::UpdateTowedItem)
+    void  __thiscall ConnectBalloonString(void* param_2, void* param_3);  // 0x00e953a0 (cVehicleView::ConnectBalloonString)
 };
 // ---- items of slice s00e94b60 end
 
@@ -432,7 +431,7 @@ struct cSPTransform_s00e9_56f0 {
     Matrix3  mRotation;
 
     cSPTransform_s00e9_56f0& operator=(const cSPTransform_s00e9_56f0& other);   // 0x00537DC0
-    void PreRotateX(float angle);                        // 0x005A2D90
+    void PreRotateX(float angle) { ((EA::Swarm::cTransform_s005a2600*)this)->PreRotateX(angle); }
 
     // offset += rotation * (v * scale)
     void PreTranslate(const Vector3& v) {
@@ -473,7 +472,10 @@ uint32_t gVehicleSpeedSoundParam = 0x26341ede; // 0x015A8AB0
 namespace SP {
 }
 namespace SP {
-Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quaternion& q);    // 0x0059C190
+inline Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quaternion& q) {
+    return (Matrix3*)Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)out,
+                                           (const rw::math::fpu::QuaternionTemplate<float, 0>&)q);
+}
 }
 namespace SP {
 }
@@ -673,7 +675,7 @@ virtual void _vc4();
     virtual void _vc8();
     /* cch */ virtual float GetStandardSpeed();
 
-    const Vector3& GetVelocity();         // 0x00D20610
+    const Vector3& GetVelocity() { return *(const Vector3*)((::Loco_s00d2_0610*)this)->GetVelocity(); }   // 0x00D20610
 };
 }
 namespace SP {
@@ -696,7 +698,6 @@ virtual void _v34();
 virtual void _v38();
     /* 3ch */ virtual bool IsStunned();
 
-    bool  IsStaticClingStunned();         // 0x00BFC600
 };
 }
 namespace SP {
@@ -736,7 +737,7 @@ virtual void _v48();
 
     struct tOwnerInfo { void* mpOwner; int _pad[3]; int mKind; };
     tOwnerInfo* GetOwnerInfo();            // 0x00CA71D0
-    bool IsInUse();               // 0x0104BD50 (on tAttachedEffect::mpObject)
+    unsigned int IsInUse();       // 0x0104BD50 (on tAttachedEffect::mpObject)
 };
 }
 namespace SP {
@@ -781,7 +782,7 @@ public:
 namespace SP {
 class cCivModeStrategy {
 public:
-    bool HasCivTutorialOccurred(uint32_t id);         // 0x00CF7830
+    bool HasCivTutorialOccurred(uint32_t id) { return ((::cCivModeStrategy*)this)->HasCivTutorialOccurred(id) != 0; }
 };
 }
 namespace SP {
@@ -893,8 +894,12 @@ namespace SP {
 class cVehicleAnimator { public:
     bool mbZoomedOut;   // +0x00
     char _pad[0x17];
-    void Update(float deltaTime, float speed, float maxSpeed, IModelWorld* world, cModel* model);  // 0x00E94A10
-    void AttachEffect(IModelWorld* world, cModel* model, uint32_t effectID);                      // 0x00E94AD0
+    void Update(int deltaTimeMS, float speed, float maxSpeed, IModelWorld* world, cModel* model) {   // 0x00E94A10
+        ((cEffectToggle*)this)->Update(deltaTimeMS, speed, maxSpeed, (cEmitter*)world, (cEffectTarget*)model);
+    }
+    void AttachEffect(IModelWorld* world, cModel* model, uint32_t effectID) {                       // 0x00E94AD0
+        ((cEffectToggle*)this)->AttachEffect((cEmitter*)world, (cEffectTarget*)model, effectID);
+    }
 };
 }
 namespace SP {
@@ -926,9 +931,12 @@ namespace SP {
 class cVehicleView_s00e9_56f0 : public cSpatialObjectView_s00e9_56f0 {
 public:
     void HandleSimulationUpdate(int deltaTimeMS, float deltaTime);  // 0x00e956f0 (SP::cVehicleView::HandleSimulationUpdate)
-    void SpawnCargoEffect(CStub* vehicle);                                       // 0x00E94E50
-    void UpdateTowedItem(CStub* vehicle, IVisualEffect* effect, float deltaTime, bool tethered);  // 0x00E94F30
-    void ConnectBalloonString(CStub* vehicle, IVisualEffect* balloon);           // 0x00E953A0
+    void SpawnCargoEffect(CStub* vehicle) { View()->SpawnCargoEffect(vehicle); }
+    void UpdateTowedItem(CStub* vehicle, IVisualEffect* effect, unsigned int deltaTimeMS, bool tethered) {
+        View()->UpdateTowedItem(vehicle, effect, deltaTimeMS, tethered);
+    }
+    void ConnectBalloonString(CStub* vehicle, IVisualEffect* balloon) { View()->ConnectBalloonString(vehicle, balloon); }
+    ::cVehicleView_s00e9_4b60* View() { return (::cVehicleView_s00e9_4b60*)this; }
 
     char             _pad40[0x58 - 0x40];
     cSPTimer_s00e9_56f0         mPathTimer;          // +0x58
@@ -1047,7 +1055,7 @@ void cEffectToggle::Update(int a2, float t, float f2, cEmitter* emitter, cEffect
 
 // @ 0x00e94ad0
 namespace SP {
-void __stdcall FUN_00e94ad0(cEmitter* self, cEffectTarget* target, int i)
+void cEffectToggle::AttachEffect(cEmitter* self, cEffectTarget* target, int i)
 {
     if (self == 0)
         return;
@@ -1115,9 +1123,9 @@ cVehicleView_s00e9_4b60::~cVehicleView_s00e9_4b60()
         ((void(__thiscall*)(void*))VFN(mc8, 4))(mc8);
     }
 
-    ((tHost*)((char*)this + 0x78))->FUN_00b638b0();
-    ((tHost*)((char*)this + 0x58))->FUN_00b638b0();
-    ((tHost*)((char*)this + 0x38))->FUN_00b638b0();
+    ((SP::cGonzagoTimer*)((char*)this + 0x78))->cGonzagoTimer::~cGonzagoTimer();
+    ((SP::cGonzagoTimer*)((char*)this + 0x58))->cGonzagoTimer::~cGonzagoTimer();
+    ((SP::cGonzagoTimer*)((char*)this + 0x38))->cGonzagoTimer::~cGonzagoTimer();
 }
 
 // @ 0x00e94d10
@@ -1171,7 +1179,7 @@ void* __thiscall cVehicleView_s00e9_4b60::FUN_00e94d10(void* param_1)
 }
 
 // @ 0x00e94e50
-void __thiscall cVehicleView_s00e9_4b60::FUN_00e94e50(int param_2)
+__declspec(noinline) void __thiscall cVehicleView_s00e9_4b60::SpawnCargoEffect(void* param_2)
 {
     void* pSub = (void*)((char*)param_2 + 0x34);
 
@@ -1192,16 +1200,13 @@ void __thiscall cVehicleView_s00e9_4b60::FUN_00e94e50(int param_2)
 }
 
 // @ 0x00e94f30
-void __thiscall cVehicleView_s00e9_4b60::UpdateTowedItem(void* param_2, void* param_3, int param_4, char param_5)
+__declspec(noinline) void __thiscall cVehicleView_s00e9_4b60::UpdateTowedItem(void* param_2, void* param_3, unsigned int param_4, char param_5)
 {
     void* piVar8 = (void*)((char*)param_2 + 0x34);
 
     if (((uint8_t(__thiscall*)(void*))VFN(piVar8, 0x48))(piVar8) == 0) return;
 
     float fVar4 = (float)param_4;
-    if (param_4 < 0) {
-        fVar4 += 4.2949673e9f;
-    }
     fVar4 *= 0.002f;
 
     float* pfVar6 = (float*)((void*(__thiscall*)(void*))VFN(piVar8, 0x2c))(piVar8);
@@ -1282,7 +1287,7 @@ void __thiscall cVehicleView_s00e9_4b60::UpdateTowedItem(void* param_2, void* pa
 
     fVar18 = (sqrtf(stack_80 * stack_80 + (stack_7c * stack_7c + fVar4 * fVar4)) * 0.035f - fPrevZ) * fVar15 + fPrevZ;
     mbc = fVar18;
-    ((tHost*)&xf)->FUN_005a2d90(fVar18);
+    ((EA::Swarm::cTransform_s005a2600*)&xf)->PreRotateX(fVar18);
 
     xf.mTranslation.z = mb8;
     xf.mTranslation.x = mb4;
@@ -1293,7 +1298,7 @@ void __thiscall cVehicleView_s00e9_4b60::UpdateTowedItem(void* param_2, void* pa
 }
 
 // @ 0x00e953a0
-void __thiscall cVehicleView_s00e9_4b60::ConnectBalloonString(int param_2, void* param_3)
+__declspec(noinline) void __thiscall cVehicleView_s00e9_4b60::ConnectBalloonString(void* param_2, void* param_3)
 {
     void* piVar6 = (void*)((char*)param_2 + 0x34);
 
@@ -1309,7 +1314,8 @@ void __thiscall cVehicleView_s00e9_4b60::ConnectBalloonString(int param_2, void*
 
     void* uVar5 = ((void*(__thiscall*)(void*))VFN(piVar6, 0x30))(piVar6);
     float afM[6];
-    FUN_0059c190(afM, uVar5);
+    SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)afM,
+                              *(const rw::math::fpu::QuaternionTemplate<float, 0>*)uVar5);
 
     float fStack_128 = afM[1] * fStack_130 + fStack_138;
     float fStack_124 = afM[2] * fStack_130 + fStack_134;
@@ -1673,11 +1679,11 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
     IVisualEffect* balloon = ((IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4ffb17f));
     if (balloon) {
         if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4dbff4f))
-            UpdateTowedItem(vehicle, ((IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4dbff4f)), deltaTime, false);
+            UpdateTowedItem(vehicle, ((IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4dbff4f)), deltaTimeMS, false);
         else if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4288910))
-            UpdateTowedItem(vehicle, ((IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4288910)), deltaTime, true);
+            UpdateTowedItem(vehicle, ((IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4288910)), deltaTimeMS, true);
         else if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x4dbff4e))
-            UpdateTowedItem(vehicle, ((IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4dbff4e)), deltaTime, false);
+            UpdateTowedItem(vehicle, ((IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4dbff4e)), deltaTimeMS, false);
         ConnectBalloonString(vehicle, balloon);
     }
 
@@ -1706,7 +1712,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
         if (clamped > maxSpeed) clamped = maxSpeed;
         animSpeed = (maxSpeed - minFraction * maxSpeed) * (clamped / maxSpeed) + minFraction * maxSpeed;
     }
-    mAnimator.Update(deltaTime, animSpeed, maxSpeed, (IModelWorld*)SP::GonzagoModelWorld(), GetViewModel());
+    mAnimator.Update(deltaTimeMS, animSpeed, maxSpeed, (IModelWorld*)SP::GonzagoModelWorld(), GetViewModel());
 
     // effects attached to the vehicle's attached objects
     tAttachedEffects* attached = vehicle->GetAttachedEffects();
@@ -1844,7 +1850,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(int deltaTimeMS, float delt
 
     ((Simulator::cSpatialObject*)mpObject)->sub_b220(0x55ca6d6, 0x591d09c, combatant->IsStunned(), 0);
     uint32_t clingEffect = EA::Hash::FNV1_String8("SG_ufo_static_cling_stunned_vehicle", 0x811c9dc5, 1);
-    ((Simulator::cSpatialObject*)mpObject)->sub_b220(clingEffect, 0x5f8d750, combatant->IsStaticClingStunned(), 0);
+    ((Simulator::cSpatialObject*)mpObject)->sub_b220(clingEffect, 0x5f8d750, ((SP::cCombatant*)combatant)->IsStunned(), 0);
 
     // civ tutorial: highlight the player's first vehicle
     if (gameMode == kGameCiv) {

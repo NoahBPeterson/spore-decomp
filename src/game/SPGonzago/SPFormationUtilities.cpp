@@ -153,6 +153,7 @@ struct V3_afb6a0 {
     V3_afb6a0 operator-(const cSPVector3_s00af_ab70& v) const { return V3_afb6a0(x - v.mX, y - v.mY, z - v.mZ); }
     float SquaredLength() const { return x * x + (y * y + z * z); } // this grouping fixes the add order
 };
+struct SlotVector { void Destroy(); };  // 0x00afb090, defined in SPGonzago/MoreSmallFunctions.cpp
 struct DistCmp {
     V3_afb6a0 mP;
     cActionCircle_s00af_ab70* mCircle;
@@ -219,7 +220,7 @@ struct RandomLinearCongruential_s00af_ab70 {
 
 // ---- items of slice s00afbaf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const char g_szSimulator[] = "Simulator";  // 0x013f09b4
-extern const char g_szAllocFile[];  // ".../EASTL/include/EASTL/allocator.h"
+static const char g_szAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";  // 0x013ebb38
 float g_f2f1c = 2.0f;            // 0x01470f1c
 float g_f8a0 = 0.25f;             // 0x013eb8a0
 float g_fSpace = 0.0f;           // 0x0167aec4
@@ -229,7 +230,7 @@ float g_fVec7c = 0.0f;           // 0x0156737c
 float g_fVec80 = 0.0f;           // 0x01567380
 float g_fVec84 = 0.0f;           // 0x01567384
 float g_fVec88 = 1.0f;           // 0x01567388
-extern float    g_f8c5448;          // 0x01485548
+extern "C" float DAT_01485548;   // 0x01485548 (1.5, defined in SPEmpire.cpp)
 extern const float kUnsetFloat = -1.0f;   // 0x013eb1bc
 int32_t g_nSlots = 1;           // 0x0156734c
 extern void*    g_154df28;      // 0x0154df28
@@ -268,8 +269,8 @@ public:
     tSlot*  mpEnd;                                  // +0x04
     tSlot*  mpCap;                                  // +0x08
 
-    tSlot*      EraseRange(tSlot* pFirst, tSlot* pLast);        // 0x00afc0d0
-    void        InsertOne(tSlot* pPos, tSlot* pValue);          // 0x00afc150
+    __declspec(noinline) tSlot* EraseRange(tSlot* pFirst, tSlot* pLast);  // 0x00afc0d0
+    __declspec(noinline) void InsertOne(tSlot* pPos, tSlot* pValue);      // 0x00afc150
 };
 class cActionCircle {
 public:
@@ -672,8 +673,12 @@ class cActionCircle_s00af_d1c0 {
 		tSlot* mpEnd;                       // +4
 		tSlot* mpCapacity;                  // +8
 
-		void Erase(tSlot* first, tSlot* last);              // 0x00afc0d0
-		void InsertAtEnd(tSlot* where, tSlot* value);       // 0x00afc150
+		__forceinline void Erase(tSlot* first, tSlot* last) {          // 0x00afc0d0
+			((cSlotVec*)this)->EraseRange((::tSlot*)first, (::tSlot*)last);
+		}
+		__forceinline void InsertAtEnd(tSlot* where, tSlot* value) {   // 0x00afc150
+			((cSlotVec*)this)->InsertOne((::tSlot*)where, (::tSlot*)value);
+		}
 		void Reserve(int count);                            // 0x00afbe80
 
 		__forceinline void push_back(tSlot& value) {
@@ -728,7 +733,6 @@ class cPlanetModel_s00af_d1c0 {
 namespace SP {
 }
 using SP::cActionCircle_s00af_d1c0;
-extern Vector3 g_defaultCenter;  // 0x0167aec4
 extern Vector3 g_defaultAxis;    // 0x0167af18
 extern Vector3 g_defaultAxisAlt; // 0x0167af24
 static const float kNormEps = 1.0e-08f;   // 0x013ec4b8
@@ -1257,7 +1261,7 @@ extern "C" const int& MedianOfThree_00afb430(const int& a, const int& b, const i
 // heap of slot indices ordered by the squared distance of each slot's position from a Vector3
 // (memberwise copy ctor) held by the comparator with the action circle
 // @ 0x00afb540
-extern "C" int* PartitionSlots(int* first, int* last, int pivotValue, DistCmp compare) throw(...)
+extern "C" __declspec(noinline) int* PartitionSlots(int* first, int* last, int pivotValue, DistCmp compare) throw(...)
 {
     // eastl::get_partition
     for (;; ++first) {
@@ -1350,7 +1354,7 @@ SP::cActionCircle_s00af_ab70::cActionCircle_s00af_ab70()
 // @ 0x00afbad0
 SP::cActionCircle_s00af_ab70::~cActionCircle_s00af_ab70()
 {
-  mSlots.Destroy();
+  ((::SlotVector*)&mSlots)->Destroy();
   ((::AgentListStub*)&mAgents)->Destroy();
 }
 
@@ -1380,7 +1384,7 @@ cActionCircle::cActionCircle()
     mf80 = 0.0f;
     mf84 = g_f1_48;
     mf88 = g_f1_48;
-    mf8c = g_f8c5448;
+    mf8c = DAT_01485548;
     mf90 = kUnsetFloat;
     mf94 = g_f8a0;
     mb98 = 0;
@@ -1655,14 +1659,13 @@ extern "C" bool __cdecl FUN_00afc4b0(void** pVec, void** ppKey) throw(...)
 }
 
 // slot indices ordered by distance: V3_afc500 / DistCmp_afc500 are defined above (near DistCtx).
-int* FUN_00afb540(int* first, int* last, int pivotValue, DistCmp_afc500 compare);         // 0x00afb540 eastl::get_partition
 // @ 0x00afc500
 void FUN_00afc500(int* first, int* last, int kRecursionCount, DistCmp_afc500 compare)
 {
     // eastl::quick_sort_impl
     while (((last - first) > 28) && (kRecursionCount > 0)) {
-        int* const position(FUN_00afb540(first, last,
-            (int)MedianOfThree_00afb430(*first, *(first + (last - first) / 2), *(last - 1), compare), compare));
+        int* const position(PartitionSlots(first, last,
+            (int)MedianOfThree_00afb430(*first, *(first + (last - first) / 2), *(last - 1), compare), *(DistCmp*)&compare));
         FUN_00afc500(position, last, --kRecursionCount, compare);
         last = position;
     }
@@ -1696,7 +1699,7 @@ void SP::cActionCircle_s00af_d1c0::SetSpiralSlots(float radius, int count)
 	const float crossY = axis->z * mFacing.x - axis->x * mFacing.z;
 	const float crossZ = axis->x * mFacing.y - axis->y * mFacing.x;
 
-	Vector3 first = mbRelative ? g_defaultCenter : mCenter;
+	Vector3 first = mbRelative ? *(const Vector3*)g_defCenter : mCenter;
 	const Vector3 origin = first;
 
 	const float sinStep = sinf(g_PI * kSpiralStep);
@@ -1782,7 +1785,7 @@ void SP::cActionCircle_s00af_d1c0::SetRingSlots(float radius, float density, int
 		}
 	}
 
-	const Vector3 center = mbRelative ? g_defaultCenter : mCenter;
+	const Vector3 center = mbRelative ? *(const Vector3*)g_defCenter : mCenter;
 
 	Vector3 computedAxis;
 	const Vector3* axis = &g_defaultAxis;

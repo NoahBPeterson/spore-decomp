@@ -41,7 +41,7 @@ struct BoolVec {
 };
 struct GlyphVec {
     unsigned v[3];
-    void insert(GlyphLayoutInfo* pos, unsigned n, GlyphLayoutInfo* val);   // 0x96e540
+    void insert(GlyphLayoutInfo* pos, unsigned n, GlyphLayoutInfo* val);   // 0x96e540, BigVec::Insert below
     void resize(unsigned n);                                                // 0x96e6d0
     void* FUN_00899420(void* first, void* last);                            // 0x899420 vector::erase (thiscall)
     unsigned size() const { return (unsigned)(((int)v[1] - (int)v[0]) >> 5); }
@@ -162,8 +162,13 @@ extern void  operator_delete(void* p);
 namespace port_0096e540 {
 // 0x0096e540  vector<Big>::insert(position, count, value)
 struct BigVec : evec<Big> {
-    void Insert(Big* position, uint32_t count, const Big* value);  // 0x0096e540
+    __declspec(noinline) void Insert(Big* position, uint32_t count, const Big* value);  // 0x0096e540
 };
+}
+
+inline void GlyphVec::insert(GlyphLayoutInfo* pos, unsigned n, GlyphLayoutInfo* val)
+{
+    ((port_0096e540::BigVec*)this)->Insert((port_0096e540::Big*)pos, n, (const port_0096e540::Big*)val);
 }
 
 namespace port_0096e540 {

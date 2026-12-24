@@ -9,6 +9,9 @@
 struct VObj3;
 struct VSink;
 struct ISerializer;
+bool WriteUint32Value(ISerializer*, const uint32_t*);       // 0x00572840
+void NoOp();                                                 // 0x00c2e4e0
+bool FUN_00c362d0(VSink*, VObj3**);                          // 0x00c362d0
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
 namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
@@ -98,24 +101,12 @@ namespace Simulator {
 extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);  // 0x00ac8750
 }
 namespace Simulator {
-} bool WriteUint32Value(ISerializer* pStream, void* pData); namespace Simulator { using ::WriteUint32Value;  // 0x00572840
-}
-namespace Simulator {
 extern "C" bool FUN_00ac8780(ISerializer* pStream, void* pData) throw(...);  // 0x00ac8780
 }
 namespace Simulator {
 extern "C" bool FUN_00ac88f0(ISerializer* pStream, void* pData) throw(...);  // 0x00ac88f0
 }
 namespace Simulator {
-}
-namespace Simulator {
-void ReadText_00693090(const string8_s0133_6df0& text, void* pData);  // 0x00693090
-}
-namespace Simulator {
-void ReadText_006930b0(const string8_s0133_6df0& text, void* pData);  // 0x006930b0
-}
-namespace Simulator {
-void ReadText_00c2e4e0(const string8_s0133_6df0& text, void* pData);  // 0x00c2e4e0
 }
 namespace Simulator {
 }
@@ -127,9 +118,6 @@ namespace Simulator {
 }
 namespace Simulator {
 bool Validate_00b1fbf0();  // 0x00b1fbf0
-}
-namespace Simulator {
-bool Read_00c362d0(ISerializerReadStream* pStream, void* pData);  // 0x00c362d0
 }
 namespace Simulator {
 extern "C" bool FUN_00c364e0(ISerializer* pStream, void* pData) throw(...);  // 0x00c364e0
@@ -166,33 +154,41 @@ void InitItemAttributes()
 {
     {
         Attribute a("mAmountInBundle", 0x22553f2, 0x134,
-                  Simulator::ReadInt32, FUN_00ac88f0, ReadText_006930b0, (Simulator::WriteTextFunction_t)&FormatFloat,
+                  Simulator::ReadInt32, FUN_00ac88f0, (Simulator::ReadTextFunction_t)&::ParseFloat, (Simulator::WriteTextFunction_t)&FormatFloat,
                   Validate_00b1fbf0, Simulator::ToXmlFloat);
         *(Attribute*)&cItem_sAttributes[0] = a;
     }
     {
         Attribute a("mpContainer", 0x22553f3, 0x128,
-                  Read_00c362d0, FUN_00c364e0, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer,
+                  (Simulator::ReadFunction_t)&::FUN_00c362d0, FUN_00c364e0, (Simulator::ReadTextFunction_t)&::NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer,
                   FUN_00c35d90, Simulator::ToXmlObjectPtr);
         *(Attribute*)&cItem_sAttributes[1] = a;
     }
     {
         Attribute a("mType", 0x22553f4, 0x12c,
-                  Simulator::ReadInt32, WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
+                  Simulator::ReadInt32, (Simulator::WriteFunction_t)&::WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
                   Validate_00b1fbf0_1, Simulator::ToXmlInt32);
         *(Attribute*)&cItem_sAttributes[2] = a;
     }
     {
         Attribute a("mDisplayType", 0x22553f5, 0x130,
-                  Simulator::ReadInt32, WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
+                  Simulator::ReadInt32, (Simulator::WriteFunction_t)&::WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
                   Validate_00b1fbf0_2, Simulator::ToXmlInt32);
         *(Attribute*)&cItem_sAttributes[3] = a;
     }
     {
         Attribute a("mLoose", 0x6c3d90d, 0x124,
-                  FUN_00ac8750, FUN_00ac8780, ReadText_00693090, (Simulator::WriteTextFunction_t)&FormatBool8,
+                  FUN_00ac8750, FUN_00ac8780, (Simulator::ReadTextFunction_t)&::ParseULong, (Simulator::WriteTextFunction_t)&FormatBool8,
                   Validate_00b1fbf0_3, Simulator::ToXmlBool);
         *(Attribute*)&cItem_sAttributes[4] = a;
     }
 }
 }  // namespace Simulator
+
+// One validator per row; the linker folded them into SP::AlwaysTrue.
+namespace Simulator {
+bool Validate_00b1fbf0() { return true; }
+bool Validate_00b1fbf0_1() { return true; }
+bool Validate_00b1fbf0_2() { return true; }
+bool Validate_00b1fbf0_3() { return true; }
+}

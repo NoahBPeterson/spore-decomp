@@ -89,7 +89,7 @@ extern uint32_t g_classRegistryGuard;
 struct cSPVector3_s00b2f870_s00b20000 { float x, y, z; };
 
 void* __cdecl FUN_00f473a0(size_t, const char*, int, int, const char*, int);
-void  __cdecl FUN_00f47380(void*);
+__forceinline void  __cdecl FUN_00f47380(void*);
 int   __cdecl FUN_011e07ef(void (__cdecl*)());
 
 class cGameData;
@@ -238,7 +238,7 @@ public:
     virtual void v04(); virtual void v05();
     virtual cIOStream* GetWriteStream();
 };
-extern "C" bool __cdecl EA_IO_WriteUint32(cIOStream*, const uint32_t*, int, int);
+extern "C" __forceinline bool __cdecl EA_IO_WriteUint32(cIOStream*, const uint32_t*, int, int);
 class cVarListSerializer_s00b20000 {
 public:
     cVarListSerializer_s00b20000(void*, const char*, int);
@@ -278,7 +278,7 @@ public:
     tAutoRefCount mModalWindow;
 };
 class cStarManager { public: bool CanLeaveTimeline(); };
-cStarManager* StarManager();
+__forceinline cStarManager* StarManager();
 void __cdecl UI_CalloutMessageBox(const wchar_t*, const wchar_t*);
 } namespace Simulator { struct Attribute { void* apSlots[8]; char* (__cdecl* mpGetBuffer)(void*); }; } namespace s00b25c30 { using ::Simulator::Attribute;
 } namespace SP { using namespace ::s00b25c30; class cViewerRequest {
@@ -286,7 +286,7 @@ public:
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
     virtual void Request(int);
 }; } namespace s00b25c30 { using ::SP::cViewerRequest;
-cViewerRequest* GamePersistenceManager();
+__forceinline cViewerRequest* GamePersistenceManager();
 
 // @ 0x00b26790  warn the player when the timeline cannot be left yet
 void cSPUITimeline::FUN_00b26790()
@@ -501,7 +501,7 @@ void  operator_delete(void*);
 struct WStringFwd { void Assign(const void*, const void*); };
 #define WString_Assign(t, a, b) (((WStringFwd*)(t))->Assign((a), (b)))
 } using namespace ::s00b26fb0; struct PaintSystemHost { void SetMode(const void*); }; namespace s00b26fb0 { using ::PaintSystemHost;
-PaintSystemHost* FUN_00b3d320();
+__forceinline PaintSystemHost* FUN_00b3d320();
 struct LsStarMgr { void Load(void*); };
 struct LsTerrain {
     void SetC75a20(void*); void SetC75580(void*); void SetC75410(int);
@@ -513,14 +513,14 @@ extern void* FUN_0057cba0(void*, const void*, const void*);
 struct SavedGameTree {
     uint32_t mPrefix_00[3];
     eastl::rbtree_node_base* mpRoot_0c;
-    void DoNukeSubtree(eastl::rbtree_node_base*);
+    __forceinline void DoNukeSubtree(eastl::rbtree_node_base*);
     ~SavedGameTree() { DoNukeSubtree(mpRoot_0c); }
 };
-extern void  RangeInitialize(void*, const wchar_t*);
+__forceinline void  RangeInitialize(void*, const wchar_t*);
 struct SavedGameString {
     wchar_t* begin; wchar_t* end; wchar_t* capacity; void* allocator;
     void CopyFrom(const SavedGameString*);
-    void RangeInitialize(const wchar_t*);
+    __forceinline void RangeInitialize(const wchar_t*);
 };
 struct SavedGamePath {
     char prefix[0x34];
@@ -542,7 +542,7 @@ extern void  FUN_00692ea0();
 extern void  FUN_00675250(void*);
 } extern void FUN_00d414e0(unsigned int); namespace s00b26fb0 { using ::FUN_00d414e0;
 extern uint32_t g_dat_1568b08;
-extern void  operator_delete__(void*);
+__forceinline void  operator_delete__(void*);
 extern int   File_Exists(const void*);
 extern void* ZoneObject_New(unsigned, const char*, int, int, int, int);
 extern void* DatabasePackedFile_Ctor(void*, int, int);
@@ -921,7 +921,7 @@ struct WStr {
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     uint32_t mAllocator;
-    void AllocateSelf(int32_t);
+    __forceinline void AllocateSelf(int32_t);
     void RangeInitialize(const wchar_t*);
     void CopyInit(const WStr&);
     void Assign(const wchar_t*, const wchar_t*);
@@ -969,7 +969,7 @@ extern "C" void __fastcall SetPlayMode(void*);
 
 struct GameModeSave {
     uint8_t mPad[0x48];
-    void GetPath(WStr*);
+    __forceinline void GetPath(WStr*);
     void FUN_00b279e0(const wchar_t*);
     void FUN_00b27ee0(const wchar_t*);
     int  FUN_00b28070();
@@ -1002,8 +1002,8 @@ struct WString_00b27ee0 {
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     uint32_t mAllocator;
-    void AllocateSelf(int32_t);                         // 0x00429760
-    void RangeInitialize(const wchar_t*);               // 0x00579a90
+    __forceinline void AllocateSelf(int32_t);                         // 0x00429760
+    __forceinline void RangeInitialize(const wchar_t*);               // 0x00579a90
     void Assign(const wchar_t*, const wchar_t*);        // 0x00423650
     void RangeInitialize(const wchar_t* b, const wchar_t* e)
     {
@@ -1305,7 +1305,7 @@ struct PropMgrIface {
 
 void*  __cdecl FUN_010212f0();
 void*  __cdecl FUN_00f473a0(uint32_t, const char*, uint32_t, uint32_t, uint32_t, uint32_t);
-void   __cdecl FUN_00f47380(void*);
+__forceinline void   __cdecl FUN_00f47380(void*);
 
 void   __cdecl FUN_00accbb0();
 
@@ -1334,7 +1334,7 @@ void   __cdecl FUN_00c8b590v(uint32_t);
 void   __cdecl FUN_00bb3750v();
 void*  __cdecl FUN_01021230v();
 } void*  __cdecl GetPlayerHomePlanet(); namespace s00b28da0 { using ::GetPlayerHomePlanet;
-void   __cdecl FUN_00f47380v(void*);
+__forceinline void   __cdecl FUN_00f47380v(void*);
 void   __cdecl FUN_00baecc0v(uint32_t, uint32_t);
 void   __cdecl FUN_00ae9790v();
 void   __cdecl FUN_00b268a0v(uint32_t);
@@ -1359,7 +1359,7 @@ struct WideStr {
 };
 extern "C" WideStr g_167df60;
 struct StarMgrSave { uint8_t FUN_00baad00(); void* FUN_00bb9950(); };
-StarMgrSave* __cdecl StarManagerSave();
+__forceinline StarMgrSave* __cdecl StarManagerSave();
 struct GameModeSaveT { uint8_t FUN_00b282e0(); uint8_t FUN_00b28750(); };
 struct PlanetRecT { WideStr* FUN_00ecdba0(); };
 struct PlanetsSelT { void FUN_00bb9ad0(uint32_t); void FUN_00bb9b00(uint32_t, uint32_t); };
@@ -1679,7 +1679,7 @@ namespace UI { void CalloutMessageBox(tCalloutConfig*, tResultKey*); }
 
 void __stdcall FUN_00b294c0(const wchar_t*, int);
 void  __cdecl   SgMemset(void*, int, unsigned);
-void* __cdecl   RBTreeIncrement(void*);
+__forceinline void* __cdecl   RBTreeIncrement(void*);
 extern int g167e09c;
 struct SgTarget;
 struct SgVec3 { float x, y, z; int IsCloser(const SgTarget&, const SgTarget&) const; };
@@ -1907,6 +1907,7 @@ SgEntry::SgEntry(uint32_t a, uint32_t b, uint32_t c, SgRefObj* o)
 }
 
 // @ 0x00b2a650
+__declspec(noinline)
 SgEntry::~SgEntry()
 {
     m0 = 0xffffffff;
@@ -1916,6 +1917,7 @@ SgEntry::~SgEntry()
 }
 
 // @ 0x00b2a6f0
+__declspec(noinline)
 void __stdcall FUN_00b2a6f0(SgEntry* e)
 {
     SgObstacleMgr* mgr = (SgObstacleMgr*)SP::ObstacleManager();
@@ -2072,9 +2074,9 @@ struct ObjectMap_s00b2a8d0 {
 struct HashTableIterator_s00b2a8d0 { void* mpNode; void** mpBucket; };
 struct input_iterator_tag_s00b2a8d0 {};
 int IteratorDistanceImpl(HashTableIterator_s00b2a8d0, HashTableIterator_s00b2a8d0, input_iterator_tag_s00b2a8d0);
-void* __fastcall NounManager();
+__forceinline void* __fastcall NounManager();
 void* __fastcall CreateNoun(void*);
-void __fastcall RemoveNoun(void*, void*);
+__forceinline void __fastcall RemoveNoun(void*, void*);
 void* __fastcall BeginObstacleQuery();
 void* __cdecl ObstacleIdKey(int32_t, int32_t, int32_t);
 void* __fastcall ObstacleManager_FindById(void*);
@@ -2179,8 +2181,8 @@ struct cEventTree_s00b2a8d0 {
 };
 void __fastcall TreeFind(cEventTree_s00b2a8d0*, void**, const uint32_t*);
 void* __fastcall RBTreeIncrementNode(cRbNode_s00b2a8d0*);
-void __cdecl RBTreeErase(cRbNode_s00b2a8d0*, cRbNode_s00b2a8d0*);
-void __cdecl operator_delete_array(void*);
+__forceinline void __cdecl RBTreeErase(cRbNode_s00b2a8d0*, cRbNode_s00b2a8d0*);
+__forceinline void __cdecl operator_delete_array(void*);
 
 // The distribution manager's multimap: an eastl::hashtable from a 64-bit key, hashed on its low word, to an 8-byte value.
 struct DistributionNode {
@@ -2514,6 +2516,7 @@ void* CreateDistributeNoun_s00b2b430(void*, void*, void* pTable, void* pInfo, vo
 }
 
 // @ 0x00b2b5b0
+__declspec(noinline)
 bool cEventTree_s00b2a8d0::EraseKey(const uint32_t* pKey)
 {
     void* pFound;
@@ -2903,6 +2906,7 @@ void cPlanetUpdater_s00ff9800::FUN_00b2bfe0(void* pos, unsigned n, void* val)
 }
 
 // @ 0x00b2c230
+__declspec(noinline)
 void* cPlanetUpdater_s00ff9800::FUN_00b2c230()
 {
   int zero = 0;
@@ -3059,19 +3063,19 @@ extern "C" void _ReadWriteBarrier(void);
 struct PropertyValue {
   char  pad0[0xc];
   void* m0c;                     // +0x0c
-  void  bf40(void** v);                          // 0x00b2bf40
-  void  bfe0(void* pos, unsigned n, void* val);  // 0x00b2bfe0
+  __forceinline void  bf40(void** v);                          // 0x00b2bf40
+  __forceinline void  bfe0(void* pos, unsigned n, void* val);  // 0x00b2bfe0
   void  e25bd0(void* f, void* l);                // 0x00e25bd0
   void  c260(void* root);                        // 0x00b2c260
-  void  c2a0(void* a, void* b);                  // 0x00b2c2a0
-  void  c300(void* pos, void* val);              // 0x00b2c300
+  __forceinline void  c2a0(void* a, void* b);                  // 0x00b2c2a0
+  __forceinline void  c300(void* pos, void* val);              // 0x00b2c300
   void  aff0(void* e);                           // 0x00b2aff0
   void  b040(void* src);                         // 0x00b2b040
   void  a6f0(void* e);                           // 0x00b2a6f0
-  void  a8d0(void* a, void* b);                  // 0x00b2a8d0
-  void  b002a0(void);                            // 0x00b002a0
-  void  listErase(void);                         // 0x0075f3f0
-  void  nukeStr(void* root);                     // 0x009a9600
+  __forceinline void  a8d0(void* a, void* b);                  // 0x00b2a8d0
+  __forceinline void  b002a0(void);                            // 0x00b002a0
+  __forceinline void  listErase(void);                         // 0x0075f3f0
+  __forceinline void  nukeStr(void* root);                     // 0x009a9600
   void  removeNoun();                            // 0x00b225d0
   void  gonzagoCtor(void);                       // 0x00b5b960
   void  gonzagoDtor(void);                       // 0x00b5b9a0
@@ -3162,6 +3166,7 @@ void SpaceTool::FUN_00b2c980(void* obj, char flag) {
 }
 
 // @ 0x00b2ca30 — vector<ptr>::resize(n)
+__declspec(noinline)
 void SpaceTool::FUN_00b2ca30(unsigned n) {
   if (n > size()) {
     int zero = 0;
@@ -3192,8 +3197,8 @@ struct Node : NodeBase {
     int     mnKey10[2];
     ItemRef mItem;                  // +0x18
 };
-NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
-void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pNodeAnchor);   // 0x00921880
+__forceinline NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+__forceinline void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pNodeAnchor);   // 0x00921880
 struct Iterator {
     Node* mpNode;
     Iterator() {}
@@ -3286,9 +3291,10 @@ struct Vector15c {
     int*     mpEnd;
     int*     mpCapacity;
     int      mAllocator[2];
+    void DoDestroyValues(int* pFirst, int* pLast);   // 0x00b2a8d0
     ~Vector15c()
     {
-        ((PropertyValue*)this)->a8d0(mpBegin, mpEnd);
+        DoDestroyValues(mpBegin, mpEnd);
         if (mpBegin && mpBegin[-1] != 0) EastlDelete(mpBegin);
     }
 };
@@ -3674,8 +3680,8 @@ struct NounMap {
 struct NounOwner {
     char pad000[0x1ac];
     NounMap mNouns;                                                     // +0x1ac
-    void ReleaseNoun(void* noun, void* param);                          // 0x00b2c830
-    void ResetNouns();                                                  // 0x00b2d0f0
+    __forceinline void ReleaseNoun(void* noun, void* param);                          // 0x00b2c830
+    __forceinline void ResetNouns();                                                  // 0x00b2d0f0
     void EraseNouns(NounKey key, void* param);
 };
 // @ 0x00b2d7c0
@@ -3838,9 +3844,9 @@ typedef void (__thiscall *TFV3)(void*, Vector3_s00b2f870*, int, Vector3_s00b2f87
 struct SpaceTool {
   // helper members (this-call, bodies supplied by the original; declared only)
   void* FUN_00c884f0(void*);                     // 0x00c884f0
-  void* FUN_00b18460(void*);                     // 0x00b18460
+  __forceinline void* FUN_00b18460(void*);                     // 0x00b18460
   void  FUN_00c8a420();                          // 0x00c8a420
-  void  FUN_00b184c0();                          // 0x00b184c0
+  __forceinline void  FUN_00b184c0();                          // 0x00b184c0
   void  FUN_00b22650();                          // 0x00b22650  RemoveNounsOfType
   void  FUN_00409930();                          // 0x00409930  Transform_Ctor
   void  FUN_00fb8db0(void*);                     // 0x00fb8db0
@@ -4101,7 +4107,7 @@ struct CursorMap_s00b2e940 {
   void* Begin() { return mpBegin; }
   void  Clear() { mpBegin = End(); mpAnchor = End(); mFlag10 = 0; mCount14 = 0; }
   void  Find(void* out, void* key);                    // 0x00e5c780
-  void  EraseKey(void* key);                           // 0x00b2b5b0
+  __forceinline void  EraseKey(void* key);                           // 0x00b2b5b0
   void  Insert(void* out, u32* key, u32 extra);        // 0x00ba8420
   void  nukeSubtree(void* node);                      // 0x009a9600
 };
@@ -4152,25 +4158,25 @@ struct CursorMapInsert {
 // ---- thiscall helpers (addresses in comments) ------------------------------
 struct PropertyValue {
   void* func8Ch();                               // 0x00ad2800
-  void  e830();                                  // 0x00b2e830
-  void  bb90();                                  // 0x00b2bb90
-  void  bbe0();                                  // 0x00b2bbe0
-  void  ProcessPending();                        // 0x00b22960
-  void  removeNoun(void*);                       // 0x00b225d0
+  __forceinline void  e830();                                  // 0x00b2e830
+  __forceinline void  bb90();                                  // 0x00b2bb90
+  __forceinline void  bbe0();                                  // 0x00b2bbe0
+  __forceinline void  ProcessPending();                        // 0x00b22960
+  __forceinline void  removeNoun(void*);                       // 0x00b225d0
   void  b090(int);                               // 0x00b2b090
-  void* c230();                                  // 0x00b2c230
+  __forceinline void* c230();                                  // 0x00b2c230
   void  ff35e0(int);                             // 0x00ff35e0
-  void  a110();                                  // 0x00b2a110
-  void  nukeSubtree(void*);                      // 0x009a9600
+  __forceinline void  a110();                                  // 0x00b2a110
+  __forceinline void  nukeSubtree(void*);                      // 0x009a9600
   void* b03320(int,int,int);                     // 0x00b03320
   void  b2b600(int*, int*);                      // 0x00b2b600
   int   b2b6a0(int,int,int,int);                 // 0x00b2b6a0
   void* b2b2d0(int,int,int,int*);                // 0x00b2b2d0
   void  spawn(int,int,int,int,int,int,float);    // 0x00b2e010  SpawnMgr::Spawn
-  void  FUN_00b2c2a0(int,int);                   // 0x00b2c2a0
+  __forceinline void  FUN_00b2c2a0(int,int);                   // 0x00b2c2a0
   void  FUN_00b2c830(int,int);                   // 0x00b2c830
-  void  FUN_00b2cd90();                          // 0x00b2cd90
-  char* getBool();                               // 0x0041e920
+  __forceinline void  FUN_00b2cd90();                          // 0x00b2cd90
+  __forceinline char* getBool();                               // 0x0041e920
   void  b09340(void*, float, void*, int, int);   // 0x00b09340
   void* b79c30(void*, void*, int, float, int, int); // 0x00b79c30
   void* GetGameDataVector(int,int,int,int,int);  // 0x00b21340
@@ -4179,7 +4185,7 @@ struct PropertyValue {
   void  b73de0(int);                             // 0x00b73de0
   void  b725e0(int);                             // 0x00b725e0
   void* b74e90(int, int, int);                   // 0x00b74e90
-  void  ca30(int);                               // 0x00b2ca30
+  __forceinline void  ca30(int);                               // 0x00b2ca30
   void  b5f950(void*);                           // 0x00b5f950
   void* FUN_00b1daf0(int, int);                  // 0x00b1daf0
   void  f921d0(int, int);                        // 0x00f921d0
@@ -4872,9 +4878,9 @@ struct NodeBase_s00b2dac0 { NodeBase_s00b2dac0* right; NodeBase_s00b2dac0* left;
 struct Node_s00b2dac0 : NodeBase_s00b2dac0 { Pair_s00b2dac0 kv; };
 struct NodeRange_s00b2dac0 { Node_s00b2dac0* first; Node_s00b2dac0* last; };
 
-extern "C" Node_s00b2dac0* RBTreeIncrement_s00b2dac0(Node_s00b2dac0* n); // 0x921580
-extern "C" void RBTreeErase_s00b2dac0(Node_s00b2dac0* n, NodeBase_s00b2dac0* anchor); // 0x921880
-extern "C" void RBTreeInsert_s00b2dac0(Node_s00b2dac0* n, Node_s00b2dac0* parent, NodeBase_s00b2dac0* anchor, bool left); // 0x9216a0
+extern "C" __forceinline Node_s00b2dac0* RBTreeIncrement_s00b2dac0(Node_s00b2dac0* n); // 0x921580
+extern "C" __forceinline void RBTreeErase_s00b2dac0(Node_s00b2dac0* n, NodeBase_s00b2dac0* anchor); // 0x921880
+extern "C" __forceinline void RBTreeInsert_s00b2dac0(Node_s00b2dac0* n, Node_s00b2dac0* parent, NodeBase_s00b2dac0* anchor, bool left); // 0x9216a0
 
 } using namespace ::s00b2dac0; struct PairTreeOps {
     unsigned cmp;
@@ -4893,7 +4899,7 @@ struct PlanetModelT_s00b2dac0 {
 };
 struct cGameNounManager_s00b2_30b0 {
     cNoun_s00b2_30b0* Create(unsigned noun, unsigned kind, unsigned z, const cSPVector3* pos, const Quat_s00b2dac0* q); // 0xb23650
-    void RemoveNoun(void* noun); // 0xb225d0
+    __forceinline void RemoveNoun(void* noun); // 0xb225d0
 };
 extern "C" void OrthogonalVector_s00b2dac0(cSPVector3* out, const cSPVector3* in); // 0x6985b0
 extern "C" Quat_s00b2dac0* QuaternionFromFacingAndUp_s00b2dac0(Quat_s00b2dac0* out, const cSPVector3* facing, const cSPVector3* up); // 0x69b600
@@ -5027,7 +5033,7 @@ struct CityRec_s00b2dac0 {
     void* mNoun;
     unsigned m14;
     CityRec_s00b2dac0* Construct(unsigned a, unsigned b, unsigned c, void* ref); // 0xb2a620
-    void Destroy(); // 0xb2a650
+    __forceinline void Destroy(); // 0xb2a650
 };
 struct CityRecList_s00b2dac0 {
     CityRec_s00b2dac0* mBegin;
@@ -5050,7 +5056,7 @@ struct CityRecList_s00b2dac0 {
     char pad6C[0x7c - 0x6c];
     char mKey7C[0xc];
     int mState88;
-    unsigned GetScriptId(); // 0xb72320
+    __forceinline unsigned GetScriptId(); // 0xb72320
     void* FUN_00b73e70(); // 0xb73e70
     void SetFlag(bool on); // 0xb73de0
     void FUN_00b73f30(float f, CityRec_s00b2dac0* rec); // 0xb73f30
@@ -5098,9 +5104,9 @@ class cCityDisplayStrategy_s00b2dac0 {
 public:
     void DrawLayer(); // 0x00b2dac0
     void FUN_00b2e830(); // 0x00b2e830
-    ObstacleMgr* GetObstacleMgr(); // 0x00b3d3c0
+    __forceinline ObstacleMgr* GetObstacleMgr(); // 0x00b3d3c0
     cSPVector3* FUN_00b2a790(cSPVector3* out); // 0x00b2a790
-    void FUN_00b2a6f0(CityRec_s00b2dac0* rec); // 0x00b2a6f0
+    __forceinline void FUN_00b2a6f0(CityRec_s00b2dac0* rec); // 0x00b2a6f0
     void* FUN_00b2b430(cSPVector3 pos, int kind, const void* profile, const void* key, unsigned short* out); // 0x00b2b430
 
     char pad00[0x20];
@@ -5307,13 +5313,13 @@ void CityDisplay::Clear()
         void* obj = mgr->FindById(rec->mnX, rec->mnY, rec->mnId);
         if (obj != 0) mgr->Remove(obj);
         if (rec->mpNoun.get() != 0) {
-            ((s00b2dac0::cGameNounManager_s00b2_30b0*)::SP::NounManager())->RemoveNoun(rec->mpNoun.get());
+            ((::SP::cGameNounManager*)::SP::NounManager())->RemoveNoun((::SP::cGameData*)rec->mpNoun.get());
             rec->mpNoun = 0;
         }
     }
     mRecords.clear();
     for (NodeBase* it = mNouns.mNode.mpNext; it != &mNouns.mNode; it = it->mpNext)
-        ((s00b2dac0::cGameNounManager_s00b2_30b0*)::SP::NounManager())->RemoveNoun(((Node*)it)->mValue.get());
+        ((::SP::cGameNounManager*)::SP::NounManager())->RemoveNoun((::SP::cGameData*)((Node*)it)->mValue.get());
     mNouns.clear();
 }
 }
@@ -5341,3 +5347,73 @@ float g_layerScale_s00b2dac0 = 4.5f;   // 0x013f781c
 int g_maxEntries_s00b2dac0 = 60;   // 0x01568cf0
 cSPVector3 g_defaultCam_s00b2dac0;   // 0x0167e0a0
 }
+
+// Forwarders: the names used above, resolved to the definitions.
+namespace eastl { void RBTreeErase(rbtree_node_base*, rbtree_node_base*); }
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);
+extern "C" void RBTreeInsert_009216a0(eastl::rbtree_node_base*, eastl::rbtree_node_base*, eastl::rbtree_node_base*, int);
+#include "SP/SPUILayoutHelpers.h"
+#include "SP/EditorBaseHelpers.h"
+struct WStr_s0042_92a0 { void AllocateSelf(unsigned int); };          // defined in SPGonzago/SPCinematicManager.cpp
+struct Elem24Vec { void DestroyStorage(); };                          // defined in SPGonzago/MoreSmallFunctions.cpp
+struct list_0075f3f0 { void clear_0075f3f0(); };                      // defined in SPEngine/SmallFunctions.cpp
+struct cGameData_s00b1_8460 { void* AsInterface(unsigned int) const; };   // defined in SPGonzago/SmallFunctions.cpp
+namespace SP { struct cGameData_s00b1_81d0 { void DtorBody(); }; }    // defined in SPGonzago/SPGameData.cpp
+class cGameModeManager { public: unsigned int GetScriptId(); };       // defined in SPGonzago/SPGameModeManager.cpp
+namespace EA { namespace IO { class IStream; bool WriteUint32(IStream*, unsigned int const*, unsigned int, int); } }
+namespace s00b25c30 { __forceinline void __cdecl FUN_00f47380(void* a) { ::operator delete[](a); } }
+namespace s00b25c30 { __forceinline bool __cdecl EA_IO_WriteUint32(cIOStream* a, const uint32_t* b, int c, int d) { return ::EA::IO::WriteUint32(reinterpret_cast<::EA::IO::IStream*>(a), b, c, d); } }
+namespace s00b25c30 { __forceinline cStarManager* StarManager() { return reinterpret_cast<cStarManager*>(::SP::StarManager()); } }
+namespace s00b25c30 { __forceinline cViewerRequest* GamePersistenceManager() { return reinterpret_cast<cViewerRequest*>(::SP::GamePersistenceManager()); } }
+namespace s00b26fb0 { __forceinline PaintSystemHost* FUN_00b3d320() { return reinterpret_cast<PaintSystemHost*>(::SP::GameModeManager()); } }
+namespace s00b26fb0 { __forceinline void SavedGameTree::DoNukeSubtree(eastl::rbtree_node_base* a) { reinterpret_cast<WorldMapStorage*>(this)->DoNukeSubtree(a); } }
+namespace s00b26fb0 { __forceinline void RangeInitialize(void* a, const wchar_t* b) { reinterpret_cast<cWString*>(a)->RangeInitialize(b); } }
+namespace s00b26fb0 { __forceinline void SavedGameString::RangeInitialize(const wchar_t* a) { reinterpret_cast<cWString*>(this)->RangeInitialize(a); } }
+namespace s00b26fb0 { __forceinline void operator_delete__(void* a) { ::operator delete[](a); } }
+namespace s00b27ee0 { __forceinline void WStr::AllocateSelf(int32_t a) { reinterpret_cast<WStr_s0042_92a0*>(this)->AllocateSelf(a); } }
+namespace s00b27ee0 { __forceinline void GameModeSave::GetPath(WStr* a) { reinterpret_cast<::s00b26fb0::SavedGamePath*>(this)->GetSavedGamePath(reinterpret_cast<::s00b26fb0::SavedGameString*>(a)); } }
+namespace s00b27ee0 { __forceinline void WString_00b27ee0::AllocateSelf(int32_t a) { reinterpret_cast<WStr_s0042_92a0*>(this)->AllocateSelf(a); } }
+namespace s00b27ee0 { __forceinline void WString_00b27ee0::RangeInitialize(const wchar_t* a) { reinterpret_cast<cWString*>(this)->RangeInitialize(a); } }
+namespace s00b28da0 { __forceinline void __cdecl FUN_00f47380(void* a) { ::operator delete[](a); } }
+namespace s00b28da0 { __forceinline void __cdecl FUN_00f47380v(void* a) { ::operator delete[](a); } }
+namespace s00b28da0 { __forceinline StarMgrSave* __cdecl StarManagerSave() { return reinterpret_cast<StarMgrSave*>(::SP::StarManager()); } }
+namespace s00b29820 { __forceinline void* __cdecl RBTreeIncrement(void* a) { return ::RBTreeIncrement(reinterpret_cast<::RBNode*>(a)); } }
+namespace s00b2a8d0 { __forceinline void* __fastcall NounManager() { return ::SP::NounManager(); } }
+namespace s00b2a8d0 { __forceinline void __fastcall RemoveNoun(void* a, void* b) { reinterpret_cast<::SP::cGameNounManager*>(a)->RemoveNoun(reinterpret_cast<::SP::cGameData*>(b)); } }
+namespace s00b2a8d0 { __forceinline void __cdecl RBTreeErase(cRbNode_s00b2a8d0* a, cRbNode_s00b2a8d0* b) { ::eastl::RBTreeErase(reinterpret_cast<::eastl::rbtree_node_base*>(a), reinterpret_cast<::eastl::rbtree_node_base*>(b)); } }
+namespace s00b2a8d0 { __forceinline void __cdecl operator_delete_array(void* a) { ::operator delete[](a); } }
+namespace s00b2c980 { __forceinline void PropertyValue::bf40(void** a) { reinterpret_cast<::s00b2a8d0::cPlanetUpdater_s00ff9800*>(this)->FUN_00b2bf40(a); } }
+namespace s00b2c980 { __forceinline void PropertyValue::bfe0(void* a, unsigned b, void* c) { reinterpret_cast<::s00b2a8d0::cPlanetUpdater_s00ff9800*>(this)->FUN_00b2bfe0(a, b, c); } }
+namespace s00b2c980 { __forceinline void PropertyValue::c2a0(void* a, void* b) { reinterpret_cast<::s00b2a8d0::cPlanetUpdater_s00ff9800*>(this)->FUN_00b2c2a0(a, b); } }
+namespace s00b2c980 { __forceinline void PropertyValue::c300(void* a, void* b) { reinterpret_cast<::s00b2a8d0::cPlanetUpdater_s00ff9800*>(this)->FUN_00b2c300(a, b); } }
+namespace s00b2c980 { __forceinline void PropertyValue::a8d0(void* a, void* b) { ::s00b2a8d0::ConstructFill(reinterpret_cast<::s00b2a8d0::cAbilityRecord_s00b2a8d0*>(a), reinterpret_cast<::s00b2a8d0::cAbilityRecord_s00b2a8d0*>(b)); } }
+namespace s00b2c980 { __forceinline void PropertyValue::b002a0() { reinterpret_cast<Elem24Vec*>(this)->DestroyStorage(); } }
+namespace s00b2c980 { __forceinline void PropertyValue::listErase() { reinterpret_cast<list_0075f3f0*>(this)->clear_0075f3f0(); } }
+namespace s00b2c980 { __forceinline void PropertyValue::nukeStr(void* a) { reinterpret_cast<WorldMapStorage*>(this)->DoNukeSubtree(reinterpret_cast<::eastl::rbtree_node_base*>(a)); } }
+namespace s00b2c980 { namespace port_00b2ca80 { __forceinline NodeBase* __cdecl RBTreeIncrement(const NodeBase* a) { return reinterpret_cast<NodeBase*>(::RBTreeIncrement((::RBNode*)a)); } } }
+namespace s00b2c980 { namespace port_00b2ca80 { __forceinline void __cdecl RBTreeErase(NodeBase* a, NodeBase* b) { ::eastl::RBTreeErase(reinterpret_cast<::eastl::rbtree_node_base*>(a), reinterpret_cast<::eastl::rbtree_node_base*>(b)); } } }
+namespace s00b2c980 { __forceinline void NounOwner::ReleaseNoun(void* a, void* b) { reinterpret_cast<::s00b2b8a0::S_b2c830*>(this)->FUN_00b2c830(a, reinterpret_cast<int>(b)); } }
+namespace s00b2c980 { __forceinline void NounOwner::ResetNouns() { reinterpret_cast<::s00b2c980::SpaceTool*>(this)->FUN_00b2d0f0(); } }
+namespace s00b2f870 { __forceinline void* SpaceTool::FUN_00b18460(void* a) { return reinterpret_cast<cGameData_s00b1_8460*>(this)->AsInterface(reinterpret_cast<unsigned int>(a)); } }
+namespace s00b2f870 { __forceinline void SpaceTool::FUN_00b184c0() { reinterpret_cast<::SP::cGameData_s00b1_81d0*>(this)->DtorBody(); } }
+namespace s00b2e940 { __forceinline void CursorMap_s00b2e940::EraseKey(void* a) { reinterpret_cast<::s00b2a8d0::cEventTree_s00b2a8d0*>(this)->EraseKey(reinterpret_cast<unsigned int*>(a)); } }
+namespace s00b2e940 { __forceinline void PropertyValue::e830() { reinterpret_cast<::s00b2dac0::cCityDisplayStrategy_s00b2dac0*>(this)->FUN_00b2e830(); } }
+namespace s00b2e940 { __forceinline void PropertyValue::bb90() { reinterpret_cast<::s00b2a8d0::cPlanetUpdater_s00ff9800*>(this)->FUN_00b2bb90(); } }
+namespace s00b2e940 { __forceinline void PropertyValue::bbe0() { reinterpret_cast<::s00b2a8d0::cPlanetUpdater_s00ff9800*>(this)->FUN_00b2bbe0(); } }
+namespace s00b2e940 { __forceinline void PropertyValue::ProcessPending() { reinterpret_cast<::SP::cGameNounManager*>(this)->OnIdle(); } }
+namespace s00b2e940 { __forceinline void PropertyValue::removeNoun(void* a) { reinterpret_cast<::SP::cGameNounManager*>(this)->RemoveNoun(reinterpret_cast<::SP::cGameData*>(a)); } }
+namespace s00b2e940 { __forceinline void* PropertyValue::c230() { return reinterpret_cast<::s00b2a8d0::cPlanetUpdater_s00ff9800*>(this)->FUN_00b2c230(); } }
+namespace s00b2e940 { __forceinline void PropertyValue::a110() { reinterpret_cast<::s00b29820::SgMaskOwner*>(this)->FUN_00b2a110(); } }
+namespace s00b2e940 { __forceinline void PropertyValue::nukeSubtree(void* a) { reinterpret_cast<WorldMapStorage*>(this)->DoNukeSubtree(reinterpret_cast<::eastl::rbtree_node_base*>(a)); } }
+namespace s00b2e940 { __forceinline void PropertyValue::FUN_00b2c2a0(int a, int b) { reinterpret_cast<::s00b2a8d0::cPlanetUpdater_s00ff9800*>(this)->FUN_00b2c2a0(reinterpret_cast<void*>(a), reinterpret_cast<void*>(b)); } }
+namespace s00b2e940 { __forceinline void PropertyValue::FUN_00b2cd90() { reinterpret_cast<::s00b2c980::SpaceTool*>(this)->FUN_00b2cd90(); } }
+namespace s00b2e940 { __forceinline char* PropertyValue::getBool() { return reinterpret_cast<char*>(reinterpret_cast<::EA::Variant*>(this)->GetBool()); } }
+namespace s00b2e940 { __forceinline void PropertyValue::ca30(int a) { reinterpret_cast<::s00b2c980::SpaceTool*>(this)->FUN_00b2ca30(a); } }
+namespace s00b2dac0 { __forceinline Node_s00b2dac0* RBTreeIncrement_s00b2dac0(Node_s00b2dac0* a) { return reinterpret_cast<Node_s00b2dac0*>(::RBTreeIncrement(reinterpret_cast<::RBNode*>(a))); } }
+namespace s00b2dac0 { __forceinline void RBTreeErase_s00b2dac0(Node_s00b2dac0* a, NodeBase_s00b2dac0* b) { ::eastl::RBTreeErase(reinterpret_cast<::eastl::rbtree_node_base*>(a), reinterpret_cast<::eastl::rbtree_node_base*>(b)); } }
+namespace s00b2dac0 { __forceinline void RBTreeInsert_s00b2dac0(Node_s00b2dac0* a, Node_s00b2dac0* b, NodeBase_s00b2dac0* c, bool d) { RBTreeInsert_009216a0(reinterpret_cast<::eastl::rbtree_node_base*>(a), reinterpret_cast<::eastl::rbtree_node_base*>(b), reinterpret_cast<::eastl::rbtree_node_base*>(c), d); } }
+namespace s00b2dac0 { __forceinline void cGameNounManager_s00b2_30b0::RemoveNoun(void* a) { reinterpret_cast<::SP::cGameNounManager*>(this)->RemoveNoun(reinterpret_cast<::SP::cGameData*>(a)); } }
+namespace s00b2dac0 { __forceinline void CityRec_s00b2dac0::Destroy() { reinterpret_cast<::s00b29820::SgEntry*>(this)->~SgEntry(); } }
+namespace SP { __forceinline unsigned cGameModeManager::GetScriptId() { return reinterpret_cast<::cGameModeManager*>(this)->GetScriptId(); } }
+namespace s00b2dac0 { __forceinline ObstacleMgr* cCityDisplayStrategy_s00b2dac0::GetObstacleMgr() { return reinterpret_cast<ObstacleMgr*>(::SP::ObstacleManager()); } }
+namespace s00b2dac0 { __forceinline void cCityDisplayStrategy_s00b2dac0::FUN_00b2a6f0(CityRec_s00b2dac0* a) { ::s00b29820::FUN_00b2a6f0(reinterpret_cast<::s00b29820::SgEntry*>(a)); } }

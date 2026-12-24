@@ -123,9 +123,9 @@ extern const char kNoFogFlag[] = "noFog";    // 0x1455e68 "noFog"
 extern const char kShadowFlag[] = "shadow";   // 0x142ee28 "shadow"
 extern const char kNoShadowFlag[] = "noShadow"; // 0x1455e5c "noShadow"
 extern const char kNoCullFlag[] = "noCull";   // 0x1455e54 "noCull"
-extern const char* gFlagUser1;      // 0x1554778 "user1"
-extern const char* gFlagUser2;      // 0x155477c "user2"
-extern const char* gFlagUser3;      // 0x1554780 "user3"
+const char* gFlagUser1 = "user1";      // 0x1554778 "user1"
+const char* gFlagUser2 = "user2";      // 0x155477c "user2"
+const char* gFlagUser3 = "user3";      // 0x1554780 "user3"
 extern const char  gDecalEnumTbl[]; // 0x15546e8 enum table ptr
 namespace EA {
 namespace Swarm {
@@ -162,7 +162,7 @@ class cEffectsParser_s535880 { public:
     long long EffectsMapID(const char* s);                          // 00a6e600
     long long MapFindA(const char* s);                              // 00a6eaf0
     long long FindComponent(const char* s, int idx);                     // 00a6eb60
-    long long MapFindC(const char* s, int idx);                     // 00a6ebd0
+    long long MapFindC(const char* s, int idx);                          // 00a6ebd0
     void      ParseDrawInfoOptions(cArguments* args, void* obj, DrawInfoTarget* t); // 00a6ed80 0x00a6ed80
     int       GetInheritedDescription(int a, int depth, void* c);             // 00a6f090
     int       GetInheritedB(int a, int depth, void* c);             // 00a6f0d0
@@ -266,6 +266,7 @@ struct FVec_s00a6_f110__g7 {
     float* b; float* e; float* c;
     ~FVec_s00a6_f110__g7() { if (b && ((int*)b)[-1]) operator delete[](b); }
 };
+namespace EA { namespace Swarm {
 struct Instance_e4b0 {
     int        type;                                     // +0x00
     u32        flags;                                    // +0x04
@@ -285,6 +286,8 @@ struct Instance_e4b0 {
     Instance_e4b0();                                           // 0x00a6e4b0
     Instance_e4b0(const Instance_e4b0&);                             // 0x00a6a2f0
 };
+}}
+using EA::Swarm::Instance_e4b0;
 struct RecVec {
     Instance_e4b0* begin;                                      // +0x00
     Instance_e4b0* end;                                        // +0x04

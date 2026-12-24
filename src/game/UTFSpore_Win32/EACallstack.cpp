@@ -19,7 +19,6 @@ extern void* gFunctionTableRoutine;         // 0x01667b58
 extern "C" void* __cdecl memset(void* pDst, int nValue, size_t nLen);
 extern "C" __declspec(dllimport) void* __stdcall GetCurrentProcess();
 extern "C" __declspec(dllimport) void* __stdcall GetCurrentThread();
-void  __fastcall FUN_0091b350(void* pDbgHelp);                        // 0x0091b350
 struct cContext {
     uint32_t mContextFlags;                 // +0x000
     uint8_t  mRest[0x2cc - 4];              // +0x004
@@ -61,7 +60,7 @@ struct Win32DbgHelp {
     void* mpSymGetModuleBase;          // +0x18
     void* mpSymGetSymFromAddr;         // +0x1c
     void* mpSymGetLineFromAddr;        // +0x20
-    void Init();
+    __declspec(noinline) void Init();
 };
 
 // @ 0x0091b350
@@ -85,7 +84,7 @@ void Win32DbgHelp::Init()
 uint32_t GetCallstack(void** pOut, uint32_t nMaxFrames, const void** pContext)
 {
     uint32_t nFrames = 0;
-    if (gDbgHelpInitState == 0) FUN_0091b350(&gDbgHelpInitState);
+    if (gDbgHelpInitState == 0) ((Win32DbgHelp*)&gDbgHelpInitState)->Init();
     if (gStackWalk64 == 0) {
         pOut[0] = 0;
         return 0;

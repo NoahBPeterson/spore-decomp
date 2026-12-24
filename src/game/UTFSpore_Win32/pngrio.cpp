@@ -4,12 +4,10 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" unsigned char g_0086d8d0[];
-extern "C" unsigned char g_01422344[];
-extern "C" unsigned char g_01422378[];
-extern "C" int __cdecl FUN_0086b300(...);                                            // 0x0086b300
+extern "C" void __cdecl png_warning(void* png_ptr, const char* warning_message);     // 0x0086b300
 
 // @ 0x0086d910
-extern "C" void __cdecl FUN_0086d910(int a4, int a8, int a12)
+extern "C" void __cdecl png_set_read_fn(int a4, int a8, int a12)
 {
     int t1001;
     int t1002;
@@ -26,8 +24,8 @@ extern "C" void __cdecl FUN_0086d910(int a4, int a8, int a12)
         }
         if ((int)*(int*)((char*)(t1001) + 76) != (int)0) {
             *(int*)((char*)(t1001) + 76) = (int)((int)0);
-            FUN_0086b300((unsigned int)(t1001), (unsigned int)((int)g_01422378));
-            t1003 = (int)FUN_0086b300((unsigned int)(t1001), (unsigned int)((int)g_01422344));
+            png_warning((void*)t1001, "It's an error to set both read_data_fn and write_data_fn in the ");
+            png_warning((void*)t1001, "same structure.  Resetting write_data_fn to NULL.");
         }
         *(int*)((char*)(t1001) + 332) = (int)((int)0);
     }

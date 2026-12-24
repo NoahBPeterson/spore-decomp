@@ -78,7 +78,6 @@ struct cHerdVector {
 class cEventLog {
 public:
     void SetStoryFlag(int nA, int nB);
-    void RemoveEvent();
 
     uint8_t mPad000[0x1b8];                     // 0x000
     uint8_t mnCount;                            // 0x1b8
@@ -145,7 +144,6 @@ public:
 };
 void* GetTargetPlanet(void* pMission);
 void SetStoryFlag(int nA, int nB);
-void* __stdcall GetObjectFromKey(void* pKey, int nMode);
 // ---- items of slice s00c54f90 end
 
 // ---- items of slice s00c562b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -183,9 +181,7 @@ struct cCity_s00c5_62b0;
 namespace SP {
 struct cSPSimulatorSpaceGame;
 }
-namespace SP {
-extern wchar_t gEmptyString16[];                       // 0x01667bac `?gEmptyString16@eastl@@3PA_WA`
-}
+extern wchar_t gEmptyString16[];                       // 0x01667bac
 namespace SP {
 }
 namespace SP {
@@ -410,7 +406,7 @@ public:
     uint8_t      pad1e8[0x08];
 
     void   ConstructBase();                            // 0x00c48e90
-    bool   Init();                                     // 0x00c4ad50
+    bool Init();                                        // 0x00c4ad50
     void   OnAccept();                                 // 0x00c47a10
     bool   Validate();                                 // 0x00c484e0
     int32_t Update(uint32_t delta);                    // 0x00c478b0
@@ -443,7 +439,7 @@ void cSPMissionFlight101::OnAbort()
         --((cEventLog*)mpEventLog)->mnCount;
     }
     if (mSubMissions.mpEnd != nullptr)
-        ((cEventLog*)GetObjectFromKey(mSubMissions.mpEnd, 1))->RemoveEvent();
+        SP::EventLog()->RemoveEvent((uint32_t)mSubMissions.mpEnd, 1);
     ((cSPMission_s00c4_98e0*)this)->FUN_00c49f90();
 }
 

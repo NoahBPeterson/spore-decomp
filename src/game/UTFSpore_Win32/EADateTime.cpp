@@ -28,7 +28,7 @@ public:
     int64_t mnSeconds;   // +0x00
 
     __declspec(noinline) int GetParameter(int which);                 // 0x92df80
-    unsigned SetDate(unsigned int year, unsigned int month, int day, int hour,
+    __declspec(noinline) unsigned SetDate(unsigned int year, unsigned int month, int day, int hour,
                      int minute, unsigned int second);                // 0x92e200
 };
 static inline int Hi(int64_t v) { return *((const int*)&v + 1); }
@@ -157,7 +157,7 @@ void EA::DateTime::DateTime::Set(EA::DateTime::TimeFrame utc)
     else
         p = _localtime64(&t);
     if (p)
-        this->Set(p->tm_year + 1900, p->tm_mon + 1, p->tm_mday, p->tm_hour, p->tm_min, p->tm_sec);
+        ((::DateTime*)this)->SetDate(p->tm_year + 1900, p->tm_mon + 1, p->tm_mday, p->tm_hour, p->tm_min, p->tm_sec);
 }
 
 // @ 0x0092e440

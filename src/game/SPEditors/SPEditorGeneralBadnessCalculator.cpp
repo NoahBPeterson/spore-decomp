@@ -73,6 +73,7 @@ struct cSPVector3 { float x, y, z; cSPVector3() {} cSPVector3(float a, float b, 
 namespace SP {
 class cSPEditorBlock2 { public: char pad[0xdc8]; unsigned mFlags; };  // 0x0043a500 / 0x0043a460
 }
+struct D_004878e0 { int FUN_004878e0(int a4, int a8); };  // 0x004878e0
 namespace SP {
 class D_004878e0 {
 public:
@@ -80,7 +81,7 @@ public:
     char pad[0x34 - 4];
     cSPVector3 mOriginalPosition;  // +0x34
     void GetUpperDirection(cSPVector3* out, int n);  // 0x00487e90
-    int GetLowerDirection(int out, int n);  // 0x004878e0
+    int GetLowerDirection(int out, int n) { return ((::D_004878e0*)this)->FUN_004878e0(out, n); }  // 0x004878e0
 };
 }
 namespace SP {

@@ -108,6 +108,7 @@ struct KeyHT {            // eastl::hashtable<Key, pair<Key,int>> (multi); membe
     void __thiscall erase(HIter* out, HIter pos);          // 0xb4f930
     void __thiscall DoFreeNodes(HNode** b, unsigned n);    // 0x7611f0
 };
+struct HashTable { void __thiscall vecRelease(void* buckets, unsigned int n); };   // 0x93dc70, frees every node
 struct KeySet {           // eastl::hashtable<Key, ...> member at SerAutoUpdate+0x2c
     char alloc[4];
     HNode** buckets;
@@ -116,12 +117,12 @@ struct KeySet {           // eastl::hashtable<Key, ...> member at SerAutoUpdate+
     PoolRehashPolicy policy;
     HIter* __thiscall insert(HIter* out, const Key3* k, char flag);   // 0x8dfcd0
     HIter* __thiscall insert(HIter* out, const Key3* k, false_type);  // 0x8dfcd0
-    void __thiscall DoFreeNodes(HNode** b, unsigned n);               // 0x93dc70
+    void DoFreeNodes(HNode** b, unsigned n);                          // 0x93dc70
 };
+__forceinline void KeySet::DoFreeNodes(HNode** b, unsigned n) { ((HashTable*)this)->vecRelease(b, n); }
 struct Mutex {
     char s[0x20];
     void __thiscall ctor(int a, int b);            // 0x9222a0
-    void __thiscall dtor();                        // 0x922130
 };
 struct PtrVec {
     void** b; void** e; void** c;
@@ -162,6 +163,10 @@ struct SerAutoUpdate {
 // ---- items of slice s00999110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_InterlockedExchange)
 typedef unsigned int uint;
+struct HashInsertResult;
+struct UIntHashTable {
+  HashInsertResult* DoInsertValue(HashInsertResult* pResult, const unsigned int* pKey, bool);   // 0x6758a0
+};
 struct HashSetU32 {                 // eastl::hash_set<uint> (nodes of 8 bytes)
   char alloc[4];
   void** mpBucketArray;             // +0x04 (in filter)
@@ -170,7 +175,9 @@ struct HashSetU32 {                 // eastl::hash_set<uint> (nodes of 8 bytes)
   float mfMaxLoad, mfGrowth;
   uint  mnNextResize;
   void __thiscall DoFreeNodes(void** array, uint count) throw();         // 0x6b6570
-  void* __thiscall DoInsertValue(void* out, const uint* v, char flag);   // 0x6758a0
+  __forceinline void* DoInsertValue(void* out, const uint* v, char flag) {   // 0x6758a0
+    return ((UIntHashTable*)this)->DoInsertValue((HashInsertResult*)out, v, flag != 0);
+  }
   __forceinline ~HashSetU32() {
     DoFreeNodes(mpBucketArray, mnBucketCount);
     mnElementCount = 0;
@@ -433,7 +440,7 @@ SerAutoUpdate* SerAutoUpdate::ctor(void* owner)
 // @ 0x00998eb0
 void SerAutoUpdate::dtor()
 {
-    mMutex.dtor();
+    ((EA::Thread::Mutex*)&mMutex)->~Mutex();
     void** p = mListeners.b;
     if (p && ((int*)p)[-1])
         operator delete[](p);

@@ -1,0 +1,14 @@
+016e429c g_hkSingletonInitList
+016f1734 g_compactBlocks
+016f1840 rw::audio::core::g_floatPath
+016f16f0 g_cb_mode
+01485720 kOne
+015ba2d8 g_hkFpuRoundingValue
+01718aa0 g_identity
+01718a60 g_invStorage
+015dd75c sVisitedTriangles
+015e2f54 SP::Feed::gLinkMap
+015e4a1c g_rigBlockSet
+016027d0 g_sNullVariant
+016032a8 g_caches
+01624710 g_fragTable

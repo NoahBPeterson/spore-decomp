@@ -137,11 +137,11 @@ extern "C" __declspec(dllimport) int   __stdcall UnDecorateSymbolName(const char
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
+struct cString8 { void RangeInitialize(int n); };   // 0x00475ab0
 struct EAString {
     char* mpBegin;   // 0
     char* mpEnd;     // 4
     char* mpCap;     // 8
-    void StrRangeInit(unsigned n);                    // 0x00475ab0
     void StrAppend(const char* b, const char* e);     // 0x00455d60
 };
 int UndecorateName(const char* in, char* out, unsigned outSize, int flags); // 0x0091b840
@@ -200,7 +200,7 @@ extern "C" __declspec(dllimport) BOOL  __stdcall SymGetLineFromAddr64(HANDLE, DW
 extern "C" __declspec(dllimport) BOOL  __stdcall SymGetSymFromAddr64(HANDLE, DWORD64, DWORD64*, void*);
 extern "C" __declspec(dllimport) BOOL  __stdcall CloseHandle(HANDLE);
 extern "C" __declspec(dllimport) HANDLE __stdcall CreateEventA(void*, BOOL, BOOL, LPCSTR);
-unsigned __int64 GetModuleBase(int);                 // 0x91a1d0
+int64_t GetModuleSizeInfo();                        // 0x91a1d0
 struct HandlerNode { HandlerNode* mpNext; HandlerNode* mpPrev; void* mClient; };
 struct FixedVectorPtr {
     ReportWriter** mpBegin;      // +0
@@ -626,7 +626,7 @@ void RgbToHsl(unsigned char r, unsigned char g, unsigned char b, float *h, float
 }
 
 // @ 0x0091a1d0
-int64_t GetModuleSizeInfo()
+__declspec(noinline) int64_t GetModuleSizeInfo()
 {
     struct { void* base; unsigned size; void* entry; } mi;
     GetModuleInformation(GetCurrentProcess(), GetModuleHandleA(0), &mi, 12);
@@ -683,7 +683,7 @@ EAString* StrConcat3(EAString* out, EAString* pre, const char* mid, const char* 
     out->mpBegin = 0;
     out->mpEnd = 0;
     out->mpCap = 0;
-    out->StrRangeInit(total + 1);
+    ((cString8*)out)->RangeInitialize((int)(total + 1));
     *out->mpEnd = 0;
     out->StrAppend(pre->mpBegin, pre->mpEnd);
     out->StrAppend(mid, (char*)mid + nMid);
@@ -904,7 +904,7 @@ int SymbolEngine::Load(const char* path, unsigned)
     EA::Text::StrncpyUTF8ToUTF16((char*)buf, 0x104, (wchar_t const*)path, -1);
     buf[0x103] = 0;
     if (*(unsigned __int64*)&mLo == 0) {
-        *(unsigned __int64*)&mLo = GetModuleBase(0);
+        *(unsigned __int64*)&mLo = ((unsigned __int64 (*)(int))&GetModuleSizeInfo)(0);
     }
     unsigned int mod = EA::IO::File::GetSize((const wchar_t*)path);
     SymSetOptions(0x52);

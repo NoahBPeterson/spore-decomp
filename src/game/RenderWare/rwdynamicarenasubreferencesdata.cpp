@@ -4,9 +4,17 @@
 #pragma intrinsic(memcpy)
 #include "game/types.h"
 
+namespace rw { namespace core { namespace arena {
+struct SubreferenceRecord;
+struct ArenaDictEntry_s011e2b30;
+}}}
+
 // Arena subreference container: its growth helpers are __thiscall members.
 struct RwArenaSubrefsData
 {
+	rw::core::arena::SubreferenceRecord* GetRecords();      // 0x011eb150
+	rw::core::arena::ArenaDictEntry_s011e2b30* GetDict();   // 0x011eb160
+	unsigned int Size();                                    // 0x011eb170
 	void growRec(unsigned int requested);   // 0x011eb1d0
 	void growDict(unsigned int requested);  // 0x011eb2f0
 	int* ctor(int arg);                     // 0x011eb410
@@ -100,6 +108,24 @@ struct SubrefDictEntry
 template <> __forceinline void RwArenaTable<SubrefRecord>::Reserve(unsigned int capacity) { ((RwArenaSubrefsData*)this)->growRec(capacity); }
 template <> __forceinline void RwArenaTable<SubrefDictEntry>::Reserve(unsigned int capacity) { ((RwArenaSubrefsData*)this)->growDict(capacity); }
 
+// @ 0x011eb150
+rw::core::arena::SubreferenceRecord* RwArenaSubrefsData::GetRecords()
+{
+	return (rw::core::arena::SubreferenceRecord*)((RwArenaTable<SubrefRecord>*)this)->mItems;
+}
+
+// @ 0x011eb160
+rw::core::arena::ArenaDictEntry_s011e2b30* RwArenaSubrefsData::GetDict()
+{
+	return (rw::core::arena::ArenaDictEntry_s011e2b30*)((RwArenaTable<SubrefDictEntry>*)this)[1].mItems;
+}
+
+// @ 0x011eb170
+unsigned int RwArenaSubrefsData::Size()
+{
+	return ((RwArenaTable<SubrefRecord>*)this)->mCount;
+}
+
 // @ 0x011eb1d0
 void RwArenaSubrefsData::growRec(unsigned int requested)
 {
@@ -125,6 +151,8 @@ template <typename T> struct Table_410 {
 };
 struct R1_410 { int a[2]; };
 struct R2_410 { int a[6]; };
+template <> __forceinline void Table_410<R1_410>::Reserve(unsigned int n) { ((RwArenaSubrefsData*)this)->growRec(n); }
+template <> __forceinline void Table_410<R2_410>::Reserve(unsigned int n) { ((RwArenaSubrefsData*)this)->growDict(n); }
 struct Subrefs_410 { Table_410<R1_410> mRecords; Table_410<R2_410> mDictionary; Subrefs_410(RwArenaAllocator* a); };
 
 // @ 0x011eb410

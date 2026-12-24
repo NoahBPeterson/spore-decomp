@@ -15,6 +15,9 @@ using SP::cCity;
 struct CObjBef8e0_s00be_f8e0 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsReference();  // 0x00bef8e0
 };
+struct cCity_s00bd_9bf0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCivilization();  // 0x00bd9bf0
+};
 struct CObjC8e7e0_s00c8_e7e0 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsReference();  // 0x00c8e7e0
 };
@@ -36,7 +39,7 @@ struct Vector3;
 
 // ---- moved from slice s00ff4d50: 0x00ff51f0 --------------------------------
 struct CReactionTarget {
-    void __thiscall f01062e70(int type, const Vector3& value, float fallback); // 0x01062e70
+    void __thiscall f01062e70(int type, const float* value, float fallback); // 0x01062e70
 };
 
 // @ 0x00ff51f0
@@ -44,23 +47,24 @@ void __cdecl FUN_00ff51f0(void* param_1, float param_2, const Vector3& param_3) 
     if (param_1 == 0)
         return;
     CReactionTarget* target = (CReactionTarget*)param_1;
+    const float* value = (const float*)&param_3;
     if (param_2 > 1.0f) {
-        target->f01062e70(0, param_3, -1.0f);
+        target->f01062e70(0, value, -1.0f);
         return;
     }
     if (param_2 > 0.0f) {
-        target->f01062e70(1, param_3, -1.0f);
+        target->f01062e70(1, value, -1.0f);
         return;
     }
     if (param_2 == 0.0f) {
-        target->f01062e70(2, param_3, -1.0f);
+        target->f01062e70(2, value, -1.0f);
         return;
     }
     if (param_2 > -1.0f) {
-        target->f01062e70(3, param_3, -1.0f);
+        target->f01062e70(3, value, -1.0f);
         return;
     }
-    target->f01062e70(4, param_3, -1.0f);
+    target->f01062e70(4, value, -1.0f);
 }
 
 // @ 0x00ff5270
@@ -81,7 +85,7 @@ extern "C" void __cdecl SP_DoCommunityReaction(int* param_1, float param_2, cons
     if (b != 0)
         r = ((CObjC8e7e0_s00c8_e7e0*)b)->AsReference();
     if (c != 0)
-        r = ((::CObjBef8e0_s00be_f8e0*)((cCity*)c)->GetCivilization())->AsReference();
+        r = ((::CObjBef8e0_s00be_f8e0*)((cCity_s00bd_9bf0*)c)->GetCivilization())->AsReference();
 
     if (param_2 != 0.0f)
         FUN_00ff51f0(r, param_2, param_3);

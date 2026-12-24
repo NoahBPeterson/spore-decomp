@@ -5,3 +5,4 @@
 007d2a30  0  other: restored from match/slices/s007d2a30/s007d2a30.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
 007d2c70  0  other: restored from match/slices/s007d2a30/s007d2a30.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
 007d3860  105  SplitVec::Resize(n): semantically complete (grow branch inserts a default cSplitController via DoInsertValue, shrink branch erases the tail); differs only in one 2-byte register-scheduling choice that then shifts the rest of the function - the original saves the temporary's address (ctor EAX) in EBP across the count division because that division uses EAX/EDX, while this build's division uses ECX/EDX so EAX can be pushed directly (204 vs 206 bytes) [equiv: PASS (250 valid inputs, 100.0% coverage, 70/70 insns)]; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2
+007d1140  0  other: AnimCurve copy constructor (vector InitGroup + memcpy); bytes differ; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

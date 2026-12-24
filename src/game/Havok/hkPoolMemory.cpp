@@ -114,6 +114,7 @@ struct hkMemoryStatistics
 	int m_inUseBytes;         // 0x28
 };
 class hkOstream_s0107;
+class hkMemory { public: int getAllocatedSize(int nbytes); };  // 0x0107dcf0, Havok/hkMemory.cpp
 class hkMemory_s0107_e670
 {
 public:
@@ -373,7 +374,7 @@ int hkPoolMemory::getAllocatedSize(int nbytes)
 			row = m_bigSizeToRow[(nbytes - 1) >> 10];
 		return m_rowSizes[row];
 	}
-	return hkMemory_s0107_e670::getAllocatedSize(nbytes);
+	return ((hkMemory*)this)->getAllocatedSize(nbytes);
 }
 
 // @ 0x0107f700

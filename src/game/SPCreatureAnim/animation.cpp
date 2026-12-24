@@ -39,6 +39,13 @@ extern const float kTwoPi;          // 0x01446dec (6.2831855f)
 // ---- items of slice s0099d460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double __cdecl sin(double);
 extern "C" double __cdecl cos(double);
+// Names other files give these functions.
+namespace eastl { struct rbtree_node_base; void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pNodeAnchor); }  // 0x00921880
+struct S_0099c660 { int f(); };                                  // 0x0099c660
+struct S_00a17060 { int f(); };                                  // 0x00a17060
+struct Quaternion;
+extern "C" int __fastcall FUN_0099d060(unsigned int* self);      // 0x0099d060
+unsigned long FUN_009a9b70(char const*, unsigned long, char*, char**);   // 0x009a9b70
 struct Vector3 {
     float x, y, z;
     Vector3() {}
@@ -207,7 +214,7 @@ void __cdecl EvaluateBoneTransform(AnimHeader* header, Vector3* parentPos, AnimC
                                    CreatureInstance* creature, BodyState* body, Vector3* rootPos,
                                    Quaternion* rootRot, Vector3* outPos, Quaternion* outRot,
                                    int flags);                                  // @ 0x009b0e90
-Quaternion __cdecl QuatAccumulate(const Quaternion* a, const Quaternion* b);   // @ 0x0099cba0
+Quaternion __cdecl QuatAccumulate(const Quaternion& a, const Quaternion& b);   // @ 0x0099cba0
 Vector3 __cdecl AdjustFrame(CreatureInstance* creature, uint32_t bone, Vector3* pos, int zero);   // @ 0x009b77a0
 Vector3 __cdecl QuatRotate(const Quaternion* q, const Vector3* v);             // @ 0x0099c1a0
 int __cdecl FindHitBody(int* out, int mask, CreatureStatic* data, void* rec, int a, int b);   // @ 0x009b2340
@@ -700,7 +707,7 @@ struct S9a35b0 { void f(); };
 // ---- items of slice s009a2c90 end
 
 // @ 0x0099c0b0
-float* FUN_0099c0b0(float* out, const float* a, const float* b)
+__declspec(noinline) float* FUN_0099c0b0(float* out, const float* a, const float* b)
 {
   float* __restrict p = out;
   p[0] = b[0] * a[3] + a[0] * b[3] - b[1] * a[2] + b[2] * a[1];
@@ -711,7 +718,7 @@ float* FUN_0099c0b0(float* out, const float* a, const float* b)
 }
 
 // @ 0x0099c1a0
-cSPVector3 nSPCreatureAnim::QuatRotate(const cSPQuaternion& q, const cSPVector3& v)
+__declspec(noinline) cSPVector3 nSPCreatureAnim::QuatRotate(const cSPQuaternion& q, const cSPVector3& v)
 {
   const float wx = q.w * q.x;
   const float wy = q.w * q.y;
@@ -728,7 +735,7 @@ cSPVector3 nSPCreatureAnim::QuatRotate(const cSPQuaternion& q, const cSPVector3&
 }
 
 // @ 0x0099c310
-cSPVector3 nSPCreatureAnim::QuatRotateInverse(const cSPQuaternion& q, const cSPVector3& v)
+__declspec(noinline) cSPVector3 nSPCreatureAnim::QuatRotateInverse(const cSPQuaternion& q, const cSPVector3& v)
 {
   const float wx = -q.w * q.x;
   const float wy = -q.w * q.y;
@@ -833,7 +840,7 @@ bool nSPCreatureAnim::ChannelAccum::Add(uint32_t key, uint32_t flags, float valu
 }
 
 // @ 0x0099c600
-int FUN_0099c600(unsigned __int64 x) {
+__declspec(noinline) int FUN_0099c600(unsigned __int64 x) {
   int r = 0;
   if (x & 0xffffffff00000000ui64) { r = 0x20; x >>= 32; }
   uint lo = (uint)x;
@@ -870,7 +877,7 @@ uint FUN_0099c670(int a, int b, uint c) {
 extern bool (*g_chanTable[])(int);
 
 // @ 0x0099c710
-bool FUN_0099c710(int self, uint mask, uint want) {
+__declspec(noinline) bool FUN_0099c710(int self, uint mask, uint want) {
   uint bits = ~*(uint*)(self + 0x354) & mask;
   *(uint*)(self + 0x354) |= bits;
   while (bits != 0) {
@@ -890,7 +897,7 @@ bool FUN_0099c710(int self, uint mask, uint want) {
 }
 
 // @ 0x0099c990
-int FUN_0099c990(char* arr, uint count, uint type, int key) {
+__declspec(noinline) int FUN_0099c990(char* arr, uint count, uint type, int key) {
   uint i = 0;
   if (count > 0) {
     int* p = (int*)(arr + 4);
@@ -905,7 +912,7 @@ int FUN_0099c990(char* arr, uint count, uint type, int key) {
 }
 
 // @ 0x0099c9f0
-extern "C" void FUN_0099c9f0(int self, int* cur, int* outPrev, int* outNext, int* outOther) throw(...)
+extern "C" __declspec(noinline) void FUN_0099c9f0(int self, int* cur, int* outPrev, int* outNext, int* outOther) throw(...)
 {
   int n = *(int*)(self + 0xd4);
   if (*cur == n) {
@@ -976,7 +983,7 @@ struct rotation : vector_4 {
 __forceinline float LengthOf(vector_4 q) { return (float)sqrt((double)(((q.w * q.w + q.x * q.x) + q.y * q.y) + q.z * q.z)); }
 
 // @ 0x0099cae0
-vector_4 __cdecl Normalize(const vector_4& q, float* pLength)
+__declspec(noinline) vector_4 __cdecl Normalize(const vector_4& q, float* pLength)
 {
   rotation result = q;
   const float length = LengthOf(result);
@@ -1014,7 +1021,7 @@ Quaternion __cdecl QuatAccumulate(const Quaternion& a, const Quaternion& b)
 }  // namespace port_0099cba0
 
 // @ 0x0099cc70
-extern "C" void FUN_0099cc70(float* out, float* a, float* b, float t) throw(...)
+extern "C" __declspec(noinline) void FUN_0099cc70(float* out, float* a, float* b, float t) throw(...)
 {  struct Q {
     float x, y, z, w;
     __forceinline Q() {}
@@ -1053,7 +1060,7 @@ extern "C" void FUN_0099cc70(float* out, float* a, float* b, float t) throw(...)
 }
 
 // @ 0x0099ce40
-void __fastcall nSPCreatureAnim::Unitize(goal_pos_rot* goal)
+__declspec(noinline) void __fastcall nSPCreatureAnim::Unitize(goal_pos_rot* goal)
 {
   if (goal->pos_weight > 0.0f) {
     const float weight = goal->pos_weight;
@@ -1162,7 +1169,7 @@ long __thiscall FileStream_s0099cf50::Size() {
 }
 
 // @ 0x0099d060
-extern "C" int __fastcall FUN_0099d060(uint32_t* self)
+extern "C" __declspec(noinline) int __fastcall FUN_0099d060(uint32_t* self)
 {
     int local[2];
     int v = (int)F_s0099_cf50(self, 0x114) - 1;
@@ -1180,7 +1187,6 @@ extern "C" int __fastcall FUN_0099d060(uint32_t* self)
 }
 
 // Declarations the functions below use (from _at_00990000.cpp).
-extern "C" int __cdecl FUN_0099c600(unsigned int, unsigned int);
 
 #define F9(o, off)  (*(unsigned int*)((uint8_t*)(o) + (off)))
 
@@ -1234,7 +1240,7 @@ extern "C" int __cdecl FUN_0099d0b0(unsigned int* owner, unsigned int* keys, uns
     out[0] = accLo;
     out[1] = accHi;
   }
-  return FUN_0099c600(-accLo & accLo, -(accHi + (accLo != 0)) & accHi);
+  return FUN_0099c600(((unsigned __int64)(unsigned int)(-(accHi + (accLo != 0)) & accHi) << 32) | (unsigned int)(-accLo & accLo));
 }
 
 // Declarations the functions below use (from _at_00990000.cpp).
@@ -1308,12 +1314,11 @@ void __thiscall DeformWalk_s0099d1f0::Walk(unsigned int index)
 }
 
 // Declarations the functions below use (from _at_0099cf50.cpp).
-extern "C" void   __cdecl FUN_0099c990(void*, void*, void*, void*);
 
 // @ 0x0099d2b0
-extern "C" void __cdecl FUN_0099d2b0(uint32_t self, uint32_t a, uint32_t b)
+extern "C" int __cdecl FUN_0099d2b0(uint32_t self, uint32_t a, uint32_t b)
 {
-    FUN_0099c990(*(void**)(uintptr_t)(self + 0xe0), *(void**)(uintptr_t)(self + 0xdc), (void*)a, (void*)b);
+    return FUN_0099c990(*(char**)(uintptr_t)(self + 0xe0), *(uint*)(uintptr_t)(self + 0xdc), a, (int)b);
 }
 
 // @ 0x0099d2e0
@@ -1349,7 +1354,7 @@ static __forceinline DeformSlot* FindDeform_99d2e0(DeformSlot* table, uint32_t t
     }
     return 0;
 }
-void DisableUnusedDeforms(latest_version::animation_static_data * self)
+__declspec(noinline) void DisableUnusedDeforms(latest_version::animation_static_data * self)
 {
     DeformTable tableCopy = g_1446cb8;
 
@@ -1539,19 +1544,19 @@ void __cdecl nSPCreatureAnim::EvaluateAnimationBodyState(float weight, CreatureI
                         float rw = anim->mRotWeight;
                         Quaternion q(rw * rot.x, rw * rot.y, rw * rot.z, rw * rot.w);
                         Quaternion* dst = &blend[bone].rot;
-                        *dst = QuatAccumulate(dst, &q);
+                        *dst = QuatAccumulate(*dst, q);
                         blend[bone].rotWeight = blend[bone].rotWeight + anim->mRotWeight;
                     }
                     float rw = anim->mRotWeight * w;
                     if (rw > 0.0f) {
                         if ((int8_t)rotChannel->mFlags < 0 || (alt && (rotChannel->mFlags & 0x100) == 0)) {
                             Quaternion q(rot.x * rw, rot.y * rw, rot.z * rw, rot.w * rw);
-                            body->mRotAccum2 = QuatAccumulate(&body->mRotAccum2, &q);
+                            body->mRotAccum2 = QuatAccumulate(body->mRotAccum2, q);
                             body->mRotWeight2 = rw + body->mRotWeight2;
                             creature->mBodyBits[bitByte] |= bit2;
                         } else {
                             Quaternion q(rot.x * rw, rot.y * rw, rot.z * rw, rot.w * rw);
-                            body->mRotAccum = QuatAccumulate(&body->mRotAccum, &q);
+                            body->mRotAccum = QuatAccumulate(body->mRotAccum, q);
                             body->mRotWeight = body->mRotWeight + rw;
                             creature->mBodyBits[bitByte] |= bit;
                         }
@@ -2073,7 +2078,7 @@ extern "C" char* FUN_0099efa0(char* first, char* last, char* dst) throw(...)
 extern void* g_vt_01446dd8; // 0x01446dd8
 
 // @ 0x0099efd0
-int FUN_0099efd0(char* name, int arg)
+__declspec(noinline) int FUN_0099efd0(char* name, int arg)
 {
   int result = 0;
   if (name != 0) {
@@ -2113,7 +2118,7 @@ S99f090* S99f090::f()
 }
 
 // @ 0x0099f0b0
-int nSPCreatureAnim::RefBlock::Release()
+__declspec(noinline) int nSPCreatureAnim::RefBlock::Release()
 {
     int local[2];
     local[0] = mRefCount - 1;
@@ -2384,7 +2389,7 @@ inline nSPCreatureAnim::variant_helper::variant_helper(nSPCreatureAnim::bind_rec
 }
 
 // @ 0x0099f900
-extern "C" void __cdecl FUN_0099f900(int arg1, int arg2, PaintSource* source, uint32_t count, int baseOffset) throw(...)
+extern "C" __declspec(noinline) void __cdecl FUN_0099f900(int arg1, int arg2, PaintSource* source, uint32_t count, int baseOffset) throw(...)
 {
     char* base = (char*)arg2;
     for (uint32_t i = 0; i < count; i++) {
@@ -2606,7 +2611,6 @@ bool EvaluateTrack(float time, int upper, Track* trk, u32* out, int* outIndex)
 }
 
 // ---- items of slice s009a0d60 begin (byte-exact; stand-ins kept verbatim)
-extern "C" char* FUN_0099f110(void* a, void* b);
 struct IBlobSink {
   virtual void v0();
   virtual void v1();
@@ -2615,7 +2619,7 @@ struct IBlobSink {
 };
 // @ 0x009a0d60
 bool FUN_009a0d60(void* a, void* b, IBlobSink* sink) {
-  char* blob = FUN_0099f110(a, b);
+  char* blob = (char*)CloneAnim((AnimHeader_s0099_f0b0*)a, *(bool*)&b);
   bool ok = false;
   if (blob != 0 && *(int*)(blob + 4) != 0) {
     uint count = *(uint*)(blob + 0x14c);
@@ -2694,7 +2698,7 @@ struct SlotReset {
 };
 
 // @ 0x009a0df0
-void SlotReset::Reset() {
+__declspec(noinline) void SlotReset::Reset() {
   mState = 0;
   mV0 = 0.0f; mV1 = 0.0f; mV2 = 0.0f;
   mV3 = 0.0f; mV4 = 0.0f; mV5 = 0.0f;
@@ -2734,7 +2738,7 @@ void Vec8::push_back(const U64Pair* v) {
 }
 
 // @ 0x009a1530
-SlotObj_s009a1530* SlotObj_s009a1530::Construct() {
+__declspec(noinline) SlotObj_s009a1530* SlotObj_s009a1530::Construct() {
   ((SlotBase_s009a1530*)((char*)this + 4))->Init();
   mV2 = 0.0f; mV1 = 0.0f; mV0 = 0.0f;
   mV5 = 0.0f; mV4 = 0.0f; mV3 = 0.0f;
@@ -2801,7 +2805,7 @@ struct AnimRec2 {
 struct TagIdx { uint16_t tag; uint16_t pad; int index; };
 
 // @ 0x009a15a0  scan a channel's sample table for the first sample after time f
-int FUN_009a15a0(float unused, float f, AnimRec2* rec, uint16_t tag, uint maxv,
+__declspec(noinline) int FUN_009a15a0(float unused, float f, AnimRec2* rec, uint16_t tag, uint maxv,
                   uint* arr, Vec8* out) {
   int n = (int)rec->mCount;
   int idx = -1;
@@ -2950,7 +2954,7 @@ void FUN_009a1ad0(char* obj) {
 }
 
 // @ 0x009a1b00  destroy a slot range
-void __stdcall FUN_009a1b00(SlotObj* first, SlotObj* last) {
+__declspec(noinline) void __stdcall FUN_009a1b00(SlotObj* first, SlotObj* last) {
   if (first < last) {
     do {
       first->mState = 0;
@@ -2972,7 +2976,7 @@ void __stdcall FUN_009a1b00(SlotObj* first, SlotObj* last) {
 
 // @ 0x009a1ee0
 namespace nSPCreatureAnim {
-bool CreateAnimationBindRecords(animation_static_data* animation, creature_static_data_s009a_1ee0* creature, animation_bind_data_s009a_1ee0* bind)
+__declspec(noinline) bool CreateAnimationBindRecords(animation_static_data* animation, creature_static_data_s009a_1ee0* creature, animation_bind_data_s009a_1ee0* bind)
 {
     typedef RunInfo record;
 
@@ -3695,7 +3699,6 @@ struct SBindObj {
 struct S999dd0_s009a3220 { void resize(int*, int, int*); };  // 0x999dd0
 struct SAddRef_s009a3220 { void f(); };                      // 0xa17060
 struct S9c26a0_s009a3220 { void f(); };                      // 0x9c26a0
-extern void FUN_009a1ee0(void*, int, void*);            // 0x9a1ee0
 struct S9a3220 { bool f(void*, void*, int); };
 
 // @ 0x009a3220
@@ -3780,7 +3783,8 @@ __declspec(noinline) bool S9a3220::f(void* p1, void* p2, int p3) {
     }
     int temp;
     int* p = self->data ? (int*)self->data : (flags |= 1, temp = 0, &temp);
-    FUN_009a1ee0(self->src, *p, self->rec);
+    nSPCreatureAnim::CreateAnimationBindRecords((nSPCreatureAnim::animation_static_data*)self->src,
+        (nSPCreatureAnim::creature_static_data_s009a_1ee0*)*p, (nSPCreatureAnim::animation_bind_data_s009a_1ee0*)self->rec);
     if ((flags & 1) && temp) ((S9c26a0_s009a3220*)(size_t)temp)->f();
   } else {
     SBindRec* oldRec = self->rec;
@@ -3981,12 +3985,12 @@ struct AnimStatic_s009a3c80 {
   char mPad08[4];
   char mFilename[0x120]; // +0x0c..+0x12c
   int  mSerial;          // +0x12c
-  void AddRef();         // 0x99c660
-  void Release();        // 0x99d060
+  void AddRef() { ((S_0099c660*)this)->f(); }                 // 0x99c660
+  void Release() { FUN_0099d060((unsigned int*)this); }       // 0x99d060
 };
 struct AnimBindRec_s009a3c80 {
   void AddRef();         // 0x99c980
-  void Release();        // 0x99f0b0
+  void Release() { ((RefBlock*)this)->Release(); }            // 0x99f0b0
 };
 } struct BakedAnimManager {
   unsigned FUN_009aba80(void*, unsigned);   // 0x9aba80
@@ -3998,11 +4002,7 @@ extern AnimTree_s009a3c80* g_animTreeA;         // 0x166c058
 extern AnimTree_s009a3c80* g_animTreeB;         // 0x166c05c
 extern BakedAnimManager* g_animCacheMgr;  // 0x166c084
 extern unsigned g_animByteCount;                // 0x166c060
-extern "C" void __cdecl FUN_00921880(AnimNode_s009a3c80*, AnimNode_s009a3c80*);
 extern "C" bool __cdecl FUN_009a38f0(void*, unsigned, void**);
-extern "C" void* __cdecl FUN_0099efd0(const char*, int);
-extern "C" void __cdecl FUN_009a9b70(void*, unsigned, char*, int);
-extern "C" bool __cdecl FUN_009a1ee0(AnimRecord_s009a3c80*, CreatureStatic_s009a3c80*, void*);  // 0x9a1ee0
 
 // @ 0x009a3c80
 void AnimTree_s009a3c80::FUN_009a3c80(void* node)
@@ -4034,7 +4034,7 @@ unsigned FUN_009a3f50(int key, unsigned limit)
                 if (node->mpOwner == (void*)key) {
                     g_animTreeB->mnSize -= 1;
                     AnimNodeB_s009a3c80* next = (AnimNodeB_s009a3c80*)RBTreeIncrement((RBNode *)node);
-                    FUN_00921880(node, (AnimNode_s009a3c80*)head);
+                    eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)head);
                     if (node->mpValue != 0)
                         ((AnimBindRec_s009a3c80*)node->mpValue)->Release();
                     if (node->mpOwner != 0)
@@ -4061,7 +4061,7 @@ unsigned FUN_009a4020(int data, unsigned limit)
         static __forceinline AnimNodeB_s009a3c80* EraseB(AnimTree_s009a3c80* tree, AnimNodeB_s009a3c80* node) {
             tree->mnSize -= 1;
             AnimNodeB_s009a3c80* next = (AnimNodeB_s009a3c80*)RBTreeIncrement((RBNode *)node);
-            FUN_00921880(node, (AnimNode_s009a3c80*)&tree->mAnchor);
+            eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)&tree->mAnchor);
             if (node->mpValue != 0)
                 ((AnimBindRec_s009a3c80*)node->mpValue)->Release();
             if (node->mpOwner != 0)
@@ -4072,7 +4072,7 @@ unsigned FUN_009a4020(int data, unsigned limit)
         static __forceinline AnimNodeA_s009a3c80* EraseA(AnimTree_s009a3c80* tree, AnimNodeA_s009a3c80* node) {
             tree->mnSize -= 1;
             AnimNodeA_s009a3c80* next = (AnimNodeA_s009a3c80*)RBTreeIncrement((RBNode *)((AnimNode_s009a3c80*)node));
-            FUN_00921880((AnimNode_s009a3c80*)node, (AnimNode_s009a3c80*)&tree->mAnchor);
+            eastl::RBTreeErase((eastl::rbtree_node_base*)(AnimNode_s009a3c80*)node, (eastl::rbtree_node_base*)&tree->mAnchor);
             if (node->mpValue != 0)
                 ((AnimStatic_s009a3c80*)node->mpValue)->Release();
             operator delete[](node);
@@ -4126,7 +4126,7 @@ int FUN_009a4430(char* filename, int hash, char* name)
     char buffer[0x200];
     if (hash == 0) {
         if (filename != 0) {
-            FUN_009a9b70(filename, 0x200, buffer, 0);
+            ::FUN_009a9b70(filename, 0x200, buffer, 0);
             hash = (int)EA::Hash::FNV1_String8(buffer, 0x811c9dc5, 1);
         }
     }
@@ -4196,7 +4196,8 @@ int FUN_009a4550(CreatureStatic_s009a3c80* data, AnimRecord_s009a3c80* record)
                 ((AnimBindRec_s009a3c80*)found)->Release();
         }
 
-        bool ok = FUN_009a1ee0(record, data, value);
+        bool ok = CreateAnimationBindRecords((animation_static_data*)record, (creature_static_data_s009a_1ee0*)data,
+                                             (animation_bind_data_s009a_1ee0*)value);
         result = value;
         if (!ok && (value != 0)) {
             result = 0;
@@ -4236,4 +4237,128 @@ float g_hitBodyScale = 1.5f;  // 0x01550ac4
 namespace nSPCreatureAnim {
 AnimTree_s009a3c80* g_animTreeB;   // 0x0166c05c
 BakedAnimManager* g_animCacheMgr;   // 0x0166c084
+}
+
+// ---- the stand-ins above, forwarded to the definitions that carry these addresses
+inline Vector3 __cdecl QuatRotate(const Quaternion* q, const Vector3* v)
+{
+    cSPVector3 r = nSPCreatureAnim::QuatRotate(*(const cSPQuaternion*)q, *(const cSPVector3*)v);
+    return Vector3(r.x, r.y, r.z);
+}
+inline Vector3 __cdecl QuatRotateInverse(const Quaternion& q, const Vector3& v)
+{
+    cSPVector3 r = nSPCreatureAnim::QuatRotateInverse(*(const cSPQuaternion*)&q, *(const cSPVector3*)&v);
+    return Vector3(r.x, r.y, r.z);
+}
+inline Quaternion __cdecl QuatMultiply(const Quaternion& a, const Quaternion& b)
+{
+    Quaternion out;
+    FUN_0099c0b0(&out.x, &a.x, &b.x);
+    return out;
+}
+inline Quaternion __cdecl QuatAccumulate(const Quaternion& a, const Quaternion& b)
+{
+    port_0099cba0::Quaternion r = port_0099cba0::QuatAccumulate(*(const port_0099cba0::Quaternion*)&a,
+                                                               *(const port_0099cba0::Quaternion*)&b);
+    return Quaternion(r.x, r.y, r.z, r.w);
+}
+namespace e110 {
+inline Vector3 QuatRotateInverse(const Quaternion& q, const Vector3& v)
+{
+    cSPVector3 r = nSPCreatureAnim::QuatRotateInverse(*(const cSPQuaternion*)&q, *(const cSPVector3*)&v);
+    return Vector3(r.x, r.y, r.z);
+}
+inline Quaternion QuatMultiply(const Quaternion& a, const Quaternion& b)
+{
+    Quaternion out;
+    FUN_0099c0b0(&out.x, &a.x, &b.x);
+    return out;
+}
+inline Quaternion QuatAccumulate(const Quaternion& a, const Quaternion& b)
+{
+    ::Quaternion r = ::QuatAccumulate(*(const ::Quaternion*)&a, *(const ::Quaternion*)&b);
+    return *(const Quaternion*)&r;
+}
+}  // namespace e110
+inline float* QuatMul(float* out, const float* a, const float* b)
+{
+    *(Quaternion*)out = QuatAccumulate(*(const Quaternion*)a, *(const Quaternion*)b);
+    return out;
+}
+inline float* QuatNormalize(float* out, const float* in, float* lenOut)
+{
+    checkerlib::vector_4 r = checkerlib::Normalize(*(const checkerlib::vector_4*)in, lenOut);
+    out[0] = r.x;
+    out[1] = r.y;
+    out[2] = r.z;
+    out[3] = r.w;
+    return out;
+}
+inline float* QuatBlend(float* out, const float* a, const float* b, float t)
+{
+    FUN_0099cc70(out, (float*)a, (float*)b, t);
+    return out;
+}
+inline void FindNeighbours(Track* t, int* upper, int* prev, int* lower, int* next)
+{
+    FUN_0099c9f0((int)t, upper, prev, lower, next);
+}
+inline void CopyFixedKey(int stride, char* data, Channel* chans, u32 count, u32* out)
+{
+    FUN_0099f900(stride, (int)data, (PaintSource*)chans, count, (int)out);
+}
+namespace nSPCreatureAnim {
+inline bool CheckBranchPredicates(creature_static_data_s009a_1ee0* creature, uint mask, uint match)
+{
+    return ::FUN_0099c710((int)creature, mask, match);
+}
+}
+struct Gen;
+bool __stdcall FUN_009a1c60(Gen* helper, void* pass);             // 0x009a1c60
+namespace nSPCreatureAnim {
+inline bool PrepareVariantSets(variant_helper* helper, uint pass)
+{
+    return ::FUN_009a1c60((Gen*)helper, (void*)pass);
+}
+}
+extern "C" void* __cdecl FUN_00a088e0(void* key) throw(...);      // 0x00a088e0
+namespace nSPCreatureAnim {
+inline int LoadAnimationStaticDataFromResource(int key) throw(...) { return (int)FUN_00a088e0((void*)key); }
+}
+inline void DisableUnusedDeforms(nSPCreatureAnim::latest_version::animation_static_data* data)
+{
+    nSPCreatureAnim::DisableUnusedDeforms(data);
+}
+inline void FUN_f47380(void* p) { operator delete[](p); }
+inline void S99d060::f() { FUN_0099d060((unsigned int*)this); }
+inline void SlotBase_s009a1530::Init() { ((S99ece0*)this)->f(); }
+inline void InsertAnim::Clear() { ((SlotReset*)this)->Reset(); }
+inline void S9a0df0::f() { ((SlotReset*)this)->Reset(); }
+inline SAnimElem* S9a1530::f() { return (SAnimElem*)((SlotObj_s009a1530*)this)->Construct(); }
+inline void* nSPCreatureAnim::BindRecordCtor_s009a3c80::Construct() { return ((SlotObj_s009a1530*)this)->Construct(); }
+inline int FUN_009a15a0(float unused, float f, AnimRec2_s009a1670* rec, uint16_t tag, uint maxv,
+                        uint* p, Vec8_s009a1670* out)
+{
+    return FUN_009a15a0(unused, f, (AnimRec2*)rec, tag, maxv, p, (Vec8*)out);
+}
+inline void S9a1770::f(int n) { ((VecP8*)this)->resize(n); }
+inline int S9a1b00::f(int first, int last)
+{
+    FUN_009a1b00((SlotObj*)first, (SlotObj*)last);
+    return 0;
+}
+inline void BlendAccum::Unitize() { nSPCreatureAnim::Unitize((nSPCreatureAnim::goal_pos_rot*)this); }
+inline void AddRefHelper::addref() { ((S_00a17060*)this)->f(); }
+inline void SAddRef_s009a3220::f() { ((S_00a17060*)this)->f(); }
+namespace port_009ab540 { struct BakedAnimManager { unsigned int RemoveAll(int data, unsigned int limit); }; }
+inline unsigned int BakedAnimManager::FUN_009ab540(int data, unsigned int limit)
+{
+    return ((port_009ab540::BakedAnimManager*)this)->RemoveAll(data, limit);
+}
+struct FloatVec { FloatVec& operator=(const FloatVec& o); };     // 0x0050d4e0
+inline void FVec::Assign(const FVec* o) { *(FloatVec*)this = *(const FloatVec*)o; }
+struct SpVec { void insert_n(void** pos, unsigned int n, void** value); };  // 0x00999dd0
+inline void S999dd0_s009a3220::resize(int* pos, int n, int* value)
+{
+    ((SpVec*)this)->insert_n((void**)pos, n, (void**)value);
 }

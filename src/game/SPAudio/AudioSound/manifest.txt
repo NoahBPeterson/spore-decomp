@@ -24,7 +24,6 @@
 ../src/game/SPAudio/AudioSound.cpp  ?Release@Sound@Audio@EA@@UAEHXZ  00a37c10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?PauseStateAllowed@Sound2@@QAE_NID@Z  00a1adc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?ClearFlag1@Sound2@@QAE_NXZ  00a1acd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPAudio/AudioSound.cpp  ?NoteToFrequencyRatio@@YGMHH@Z  00a1ac70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?ComputeGainAttenuationImpl@Sound2@@QAENMMMMM@Z  00a1afb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?Update@Envelope@Audio@EA@@QAEXM@Z  00a1b100  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?RequestStopImpl@Sound2@@QAEXIE@Z  00a1aef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

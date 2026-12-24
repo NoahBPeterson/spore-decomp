@@ -8,7 +8,6 @@
 #include <string.h>
 #include "rw/audio/core/Collection.h"
 struct Collection {  // defined in cmn/collection.cpp
-    bool FUN_01133ad0(int);    // 0x01133ad0
     bool FUN_01133bd0(void*);  // 0x01133bd0
 };
 
@@ -91,7 +90,7 @@ bool TimerManager_s00a168c0::AddTimer(TimerHandle_0113cbf0* handle, void* callba
 {
     Collection_s0112_ce20* pCollection = &maCollections[collectionIndex];
     if (pCollection->mCapacity == 0)
-        ((::Collection*)pCollection)->FUN_01133ad0(74);
+        ((rw::audio::core::Collection*)pCollection)->AddCapacity(74);
 
     bool result = ((::Collection*)pCollection)->FUN_01133bd0(&handle->mpItemHandleNode);
     if (!result)

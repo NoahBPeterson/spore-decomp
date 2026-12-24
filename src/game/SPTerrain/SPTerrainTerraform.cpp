@@ -55,7 +55,7 @@ unsigned int GetTerraformPlanetType(float f)
 
 // 0x00fc2040 reads the two float constants at 0x1471064 (0.5f) and 0x14913bc (sqrt(2)).
 extern const float DAT_01471064;   // 0x1471064  0.5f
-extern const float DAT_014913bc;   // 0x14913bc  sqrt(2)
+extern const float kSqrtTwo;       // 0x14913bc
 
 // @ 0x00fc2040
 extern "C" float __cdecl FUN_00fc2040(float a4, float a8)
@@ -68,7 +68,7 @@ extern "C" float __cdecl FUN_00fc2040(float a4, float a8)
     t1 = (float)((float)(a4) - (float)(DAT_01471064));
     t2 = (float)((float)(a8) - (float)(DAT_01471064));
     t6 = (double)sqrt((double)(((t1 * t1) + (t2 * t2))));
-    v_l16 = (float)(((double)1 - (t6 * (double)((float)(DAT_014913bc)))));
+    v_l16 = (float)(((double)1 - (t6 * (double)((float)(kSqrtTwo)))));
     t1002 = (float)SseMaxZero((float)(v_l16));
     v_l16 = (float)(t1002);
     return (float)(v_l16);

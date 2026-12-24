@@ -7,6 +7,17 @@
 #include "rw/audio/core/System.h"
 namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 extern "C" char g_voices[];
+struct SNDSTREAMSTATE;
+extern SNDSTREAMSTATE* g_streamStates[];  // 0x016e61e0
+extern uint8_t g_numStreams;              // 0x016e7bfe
+extern int* g_voiceList;                  // 0x016e6268
+extern void* g_parseFn;                   // 0x016e7c74
+// one view of the stream-state table per function's layout of a stream
+extern "C" int* FUN_01141200(int* list);             // 0x01141200
+extern "C" void* FUN_01141270(unsigned int handle);  // 0x01141270
+extern "C" void FUN_011416b0(int proc);              // 0x011416b0
+template <class T> static __forceinline T*& StreamSlot(int index) { return reinterpret_cast<T**>(g_streamStates)[index]; }
+struct StreamPrefix { unsigned int GetRequestState() const; };       // 0x011e6c40
 void AudioUnlock();  // 0x01133460
 void AudioLock();  // 0x01133450
 extern "C" int F_0113f750(int) throw(...);  // 0x0113f750
@@ -42,10 +53,10 @@ struct SndChunk {
 }}} using namespace ::rw::audio::core; struct Stream {
     SndChunk* GetChunk();                 // 0x011e6b50
     int   GetBufferedBytes();             // 0x011e6bf0
-    int   GetStatus();                    // 0x011e6c40
+    int   GetStatus() { return ((const StreamPrefix*)this)->GetRequestState(); }
     int   GetPosition();                  // 0x011e6cc0
     void  ReleaseChunk(void* chunk);      // 0x011e7c70
-    void  Close();                        // 0x011e7b70
+    void  Kill();                         // 0x011e7b70
     void  Destroy();                      // 0x011e7cf0
 }; namespace rw { namespace audio { namespace core { using ::Stream;
 
@@ -173,16 +184,14 @@ struct SndFormatHeader {
 extern "C" void*  F_0113f250(int handle, void* params, void* header, void* extra) throw(...);          // 0x0113f250
 extern "C" int    FUN_01141150(int h) throw(...);                                                     // 0x01141150
 extern "C" int    F_011405e0(int a, void* b) throw(...);                                             // 0x011405e0
-int    SNDI_getLineIndex(unsigned a);                                                 // 0x01141270
+static __forceinline int SNDI_getLineIndex(unsigned a) { return (int)FUN_01141270(a); }
 extern "C" int    FUN_01141230(SndLineQueue* queue, int v) throw(...);                               // 0x01141230
 extern "C" int    FUN_011411a0(int* pool, int v) throw(...);                                           // 0x011411a0
 extern "C" int    SNDI_patchtohdr(int a0, void* a1, void* a2, void* a3, void* a4, uint8_t* a5) throw(...);  // 0x011412b0
-int    SNDI_popLineNode(SndLineQueue* queue);                                         // 0x01141200
-void   SNDI_removeCallback(void* proc);                                               // 0x011416b0
+static __forceinline int SNDI_popLineNode(SndLineQueue* queue) { return (int)FUN_01141200((int*)queue); }
+static __forceinline void SNDI_removeCallback(void* proc) { FUN_011416b0((int)proc); }
 extern "C" int    SNDPKTPLAY_submit_0113f5c0(int handle, SndPacket* packet) throw(...);                              // 0x0113f5c0
 
-extern uint8_t         g_streamCount;         // 0x016e7bfe
-extern SndStreamState* g_streamStates[];      // 0x016e61e0
 extern SndVoiceSlot*   g_voiceSlots;          // 0x016e7c78
 extern uint8_t         g_channelMap[];        // 0x015ba5fe
 extern "C" int             g_numChannels;      // 0x015bfe38
@@ -190,8 +199,6 @@ extern uint8_t         g_defaultPanTable[];   // 0x014cafd2
 uint8_t g_callbackCount = 0;       // 0x016e7c22
 extern void*           g_callbackTable[];     // 0x016e7c58
 extern uint8_t         g_streamInitialized;   // 0x016e7c1c
-extern int*            g_shutdownListHead;    // 0x016e6268
-extern int             g_streamActive;        // 0x016e7c74
 
 void SndStream_startStream(SndStreamState* self);
 void SndStream_parseData(SndStreamState* self, SndChunk* chunk);
@@ -208,8 +215,8 @@ static inline void SndStream_unlinkChannel(SndChannelState& ch)
 {
     if (ch.active != 0.0f) {
         int* node = reinterpret_cast<int*>(&ch.nextNode);
-        if (node == g_shutdownListHead)
-            g_shutdownListHead = ch.nextNode;
+        if (node == g_voiceList)
+            g_voiceList = ch.nextNode;
         if (ch.prevNode != 0)
             *ch.prevNode = *node;
         if (ch.nextNode != 0)
@@ -334,15 +341,15 @@ int SndStream_bitrateToFrames(SndFormatHeader* hdr)
 // @ 0x01132300
 extern "C" int SndStream_getState(int index) throw(...)
 {
-    if (index < static_cast<int>(static_cast<unsigned>(g_streamCount)) && index >= 0)
-        return reinterpret_cast<int>(g_streamStates[index]);
+    if (index < static_cast<int>(static_cast<unsigned>(g_numStreams)) && index >= 0)
+        return reinterpret_cast<int>(StreamSlot<SndStreamState>(index));
     return 0;
 }
 
 // @ 0x01132320
 void SndStream_removeLine(unsigned a)
 {
-    SndStreamState* s = g_streamStates[a & 0xff];
+    SndStreamState* s = StreamSlot<SndStreamState>(a & 0xff);
     int v = SNDI_getLineIndex(a);
     if (reinterpret_cast<int>(s->currentLine) != v) {
         FUN_01141230(&s->lineQueue, v);
@@ -355,7 +362,7 @@ void SndStream_removeLine(unsigned a)
 void SndStream_releaseCallback(int p)
 {
     unsigned d = *reinterpret_cast<unsigned*>(p - 4);
-    SndStreamState* s = g_streamStates[d & 0xff];
+    SndStreamState* s = StreamSlot<SndStreamState>(d & 0xff);
     s->stream->ReleaseChunk(*reinterpret_cast<void**>(p - 8));
 }
 
@@ -400,7 +407,6 @@ struct Stream_011323a0 {
     int mnField128;
     Line_011323a0* mpLine;         // +0x12c
 };
-extern Stream_011323a0* gStreams_011323a0[];       // 0x016e61e0
 // @ 0x011323a0
 void SndStream_releaseLine(int, unsigned samples, SndStreamState* state)
 {
@@ -415,7 +421,7 @@ void SndStream_releaseLine(int, unsigned samples, SndStreamState* state)
         line->mnPlayed += samples;
         line->mnRemaining -= samples;
         if ((unsigned)line->mnPlayed >= (unsigned)line->mnLength) {
-            Stream_011323a0* const owner = gStreams_011323a0[line->mnId & 0xff];
+            Stream_011323a0* const owner = StreamSlot<Stream_011323a0>(line->mnId & 0xff);
             const int index = SNDI_getLineIndex(line->mnId);
             FUN_01141230((SndLineQueue*)&owner->mpFirstLine, index);
             FUN_011411a0(owner->mFreeLines, index);
@@ -473,7 +479,6 @@ struct Stream_01132450 {
     int mnField128;
     Line_01132450* volatile mpLine;         // +0x12c
 };
-extern Stream_01132450* gStreams_01132450[];       // 0x016e61e0
 extern "C" int __cdecl memcmp(const void*, const void*, size_t);
 #pragma intrinsic(memcmp)
 struct StreamEvent_01132450 {
@@ -486,7 +491,7 @@ struct StreamEvent_01132450 {
 // @ 0x01132450
 int SndStream_parseHeaderAndStart(int index, SndChunk* chunk)
 {
-    Stream_01132450* const stream = gStreams_01132450[index];
+    Stream_01132450* const stream = StreamSlot<Stream_01132450>(index);
     Line_01132450* const previous = stream->mpLine;
     if (previous == 0)
         stream->mpLine = stream->mpFirstLine;
@@ -605,7 +610,6 @@ struct Stream_01132660 {
     int mnField128;
     Line_01132660* volatile mpLine;         // +0x12c
 };
-extern Stream_01132660* gStreams_01132660[];       // 0x016e61e0
 static inline bool ReturnLine_01132660(Stream_01132660* stream)
 {
     const int line = SNDI_popLineNode((SndLineQueue*)&stream->mpFirstLine);
@@ -621,8 +625,8 @@ extern "C" int SndStream_purge(int index) throw(...)
         return -10;
     AudioLock();
     Stream_01132660* stream = 0;
-    if (index < g_streamCount && index >= 0)
-        stream = gStreams_01132660[index];
+    if (index < g_numStreams && index >= 0)
+        stream = StreamSlot<Stream_01132660>(index);
     if (!stream) {
         AudioUnlock();
         return -8;
@@ -631,7 +635,7 @@ extern "C" int SndStream_purge(int index) throw(...)
         F_0113f9b0(stream->mnStream);
     stream->mnVoice = -1;
     if (!stream->mbExternal)
-        stream->mpStream->Close();
+        stream->mpStream->Kill();
     if (stream->mNextHeader.mpChannels[0]) {
         for (int i = 0; i < stream->mnNextChannels; ++i)
             ::rw::audio::core::gSystem->Free(stream->mNextHeader.mpChannels[i], 0);
@@ -728,13 +732,12 @@ struct Stream_011328c0 {
     int mnField128;
     Line_011328c0* volatile mpLine;         // +0x12c
 };
-extern Stream_011328c0* gStreams_011328c0[];       // 0x016e61e0
 // @ 0x011328c0
 void SndStream_parseChunk()
 {
     AudioLock();
-    for (int i = 0; i < g_streamCount; ++i) {
-        Stream_011328c0* const stream = gStreams_011328c0[i];
+    for (int i = 0; i < g_numStreams; ++i) {
+        Stream_011328c0* const stream = StreamSlot<Stream_011328c0>(i);
         if (stream && stream->mnLines) {
             if (stream->mnState == 2) {
                 if (F_0113f720(stream->mnStream) > 0)
@@ -762,7 +765,7 @@ void SndStream_parseChunk()
                     SndChunk* const chunk = stream->mpStream->GetChunk();
                     if (chunk) {
                         const int magic = chunk->data->magic;
-                        Stream_011328c0* const current = gStreams_011328c0[i];
+                        Stream_011328c0* const current = StreamSlot<Stream_011328c0>(i);
                         if (magic == 0x6c444353) {
                             SndStream_parseData((SndStreamState*)current, chunk);
                             found = 1;
@@ -791,8 +794,8 @@ extern "C" int SndStream_destroy(int index) throw(...)
         return 0xfffffff6;
     AudioLock();
     SndStreamState* s = 0;
-    if (index < static_cast<int>(static_cast<unsigned>(g_streamCount)) && index >= 0)
-        s = g_streamStates[index];
+    if (index < static_cast<int>(static_cast<unsigned>(g_numStreams)) && index >= 0)
+        s = StreamSlot<SndStreamState>(index);
     if (s == 0) {
         AudioUnlock();
         return 0xfffffff8;
@@ -800,15 +803,15 @@ extern "C" int SndStream_destroy(int index) throw(...)
     SndStream_purge(index);
     SndStream_unlinkAll(s);
     int live = 0;
-    for (int i = 0; i < static_cast<int>(static_cast<unsigned>(g_streamCount)); ++i)
-        if (g_streamStates[i] != 0)
+    for (int i = 0; i < static_cast<int>(static_cast<unsigned>(g_numStreams)); ++i)
+        if (StreamSlot<SndStreamState>(i) != 0)
             ++live;
     if (live == 1) {
         SNDI_removeCallback(reinterpret_cast<void*>(&SndStream_parseChunk));
-        g_streamActive = 0;
+        g_parseFn = 0;
     }
     F_0113f750(s->streamHandle);
-    g_streamStates[index] = 0;
+    StreamSlot<SndStreamState>(index) = 0;
     AudioUnlock();
     if (*(volatile unsigned char*)&s->isExternalStream == 0)
         s->stream->Destroy();

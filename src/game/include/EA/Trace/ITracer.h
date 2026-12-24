@@ -17,13 +17,13 @@ namespace Trace {
 class ITracer : public EA::COM::IUnknown32 /* +0x0 */ {
  public:
   // vtable retail address unknown ((retail vtable not located)): 7 retail slots, 7 dev slots
-  virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from EA::Trace::Tracer)
-  virtual int Release();                                                 // slot 1, (no retail slot), pure (name from EA::Trace::Tracer)
+  virtual int AddRef() = 0;                                                  // slot 0, (no retail slot), pure (name from EA::Trace::Tracer)
+  virtual int Release() = 0;                                                 // slot 1, (no retail slot), pure (name from EA::Trace::Tracer)
   virtual ~ITracer();                                                    // slot 2, (no retail slot), dtor body dev only
-  virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 3, (no retail slot), pure (name from EA::Trace::Tracer)
-  virtual int Trace(EA::Trace::TraceHelper const &, char const *);       // slot 4, (no retail slot), pure (name from EA::Trace::Tracer)
-  virtual int TraceVaList(EA::Trace::TraceHelper const &, char const *, char *); // slot 5, (no retail slot), pure (name from EA::Trace::Tracer)
-  virtual bool IsFiltered(EA::Trace::TraceHelper const &) const;         // slot 6, (no retail slot), pure (name from EA::Trace::Tracer)
+  virtual void * AsInterface(EA::COM::InterfaceId) = 0;                      // slot 3, (no retail slot), pure (name from EA::Trace::Tracer)
+  virtual int Trace(EA::Trace::TraceHelper const &, char const *) = 0;       // slot 4, (no retail slot), pure (name from EA::Trace::Tracer)
+  virtual int TraceVaList(EA::Trace::TraceHelper const &, char const *, char *) = 0; // slot 5, (no retail slot), pure (name from EA::Trace::Tracer)
+  virtual bool IsFiltered(EA::Trace::TraceHelper const &) const = 0;         // slot 6, (no retail slot), pure (name from EA::Trace::Tracer)
 
   ITracer();                                                             // dev only
 

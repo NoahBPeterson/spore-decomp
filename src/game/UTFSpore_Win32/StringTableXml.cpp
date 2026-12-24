@@ -29,14 +29,15 @@ void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugF
 typedef unsigned int uint;
 #define VF(o, off, sig) ((sig)(*(void***)(o))[(off) / 4])
 namespace EA { namespace Allocator {
-class LinearAllocator {
+struct Block_s0092_8b00;
+typedef void* (*CoreAllocFn)(unsigned int size, unsigned int* pActualSize, void* ctx);
+typedef void (*CoreFreeFn)(void* p, void* ctx);
+class LinearAllocator {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
 public:
+  LinearAllocator(void* pBlock, unsigned int blockSize, CoreAllocFn alloc, CoreFreeFn free, void* ctx) throw();  // 0x00928cd0
+  void Init(Block_s0092_8b00* pBlock, unsigned int blockSize, CoreAllocFn alloc, CoreFreeFn free, void* ctx) throw();  // 0x00928b00
   bool __thiscall AllocateNewBlock(unsigned int) throw();
-};
-}}
-
-struct StackAllocator {
-  uint   mnDefaultBlockSize;         // +0x00
+  unsigned int mnDefaultBlockSize;   // +0x00
   void*  mpCurrentBlock;             // +0x04
   char*  mpCurrentBlockEnd;          // +0x08
   char*  mpCurrentObjectBegin;       // +0x0c
@@ -45,11 +46,20 @@ struct StackAllocator {
   void*  mpCoreFreeFunction;         // +0x18
   void*  mpCoreFunctionContext;      // +0x1c
   void*  mpTopBookmark;              // +0x20
-  StackAllocator(int, int, int, int, int) throw();   // 0x00928cd0
+};
+void __fastcall Reset(LinearAllocator* pAllocator) throw();  // 0x00928dc0
+}}
+
+struct StackAllocator : EA::Allocator::LinearAllocator {
+  StackAllocator(int pBlock, int blockSize, int alloc, int free, int ctx) throw()
+      : LinearAllocator((void*)pBlock, blockSize, (EA::Allocator::CoreAllocFn)alloc, (EA::Allocator::CoreFreeFn)free, (void*)ctx) {}
   ~StackAllocator() { Reset(); }
-  void __thiscall Reset() throw();                 // 0x928dc0
-  void   Init(int, int, int, int, int) throw();   // 0x00928b00
-  bool   AllocateNewBlock(uint) throw();   // 0x0082b0d0
+  void Reset() throw() { EA::Allocator::Reset(this); }
+  void Init(int pBlock, int blockSize, int alloc, int free, int ctx) throw() {
+    LinearAllocator::Init((EA::Allocator::Block_s0092_8b00*)pBlock, blockSize, (EA::Allocator::CoreAllocFn)alloc,
+                          (EA::Allocator::CoreFreeFn)free, (void*)ctx);
+  }
+  bool AllocateNewBlock(uint) throw();   // 0x0082b0d0
   void* AllocInline(uint size) {
     if ((int)(mpCurrentBlockEnd - mpCurrentObjectBegin) - (int)size < 0) {
       if (!AllocateNewBlock(size)) return 0;
@@ -164,7 +174,7 @@ wchar_t* StringTableXml::StrDup(const wchar_t* src)
   StackAllocator* a = &mAllocator;
   wchar_t* d;
   if ((int)(a->mpCurrentBlockEnd - a->mpCurrentObjectBegin) - (int)bytes < 0
-      && !((EA::Allocator::LinearAllocator*)a)->AllocateNewBlock(bytes)) {
+      && !a->LinearAllocator::AllocateNewBlock(bytes)) {
     d = 0;
   } else {
     d = (wchar_t*)a->mpCurrentObjectBegin;

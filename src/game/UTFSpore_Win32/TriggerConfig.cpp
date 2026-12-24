@@ -47,7 +47,10 @@ struct EaString {
     char* mpCapacity;   // +0x08
     char  mBuffer[8];   // +0x0c
 
-    void push_back(char c);   // 0x005306c0 (__thiscall)
+    __forceinline void push_back(char c)   // 0x005306c0 (__thiscall)
+    {
+        reinterpret_cast<string_s0053_00d0*>(this)->push_back(c);
+    }
 };
 struct TokenReader {
     char*     scanPos;      // 0x00
@@ -64,8 +67,10 @@ struct TokenReader {
     uint8 MatchCStr(const char* lit);            // 0x008d4e40
     void  MatchWhileHex(void* pred);             // 0x008d4ea0
     uint8 Advance();                             // 0x008d4ef0
-    uint8 MatchPunc(int8 c);                     // 0x008d5160
-    uint8 MatchString();                         // 0x008d52f0
+};
+struct Record_008d4520;
+struct RecordVector_008d4520 {  // defined in UTFSpore_Win32/_at_008d0000.cpp
+    void DoInsertValue(Record_008d4520* pPosition, Record_008d4520 const& value);  // 0x008d4520
 };
 struct Rect20Vec {
     int*   begin;   // 0x00
@@ -74,30 +79,14 @@ struct Rect20Vec {
     VAlloc* alloc;  // 0x0c
     void*  name;    // 0x10
 
-    void  push_back(int* out, int* value);       // 0x008d4520
 };
-struct BigObj {
-    char       pad00[0x18];
-    Rect20Vec  vec;   // 0x18
-
-    void push(int key, int* src, uint cnt);   // 0x008d4920
-};
+struct Elem16_8d4400;
 // 0x008d48d0: vector of 0x10-byte entries; push through the grow helper when full.
 struct Vector16_8d4400 {
     void*  base;   // 0x00 (this+4)
     void*  end;    // 0x04 (this+8)
     void*  cap;    // 0x08 (this+0xc)
-    void*  grow(void* p, void* value);   // 0x008d4400
-};
-struct SmallVec {
-    char   pad00[0x04];
-    void*  base;   // 0x04
-    void*  end;    // 0x08
-    void*  cap;    // 0x0c
-    char   pad10[0x2c - 0x10];
-    uint8  dirty;  // 0x2c
-
-    void push(void* value);   // 0x008d48d0
+    void   DoInsertValue(Elem16_8d4400* p, Elem16_8d4400 const& value);   // 0x008d4400
 };
 // 0x008d4aa0: lowercase a byte range in place.
 struct ByteRange {
@@ -109,7 +98,10 @@ struct ByteRange {
 extern "C" uint FUN_00894e30(TokenReader* t, const char* s);    // 0x00894e30  Skip<char>
 extern "C" void FUN_008950b0(TokenReader* t);                   // 0x008950b0  SkipToEoL
 extern "C" uint FUN_008951c0(TokenReader* t, const char* s);    // 0x008951c0  SkipUntil<n>
-extern "C" void FUN_00895770(TokenReader* t, const char* s);    // 0x00895770  Match<Alternative>
+struct MatchExpression_s00895770;
+struct TokenReader_s00895770 {  // defined in UTFSpore_Win32/eatextstylereader.cpp
+    void MatchWhile(MatchExpression_s00895770 const& expression);  // 0x00895770
+};
 uint32 gStaticInitFlags;
 
 // @ 0x008d49b0: clear both growable runs back to their base pointers.
@@ -144,51 +136,6 @@ struct StrField {
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 extern "C" char* FUN_008d4ad0(char* a, char* b, char** key);  // 0x008d4ad0 (stays in the slice: not this object's)
 extern "C" char* FUN_008d4b30(char* a, char* b, char** key);  // 0x008d4b30 (stays in the slice: not this object's)
-
-// @ 0x008d48d0
-void SmallVec::push(void* value)
-{
-    Vector16_8d4400* core = (Vector16_8d4400*)((char*)this + 4);
-    void* p = core->end;
-    if (p < core->cap) {
-        core->end = (char*)p + 0x10;
-        if (p != 0) {
-            ((int*)p)[0] = ((int*)value)[0];
-            ((int*)p)[1] = ((int*)value)[1];
-            ((int*)p)[2] = ((int*)value)[2];
-            ((int*)p)[3] = ((int*)value)[3];
-            dirty = 1;
-            return;
-        }
-    } else {
-        core->grow(p, value);
-    }
-    dirty = 1;
-}
-
-// @ 0x008d4920
-void BigObj::push(int key, int* src, uint cnt)
-{
-    if (cnt >= 4)
-        cnt = 4;
-    int rec[5];
-    rec[1] = 0; rec[2] = 0; rec[3] = 0; rec[4] = 0;
-    rec[0] = key;
-    for (uint i = 0; i < cnt; i++)
-        rec[1 + i] = src[i];
-
-    int* p = vec.end;
-    if (p < vec.cap) {
-        vec.end = p + 5;
-        if (p != 0) {
-            p[0] = rec[0]; p[1] = rec[1]; p[2] = rec[2];
-            p[3] = rec[3]; p[4] = rec[4];
-            return;
-        }
-    } else {
-        vec.push_back(p, rec);
-    }
-}
 
 // @ 0x008d49b0
 void ClearTwo::clear()
@@ -293,34 +240,6 @@ struct TriggerEntry_008d4b90 {
     const char* mKey;    // +0x00
     void* mValue;        // +0x04
 };
-struct TriggerRange_008d4b90 {
-    char* mFirst;
-    char* mLast;
-    TriggerRange_008d4b90(char* first, char* last) : mFirst(first), mLast(last) {}
-};
-// @ 0x008d4b90
-extern "C" char** FUN_008d4b90(char** out, char* a, char* b, char** key)
-{
-    int count = (int)((TriggerEntry_008d4b90*)b - (TriggerEntry_008d4b90*)a);
-    while (count > 0) {
-        const int half = count >> 1;
-        TriggerEntry_008d4b90* const middle = (TriggerEntry_008d4b90*)a + half;
-        if (KeyLess_008d4b90(middle->mKey, *key)) {
-            a = (char*)(middle + 1);
-            count = count - (half + 1);
-        } else if (KeyLess_008d4b90(*key, middle->mKey)) {
-            count = half;
-            b = (char*)middle;
-        } else {
-            *(TriggerRange_008d4b90*)out = TriggerRange_008d4b90(FUN_008d4ad0(a, (char*)middle, key), FUN_008d4b30((char*)(middle + 1), b, key));
-            return out;
-        }
-    }
-    out[0] = a;
-    out[1] = a;
-    return out;
-}
-
 // @ 0x008d4c60
 void StrField::release()
 {
@@ -346,111 +265,6 @@ uint8 TokenReader::SkipSpace(void* pred)
     } while (scanPos < scanEnd);
     return 1;
 }
-
-// @ 0x008d4cd0
-extern "C" uint8 FUN_008d4cd0(char* table, char* key, int* out)
-{
-    char* pair[2];
-    FUN_008d4b90(pair, table, table + 0x90, &key);
-    if (pair[0] + 8 == pair[1]) {
-        *out = *(int*)(pair[0] + 4);
-        return 1;
-    }
-    return 0;
-}
-
-// @ 0x008d4d20
-extern "C" uint8 FUN_008d4d20(char* table, char* key, int* out)
-{
-    char* pair[2];
-    FUN_008d4b90(pair, table, table + 0x758, &key);
-    if (pair[0] + 8 == pair[1]) {
-        *out = *(int*)(pair[0] + 4);
-        return 1;
-    }
-    return 0;
-}
-
-// ---- moved from UTFSpore_Win32/_at_008d4d70.cpp ----
-// 0x007e2ea0 is defined in SPEngine/SPAppStateManager.cpp as HT_007e2ea0::find.
-struct HT_007e2ea0 {
-    struct node { const char* key; unsigned pad[4]; node* mpNext; };
-    struct iterator {
-        node* mpNode;
-        node** mpBucket;
-        iterator(node* n, node** b) : mpNode(n), mpBucket(b) {}
-        iterator(node** b) : mpNode(*b), mpBucket(b) {}
-        iterator(const iterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
-    };
-    unsigned pad0;
-    node** mpBucketArray;
-    unsigned mnBucketCount;
-    iterator find(const char* const& k);   // 0x007e2ea0
-};
-
-// HT_007e2ea0::find writes its 8-byte result to the caller's buffer (EAX on return),
-// so call it through a matching int-returning pointer to keep the original codegen.
-static __forceinline int call_7e2ea0(void* self, unsigned int a, unsigned int b)
-{
-    typedef int (__thiscall* PF)(void*, unsigned int, unsigned int);
-    HT_007e2ea0::iterator (__thiscall HT_007e2ea0::* mf)(const char* const&) = &HT_007e2ea0::find;
-    PF pf = *(PF*)&mf;
-    return pf(self, a, b);
-}
-
-// @ 0x008d4d70
-extern "C" bool __fastcall FUN_008d4d70(char* self, int edx_unused, int a4, int a8)
-{
-    int t1005;
-    int t1006;
-    int v_l8[2];
-    int t1007;
-    int t1008;
-    int t1009;
-    int t1012;
-    int t1013;
-    int t1014;
-    int t1015;
-    int t1016;
-    int t1017;
-    int t1018;
-    int t1021;
-    int t1022;
-    int t1023;
-    int t1024;
-    bool t1027;
-    bool t1031;
-    t1005 = (int)((int)(self));
-    t1006 = (int)((int)&v_l8);
-    t1007 = (int)(t1005 + (int)28);
-    t1008 = (int)(t1007);
-    t1009 = (int)(call_7e2ea0((void*)(t1008), (unsigned int)(t1006), (unsigned int)(a4)));
-    t1012 = (int)(*(int*)((char*)(t1009)));
-    t1013 = (int)(*(int*)((char*)(t1007) + 8));
-    t1014 = (int)(*(int*)((char*)(t1007) + 4));
-    if (t1012 == (int)*(int*)((char*)(t1014) + (t1013)*4)) {
-        do {
-            t1005 = (int)(*(int*)((char*)(t1005) + 4));
-            if (t1005 == (int)0) {
-                t1031 = false;
-                return (bool)(t1031);
-            }
-            t1015 = (int)((int)&v_l8);
-            t1016 = (int)(t1005 + (int)28);
-            t1017 = (int)(t1016);
-            t1018 = (int)(call_7e2ea0((void*)(t1017), (unsigned int)(t1015), (unsigned int)(a4)));
-            t1012 = (int)(*(int*)((char*)(t1018)));
-            t1021 = (int)(*(int*)((char*)(t1016) + 8));
-            t1022 = (int)(*(int*)((char*)(t1016) + 4));
-        } while (t1012 == (int)*(int*)((char*)(t1022) + (t1021)*4));
-    }
-    t1023 = (int)(*(int*)((char*)(t1012) + 16));
-    t1024 = (int)((int)(a8));
-    *(int*)((char*)(t1024)) = (int)(t1023);
-    t1027 = true;
-    return (bool)(t1027);
-}
-// ---- end moved from _at_008d4d70.cpp ----
 
 // @ 0x008d4ef0
 uint8 TokenReader::Advance()
@@ -517,7 +331,7 @@ uint8 TokenReader::Advance()
             int  c = (int)*p;
             uint u = (uint)c;
             if (u - 0x61 < 0x1a || u - 0x41 < 0x1a || c == 0x5f) {
-                ((string_s0053_00d0*)&matchText)->push_back(*p);
+                matchText.push_back(*p);
                 scanPos = scanPos + 1;
                 MatchWhileIdent(0);
                 for (char* q = matchText.mpBegin; q < matchText.mpEnd; q++)
@@ -546,9 +360,9 @@ uint8 TokenReader::Advance()
         if (p < e) {
             int8 c = *p;
             if ((uint)((int)c - 0x30) < 10) {
-                ((string_s0053_00d0*)&matchText)->push_back(*p);
+                matchText.push_back(*p);
                 scanPos = scanPos + 1;
-                FUN_00895770(this, g_1667a80);
+                reinterpret_cast<TokenReader_s00895770*>(this)->MatchWhile(*reinterpret_cast<const MatchExpression_s00895770*>(g_1667a80));
                 mTokenValue = (int)strtoul(matchText.mpBegin, 0, 10);
                 mToken = 3;
                 return 1;
@@ -560,7 +374,7 @@ uint8 TokenReader::Advance()
             mToken = 0xfffffc19;
             return 0;
         }
-        ((string_s0053_00d0*)&matchText)->push_back((char)b);
+        matchText.push_back((char)b);
         mToken = 4;
         mTokenValue = (int8)b;
         return 1;
@@ -620,16 +434,6 @@ void TokenReader::MatchWhileHex(void* pred)
     }
 }
 
-// @ 0x008d5160
-uint8 TokenReader::MatchPunc(int8 c)
-{
-    if (mToken == 4 && mTokenValue == (int)c) {
-        Advance();
-        return 1;
-    }
-    return 0;
-}
-
 // @ 0x008d5180
 extern "C" uint8 FUN_008d5180(TokenReader* t, int8 term)
 {
@@ -652,41 +456,26 @@ extern "C" uint8 FUN_008d5180(TokenReader* t, int8 term)
                 c = 0;
             }
             switch (c) {
-            case '0':  ((string_s0053_00d0*)&t->matchText)->push_back(0);     break;
-            case 'b':  ((string_s0053_00d0*)&t->matchText)->push_back(8);     break;
-            case 'f':  ((string_s0053_00d0*)&t->matchText)->push_back(0xc);   break;
-            case 'n':  ((string_s0053_00d0*)&t->matchText)->push_back(0xa);   break;
-            case 'r':  ((string_s0053_00d0*)&t->matchText)->push_back(0xd);   break;
-            case 'v':  ((string_s0053_00d0*)&t->matchText)->push_back(0xb);   break;
+            case '0':  t->matchText.push_back(0);     break;
+            case 'b':  t->matchText.push_back(8);     break;
+            case 'f':  t->matchText.push_back(0xc);   break;
+            case 'n':  t->matchText.push_back(0xa);   break;
+            case 'r':  t->matchText.push_back(0xd);   break;
+            case 'v':  t->matchText.push_back(0xb);   break;
             default:
-                ((string_s0053_00d0*)&t->matchText)->push_back('\\');
-                ((string_s0053_00d0*)&t->matchText)->push_back((char)c);
+                t->matchText.push_back('\\');
+                t->matchText.push_back((char)c);
                 break;
             }
         } else {
             if (e <= p) return 0;
             c = (uint8)*p;
-            ((string_s0053_00d0*)&t->matchText)->push_back((char)c);
+            t->matchText.push_back((char)c);
             t->scanPos = t->scanPos + 1;
         }
     }
 }
 
-// @ 0x008d52f0
-uint8 TokenReader::MatchString()
-{
-    if (matchText.mpBegin != matchText.mpEnd) {
-        *matchText.mpBegin = '\0';
-        matchText.mpEnd = matchText.mpBegin;
-    }
-    if (FUN_008d5180(this, '"')) {
-        int n = (int)(matchText.mpEnd - matchText.mpBegin);
-        mTokenValue = (int)EA::Hash::FNV1(*(const uint8_t* volatile*)&matchText.mpBegin, n, 0x811c9dc5);
-        Advance();
-        return 1;
-    }
-    return 0;
-}
 
 // ---- items of slice s008d5340 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char g_1436624[];
@@ -773,6 +562,35 @@ struct UIntVector {
     __forceinline void clear() { erase(mpBegin, mpEnd); }
 };
 
+// ---- moved from UTFSpore_Win32/_at_008d4d70.cpp ----
+// 0x007e2ea0 is defined in SPEngine/SPAppStateManager.cpp as HT_007e2ea0::find.
+struct HT_007e2ea0 {
+    struct node { const char* key; unsigned pad[4]; node* mpNext; };
+    struct iterator {
+        node* mpNode;
+        node** mpBucket;
+        iterator(node* n, node** b) : mpNode(n), mpBucket(b) {}
+        iterator(node** b) : mpNode(*b), mpBucket(b) {}
+        iterator(const iterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    };
+    unsigned pad0;
+    node** mpBucketArray;
+    unsigned mnBucketCount;
+    iterator find(const char* const& k);   // 0x007e2ea0
+};
+
+// HT_007e2ea0::find writes its 8-byte result to the caller's buffer (EAX on return),
+// so call it through a matching int-returning pointer to keep the original codegen.
+static __forceinline int call_7e2ea0(void* self, unsigned int a, unsigned int b)
+{
+    typedef int (__thiscall* PF)(void*, unsigned int, unsigned int);
+    HT_007e2ea0::iterator (__thiscall HT_007e2ea0::* mf)(const char* const&) = &HT_007e2ea0::find;
+    PF pf = *(PF*)&mf;
+    return pf(self, a, b);
+}
+
+namespace eastl { extern void* gpEmptyBucketArray[]; }  // 0x0154df28 (static empty bucket array)
+
 namespace EA { namespace Input {
 
 enum Token { TokenNone = 0, TokenLineBreak = 1, TokenIdent = 2, TokenInteger = 3, TokenPunc = 4 };
@@ -803,8 +621,9 @@ class TriggerTokenReader : public CharStream { public:                          
     int mTokenLine;                                                   // +0x2c
 
     TriggerTokenReader(const char* pBegin, const char* pEnd) : CharStream(pBegin, pEnd) { mResult = 0; }
-    bool MatchPunc(char c);                                           // 0x008d5160
-    bool MatchString();                                               // 0x008d52f0
+    __declspec(noinline) bool MatchPunc(char c);                      // 0x008d5160
+    __declspec(noinline) bool MatchString();                          // 0x008d52f0
+    __forceinline void Advance() { reinterpret_cast<TokenReader*>(this)->Advance(); }
 };
 
 struct KeyDef {
@@ -834,12 +653,19 @@ struct Binding {                                                      // 16 byte
 };
 
 class TriggerMap { public:
-    void AddCombo(uint value, const uint* keys, uint count);          // 0x008d4920
-    void AddBinding(const Binding& b);                                // 0x008d48d0
+    uint mReserved00;                                                 // +0x00
+    void* mpBindingsBegin;                                            // +0x04
+    void* mpBindingsEnd;                                              // +0x08
+    void* mpBindingsCapacity;                                         // +0x0c
+    uint8 mReserved10[0x18 - 0x10];
+    Rect20Vec mCombos;                                                // +0x18
+    uint8 mDirty;                                                     // +0x2c
+
+    __declspec(noinline) void AddCombo(uint value, const uint* keys, uint count);  // 0x008d4920
+    __declspec(noinline) void AddBinding(const Binding& b);                        // 0x008d48d0
 };
 
 }} struct HashStrNode; namespace EA { namespace Input { using ::HashStrNode;                                                      // eastl::hash_node<pair<const string,uint>, 0>
-extern HashStrNode* gEmptyBucketArray[1];                                // 0x0154df28 (eastl's static empty bucket array)
 
 // eastl::hash_map<eastl::string, uint> = hashtable<...>, 0x20 bytes (dev PDB layout).
 struct SymbolMap {
@@ -880,10 +706,194 @@ class TriggerConfigParser { public:                                          // 
     SymbolMap mSymbols;           // +0x1c (hash_map, 0x20 bytes)
     bool mSkip;                   // +0x3c
 
-    bool LookupSymbol(const eastl::string& name, uint* pOut);         // 0x008d4d70
+    __declspec(noinline) bool LookupSymbol(const eastl::string& name, uint* pOut);         // 0x008d4d70
     bool Parse(const char* pBegin, const char* pEnd);                 // 0x008d5340
 };
 // ---- items of slice s008d5340 end
+
+// @ 0x008d48d0
+void EA::Input::TriggerMap::AddBinding(const Binding& b)
+{
+    Vector16_8d4400* core = reinterpret_cast<Vector16_8d4400*>(&mpBindingsBegin);
+    const void* value = &b;
+    void* p = core->end;
+    if (p < core->cap) {
+        core->end = (char*)p + 0x10;
+        if (p != 0) {
+            ((int*)p)[0] = ((const int*)value)[0];
+            ((int*)p)[1] = ((const int*)value)[1];
+            ((int*)p)[2] = ((const int*)value)[2];
+            ((int*)p)[3] = ((const int*)value)[3];
+            mDirty = 1;
+            return;
+        }
+    } else {
+        core->DoInsertValue(static_cast<Elem16_8d4400*>(p), *static_cast<const Elem16_8d4400*>(value));
+    }
+    mDirty = 1;
+}
+
+// @ 0x008d4920
+void EA::Input::TriggerMap::AddCombo(uint key, const uint* src, uint cnt)
+{
+    if (cnt >= 4)
+        cnt = 4;
+    int rec[5];
+    rec[1] = 0; rec[2] = 0; rec[3] = 0; rec[4] = 0;
+    rec[0] = key;
+    for (uint i = 0; i < cnt; i++)
+        rec[1 + i] = src[i];
+
+    int* p = mCombos.end;
+    if (p < mCombos.cap) {
+        mCombos.end = p + 5;
+        if (p != 0) {
+            p[0] = rec[0]; p[1] = rec[1]; p[2] = rec[2];
+            p[3] = rec[3]; p[4] = rec[4];
+            return;
+        }
+    } else {
+        reinterpret_cast<RecordVector_008d4520*>(&mCombos)->DoInsertValue(reinterpret_cast<Record_008d4520*>(p), *reinterpret_cast<const Record_008d4520*>(rec));
+    }
+}
+
+struct TriggerRange_008d4b90 {
+    char* mFirst;
+    char* mLast;
+    TriggerRange_008d4b90(char* first, char* last) : mFirst(first), mLast(last) {}
+};
+// @ 0x008d4b90
+extern "C" char** FUN_008d4b90(char** out, char* a, char* b, char** key)
+{
+    int count = (int)((TriggerEntry_008d4b90*)b - (TriggerEntry_008d4b90*)a);
+    while (count > 0) {
+        const int half = count >> 1;
+        TriggerEntry_008d4b90* const middle = (TriggerEntry_008d4b90*)a + half;
+        if (KeyLess_008d4b90(middle->mKey, *key)) {
+            a = (char*)(middle + 1);
+            count = count - (half + 1);
+        } else if (KeyLess_008d4b90(*key, middle->mKey)) {
+            count = half;
+            b = (char*)middle;
+        } else {
+            *(TriggerRange_008d4b90*)out = TriggerRange_008d4b90(FUN_008d4ad0(a, (char*)middle, key), FUN_008d4b30((char*)(middle + 1), b, key));
+            return out;
+        }
+    }
+    out[0] = a;
+    out[1] = a;
+    return out;
+}
+
+static __forceinline void FindKeyDefsRaw(EA::Input::KeyRange& range, const EA::Input::KeyDef* first,
+                                        const EA::Input::KeyDef* last, const char* const& name)
+{
+    FUN_008d4b90(reinterpret_cast<char**>(&range), reinterpret_cast<char*>(const_cast<EA::Input::KeyDef*>(first)),
+                 reinterpret_cast<char*>(const_cast<EA::Input::KeyDef*>(last)), const_cast<char**>(&name));
+}
+
+// @ 0x008d4cd0
+bool EA::Input::LookupNumpadName(const KeyDef* table, const char* name, uint* pOut)
+{
+    KeyRange range;
+    FindKeyDefsRaw(range, table, table + 18, name);
+    if (range.first + 1 == range.second) {
+        *pOut = range.first->value;
+        return true;
+    }
+    return false;
+}
+
+// @ 0x008d4d20
+bool EA::Input::LookupKeyName(const KeyDef* table, const char* name, uint* pOut)
+{
+    KeyRange range;
+    FindKeyDefsRaw(range, table, table + 235, name);
+    if (range.first + 1 == range.second) {
+        *pOut = range.first->value;
+        return true;
+    }
+    return false;
+}
+
+// @ 0x008d4d70
+bool EA::Input::TriggerConfigParser::LookupSymbol(const eastl::string& name, uint* pOut)
+{
+    int t1005;
+    int t1006;
+    int v_l8[2];
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1024;
+    bool t1027;
+    bool t1031;
+    t1005 = (int)this;
+    t1006 = (int)((int)&v_l8);
+    t1007 = (int)(t1005 + (int)28);
+    t1008 = (int)(t1007);
+    t1009 = (int)(call_7e2ea0((void*)(t1008), (unsigned int)(t1006), (unsigned int)&name));
+    t1012 = (int)(*(int*)((char*)(t1009)));
+    t1013 = (int)(*(int*)((char*)(t1007) + 8));
+    t1014 = (int)(*(int*)((char*)(t1007) + 4));
+    if (t1012 == (int)*(int*)((char*)(t1014) + (t1013)*4)) {
+        do {
+            t1005 = (int)(*(int*)((char*)(t1005) + 4));
+            if (t1005 == (int)0) {
+                t1031 = false;
+                return (bool)(t1031);
+            }
+            t1015 = (int)((int)&v_l8);
+            t1016 = (int)(t1005 + (int)28);
+            t1017 = (int)(t1016);
+            t1018 = (int)(call_7e2ea0((void*)(t1017), (unsigned int)(t1015), (unsigned int)&name));
+            t1012 = (int)(*(int*)((char*)(t1018)));
+            t1021 = (int)(*(int*)((char*)(t1016) + 8));
+            t1022 = (int)(*(int*)((char*)(t1016) + 4));
+        } while (t1012 == (int)*(int*)((char*)(t1022) + (t1021)*4));
+    }
+    t1023 = (int)(*(int*)((char*)(t1012) + 16));
+    t1024 = (int)pOut;
+    *(int*)((char*)(t1024)) = (int)(t1023);
+    t1027 = true;
+    return (bool)(t1027);
+}
+
+// @ 0x008d5160
+bool EA::Input::TriggerTokenReader::MatchPunc(char c)
+{
+    if (mToken == 4 && (int)mTokenValue == (int)c) {
+        Advance();
+        return true;
+    }
+    return false;
+}
+
+// @ 0x008d52f0
+bool EA::Input::TriggerTokenReader::MatchString()
+{
+    if (mMatchText.mpBegin != mMatchText.mpEnd) {
+        *mMatchText.mpBegin = '\0';
+        mMatchText.mpEnd = mMatchText.mpBegin;
+    }
+    if (FUN_008d5180(reinterpret_cast<TokenReader*>(this), '"')) {
+        int n = (int)(mMatchText.mpEnd - mMatchText.mpBegin);
+        mTokenValue = (int)EA::Hash::FNV1(*(const uint8_t* volatile*)&mMatchText.mpBegin, n, 0x811c9dc5);
+        Advance();
+        return true;
+    }
+    return false;
+}
 
 // @ 0x008d5340
 bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
@@ -893,7 +903,7 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
     bool bGroup = false;
     UIntVector group;
 
-    ((TokenReader*)&reader)->Advance();
+    reader.Advance();
     if (reader.mScanPos < reader.mScanEnd) {
       do {
         uint key = 0;
@@ -903,12 +913,12 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
         mLineCount = reader.mTokenLine;
 
         if (reader.mToken == TokenLineBreak) {
-            ((TokenReader*)&reader)->Advance();
+            reader.Advance();
             continue;
         }
         if (reader.mToken == TokenPunc) {
             if (reader.mTokenValue == '[') {
-                ((TokenReader*)&reader)->Advance();
+                reader.Advance();
                 if (reader.mToken == TokenIdent) {
                     bool bMatch = false;
                     for (;;) {
@@ -916,11 +926,11 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
                             reader.mMatchText == GetAbbreviatedPlatformName(mpPlatformName) ||
                             reader.mMatchText == "all")
                             bMatch = true;
-                        ((TokenReader*)&reader)->Advance();
+                        reader.Advance();
                         if (reader.mToken != TokenPunc)
                             return false;
                         if (reader.mTokenValue == ',') {
-                            ((TokenReader*)&reader)->Advance();
+                            reader.Advance();
                             if (reader.mToken == TokenIdent)
                                 continue;
                             if (reader.mToken != TokenPunc)
@@ -930,23 +940,23 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
                     }
                     if (reader.mTokenValue != ']')
                         return false;
-                    ((TokenReader*)&reader)->Advance();
+                    reader.Advance();
                     if (reader.mToken != TokenLineBreak)
                         return false;
-                    ((TokenReader*)&reader)->Advance();
+                    reader.Advance();
                     bEnabled = bMatch;
                     continue;
                 }
                 key = 0xdb;
             } else if (reader.mTokenValue == '#') {
-                ((TokenReader*)&reader)->Advance();
+                reader.Advance();
                 key = reader.mTokenValue;
                 if (reader.mToken == TokenIdent && reader.mMatchText == "define") {
-                    ((TokenReader*)&reader)->Advance();
+                    reader.Advance();
                     if (reader.mToken != TokenIdent)
                         return false;
                     uint& slot = mSymbols[reader.mMatchText];
-                    ((TokenReader*)&reader)->Advance();
+                    reader.Advance();
                     if (reader.mToken == TokenInteger) {
                         slot = reader.mTokenValue;
                     } else if (reader.mToken == TokenIdent) {
@@ -957,10 +967,10 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
                             return false;
                         slot = reader.mTokenValue;
                     }
-                    ((TokenReader*)&reader)->Advance();
+                    reader.Advance();
                     if (reader.mToken != TokenLineBreak)
                         return false;
-                    ((TokenReader*)&reader)->Advance();
+                    reader.Advance();
                     continue;
                 }
             }
@@ -968,12 +978,12 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
 
         if (!bEnabled) {
             reader.SkipLine();
-            ((TokenReader*)&reader)->Advance();
+            reader.Advance();
             continue;
         }
 
         if (reader.mToken == TokenPunc && reader.mTokenValue == '(') {
-            ((TokenReader*)&reader)->Advance();
+            reader.Advance();
             key = reader.mTokenValue;
             for (;;) {
                 if (reader.mToken == TokenInteger || reader.mToken == TokenIdent) {
@@ -988,11 +998,11 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
                     group.push_back(v);
                     if (group.size() > 4)
                         return false;
-                    ((TokenReader*)&reader)->Advance();
+                    reader.Advance();
                     if (reader.mToken != TokenPunc)
                         return false;
                     if (reader.mTokenValue == ',') {
-                        ((TokenReader*)&reader)->Advance();
+                        reader.Advance();
                         continue;
                     }
                 } else if (!bGroup) {
@@ -1002,7 +1012,7 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
                 }
                 if (reader.mTokenValue != ')')
                     return false;
-                ((TokenReader*)&reader)->Advance();
+                reader.Advance();
                 break;
             }
         }
@@ -1014,7 +1024,7 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
                 KeyRange r = FindKeyDefs(gModifierNames, gModifierNames + 10, name);
                 if (r.first + 1 == r.second) {
                     uint v = r.first->value;
-                    ((TokenReader*)&reader)->Advance();
+                    reader.Advance();
                     if (v != 0) {
                         modLo |= v;
                         modHi |= v >> 16;
@@ -1024,7 +1034,7 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
                         break;
                 }
                 if (reader.mMatchText == "numpad") {
-                    ((TokenReader*)&reader)->Advance();
+                    reader.Advance();
                     if (!LookupNumpadName(gNumpadNames, reader.mMatchText.mpBegin, &key))
                         return false;
                     bHaveKey = true;
@@ -1051,27 +1061,27 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
                 }
             }
             if (bHaveKey)
-                ((TokenReader*)&reader)->Advance();
+                reader.Advance();
             if (key == 0)
                 return false;
         }
 
         if (!(reader.mToken == TokenPunc && reader.mTokenValue == '='))
             return false;
-        ((TokenReader*)&reader)->Advance();
+        reader.Advance();
         if (reader.mToken == TokenPunc && reader.mTokenValue == '-') {
-            ((TokenReader*)&reader)->Advance();
+            reader.Advance();
             modLo |= 0x800;
         }
         if (reader.mToken == TokenInteger) {
             value = reader.mTokenValue;
-            ((TokenReader*)&reader)->Advance();
+            reader.Advance();
         } else if (reader.mToken == TokenIdent) {
             if (!LookupSymbol(reader.mMatchText, &value))
                 return false;
-            ((TokenReader*)&reader)->Advance();
+            reader.Advance();
         } else if (reader.mToken == TokenPunc && reader.mTokenValue == '"') {
-            ((TokenReader*)&reader)->Advance();
+            reader.Advance();
             if (!reader.MatchString())
                 return false;
             value = reader.mTokenValue;
@@ -1102,7 +1112,7 @@ bool TriggerConfigParser::Parse(const char* pBegin, const char* pEnd)
         }
         if (reader.mToken != TokenLineBreak)
             return false;
-        ((TokenReader*)&reader)->Advance();
+        reader.Advance();
       } while (reader.mScanPos < reader.mScanEnd);
     }
     return true;
@@ -1122,7 +1132,7 @@ int ParseTriggerConfigText(TriggerMap* pTriggerMap, const char* pBegin, const ch
     parser.mSymbols.mfMaxLoadFactor = 1.0f;
     parser.mSymbols.mfGrowthFactor = 2.0f;
     parser.mSymbols.mnBucketCount = 1;
-    parser.mSymbols.mpBucketArray = gEmptyBucketArray;
+    parser.mSymbols.mpBucketArray = reinterpret_cast<HashStrNode**>(eastl::gpEmptyBucketArray);
     parser.mSymbols.mnElementCount = 0;
     parser.mSymbols.mnNextResize = 0;
     parser.mSkip = false;

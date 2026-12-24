@@ -1,18 +1,16 @@
 // src/game/UTFSpore_Win32/pngwio.cpp -- migrated from slices s008773b0 and s008773d0.
 // Object file: UTFSpore_Win32/pngwio.obj.  Each function keeps its '// @ 0xVA' marker.
 
+#include <stdio.h>
+
 // unnamed retail globals (address in the comment)
 extern "C" unsigned char g_00877350[];                       // png_default_write_data, 0x00877350
-extern "C" unsigned char g_008773b0[];                       // png_default_flush,      0x008773b0
-extern "C" unsigned char g_013cc420[];                       // fflush import slot,     0x013cc420
-extern "C" unsigned char g_01423b7c[];                       // 0x01423b7c
-extern "C" unsigned char g_01423bb4[];                       // 0x01423bb4
 
-// unnamed retail callee (address in the comment)
-extern "C" int __cdecl FUN_0086b300(...);                    // png_warning, 0x0086b300
+// retail callee (address in the comment)
+extern "C" void __cdecl png_warning(void* png_ptr, const char* message);  // 0x0086b300
 
 // @ 0x008773b0
-extern "C" int __cdecl FUN_008773b0(int a4)
+extern "C" int __cdecl png_default_flush(int a4)
 {
     int t1000;
     int t4;
@@ -21,7 +19,7 @@ extern "C" int __cdecl FUN_008773b0(int a4)
         t1000 = (int)(*(int*)((char*)(t1000) + 84));
         if (t1000 != (int)0) {
             *(int*)&(a4) = (int)(t1000);
-            t4 = (int)((int (__cdecl*)(...))(*(int*)g_013cc420))((int)(a4));
+            t4 = fflush((FILE*)(a4));
             return (int)(t4);
         }
     }
@@ -29,7 +27,7 @@ extern "C" int __cdecl FUN_008773b0(int a4)
 }
 
 // @ 0x008773d0
-extern "C" void __cdecl FUN_008773d0(int a4, int a8, int a12, int a16)
+extern "C" void __cdecl png_set_write_fn(int a4, int a8, int a12, int a16)
 {
     int t1001;
     int t1002;
@@ -49,12 +47,12 @@ extern "C" void __cdecl FUN_008773d0(int a4, int a8, int a12, int a16)
         if (t1004 != (int)0) {
             *(int*)((char*)(t1001) + 332) = (int)(t1004);
         } else {
-            *(int*)((char*)(t1001) + 332) = (int)((int)g_008773b0);
+            *(int*)((char*)(t1001) + 332) = (int)png_default_flush;
         }
         if ((int)*(int*)((char*)(t1001) + 80) != (int)0) {
             *(int*)((char*)(t1001) + 80) = (int)((int)0);
-            FUN_0086b300((unsigned int)(t1001), (unsigned int)((int)g_01423bb4));
-            t1004 = (int)FUN_0086b300((unsigned int)(t1001), (unsigned int)((int)g_01423b7c));
+            png_warning((void*)(t1001), "Attempted to set both read_data_fn and write_data_fn in");
+            png_warning((void*)(t1001), "the same structure.  Resetting read_data_fn to NULL.");
         }
     }
     return;

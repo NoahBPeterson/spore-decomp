@@ -9,8 +9,8 @@
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 
 // Technique / map hash tables (written by the registrars).
-extern unsigned int DAT_016304c8, DAT_016304cc, DAT_016304d0, DAT_016304d4;
-extern unsigned int DAT_016304d8, DAT_016304dc;
+extern unsigned int g_texStageRasterType[3];   // 0x016304c8 (SPGraphicsResourceFactory)
+extern unsigned int g_texStageCreate[3];       // 0x016304d4 (SPGraphicsResourceFactory)
 extern unsigned int DAT_01631058, DAT_0163105c, DAT_01631060, DAT_01631064;
 extern unsigned int DAT_01631068, DAT_0163106c, DAT_01631070, DAT_01631074;
 extern unsigned int DAT_01631078, DAT_0163107c;
@@ -24,19 +24,19 @@ extern __m128 M1632c90, M1632ca0, M1632cb0, M1632cc0;
 extern "C" char g_1634100[];      // 0x01634100
 extern "C" char g_16340e0[];      // 0x016340e0
 extern "C" char g_163411c[];      // 0x0163411c
-extern float DAT_014853e0;        // 0x014853e0
+extern "C" const float g_014853e0;  // 0x014853e0 (4.0f)
 extern "C" double __cdecl sqrt(double);  // x87 fsqrt, inlined by /fp:fast
 #pragma intrinsic(sqrt)
 
 // @ 0x012e1190
 void __cdecl Placeholder_RegisterMaps()
 {
-    DAT_016304c8 = EA::Hash::FNV1_String8("PlaceholderSpecGlossMap", 0x811c9dc5, 1);
-    DAT_016304cc = 0;
-    DAT_016304d0 = 0x40002700;
-    DAT_016304d4 = EA::Hash::FNV1_String8("PlaceholderNormalMap", 0x811c9dc5, 1);
-    DAT_016304d8 = 0;
-    DAT_016304dc = 0x40002700;
+    g_texStageRasterType[0] = EA::Hash::FNV1_String8("PlaceholderSpecGlossMap", 0x811c9dc5, 1);
+    g_texStageRasterType[1] = 0;
+    g_texStageRasterType[2] = 0x40002700;
+    g_texStageCreate[0] = EA::Hash::FNV1_String8("PlaceholderNormalMap", 0x811c9dc5, 1);
+    g_texStageCreate[1] = 0;
+    g_texStageCreate[2] = 0x40002700;
 }
 
 // @ 0x012e2af0
@@ -78,23 +78,21 @@ void FUN_012e3f70() { g_01633c90 = EA::Hash::FNV1_String8("ExpBasisTable", 0x811
 // @ 0x012e45f0
 void __cdecl SetRecipSqrt_2()
 {
-    *(float*)g_1634100 = (float)sqrt(1.0 / (double)(*(float*)g_163411c * DAT_014853e0));
+    *(float*)g_1634100 = (float)sqrt(1.0 / (double)(g_014853e0 * *(float*)g_163411c));
 }
 
 // @ 0x012e4930
 void __cdecl SetRecipSqrt_3()
 {
-    *(float*)g_16340e0 = (float)sqrt(1.0 / (double)(*(float*)g_163411c * DAT_014853e0));
+    *(float*)g_16340e0 = (float)sqrt(1.0 / (double)(g_014853e0 * *(float*)g_163411c));
 }
 
 // Globals this file owns
 extern "C" char g_1634100[4] = {0};   // 0x01634100
+extern "C" char g_163411c[4] = {0};   // 0x0163411c
 
 // Globals this file owns
-unsigned int DAT_016304cc;   // 0x016304cc
-unsigned int DAT_016304d0;   // 0x016304d0
-unsigned int DAT_016304d8;   // 0x016304d8
-unsigned int DAT_016304dc;   // 0x016304dc
+unsigned int DAT_01631058;   // 0x01631058
 unsigned int DAT_0163105c;   // 0x0163105c
 unsigned int DAT_01631060;   // 0x01631060
 unsigned int DAT_01631064;   // 0x01631064
@@ -104,9 +102,12 @@ unsigned int DAT_01631070;   // 0x01631070
 unsigned int DAT_01631074;   // 0x01631074
 unsigned int DAT_01631078;   // 0x01631078
 unsigned int DAT_0163107c;   // 0x0163107c
+__m128 M1632c90;   // 0x01632c90
 __m128 M1632ca0;   // 0x01632ca0
 __m128 M1632cb0;   // 0x01632cb0
 __m128 M1632cc0;   // 0x01632cc0
+unsigned int g_01633c90;     // 0x01633c90
+unsigned int DAT_01633e34;   // 0x01633e34
 unsigned int DAT_01633e38;   // 0x01633e38
 unsigned int DAT_01633e3c;   // 0x01633e3c
 unsigned int DAT_01633e40;   // 0x01633e40

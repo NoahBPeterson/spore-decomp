@@ -29,12 +29,12 @@
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?LoadPropFile@cPropertyUI@SP@@QAEXII_N@Z  00826960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?ReloadPropResource@cPropertyUI@SP@@QAEXXZ  0081e230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?PopulatePropsGrid@cPropertyUI@SP@@QAEXI@Z  0081ebe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIPropertyEditor.cpp  ?ProcessToggleButton81@PUI81@@QAEXPAVIWindow@UTFWin@EA@@@Z  0081f020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ?ProcessToggleButton@cPropertyUI@SP@@QAEXPAVIWindow@UTFWin@EA@@@Z  0081f020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?FindPropertyUIWindow@PUI@@QAEPAPAXPAPAXH@Z  0081df10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?ModifyBool@cPropertyUI@SP@@QAEXPAVIWindow@UTFWin@EA@@_N@Z  0081ed10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?AddKey@cPropertyUI@SP@@QAEIIPB_WPAVIWindow@UTFWin@EA@@@Z  00826290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIPropertyEditor.cpp  ?UpdateVisible81@PUI81@@QAEXXZ  0081e070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIPropertyEditor.cpp  ?PopulateGroupsGrid81@PUI81@@QAEXXZ  0081eb10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ?ManuallyClipControls@cPropertyUI@SP@@QAEXXZ  0081e070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ?PopulateGroupsGrid@cPropertyUI@SP@@QAEXXZ  0081eb10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ??0PropertyUIInit@@QAE@XZ  00820cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIPropertyEditor.cpp  ?AddSubWindow81@PUI81c@@QAEII@Z  00824ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIPropertyEditor.cpp  ?AddBool81@PUI81c@@QAEII_NPAVIWindow@UTFWin@EA@@@Z  00825110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ?AddGroup@cPropertyUI@SP@@QAEII@Z  00824ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ?AddBool@cPropertyUI@SP@@QAEII_NPAVIWindow@UTFWin@EA@@@Z  00825110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

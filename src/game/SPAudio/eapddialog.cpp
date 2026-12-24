@@ -289,8 +289,9 @@ extern "C" void receive_symbol(void* x, void* s) throw(...);   // 0xa5a140 (shar
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void gfxstub_anything(void* x, t_symbol* s, int argc, void* argv, void* extra);   // 0xa4c200
-extern "C" void pd_typedmess(t_class**, t_symbol*, int, void*, void*) throw(...);  // 0x00a48100
+struct t_atom;
+void gfxstub_anything(void* x, t_symbol s, int argc, t_atom* argv);   // 0xa4c200
+void pd_typedmess(t_class** x, t_symbol s, int argc, t_atom* argv);  // 0x00a48100
 }
 }
 }
@@ -454,11 +455,11 @@ void stub_get_ext_d2i(void* obj)
 
 // @ 0x00a4c200
 namespace EA { namespace Audio { namespace Eapd {
-void gfxstub_anything(void* x, t_symbol* s, int argc, void* argv, void* extra)
+void gfxstub_anything(void* x, t_symbol s, int argc, t_atom* argv)
 {
     void* pd = *(void**)((char*)x + 4);
     if (pd != 0) {
-        pd_typedmess((t_class**)pd, s, argc, argv, extra);
+        pd_typedmess((t_class**)pd, s, argc, argv);
         _ReadWriteBarrier();
     }
 }

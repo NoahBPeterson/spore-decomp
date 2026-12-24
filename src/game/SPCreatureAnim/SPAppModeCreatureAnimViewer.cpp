@@ -5,6 +5,9 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+#include "eastl/string.h"
+namespace EA { eastl::string16* ConvertToString16(eastl::string16* pOut, const char* src, size_t count); }   // 0x0093c5a0
+struct saKeyVector { saKeyVector& operator=(const saKeyVector& o); };   // 0x00a0b110 (SPCreatureAnimManager.cpp)
 extern wchar_t gEmptyString16[];
 struct Rec_s00a0_bcf0;
 struct ItemVec_s00a0_bcf0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
@@ -29,16 +32,14 @@ struct WideStr {                                                     // DynamicS
     uint16_t* end;                                                   // +0x04
     uint16_t* cap;                                                   // +0x08
     void*     a0c;                                                   // +0x0c
-    void Assign(const uint16_t* b, const uint16_t* e);               // 0x00423650
 };
 typedef WideStr WStr;
 void* __cdecl WCopy(void* dst, const void* src, uint n);             // 0x011e0744
 void  __stdcall FUN_00a0be60(void* end, uint count, const void* value);// 0x00a0be60
-WStr*  __cdecl ConvertToString16(void* out, const char* s, int n);   // 0x0093c5a0
 extern "C" __declspec(dllimport) uint16_t* __cdecl wcsrchr(const uint16_t* s, uint16_t c); // 0x013cc458
 struct KFBase {                                                      // 0x14-byte sub-object
     uint32_t w[5];
-    void operator=(const KFBase& o);                                 // 0x00a0b110
+    void operator=(const KFBase& o) { *(saKeyVector*)this = *(const saKeyVector*)&o; }   // 0x00a0b110
 };
 struct KF {                                                          // 0x18 element
     KFBase b;                                                        // +0x00
@@ -219,9 +220,9 @@ void Cheat::Execute_880(void* parser)
 
     Rec* last = v->end - 1;
     WStr tmp;
-    WStr* r = ConvertToString16(&tmp, a[0], -1);
+    WStr* r = (WStr*)EA::ConvertToString16((eastl::string16*)&tmp, a[0], (size_t)-1);
     if (r != &last->s)
-        last->s.Assign(r->begin, r->end);
+        ((eastl::string16*)&last->s)->assign((const wchar_t*)r->begin, (const wchar_t*)r->end);
     if ((int)(((char*)tmp.cap - (char*)tmp.begin) & 0xfffffffe) > 2 && tmp.begin != 0)
         operator delete[](tmp.begin);
 

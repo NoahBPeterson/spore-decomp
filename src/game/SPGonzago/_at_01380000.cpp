@@ -12,7 +12,6 @@ bool gOwnsSharedAllocator;        // set when this module created the shared all
 #include "EA/LimitStopwatch.h"
 #include "EA/Stopwatch.h"
 #include "Simulator/Serialization.h"
-struct D_00473890;
 struct VObj_s2c470;
 struct Vec4e0_s2d680;
 namespace ContainerWriter { struct AssetReference; }
@@ -40,8 +39,8 @@ void FormatVector4(eastl::string8&, void*);
 void FormatColorRGB(eastl::string8&, void*);
 
 namespace EA { namespace Allocator { char InitSharedAllocator(); }}
-struct Obj;
-bool FUN_00f25b60(Obj*, void*);  // 0x00f25b60
+struct ProfileParent;
+bool FUN_00f25b60(ProfileParent*, void*);  // 0x00f25b60
 class cOutStream;
 bool WriteUint64Value(cOutStream*, unsigned __int64 const*);  // 0x00aff870
 namespace Simulator { class ISerializerWriteStream; }
@@ -78,9 +77,7 @@ extern "C" int __cdecl atexit(void (__cdecl*)(void));   // 0x011e07ef
 namespace Simulator {
 void FUN_013c8c90();                                    // 0x013c8c90
 }
-namespace Simulator {
 void FUN_013c8f90();                                    // 0x013c8f90
-}
 namespace Simulator {
 struct MyCaptainLevels {
     void*             mpVtable;                    // +0x00
@@ -103,7 +100,7 @@ extern ::EA::LimitStopwatch g_limitStopwatch;      // 0x016c7b60
 
 // ---- items of slice s013894f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* g_spScenarioModeUI = 0;    // 0x015ad334 (the constructed UI object)
-extern char  g_spScenarioModeAux[]; // 0x015ad328 (0x0c bytes before the UI pointer)
+class cScenarioTutorials; extern cScenarioTutorials gScenarioTutorials; // 0x015ad328 (0x0c bytes before the UI pointer)
 typedef bool (*ReadFn)(void*, void*);
 typedef bool (*WriteFn)(void*, void*);
 typedef void (*ReadTextFn)(const void*, void*);
@@ -117,14 +114,35 @@ void rd_00f2c950(VObj_s2c470 *, unsigned int *);
 bool  wr_00f268f0(void*, void*);
 bool  uk_00f26990();
 char fn29410(ISer_s28680 *, char const *, int *);
+struct ListUI_s29560;
+template <class T> struct Vec2_s29560;
+struct Info20_s29560;
+struct Rec4E0_s29560;
+struct Rec34_s29560;
+struct Rec38_s29560;
+struct Rec534_s29560;
+struct Rec27E0_s29560;
+bool PopulateAnalysisList(ListUI_s29560 *, char const *, Vec2_s29560<Info20_s29560> *);
+bool PopulateRec4E0List(ListUI_s29560 *, char const *, Vec2_s29560<Rec4E0_s29560> *);
+bool PopulateRec34List(ListUI_s29560 *, char const *, Vec2_s29560<Rec34_s29560> *);
+bool PopulateRec38List(ListUI_s29560 *, char const *, Vec2_s29560<Rec38_s29560> *);
+bool PopulateRec534List(ListUI_s29560 *, char const *, Vec2_s29560<Rec534_s29560> *);
+bool PopulateRec27E0List(ListUI_s29560 *, char const *, Vec2_s29560<Rec27E0_s29560> *);
+struct VObj_s2e7d0;
+struct V534_s2e7d0;
+struct IReader_s2b3d0;
+struct IntVec_s2b3d0;
+void FUN_00f2ae60(char *, int *);
+void FUN_00f2f4f0(VObj_s2e7d0 *, V534_s2e7d0 *);
+void FUN_00f2b8d0(IReader_s2b3d0 *, IntVec_s2b3d0 *);
+namespace Simulator { bool Read_00c95780(ISerializerReadStream *, void *); }
+struct SpVec3;
 // 0x00f293f0 rd (ReadFn) -- FUN_00f293f0 declared below with extern "C" linkage
 // 0x00f268b0 wr (WriteFn) -- FUN_00f268b0 declared above with extern "C" linkage
-bool  uk_00f25b60();
 extern "C" bool  fn28880(void*, const char*, int) throw(...);
 void DeserializeAnalysisInfos(ISerialStream_s29560 *, AnalysisInfoVec_s29560 *);
 bool  wr_00f269d0(void*, void*);
 bool  uk_00f26a60();
-bool  u2_00f29650(void*, const char*, int);
 struct Attribute {
   const char* name;
   uint32_t id;
@@ -182,8 +200,7 @@ bool uk_00b1fbf0_g3();
 extern "C" bool FUN_00ac8780(void*, void*) throw(...);
 extern "C" bool FUN_00ac88f0(void*, void*) throw(...);
 void AtExit013c9070();                                                    // 0x013c9070
-struct SceneModeUI { void* Construct(); };        // 0x00f2aac0
-struct SceneModeAux { };            // 0x00f03290
+struct TutCmds_s2a490 { TutCmds_s2a490* Build_00f2aac0(); };  // 0x00f2aac0, builds the scenario mode UI
 struct ListHead { void* mpBegin; void* mpEnd; char pad[0x18]; };
 extern ListHead g_spHeadArray[10];   // 0x016c7df0
 void f_013c9140();               // 0x013c9140
@@ -204,12 +221,10 @@ extern char s_f26be0;               // 0x00f26be0
 extern char s_f26c20;               // 0x00f26c20
 // @ 0x00f25b80  (defined in MoreSmallFunctions.cpp as extern "C" FUN_00f25b80)
 extern "C" bool FUN_00f25b80(void*, void*) throw(...);
-extern char s_f2a510;               // 0x00f2a510
 // 0x00ac8750 / 0x00ac8780 FUN_00ac8750 / FUN_00ac8780 declared above (defined in _at_00ac0000.cpp)
 // @ 0x00ae3430  (defined in SPSimulatorSerialization.cpp as extern "C" ReadKey_00ae3430)
 extern "C" bool ReadKey_00ae3430(void*, void*) throw(...);
 extern "C" void ParseInt64_00692fd0(const void*, void*) throw(...);                   // 0x00692fd0 (SPLoadSaveHelp.cpp)
-extern char s_f2c950;               // 0x00f2c950
 extern char s_f268f0;               // 0x00f268f0
 extern char s_f26990;               // 0x00f26990
 extern char s_f29410;               // 0x00f29410
@@ -217,15 +232,12 @@ extern char s_f26ac0;               // 0x00f26ac0
 extern char s_f26aa0;               // 0x00f26aa0
 extern char s_f27ec0;               // 0x00f27ec0
 extern char s_ac8050;               // 0x00ac8050
-extern char s_f2e370;               // 0x00f2e370
 // 0x00f26b00 fn26b00 is declared below (defined in _at_00f20000.cpp)
 extern char s_f26ba0;               // 0x00f26ba0
-extern char s_f297a0;               // 0x00f297a0
 // @ 0x00f293f0  (defined in SmallFunctions3.cpp as extern "C" FUN_00f293f0)
 extern "C" bool FUN_00f293f0(void*, void*) throw(...);
 // @ 0x00f268b0  (defined in MoreSmallFunctions.cpp as extern "C" FUN_00f268b0)
 extern "C" bool FUN_00f268b0(void*, void*) throw(...);
-extern char s_f25b60;               // 0x00f25b60
 extern char s_ac88f0;               // 0x00ac88f0
 extern char s_6930b0;               // 0x006930b0
 extern char s_694fc0;               // 0x00694fc0
@@ -298,74 +310,47 @@ static char S_5_n[1], S_5_d[1], S_5_e[1], S_5_f[1], S_5_g[1], S_5_h[1], S_5_i[1]
 
 // ---- attribute callbacks named by retail address (one symbol per record type, as the compiler sees them)
 bool rd_p11_00572810(void*, void*);
-bool rd_p17_00572810(void*, void*);
-bool rd_p24_00572810(void*, void*);
-bool rd_p27_00572810(void*, void*);
 bool rd_p9_00572810(void*, void*);
 extern "C" bool FUN_00ac8750(void*, void*) throw(...);
 extern "C" bool ReadKey_00ae3430(void*, void*) throw(...);
-namespace Simulator { void Read_00c41210(void *, D_00473890 *); } using ::Simulator::Read_00c41210;
-bool rd_p26_00c95780(void*, void*);
+void Read_00c41210(void *, SpVec3 *);
 extern "C" bool FUN_00ce27a0(void*, void*) throw(...);
 // @ 0x00f26aa0  (defined in MoreSmallFunctions.cpp as extern "C" FUN_00f26aa0)
 extern "C" bool FUN_00f26aa0(void*, void*) throw(...);
 bool rd_p7_00f26be0(void*, void*);
 extern "C" bool fn27170(void*, void*) throw(...);
 // 0x00f293f0 rd_p6 (ReadFn) -- FUN_00f293f0 declared below with extern "C" linkage
-bool rd_p18_00f2ae60(void*, void*);
-bool rd_p23_00f2b8d0(void*, void*);
-bool rd_p3_00f2c950(void*, void*);
 void ReadRecords(SerializerStream_s2d430 *, RecordVector_s2d430 *);
 void SerializeVec4e0(void *, Vec4e0_s2d680 *);
 bool rd_p21_00f2f1b0(void*, void*);
-bool rd_p20_00f2f4f0(void*, void*);
 bool rd_p25_00f2f5e0(void*, void*);
 bool rd_p19_00f2f6c0(void*, void*);
 void rt_p9_00693090(const void*, void*);
-void rt_p24_006930b0(const void*, void*);
-void rt_p27_006930b0(const void*, void*);
 extern "C" void fn26ac0(Attribute*) throw(...);
 extern "C" void fn26c60(Attribute*) throw(...);
-bool u2_p17_00acbb80(void*, const char*, int);
-bool u2_p24_00acbb80(void*, const char*, int);
-bool u2_p27_00acbb80(void*, const char*, int);
-bool u2_p22_00b1fbf0(void*, const char*, int);
-bool u2_p13_00c41b00(void*, const char*, int);
 // 0x00c6c4e0 is defined in SPNest.cpp as an explicit instantiation of ContainerWriter::WriteVector
 #include "write_container.h"
 namespace ContainerWriter {
 template<> bool WriteVector<List<TypedValue<KeyType> > >(Writer*, const char*, const List<TypedValue<KeyType> >::Vector*);
+template<> bool WriteVector<Set<TypedValue<Int32Type> > >(Writer*, const char*, const Set<TypedValue<Int32Type> >::Vector*);
+template<> bool WriteVector<List<TypedValue<ValueType<float[3]> > > >(Writer*, const char*, const List<TypedValue<ValueType<float[3]> > >::Vector*);
+template<> bool WriteVector<List<TypedValue<ValueType<float> > > >(Writer*, const char*, const List<TypedValue<ValueType<float> > >::Vector*);
 }
 // @ 0x00f28880  (defined in SPPlanetSim.cpp as extern "C" fn28880)
 extern "C" bool fn28880(void*, const char*, int) throw(...);
-bool u2_p3_00f29410(void*, const char*, int);
-bool u2_p5_00f297a0(void*, const char*, int);
-bool u2_p16_00f298f0(void*, const char*, int);
-bool u2_p18_00f29b90(void*, const char*, int);
 bool u2_p19_00f29ce0(void*, const char*, int);
-bool u2_p20_00f29e30(void*, const char*, int);
 bool u2_p21_00f29f80(void*, const char*, int);
-bool u2_p23_00f2a100(void*, const char*, int);
-bool u2_p25_00f2a250(void*, const char*, int);
 bool WriteAssetReference(ContainerWriter::Writer *, char const *, ContainerWriter::AssetReference const *);
-bool u2_p15_0103c3a0(void*, const char*, int);
 bool uk_p10_00b1fbf0();
 bool uk_p11_00b1fbf0();
 bool uk_p12_00b1fbf0();
 bool uk_p13_00b1fbf0();
 bool uk_p14_00b1fbf0();
 bool uk_p15_00b1fbf0();
-bool uk_p17_00b1fbf0();
 bool uk_p2_00b1fbf0();
-bool uk_p22_00b1fbf0();
-bool uk_p23_00b1fbf0();
-bool uk_p24_00b1fbf0();
-bool uk_p26_00b1fbf0();
-bool uk_p27_00b1fbf0();
 bool uk_p4_00b1fbf0();
 bool uk_p8_00b1fbf0();
 bool uk_p9_00b1fbf0();
-bool uk_p6_00f25b60();
 // 0x00f25b80 uk_p7 (UnkFn) -- FUN_00f25b80 declared above with extern "C" linkage
 bool uk_p3_00f26990();
 bool uk_p5_00f26ba0();
@@ -432,25 +417,25 @@ struct PropertyDesc {
 // ---- items of slice s0138d560 end
 
 // ---- dynamic initializers that register a named tweak and store its id (slices s013860c0, s01387340) ----
-extern "C" unsigned int g_016c6ab4;   // 0x016c6ab4
-extern "C" unsigned int g_016c6ab8;   // 0x016c6ab8
+extern "C" unsigned int gEditorSymSnapId;   // 0x016c6ab4
+extern "C" unsigned int gEditorSymUnsnapId;   // 0x016c6ab8
 extern "C" unsigned int g_016c7118;   // 0x016c7118
 extern "C" unsigned int g_016c711c;   // 0x016c711c
 extern "C" unsigned int g_016c75e4;   // 0x016c75e4
 extern "C" unsigned int g_016c75e8;   // 0x016c75e8
 extern "C" unsigned int g_016c75f8;   // 0x016c75f8
 extern "C" unsigned int g_016c75fc;   // 0x016c75fc
-extern "C" unsigned int g_016c77ec;   // 0x016c77ec
+extern "C" unsigned int gScenarioEditModeBehaviorChatterId;   // 0x016c77ec
 extern "C" unsigned int g_016c7a58;   // 0x016c7a58
 extern "C" unsigned int g_016c7a68;   // 0x016c7a68
 extern "C" unsigned int g_016c7a6c;   // 0x016c7a6c
 extern "C" unsigned int g_016c83a4;   // 0x016c83a4
-extern "C" unsigned int g_016c83a8;   // 0x016c83a8
+extern "C" unsigned int gExplodeEffectId;   // 0x016c83a8
 extern "C" unsigned int g_016c83ac;   // 0x016c83ac
 extern "C" unsigned int g_016c83b0;   // 0x016c83b0
 extern "C" unsigned int g_016c83b4;   // 0x016c83b4
 extern "C" unsigned int g_016c83b8;   // 0x016c83b8
-extern "C" unsigned int g_016c83bc;   // 0x016c83bc
+extern "C" unsigned int gPowerupModelId;   // 0x016c83bc
 extern "C" unsigned int g_016c83c0;   // 0x016c83c0
 extern "C" unsigned int g_016c83c4;   // 0x016c83c4
 extern "C" unsigned int g_016c83c8;   // 0x016c83c8
@@ -463,9 +448,9 @@ extern "C" unsigned int g_016c8404;   // 0x016c8404
 extern "C" unsigned int g_016c8408;   // 0x016c8408
 
 // @ 0x013860c0
-void FUN_013860c0() { g_016c6ab4 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_013860c0() { gEditorSymSnapId = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x013860e0
-void FUN_013860e0() { g_016c6ab8 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_013860e0() { gEditorSymUnsnapId = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x01387340
 void FUN_01387340() { g_016c7118 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x01387360
@@ -479,7 +464,7 @@ void FUN_013881d0() { g_016c75f8 = EA::Hash::FNV1_String8("editor_sym_snap", 0x8
 // @ 0x013881f0
 void FUN_013881f0() { g_016c75fc = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x01388690
-void FUN_01388690() { g_016c77ec = EA::Hash::FNV1_String8("ScenarioEditModeBehaviorChatter", 0x811c9dc5, 1); }
+void FUN_01388690() { gScenarioEditModeBehaviorChatterId = EA::Hash::FNV1_String8("ScenarioEditModeBehaviorChatter", 0x811c9dc5, 1); }
 
 // @ 0x01388f50
 namespace Simulator {
@@ -496,7 +481,7 @@ void InitMyCaptainLevels()
 }  // namespace Simulator
 
 // ---- IntTweak "DefaultOfflineSporePoints" initializer (slice s01388fa0) ----
-extern "C" char g_0148af2c[];            // 0x0148af2c, the tweak's name string
+extern "C" char gDefaultOfflineSporePointsName[];            // 0x0148af2c, the tweak's name string
 extern "C" unsigned char g_01481da0[];   // 0x01481da0, the tweak's vtable
 extern "C" unsigned char g_016c7a2c[];   // 0x016c7a2c
 extern "C" unsigned char g_016c7a30[];   // 0x016c7a30
@@ -507,7 +492,7 @@ extern "C" void g_013c8ca0();            // 0x013c8ca0, the atexit callback
 // @ 0x01388fa0
 extern "C" void __cdecl FUN_01388fa0(void)
 {
-    int hash = (int)EA::Hash::FNV1_String8(g_0148af2c, 0x811c9dc5, 1);
+    int hash = (int)EA::Hash::FNV1_String8(gDefaultOfflineSporePointsName, 0x811c9dc5, 1);
     *(int*)g_016c7a30 = hash;
     int head = (int)Simulator::g_myCaptainLevelsHead;
     *(int*)g_016c7a34 = head;
@@ -537,9 +522,9 @@ void InitLimitStopwatch()
 // @ 0x013894f0
 void InitScenarioModeUI()
 {
-  SceneModeUI* p = (SceneModeUI*)operator new[](0x234, "Simulator/ScearioMode/UI", 0, 0, 0, 0);
-  g_spScenarioModeUI = p ? p->Construct() : 0;
-  ((PL_s00f0_31a0*)g_spScenarioModeAux)->f03290();
+  TutCmds_s2a490* p = (TutCmds_s2a490*)operator new[](0x234, "Simulator/ScearioMode/UI", 0, 0, 0, 0);
+  g_spScenarioModeUI = p ? p->Build_00f2aac0() : 0;
+  ((PL_s00f0_31a0*)&gScenarioTutorials)->f03290();
   atexit(&AtExit013c9070);
 }
 
@@ -556,7 +541,7 @@ void InitHeadArray()
 // @ 0x01389e40
 void FUN_01389e40() { g_016c83a4 = EA::Hash::FNV1_String8("useEffect", 0x811c9dc5, 1); }
 // @ 0x01389e60
-void FUN_01389e60() { g_016c83a8 = EA::Hash::FNV1_String8("explodeEffect", 0x811c9dc5, 1); }
+void FUN_01389e60() { gExplodeEffectId = EA::Hash::FNV1_String8("explodeEffect", 0x811c9dc5, 1); }
 // @ 0x01389e80
 void FUN_01389e80() { g_016c83ac = EA::Hash::FNV1_String8("powerupExplodeStrength", 0x811c9dc5, 1); }
 // @ 0x01389ea0
@@ -566,7 +551,7 @@ void FUN_01389ec0() { g_016c83b4 = EA::Hash::FNV1_String8("useEffect_onNPC", 0x8
 // @ 0x01389ee0
 void FUN_01389ee0() { g_016c83b8 = EA::Hash::FNV1_String8("powerupType", 0x811c9dc5, 1); }
 // @ 0x01389f00
-void FUN_01389f00() { g_016c83bc = EA::Hash::FNV1_String8("powerupModel", 0x811c9dc5, 1); }
+void FUN_01389f00() { gPowerupModelId = EA::Hash::FNV1_String8("powerupModel", 0x811c9dc5, 1); }
 // @ 0x01389f20
 void FUN_01389f20() { g_016c83c0 = EA::Hash::FNV1_String8("powerupDuration", 0x811c9dc5, 1); }
 // @ 0x01389f40
@@ -635,9 +620,9 @@ void InitScenarioClassActAttributes()
   gScenarioClassActAttributes[19] = Attribute("visible", 0x7114ede, 0x0, FUN_00ac8750, FUN_00ac8780, ParseULong, FormatBool8, uk_00b1fbf0_g3, Simulator::ToXmlBool);
   gScenarioClassActAttributes[20] = Attribute("dialogs_chatter", 0x7114ee1, 0x4, rd_00f2c950, wr_00f268f0, NoOp, ClearBuffer, uk_00f26990, fn29410);
   gScenarioClassActAttributes[21] = Attribute("dialogs_inspect", 0x7114ee3, 0x170, rd_00f2c950, wr_00f268f0, NoOp, ClearBuffer, uk_00f26990, fn29410);
-  gScenarioClassActAttributes[22] = Attribute("descriptionDEPRECATED", 0x7114edf, 0x448, FUN_00f293f0, FUN_00f268b0, NoOp, ClearBuffer, uk_00f25b60, fn28880);
+  gScenarioClassActAttributes[22] = Attribute("descriptionDEPRECATED", 0x7114edf, 0x448, FUN_00f293f0, FUN_00f268b0, NoOp, ClearBuffer, FUN_00f25b60, fn28880);
   gScenarioClassActAttributes[23] = Attribute("customBehavior", 0x7b787ea, 0x4c8, FUN_00ac8750, FUN_00ac8780, ParseULong, FormatBool8, uk_00b1fbf0_g3, Simulator::ToXmlBool);
-  gScenarioClassActAttributes[24] = Attribute("customBehaviorEntries", 0x7b787fd, 0x4cc, DeserializeAnalysisInfos, wr_00f269d0, NoOp, ClearBuffer, uk_00f26a60, u2_00f29650);
+  gScenarioClassActAttributes[24] = Attribute("customBehaviorEntries", 0x7b787fd, 0x4cc, DeserializeAnalysisInfos, wr_00f269d0, NoOp, ClearBuffer, uk_00f26a60, PopulateAnalysisList);
 }
 
 // @ 0x0138b190
@@ -648,15 +633,15 @@ void InitClassAttributes()
     gClassAttributes[2] = Attribute("targetClass2Index", 0x733df78, 0x8, Simulator::ReadInt32, WriteUint32Value, ParseLong, FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32);
     gClassAttributes[3] = Attribute("requiredCount", 0x71d3b1d, 0xc, Simulator::ReadInt32, WriteUint32Value, ParseLong, FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32);
     gClassAttributes[4] = Attribute("visibility", 0x71d3b1e, 0x10, FUN_00ac8750, FUN_00ac8780, ParseULong, FormatBool8, uk_p2_00b1fbf0, Simulator::ToXmlBool);
-    gClassAttributes[5] = Attribute("dialog", 0x728ffd81, 0x18, rd_p3_00f2c950, wr_p3_00f268f0, NoOp, ClearBuffer, uk_p3_00f26990, u2_p3_00f29410);
+    gClassAttributes[5] = Attribute("dialog", 0x728ffd81, 0x18, rd_00f2c950, wr_p3_00f268f0, NoOp, ClearBuffer, uk_p3_00f26990, fn29410);
     gClassAttributes[6] = Attribute("flags", 0x7bbdea5, 0x14, FUN_00f26aa0, FUN_00f27ec0, NoOp, ClearBuffer, uk_p4_00b1fbf0, Simulator::ToXmlObjectPtr, fn26ac0, StoreDefault00f26ac0());
 }
 
 // @ 0x0138b560
 void InitSimulatorAttributes()
 {
-    gSimulatorAttributes[0] = Attribute("acts", 0x7114973, 0x70, SerializeVec4e0, fn26b00, NoOp, ClearBuffer, uk_p5_00f26ba0, u2_p5_00f297a0);
-    gSimulatorAttributes[1] = Attribute("castName", 0x7114975, 0x2788, FUN_00f293f0, FUN_00f268b0, NoOp, ClearBuffer, uk_p6_00f25b60, fn28880);
+    gSimulatorAttributes[0] = Attribute("acts", 0x7114973, 0x70, SerializeVec4e0, fn26b00, NoOp, ClearBuffer, uk_p5_00f26ba0, PopulateRec4E0List);
+    gSimulatorAttributes[1] = Attribute("castName", 0x7114975, 0x2788, FUN_00f293f0, FUN_00f268b0, NoOp, ClearBuffer, FUN_00f25b60, fn28880);
     gSimulatorAttributes[2] = Attribute("mAsset", 0x7114976, 0x0, rd_p7_00f26be0, wr_p7_00f26c20, NoOp, ClearBuffer, (UnkFn)&FUN_00f25b80, WriteAssetReference);
     gSimulatorAttributes[3] = Attribute("isDeepEditEnabled", 0x96a9466b, 0x20, FUN_00ac8750, FUN_00ac8780, ParseULong, FormatBool8, uk_p2_00b1fbf0, Simulator::ToXmlBool);
     gSimulatorAttributes[4] = Attribute("gameplayObjectGfxOverrideAsset", 0x96a94671, 0x28, rd_p7_00f26be0, wr_p7_00f26c20, NoOp, ClearBuffer, (UnkFn)&FUN_00f25b80, WriteAssetReference);
@@ -678,12 +663,12 @@ void InitVsliderAttributes()
     attr.m_zero0 = 0;
     attr.m_zero1 = 0;
     attr.m_defaultOffset = Info_AddOffset;
-    attr.m_get = &s_f2e370;
+    attr.m_get = SerializeVec4e0;
     attr.m_set = fn26b00;
     attr.m_parse = NoOp;
     attr.m_toString = ClearBuffer;
     attr.m_fromString = &s_f26ba0;
-    attr.m_serialise = &s_f297a0;
+    attr.m_serialise = PopulateRec4E0List;
     attr.m_offset = 0x70;
     g_attributes[0] = attr;
 
@@ -696,7 +681,7 @@ void InitVsliderAttributes()
     attr.m_set = FUN_00f268b0;
     attr.m_parse = NoOp;
     attr.m_toString = ClearBuffer;
-    attr.m_fromString = &s_f25b60;
+    attr.m_fromString = FUN_00f25b60;
     attr.m_serialise = fn28880;
     attr.m_offset = 0x2788;
     g_attributes[1] = attr;
@@ -711,7 +696,7 @@ void InitVsliderAttributes()
     attr.m_parse = NoOp;
     attr.m_toString = ClearBuffer;
     attr.m_fromString = FUN_00f25b80;
-    attr.m_serialise = &s_f2a510;
+    attr.m_serialise = WriteAssetReference;
     attr.m_offset = 0;
     g_attributes[2] = attr;
 
@@ -725,7 +710,7 @@ void InitVsliderAttributes()
     attr.m_parse = NoOp;
     attr.m_toString = ClearBuffer;
     attr.m_fromString = FUN_00f25b80;
-    attr.m_serialise = &s_f2a510;
+    attr.m_serialise = WriteAssetReference;
     attr.m_offset = 0x28;
     g_attributes[3] = attr;
 
@@ -739,7 +724,7 @@ void InitVsliderAttributes()
     attr.m_parse = NoOp;
     attr.m_toString = ClearBuffer;
     attr.m_fromString = FUN_00f25b80;
-    attr.m_serialise = &s_f2a510;
+    attr.m_serialise = WriteAssetReference;
     attr.m_offset = 0x50;
     g_attributes[4] = attr;
 
@@ -787,7 +772,7 @@ void InitAssetPartAttributes()
     attr.m_parse = NoOp;
     attr.m_toString = ClearBuffer;
     attr.m_fromString = FUN_00f25b80;
-    attr.m_serialise = &s_f2a510;
+    attr.m_serialise = WriteAssetReference;
     attr.m_offset = 0;
     g_attributes[0] = attr;
 
@@ -840,7 +825,7 @@ void InitPatrolAttributes()
     gPatrolAttributes[0] = Attribute("wanderRadius", 0x76dc170, 0x0, rd_p11_00572810, FUN_00ac88f0, ParseFloat, FormatFloat, uk_p11_00b1fbf0, Simulator::ToXmlFloat);
     gPatrolAttributes[1] = Attribute("patrolPositionDEPRECATED", 0x76dc171, 0x4, Simulator::ReadInt32x3, Simulator::WriteInt32x3, ParseVector3, FormatVector3, uk_p12_00b1fbf0, Simulator::ToXmlInt32x3);
     gPatrolAttributes[2] = Attribute("teleportPositionDEPRECATED", 0x76dc172, 0x10, Simulator::ReadInt32x3, Simulator::WriteInt32x3, ParseVector3, FormatVector3, uk_p12_00b1fbf0, Simulator::ToXmlInt32x3);
-    gPatrolAttributes[3] = Attribute("patrolPath", 0x7114773, 0x1c, Read_00c41210, FUN_00c40e80, NoOp, ClearBuffer, uk_p13_00b1fbf0, u2_p13_00c41b00);
+    gPatrolAttributes[3] = Attribute("patrolPath", 0x7114773, 0x1c, Read_00c41210, FUN_00c40e80, NoOp, ClearBuffer, uk_p13_00b1fbf0, ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::ValueType<float[3]> > > >);
     gPatrolAttributes[4] = Attribute("patrolStyle", 0x7114774, 0x30, Simulator::ReadInt32, WriteUint32Value, ParseLong, FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32);
 }
 
@@ -859,8 +844,8 @@ void f0138c040()
     gNodeAttributes[9] = Attribute("teleportPosition", 0x78d5895, 0x1e8, Simulator::ReadInt32x3, Simulator::WriteInt32x3, ParseVector3, FormatVector3, uk_p12_00b1fbf0, Simulator::ToXmlInt32x3);
     gNodeAttributes[10] = Attribute("teleportOrientation", 0x71148e7, 0x1f4, Simulator::ReadInt32x4, Simulator::WriteInt32x4, ParseVector4, FormatVector4, uk_p14_00b1fbf0, Simulator::ToXmlKeyList);
     gNodeAttributes[11] = Attribute("teleportScale", 0x71148ea, 0x204, rd_p11_00572810, FUN_00ac88f0, ParseFloat, FormatFloat, uk_p11_00b1fbf0, Simulator::ToXmlFloat);
-    gNodeAttributes[12] = Attribute("oldDistances", 0x71148e9, 0x20c, FUN_00ce27a0, fn26ca0, NoOp, ClearBuffer, uk_p15_00b1fbf0, u2_p15_0103c3a0);
-    gNodeAttributes[13] = Attribute("acts", 0x76ca8d3, 0x28, ReadRecords, wr_p16_00f26d30, NoOp, ClearBuffer, uk_p16_00f26dd0, u2_p16_00f298f0);
+    gNodeAttributes[12] = Attribute("oldDistances", 0x71148e9, 0x20c, FUN_00ce27a0, fn26ca0, NoOp, ClearBuffer, uk_p15_00b1fbf0, ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::ValueType<float> > > >);
+    gNodeAttributes[13] = Attribute("acts", 0x76ca8d3, 0x28, ReadRecords, wr_p16_00f26d30, NoOp, ClearBuffer, uk_p16_00f26dd0, PopulateRec34List);
 }
 
 // @ 0x0138c5d0
@@ -904,38 +889,38 @@ namespace Simulator {
 void InitScenarioResourceAttributes()
 {
     gScenarioResourceAttributes[0] = Attribute("avatarPosition", 0x7102e68, 0x150, Simulator::ReadInt32x3, Simulator::WriteInt32x3, ParseVector3, FormatVector3, uk_p12_00b1fbf0, Simulator::ToXmlInt32x3);
-    gScenarioResourceAttributes[1] = Attribute("avatarHealthMultiplier", 0x7c8cbfe, 0x170, rd_p17_00572810, FUN_00ac88f0, ParseFloat, FormatFloat, uk_p17_00b1fbf0, u2_p17_00acbb80);
+    gScenarioResourceAttributes[1] = Attribute("avatarHealthMultiplier", 0x7c8cbfe, 0x170, Simulator::ReadInt32, FUN_00ac88f0, ParseFloat, FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat);
     gScenarioResourceAttributes[2] = Attribute("avatarIsInvulnerable", 0x7c8d9a6, 0x174, FUN_00ac8750, FUN_00ac8780, ParseULong, FormatBool8, uk_p2_00b1fbf0, Simulator::ToXmlBool);
     gScenarioResourceAttributes[3] = Attribute("avatarOrientation", 0x7102e69, 0x15c, Simulator::ReadInt32x4, Simulator::WriteInt32x4, ParseVector4, FormatVector4, uk_p14_00b1fbf0, Simulator::ToXmlKeyList);
-    gScenarioResourceAttributes[4] = Attribute("avatarScale", 0x7579cb4, 0x16c, rd_p17_00572810, FUN_00ac88f0, ParseFloat, FormatFloat, uk_p17_00b1fbf0, u2_p17_00acbb80);
+    gScenarioResourceAttributes[4] = Attribute("avatarScale", 0x7579cb4, 0x16c, Simulator::ReadInt32, FUN_00ac88f0, ParseFloat, FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat);
     gScenarioResourceAttributes[5] = Attribute("bAvatarLocked", 0x7734a68, 0x175, FUN_00ac8750, FUN_00ac8780, ParseULong, FormatBool8, uk_p2_00b1fbf0, Simulator::ToXmlBool);
-    gScenarioResourceAttributes[6] = Attribute("initialPosseMembers", 0x7749ad3, 0x178, rd_p18_00f2ae60, fn26ef0, NoOp, ClearBuffer, uk_p18_00f26f90, u2_p18_00f29b90);
+    gScenarioResourceAttributes[6] = Attribute("initialPosseMembers", 0x7749ad3, 0x178, FUN_00f2ae60, fn26ef0, NoOp, ClearBuffer, uk_p18_00f26f90, PopulateRec38List);
     gScenarioResourceAttributes[7] = Attribute("numAllowedPosseMembers", 0x7749afe, 0x238, Simulator::ReadInt32, WriteUint32Value, ParseLong, FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32);
     gScenarioResourceAttributes[8] = Attribute("classes", 0x72a9b58, 0x2bf4, rd_p19_00f2f6c0, fn27ee0, NoOp, ClearBuffer, fn26fd0, u2_p19_00f29ce0);
-    gScenarioResourceAttributes[9] = Attribute("acts", 0x7102e6a, 0x23c, rd_p20_00f2f4f0, fn27010, NoOp, ClearBuffer, uk_p20_00f270b0, u2_p20_00f29e30);
+    gScenarioResourceAttributes[9] = Attribute("acts", 0x7102e6a, 0x23c, FUN_00f2f4f0, fn27010, NoOp, ClearBuffer, uk_p20_00f270b0, PopulateRec534List);
     gScenarioResourceAttributes[10] = Attribute("markers", 0x7102e6c, 0x2c10, rd_p21_00f2f1b0, fn28ce0, NoOp, ClearBuffer, fn270f0, u2_p21_00f29f80);
-    gScenarioResourceAttributes[11] = Attribute("winText", 0x7102e70, 0xb8, FUN_00f293f0, FUN_00f268b0, NoOp, ClearBuffer, uk_p6_00f25b60, fn28880);
-    gScenarioResourceAttributes[12] = Attribute("loseText", 0x7102e71, 0xf4, FUN_00f293f0, FUN_00f268b0, NoOp, ClearBuffer, uk_p6_00f25b60, fn28880);
-    gScenarioResourceAttributes[13] = Attribute("introText", 0x7102e72, 0x7c, FUN_00f293f0, FUN_00f268b0, NoOp, ClearBuffer, uk_p6_00f25b60, fn28880);
+    gScenarioResourceAttributes[11] = Attribute("winText", 0x7102e70, 0xb8, FUN_00f293f0, FUN_00f268b0, NoOp, ClearBuffer, FUN_00f25b60, fn28880);
+    gScenarioResourceAttributes[12] = Attribute("loseText", 0x7102e71, 0xf4, FUN_00f293f0, FUN_00f268b0, NoOp, ClearBuffer, FUN_00f25b60, fn28880);
+    gScenarioResourceAttributes[13] = Attribute("introText", 0x7102e72, 0x7c, FUN_00f293f0, FUN_00f268b0, NoOp, ClearBuffer, FUN_00f25b60, fn28880);
     gScenarioResourceAttributes[14] = Attribute("type", 0x7102e76, 0x78, Simulator::ReadInt32, WriteUint32Value, ParseLong, FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32);
     gScenarioResourceAttributes[15] = Attribute("bIsMission", 0x7102e77, 0x2c2c, FUN_00ac8750, FUN_00ac8780, ParseULong, FormatBool8, uk_p2_00b1fbf0, Simulator::ToXmlBool);
     gScenarioResourceAttributes[16] = Attribute("classIDCounter", 0x7906d3c, 0x2c0c, Simulator::ReadInt32, WriteUint32Value, ParseLong, FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32);
-    gScenarioResourceAttributes[17] = Attribute("mScreenshotTypes", 0x7cf8e1b, 0x68, fn27170, fn25d80, NoOp, ClearBuffer, uk_p22_00b1fbf0, u2_p22_00b1fbf0);
+    gScenarioResourceAttributes[17] = Attribute("mScreenshotTypes", 0x7cf8e1b, 0x68, fn27170, fn25d80, NoOp, ClearBuffer, SP::AlwaysTrue, SP::AlwaysTrue);
     gScenarioResourceAttributes[18] = Attribute("mAvatarAsset", 0x7102e78, 0x130, rd_p7_00f26be0, wr_p7_00f26c20, NoOp, ClearBuffer, (UnkFn)&FUN_00f25b80, WriteAssetReference);
     gScenarioResourceAttributes[19] = Attribute("markerPositioningVersion", 0x7f33740, 0x2c50, Simulator::ReadInt32, WriteUint32Value, ParseLong, FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32);
-    gScenarioResourceAttributes[20] = Attribute("usedAppPackIds", 0x7f33741, 0x2c54, rd_p23_00f2b8d0, fn27200, NoOp, ClearBuffer, uk_p23_00b1fbf0, u2_p23_00f2a100);
+    gScenarioResourceAttributes[20] = Attribute("usedAppPackIds", 0x7f33741, 0x2c54, FUN_00f2b8d0, fn27200, NoOp, ClearBuffer, SP::AlwaysTrue, ContainerWriter::WriteVector<ContainerWriter::Set<ContainerWriter::TypedValue<ContainerWriter::Int32Type> > >);
     gScenarioResourceAttributes[21] = Attribute("cameraTarget", 0x7ea0c00, 0x2c30, Simulator::ReadInt32x3, Simulator::WriteInt32x3, ParseVector3, FormatVector3, uk_p12_00b1fbf0, Simulator::ToXmlInt32x3);
     gScenarioResourceAttributes[22] = Attribute("cameraOrientation", 0x7ea0c10, 0x2c3c, Simulator::ReadInt32x4, Simulator::WriteInt32x4, ParseVector4, FormatVector4, uk_p14_00b1fbf0, Simulator::ToXmlKeyList);
-    gScenarioResourceAttributes[23] = Attribute("cameraDistance", 0x7ea0c20, 0x2c4c, rd_p24_00572810, FUN_00ac88f0, rt_p24_006930b0, (WriteTextFn)&FormatFloat, uk_p24_00b1fbf0, u2_p24_00acbb80);
+    gScenarioResourceAttributes[23] = Attribute("cameraDistance", 0x7ea0c20, 0x2c4c, Simulator::ReadInt32, FUN_00ac88f0, ParseFloat, (WriteTextFn)&FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat);
     gScenarioResourceAttributes[24] = Attribute("avatarAssetKeyDEPRECATED", 0x7102e67, 0x2c94, ReadKey_00ae3430, Simulator::WriteKey, ParseColorRGB, FormatColorRGB, uk_p8_00b1fbf0, Simulator::ToXmlResourceKey);
     gScenarioResourceAttributes[25] = Attribute("avatarServerIDDEPRECATED", 0x7102e6f, 0x2ca0, Simulator::ReadUint64, WriteUint64Value, ParseInt64_00692fd0, FormatUInt64, uk_p10_00b1fbf0, Simulator::ToXmlInt64);
-    gScenarioResourceAttributes[26] = Attribute("atmosphereScoreDEPRECATED", 0x7102e6d, 0x54, rd_p24_00572810, FUN_00ac88f0, rt_p24_006930b0, (WriteTextFn)&FormatFloat, uk_p24_00b1fbf0, u2_p24_00acbb80);
-    gScenarioResourceAttributes[27] = Attribute("temperatureScoreDEPRECATED", 0x7102e6e, 0x58, rd_p24_00572810, FUN_00ac88f0, rt_p24_006930b0, (WriteTextFn)&FormatFloat, uk_p24_00b1fbf0, u2_p24_00acbb80);
-    gScenarioResourceAttributes[28] = Attribute("classesOld", 0x7102e6b, 0x2c6c, rd_p25_00f2f5e0, wr_p25_00f27290, NoOp, ClearBuffer, uk_p25_00f27330, u2_p25_00f2a250);
-    gScenarioResourceAttributes[29] = Attribute("initialPosseMemberKeysDEPRECATED", 0x7749ad2, 0x2c80, rd_p26_00c95780, FUN_00c6adc0, NoOp, ClearBuffer, uk_p26_00b1fbf0, (Unk2Fn)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::KeyType> > >);
-    gScenarioResourceAttributes[30] = Attribute("waterScoreDEPRECATED", 0x7102e73, 0x50, rd_p27_00572810, FUN_00ac88f0, rt_p27_006930b0, (WriteTextFn)&FormatFloat, uk_p27_00b1fbf0, u2_p27_00acbb80);
+    gScenarioResourceAttributes[26] = Attribute("atmosphereScoreDEPRECATED", 0x7102e6d, 0x54, Simulator::ReadInt32, FUN_00ac88f0, ParseFloat, (WriteTextFn)&FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat);
+    gScenarioResourceAttributes[27] = Attribute("temperatureScoreDEPRECATED", 0x7102e6e, 0x58, Simulator::ReadInt32, FUN_00ac88f0, ParseFloat, (WriteTextFn)&FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat);
+    gScenarioResourceAttributes[28] = Attribute("classesOld", 0x7102e6b, 0x2c6c, rd_p25_00f2f5e0, wr_p25_00f27290, NoOp, ClearBuffer, uk_p25_00f27330, PopulateRec27E0List);
+    gScenarioResourceAttributes[29] = Attribute("initialPosseMemberKeysDEPRECATED", 0x7749ad2, 0x2c80, Simulator::Read_00c95780, FUN_00c6adc0, NoOp, ClearBuffer, SP::AlwaysTrue, (Unk2Fn)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::KeyType> > >);
+    gScenarioResourceAttributes[30] = Attribute("waterScoreDEPRECATED", 0x7102e73, 0x50, Simulator::ReadInt32, FUN_00ac88f0, ParseFloat, (WriteTextFn)&FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat);
     gScenarioResourceAttributes[31] = Attribute("mbIsTimeLockedDEPRECATED", 0x7102e74, 0x5c, FUN_00ac8750, FUN_00ac8780, ParseULong, FormatBool8, uk_p2_00b1fbf0, Simulator::ToXmlBool);
-    gScenarioResourceAttributes[32] = Attribute("mTimeElapsedDEPRECATED", 0x7102e75, 0x60, rd_p27_00572810, FUN_00ac88f0, rt_p27_006930b0, (WriteTextFn)&FormatFloat, uk_p27_00b1fbf0, u2_p27_00acbb80);
+    gScenarioResourceAttributes[32] = Attribute("mTimeElapsedDEPRECATED", 0x7102e75, 0x60, Simulator::ReadInt32, FUN_00ac88f0, ParseFloat, (WriteTextFn)&FormatFloat, SP::AlwaysTrue, Simulator::ToXmlFloat);
     gScenarioResourceAttributes[33] = Attribute("mbCustomScreenshotThumbnailDEPRECATED", 0x74b9f5a, 0x64, FUN_00ac8750, FUN_00ac8780, ParseULong, FormatBool8, uk_p2_00b1fbf0, Simulator::ToXmlBool);
 }
 }  // namespace Simulator
@@ -971,20 +956,20 @@ void init_15afd38()
 // ---- dynamic initializers that register a named tweak and store its id (slices s0138df30, s0138e430, s0138e480, s0138e4d0) ----
 extern "C" unsigned int g_016c882c;            // 0x016c882c
 extern "C" unsigned int g_016c8830;            // 0x016c8830
-extern "C" char g_0148d518[];                  // 0x0148d518, the tweak's name string
+extern "C" char gMinNumEyesShortAwarenessName[];                  // 0x0148d518, the tweak's name string
 extern "C" unsigned char g_015b0534[];         // 0x015b0534
 extern "C" unsigned char g_016c8948[];         // 0x016c8948
 extern "C" unsigned char g_016c894c[];         // 0x016c894c
 extern "C" unsigned char g_016c8950[];         // 0x016c8950
 extern "C" unsigned char g_016c8954[];         // 0x016c8954
 extern "C" void g_013c9820();                  // 0x013c9820, the atexit callback
-extern "C" char g_0148d534[];                  // 0x0148d534, the tweak's name string
+extern "C" char gMinNumEyesMediumAwarenessName[];                  // 0x0148d534, the tweak's name string
 extern "C" unsigned char g_016c8958[];         // 0x016c8958
 extern "C" unsigned char g_016c895c[];         // 0x016c895c
 extern "C" unsigned char g_016c8960[];         // 0x016c8960
 extern "C" unsigned char g_016c8964[];         // 0x016c8964
 extern "C" void g_013c9830();                  // 0x013c9830, the atexit callback
-extern "C" char g_0148d550[];                  // 0x0148d550, the tweak's name string
+extern "C" char gMinNumEyesLongAwarenessName[];                  // 0x0148d550, the tweak's name string
 extern "C" unsigned char g_016c8968[];         // 0x016c8968
 extern "C" unsigned char g_016c896c[];         // 0x016c896c
 extern "C" unsigned char g_016c8970[];         // 0x016c8970
@@ -999,7 +984,7 @@ void FUN_0138df50() { g_016c8830 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0
 // @ 0x0138e430
 extern "C" void __cdecl FUN_0138e430(void)
 {
-    int hash = (int)EA::Hash::FNV1_String8(g_0148d518, 0x811c9dc5, 1);
+    int hash = (int)EA::Hash::FNV1_String8(gMinNumEyesShortAwarenessName, 0x811c9dc5, 1);
     *(int*)g_016c894c = hash;
     int head = *(int*)g_015b0534;
     *(int*)g_016c8950 = head;
@@ -1012,7 +997,7 @@ extern "C" void __cdecl FUN_0138e430(void)
 // @ 0x0138e480
 extern "C" void __cdecl FUN_0138e480(void)
 {
-    int hash = (int)EA::Hash::FNV1_String8(g_0148d534, 0x811c9dc5, 1);
+    int hash = (int)EA::Hash::FNV1_String8(gMinNumEyesMediumAwarenessName, 0x811c9dc5, 1);
     *(int*)g_016c895c = hash;
     int head = *(int*)g_015b0534;
     *(int*)g_016c8960 = head;
@@ -1025,7 +1010,7 @@ extern "C" void __cdecl FUN_0138e480(void)
 // @ 0x0138e4d0
 extern "C" void __cdecl FUN_0138e4d0(void)
 {
-    int hash = (int)EA::Hash::FNV1_String8(g_0148d550, 0x811c9dc5, 1);
+    int hash = (int)EA::Hash::FNV1_String8(gMinNumEyesLongAwarenessName, 0x811c9dc5, 1);
     *(int*)g_016c896c = hash;
     int head = *(int*)g_015b0534;
     *(int*)g_016c8970 = head;
@@ -1056,19 +1041,19 @@ extern "C" unsigned g_16c8470 = 0;  // 0x016c8470
 extern "C" unsigned g_16c8478 = 0;  // 0x016c8478
 
 // Globals this file owns
-extern "C" char g_0148af2c[] = "DefaultOfflineSporePoints";   // 0x0148af2c
-extern "C" char g_0148d518[] = "MinNumEyesShortAwareness";   // 0x0148d518
-extern "C" char g_0148d534[] = "MinNumEyesMediumAwareness";   // 0x0148d534
-extern "C" char g_0148d550[] = "MinNumEyesLongAwareness";   // 0x0148d550
-extern "C" unsigned int g_016c6ab4 = 0;   // 0x016c6ab4
-extern "C" unsigned int g_016c6ab8 = 0;   // 0x016c6ab8
+extern "C" char gDefaultOfflineSporePointsName[] = "DefaultOfflineSporePoints";   // 0x0148af2c
+extern "C" char gMinNumEyesShortAwarenessName[] = "MinNumEyesShortAwareness";   // 0x0148d518
+extern "C" char gMinNumEyesMediumAwarenessName[] = "MinNumEyesMediumAwareness";   // 0x0148d534
+extern "C" char gMinNumEyesLongAwarenessName[] = "MinNumEyesLongAwareness";   // 0x0148d550
+extern "C" unsigned int gEditorSymSnapId = 0;   // 0x016c6ab4
+extern "C" unsigned int gEditorSymUnsnapId = 0;   // 0x016c6ab8
 extern "C" unsigned int g_016c7118 = 0;   // 0x016c7118
 extern "C" unsigned int g_016c711c = 0;   // 0x016c711c
 extern "C" unsigned int g_016c75e4 = 0;   // 0x016c75e4
 extern "C" unsigned int g_016c75e8 = 0;   // 0x016c75e8
 extern "C" unsigned int g_016c75f8 = 0;   // 0x016c75f8
 extern "C" unsigned int g_016c75fc = 0;   // 0x016c75fc
-extern "C" unsigned int g_016c77ec = 0;   // 0x016c77ec
+extern "C" unsigned int gScenarioEditModeBehaviorChatterId = 0;   // 0x016c77ec
 extern "C" unsigned char g_016c7a2c[4] = {0};   // 0x016c7a2c
 extern "C" unsigned char g_016c7a30[4] = {0};   // 0x016c7a30
 extern "C" unsigned char g_016c7a34[4] = {0};   // 0x016c7a34
@@ -1077,12 +1062,12 @@ extern "C" unsigned int g_016c7a58 = 0;   // 0x016c7a58
 extern "C" unsigned int g_016c7a68 = 0;   // 0x016c7a68
 extern "C" unsigned int g_016c7a6c = 0;   // 0x016c7a6c
 extern "C" unsigned int g_016c83a4 = 0;   // 0x016c83a4
-extern "C" unsigned int g_016c83a8 = 0;   // 0x016c83a8
+extern "C" unsigned int gExplodeEffectId = 0;   // 0x016c83a8
 extern "C" unsigned int g_016c83ac = 0;   // 0x016c83ac
 extern "C" unsigned int g_016c83b0 = 0;   // 0x016c83b0
 extern "C" unsigned int g_016c83b4 = 0;   // 0x016c83b4
 extern "C" unsigned int g_016c83b8 = 0;   // 0x016c83b8
-extern "C" unsigned int g_016c83bc = 0;   // 0x016c83bc
+extern "C" unsigned int gPowerupModelId = 0;   // 0x016c83bc
 extern "C" unsigned int g_016c83d0 = 0;   // 0x016c83d0
 extern "C" unsigned int g_016c83d4 = 0;   // 0x016c83d4
 extern "C" unsigned int g_016c83dc = 0;   // 0x016c83dc
@@ -1097,3 +1082,14 @@ extern "C" unsigned char g_016c8960[4] = {0};   // 0x016c8960
 extern "C" unsigned char g_016c8968[4] = {0};   // 0x016c8968
 extern "C" unsigned char g_016c896c[4] = {0};   // 0x016c896c
 extern "C" unsigned char g_016c8970[4] = {0};   // 0x016c8970
+extern "C" unsigned int g_016c83c0 = 0;   // 0x016c83c0
+extern "C" unsigned int g_016c83c4 = 0;   // 0x016c83c4
+extern "C" unsigned int g_016c83c8 = 0;   // 0x016c83c8
+extern "C" unsigned int g_016c83cc = 0;   // 0x016c83cc
+extern "C" unsigned int g_016c83d8 = 0;   // 0x016c83d8
+extern "C" unsigned int g_016c8404 = 0;   // 0x016c8404
+extern "C" unsigned int g_016c8408 = 0;   // 0x016c8408
+extern "C" unsigned char g_016c8954[4] = {0};   // 0x016c8954
+extern "C" unsigned char g_016c8964[4] = {0};   // 0x016c8964
+extern "C" unsigned char g_016c8974[4] = {0};   // 0x016c8974
+extern "C" unsigned char g_015b0534[4] = {0};   // 0x015b0534, head of the tweak list

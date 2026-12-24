@@ -33,13 +33,29 @@
 #include "SP/Accessor.h"
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern wchar_t gEmptyString16[];
+// Definitions in other files that the stand-in declarations below forward to.
+struct UIWindowInterface;
+struct Batch2D;
+struct TextureInfo;
+extern "C" void SetWindowAlpha(EA::UTFWin::IWindow* w, float a) throw(...);                  // 0x00804fc0
+extern "C" float AttrF14(UIWindowInterface* p) throw(...);                                   // 0x00805200
+extern "C" float AttrF18(UIWindowInterface* p) throw(...);                                   // 0x00805230
+extern "C" void Pollinator_00806d10(UIWindowInterface* w, float* r) throw(...);              // 0x00806d10
+extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface* w, const EA::ResourceMan::Key* res, int flag) throw(...);  // 0x00807bb0
+extern "C" void SetWindowScale_00808210(UIWindowInterface* w, float s) throw(...);           // 0x00808210
+float GetAlpha(UIWindowInterface* p);                                                        // 0x00805040
+void DrawRadialWedge(Batch2D* canvas, float cx, float cy, float rad, int colorOuter, int colorCenter,
+                     float a0, float a1, TextureInfo* tex, float step);                      // 0x00805940
+namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }                            // 0x00805070
+namespace EA { namespace Audio { extern "C" void* GetSystemAT() throw(...); } }              // 0x00a206f0
+extern "C" const wchar_t g_13f01bc[];                                                        // 0x013f01bc
 extern "C" char const kEditorAllocName[];
 struct Batch2D;
 struct IRenderMode;
 namespace m00432f10 { struct Owner; }
 namespace m00432f10 { struct WeightVector; }
 namespace m00432f10 { void ApplyOwnerEntries(m00432f10::Owner *, m00432f10::WeightVector *); }
-unsigned int ColorRGBAToU32(float const *);
+__declspec(noalias) unsigned int ColorRGBAToU32(float const *);
 using EA::AutoRefCount;
 
 // ---- items of slice s005e16c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -173,43 +189,30 @@ template <typename T>
 inline T* object_cast(const EA::AutoRefCount_s005e_2470<IWindow_s005e_2470>& w, uint32_t typeID) {
   return w ? (T*)w->Cast(typeID) : 0;
 }
-class cSPUILayout_s005e_2470 {
+class __declspec(novtable) cSPUILayout_s005e_2470 : public ::cSPUILayout {
  public:
-  PV(0)
-  virtual int AddRef();   // +0x04
-  virtual int Release();  // +0x08
-  cSPUILayout_s005e_2470();
-  bool Init(const EA::ResourceMan::Key_s005e_2470& key, bool visible, uint32_t parentID);  // 0x008120d0 (cSPUILayout::Init)
-  IWindow_s005e_2470* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-  void Shutdown(bool unused);  // 0x00811ad0 (cSPUILayout::Shutdown)
-  uint32_t mData[5];
-};
-class cSPUILayoutManager_s005e_2470 {
- public:
+  __forceinline cSPUILayout_s005e_2470() {}
+  __forceinline bool Init(const EA::ResourceMan::Key_s005e_2470& key, bool visible, uint32_t parentID) { return ::cSPUILayout::Init((const ::EA::ResourceMan::Key&)key, visible, parentID); }
+  __forceinline IWindow_s005e_2470* FindWindowByID(uint32_t id, bool recursive) { return (IWindow_s005e_2470*)::cSPUILayout::FindWindowByID(id, recursive); }
 };
 namespace SP {
 namespace SPUIHelpers {
-cSPUILayoutManager_s005e_2470* GetLayoutManager();
+__forceinline float GetWindowScaleX(IWindow_s005e_2470* w) { return ::AttrF14((::UIWindowInterface*)w); }
 }
 }
 namespace SP {
 namespace SPUIHelpers {
-float GetWindowScaleX(IWindow_s005e_2470* w);  // FUN_00805200
+__forceinline float GetWindowScaleY(IWindow_s005e_2470* w) { return ::AttrF18((::UIWindowInterface*)w); }
 }
 }
 namespace SP {
 namespace SPUIHelpers {
-float GetWindowScaleY(IWindow_s005e_2470* w);  // FUN_00805230
+__forceinline void SetWindowImage(IWindow_s005e_2470* w, const EA::ResourceMan::Key_s005e_2470* key, bool b) { ::SetWindowImage_00807bb0((::UIWindowInterface*)w, (const ::EA::ResourceMan::Key*)key, b); }
 }
 }
 namespace SP {
 namespace SPUIHelpers {
-void SetWindowImage(IWindow_s005e_2470* w, const EA::ResourceMan::Key_s005e_2470* key, bool b);
-}
-}
-namespace SP {
-namespace SPUIHelpers {
-void SetWindowAlpha(IWindow_s005e_2470* w, float alpha);
+__forceinline void SetWindowAlpha(IWindow_s005e_2470* w, float alpha) { ::SetWindowAlpha((::EA::UTFWin::IWindow*)w, alpha); }
 }
 }
 namespace SP {
@@ -501,18 +504,12 @@ namespace SP {
 class IWindow;
 }
 namespace SP {
-class cSPUILayout {
+class __declspec(novtable) cSPUILayout : public ::cSPUILayout {
  public:
-  virtual void v0();
-  virtual int AddRef();    // +0x04
-  virtual int Release();   // +0x08
-  cSPUILayout();                                         // 0x00810000
-  ~cSPUILayout();                                        // 0x00811fe0
-  bool Init(const Key& key, bool visible, uint32_t parentID);   // 0x008120d0
-  bool SetParentWin(IWindow* parent, bool visible, uint32_t id);  // 0x008121b0
-  IWindow* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
-  void Shutdown(bool destroyWindows);  // 0x00811ad0
-  char mPad04[0x14];                   // +0x04 .. +0x17
+  __forceinline cSPUILayout() {}
+  __forceinline bool Init(const Key& key, bool visible, uint32_t parentID) { return ::cSPUILayout::Init((const ::EA::ResourceMan::Key&)key, visible, parentID); }
+  __forceinline IWindow* FindWindowByID(uint32_t id, bool recursive) { return (IWindow*)::cSPUILayout::FindWindowByID(id, recursive); }
+  __forceinline bool SetParentWin(IWindow* parent, bool visible, uint32_t id) { return ::cSPUILayout::SetParentWin((::EA::UTFWin::IWindow*)parent, visible, id); }
 };
 }
 namespace SP {
@@ -584,18 +581,11 @@ namespace SP {
 void* GetImageFromLayout(uint32_t value);                      // 0x00458de0
 }
 namespace SP {
-void Pollinator(IWindow* window, UIRectangle* rect);                  // 0x00806d10
+__forceinline void Pollinator(IWindow* window, UIRectangle* rect) { ::Pollinator_00806d10((::UIWindowInterface*)window, (float*)rect); }
 }
 namespace SP {
 }
 namespace SP {
-class cString_s005d_fbb0 {
- public:
-  cString_s005d_fbb0();                      // 0x006b5060
-  ~cString_s005d_fbb0();                     // 0x006b5240
-  const wchar_t* GetText();       // 0x006b55c0
-  uint32_t mData[5];
-};
 }
 namespace SP {
 class cWStr {
@@ -611,7 +601,6 @@ class cWStr {
 };
 }
 namespace SP {
-cWStr* WStr_Format(cWStr* str, const wchar_t* fmt, ...);  // 0x0041e050
 }
 namespace SP {
 class AbilityLayoutData {
@@ -626,7 +615,7 @@ class AbilityLayoutData {
   uint32_t mAbilityPropId;    // +0x54
 
   float LayoutLine(IWindow* window, const Key* key, float startY, uint32_t value,
-                   const Key* subKey, cString_s005d_fbb0* text, float number);  // 0x005e04d0
+                   const Key* subKey, ::SP::cString* text, float number);  // 0x005e04d0
 };
 }
 // ---- items of slice s005dfbb0 end
@@ -805,16 +794,11 @@ class cPropertyList_s005e_4190 {
   PV(8)
   virtual bool GetProperty(uint32_t id, void** out);  // +0x24
 };
-class cSPUILayout_s005e_4190 {
+class __declspec(novtable) cSPUILayout_s005e_4190 : public ::cSPUILayout {
  public:
-  PV(0)
-  virtual int AddRef();   // +0x04
-  virtual int Release();  // +0x08
-  cSPUILayout_s005e_4190();
-  bool Init(const EA::ResourceMan::Key_s005e_4190& key, bool visible, uint32_t parentID);  // 0x008120d0 (cSPUILayout::Init)
-  IWindow_s005e_4190* FindWindowByID(uint32_t id, bool recursive);  // 0x008105b0 (cSPUILayout::FindWindowByID)
-  void Shutdown(bool unused);  // 0x00811ad0 (cSPUILayout::Shutdown)
-  uint32_t mData[5];
+  __forceinline cSPUILayout_s005e_4190() {}
+  __forceinline bool Init(const EA::ResourceMan::Key_s005e_4190& key, bool visible, uint32_t parentID) { return ::cSPUILayout::Init((const ::EA::ResourceMan::Key&)key, visible, parentID); }
+  __forceinline IWindow_s005e_4190* FindWindowByID(uint32_t id, bool recursive) { return (IWindow_s005e_4190*)::cSPUILayout::FindWindowByID(id, recursive); }
 };
 struct RawWStr {
   wchar_t* mpBegin;
@@ -832,7 +816,7 @@ struct WStrOut {
   }
 };
 int GetImageKey(void* key);  // 0x00458de0 (cdecl)
-char FUN_00806aa0(IWindow_s005e_4190* w, int image, int flag);  // 0x00806aa0 (cdecl)
+__forceinline char FUN_00806aa0(IWindow_s005e_4190* w, int image, int flag) { return ::SetWindowIconImage((::UIWindowInterface*)w, image, (void*)flag); }
 struct UIMsg {
   uint32_t pad00[2];
   uint32_t id;       // +0x08
@@ -863,21 +847,6 @@ struct DrawTarget {
 };
 double __cdecl iat_floor(double x);  // 0x011e0906
 namespace SP {
-class cString_s005e_4190 {
- public:
-  cString_s005e_4190();                 // 0x006b5060
-  ~cString_s005e_4190();                // 0x006b5240
-  const wchar_t* GetText();  // 0x006b55c0
- private:
-  uint32_t mField00;
-  uint32_t mField04;
-  uint32_t mField08;
-  uint32_t mField0c;
-  uint32_t mField10;
-};
-}
-namespace SP {
-void GetPropertyAsText(cPropertyList_s005e_4190* pProps, uint32_t id, cString_s005e_4190* pText);  // 0x006a1360
 }
 namespace SP {
 class cWindowManager {
@@ -927,8 +896,8 @@ namespace SP {
   void SetVisibility(unsigned int key, unsigned int visible);                          // 0x006052c0
   void SetProperty(uint32_t key, const EA::Variant_s005e_4190& value, bool a, bool b);  // 0x00828c30
   void Layout();                                                           // 0x006053a0
-  IWindow_s005e_4190* GetRootWindow();                                                // 0x00828100
-  void SetPositionAndOffset(float x, float y, float w, float h);           // 0x008283a0
+  __forceinline IWindow_s005e_4190* GetRootWindow() { return (IWindow_s005e_4190*)((::cSPUIPropertyLayout*)this)->GetRootWindow(); }
+  __forceinline void SetPositionAndOffset(float x, float y, float w, float h) { ((::cSPUIPropertyLayout*)this)->SetPositionAndOffset(x, y, w, h); }
 }; namespace SP { using ::cVerbIconRollover;
 }
 namespace SP {
@@ -1092,7 +1061,8 @@ struct Rectangle_s005e_0930 {
 using SP::cPropertyList;
 using SP::cString;
 extern const float kRealZero;                              // 0x01485378
-namespace SP { struct BaseB { virtual void vb(); void ShutdownTrays(); }; } using ::SP::BaseB;
+struct ResourceKey;
+namespace SP { struct BaseB { virtual void vb(); void ShutdownTrays(); virtual void InitTrays(::ResourceKey propList, const ::ResourceKey* trayKeys, int trayCount); }; } using ::SP::BaseB;
 struct CShut : BaseB {
     char pad[0x50];
     cSPUILayout* m54;                // +0x54
@@ -1161,7 +1131,6 @@ struct ColorRGBA {
     ColorRGBA(const ColorRGBA& c) : mR(c.mR), mG(c.mG), mB(c.mB), mA(c.mA) {}
     float mR, mG, mB, mA;
 };
-SP::cIPropertyManager* PropertyManager();                                       // 0x0067de30
 bool GetPropertyArrayKey(cPropertyList* list, uint32_t id, int* count, void** keys);  // 0x006a0ae0
 extern "C" bool GetPropertyAsText(void* list, uint32_t id, void* out) throw(...);   // 0x006a1360
 class IEditorWidget {
@@ -1326,9 +1295,7 @@ void ApplyOwnerEntries(void** entries, void* owner);                            
 extern "C" void BuildVerbIcons(void* entries, void* out, void* resource) throw(...);  // 0x004e7610
 class AbilityLayoutData {
   public:
-     float LayoutLine(IEditorWidget* window, const ResourceKey* key, float startY,
-                      uint32_t value, const ResourceKey* subKey, cString* text,
-                      float number);                        // 0x005e04d0
+                             // 0x005e04d0
      void LayoutAbilities(IEditorWidget* window, bool alt);  // 0x005e0930
 
      ResourceKey mVehicleKey;              // +0x0c
@@ -1448,13 +1415,12 @@ class cContentValidationSummarizer {
 };
 }
 namespace SP {
-class cSPUILayout_s005e_16c0 {
-  public:
-     virtual int AddRef();
-     virtual int Release();
-     bool Init(const EA::ResourceMan::Key_s005e_16c0& key, bool b, unsigned int n);   // 0x008120d0
-     bool SetParentWin(EA::UTFWin::IWindow_s005e_16c0* p, bool b, unsigned int n);    // 0x008121b0
-     EA::UTFWin::IWindow_s005e_16c0* FindWindowByID(unsigned int id, bool b);         // 0x008105b0
+class __declspec(novtable) cSPUILayout_s005e_16c0 : public ::cSPUILayout {
+ public:
+  __forceinline cSPUILayout_s005e_16c0() {}
+  __forceinline bool Init(const EA::ResourceMan::Key_s005e_16c0& key, bool visible, uint32_t parentID) { return ::cSPUILayout::Init((const ::EA::ResourceMan::Key&)key, visible, parentID); }
+  __forceinline EA::UTFWin::IWindow_s005e_16c0* FindWindowByID(uint32_t id, bool recursive) { return (EA::UTFWin::IWindow_s005e_16c0*)::cSPUILayout::FindWindowByID(id, recursive); }
+  __forceinline bool SetParentWin(EA::UTFWin::IWindow_s005e_16c0* p, bool b, unsigned int n) { return ::cSPUILayout::SetParentWin((::EA::UTFWin::IWindow*)p, b, n); }
 };
 }
 namespace SP {
@@ -1540,7 +1506,7 @@ class cSPPalettePage_s005e_16c0 : public cSPEditorVerbIconTray_s005e_5d40 {
 namespace SP {
 class cSPVerbTrayCollection_s005e_16c0 {
   public:
-     void InitTraysBase(EA::ResourceMan::Key_s005e_16c0 key, const void* p, int n);   // 0x00605f90
+     __forceinline void InitTraysBase(EA::ResourceMan::Key_s005e_16c0 key, const void* p, int n) { ((::SP::BaseB*)this)->::SP::BaseB::InitTrays(*(::ResourceKey*)&key, (const ::ResourceKey*)p, n); }
      cSPPalettePage_s005e_16c0* GetPage(int index);                                   // 0x005c1ce0
      void InitTrays(EA::ResourceMan::Key_s005e_16c0 key, const void* p, int n);       // @ 0x005e16c0
 
@@ -1575,24 +1541,19 @@ class cPropertyManager_s005e_16c0 {
 };
 }
 namespace SP {
-cPropertyManager_s005e_16c0* PropertyManager_s005e_16c0();            // 0x0067de30
+__forceinline cPropertyManager_s005e_16c0* PropertyManager_s005e_16c0() { return (cPropertyManager_s005e_16c0*)::SP::PropertyManager(); }
 }
 namespace SP {
 extern "C" void GetPropertyAsKey_006a1250(void* property, unsigned int id, EA::ResourceMan::Key_s005e_16c0* out) throw(...);   // 0x006a1250
 }
 namespace SP {
 }
-namespace SP {
-struct cConnectionDialogCtor {
-   cSPUILayout_s005e_16c0* Ctor();                                        // 0x00810000
-};
-}
 // ---- items moved from _at_005e0000.cpp (slice s005e16c0) end
 
 // @ 0x005e04d0
-float SP::AbilityLayoutData::LayoutLine(IWindow* window, const Key* key, float startY, uint32_t value, const Key* subKey, cString_s005d_fbb0* text, float number)
+__declspec(noinline) float SP::AbilityLayoutData::LayoutLine(IWindow* window, const Key* key, float startY, uint32_t value, const Key* subKey, ::SP::cString* text, float number)
 {
-  AutoRefCount<cSPUILayout> dialog(new ("Editor", 0, 0, 0, 0) cSPUILayout());
+  AutoRefCount<cSPUILayout> dialog(static_cast<cSPUILayout*>(new ("Editor", 0, 0, 0, 0) ::cSPUILayout()));
 
   dialog->Init(*key, true, 0x5b598fa);
   dialog->SetParentWin(window, true, 0x5b598fa);
@@ -1638,7 +1599,7 @@ float SP::AbilityLayoutData::LayoutLine(IWindow* window, const Key* key, float s
   IWindow* textWindow = dialog->FindWindowByID(0x4c01bc4, true);
   if (textWindow) {
     UIRectangle savedArea = textWindow->GetArea();
-    textWindow->SetText(text->GetText());
+    textWindow->SetText(text->c_str());
     IWindow* inner = textWindow->Cast(0xf15f4bd);
     inner->SetVisible(true);
     UIRectangle& newArea = textWindow->GetArea();
@@ -1654,7 +1615,7 @@ float SP::AbilityLayoutData::LayoutLine(IWindow* window, const Key* key, float s
   if (numberWindow) {
     if (number != -1.0f) {
       cWStr str;
-      WStr_Format(&str, L"%d", (int)number);
+      ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&str)->sprintf(L"%d", (int)number);
       numberWindow->SetText(str.mpBegin);
     } else {
       numberWindow->SetText(L"");
@@ -1693,7 +1654,7 @@ void AbilityLayoutData::LayoutAbilities(IEditorWidget* window, bool alt)
     pages.erase(pages.begin(), pages.end());
 
     AutoRefCount_s005e_0930<cPropertyList> typeList;
-    PropertyManager()->GetPropertyList(self->mTypeKey.instanceID, self->mTypeKey.groupID,
+    ::SP::PropertyManager()->GetPropertyList(self->mTypeKey.instanceID, self->mTypeKey.groupID,
                                        typeList.AsOutParam());
 
     pages.erase(pages.begin(), pages.end());
@@ -1703,7 +1664,7 @@ void AbilityLayoutData::LayoutAbilities(IEditorWidget* window, bool alt)
     if (GetPropertyArrayKey(typeList, self->mAbilityPropId, &count, &keys)) {
         for (int i = 0; i < count; i++) {
             AutoRefCount_s005e_0930<cPropertyList> abilityList;
-            if (PropertyManager()->GetPropertyList(((const ResourceKey*)keys)[i].instanceID, 0x1b68db4,
+            if (::SP::PropertyManager()->GetPropertyList(((const ResourceKey*)keys)[i].instanceID, 0x1b68db4,
                                                    abilityList.AsOutParam())) {
                 uint32_t subKey = 0;
                 if (abilityList->HasProperty(0x626efe0))
@@ -1711,7 +1672,7 @@ void AbilityLayoutData::LayoutAbilities(IEditorWidget* window, bool alt)
                 cString text;
                 GetPropertyAsText(abilityList, 0x1b7c544, &text);
                 ResourceKey nullKey = { 0, 0, 0 };
-                total += LayoutLine(window, &self->mLineKey, total, subKey, &nullKey, &text, -1.0f);
+                total += ((::SP::AbilityLayoutData*)this)->LayoutLine((::SP::IWindow*)window, (const ::SP::Key*)&self->mLineKey, total, subKey, (const ::SP::Key*)&nullKey, &text, -1.0f);
             }
         }
     }
@@ -1742,7 +1703,7 @@ void AbilityLayoutData::LayoutAbilities(IEditorWidget* window, bool alt)
         for (unsigned int i = 0; i < n; i++) {
             AbilityRecord* record = (AbilityRecord*)records[0][i];
             if (record && record->m24 != 0x66904205)
-                total += LayoutLine(window, &self->mRowKey, total, record->m90, &record->mb4,
+                total += ((::SP::AbilityLayoutData*)this)->LayoutLine((::SP::IWindow*)window, (const ::SP::Key*)&self->mRowKey, total, record->m90, (const ::SP::Key*)&record->mb4,
                                     &record->m54, record->m18);
             n = (unsigned int)(records[1] - records[0]);
         }
@@ -1843,10 +1804,9 @@ void VehicleTray::SetList(void* list)
             ColorRGBA color1 = m88->GetData()->mColor;
             ColorRGBA color2 = m8c->GetData()->mColor;
 
-            __declspec(noalias) uint32_t ColorRGBAToU32(const ColorRGBA* color);
-            m6c->SetColor(ColorRGBAToU32(&color0));
-            m70->SetColor(ColorRGBAToU32(&color1));
-            m74->SetColor(ColorRGBAToU32(&color2));
+            m6c->SetColor(::ColorRGBAToU32((const float*)&color0));
+            m70->SetColor(::ColorRGBAToU32((const float*)&color1));
+            m74->SetColor(::ColorRGBAToU32((const float*)&color2));
             m78->SetEnabled(1, enabled0);
             m7c->SetEnabled(1, enabled1);
             m80->SetEnabled(1, enabled2);
@@ -1939,7 +1899,7 @@ void SP::cSPVerbTrayCollection_s005e_16c0::InitTrays(EA::ResourceMan::Key_s005e_
 
     void* mem = operator new[](0x18, kEditorAllocName, 0, (unsigned int)0, (const char*)0, 0);
     if (mem != 0)
-        mLayout = ((cConnectionDialogCtor*)mem)->Ctor();
+        mLayout = static_cast<cSPUILayout_s005e_16c0*>(::new (mem) ::cSPUILayout());
     else
         mLayout = 0;
 
@@ -2158,7 +2118,7 @@ void FUN_005e23b0(void* self)
 namespace SP {
 void cSPEditorVerbIcon_s005e_2470::LayoutInit(EA::ResourceMan::Key_s005e_2470 key)
 {
-  mLayout = new (kEditorAllocName, 0, 0, 0, 0) cSPUILayout_s005e_2470();
+  mLayout = static_cast<cSPUILayout_s005e_2470*>(new (kEditorAllocName, 0, 0, 0, 0) ::cSPUILayout());
   mLayout->Init(key, true, 0x5b598fa);
   mWinRoot = mLayout->FindWindowByID(0x902d3163, true);
   mWinIcon = mLayout->FindWindowByID(0x4976e19, true);
@@ -2177,7 +2137,7 @@ void cSPEditorVerbIcon_s005e_2470::LayoutInit(EA::ResourceMan::Key_s005e_2470 ke
   if (mWinIcon)
     mWinIcon->AddWinProc(this);
   mWinRoot->AddWinProc(this);
-  ((EA::UTFWin::IWindow_s005e_2470*)((cSPUILayoutManager*)(SPUIHelpers::GetLayoutManager()))->GetWorldMainWindow(0x5b598fa))->AddWinProc(this);
+  ((EA::UTFWin::IWindow_s005e_2470*)((cSPUILayoutManager*)(::SPUIHelpers::GetLayoutManager()))->GetWorldMainWindow(0x5b598fa))->AddWinProc(this);
   mScaleX.Reset(0.08f);
   mScaleY.Reset(0.08f);
   if (mWinHighlight) {
@@ -2253,7 +2213,7 @@ void cSPEditorVerbIcon_s005e_2470::SetArea(Math::Rectangle area)
 namespace SP {
 void cSPEditorVerbIcon_s005e_2470::LayoutShutdown()
 {
-  ((EA::UTFWin::IWindow_s005e_2470*)((cSPUILayoutManager*)(SPUIHelpers::GetLayoutManager()))->GetWorldMainWindow(0x5b598fa))->RemoveWinProc(this);
+  ((EA::UTFWin::IWindow_s005e_2470*)((cSPUILayoutManager*)(::SPUIHelpers::GetLayoutManager()))->GetWorldMainWindow(0x5b598fa))->RemoveWinProc(this);
   if (mWinLevel) {
     mWinLevel->RemoveWinProc(this);
     mWinLevel = 0;
@@ -2321,7 +2281,7 @@ void cSPEditorVerbIcon_s005e_2470::SetEnabled(bool enabled)
 
 // @ 0x005e2ce0
 namespace SP {
-void cSPEditorVerbIcon_s005e_2470::Hide()
+__declspec(noinline) void cSPEditorVerbIcon_s005e_2470::Hide()
 {
   mState = 1;
   if (mIsVisible && mWinRoot)
@@ -2369,7 +2329,7 @@ void cSPEditorVerbIcon_s005e_2470::SetIconData(cSPEditorVerbIconData_s005e_2470*
 
 // @ 0x005e2e50
 namespace SP {
-void cSPEditorVerbIcon_s005e_2470::EndCharge()
+__declspec(noinline) void cSPEditorVerbIcon_s005e_2470::EndCharge()
 {
   if (mHasChargeDial) {
     mCharge.Reset(1.0f);
@@ -2421,7 +2381,7 @@ void cSPEditorVerbIcon_s005e_2470::SetLevel(float level)
 
 // @ 0x005e3180
 namespace SP {
-void cSPEditorVerbIcon_s005e_2470::EndFlashing()
+__declspec(noinline) void cSPEditorVerbIcon_s005e_2470::EndFlashing()
 {
   if (mWinFlashingGlow) {
     mFlashAlpha.Reset();
@@ -2450,9 +2410,9 @@ void cSPEditorVerbIcon_s005e_2470::Init(IWindow_s005e_2470* parent, EA::Resource
 
 // ---- items of slice s005e3280 begin (retail-offset view of SP::cSPEditorVerbIcon)
 static inline const float& MaxRef(const float& a, const float& b) { return a < b ? b : a; }
-float GetAlpha(IWindow_s005e_2470* w);                 // 0x00805040 (SPUIHelpers::GetAlpha)
+__forceinline float GetAlpha(IWindow_s005e_2470* w) { return ::GetAlpha((::UIWindowInterface*)w); }
 namespace UI { namespace cWindowTransform {
-void SetScale(IWindow_s005e_2470* w, float x, float y); // 0x00808190 (SPUIHelpers::SetWindowScaleXY)
+__forceinline void SetScale(IWindow_s005e_2470* w, float x, float y) { ::SetWindowScaleXY((::UIWindowInterface*)w, x, y); }
 } }
 // Audio system handle used by the level-interpolation branch of Update.
 struct AudioSystemAT_s005e3280 {
@@ -2460,7 +2420,7 @@ struct AudioSystemAT_s005e3280 {
   virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
   virtual int GetId();  // +0x20
 };
-AudioSystemAT_s005e3280* GetSystemAT();  // 0x00a206f0
+__forceinline AudioSystemAT_s005e3280* GetSystemAT() { return (AudioSystemAT_s005e3280*)::EA::Audio::GetSystemAT(); }
 
 // Faithful local stand-ins for the slice's retail-offset view.  They exist only so the
 // per-frame Update below keeps the slice's exact field slots and call shapes.
@@ -2479,8 +2439,8 @@ struct IWin_s005e3280 {
   virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
   virtual void Slot36();
 };
-void SPUIHelpers_SetWindowAlpha_s005e3280(IWin_s005e3280* w, float a);
-void SPUIHelpers_SetWindowScale_s005e3280(IWin_s005e3280* w, float s);
+__forceinline void SPUIHelpers_SetWindowAlpha_s005e3280(IWin_s005e3280* w, float a) { ::SetWindowAlpha((::EA::UTFWin::IWindow*)w, a); }
+__forceinline void SPUIHelpers_SetWindowScale_s005e3280(IWin_s005e3280* w, float s) { ::SetWindowScale_00808210((::UIWindowInterface*)w, s); }
 static inline float Interpolate_s005e3280(float from, float range, float t) { return range * t + from; }
 struct LinInterp_s005e3280 {
   float target, cur, elapsed, start, dur;
@@ -2570,7 +2530,10 @@ struct VerbIcon_s005e3280 {
   MidInterp_s005e3280 mid;        // +0x134
   FlashInterp_s005e3280 flash;    // +0x158
   bool Update(unsigned int dtMs);
-  void EndCharge(); void EndFlashing(); void FUN_005e2ce0();
+  __forceinline ::SP::cSPEditorVerbIcon_s005e_2470* Icon() { return (::SP::cSPEditorVerbIcon_s005e_2470*)this; }
+  __forceinline void EndCharge() { Icon()->EndCharge(); }
+  __forceinline void EndFlashing() { Icon()->EndFlashing(); }
+  __forceinline void FUN_005e2ce0() { Icon()->Hide(); }
 };
 // ---- items of slice s005e3280 end
 
@@ -2978,11 +2941,11 @@ void cSPEditorVerbIcon_s005e_4190::InitData(cSPEditorVerbIconData_s005e_4190* da
 namespace SP {
 void cSPEditorVerbIcon_s005e_4190::UpdateRollover(IWindow_s005e_4190* parent)
 {
-  SP::cString_s005e_4190 text;
+  ::SP::cString text;
   if (mIconData->mShowZeroLevel) {
     g_p015ee298->mDisplayedLevel = (int)mIconData->mLevel;
-    SP::GetPropertyAsText(mIconData->mpPropList, 0x62d00e8, &text);
-    eastl::wstring levelText(text.GetText());
+    ::GetPropertyAsText(mIconData->mpPropList, 0x62d00e8, &text);
+    eastl::wstring levelText(text.c_str());
     mRollover->SetProperty(0x4d97708, EA::Variant_s005e_4190(&levelText), true, false);
   } else {
     static eastl::wstring sNoLevelText;
@@ -3080,7 +3043,7 @@ bool cSPEditorVerbIcon_s005e_4190::HandleMessage(IWindow_s005e_4190* w, void* ms
         float fc = v - g_0151a184;
         double fl = iat_floor((double)((fc + 0.01f) / g_015f0090));
         if (v - ((float)fl * g_015f0090 + g_0151a184) > 1.52587890625e-05f)
-          DrawRadialWedge(p, hw, hh, mn * 0.95f, g_0151a040, g_0151a040, g_0151a184,
+          ::DrawRadialWedge((::Batch2D*)p, hw, hh, mn * 0.95f, g_0151a040, g_0151a040, g_0151a184,
                        (g_0151a184 - fc) + g_015f0090, img, g_015f00e0);
         p->SetState(saved, &buf);
         ctx->End2D();
@@ -3110,15 +3073,13 @@ struct wstring_s005e4c90 {
       EASTL_allocator_deallocate(mpBegin);
   }
 };
-void WStr_Format(wstring_s005e4c90* out, const wchar_t* format, ...);  // 0x0041e050
 
 // @ 0x005e4c90
 namespace SP {
 void cSPEditorVerbIcon_s005e_4190::UpdateLevelDisplay(float value) {
-  extern const wchar_t g_013f01bc[];  // 0x013f01bc
   if (mWinHighlight) {
     wstring_s005e4c90 text;
-    ::WStr_Format(&text, g_013f01bc, (unsigned)value);
+    ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&text)->sprintf(::g_13f01bc, (unsigned)value);
     mWinHighlight->SetText(text.mpBegin);
   }
 }

@@ -16,7 +16,7 @@ extern "C" char g_140116c[];
 #include "Spui/SPUIHelpers.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern void EA_IO_WriteUint32(void* w, void* p, int n, int a); // 0x0093aa70
+namespace EA { namespace IO { class IStream; bool WriteUint32(IStream*, const unsigned int*, unsigned int, int); } }  // 0x0093aa70
 char gAchievementsDataSerializer[0x2704];
 #include <string.h>
 #include <wchar.h>
@@ -64,7 +64,7 @@ typedef void*  (__thiscall *FnVp0)(void*);
 void WriteIntVal(int* io, int v) {
     int* o = (int*)((FnVp0)((VObj*)io)->vt[0x20 / 4])(io);
     void* w = (void*)((FnVp0)((VObj*)o)->vt[0x18 / 4])(o);
-    EA_IO_WriteUint32(w, &v, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)w, (const unsigned int*)&v, 1, 0);
 }
 struct CVarList {
     char pad[0xc];
@@ -77,22 +77,46 @@ struct CVarList {
 // ---- items of slice s00679630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void   (__thiscall *FnV3pii)(void*, void*, int, int);
 void  __fastcall FUN_00929c60(char* p);
-void  __fastcall FUN_00816990(char* p);
+struct CalloutMessageBox {  // defined in Spui/SPUIMessageBox.cpp
+    bool sub816990();                               // 0x00816990
+    void* sub816ca0();                              // 0x00816ca0
+    CalloutMessageBox* ctor816cb0(int owner);       // 0x00816cb0
+};
+struct ResourceKeyW;
+struct cSPUIMessageBoxW { bool Init(const ResourceKeyW* key, bool flag); };  // 0x00817040, Spui/SPUIMessageBox.cpp
+struct FixedPtrVec { void Free(); };  // 0x008e2b20, UTFSpore_Win32/Document.cpp
+struct RefPtr_s00ac_8d00 { RefPtr_s00ac_8d00* assign(RefPtr_s00ac_8d00* other); };  // 0x00ac9480
+namespace mig_00929a70 {  // defined in UTFSpore_Win32/EACallback.cpp
+struct Callback_s00929a70 {
+    char pad[0x20];
+    virtual ~Callback_s00929a70();                  // 0x00929d50
+};
+}
+namespace mig_00674640 { char __fastcall FUN_006754d0(char* p); }  // 0x006754d0
+extern "C" void* EditorModelCache() throw(...);                    // 0x0061df20
+namespace SP { namespace Pollen {
+class cPollinatorJobHost { public: bool QueueEvent(void* a1, EA::Variant* ev); };  // 0x0061fdb0
+}}
+namespace eastl {
+template <typename T> struct less_s554f20 { char mValue; };
+template <typename It, typename T, typename Compare> It lower_bound(It first, It last, const T& value, Compare compare);  // 0x00555a20
+}
+namespace s00547e90 { struct IntVec_5481d0 { void DoInsertValue(int* pos, const int& value); }; }  // 0x005481d0
+struct CopyImpl {  // eastl::copy of the reference-counted range, UTFSpore_Win32/ealog_imp.cpp
+    static EA::AutoRefCount<EA::COM::IUnknown32>* do_copy(const EA::AutoRefCount<EA::COM::IUnknown32>* first,
+        const EA::AutoRefCount<EA::COM::IUnknown32>* last, EA::AutoRefCount<EA::COM::IUnknown32>* dest);  // 0x006782c0
+};
 void  __fastcall FUN_00678f70(char* p);   // = 0x00678f70 (matched in s006783c0)
 extern "C" char  __cdecl VisitWindowTreeDepthFirst(void* win, void* fn, void* ctx) throw(...); // 0x00807d30
-namespace mig_006775f0 { void  __cdecl SelectWindow(void* obj, void* win); } using ::mig_006775f0::SelectWindow;                        // 0x00678370
+namespace mig_006775f0 { void  __cdecl SelectWindow(mig_006775f0::RefObj* obj, void* win); } using ::mig_006775f0::SelectWindow;                        // 0x00678370
 namespace mig_006775f0 { bool __cdecl FindAllCB(mig_006775f0::RefObj *win, mig_006775f0::FindCtx *ctx); } using ::mig_006775f0::FindAllCB;   // 0x00677f30 visitor
 namespace mig_006775f0 { bool __cdecl AcquireSlot(mig_006775f0::RefObj *win, mig_006775f0::Slot *ctx); } using ::mig_006775f0::AcquireSlot;   // 0x00678000 visitor
 namespace mig_006775f0 { bool __cdecl AcquireSlotIf(mig_006775f0::RefObj *win, mig_006775f0::Slot *ctx); } using ::mig_006775f0::AcquireSlotIf;   // 0x00678050 visitor
-void  FUN_00ac9480();   // 0x00ac9480  thiscall(self, void* out)
 namespace SP { bool GetPropertyAsUint32Array(cPropertyList const*, unsigned int, unsigned int&, unsigned int*&); }
 extern "C" char  GetPropertyAsString16() throw(...);   // 0x006a1400  cdecl GetPropertyAsString16(props,key,outStr)
 void RecordEvent2(uint32_t a, uint32_t b);  // 0x00435ed0  stdcall KillSetiEffects(key,at)
 extern "C" void* GetSystemAT() throw(...);   // 0x00a206f0  cdecl EA::Audio::GetSystemAT
-void* FUN_00816cb0();   // 0x00816cb0  thiscall CalloutMessageBox ctor(self,parent)
-void* FUN_00816ca0();   // 0x00816ca0  thiscall CalloutMessageBox::GetWindow(self)
 void  FUN_00816a20();   // 0x00816a20  thiscall CalloutMessageBox::Show(self,a,b,f1,f2)
-char  FUN_00817040();   // 0x00817040  thiscall cSPUIMessageBox::Init(self,&key,flag)
 void  FUN_0092a7a0();   // 0x0092a7a0  thiscall Callback::Schedule(self,int)
 #define VS(p, n) (((VObj*)(p))->vt[(n) / 4])
 typedef void  (__thiscall *TC0)(void*);
@@ -166,7 +190,7 @@ struct ElemReset {
     unsigned char mFlag;
     unsigned char mPad[0x133];
     ElemReset(Elem::Key12 k, int d);                         // 0x00679080
-    ~ElemReset();                                            // 0x00678f70
+    ~ElemReset() { FUN_00678f70((char*)this); }             // 0x00678f70
     ElemReset& operator=(const ElemReset& other) throw();    // 0x00679c90
 };
 struct CbSub_s0067_9630 {
@@ -207,21 +231,21 @@ struct StrLocal { unsigned short* mpBegin; unsigned short* mpEnd; unsigned short
 // ---- items of slice s00679630 end
 
 // ---- items of slice s0067a590 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl GetManager();        // FUN_00957f30
+namespace EA { namespace UTFWin { class IWindowMgr; extern "C" IWindowMgr* GetManager_00957f30(); }}  // 0x00957f30
 extern "C" void* __cdecl CursorManager_0067caf0() throw(...);
 static inline void** VT(void* p) { return *(void***)p; }
 struct HM590_s67aaf0;
 struct Elem134 {
     char data[0x134];
-    Elem134(Elem134* src);   // 679b40
-    ~Elem134();              // 678f70
+    Elem134(Elem134* src) { ((Elem*)this)->CopyFrom((Elem*)src); }   // 679b40
+    ~Elem134() { FUN_00678f70((char*)this); }   // 678f70
 };
 struct Sub10 {
     char p0[8];
     Elem134* begin;          // +8  (abs +0x18)
     char p1[0xc];
     Elem134* end;            // +0x18 (abs +0x28)
-    void Release();          // 6792f0
+    void Release();          // 6792f0 (forwards)
 };
 struct Sub1fc {
     void method(int);        // 92a7a0
@@ -502,7 +526,9 @@ struct tIdVector_s00d0_3a40 {
     uint32_t* mpBegin;   // +0x00
     uint32_t* mpEnd;     // +0x04
     uint32_t* mpCap;     // +0x08
-    void DoInsertValue(uint32_t* pPos, const uint32_t* pValue);   // 0x005481D0
+    void DoInsertValue(uint32_t* pPos, const uint32_t* pValue) {   // 0x005481D0
+        ((s00547e90::IntVec_5481d0*)this)->DoInsertValue((int*)pPos, *(const int*)pValue);
+    }
 };
 struct SubjectA {
     void*        mpVtbl0;    // +0x00
@@ -546,9 +572,15 @@ struct SubjectB {
 
 // ---- items of slice s006783c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(sqrt, atan2, fabs)
+void __fastcall FUN_006792f0(char* p);   // 0x006792f0
+void __fastcall FUN_0067a120(char* p);   // 0x0067a120
 typedef void (__thiscall *FnV1)(void*);
-void __fastcall FUN_008e2b20(char* p);
 // ---- items of slice s006783c0 end
+
+inline void Sub10::Release() { FUN_006792f0((char*)this); }
+inline void HM590_s67aaf0::Start() { FUN_0067a120((char*)this); }
+inline void C_a120_h::f_67a120() { FUN_0067a120((char*)this); }
+inline bool HM590_s67aaf0::Check(Elem134* elem) { return ((Container*)this)->Update((Elem*)elem) != 0; }
 
 // @ 0x006751a0
 void __stdcall FUN_006751a0(void* a, void* b)
@@ -557,19 +589,6 @@ void __stdcall FUN_006751a0(void* a, void* b)
     ((FnV3ipi)((VObj*)pm)->vt[0x2c / 4])(pm, a, 0x5befd27, b);
 }
 
-// @ 0x006751c0
-bool __stdcall FUN_006751c0(unsigned* p)
-{
-    switch ((*p >> 8) & 7) {
-    case 0: return p[1] >= p[2];
-    case 1: return p[1] > p[2];
-    case 2: return p[1] == p[2];
-    case 3: return p[1] < p[2];
-    case 4: return p[1] <= p[2];
-    case 5: return p[1] != p[2];
-    default: return false;
-    }
-}
 
 struct AchievementWriter {
     virtual void slot00();
@@ -600,14 +619,14 @@ void CVarList::Serialize(int* io)
         AchievementWriter* __restrict writer = stream->GetWriter();
         value = 1;
         void* sink = writer->GetSink();
-        EA_IO_WriteUint32(sink, &value, 1, 0);
+        EA::IO::WriteUint32((EA::IO::IStream*)sink, (const unsigned int*)&value, 1, 0);
     }
     int count = ((char*)mpEnd - (char*)mpBegin) >> 4;
     {
         AchievementWriter* __restrict writer = stream->GetWriter();
         value = count;
         void* sink = writer->GetSink();
-        EA_IO_WriteUint32(sink, &value, 1, 0);
+        EA::IO::WriteUint32((EA::IO::IStream*)sink, (const unsigned int*)&value, 1, 0);
     }
     int* p = mpBegin;
     int* end = mpEnd;
@@ -616,13 +635,13 @@ void CVarList::Serialize(int* io)
             AchievementWriter* __restrict writer = stream->GetWriter();
             value = p[0];
             void* sink = writer->GetSink();
-            EA_IO_WriteUint32(sink, &value, 1, 0);
+            EA::IO::WriteUint32((EA::IO::IStream*)sink, (const unsigned int*)&value, 1, 0);
         }
         {
             AchievementWriter* __restrict writer = stream->GetWriter();
             value = p[2];
             void* sink = writer->GetSink();
-            EA_IO_WriteUint32(sink, &value, 1, 0);
+            EA::IO::WriteUint32((EA::IO::IStream*)sink, (const unsigned int*)&value, 1, 0);
         }
     }
     SP::cVarListSerializer serializer(this,
@@ -907,7 +926,7 @@ struct AchUSet {
 struct AchVariant {
     unsigned data; unsigned pad[3];
     unsigned short flags; unsigned short typeId;
-    void SetInt(const unsigned* v);  // 0x00427fd0
+    void SetInt(const unsigned* v) { *(EA::Variant*)this = *v; }  // 0x00427fd0
 };
 struct AchSerObj {
     virtual void AddRef();
@@ -917,8 +936,11 @@ struct AchSerObj {
     bool Has(unsigned key) { return set.find(key) != set.end(); }
     char Add(const unsigned& key) { return set.insert(key).ok; }
 };
-struct AchVarSink { void FUN_0061FDB0(unsigned id, AchVariant* v); };  // 0x0061fdb0
-AchVarSink* AchFUN_0061DF20();  // 0x0061df20
+struct AchVarSink {
+    void FUN_0061FDB0(unsigned id, AchVariant* v) {  // 0x0061fdb0
+        ((SP::Pollen::cPollinatorJobHost*)this)->QueueEvent((void*)id, (EA::Variant*)v);
+    }
+};
 struct cAchievementsController {
     void* vptr;
     void* mpNotifier;
@@ -928,15 +950,30 @@ struct cAchievementsController {
     cAchievementsRec_00676e90* FUN_00676660(unsigned id);   // 0x00676660
     int FUN_006766E0(unsigned id);                          // 0x006766e0
     char AwardAchievement(unsigned id);                     // 0x00676710
-    char FUN_006751C0(cAchievementsRec_00676e90* r);        // 0x006751c0
+    bool TestTrigger(cAchievementsRec_00676e90* r);        // 0x006751c0
     void AutoTest(unsigned id, int n);                      // 0x00676e90
     void SetFlags(unsigned id, unsigned bits, char on); // 0x00676ed0
     void DecrementAccumulatorValue();                       // 0x00676f20
     char FUN_00675700(unsigned id);                         // 0x00675700
-    char FUN_006754D0();                                    // 0x006754d0
+    char FUN_006754D0() { return mig_00674640::FUN_006754d0((char*)this); }  // 0x006754d0
 };
 }
 // ---- items of slice s00676660 end
+
+// @ 0x006751c0
+bool SP::cAchievementsController::TestTrigger(cAchievementsRec_00676e90* r)
+{
+    unsigned* p = (unsigned*)r;
+    switch ((*p >> 8) & 7) {
+    case 0: return p[1] >= p[2];
+    case 1: return p[1] > p[2];
+    case 2: return p[1] == p[2];
+    case 3: return p[1] < p[2];
+    case 4: return p[1] <= p[2];
+    case 5: return p[1] != p[2];
+    default: return false;
+    }
+}
 
 // @ 0x00676660
 SP::cAchievementsRec_00676e90* SP::cAchievementsController::FUN_00676660(unsigned id)
@@ -971,7 +1008,7 @@ char SP::cAchievementsController::AwardAchievement(unsigned id)
                 if (srv)
                     srv->MessageSend(0x5c6930e, &id, 0);
             }
-            AchVarSink* v = AchFUN_0061DF20();
+            AchVarSink* v = (AchVarSink*)EditorModelCache();
             if (v) {
                 AchVariant var;
                 var.flags = 0;
@@ -994,7 +1031,7 @@ void SP::cAchievementsController::AutoTest(unsigned id, int n)
     if (!mFlag24) {
         cAchievementsRec_00676e90* r = FUN_00676660(id);
         r->value += n;
-        if (r->f0 && FUN_006751C0(r))
+        if (r->f0 && TestTrigger(r))
             AwardAchievement(id);
     }
 }
@@ -1008,7 +1045,7 @@ void SP::cAchievementsController::SetFlags(unsigned id, unsigned bits, char on)
             r->value |= bits;
         else
             r->value &= ~bits;
-        if (r->f0 && FUN_006751C0(r))
+        if (r->f0 && TestTrigger(r))
             AwardAchievement(id);
     }
 }
@@ -1019,14 +1056,14 @@ void SP::cAchievementsController::DecrementAccumulatorValue()
     if (!mFlag24) {
         cAchievementsRec_00676e90* r = FUN_00676660(0xa3434a32);
         r->value++;
-        if (r->f0 && FUN_006751C0(r))
+        if (r->f0 && TestTrigger(r))
             AwardAchievement(0xa3434a32);
         mFlag24 = 1;
     }
 }
 
 // @ 0x00678f70
-void __fastcall FUN_00678f70(char* p)
+__declspec(noinline) void __fastcall FUN_00678f70(char* p)
 {
     unsigned short* b = *(unsigned short**)(p + 0xd8);
     if ((((char*)(*(char**)(p + 0xe0)) - (char*)b) & ~1) > 2 && b &&
@@ -1036,19 +1073,18 @@ void __fastcall FUN_00678f70(char* p)
     if (*(void**)(p + 0xb4)) { void* x = *(void**)(p + 0xb4); ((FnV1)((VObj*)x)->vt[1])(x); }
     if (*(void**)(p + 0xb0)) { void* x = *(void**)(p + 0xb0); ((FnV1)((VObj*)x)->vt[1])(x); }
     if (*(void**)(p + 0xac)) { void* x = *(void**)(p + 0xac); ((FnV1)((VObj*)x)->vt[1])(x); }
-    FUN_008e2b20(p + 0x14);
+    ((FixedPtrVec*)(p + 0x14))->Free();
 }
 
 // ===== moved from match/slices/s006783c0/s006783c0.cpp =====
 namespace mig_006783c0 {
 
-void __fastcall FUN_00678f70(char* p);  // 0x00678f70 (defined in this file)
 struct VObj { void** vt; };
 typedef void (__thiscall *FnV1)(void*);
 struct Thunk4 { Thunk4* Init(int a, int b, int c, int d); };  // 0x00679080
 
 // @ 0x00679080
-Thunk4* Thunk4::Init(int a, int b, int c, int d) {
+__declspec(noinline) Thunk4* Thunk4::Init(int a, int b, int c, int d) {
     char* t = (char*)this;
     *(int*)(t + 4) = a;
     *(int*)(t + 8) = b;
@@ -1119,7 +1155,7 @@ void __fastcall FUN_00679120(char* p) {
 }  // namespace mig_006783c0
 
 // @ 0x006792f0
-void __fastcall FUN_006792f0(char* p)
+__declspec(noinline) void __fastcall FUN_006792f0(char* p)
 {
     char* elem = *(char**)(p + 8);
     int n = (int)elem + 0x134;
@@ -1142,13 +1178,16 @@ void __fastcall FUN_006792f0(char* p)
 namespace mig_006783c0 {
 
 // ---- 0x00679340 : assign an intrusive refcount vector ---------------
-extern int* FUN_006782c0(int* first, int* last, int* dest);   // 0x006782c0 eastl::copy
+static inline int* FUN_006782c0(int* first, int* last, int* dest) {   // 0x006782c0 eastl::copy
+    typedef EA::AutoRefCount<EA::COM::IUnknown32> Ref;
+    return (int*)CopyImpl::do_copy((const Ref*)first, (const Ref*)last, (Ref*)dest);
+}
 struct TrivialTag_679340 { TrivialTag_679340() {} };
 struct GenIt_679340 {
     int* mIterator;
     explicit GenIt_679340(int* p) : mIterator(p) {}
 };
-extern GenIt_679340 FUN_00829110(GenIt_679340 first, GenIt_679340 last, GenIt_679340 dest, TrivialTag_679340);   // 0x00829110 uninitialized_copy_impl
+extern "C" GenIt_679340 UninitCopyRefs_00829110(GenIt_679340 first, GenIt_679340 last, GenIt_679340 dest, TrivialTag_679340) throw(...);   // 0x00829110 uninitialized_copy_impl
 struct RefVec {
     int* mpBegin; int* mpEnd; int* mpCapacity; char pad[4]; int* mpInline;
     void Assign(int* first, int* last, int* extra);  // 0x00679340
@@ -1172,7 +1211,7 @@ void RefVec::Assign(int* first, int* last, int* extra) {
     } else {
         int* const position = first + (mpEnd - mpBegin);
         FUN_006782c0(first, position, mpBegin);
-        const GenIt_679340 i(FUN_00829110(GenIt_679340(position), GenIt_679340(last), GenIt_679340(mpEnd), TrivialTag_679340()));
+        const GenIt_679340 i(UninitCopyRefs_00829110(GenIt_679340(position), GenIt_679340(last), GenIt_679340(mpEnd), TrivialTag_679340()));
         mpEnd = i.mIterator;
     }
 }
@@ -1181,15 +1220,14 @@ void RefVec::Assign(int* first, int* last, int* extra) {
 extern "C" char g_14013f0[];
 extern "C" char g_14013d4[];
 extern "C" char g_14013c4[];
-void __fastcall FUN_00929d50(char* p);   // 0x00929d50
 // @ 0x00679400
 void __fastcall FUN_00679400(char* p) {
     *(void**)p = (void*)g_14013f0;
     *(void**)(p + 8) = (void*)g_14013d4;
     *(void**)(p + 0xc) = (void*)g_14013c4;
-    FUN_00929d50(p + 0x1fc);
-    FUN_00929d50(p + 0x1d8);
-    FUN_00929d50(p + 0x1b4);
+    ((mig_00929a70::Callback_s00929a70*)(p + 0x1fc))->mig_00929a70::Callback_s00929a70::~Callback_s00929a70();
+    ((mig_00929a70::Callback_s00929a70*)(p + 0x1d8))->mig_00929a70::Callback_s00929a70::~Callback_s00929a70();
+    ((mig_00929a70::Callback_s00929a70*)(p + 0x1b4))->mig_00929a70::Callback_s00929a70::~Callback_s00929a70();
     if (*(void**)(p + 0x1b0)) { void* x=*(void**)(p+0x1b0); ((FnV1)((VObj*)x)->vt[1])(x); }
     if (*(void**)(p + 0x1ac)) { void* x=*(void**)(p+0x1ac); ((FnV1)((VObj*)x)->vt[1])(x); }
     if (*(void**)(p + 0x1a8)) { void* x=*(void**)(p+0x1a8); ((FnV1)((VObj*)x)->vt[1])(x); }
@@ -1234,6 +1272,7 @@ struct DequeIter_679520 {
     DequeIter_679520 mItEnd;
     int mAllocator;
     void DoInit(unsigned int n); // 0x006781d0
+    void DoReallocPtrArray(unsigned int n, int where); // 0x006780a0
     DequeBaseB4() : mpPtrArray(0), mnPtrArraySize(0), mItBegin(), mItEnd() {
         DoInit(0);
     }
@@ -1291,7 +1330,7 @@ char Container::ModifyBool(Elem* elem)
     void* pm = SP::PropertyManager();
     if (pProp) { SP::cPropertyList* t = pProp; pProp = 0; ((TC0)VS(t, 4))(t); }
     ((TCuup)VS(pm, 0x2c))(pm, elem->mKeyA, elem->mKeyC, (void**)&pProp);
-    void* m = GetManager();
+    void* m = ((void*)EA::UTFWin::GetManager_00957f30());
     void* mgr = ((TCp0)VS(m, 4))(m);
     ModifyCtx ctx;
     unsigned* arr;
@@ -1333,7 +1372,7 @@ char Container::ModifyBool(Elem* elem)
             ctx.mpOut = 0;
             void* visitor = c ? (void*)AcquireSlot : (void*)AcquireSlotIf;
             VisitWindowTreeDepthFirst(mgr, visitor, &ctx);
-            ((void (__thiscall*)(void*, void*))FUN_00ac9480)(&elem->mpRef1, &ctx.mpOut);
+            ((RefPtr_s00ac_8d00*)&elem->mpRef1)->assign((RefPtr_s00ac_8d00*)&ctx.mpOut);
             if (elem->mpRef1) {
                 float r[4];
                 float* rp = (float*)SPUIHelpers_GetBoundingScreenRect_00808d20((float*)r, (UIWindowInterface*)elem->mpRef1, 0);
@@ -1579,7 +1618,7 @@ char Container::Process(Elem* elem)
         virtual void v70() {} virtual void v74() {} virtual void v78() {} virtual void v7c() {}
         virtual char IsModal(void*) { return 0; }
     };
-    IMgr* mgr = (IMgr*)GetManager();
+    IMgr* mgr = (IMgr*)((void*)EA::UTFWin::GetManager_00957f30());
     IRefObj* w3 = mElem.mpRef3;
     if (mgr->IsModal(w3))
         SPUIHelpers::EndModal((EA::UTFWin::IWindow*)mElem.mpRef3, 0, false);
@@ -1613,7 +1652,7 @@ char Container::Process(Elem* elem)
                 *me = ElemReset(k, 0);
                 me->mFlag = 0;
             }
-            FUN_00816990((char*)elem->mpRef0);
+            ((CalloutMessageBox*)(char*)elem->mpRef0)->sub816990();
         }
         IRefObj* p3 = elem->mpRef3;
         if (p3) {
@@ -1637,10 +1676,8 @@ namespace mig_00679630 {
 
 struct VObj { void** vt; };
 typedef void (__thiscall *FnV1)(void*);
-void __fastcall FUN_00678f70(char* p);                                         // 0x00678f70
 
-struct Elem_s679ff0 { void CopyFrom(Elem_s679ff0* other); };                   // 0x00679b40
-struct Grow { void GrowVec(int a, int b); };                                   // 0x006780a0
+struct Elem_s679ff0 { void CopyFrom(Elem_s679ff0* other) { ((Elem*)this)->CopyFrom((Elem*)other); } };  // 0x00679b40
 struct Deque134 { void GrowPush(Elem_s679ff0* other); };                  // 0x00679ff0
 
 // ---- 0x00679ff0 : container push (copies into a new block slot) ------
@@ -1654,7 +1691,7 @@ void Deque134::GrowPush(Elem_s679ff0* other) {    struct S8 { int a, b; };
     ((Elem_s679ff0*)&local)->CopyFrom(other);
     int n = (*(int*)(thisp + 0x24) - *(int*)thisp) >> 2;
     if (n + 1 >= *(int*)(thisp + 4))
-        ((Grow*)thisp)->GrowVec(1, 1);
+        ((mig_006775f0::DequeBaseB4*)thisp)->DoReallocPtrArray(1, 1);   // 0x006780a0
     void* p = operator new[](0x4d0, "Editor", 0, 0, "allocator.h", 0xd1);
     *(void**)(*(int*)(thisp + 0x24) + 4) = p;
     if (*(int*)(thisp + 0x18) != 0)
@@ -1693,13 +1730,13 @@ void Container::Shutdown()
         Elem local;
         local.CopyFrom(&((DequeLike*)(thisp + 0x14))->front());
         char* lp = (char*)&local;
-        if (*(void**)(lp + 0xac)) FUN_00816990(*(char**)(lp + 0xac));
+        if (*(void**)(lp + 0xac)) ((CalloutMessageBox*)*(char**)(lp + 0xac))->sub816990();
         FUN_00678f70(lp);
     }
 }
 
 // @ 0x0067a120
-void __fastcall FUN_0067a120(char* p)
+__declspec(noinline) void __fastcall FUN_0067a120(char* p)
 {
     if (*(int*)(p + 0x18) == *(int*)(p + 0x28)) return;
     do {
@@ -1734,7 +1771,7 @@ char Container::Update(Elem* elem)
     if (pProp) { SP::cPropertyList* t = pProp; pProp = 0; ((TC0)VS(t, 4))(t); }
     ((TCuup)VS(pm, 0x2c))(pm, elem->mKeyA, elem->mKeyC, (void**)&pProp);
     void* boxmem = operator new[](0x78, "UI/CalloutMessageBox", 0, 0, 0, 0);
-    void* box = boxmem ? ((TCp_p)FUN_00816cb0)(boxmem, (char*)this + 0x170) : 0;
+    void* box = boxmem ? ((CalloutMessageBox*)boxmem)->ctor816cb0((int)((char*)this + 0x170)) : 0;
     {
         IRefObj* old = elem->mpRef0;
         if ((IRefObj*)box != old) {
@@ -1743,7 +1780,7 @@ char Container::Update(Elem* elem)
             if (old) ((TC0)VS(old, 4))(old);
         }
     }
-    char ok = ((TCq_pc)FUN_00817040)((void*)elem->mpRef0, &elem->mKeyA, 1);
+    char ok = ((cSPUIMessageBoxW*)elem->mpRef0)->Init((const ResourceKeyW*)&elem->mKeyA, true);
     if (ok) {
         void* at = ((void* (__cdecl*)(void))GetSystemAT)();
         at = at ? ((TCp0)VS(at, 0x20))(at) : 0;
@@ -1766,8 +1803,8 @@ char Container::Update(Elem* elem)
             else
                 f2 = 0.5f;
         }
-        void* win = ((TCp0)FUN_00816ca0)((void*)elem->mpRef0);
-        SelectWindow(this ? (char*)this + 8 : 0, win);
+        void* win = ((CalloutMessageBox*)elem->mpRef0)->sub816ca0();
+        SelectWindow((mig_006775f0::RefObj*)(this ? (char*)this + 8 : 0), win);
         {
             struct Rect4 {
                 float x1, y1, x2, y2;
@@ -1876,7 +1913,7 @@ bool HM6e0::handle(HintWin* win, HMsg* msg)
             Pt2 loc(msg->px, msg->py);
             loc = win->ToLocal(loc);
             void* hit = win->GetParent()->HitTest(&loc);
-            char modal = ((WinMgr*)GetManager())->IsModal(p_ec);
+            char modal = ((WinMgr*)((void*)EA::UTFWin::GetManager_00957f30()))->IsModal(p_ec);
             if (p_ec != win && !modal) {
                 if (hit != p_ec)
                     return false;
@@ -1884,7 +1921,7 @@ bool HM6e0::handle(HintWin* win, HMsg* msg)
                 HMsg out = *msg;
                 out.px = loc.x;
                 out.py = loc.y;
-                ((WinMgr*)GetManager())->Send(0, 0, &out);
+                ((WinMgr*)((void*)EA::UTFWin::GetManager_00957f30()))->Send(0, 0, &out);
                 return true;
             }
             if (p_ec == win && modal && hit != p_ec) {
@@ -1892,7 +1929,7 @@ bool HM6e0::handle(HintWin* win, HMsg* msg)
                 HMsg out = *msg;
                 out.px = loc.x;
                 out.py = loc.y;
-                ((WinMgr*)GetManager())->Send(0, 0, &out);
+                ((WinMgr*)((void*)EA::UTFWin::GetManager_00957f30()))->Send(0, 0, &out);
                 return true;
             }
             return false;

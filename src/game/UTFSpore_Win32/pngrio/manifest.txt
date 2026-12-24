@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/pngrio.cpp  _FUN_0086d910  0086d910  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/pngrio.cpp  _png_set_read_fn  0086d910  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -15,6 +15,7 @@
 #include <string.h>
 #include "SP/SPUILayoutHelpers.h"
 #include "EA/EAString.h"
+void operator delete[](void*) throw();   // 0x00f47380
 namespace eastl { extern void* gpEmptyBucketArray[]; }
 extern wchar_t gEmptyString16[];
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
@@ -267,14 +268,13 @@ int cEventModifierPrimitive_s00a3_8e40::Release() { return --mRefCount; }
 }
 namespace SP {
 namespace Audio {
-void __cdecl PrimFree_a39710(void* p) throw();   // 0x00f47380 (operator delete[])
 struct PrimVector {
     cEventModifierPrimitive_s00a3_8e40** mpBegin;
     cEventModifierPrimitive_s00a3_8e40** mpEnd;
     cEventModifierPrimitive_s00a3_8e40** mpCapacity;
     int mAlloc;
     PrimVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~PrimVector() { if (mpBegin) PrimFree_a39710(mpBegin); }
+    ~PrimVector() { if (mpBegin) operator delete[](mpBegin); }
     void resize(unsigned n);   // 0xa39f30
     void DoInsertValue(cEventModifierPrimitive_s00a3_8e40** pos, unsigned n, cEventModifierPrimitive_s00a3_8e40** value); // 0xa39a40
 };
@@ -305,7 +305,7 @@ struct SoundHashTable {
     float mfMaxLoadFactor;    // +0x28
     float mfGrowthFactor;     // +0x2c
     unsigned mnNextResize;    // +0x30
-    void DoFreeNodes(void** buckets, unsigned count);   // 0xa39c20
+    __declspec(noinline) void DoFreeNodes(void** buckets, unsigned count) throw();   // 0xa39c20
 };
 }
 }
@@ -337,7 +337,7 @@ struct cEventModifier_s00a3_8e40 : RefCountTemplate {
 
     cEventModifier_s00a3_8e40();                                        // 0xa398d0
     virtual ~cEventModifier_s00a3_8e40();                               // 0xa39710
-    uint32_t ConvertStringToMaskBit(const char* s) throw();  // 0xa390d0
+    __declspec(noinline) uint32_t ConvertStringToMaskBit(const char* s) throw();  // 0xa390d0
     bool AddPrimitive(uint32_t idx, cEventModifierPrimitive_s00a3_8e40* p);   // 0xa39280
     bool RemovePrimitive(uint32_t idx);                      // 0xa392d0
     void ReleasePrimitives();                                // 0xa39310
@@ -451,8 +451,10 @@ struct String8 {
     }
 };
 }
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode* n);   // 0x00921580
 namespace EA {
-RbNode* RBTreeIncrement(RbNode* n);   // 0x00921580
+__forceinline RbNode* RBTreeIncrement(RbNode* n) { return (RbNode*)::RBTreeIncrement((::RBNode*)n); }
 }
 namespace EA {
 namespace Audio {
@@ -608,7 +610,7 @@ struct SoundHashTable_s00a3_9ce0 {
         mnElementCount = 0;
         mRehashPolicy.mnNextResize = 0;
     }
-    void DoFreeNodes(void** buckets, unsigned count) throw();   // 0xa39c20
+    void DoFreeNodes(void** buckets, unsigned count) throw() { ((SoundHashTable*)this)->DoFreeNodes(buckets, count); }
     ~SoundHashTable_s00a3_9ce0() {
         DoFreeNodes(mpBucketArray, mnBucketCount);
         mnElementCount = 0;
@@ -714,7 +716,6 @@ struct SoundPlayer_00a45130 {
     PrimVector_s00a3_9ce0 mEventModifiers;   // +8
     int mPad18;
     UIntMap_s00a3_9ce0 mModifierMap;         // +0x1c
-    uint32_t ConvertStringToMaskBit(const char* s) throw();   // 0xa390d0
     bool LoadEventModifiersMap();                           // 0xa39ce0
     bool Initialise();                                            // 0xa3a180
     void ReadTuningValues(const ResourceKey* key);          // 0xa39f90
@@ -1053,7 +1054,7 @@ struct SoundHashNode {
     SoundHashNode* mpNext;      // +0x14
 };
 
-void SoundHashTable::DoFreeNodes(void** buckets, unsigned count)
+void SoundHashTable::DoFreeNodes(void** buckets, unsigned count) throw()
 {
     for (unsigned i = 0; i < count; i++) {
         SoundHashNode* node = (SoundHashNode*)buckets[i];
@@ -1113,7 +1114,7 @@ bool SoundPlayer_00a45130::LoadEventModifiersMap()
                     EA::ConvertToString8(&s, *str);
                     str++;
                     for (char* p = s.mpBegin; p < s.mpEnd; p++) *p = (char)tolower((unsigned char)*p);
-                    mask |= ConvertStringToMaskBit(s.mpBegin);
+                    mask |= ((cEventModifier_s00a3_8e40*)this)->ConvertStringToMaskBit(s.mpBegin);
                 } while (--count != 0);
             }
             mModifierMap[key] = mask;
@@ -1207,13 +1208,12 @@ void cEventModifierPrimitiveAlias::ModifyEvent(Command_s00a3_9ce0* cmd, int a, c
 // ---------------------------------------------------------------------------
 // 0x00a3a9a0: the same code as 0x0091af40, for the type used here.
 // ---------------------------------------------------------------------------
+struct cString8 { void RangeInitialize(int n); };   // 0x00475ab0
 namespace port_00a3a9a0 {
-void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
-extern const char kAllocatorName[];
-extern const char kAllocatorFile[];
+extern "C" char kEastlAllocFile[];   // 0x013ebb38
 extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
 // eastl::string8
-struct cString8 {
+struct cString8 : ::cString8 {
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
@@ -1231,17 +1231,16 @@ struct cString8 {
     ~cString8()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            Deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
     void RangeInitialize(const char* pBegin, const char* pEnd)
     {
         const unsigned n = (unsigned)(pEnd - pBegin);
-        AllocateSelf(n + 1);
+        ::cString8::RangeInitialize(n + 1);
         memcpy(mpBegin, pBegin, n);
         mpEnd = mpBegin + n;
         *mpEnd = 0;
     }
-    void AllocateSelf(int n);                                                                                   // 0x00475ab0
 };
 struct Pair {
     unsigned first;
@@ -1257,7 +1256,7 @@ struct Node {
 struct ValueNode : Node {
     Pair mValue;            // +0x10
 };
-Node* __cdecl RBTreeIncrement(const Node* pNode);                                         // 0x00921580
+__forceinline Node* RBTreeIncrement(const Node* pNode) { return (Node*)::RBTreeIncrement((::RBNode*)pNode); }
 void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
 struct InsertTag { bool mbUnique; InsertTag(bool b) : mbUnique(b) {} };
 struct Iterator {
@@ -1303,7 +1302,7 @@ __forceinline Iterator Map::lower_bound(const unsigned& key)
 __declspec(noinline) Node* Map::DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft)
 {
     const int side = (bForceToLeft || pNodeParent == &mAnchor || IsLess(value.first, Key(pNodeParent))) ? 0 : 1;
-    ValueNode* const pNodeNew = (ValueNode*)operator new[](sizeof(ValueNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+    ValueNode* const pNodeNew = (ValueNode*)operator new[](sizeof(ValueNode), "EASTL", 0, 0, kEastlAllocFile, 0xd1);
     if (&pNodeNew->mValue)
         new (&pNodeNew->mValue) Pair(value);
     RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);

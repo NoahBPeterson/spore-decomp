@@ -3,55 +3,110 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/EditorUtils/EditorExportUtilities.h"
+#include "SP/SlotMessage.h"
+#include "EA/IO/FileStream.h"
+#include "EA/SharedLibraryRegistry.h"
+#include "SP/cViewer.h"
 
 // ---- cleanup helpers (s01211010) -----------------------------------------------------------------------------
-// EA allocator free: operator_delete__(p, tag, a, b, c, d)
-extern "C" void __cdecl operator_delete__(void* p, const char* tag, int a, int b, int c, int d);   // 0x00f47410
+// EA tagged operator delete
+void operator delete(void*, const char*, int, unsigned int, const char*, int);   // 0x00f47410
 
 // ??_M@YGXPAXIHP6EX0@Z@Z : _eh_vector_destructor_iterator_(ptr, elemSize, count, dtor)
 extern "C" void __stdcall eh_vector_destructor_iterator(void* p, unsigned elemSize, int count, void (*dtor)(void*));   // 0x011e0b22
 
 // __CxxFrameHandler3 tail (mov eax,FuncInfo; jmp __CxxFrameHandler3)
-extern "C" int __cdecl eh_cxx_frame_handler(void* frame, void* record, void* context, void* dispatcher);   // 0x011e090c
+extern "C" int __cdecl __CxxFrameHandler3(void* frame, void* record, void* context, void* dispatcher);   // 0x011e090c
 
 // Tags pushed by the operator_delete__ chains.
-extern "C" const char g_tagUI13eb8a4[];   // 0x013eb8a4
+extern "C" const char g_013eb8a4[];   // 0x013eb8a4
 extern "C" const char g_tagUI140d6d0[];   // 0x0140d6d0
 extern "C" const char g_tagUI140d6f4[];   // 0x0140d6f4
 
+// ---- the definitions those targets resolve to ---------------------------------------------------------
+void NoOp();
+struct TransformVec_s0041e090 { void clearDtors(); };
+struct FixedVec1536 { ~FixedVec1536(); };
+struct RefVector { ~RefVector(); };
+struct Elem24Vec { ~Elem24Vec(); };
+struct Elem56 { ~Elem56(); };
+namespace SP { struct cVirtualRefCounted; template <class T> struct AutoRefCountV { ~AutoRefCountV(); }; }
+struct RefVecObj { void FUN_004b5440(); };
+struct C_004e1bf0 { void FUN_004e1bf0(); };
+struct Variant_s00571ee0 { void Clear(); };
+namespace EA { namespace Messaging { struct HandlerRegistration { void Unregister(); }; } }
+struct cOwnedObjectPtr { ~cOwnedObjectPtr(); };
+struct cAtomicRefPtr { ~cAtomicRefPtr(); };
+struct Cam { void ClearVtables(); };
+struct SystemInfoData { ~SystemInfoData(); };
+void __fastcall FUN_006ae110(void** p);
+void __fastcall FUN_006c12c0(void*);
+void __fastcall FreeHolder(void** holder);
+void __fastcall ReleaseSmallVector(int* self);
+struct RefPtr { void Release(); };
+struct ModelWorldRefs { ~ModelWorldRefs(); };
+struct Rec18Dtor_s0074_55d0 { void FUN_007455d0(); };
+struct SpVec { void DeallocateSelf(); };
+void __fastcall FreeArrayBlock(void**);
+struct cObjectRef { void Flush(); };
+struct TemplateRef_af30_s007a_9610 { void Rel(); };
+struct S_007c6190 { void f(); };
+struct cOptionRetail { ~cOptionRetail(); };
+struct RefHolder { void ReleaseObject(); };
+struct W_007d4660 { void FUN_007d4660(); };
+struct cActionsLocal { ~cActionsLocal(); };
+struct PtrDel { void del(); };
+void __fastcall RefRelease(int** p);
+struct Stream { void DestroyB(); };
+struct WideStr { void DeallocateSelf(); };
+struct S_00a16a20 { void f(); };
+struct NodeDtor_s00a2_1bf0 { void D(); };
+struct RefVec { ~RefVec(); };
+struct C_00ae9670 { void FUN_00ae9670(); };
+struct AutoRefVec; void __fastcall FUN_007c8490(AutoRefVec*, int);
+namespace SP { struct TelemetryItemList; } void __fastcall FUN_007eb7b0(SP::TelemetryItemList*, int);
+void FUN_0074a910();
+
 // ---- destructor / cleanup targets (one stub class per distinct address) ---------------------------------------
-struct T_72a180 { void d(); };   // 0x0072a180  eastl::VectorBase<Text::BmpTextureInfo*>::~VectorBase
-struct T_6c12c0 { void d(); };   // 0x006c12c0
+struct T_72a180 { void d() { ReleaseSmallVector((int*)this); } };   // 0x0072a180  eastl::VectorBase<Text::BmpTextureInfo*>::~VectorBase
+struct T_6c12c0 { void d() { FUN_006c12c0(this); } };   // 0x006c12c0
 struct T_6c2ac0 { void d(); };   // 0x006c2ac0
-struct T_472520 { void d(); };   // 0x00472520
-struct T_4a9b10 { void d(); };   // 0x004a9b10  SP::AutoRefCountV<SP::cVirtualRefCounted>::~AutoRefCountV
-struct T_a21bf0 { void d(); };   // 0x00a21bf0
-struct T_c2e4e0 { void d(); };   // 0x00c2e4e0  UTFWin::ILayoutElement::SetSerializer
-struct T_7a9610 { void d(); };   // 0x007a9610
-struct T_7a41a0 { void d(); };   // 0x007a41a0
+struct T_472520 : RefHolderA { void d() { this->RefHolderA::~RefHolderA(); } };   // 0x00472520
+struct T_4a9b10 : SP::AutoRefCountV<SP::cVirtualRefCounted> { void d() { this->SP::AutoRefCountV<SP::cVirtualRefCounted>::~AutoRefCountV(); } };   // 0x004a9b10  SP::AutoRefCountV<SP::cVirtualRefCounted>::~AutoRefCountV
+struct T_a21bf0 : NodeDtor_s00a2_1bf0 { void d() { D(); } };   // 0x00a21bf0
+struct T_c2e4e0 { void d() { ((void (__fastcall*)(void*))NoOp)(this); } };   // 0x00c2e4e0  UTFWin::ILayoutElement::SetSerializer
+struct T_7a9610 : TemplateRef_af30_s007a_9610 { void d() { Rel(); } };   // 0x007a9610
+struct T_7a41a0 { void d() { FreeArrayBlock((void**)this); } };   // 0x007a41a0
 struct T_5725f0 { void d(); };   // 0x005725f0
 struct T_73fdc0 { void d(); };   // 0x0073fdc0
-struct T_7455d0 { void d(); };   // 0x007455d0
-struct T_745340 { void d(); };   // 0x00745340
-struct T_74a910 { void d(); };   // 0x0074a910
-struct T_a16a20 { void d(); };   // 0x00a16a20
-struct T_4e1bf0 { void d(); };   // 0x004e1bf0
-struct T_7c6190 { void d(); };   // 0x007c6190
-struct T_73a820 { void d(); };   // 0x0073a820
-struct T_6ae110 { void d(); };   // 0x006ae110
-struct T_41eb80 { void d(); };   // 0x0041eb80  RefVector::~RefVector
+struct T_7455d0 : Rec18Dtor_s0074_55d0 { void d() { FUN_007455d0(); } };   // 0x007455d0
+struct T_745340 : ModelWorldRefs { void d() { this->ModelWorldRefs::~ModelWorldRefs(); } };   // 0x00745340
+struct T_74a910 { void d() { ((void (__fastcall*)(void*))FUN_0074a910)(this); } };   // 0x0074a910
+struct T_a16a20 : S_00a16a20 { void d() { f(); } };   // 0x00a16a20
+struct T_4e1bf0 : C_004e1bf0 { void d() { FUN_004e1bf0(); } };   // 0x004e1bf0
+struct T_7c6190 : S_007c6190 { void d() { f(); } };   // 0x007c6190
+struct T_73a820 : RefPtr { void d() { Release(); } };   // 0x0073a820
+struct T_6ae110 { void d() { FUN_006ae110((void**)this); } };   // 0x006ae110
+struct T_41eb80 : RefVector { void d() { this->RefVector::~RefVector(); } };   // 0x0041eb80  RefVector::~RefVector
 
 // The frame pointer is the owning function's ebp; the object to free is at fp + offset.
 typedef void* Frame;
 
+// read one compiler-assigned slot of the owning frame (negative = local, positive = incoming argument)
+static inline void* Slot(Frame fp, int off)
+{
+    return *(void**)((char*)fp + off);
+}
+
 static void __forceinline cleanup_delete(void* object, const char* tag)
 {
-    operator_delete__(object, tag, 0, 0, 0, 0);
+    operator delete(object, tag, 0, 0, 0, 0);
 }
 
 static void __forceinline eh_handler_tail(void* funcInfo)
 {
-    eh_cxx_frame_handler(funcInfo, 0, 0, 0);
+    __CxxFrameHandler3(funcInfo, 0, 0, 0);
 }
 
 extern "C" void RET_NOT_REACHED(int suppressed_and_therefore_unmangled);
@@ -118,27 +173,27 @@ void* __cdecl s01211270_cleanup(Frame fp)
 // @ 0x01211360
 void* __cdecl s01211360_cleanup(Frame fp)
 {
-    cleanup_delete(((void**)((char*)fp - 0x54))[0], g_tagUI13eb8a4);
+    cleanup_delete(Slot(fp, -0x54), g_013eb8a4);
     return 0;
 }
 
 // @ 0x01211400
 void* __cdecl s01211400_cleanup(Frame fp)
 {
-    cleanup_delete(((void**)((char*)fp - 0x4c))[0], g_tagUI13eb8a4);
+    cleanup_delete(Slot(fp, -0x4c), g_013eb8a4);
     return 0;
 }
 
 // @ 0x01211470
 void* __cdecl s01211470_cleanup(Frame fp)
 {
-    cleanup_delete(((void**)((char*)fp - 0x4c))[0], g_tagUI13eb8a4);
+    cleanup_delete(Slot(fp, -0x4c), g_013eb8a4);
     return 0;
 }
 
 // @ 0x012114d0
-struct D_004e1bf0 { unsigned int d[5]; D_004e1bf0(); ~D_004e1bf0(); }; // 0x004e1bf0
-struct D_00a21bf0 { unsigned int d[4]; D_00a21bf0(); ~D_00a21bf0(); }; // 0x00a21bf0
+struct D_004e1bf0 { unsigned int d[5]; D_004e1bf0(); ~D_004e1bf0() { ((C_004e1bf0*)this)->FUN_004e1bf0(); } }; // 0x004e1bf0
+struct D_00a21bf0 { unsigned int d[4]; D_00a21bf0(); ~D_00a21bf0() { ((NodeDtor_s00a2_1bf0*)this)->D(); } }; // 0x00a21bf0
 void useA_012114d0(D_004e1bf0*);
 void useB_012114d0(const D_00a21bf0&);
 void* __cdecl s012114d0_cleanup(Frame fp)
@@ -154,19 +209,18 @@ void* __cdecl s012114d0_cleanup(Frame fp)
 // @ 0x01211500
 void* __cdecl s01211500_cleanup(Frame fp)
 {
-    cleanup_delete(((void**)((char*)fp - 0x28))[0], g_tagUI13eb8a4);
+    cleanup_delete(Slot(fp, -0x28), g_013eb8a4);
     return 0;
 }
 
 // @ 0x01211540
 void* operator new(unsigned int, const char*, int, unsigned int, const char*, int);
-void operator delete(void*, const char*, int, unsigned int, const char*, int); // 0x00f47410
 struct NewObj_01211540 { NewObj_01211540(); int d; };
-struct Hold_00a21bf0 { NewObj_01211540* p; unsigned int pad[3]; Hold_00a21bf0(NewObj_01211540* q) : p(q) {} ~Hold_00a21bf0(); }; // 0x00a21bf0
+struct Hold_00a21bf0 { NewObj_01211540* p; unsigned int pad[3]; Hold_00a21bf0(NewObj_01211540* q) : p(q) {} ~Hold_00a21bf0() { ((NodeDtor_s00a2_1bf0*)this)->D(); } }; // 0x00a21bf0
 void use_01211540(const Hold_00a21bf0&);
 void* __cdecl s01211540_cleanup(Frame fp)
 {
-    Hold_00a21bf0 h(new(g_tagUI13eb8a4, 0, 0u, (const char*)0, 0) NewObj_01211540);
+    Hold_00a21bf0 h(new(g_013eb8a4, 0, 0u, (const char*)0, 0) NewObj_01211540);
     use_01211540(h);
     return fp;
 }
@@ -197,7 +251,7 @@ void* __cdecl s01211750_cleanup(Frame fp)
 // @ 0x012118d0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void* __cdecl s012118d0_cleanup(Frame fp)
 {
-    char* p = (char*)((void**)((char*)fp - 0x14))[0];
+    char* p = (char*)Slot(fp, -0x14);
     ((T_5725f0*)p)->d();
     ((T_7a41a0*)(p + 0x14))->d();
     ((T_73fdc0*)(p + 0x28))->d();
@@ -206,13 +260,13 @@ void* __cdecl s012118d0_cleanup(Frame fp)
 }
 
 // @ 0x01211980
-struct D_006c12c0 { unsigned int d[14]; D_006c12c0(); ~D_006c12c0(); }; // 0x006c12c0
+struct D_006c12c0 { unsigned int d[14]; D_006c12c0(); ~D_006c12c0() { FUN_006c12c0(this); } }; // 0x006c12c0
 struct NewObj_01211980 { NewObj_01211980(); int d; };
 void use_01211980(D_006c12c0*, NewObj_01211980*);
 void* __cdecl s01211980_cleanup(Frame fp)
 {
     D_006c12c0 a;
-    NewObj_01211980* p = new(g_tagUI13eb8a4, 0, 0u, (const char*)0, 0) NewObj_01211980;
+    NewObj_01211980* p = new(g_013eb8a4, 0, 0u, (const char*)0, 0) NewObj_01211980;
     use_01211980(&a, p);
     return fp;
 }
@@ -230,7 +284,7 @@ void* __cdecl s01211a70_cleanup(Frame fp)
 
 // @ 0x01211ba0
 struct NewObj_01211ba0 { NewObj_01211ba0(); int d; };
-struct D_0073a820 { void* p; D_0073a820(); ~D_0073a820(); }; // 0x0073a820
+struct D_0073a820 { void* p; D_0073a820(); ~D_0073a820() { ((RefPtr*)this)->Release(); } }; // 0x0073a820
 void useP_01211ba0(NewObj_01211ba0*);
 void useH_01211ba0(const D_0073a820&);
 void* __cdecl s01211ba0_cleanup(Frame fp)
@@ -243,7 +297,7 @@ void* __cdecl s01211ba0_cleanup(Frame fp)
 // @ 0x01211c30 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void* __cdecl s01211c30_cleanup(Frame fp)
 {
-    char* p = (char*)((void**)((char*)fp - 0x10))[0];
+    char* p = (char*)Slot(fp, -0x10);
     ((T_745340*)(p + 8))->d();
     eh_vector_destructor_iterator(p + 0x9c, 4, 6, (void (*)(void*))0x0073a820);
     return 0;
@@ -252,7 +306,7 @@ void* __cdecl s01211c30_cleanup(Frame fp)
 // @ 0x01211c60
 void* __cdecl s01211c60_cleanup(Frame fp)
 {
-    char* p = (char*)((void**)((char*)fp - 0x14))[0];
+    char* p = (char*)Slot(fp, -0x14);
     ((T_745340*)(p + 8))->d();
     eh_vector_destructor_iterator(p + 0x9c, 4, 6, (void (*)(void*))0x0073a820);
     return 0;
@@ -269,7 +323,7 @@ void* __cdecl s01211d00_cleanup(Frame fp)
 struct Alloc_01211d60;
 void* operator new(unsigned int, Alloc_01211d60*);
 void operator delete(void*, Alloc_01211d60*); // 0x00c2e4e0
-struct D_007455d0 { unsigned int d[7]; D_007455d0(); ~D_007455d0(); }; // 0x007455d0
+struct D_007455d0 { unsigned int d[7]; D_007455d0(); ~D_007455d0() { ((Rec18Dtor_s0074_55d0*)this)->FUN_007455d0(); } }; // 0x007455d0
 struct Elem_01211d60 { Elem_01211d60(); int x; };
 void use_01211d60(D_007455d0*, Elem_01211d60*);
 struct Owner_01211d60 {
@@ -303,7 +357,7 @@ void* __cdecl s01211e50_cleanup(Frame fp)
 // @ 0x01211f40
 void* __cdecl s01211f40_cleanup(Frame fp)
 {
-    char* p = (char*)((void**)((char*)fp - 0x10))[0];
+    char* p = (char*)Slot(fp, -0x10);
     ((T_a16a20*)p)->d();
     ((T_a16a20*)(p + 4))->d();
     ((T_7c6190*)(p + 8))->d();
@@ -321,7 +375,7 @@ void* __cdecl s012120a0_cleanup(Frame fp)
 // @ 0x01212160
 void* __cdecl s01212160_cleanup(Frame fp)
 {
-    char* p = (char*)((void**)((char*)fp - 0x10))[0];
+    char* p = (char*)Slot(fp, -0x10);
     ((T_a16a20*)p)->d();
     eh_vector_destructor_iterator(p + 4, 0x50, 8, (void (*)(void*))0x00747270);
     return 0;
@@ -336,7 +390,7 @@ void useH_01212350(unsigned int*, const D_0073a820&);
 void* __cdecl s01212350_cleanup(Frame fp)
 {
     unsigned int pad[3];
-    useP_01212350(pad, new(g_tagUI13eb8a4, 0, 0u, (const char*)0, 0) NewObj_01212350);
+    useP_01212350(pad, new(g_013eb8a4, 0, 0u, (const char*)0, 0) NewObj_01212350);
     useH_01212350(pad, D_0073a820());
     return fp;
 }
@@ -344,7 +398,7 @@ void* __cdecl s01212350_cleanup(Frame fp)
 // @ 0x01212410 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void* __cdecl s01212410_cleanup(Frame fp)
 {
-    char* p = (char*)((void**)((char*)fp - 0x10))[0];
+    char* p = (char*)Slot(fp, -0x10);
     ((T_a16a20*)p)->d();
     ((T_5725f0*)(p + 4))->d();
     eh_vector_destructor_iterator(p + 0x44, 4, 4, (void (*)(void*))0x007a9610);
@@ -356,7 +410,7 @@ void* __cdecl s01212410_cleanup(Frame fp)
 // @ 0x01212530
 void* __cdecl s01212530_cleanup(Frame fp)
 {
-    char* p = (char*)((void**)((char*)fp - 0x14))[0];
+    char* p = (char*)Slot(fp, -0x14);
     ((T_a16a20*)p)->d();
     ((T_5725f0*)(p + 4))->d();
     eh_vector_destructor_iterator(p + 0x44, 4, 4, (void (*)(void*))0x007a9610);
@@ -367,7 +421,7 @@ void* __cdecl s01212530_cleanup(Frame fp)
 void* __cdecl s01212620_cleanup(Frame fp)
 {
     ((T_a21bf0*)((char*)fp - 0x3c))->d();
-    cleanup_delete(((void**)((char*)fp - 0x40))[0], g_tagUI13eb8a4);
+    cleanup_delete(Slot(fp, -0x40), g_013eb8a4);
     return 0;
 }
 
@@ -378,7 +432,7 @@ void* __cdecl s01212620_cleanup(Frame fp)
 // @ 0x012126f0
 void* __cdecl s012126f0_cleanup(Frame fp)
 {
-    cleanup_delete(((void**)((char*)fp + 8))[0], g_tagUI13eb8a4);
+    cleanup_delete(Slot(fp, 8), g_013eb8a4);
     ((T_7a9610*)((char*)fp + 8))->d();
     eh_handler_tail((void*)0x01500450);
     return RET_NOT_REACHED_V(0);
@@ -403,26 +457,26 @@ struct Thunk_012138ae { void* f_0_012138ae(); };     // opaque: out-of-TU callee
 // @ 0x012138ae (source in src/game/SPEngine/_at_00770000.cpp)
 
 // ---- s01214320: more cleanup targets ------------------------------------------------------------------------
-struct T_576620 { void d(); };   // 0x00576620
-struct T_5765e0 { void d(); };   // 0x005765e0
+struct T_576620 : cAtomicRefPtr { void d() { this->cAtomicRefPtr::~cAtomicRefPtr(); } };   // 0x00576620
+struct T_5765e0 : cOwnedObjectPtr { void d() { this->cOwnedObjectPtr::~cOwnedObjectPtr(); } };   // 0x005765e0
 struct T_5725a0 { void d(); };   // 0x005725a0
-struct T_41e090 { void d(); };   // 0x0041e090
-struct T_41e730 { void d(); };   // 0x0041e730
-struct T_7c4000 { void d(); };   // 0x007c4000
+struct T_41e090 : TransformVec_s0041e090 { void d() { clearDtors(); } };   // 0x0041e090
+struct T_41e730 : FixedVec1536 { void d() { this->FixedVec1536::~FixedVec1536(); } };   // 0x0041e730
+struct T_7c4000 : SP::cViewer { void d() { this->SP::cViewer::~cViewer(); } };   // 0x007c4000
 struct T_69d350 { void d(); };   // 0x0069d350
-struct T_700ed0 { void d(); };   // 0x00700ed0
-struct T_421230 { void d(); };   // 0x00421230
+struct T_700ed0 { void d() { FreeHolder((void**)this); } };   // 0x00700ed0
+struct T_421230 : Elem24Vec { void d() { this->Elem24Vec::~Elem24Vec(); } };   // 0x00421230
 struct T_530670 { void d(); };   // 0x00530670
-struct T_571ee0 { void d(); };   // 0x00571ee0
-struct T_ae9670 { void d(); };   // 0x00ae9670
-struct T_933960 { void d(); };   // 0x00933960
-struct T_87d260 { void d(); };   // 0x0087d260
-struct T_421cf0 { void d(); };   // 0x00421cf0
+struct T_571ee0 : Variant_s00571ee0 { void d() { Clear(); } };   // 0x00571ee0
+struct T_ae9670 : C_00ae9670 { void d() { FUN_00ae9670(); } };   // 0x00ae9670
+struct T_933960 : WideStr { void d() { DeallocateSelf(); } };   // 0x00933960
+struct T_87d260 : Stream { void d() { DestroyB(); } };   // 0x0087d260
+struct T_421cf0 : SlotMessage { void d() { Destruct(); } };   // 0x00421cf0
 struct T_6c0fb0 { void d(); };   // 0x006c0fb0
-struct T_7cb390 { void d(); };   // 0x007cb390
-struct T_7c8490 { void d(); };   // 0x007c8490
-struct T_5f8910 { void d(); };   // 0x005f8910
-struct T_7ceda0 { void d(); };   // 0x007ceda0
+struct T_7cb390 : cOptionRetail { void d() { this->cOptionRetail::~cOptionRetail(); } };   // 0x007cb390
+struct T_7c8490 { void d() { ((void (__fastcall*)(void*))FUN_007c8490)(this); } };   // 0x007c8490
+struct T_5f8910 : SystemInfoData { void d() { this->SystemInfoData::~SystemInfoData(); } };   // 0x005f8910
+struct T_7ceda0 : RefHolder { void d() { ReleaseObject(); } };   // 0x007ceda0
 
 // counted reference released through its second vtable slot
 struct RefObj_s01214320 { virtual void addref(); virtual void release(); };
@@ -437,7 +491,7 @@ void Unwind_01214320(Frame fp)
 {
     ((T_7a9610*)((char*)fp + 0x0c))->d();
     ((T_7a9610*)((char*)fp + 0x0c))->d();
-    cleanup_delete(((void**)((char*)fp + 0x10))[0], g_tagUI13eb8a4);
+    cleanup_delete(Slot(fp, 0x10), g_013eb8a4);
 }
 
 // @ 0x01214420
@@ -449,7 +503,7 @@ void Unwind_01214420(Frame fp)
 // @ 0x012144d0
 void Unwind_012144d0(Frame fp)
 {
-    cleanup_delete(((void**)((char*)fp + 0x0c))[0], g_tagUI13eb8a4);
+    cleanup_delete(Slot(fp, 0x0c), g_013eb8a4);
     ((T_7a9610*)((char*)fp + 0x0c))->d();
     ((T_7a9610*)((char*)fp + 0x0c))->d();
 }
@@ -522,7 +576,7 @@ void Unwind_01214970(Frame fp)
 // @ 0x01214c50
 void Unwind_01214c50(Frame fp)
 {
-    cleanup_delete(((void**)((char*)fp - 0x50))[0], g_tagUI13eb8a4);
+    cleanup_delete(Slot(fp, -0x50), g_013eb8a4);
     ((T_7a9610*)((char*)fp - 0x54))->d();
     ((T_933960*)((char*)fp - 0x1c))->d();
 }
@@ -530,7 +584,7 @@ void Unwind_01214c50(Frame fp)
 // @ 0x01214c90
 void Unwind_01214c90(Frame fp)
 {
-    cleanup_delete(((void**)((char*)fp + 4))[0], g_tagUI13eb8a4);
+    cleanup_delete(Slot(fp, 4), g_013eb8a4);
     ((T_41e730*)((char*)fp - 0x38))->d();
 }
 
@@ -539,7 +593,7 @@ void Unwind_01214cc0(Frame fp)
 {
     release_ref_01214320(fp, -0x194);
     ((T_7c4000*)((char*)fp - 0x180))->d();
-    cleanup_delete(((void**)((char*)fp - 0x20))[0], g_tagUI13eb8a4);
+    cleanup_delete(Slot(fp, -0x20), g_013eb8a4);
 }
 
 // @ 0x01214d30
@@ -587,7 +641,7 @@ void Unwind_01214f50(Frame fp)
     ((T_7a9610*)((char*)fp - 0x70))->d();
     ((T_7a9610*)((char*)fp - 0x6c))->d();
     ((T_69d350*)((char*)fp - 0x68))->d();
-    cleanup_delete(((void**)((char*)fp - 0x74))[0], g_tagUI13eb8a4);
+    cleanup_delete(Slot(fp, -0x74), g_013eb8a4);
     ((T_69d350*)((char*)fp - 0x78))->d();
 }
 
@@ -597,7 +651,7 @@ void Unwind_01214fa0(Frame fp)
     ((T_7a9610*)((char*)fp - 0x4c))->d();
     ((T_7a9610*)((char*)fp - 0x48))->d();
     ((T_69d350*)((char*)fp - 0x44))->d();
-    cleanup_delete(((void**)((char*)fp - 0x54))[0], g_tagUI13eb8a4);
+    cleanup_delete(Slot(fp, -0x54), g_013eb8a4);
     ((T_69d350*)((char*)fp - 0x50))->d();
 }
 
@@ -635,7 +689,7 @@ void Unwind_012150f0(Frame fp)
 // @ 0x01215150
 void Unwind_01215150(Frame fp)
 {
-    for (int i = 0; i < 9; ++i) cleanup_delete(((void**)((char*)fp - 0x10))[0], g_tagUI13eb8a4);
+    for (int i = 0; i < 9; ++i) cleanup_delete(Slot(fp, -0x10), g_013eb8a4);
 }
 
 // @ 0x01215230 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
@@ -644,7 +698,7 @@ void Unwind_01215150(Frame fp)
 void Unwind_012152a0(Frame fp)
 {
     ((T_530670*)((char*)fp - 0x2ae0))->d();
-    cleanup_delete(((void**)((char*)fp - 0x2af0))[0], "Graphics/GIFUtils");
+    cleanup_delete(Slot(fp, -0x2af0), "Graphics/GIFUtils");
     ((T_87d260*)((char*)fp - 0x2ad0))->d();
     ((T_421cf0*)((char*)fp - 0x2abc))->d();
 }
@@ -656,12 +710,12 @@ void Unwind_012152a0(Frame fp)
 
 // the second tagged deallocator and the __CxxFrameHandler3 record emitter used by s01215e20
 extern "C" void __cdecl operator_delete_00926060(void* p, const char* tag, int a, int b, int c, int d);   // 0x00926060
-extern "C" void __cdecl free_two_00c2e4e0(void* b, void* a);   // 0x00c2e4e0
+void NoOp();   // 0x00c2e4e0 (merged empty function)
 extern "C" void Handler_FuncInfo(int funcinfo);
 
 // type-name tags passed to the tagged deallocators.
 extern "C" const char g_tag1411ab4[];   // 0x01411ab4  "App/ConfigManager/ResolutionInfo"
-extern "C" const char g_tag13f1fdc[];   // 0x013f1fdc
+extern const char kSwarm[];   // 0x013f1fdc
 extern "C" const char g_tag1412ecc[];   // 0x01412ecc
 extern "C" const char g_tag1412ea8[];   // 0x01412ea8
 extern "C" const char g_tag1412e84[];   // 0x01412e84
@@ -706,38 +760,33 @@ extern "C" const char g_tag141b18c[];   // 0x0141b18c
 extern "C" uint32_t* const g_pEhFlags0163a2ac = (uint32_t*)0x0163a2ac;   // 0x0163a2ac
 
 // extra destructor targets, one stub per distinct address
-struct T_7a4c90 { void d(); };   // 0x007a4c90
+struct T_7a4c90 : cObjectRef { void d() { Flush(); } };   // 0x007a4c90
 struct T_7051d0 { void d(); };   // 0x007051d0
-struct T_7d4660 { void d(); };   // 0x007d4660
+struct T_7d4660 : W_007d4660 { void d() { FUN_007d4660(); } };   // 0x007d4660
 struct T_a21380 { void d(); };   // 0x00a21380
 struct T_540520 { void d(); };   // 0x00540520
-struct T_5a2300 { void d(); };   // 0x005a2300
-struct T_7e2680 { void d(); };   // 0x007e2680
+struct T_5a2300 : Cam { void d() { ClearVtables(); } };   // 0x005a2300
+struct T_7e2680 : cActionsLocal { void d() { this->cActionsLocal::~cActionsLocal(); } };   // 0x007e2680
 struct T_7e3250 { void d(); };   // 0x007e3250
 struct T_7c65e0 { void d(); };   // 0x007c65e0
 struct T_7e27a0 { void d(); };   // 0x007e27a0
 struct T_6aadd0 { void d(); };   // 0x006aadd0
-struct T_4b5440 { void d(); };   // 0x004b5440
-struct T_572ab0 { void d(); };   // 0x00572ab0
+struct T_4b5440 : RefVecObj { void d() { FUN_004b5440(); } };   // 0x004b5440
+struct T_572ab0 : EA::Messaging::HandlerRegistration { void d() { Unregister(); } };   // 0x00572ab0
 struct T_67e0f0 { void d(); };   // 0x0067e0f0
-struct T_931e70 { void d(); };   // 0x00931e70
-struct T_7eb7b0 { void d(); };   // 0x007eb7b0
-struct T_a23920 { void d(); };   // 0x00a23920
-struct T_936740 { void d(); };   // 0x00936740
+struct T_931e70 : EA::IO::FileStream { void d() { this->EA::IO::FileStream::~FileStream(); } };   // 0x00931e70
+struct T_7eb7b0 { void d() { ((void (__fastcall*)(void*))FUN_007eb7b0)(this); } };   // 0x007eb7b0
+struct T_a23920 : RefVec { void d() { this->RefVec::~RefVec(); } };   // 0x00a23920
+struct T_936740 : EA::SharedLibraryRegistry { void d() { this->EA::SharedLibraryRegistry::~SharedLibraryRegistry(); } };   // 0x00936740
 struct T_553e00 { void d(); };   // 0x00553e00
-struct T_7e6690 { void d(); };   // 0x007e6690
+struct T_7e6690 : PtrDel { void d() { del(); } };   // 0x007e6690
 struct T_6b5240 { void d(); };   // 0x006b5240
 struct T_52ec00 { void d(); };   // 0x0052ec00
-struct T_76e1e0 { void d(); };   // 0x0076e1e0
-struct T_429480 { void d(); };   // 0x00429480
+struct T_76e1e0 : SpVec { void d() { DeallocateSelf(); } };   // 0x0076e1e0
+struct T_429480 : Elem56 { void d() { this->Elem56::~Elem56(); } };   // 0x00429480
 struct T_5477e0 { void d(); };   // 0x005477e0
-struct T_83f8f0 { void d(); };   // 0x0083f8f0
+struct T_83f8f0 { void d() { RefRelease((int**)this); } };   // 0x0083f8f0
 
-// read one compiler-assigned slot of the owning frame (negative = local, positive = incoming argument)
-static inline void* Slot(Frame fp, int off)
-{
-    return *(void**)((char*)fp + off);
-}
 template <class T> static inline void Clean(Frame fp, int off)                    // lea ecx,[ebp+N]; jmp dtor
 {
     ((T*)((char*)fp + off))->d();
@@ -752,7 +801,7 @@ template <class T> static inline void CleanPtrAdd(Frame fp, int off, int add)   
 }
 static inline void Del(Frame fp, int off, const char* tag)                        // push 0 x4; push tag; push [ebp+N]; call
 {
-    operator_delete__(Slot(fp, off), tag, 0, 0, 0, 0);
+    operator delete(Slot(fp, off), tag, 0, 0, 0, 0);
 }
 static inline void DelOther(Frame fp, int off, const char* tag)
 {
@@ -842,7 +891,7 @@ void Unwind_01215e20_handler()
 // @ 0x01215ef0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_01215ef0(Frame fp)
 {
-    free_two_00c2e4e0(Slot(fp, -0x10), Slot(fp, 0x0c));
+    ((void (__cdecl*)(void*, void*))NoOp)(Slot(fp, -0x10), Slot(fp, 0x0c));
 }
 // the `mov eax,0x01503e7c; jmp __CxxFrameHandler3` record after the free
 void Unwind_01215ef0_handler()
@@ -1078,7 +1127,7 @@ void Unwind_01216ee0_handler()
 // @ 0x012171f0  (tagged delete of [ebp-0x10], FuncInfo 0x01504fa8)
 void Unwind_012171f0(Frame fp)
 {
-    Del(fp, -0x10, g_tag13f1fdc);
+    Del(fp, -0x10, kSwarm);
 }
 
 // @ 0x01217220  (one destructor thunk, FuncInfo 0x01504fd4)
@@ -1125,7 +1174,7 @@ void Unwind_01217470(Frame fp)
     Clean<T_530670>(fp, -0x1c);
     Clean<T_530670>(fp, -0x4c);
     Clean<T_5477e0>(fp, -0xb8);
-    free_two_00c2e4e0(Slot(fp, -0xe0), Slot(fp, -0xbc));
+    ((void (__cdecl*)(void*, void*))NoOp)(Slot(fp, -0xe0), Slot(fp, -0xbc));
     Clean<T_530670>(fp, -0x2c);
     Clean<T_530670>(fp, -0x94);
 }

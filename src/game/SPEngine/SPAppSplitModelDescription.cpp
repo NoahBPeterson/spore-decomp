@@ -22,6 +22,7 @@ namespace EA {
 namespace Swarm {
 struct cEffectsParser_s535880 {  // defined in Swarm/EffectsParser.cpp
     int GetInheritedB(int, int, void*);  // 0x00a6f0d0
+    int GetInheritedDescription(int, int, void*);  // 0x00a6f090
 }; } }
 struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
     void InstallA(char const*, int, int);  // 0x00a6f9c0
@@ -87,6 +88,8 @@ public:
 }  // namespace Swarm
 }  // namespace EA
 
+namespace EA { namespace ArgScript { struct cBlockCommandBase { ~cBlockCommandBase(); }; } }   // UTFSpore_Win32/Commands.cpp
+
 namespace {
 
 // Retail EA::ArgScript::cIParser vtable is shifted +1 slot (+4B) relative to the dev header
@@ -146,7 +149,8 @@ inline cRetailArgScriptParser* RetailParser(EA::ArgScript::cIParser* parser)
 struct cBlockCommandBase : public EA::ArgScript::cCommandBase {
     void* mChildState;      // +0x0c
     char  mCommands[0x20];  // +0x10
-    void DestroyBase();     // 0x0083cd90
+    void DestroyBase()      // 0x0083cd90
+    { ((EA::ArgScript::cBlockCommandBase*)this)->~cBlockCommandBase(); }
     void BaseOnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state); // 0x0083c780
     void SetUserData(void* data);                                                      // 0x00fd9450
 };
@@ -344,7 +348,12 @@ cSafeDynamicKernelStorage* cSafeDynamicKernelStorage::ConstructFrom(const cSafeD
 // declarations for cDescCtx::FUN_007dfd90 (slice s007df780), shared with _at_007d0000.cpp
 struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
     void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
+    void AddAnonDescription(EA::ArgScript::cArguments*, int, int, bool);      // 0x00a6fd40
 };
+inline void EA::Swarm::cEffectsParser::AddAnonDescription(void* args, int type, void* desc, int flag)
+{
+    ((cEffectsParser_s00a6_f110__g7*)this)->AddAnonDescription((EA::ArgScript::cArguments*)args, type, (int)desc, flag != 0);
+}
 namespace EA { namespace ArgScript {
 class cArguments_s007d_f780 { public: };
 } }
@@ -413,17 +422,17 @@ struct SplitModelKernelEffect_s007dfe80 : AppPropsFields_s007dfe80 {
 __declspec(noinline)
 SplitModelKernelEffect_s007dfe80::SplitModelKernelEffect_s007dfe80()
 {
-    *(void**)this = (void*)gSplitModelKernelEffectVtable_007dfe80;
+    *(void**)this = gSplitModelKernelEffectVtable_007dfe80;
     m34 = 0x30aa211;
     m3c = 0;
-    m38 = (void*)kMapDescriptionVtable;
+    m38 = kMapDescriptionVtable;
     m44 = 0;
     m48 = 0;
     m40 = -1;
-    void* p = (void*)((char*)gEmptyString16);
+    void* p = (char*)gEmptyString16;
     m4c = p;
     m50 = p;
-    m54 = (void*)(((char*)gEmptyString16) + 1);
+    m54 = ((char*)gEmptyString16) + 1;
 }
 
 // @ 0x007dfed0
@@ -666,7 +675,6 @@ struct il2c_vc0_007e07f0 {
     virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
     virtual void s32(); virtual void s33(); virtual void s34(); virtual int s35(int);
 };
-struct C_00a6f090_007e07f0 { void FUN_00a6f090(unsigned int, unsigned int, unsigned int); };
 
 // @ 0x007e07f0
 extern "C" void __fastcall FUN_007e07f0(char* self, int edx_unused, int a4)
@@ -688,17 +696,17 @@ extern "C" void __fastcall FUN_007e07f0(char* self, int edx_unused, int a4)
     t1005 = (int)((int)(self));
     t1006 = (int)((int)(a4));
     t1009 = (int)((EA::ArgScript::cArguments*)(t1006))->MainArguments((int *)((unsigned int)(t1003)), (unsigned int)((int)1), (unsigned int)((int)3));
-    t1010 = (int)(t1009);
+    t1010 = t1009;
     t1011 = (int)(*(int*)((char*)(t1010)));
-    t1012 = (int)(t1011);
+    t1012 = t1011;
     t1014 = (int)strlen((const char*)(t1012));
-    t1015 = (int)(t1014 + t1011);
+    t1015 = t1014 + t1011;
     t1016 = (int)(t1005 + (int)64);
     ((BasicString*)(t1016))->assign((const char *)((unsigned int)(t1011)), (const char *)((unsigned int)(t1015)));
     t1020 = (int)((int)(a4));
     if (t1020 > (int)1) {
         t1021 = (int)(*(int*)((char*)(t1005) + 48));
-        ((C_00a6f090_007e07f0*)(t1021))->FUN_00a6f090((unsigned int)(t1010), (unsigned int)(t1020), (unsigned int)((int)41));
+        ((EA::Swarm::cEffectsParser_s535880*)(t1021))->GetInheritedDescription(t1010, t1020, (void*)41);
     }
     t1025 = (int)(*(int*)((char*)(t1005) + 4));
     ((il2c_vc0_007e07f0*)(t1025))->s35((int)(t1005));

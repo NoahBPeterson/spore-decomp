@@ -101,9 +101,11 @@ struct Vec3_0059b390 {
     Vec3_0059b390(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     Vec3_0059b390 operator+(const Vec3_0059b390& o) const { return Vec3_0059b390(x + o.x, y + o.y, z + o.z); }
 };
-Vec3_0059b390* FUN_0059aed0(Vec3_0059b390* out, const Vec3_0059b390* v, const float* q);   // 0x0059aed0
-
 }  // namespace Simulator
+
+struct cVec3 { float x, y, z; cVec3() {} cVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
+struct cQuat;
+namespace mig59acb0 { namespace port59aed0 { cVec3 Rotate(const cVec3& v, const cQuat& q); }}  // 0x0059aed0
 
 using namespace Simulator;
 
@@ -114,9 +116,7 @@ void cAnimatedData::FUN_0059b390()
     if (p) {
         const Vec3_0059b390* pos = (const Vec3_0059b390*)p->mPosition;
         Vec3_0059b390 q(0.0f, -1.5f, 0.5f);
-        Vec3_0059b390 tmp;
-        Vec3_0059b390* v = FUN_0059aed0(&tmp, &q, p->mOrientation);
-        Vec3_0059b390 r = *v + *pos;
+        Vec3_0059b390 r = *(const Vec3_0059b390*)&mig59acb0::port59aed0::Rotate(*(const cVec3*)&q, *(const cQuat*)p->mOrientation) + *pos;
         mField58 = r.x;
         mField5c = r.y;
         mField60 = r.z;

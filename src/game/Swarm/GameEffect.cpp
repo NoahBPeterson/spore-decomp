@@ -10,6 +10,7 @@
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "cSPMatrix3.h"
 #include "cSPTransform.h"
+#include "EA/Swarm/cTransform.h"
 #include "cSPVector3.h"
 #include "SP/EastlStandIns.h"
 namespace EA { namespace Messaging { class Server; }}
@@ -223,10 +224,10 @@ struct cSPTransform_s00a9_78d0                    // 0x38 bytes
 	float   mOffsetZ;                  // +0x0c
 	float   mScale;                    // +0x10
 	Matrix3 mRotation;                 // +0x14
-	void PreTransformBy(const void* xform);   // 0x00537f40 (cTransform::PreTransformBy)
-};
-struct cSPTransformOps {
-	cSPTransformOps* Assign(const void* src);  // 0x00537dc0
+	__forceinline void PreTransformBy(const void* xform)   // 0x00537f40
+	{
+		reinterpret_cast<EA::Swarm::cTransform*>(this)->PreTransformBy(*static_cast<const EA::Swarm::cTransform*>(xform));
+	}
 };
 struct cGameDescription
 {
@@ -506,7 +507,7 @@ void EA::Swarm::cGameEffect::SetTransform(void* xform, const cSPTransform_s00a9_
 	tmp.mScale = src->mScale;
 	((rw::math::fpu::Matrix33Template<float, 0>*)&tmp.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(src->mRotation)));
 	tmp.PreTransformBy(xform);
-	reinterpret_cast<cSPTransformOps*>(&mTransform)->Assign(&tmp);
+	reinterpret_cast<cSPTransform&>(mTransform) = reinterpret_cast<const cSPTransform&>(tmp);   // 0x00537dc0
 }
 
 // globals this file uses, with the values the game starts with

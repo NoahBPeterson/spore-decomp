@@ -33,8 +33,8 @@ typedef cSPVector3 Vector3;
 using SP::cGameNounManager;
 using SP::cStarManager;
 using SP::cEmpire;
-struct cStarManager_s0105bfb0 {  // 0x00ba9370 cStarManager::GetEmpireByID (thiscall, ret 4)
-    cEmpire* FUN_00ba9370(uint32_t empireID);
+struct cStarManager_s00ba_8830 {  // 0x00ba9370 cStarManager::GetEmpireByID (thiscall, ret 4)
+    int GetEmpireByID(unsigned int empireID);
 };
 
 // unnamed retail callees and globals (address in the comment)
@@ -673,7 +673,7 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
         if (!ListContains(vehicles, empireID))
             continue;
         ship->FUN_00c389c0(3, 1);
-        cEmpire* empire = ((cStarManager_s0105bfb0*)SP::StarManager())->FUN_00ba9370(ship->GetPoliticalID());
+        cEmpire* empire = (cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(ship->GetPoliticalID());
         if (!empire)
             continue;
         uint32_t soundID = 0;

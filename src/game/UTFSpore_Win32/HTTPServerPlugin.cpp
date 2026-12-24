@@ -13,13 +13,19 @@ void  MemCopy(void* d, const void* s, unsigned n);          // 0x011e073e
 extern "C" void __cdecl EASTL_allocator_deallocate(void* p);   // 0x00f47380
 #define EASTL_ALLOC_FILE \
   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+struct PackStr {  // defined in SPEngine/SPID.cpp
+    void Insert(char* pos, const char* first, const char* last);   // 0x0068c9e0
+};
 struct EStr {
     char* mpBegin;   // 0
     char* mpEnd;     // 4
     char* mpCap;     // 8
 
     EStr* replace_0091ba20(char* first, char* last, const char* newFirst, const char* newLast); // 0x0091b880
-    void insert(char* position, const char* first, const char* last);   // 0x0068c9e0
+    void insert(char* position, const char* first, const char* last)
+    {
+        ((PackStr*)this)->Insert(position, first, last);
+    }
 
     char* DoAllocate(u32 n) { return (char*)operator new[](n, "EASTL", 0, 0, EASTL_ALLOC_FILE, 0xd1); }
     void DeallocateSelf()

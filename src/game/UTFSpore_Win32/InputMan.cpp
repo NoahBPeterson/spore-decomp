@@ -16,8 +16,8 @@ extern "C" __declspec(dllimport) void* __stdcall LoadLibraryA(const char* name);
 extern "C" __declspec(dllimport) void* __stdcall GetProcAddress(void* h, const char* name);
 extern "C" __declspec(dllimport) void* __stdcall GetModuleHandleA(const char* name);
 extern "C" int __stdcall DirectInput8Create(void* hinst, unsigned version, const void* riid, void** out, void* outer); // 0x012094e0
-extern "C" char g_14f8f44[];   // 0x014f8f44  IID_IDirectInput8W
-extern "C" char g_14f8e9c[];   // 0x014f8e9c  c_dfDIJoystick2
+extern "C" char IID_IDirectInput8W[];   // 0x014f8f44  (dxguid)
+extern "C" char c_dfDIJoystick2[];      // 0x014f8e9c  (dinput8)
 #include <math.h>
 #include <string.h>
 #include "EA/Allocator/ICoreAllocator.h"
@@ -86,10 +86,10 @@ struct XINPUT_STATE_ {
     unsigned long dwPacketNumber;
     XINPUT_GAMEPAD_ Gamepad;
 };
-extern unsigned long (__stdcall *g_XInputGetState)(unsigned long, XINPUT_STATE_*);        // 0x1667a5c
-extern unsigned long (__stdcall *g_XInputSetState)(unsigned long, void*);                 // 0x1667a60
-extern unsigned long (__stdcall *g_XInputGetCapabilities)(unsigned long, unsigned long, void*); // 0x1667a64
-extern unsigned long (__stdcall *g_XInputGetDSoundAudioDeviceGuids)(unsigned long, void*, void*); // 0x1667a68
+unsigned long (__stdcall *g_XInputGetState)(unsigned long, XINPUT_STATE_*);        // 0x1667a5c
+unsigned long (__stdcall *g_XInputSetState)(unsigned long, void*);                 // 0x1667a60
+unsigned long (__stdcall *g_XInputGetCapabilities)(unsigned long, unsigned long, void*); // 0x1667a64
+unsigned long (__stdcall *g_XInputGetDSoundAudioDeviceGuids)(unsigned long, void*, void*); // 0x1667a68
 extern bool g_bXInputInitialized;                                                          // 0x1667a58
 namespace EA {
 namespace Input {
@@ -446,7 +446,7 @@ struct RetailWindowMgr {
 // ---- items of slice s00958a70 end
 
 // ---- items of slice s008d1b30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" wchar_t* StrIStrW(wchar_t* hay, wchar_t* needle);
+short* StrIStrW(short* hay, short* needle);                        // 0x0092cc90, EACRT.cpp
 struct IDirectInput8W__s008d_1b30 {
     virtual long __stdcall QueryInterface(void*, void**);
     virtual long __stdcall AddRef();
@@ -698,14 +698,14 @@ bool EA::Input::InputMan::Init()
     mnDIEnumCount = 0;
     if (!bXInput) {
         void* hinst = GetModuleHandleA(0);
-        if (DirectInput8Create(hinst, 0x800, g_14f8f44, (void**)&mpDI, 0) >= 0 &&
+        if (DirectInput8Create(hinst, 0x800, IID_IDirectInput8W, (void**)&mpDI, 0) >= 0 &&
             ((DI8Real_s008d1df0*)mpDI)->EnumDevices(4, (void*)EnumDeviceCallback, this, 1) >= 0 &&
             mnDIEnumCount != 0) {
             for (unsigned i = 0; i < mnDIEnumCount; ++i) {
                 EA::Input::Controller* c = &mController[i];
                 c->mpDIController = mpDIEnumControllers[i];
                 DIDevice8Real_s008d1df0* dev = (DIDevice8Real_s008d1df0*)c->mpDIController;
-                dev->SetDataFormat(g_14f8e9c);
+                dev->SetDataFormat(c_dfDIJoystick2);
                 if (dev->Acquire() >= 0)
                     c->mbAvailable = true;
                 DIDeviceCaps_s008d1df0 caps;
@@ -910,7 +910,7 @@ void EA::Input::InputMan_s008d_1b30::GetControllerDeviceInfo(unsigned idx, Devic
         return;
     wcsncpy(info->name, *(wchar_t**)(caps + 0x40), 0x40);
     info->name[0x40 - 1] = 0;
-    if (StrIStrW(info->name, L"xbox") && StrIStrW(info->name, L"360")) {
+    if (StrIStrW((short*)info->name, (short*)L"xbox") && StrIStrW((short*)info->name, (short*)L"360")) {
         wcscpy(info->name, L"XInput Controller");
         info->unused = 3;
         return;
@@ -919,9 +919,9 @@ void EA::Input::InputMan_s008d_1b30::GetControllerDeviceInfo(unsigned idx, Devic
     memset(fmt, 0, 0x23c);
     *(unsigned*)(fmt + 4) = 0x240;
     if (c->mpDIController->SetDataFormat(fmt) < 0 ||
-        c->mpDIController->SetProperty((void*)0x0, (void*)0x10) < 0) {
-        if (c->mpDIController->SetProperty((void*)0x0, (void*)0x8) < 0 ||
-            c->mpDIController->SetProperty((void*)0x0, (void*)0x14) < 0)
+        c->mpDIController->SetProperty(0, (void*)0x10) < 0) {
+        if (c->mpDIController->SetProperty(0, (void*)0x8) < 0 ||
+            c->mpDIController->SetProperty(0, (void*)0x14) < 0)
             return;
     }
     info->unused = 1;

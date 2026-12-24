@@ -47,7 +47,7 @@ static const EA::COM::InterfaceId kIID_FrameWinProc = (EA::COM::InterfaceId)0xcf
 static const EA::COM::InterfaceId kIID_IWindow      = (EA::COM::InterfaceId)0xeeee8218;
 
 // Retail vtable symbols referenced by destructor/deleting destructor
-extern "C" char g_vftableSerializableBase[];  // 0x013ec458
+extern "C" char g_13ec458[];                  // 0x013ec458 shared serializable base vtable
 extern "C" char g_vftableFrameSetSer[];       // 0x014467ac
 extern "C" char g_vftableFrameSet[];          // 0x014467bc
 extern "C" int g_listNodeOffset = -4;             // 0x01440aec
@@ -178,9 +178,12 @@ struct WString {
 
 };
 
+struct Element { void GatherValues(void* a, void* b); };  // defined in UTFSpore_Win32/Form.cpp
 struct FormOps {
     bool GetFormActionURI(FixedWString96* outAction);                    // 0x008e4b10
-    void GatherFormData(void (*callback)(const wchar_t*, const wchar_t*, void*), WString* outQuery); // 0x008e4f00
+    __forceinline void GatherFormData(void (*callback)(const wchar_t*, const wchar_t*, void*), WString* outQuery) {
+        ((Element*)this)->GatherValues((void*)callback, outQuery);      // 0x008e4f00
+    }
 };
 
 extern "C" IResourceProvider* GetResourceProvider(void) throw(...);                                                     // 0x008fe480
@@ -336,7 +339,7 @@ __thiscall cXHTMLFrameSet::~cXHTMLFrameSet()
     mJobQueue.Destroy();
     if (mFrameMap.mpBegin != 0)
         operator delete[](mFrameMap.mpBegin);
-    mVftable2 = g_vftableSerializableBase;
+    mVftable2 = g_13ec458;
     mVftable = vtbl_cEditorResource;
 }
 
@@ -373,7 +376,7 @@ void* __thiscall cXHTMLFrameSet::DeletingDestructor(uint8_t flags)
     mJobQueue.Destroy();
     if (mFrameMap.mpBegin != 0)
         operator delete[](mFrameMap.mpBegin);
-    mVftable2 = g_vftableSerializableBase;
+    mVftable2 = g_13ec458;
     mVftable = vtbl_cEditorResource;
     if ((flags & 1) != 0)
         operator delete[](this);
@@ -422,7 +425,7 @@ void __thiscall FrameMapVector::DoInsertValue(FrameMapEntry* pos, FrameMapEntry*
 // @ 0x00996cc0
 __thiscall cXHTMLFrameSet::cXHTMLFrameSet(FrameFactoryFn frameFactory)
 {
-    *(void* volatile*)&mVftable2 = g_vftableSerializableBase;
+    *(void* volatile*)&mVftable2 = g_13ec458;
     mRefCount = 0;
     mVftable = g_vftableFrameSet;
     mVftable2 = g_vftableFrameSetSer;

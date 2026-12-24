@@ -509,8 +509,9 @@ class cWrap : public IResBase, public IRC {
   AutoRef<IRef> m10;     // +0x10
   cRender2D* m14;        // +0x14
   cWrap(IProv* prov, IRef* ref);
-  static void operator delete(void* p);
-  void* operator new(unsigned sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+  static void operator delete(void* p) { ::operator delete[](p); }
+  void* operator new(unsigned sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line)
+  { return ::operator new[](sz, pName, flags, debugFlags, pFile, line); }
 };
 class PropRefVec {
  public:
@@ -824,6 +825,7 @@ struct SPUILayout : ObjT2 {
 };
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 typedef ObjT1 Win;
+namespace EA { namespace Allocator { class LinearAllocator { public: void Reset(void*); }; } }
 struct Node { Node* pNext; uint32_t e; uint32_t f; };
 struct LinearAllocator {
   char pad0[4];
@@ -833,7 +835,7 @@ struct LinearAllocator {
   uint32_t mB;     // +0x10
   char pad14[0xc];
   Node* mpNode;    // +0x20
-  void Other(uint32_t v);
+  void Other(uint32_t v) { ((EA::Allocator::LinearAllocator*)this)->Reset((void*)v); }   // 0x00928c40
   void Set(uint32_t v);
   void Next();
 };

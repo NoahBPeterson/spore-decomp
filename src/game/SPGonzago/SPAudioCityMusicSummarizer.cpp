@@ -7,6 +7,11 @@
 #include "EA/Stopwatch.h"
 #include "cSPUILayout.h"
 #include <string.h>
+namespace EA { namespace ResourceMan { class Key; } }
+class KeyVector {  // defined in SPGonzago/SPStarManager.cpp
+public:
+    void DoInsertValue(EA::ResourceMan::Key* pos, const EA::ResourceMan::Key& value);  // 0x004e3e10
+};
 
 // ---- items of slice s00ea34f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -19,7 +24,6 @@ struct ParamVec {
   MatchParam* mpBegin_00;
   MatchParam* mpEnd_04;
   MatchParam* mpCap_08;
-  void DoInsertKey(MatchParam* pos, const MatchParam& value);  // 0x004e3e10
   void Insert(const MatchParam& value)
   {
     MatchParam* slot = mpEnd_04;
@@ -28,14 +32,14 @@ struct ParamVec {
       if (slot)
         *slot = value;
     } else {
-      DoInsertKey(slot, value);
+      ((KeyVector*)this)->DoInsertValue((EA::ResourceMan::Key*)slot, *(const EA::ResourceMan::Key*)&value);
     }
   }
 };
-struct DeclareParam {
-  MatchParam mParam_00;
-  DeclareParam(u32 group, u32 type);                           // 0x00558bc0
-};
+static __forceinline const MatchParam& AsParam(const SP::FunctionalMatch::DeclareParam& d)
+{
+  return *(const MatchParam*)&d;
+}
 // ---- items of slice s00ea34f0 end
 
 // @ 0x00ea42c0
@@ -43,6 +47,6 @@ bool __stdcall FUN_00ea42c0(const MatchParam* param, ParamVec* vec)
 {
   bool matches = param->mGroup_04 == 0x4f684a4;
   if (matches)
-    vec->Insert(DeclareParam(0x2dc9d1e, 0x4f684a4).mParam_00);
+    vec->Insert(AsParam(SP::FunctionalMatch::DeclareParam(0x2dc9d1e, 0x4f684a4)));
   return matches;
 }

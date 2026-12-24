@@ -126,17 +126,20 @@ template <class T> struct AutoRef {
     AutoRef(const AutoRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~AutoRef() { if (mpObject) mpObject->Release(); }
 };
+struct cVectorBase { void DtorSharedLibVec(); };   // 0x005c7f10
+struct SpRefSlot;
+struct SpHandlerVec { void f(SpRefSlot*, SpRefSlot const&); };   // 0x005c8480
 template <class T> struct SPVec {
     T* mpBegin;
     T* mpEnd;
     T* mpCapacity;
     SPVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~SPVec();
+    ~SPVec() { ((cVectorBase*)this)->DtorSharedLibVec(); }
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     T* erase(T* first, T* last);
     void clear() { erase(mpBegin, mpEnd); }
     T* insert(T* pos, const T& v);
-    void DoInsertValueEnd(T* pos, const T& v);
+    void DoInsertValueEnd(T* pos, const T& v) { ((SpHandlerVec*)this)->f((SpRefSlot*)pos, *(const SpRefSlot*)&v); }
 };
 struct RefCountVBase {
     virtual void Dtor_();
@@ -185,7 +188,7 @@ struct KeyArray {
     ~KeyArray() {
         if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin);
     }
-    static void EASTL_allocator_deallocate(void*);
+    static void EASTL_allocator_deallocate(void* p) { operator delete[](p); }
 };
 struct ResourceManager_ {
     virtual int a0(); virtual int a1(); virtual int a2(); virtual int a3(); virtual int a4();
@@ -329,8 +332,8 @@ virtual void s61();
 virtual void s62();
 virtual void s63();
 };
+struct ISimTicker_s0080_1400 { bool SmoothTickToggle(); };   // 0x00801400
 struct ISimTicker {
-    char SmoothTickToggle();   // 0x00801400
     void Enable(char enable);  // 0x010829f0
 };
 namespace SP { class cSPSimTicker : public ISimTicker {}; }
@@ -382,6 +385,10 @@ public:
     RCObj* mWorldEffects[3];               // 0x90  world-layout transition effects
 };
 char gEmptyString;                                     // 0x01667bac
+namespace eastl {
+struct allocator_s0060_b730;
+template <class T, class A> struct basic_string_s0060_b730 { basic_string_s0060_b730& append(const T*); };   // 0x0060c4e0
+}
 class EAString {
 public:
     char* mpBegin;        // +0x00
@@ -398,7 +405,7 @@ public:
         if (mpCapacity - mpBegin > 1 && mpBegin != 0)
             operator delete(mpBegin);
     }
-    EAString& append(const char* pText);   // 0x0060c4e0
+    void append(const char* pText) { ((eastl::basic_string_s0060_b730<char, eastl::allocator_s0060_b730>*)this)->append(pText); }   // 0x0060c4e0
     const char* c_str() const { return mpBegin; }
 };
 // ---- items of slice s00b1d870 end
@@ -791,7 +798,7 @@ bool PaintSystemHost::SetPlayMode(int mode)
     if (mode == -2)
         mode = m24;
     if (mode != m20) {
-        const char bTickerEnabled = SP::SimTicker()->SmoothTickToggle();
+        const bool bTickerEnabled = ((ISimTicker_s0080_1400*)SP::SimTicker())->SmoothTickToggle();
         SP::SimTicker()->Enable(0);
         SP::StateManager()->SwitchToState(ChangeEnvironmentMode(m20, mode));
         mb28 = true;

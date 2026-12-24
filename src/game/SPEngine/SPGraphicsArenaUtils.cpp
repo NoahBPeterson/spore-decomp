@@ -28,7 +28,6 @@ using rw::core::arena::Arena;
 // ---- items of slice s006c1cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
-extern u32   sub_928a30(u32, u32, int,int,int,int,int,int);   // create render object
 extern void* g_lightManager;                                  // 0x16c8b44
 struct LightMgr {
     u32 Create(u32 a, u32 b, int c, int d, int e, int f, int g, int h);
@@ -96,8 +95,11 @@ extern void* arenaGetResourceDescriptor(void* out, int size, int a, u32 magic,
                                         void* sections, void* desc, void* mgr);         // 0x011e3190
 extern void* arenaInitialize(void* arr, int size, int a, u32 magic,
                              void* sections, void* desc, void* mgr);                    // 0x011e3f20
+struct ArenaOwner {  // defined in RenderWare/rwarena.cpp
+    void Finalize(int arena);   // 0x011e3ed0
+};
 struct ArenaManager {
-    void Finalize(void* arena);   // 0x011e3ed0
+    __forceinline void Finalize(void* arena) { ((ArenaOwner*)this)->Finalize((int)arena); }
 };
 extern "C" char g_140a5a8[];      // 0x0140a5a8 vtable of the baked arena resource
 extern "C" void* g_140a578[];     // 0x0140a578 vtable of the arena-manager probe; slot 1 (0x0140a57c) finds the manager
@@ -118,7 +120,6 @@ struct BakedFrameRec {
 // ---- items of slice s006c1cd0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern u32   sub_928a30(u32, u32, int,int,int,int,int,int);   // create render object
 extern void  sub_11fb220(u32);                                // free
 extern void  RegisterKDTreeAsset(void*, void*, void*, int, int, int, const char*);
 extern void* arenaGetResourceDescriptor(void* out, int size, int a, u32 magic,

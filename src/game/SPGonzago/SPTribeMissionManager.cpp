@@ -46,7 +46,8 @@ struct cUIMissionCardPanel_s00e1_7c10 {  // defined in SPGonzago/SPUIMissions.cp
 // unnamed retail callees and globals (address in the comment)
 extern "C" void FUN_00bca960() throw(...);
 namespace Simulator { bool Valid_00b6f550(unsigned, IRefLite**); }  // 0x00b6f550
-extern "C" void fn_00cd37b0();
+struct HashTable;
+extern "C" void ReadSTLMapT(void* stream, HashTable* map) throw(...);  // 0x00cd37b0
 extern "C" void FUN_00b6fc90() throw(...);
 
 // ---- items of slice s0135d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -69,7 +70,6 @@ struct T {
 };
 T gTribeToTribeMissionVarInfo, gTribeToTribeMissionMapVarInfo;
 extern "C" void FUN_00bca960() throw(...);
-extern "C" void fn_00cd37b0();
 extern "C" void FUN_00b6fc90() throw(...);
 // ---- items of slice s0135d100 end
 
@@ -83,7 +83,6 @@ struct WString {                    // eastl::basic_string<wchar_t>, 12 bytes
     wchar_t* mBegin;
     wchar_t* mEnd;
     wchar_t* mCap;
-    void F_0056e2d0(const WString* src);   // copy ctor
 };
 struct HashNode {
     uint32_t  mKey;     // +0x00
@@ -119,13 +118,6 @@ __declspec(noinline) inline unsigned char MissionMgrBase::Write(void* stream)
     MissionMgr::Write((SP::cIObjectDatabaseOStream*)stream);
     return 1;
 }
-struct cVarListSerializer {
-    char mData[0xa14];
-    void Ctor(void* obj, void* list, unsigned int sig);     // 0x692f90 (ret 0xc)
-    bool Read(void* stream);                                // 0x693e10
-};
-void          WriteUint32(void* s, void* p, int a, int b);   // 0x0093aa70
-WString*      F_0093c5a0(WString* out, const char* s, int n); // 0x0093c5a0
 struct CUnk { virtual void AddRef(); virtual void Release(); };
 struct LocalInputState {
     char mPad[0x10];                                             // +0x1e0 .. +0x1ef
@@ -133,8 +125,9 @@ struct LocalInputState {
     void OnMouseUp(int button, float x, float y, int state);     // 0x00697af0
     void OnMouseWheel(float x, float y, int button);             // 0x00697b20
 };
+class IMission;
 struct cUIMissionCardPanel {
-    unsigned char HasMissionCard(void* card);   // 0x00e15cd0 thiscall ret 4
+    bool HasMissionCard(IMission* card);        // 0x00e15cd0 thiscall ret 4
     void ExpandMissionCard(void* card);          // 0x00e15b90 thiscall ret 4
     void SetupMissionCard(void* card, int a, int b, int c); // 0x00e18200 thiscall ret 0x10
 };
@@ -165,26 +158,13 @@ struct TM {
     unsigned char mbCityHallRegistered; // +0x3a0
 
     void M_b6f4e0(void* a);
-    void M_b70820();
 
     void F_cd35c0(int a, int b);
     void F_cd3610();
     void F_cd3650();
     void F_cd3670(void* a);
     void F_cd3760(int a);
-    TM* F_cd4070(int id);
-    void F_cd40f0(void* p);
-    unsigned char F_cd4160(void* p);
-    void F_cd4180(int a, float f1, float f2, int b);
-    void F_cd41d0(float f1, float f2, int a);
-    void F_cd4220(int a, float f1, float f2, int b);
-    void F_cd43c0(int a);
-    bool F_cd4490();
-    unsigned int F_cd4460(int a);
-    unsigned int F_cd44a0();
-    unsigned int F_cd44e0(void* a, void* b);
     // PostTerrainAction is a free cdecl function (see below).
-    void F_cd3e60();
 
     // Tribe-mission / strategy members
     unsigned char WriteTribe(void* stream);            // 0x00cd3480
@@ -226,7 +206,7 @@ struct Mgr_cd3480 {
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void OnMission(void* mission);                       // +0x30
 };
-static inline void WriteU32_cd3480(void* s, uint32_t v) { WriteUint32(s, &v, 1, 0); }
+static inline void WriteU32_cd3480(void* s, uint32_t v) { EA::IO::WriteUint32((EA::IO::IStream*)s, &v, 1, 0); }
 unsigned char TM::WriteTribe(void* stream)
 {
     WriteU32_cd3480(((StreamOwner_cd3480*)stream)->GetIO()->GetStream(), 0xf4336f3c);
@@ -235,10 +215,9 @@ unsigned char TM::WriteTribe(void* stream)
         if (m->GetState() == 5)
             ((Mgr_cd3480*)((char*)this - 8))->OnMission(mpDisplayedTutorialMission);
     }
-    cVarListSerializer ser;
-    ser.Ctor((char*)this - 8, &gTribeToTribeMissionVarInfo, 0x1a80d26);
+    SP::cVarListSerializer ser((char*)this - 8, (SP::cDataSerializerGeneric*)&gTribeToTribeMissionVarInfo, 0x1a80d26);
     if (b) {
-        if (((SP::cVarListSerializer*)&ser)->Serialize((*(SP::cIObjectDatabaseOStream*)(stream))))
+        if (ser.Serialize((*(SP::cIObjectDatabaseOStream*)(stream))))
             return 1;
     }
     return 0;
@@ -253,10 +232,9 @@ unsigned char TM::ReadTribe(void* stream)
         EA::IO::ReadInt32(s, &sig, 1, 0);
     }
     unsigned char b = ((MissionMgrBase*)this)->Read(stream);
-    cVarListSerializer ser;
-    ser.Ctor((char*)this - 8, &gTribeToTribeMissionVarInfo, 0x1a80d26);
+    SP::cVarListSerializer ser((char*)this - 8, (SP::cDataSerializerGeneric*)&gTribeToTribeMissionVarInfo, 0x1a80d26);
     if (b) {
-        if (ser.Read(stream))
+        if (ser.Serialize(*(SP::cIObjectDatabaseIStream*)stream))
             return 1;
     }
     return 0;
@@ -282,7 +260,7 @@ void TM::F_cd3610()
     ((MissionMgr*)this)->RefreshCards();
     void* panel = SP::Timeline();
     if (panel != 0 && mpTribeToTribeMission != 0) {
-        if (!((cUIMissionCardPanel*)panel)->HasMissionCard(mpTribeToTribeMission))
+        if (!((cUIMissionCardPanel*)panel)->HasMissionCard((IMission*)mpTribeToTribeMission))
             ((cUIMissionCardPanel_s00e1_7c10*)panel)->SetupMissionCard(mpTribeToTribeMission, 0, 1, 0);
     }
 }
@@ -475,5 +453,5 @@ TM::~TM()
 void FUN_0135d720()
 {
     gTribeToTribeMissionVarInfo = T("mpTribeToTribeMission", 0xb43c938eu, 0x74, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&FUN_00cd36c0, FUN_00bca960, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&Simulator::Valid_00b6f550, (void (__cdecl*)())&Simulator::ToXmlObjectPtr);
-    gTribeToTribeMissionMapVarInfo = T("mTribeToTribeMissionMap", 0x743c9504u, 0x78, (void (__cdecl*)())&Info_AddOffset, fn_00cd37b0, FUN_00b6fc90, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())FUN_00cd36f0, (void (__cdecl*)())&ContainerWriter::WriteContents<ContainerWriter::Map<unsigned, ContainerWriter::Object<ContainerWriter::Record<4> > >, ContainerWriter::HashTable<ContainerWriter::Map<unsigned, ContainerWriter::Object<ContainerWriter::Record<4> > >::Element> >);
+    gTribeToTribeMissionMapVarInfo = T("mTribeToTribeMissionMap", 0x743c9504u, 0x78, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&ReadSTLMapT, FUN_00b6fc90, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())FUN_00cd36f0, (void (__cdecl*)())&ContainerWriter::WriteContents<ContainerWriter::Map<unsigned, ContainerWriter::Object<ContainerWriter::Record<4> > >, ContainerWriter::HashTable<ContainerWriter::Map<unsigned, ContainerWriter::Object<ContainerWriter::Record<4> > >::Element> >);
 }

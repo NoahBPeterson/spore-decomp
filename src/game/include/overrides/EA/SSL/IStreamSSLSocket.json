@@ -1,0 +1,72 @@
+{
+  "EA::SSL::IStreamSSLSocket": {
+    "decl_overrides": [
+      {
+        "decl": "virtual EA::Sockets::ISocket * AsISocket()",
+        "replace": "virtual EA::Sockets::ISocket * AsISocket() = 0",
+        "evidence": "interface method: the dev build lists the slot as pure, and EA::SSL::StreamSSLSocket supplies every one"
+      },
+      {
+        "decl": "virtual EA::Sockets::IStreamSocket * AsIStreamSocket()",
+        "replace": "virtual EA::Sockets::IStreamSocket * AsIStreamSocket() = 0",
+        "evidence": "interface method: the dev build lists the slot as pure, and EA::SSL::StreamSSLSocket supplies every one"
+      },
+      {
+        "decl": "virtual void * AsInterface(EA::COM::InterfaceId)",
+        "replace": "virtual void * AsInterface(EA::COM::InterfaceId) = 0",
+        "evidence": "interface method: the dev build lists the slot as pure, and EA::SSL::StreamSSLSocket supplies every one"
+      },
+      {
+        "decl": "virtual int AddRef()",
+        "replace": "virtual int AddRef() = 0",
+        "evidence": "interface method: the dev build lists the slot as pure, and EA::SSL::StreamSSLSocket supplies every one"
+      },
+      {
+        "decl": "virtual int Release()",
+        "replace": "virtual int Release() = 0",
+        "evidence": "interface method: the dev build lists the slot as pure, and EA::SSL::StreamSSLSocket supplies every one"
+      },
+      {
+        "decl": "virtual bool GetSSLEnabled() const",
+        "replace": "virtual bool GetSSLEnabled() const = 0",
+        "evidence": "interface method: the dev build lists the slot as pure, and EA::SSL::StreamSSLSocket supplies every one"
+      },
+      {
+        "decl": "virtual void SetSSLEnabled(bool)",
+        "replace": "virtual void SetSSLEnabled(bool) = 0",
+        "evidence": "interface method: the dev build lists the slot as pure, and EA::SSL::StreamSSLSocket supplies every one"
+      },
+      {
+        "decl": "virtual void * GetContext() const",
+        "replace": "virtual void * GetContext() const = 0",
+        "evidence": "interface method: the dev build lists the slot as pure, and EA::SSL::StreamSSLSocket supplies every one"
+      },
+      {
+        "decl": "virtual bool SetContext(void *)",
+        "replace": "virtual bool SetContext(void *) = 0",
+        "evidence": "interface method: the dev build lists the slot as pure, and EA::SSL::StreamSSLSocket supplies every one"
+      },
+      {
+        "decl": "virtual char const * GetPeerDNSName() const",
+        "replace": "virtual char const * GetPeerDNSName() const = 0",
+        "evidence": "interface method: the dev build lists the slot as pure, and EA::SSL::StreamSSLSocket supplies every one"
+      },
+      {
+        "decl": "virtual void SetPeerDNSName(char const *)",
+        "replace": "virtual void SetPeerDNSName(char const *) = 0",
+        "evidence": "interface method: the dev build lists the slot as pure, and EA::SSL::StreamSSLSocket supplies every one"
+      },
+      {
+        "decl": "virtual EA::SSL::SSLManager * GetSSLManager() const",
+        "replace": "virtual EA::SSL::SSLManager * GetSSLManager() const = 0",
+        "evidence": "interface method: the dev build lists the slot as pure, and EA::SSL::StreamSSLSocket supplies every one"
+      },
+      {
+        "decl": "virtual bool SetSSLManager(EA::SSL::SSLManager *)",
+        "replace": "virtual bool SetSSLManager(EA::SSL::SSLManager *) = 0",
+        "evidence": "interface method: the dev build lists the slot as pure, and EA::SSL::StreamSSLSocket supplies every one"
+      }
+    ],
+    "evidence": "IStreamSSLSocket is a pure interface; no body exists for its 13 virtuals"
+  }
+}

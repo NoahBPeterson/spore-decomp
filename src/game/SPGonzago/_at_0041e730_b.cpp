@@ -15,14 +15,17 @@ struct Elem24 {
 };
 Elem24* __cdecl UninitMove24(Elem24* first, Elem24* last, Elem24* dest);           // 0x00512000
 
+namespace mig_s00424010 {                                   // SPGonzago/_at_00420000.cpp
+struct Elem24;
+struct FixedVec1536 { void DoInsertValue(Elem24* pos, const Elem24& v); };
+}
 struct Vec24Base {
     Elem24* mpBegin; Elem24* mpEnd; Elem24* mpCap; Alloc alloc;
     ~Vec24Base();                                                                  // 0x004fd940
 };
 struct FixedVec1536 : Vec24Base {
     ~FixedVec1536();
-    void DoInsertValue(Elem24* pos, const Elem24& v);                              // 0x00424010
-    void InsertBack(const Elem24& v) { int u0, u1; DoInsertValue(mpEnd, v); }
+    void InsertBack(const Elem24& v) { int u0, u1; ((mig_s00424010::FixedVec1536*)this)->DoInsertValue((mig_s00424010::Elem24*)mpEnd, (const mig_s00424010::Elem24&)v); }
     void reserve(unsigned n);
     void push_back(const Elem24& v);
 };

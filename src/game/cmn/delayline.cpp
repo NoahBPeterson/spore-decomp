@@ -7,7 +7,7 @@
 #include <xmmintrin.h>
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw { namespace audio { namespace core {
-struct System {  // defined in cmn/system.cpp
+class System { public:  // defined in cmn/system.cpp
     void* Alloc(unsigned int, char const*, unsigned int, EA::Allocator::ICoreAllocator*);  // 0x0112c820
     void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
 }; } } }
@@ -43,7 +43,7 @@ class System_s0114_cb60 { public:
 namespace rw {
 namespace audio {
 namespace core {
-extern System_s0114_cb60* g_pSystem; // DAT_016e61a8 -- pointer to the shared rwaudio System
+class System; extern System* gSystem;   // 0x016e61a8
 }
 }
 }
@@ -371,7 +371,7 @@ bool DelayLine::Init(s32 channels, s32 maxDelaySamples, s32 readLength)
 
     void* pRing = 0;
     if (delay != 0) {
-        pRing = ((rw::audio::core::System*)g_pSystem)->Alloc(4u * capacity * (u32)channels, "rw::audio::core::DelayLine::DelayBuffer", 0x80, 0);
+        pRing = rw::audio::core::gSystem->Alloc(4u * capacity * (u32)channels, "rw::audio::core::DelayLine::DelayBuffer", 0x80, 0);
         if (!pRing)
             return false;
     }
@@ -406,7 +406,7 @@ bool DelayLine::Resize(s32 maxDelaySamples)
     const u32 size = (u32)miChannelCount * (u32)newCapacity * 4;
     do {
     if (miCapacity < newCapacity) {
-        f32* pNew = (f32*)((rw::audio::core::System*)g_pSystem)->Alloc(size,
+        f32* pNew = (f32*)rw::audio::core::gSystem->Alloc(size,
                                            "rw::audio::core::DelayLine::DelayBuffer", 0x80, 0);
         if (pNew) {
 
@@ -431,7 +431,7 @@ bool DelayLine::Resize(s32 maxDelaySamples)
         }
 
         if (mpBuffer)
-            ((rw::audio::core::System*)g_pSystem)->Free(mpBuffer, 0);
+            rw::audio::core::gSystem->Free(mpBuffer, 0);
 
         mpBuffer = pNew;
         miCapacity = newCapacity;

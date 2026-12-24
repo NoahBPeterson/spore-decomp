@@ -11,7 +11,7 @@
 ../src/game/SPTerrain/_at_00f90000.cpp  @FUN_00f95230@20  00f95230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f90000.cpp  @FUN_00f95430@12  00f95430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f90000.cpp  @FUN_00f95490@12  00f95490  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPTerrain/_at_00f90000.cpp  @FUN_00f95540@8  00f95540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/_at_00f90000.cpp  @FUN_00f95540@4  00f95540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f90000.cpp  ??0cTerrainOverlay@@QAE@XZ  00f95cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f90000.cpp  ?Reset@cTerrainOverlay@@QAEDXZ  00f95d90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f90000.cpp  ?RegisterTerrainOverlays@@YAXXZ  00f96110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

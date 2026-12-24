@@ -17,6 +17,20 @@ extern "C" const uint8_t g_swizzle[16];                    // 0x01491464
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
+#include "EA/Swarm/SwarmMath.h"
+// Definitions other files give under these names.
+struct cVec3 { float x, y, z; cVec3() {} cVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
+struct cQuat;
+namespace mig59acb0 { namespace port59aed0 { cVec3 Rotate(const cVec3& v, const cQuat& q); } }   // 0x0059aed0
+namespace eastl {
+template <class T> struct vector_s004c_10e0 { void DoInsertValues(T* pos, unsigned int n, const T& value); };  // 0x004c10e0
+struct StoredList_00a66170 { ~StoredList_00a66170(); };                                                        // 0x00620230
+}
+namespace s00f585b0 { struct cSwarmField { void SetPoint(float* p); }; }                          // 0x00f58b70
+namespace s00f5e910_swarm { namespace EA { namespace Swarm {
+struct cParticle;
+struct cParticlesEffect { bool InitParticle(cParticle* p); void Kill(cParticle* p); };             // 0x00f5ebf0 / 0x00f5f6a0
+} } }
 extern "C" void* const kRefCountBaseVtbl[];
 struct BoundsVec3;
 struct BoundsBox {  // defined in SPBake/SPEditorBaker.cpp
@@ -337,7 +351,11 @@ extern "C" const Vector3    DAT_015b0e04;       // base axis V
 extern "C" const Vector3    DAT_015b0e10;       // random-spin axis
 extern "C" const Vector3    gCubeFaceClipPlanes[6][4]; // side-plane normals per cube face 0x016d6fa8
 extern "C" const u8         T_148f608[6 / 2][4]; // per-axis component permutation 0x0148f608
-Vector3 FUN_0059aed0(const Vector3& v, const Quaternion& q);    // 0x0059aed0 rotate v by q
+__forceinline Vector3 FUN_0059aed0(const Vector3& v, const Quaternion& q)    // 0x0059aed0 rotate v by q
+{
+    cVec3 r = mig59acb0::port59aed0::Rotate(reinterpret_cast<const cVec3&>(v), reinterpret_cast<const cQuat&>(q));
+    return reinterpret_cast<Vector3&>(r);
+}
 static __forceinline int CubeFaceUV(const Vector3& d, float& u, float& v)
 {
     float ax = fabsf(d.x);
@@ -419,7 +437,11 @@ struct cTransform_s00f600a0 {               // 0x38
     Matrix3_s00f600a0 mRotation;
     void RotateZ(float angle);                         // 0x007d1ac0
     void PostTransformBy(const cTransform_s00f600a0& parent);    // 0x00a8a140
-    void InverseTransformPoint(Vector3_s00f600a0& v) const;      // 0x007cda70
+    __forceinline void InverseTransformPoint(Vector3_s00f600a0& v) const      // 0x007cda70
+    {
+        reinterpret_cast<const EA::Swarm::cTransform*>(this)->BackTransformPoint(
+            reinterpret_cast<rw::math::fpu::Vector3Template<float, 0>&>(v));
+    }
 };
 
 void __cdecl BuildBasisMode2_s00f600a0(const Vector3_s00f600a0* dir, Matrix3_s00f600a0* out);   // 0x00a81a20
@@ -476,10 +498,17 @@ struct cSwarmWorld_s00f600a0
 struct cSwarmField
 {
     cListLink* AllocParticle();                          // 0x00f5a1c0
-    bool InitParticle(cListLink* p);                     // 0x00f5ebf0
+    __forceinline bool InitParticle(cListLink* p)                     // 0x00f5ebf0
+    {
+        return reinterpret_cast<s00f5e910_swarm::EA::Swarm::cParticlesEffect*>(this)->InitParticle(
+            reinterpret_cast<s00f5e910_swarm::EA::Swarm::cParticle*>(p));
+    }
     void AddNode(cListLink* p);                           // 0x00f58620
     void DestroyParticle(cListLink* p);                  // 0x00f5f770
-    void SetPoint(const float* data);                          // 0x00f58b70
+    __forceinline void SetPoint(const float* data)                          // 0x00f58b70
+    {
+        reinterpret_cast<s00f585b0::cSwarmField*>(this)->SetPoint(const_cast<float*>(data));
+    }
 };
 
 struct cSwarmParamView_s00f600a0
@@ -695,20 +724,30 @@ bool cSwarmParamView_s00f600a0::SetParameter(int opcode, const float* data, int 
 }
 
 // ---- migrated from match/slices/s00f60630 (stand-ins carry an _s00f60630 suffix) ----
-extern "C" void* g_particleFreeList;                                     // 0x016c9478
+extern "C" { void* g_particleFreeList = 0; }                              // 0x016c9478
 
 struct Allocator_s00f60630   { bool __thiscall AddCore(void* block, u32 size); };   // 0x016c9468 (0x926650)
 struct cParticlesEffect { bool __thiscall Init(void* node);                   // 0x00f5ebf0
                      bool __thiscall Emit(void* node, float dt);         // 0x00f5eb80
-                     void __thiscall Kill(void* node); };                // 0x00f5f6a0
+                     __forceinline void Kill(void* node)                 // 0x00f5f6a0
+                     {
+                         reinterpret_cast<s00f5e910_swarm::EA::Swarm::cParticlesEffect*>(this)->Kill(
+                             reinterpret_cast<s00f5e910_swarm::EA::Swarm::cParticle*>(node));
+                     } };
 struct RefCounted_s00f60630 { void* vt; int refs;                       // refcounted object (+4 = strong count)
                      int __thiscall release(); };
 struct ComponentIface_s00f60630 { void* vt; void* owner;                     // interface sub-object (owner at +4)
                          void __thiscall Release();                  // vtable slot 1
                          void __thiscall Destroy(); };               // vtable slot 0
 struct SpVectorRefVertex_s00f60630 { void __thiscall Destroy(); };                 // 0x00a8c440
-struct IntrusiveList_s00f60630     { void __thiscall Destroy(); };                 // 0x00620230
-struct Matrix34_s00f60630          { void __thiscall Assign(const void* src); };   // 0x0041cb40
+struct IntrusiveList_s00f60630     {                                                 // 0x00620230
+    __forceinline void Destroy() { reinterpret_cast<eastl::StoredList_00a66170*>(this)->~StoredList_00a66170(); } };
+struct Matrix34_s00f60630          {                                                 // 0x0041cb40
+    __forceinline void Assign(const void* src)
+    {
+        typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
+        reinterpret_cast<Matrix33*>(this)->Assign(*static_cast<const Matrix33*>(src));
+    } };
 
 typedef int  (__thiscall *TFnVI)(void*, int);
 #define VFN(p, slot) ((*(void***)(p))[(slot) / 4])
@@ -1135,7 +1174,7 @@ extern void* const vtbl_Swarm0_00f60d80[];        // @ 0x0148f0e0
 extern void* const vtbl_Swarm1_00f60d80[];        // @ 0x0148f0dc
 extern void* const vtbl_Swarm2_00f60d80[];        // @ 0x0148f0a0
 extern void* const vtbl_Swarm3_00f60d80[];        // @ 0x0148f09c
-extern void* const vtbl_GmeIComponent_00f60d80[]; // @ 0x013f21d4
+extern "C" { extern char vtbl_GmeIComponent[]; }   // 0x013f21d4
 
 // @ 0x00f60d80
 void __fastcall Swarm_s00f60630::FUN_00f60d80()
@@ -1183,7 +1222,7 @@ void __fastcall Swarm_s00f60630::FUN_00f60d80()
 
     ((IntrusiveList_s00f60630*)((uint8_t*)this + 0x18))->Destroy();
 
-    vtbl2 = (void*)vtbl_GmeIComponent_00f60d80;
+    vtbl2 = vtbl_GmeIComponent;
     vtbl3 = (void*)kRefCountBaseVtbl;
 }
 
@@ -1251,9 +1290,17 @@ struct GroundCoverTransform {                                         // size 0x
     Vector3_s00f61b40 mOffset;
     float mfScale;
     float mRotation[9];
-    void TransformVectorByMatrix(Vector3_s00f61b40& v) const;                // 0x007cdee0
-    void Rotate(Vector3_s00f61b40& v) const;                         // 0x00a78e90
-    void InverseTransformPoint(Vector3_s00f61b40& v) const;          // 0x007cda70
+    void TransformVectorByMatrix(float* v);                          // 0x007cdee0
+    __forceinline void Rotate(Vector3_s00f61b40& v) const            // 0x00a78e90
+    {
+        reinterpret_cast<const EA::Swarm::cTransform*>(this)->BackTransformDirection(
+            reinterpret_cast<rw::math::fpu::Vector3Template<float, 0>&>(v));
+    }
+    __forceinline void InverseTransformPoint(Vector3_s00f61b40& v) const   // 0x007cda70
+    {
+        reinterpret_cast<const EA::Swarm::cTransform*>(this)->BackTransformPoint(
+            reinterpret_cast<rw::math::fpu::Vector3Template<float, 0>&>(v));
+    }
 };
 
 extern float g_fMinMoveSquared_s00f61b40;                            // 0x015b0c58
@@ -1324,7 +1371,10 @@ struct ByteVector_s00f61b40 {
     unsigned char* mpEnd;                                  // +0x04
     unsigned char* mpCapacity;                             // +0x08
     uint32_t mAllocator[2];                                // +0x0c
-    void DoInsertValues(unsigned char* pos, unsigned int n, const bool* value);  // 0x004c10e0
+    __forceinline void DoInsertValues(unsigned char* pos, unsigned int n, const bool* value)  // 0x004c10e0
+    {
+        reinterpret_cast<eastl::vector_s004c_10e0<bool>*>(this)->DoInsertValues(reinterpret_cast<bool*>(pos), n, *value);
+    }
     unsigned char* erase(unsigned char* first, unsigned char* last)
     {
         memcpy(first, last, (unsigned int)(mpEnd - last));
@@ -1405,7 +1455,10 @@ struct cEmitTimer_s00f61b40 {
     float mfTime;
     uint32_t pad[6];
     void Advance(Vector3_s00f61b40& accel);                          // 0x00a79300
-    void Step(cParticleDescription_s00f61b40::Curve& curve);         // 0x00a790a0
+    __forceinline void Step(cParticleDescription_s00f61b40::Curve& curve)   // 0x00a790a0
+    {
+        reinterpret_cast<EA::Swarm::cRWState*>(this)->Update(reinterpret_cast<EA::Swarm::cRandomWalk&>(curve));
+    }
 };
 
 struct IParticleRenderer_s00f61b40 {
@@ -1473,8 +1526,15 @@ struct cIEffectsManager_s00f61b40 {
     virtual cIMap_s00f61b40* CreateMap(uint32_t idA, uint32_t idB);  // +0x8c
 };
 
-void BuildSurfaceRecs_s00f61b40(cIEffectsManager_s00f61b40* mgr, EffectListVector_s00f61b40* list, SurfaceRecVector_s00f61b40* recs,
-                       int* count, int* total, bool* haveSurfacePin);  // 0x00a7fc10
+struct IObjC_s00a7fc10; struct Src58_s00a7fc10; struct Vec24_s00a7f2e0;
+void FUN_00a7fc10(IObjC_s00a7fc10* mgr, Src58_s00a7fc10** list, Vec24_s00a7f2e0* recs, int* count, int* total,
+                  char* haveSurfacePin);                                       // 0x00a7fc10
+__forceinline void BuildSurfaceRecs_s00f61b40(cIEffectsManager_s00f61b40* mgr, EffectListVector_s00f61b40* list,
+                                              SurfaceRecVector_s00f61b40* recs, int* count, int* total, bool* haveSurfacePin)
+{
+    FUN_00a7fc10(reinterpret_cast<IObjC_s00a7fc10*>(mgr), reinterpret_cast<Src58_s00a7fc10**>(list),
+                 reinterpret_cast<Vec24_s00a7f2e0*>(recs), count, total, reinterpret_cast<char*>(haveSurfacePin));
+}
 
 extern const float kRealEpsilon_s00f61b40;                           // 0x013f11c8 (1e-6)
 extern const float kRealOne_s00f61b40;                               // 0x01485720
@@ -1661,7 +1721,7 @@ void cParticleEffect_s00f61b40::Update(float dt, float t, cParticleStats_s00f61b
 
     if (((uint8_t*)&desc->mFlags)[3] & 1) {
         mDirection = desc->mDirection;
-        mTransform.TransformVectorByMatrix(mDirection);
+        mTransform.TransformVectorByMatrix(&mDirection.x);
         mfDirectionW = 1.0f;
     }
 

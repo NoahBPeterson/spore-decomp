@@ -12,6 +12,8 @@ inline void* operator new(size_t size, const char* pName, int flags, unsigned de
 { return operator new[](size, pName, flags, debugFlags, file, line); }
 inline void operator delete(void*, const char*, int, unsigned, const char*, int) {}
 
+struct cString8 { void RangeInitialize(int n); };   // 0x00475ab0: the string's buffer allocation
+
 namespace eastl {
 
 class allocator { public:
@@ -95,6 +97,10 @@ public:
     ~fixed_string();
 };
 
+template <> inline void basic_string<char, allocator>::AllocateSelf(size_t n)
+{
+    ((::cString8*)this)->RangeInitialize(n);
+}
 } // namespace eastl
 
 template <typename T, typename A>

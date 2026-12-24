@@ -37,7 +37,6 @@ struct Rec20 { int a[5]; };
 // ---- items of slice s009515e0 end
 
 // ---- items of slice s00a196f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* f_011e0744(void* dst, void* src, unsigned bytes);           // DoInsertValue
 extern void* f_00951bb0(void* a, void* b, void* c);
 // These helpers are defined in UTFSpore_Win32/Table.cpp.  They operate on a table column,
 // which is layout-identical to ResponseCurveData (five 32-bit values, 0x14 bytes).  Declare
@@ -92,24 +91,10 @@ struct RcdVec {
 // ---- items of slice s00a1a590 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static __forceinline void** VtOf(void* p) { return *(void***)p; }
 extern "C" __declspec(dllimport) int __cdecl isalnum(int c);   // import 0x013cc510
-struct ResponseCurve_s00a1_a590 {
-    ResponseCurveData* mpBegin;    // +0x00
-    ResponseCurveData* mpEnd;      // +0x04
-    ResponseCurveData* mpCapacity; // +0x08
-    uint8_t            pad0c[4];
-    ResponseCurveData* mpPoolBegin;// +0x10
-    uint8_t            pad14[4];
-    ResponseCurveData  mBuffer[42];// +0x18
-    uint32_t           mCount;     // +0x360
-
-    bool  InitFromConfiguration(void* cfg, uint32_t key);  // 0x00a1a9d0 (ResponseCurve::InitFromConfiguration)
-    ResponseCurve_s00a1_a590();
-    bool ParseString(const char* text, char separator);
-};
 // ---- items of slice s00a1a590 end
 
 // @ 0x00951bb0
-extern "C" Rec20* uninitialized_copy_Rec20(const Rec20* first, const Rec20* last, Rec20* dest) throw(...)
+extern "C" __declspec(noinline) Rec20* uninitialized_copy_Rec20(const Rec20* first, const Rec20* last, Rec20* dest) throw(...)
 {
   for (; first != last; ++first, ++dest)
     ::new (dest) Rec20(*first);
@@ -196,11 +181,11 @@ void FloatVec::insert(float* pos, const float& value)
         if (newcap == 0) {
             float* dst = 0;
             unsigned s = (unsigned)((char*)pos - (char*)mpBegin);
-            float* p = (float*)f_011e0744(dst, mpBegin, s);
+            float* p = (float*)memcpy(dst, mpBegin, s);
             p = (float*)((char*)p + ((s >> 2) * 4));
             if (p != 0) *p = value;
             float* oldend = mpEnd;
-            float* q = (float*)f_011e0744(p + 1, pos, (unsigned)((char*)oldend - (char*)pos));
+            float* q = (float*)memcpy(p + 1, pos, (unsigned)((char*)oldend - (char*)pos));
             float* oldbegin = mpBegin;
             if (oldbegin != 0 && oldbegin != mpCap) operator delete[](oldbegin);
             mpBegin = dst;
@@ -212,11 +197,11 @@ void FloatVec::insert(float* pos, const float& value)
 
     float* dst = (float*)operator new[]((int)(newcap * 4), "EASTL", 0, 0, kAllocFile, 0xd1);
     unsigned s = (unsigned)((char*)pos - (char*)mpBegin);
-    float* p = (float*)f_011e0744(dst, mpBegin, s);
+    float* p = (float*)memcpy(dst, mpBegin, s);
     p = (float*)((char*)p + ((s >> 2) * 4));
     if (p != 0) *p = value;
     float* oldend = mpEnd;
-    float* q = (float*)f_011e0744(p + 1, pos, (unsigned)((char*)oldend - (char*)pos));
+    float* q = (float*)memcpy(p + 1, pos, (unsigned)((char*)oldend - (char*)pos));
     float* oldbegin = mpBegin;
     if (oldbegin != 0 && oldbegin != mpCap) operator delete[](oldbegin);
     mpBegin = dst;
@@ -230,7 +215,6 @@ namespace port_a1a2f0 {
 struct NotTrivial {};
 struct RcdIt { ResponseCurveData* mpCurrent; RcdIt() : mpCurrent(0) {} };
 extern RcdIt UninitializedCopyImpl(const ResponseCurveData* first, const ResponseCurveData* last, ResponseCurveData* dest, NotTrivial tag);  // 0x008f05f0
-extern ResponseCurveData* UninitializedCopyPtrImpl(ResponseCurveData* first, ResponseCurveData* last, ResponseCurveData* dest);            // 0x00951bb0
 extern void UninitializedFillNImpl(ResponseCurveData* dest, unsigned n, const ResponseCurveData* value, NotTrivial tag);                  // 0x008f0640
 extern ResponseCurveData* CopyBackward(ResponseCurveData* first, ResponseCurveData* last, ResponseCurveData* destEnd);                    // 0x00c50ad0
 extern void Fill(ResponseCurveData* first, ResponseCurveData* last, const ResponseCurveData* value);                                      // 0x00f96e70
@@ -247,7 +231,7 @@ static __forceinline void UninitializedFillN(ResponseCurveData* dest, unsigned n
 }
 static __forceinline ResponseCurveData* UninitializedCopyPtr(ResponseCurveData* first, ResponseCurveData* last, ResponseCurveData* dest)
 {
-    return UninitializedCopyPtrImpl(first, last, dest);
+    return (ResponseCurveData*)uninitialized_copy_Rec20((const Rec20*)first, (const Rec20*)last, (Rec20*)dest);  // 0x00951bb0
 }
 }
 
@@ -374,14 +358,14 @@ struct RcConfig {
     virtual bool GetFloats(uint32_t key, int* count, float** data);   // +0x44
 };
 // @ 0x00a1a9d0
-bool ResponseCurve_s00a1_a590::InitFromConfiguration(void* cfg, uint32_t key)
+bool EA::Audio::ResponseCurve::InitFromConfiguration(EA::Audio::IConfiguration* cfg, unsigned int key)
 {
     float def[4];
     def[0] = 0.0f;
     def[1] = 0.0f;
     def[2] = 1.0f;
     def[3] = 1.0f;
-    ((EA::Audio::ResponseCurve*)this)->SetResponseCurveData(def, 2);
+    SetResponseCurveData(def, 2);
 
     if (cfg == 0)
         return false;
@@ -391,25 +375,25 @@ bool ResponseCurve_s00a1_a590::InitFromConfiguration(void* cfg, uint32_t key)
     if (!((RcConfig*)cfg)->GetFloats(key, &count, &pData))
         return false;
 
-    ((EA::Audio::ResponseCurve*)this)->SetResponseCurveData(pData, count >> 1);
+    SetResponseCurveData(pData, count >> 1);
     return true;
 }
 
 // @ 0x00a1aa50
-ResponseCurve_s00a1_a590::ResponseCurve_s00a1_a590()
+EA::Audio::ResponseCurve::ResponseCurve()
 {
-    mpPoolBegin = &mBuffer[0];
-    mpEnd = &mBuffer[0];
-    mpBegin = &mBuffer[0];
-    mpCapacity = &mBuffer[42];
-    mCount = 0;
+    mResponseCurveDataArray.mpPoolBegin = &mResponseCurveDataArray.mBuffer[0];
+    mResponseCurveDataArray.mpEnd = &mResponseCurveDataArray.mBuffer[0];
+    mResponseCurveDataArray.mpBegin = &mResponseCurveDataArray.mBuffer[0];
+    mResponseCurveDataArray.mpCapacity = &mResponseCurveDataArray.mBuffer[42];
+    mnResponseCurveDataArraySize = 0;
 
     float def[4];
     def[0] = 0.0f;
     def[1] = 0.0f;
     def[2] = 1.0f;
     def[3] = 1.0f;
-    ((EA::Audio::ResponseCurve*)this)->SetResponseCurveData(def, 2);
+    SetResponseCurveData(def, 2);
 }
 
 // eastl::fixed_vector<float, 64>
@@ -434,19 +418,18 @@ struct CurveValues {
             operator delete[](mpBegin);
     }
     void reserve(unsigned int count);                              // 0x00ab94c0
-    void DoInsertValue(float* position, const float& value);       // 0x00a1a1e0
     void push_back(const float& value)
     {
         if (mpEnd < mpCapacity)
             ::new ((void*)mpEnd++) float(value);
         else
-            DoInsertValue(mpEnd, value);
+            ((FloatVec*)this)->insert(mpEnd, value);  // 0x00a1a1e0
     }
 };
 double ParseFloat(const char* text, char** end);          // 0x0092dc50
 
 // @ 0x00a1aad0
-bool ResponseCurve_s00a1_a590::ParseString(const char* text, char separator)
+bool EA::Audio::ResponseCurve::SetResponseCurveData(const char* text, char separator)
 {
     // Without an explicit separator, take the first character that is not a letter or a digit.
     for (int i = 0; separator == 0 && text[i]; ++i) {
@@ -476,5 +459,5 @@ bool ResponseCurve_s00a1_a590::ParseString(const char* text, char separator)
         if (text[i] == 0)
             break;
     }
-    return ((EA::Audio::ResponseCurve*)this)->SetResponseCurveData(values.mpBegin, count / 2);
+    return SetResponseCurveData(values.mpBegin, count / 2);
 }

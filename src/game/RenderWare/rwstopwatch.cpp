@@ -258,3 +258,8 @@ float g_f60;   // 0x016f4b60
 float g_f64;   // 0x016f4b64
 u64 g_overhead;   // 0x016f4b68
 u64 g_cycleOverhead;   // 0x016f4b70
+
+// Globals this file owns
+u64 g_swFreq = 1;     // 0x015d0358
+u64 g_cpuFreq = 1;    // 0x015d0360
+u32 g_cpuRatio = 1;   // 0x015d0368

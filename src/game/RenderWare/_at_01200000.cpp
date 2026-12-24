@@ -12,8 +12,15 @@
 #include "rw/collision/Volume.h"
 #include "hkVector4.h"
 #include "hkRotation.h"
+#include <stddef.h>   // wchar_t for the headers below under cl 13.10
+#include "EA/Thread/Mutex.h"
+#include "SP/EditorUtils/EditorExportUtilities.h"
+#include "SP/NoOp.h"
 extern "C" const char kAppZoneName[];
 extern "C" void* const kRefCountBaseVtbl[];
+
+class hkRotation_s010a6b50;
+class hkVector4_s00b6_5b10 { public: void setRotatedDir(const hkRotation_s010a6b50& r, const hkVector4_s00b6_5b10& v); };   // 0x010814a0
 
 typedef rw::core::arena::Arena Arena;
 
@@ -313,7 +320,7 @@ struct SegVolume {
     SegVolume *Init(int idx);
 };
 
-extern "C" char g_11fda50[];   // 0x011fda50 Ctl::FrameAt (thiscall, ret 4)
+class cMultiBlender { public: unsigned char* FrameAt(unsigned int index); };   // 0x011fda50
 
 // Per-frame transform builder.  For every frame i < count (ctl+0x14) it builds the
 // local 4x4 R from the frame's quaternion + translation, composes M = R * state,
@@ -331,15 +338,6 @@ int FUN_012010e0(int* aIn, int* bIn, int ctlIn, int* outIn)
     int** b = (int**)bIn;
     void* ctl = (void*)ctlIn;
     int** out = (int**)outIn;
-    // Ctl::FrameAt is __thiscall (this in ecx, ret 4).  VC7.1 reserves __thiscall in a
-    // function-pointer typedef (C4234, an error in this configuration); that compiler is
-    // only used for the /vc71 01201080 row, which never reaches this body, so a plain
-    // pointer typedef keeps the TU buildable there.
-#if _MSC_VER >= 1400
-    typedef float *(__thiscall *FrameAtFn)(void *, int);
-#else
-    typedef float *(__cdecl *FrameAtFn)(void *, int);
-#endif
     const float kSqrt2 = 1.4142135381698608f;
     // The retail body keeps the 4x4 state (rows at +0x30..+0x60), the 0.5/zero/sqrt2
     // constant vectors (+0x90/+0x120/+0x130) and the push stack (base +0x220, growing up)
@@ -369,7 +367,7 @@ int FUN_012010e0(int* aIn, int* bIn, int ctlIn, int* outIn)
 
     for (unsigned i = 0; i < count; ++i)
     {
-        const float *f = ((FrameAtFn)(void*)g_11fda50)(ctl, (int)i);
+        const float *f = (const float *)((cMultiBlender*)ctl)->FrameAt(i);
         // The retail body computes (0 - q*)*q* + 0.5 with a real `subps 0, q`; under /fp:fast
         // cl rewrites the scalar `0.0f - qx` into a sign-bit negate, which flips the sign of an
         // input NaN (the frame stride is caller-controlled and may be misaligned, so q can be
@@ -592,19 +590,29 @@ static __forceinline __m128 Rcp2_sv(__m128 x)
 }
 
 // SP::Segment::Segment(a, b): pos = a, dir = normalize(b - a), length.
-struct SPSegment_s01201080 {
-    __m128 pos;         // +0x00
-    __m128 dir;         // +0x10
-    __m128 v20;         // +0x20
-    float length;       // +0x30
-    int pad[3];
-    SPSegment_s01201080(const __m128 &a, const __m128 &b);
+struct SPSegment {
+    __m128 p0;            // +0x00
+    __m128 p1;            // +0x10
+    __m128 p2;            // +0x20
+    union { uint32_t tag; float length; };   // +0x30
+
+    SPSegment* Build(const __m128& a, const __m128& b);   // 0x012016f0, the constructor called as a method
+    SPSegment() {}
+    SPSegment(const __m128& a, const __m128& b);   // 0x012016f0
+    SPSegment& operator=(const SPSegment& s)
+    {
+        p0 = s.p0;
+        p1 = s.p1;
+        p2 = s.p2;
+        *(float*)&tag = *(const float*)&s.tag;
+        return *this;
+    }
 };
 
 // @ 0x012016f0
-SPSegment_s01201080::SPSegment_s01201080(const __m128 &a, const __m128 &b)
+SPSegment::SPSegment(const __m128 &a, const __m128 &b)
 {
-    pos = a;
+    p0 = a;
     __m128 d = _mm_sub_ps(b, a);
     __m128 len2 = Dot3_sv(d, d);
     float l2 = Get0_sv(len2);
@@ -614,14 +622,14 @@ SPSegment_s01201080::SPSegment_s01201080(const __m128 &a, const __m128 &b)
         len = _mm_andnot_ps(_mm_cmpeq_ps(Splat_sv(l2), _mm_setzero_ps()), len);
         float L = Get0_sv(len);
         length = L;
-        dir = _mm_mul_ps(d, Rcp2_sv(Splat_sv(L)));
+        p1 = _mm_mul_ps(d, Rcp2_sv(Splat_sv(L)));
     }
 }
 
 
 // The original negates the direction per element by subtracting it from a zero vector it keeps
 // in a stack slot; the equivalent source below is the shape that compiles to it.
-struct SegSide { char row[0x40]; void SetCross(const __m128* b); };
+struct SegSide { char m[0x40]; void SetCross(const __m128* b); };
 // @ 0x012018f0
 void SegVolume::ApplyAll(int flip, const __m128 *v)
 {
@@ -1000,12 +1008,23 @@ struct AABB {
 struct SPMeshFrame;
 struct VolumeCastResult;
 
+// The triangle volume.  +0x00/+0x10/+0x20 vertices, +0x30 normal, +0x40 type word, +0x44 word,
+// +0x50 radius, +0x5c flags (bit 1 = normal dirty).
+class TriangleVolume_s0120_1810 {
+public:
+    unsigned char m[0x60];
+    void m01201980(int idx);                                                          // 0x01201980
+    void GetWorldNormal(__m128 *normal, const void *xf) const;                        // 0x01202020
+    void GetWorldVertices(__m128 *v0, __m128 *v1, __m128 *v2, const void *xf) const;  // 0x01202160
+    int  GetAABB(const void *xf, int unused, AABB *out) const;                        // 0x012022b0
+};
+
 class cPickQueryItem_540 {
 public:
     unsigned char m[0x60];
     void m01201980(int idx);                                                          // 0x01201980
     void GetWorldVertices(__m128 *v0, __m128 *v1, __m128 *v2, const void *xf) const;  // 0x01202160
-    void GetWorldNormal(__m128 *normal, const void *xf) const;                        // 0x01202020
+    void GetWorldNormal(__m128 *normal, const void *xf) const { ((const TriangleVolume_s0120_1810*)this)->GetWorldNormal(normal, xf); }
     void BuildFrame(SPMeshFrame *o, const void *xf) const;                     // 0x01202ca0
     int  LinearCast(const __m128 *from, const __m128 *to, const void *xf, VolumeCastResult *out) const;   // 0x01203ee0
     int  GetAABB(const void *xf, int unused, AABB *out) const;                        // 0x012022b0
@@ -1377,24 +1396,6 @@ void cPickQueryItem_540::BuildFrame(SPMeshFrame* o, const void* xf) const
 
 // SP::Segment -- 16-byte aligned: three 16-byte points plus a trailing tag dword.
 // Only the 0x34 live bytes are copied out (the alignment padding is not).
-struct SPSegment {
-    __m128 p0;            // +0x00
-    __m128 p1;            // +0x10
-    __m128 p2;            // +0x20
-    uint32_t tag;         // +0x30
-
-    SPSegment* Build(const __m128& a, const __m128& b);   // 0x012016f0
-    SPSegment() {}
-    SPSegment(const __m128& a, const __m128& b);          // 0x012016f0 (the same function, as a constructor)
-    SPSegment& operator=(const SPSegment& s)
-    {
-        p0 = s.p0;
-        p1 = s.p1;
-        p2 = s.p2;
-        *(float*)&tag = *(const float*)&s.tag;
-        return *this;
-    }
-};
 
 struct SegBlock {
     uint8_t    pad00[0x10];   // +0x00
@@ -1812,10 +1813,10 @@ int cPickQueryItem_540::LinearCast(const __m128* from, const __m128* to, const v
 // Internal calls go through a declared-but-undefined dummy, otherwise cl 13.10 sees the callee body in this
 // TU, proves ecx survives the call and keeps `this` in ecx instead of framing it in a callee-saved register
 // (which breaks the byte-match of every caller).
-struct ExtC3   { void* f(int a1, int a2, int a3); };           // 0x012040b0
-struct ExtC1   { void g(); };                                  // 0x012041a0
-struct ExtC0b  { void h(); };
 struct ExtSwept { void f(const float* a2, const float* a3, const float* a4, const float* a5); };   // 0x01204890                                  // 0x012044e0
+
+struct ExtC1   { void g(); };                                  // 0x012041a0
+struct ExtC0b  { void h(); };                                  // 0x012044e0
 
 // The KD-tree traversal state (opaque block; every method is a thiscall on it).
 struct Tree {
@@ -1921,9 +1922,9 @@ MemoryDescriptor_s01204110 m01204110(int a2, int a3)
 // @ 0x01204180
 void* PickQueryStage3_540(int* p, int a2, int a3)
 {
-    ExtC3* t = (ExtC3*)*p;
+    Tree* t = (Tree*)*p;
     if (t != 0)
-        return t->f(a2, a3, a3);
+        return t->m012040b0(a2, a3, a3);
     return 0;
 }
 
@@ -3012,16 +3013,6 @@ static __forceinline __m128 RotatePoint3(const __m128 *m, const float *p)
                       _mm_mul_ps(m[2], _mm_set_ps1(p[2])));
 }
 
-// The triangle volume.  +0x00/+0x10/+0x20 vertices, +0x30 normal, +0x40 type word, +0x44 word,
-// +0x50 radius, +0x5c flags (bit 1 = normal dirty).
-class TriangleVolume_s0120_1810 {
-public:
-    unsigned char m[0x60];
-    void m01201980(int idx);                                                          // 0x01201980
-    void GetWorldNormal(__m128 *normal, const void *xf) const;                        // 0x01202020
-    void GetWorldVertices(__m128 *v0, __m128 *v1, __m128 *v2, const void *xf) const;  // 0x01202160
-    int  GetAABB(const void *xf, int unused, AABB *out) const;                        // 0x012022b0
-};
 
 // ==========================================================================================
 // 0x01202020 -- TriangleVolume_s0120_1810::GetWorldNormal
@@ -3814,7 +3805,7 @@ public:
 // hkVector4 / hkQuaternion / hkRotation / hkTransform headers.
 struct __declspec(align(16)) hkVector4_s01209f50 { float f[4]; };
 class hkRotation_s01209f50;
-struct __declspec(align(16)) hkQuaternionOps { float f[4]; void set(const hkRotation_s01209f50& r); };      // 0x01082490
+class __declspec(align(16)) hkQuaternionOps { public: float f[4]; void set(const hkRotation_s01209f50& r); };      // 0x01082490
 class hkRotation_s01209f50 { public: float f[12]; void set(const hkQuaternionOps& q); };                          // 0x010824a0
 struct hkTransform_s01209f50 {
     hkRotation_s01209f50 m_rotation;      // +0x00
@@ -4258,7 +4249,7 @@ void hkSweptTransformUtil::setCentreOfRotationLocal(const hkVector4& v, hkMotion
     ms.m_swept.m_translation.f[3] = v.w;
 
     __declspec(align(16)) hkVector4 r;
-    r.setRotatedDir(*(const hkRotation*)&ms.m_transform.m_rotation, delta);
+    ((hkVector4_s00b6_5b10*)&r)->setRotatedDir(*(const hkRotation_s010a6b50*)&ms.m_transform.m_rotation, *(const hkVector4_s00b6_5b10*)&delta);
 
     ms.m_swept.m_centerOfMass0.f[0] = r.x + ms.m_swept.m_centerOfMass0.f[0];
     ms.m_swept.m_centerOfMass0.f[1] = r.y + ms.m_swept.m_centerOfMass0.f[1];
@@ -4715,7 +4706,7 @@ void hkSweptTransform::initSweptTransform(const hkVector4_s01209f50& p, const hk
 }
 
 // @ 0x0120ac30
-struct C_010824a0 { void FUN_010824a0(unsigned int); };
+
 struct C_0120abc0 { void FUN_0120abc0(unsigned int, unsigned int); };
 
 extern "C" void __fastcall FUN_0120ac30(char* self, int edx_unused, int a4, int a8)
@@ -4733,7 +4724,7 @@ extern "C" void __fastcall FUN_0120ac30(char* self, int edx_unused, int a4, int 
     t1007 = (int)(t1006_r + (int)64);
     ((C_0120abc0*)(t1007))->FUN_0120abc0((unsigned int)((int)(a4)), (unsigned int)((int)(a8)));
     t1011 = (int)(t1006_r);
-    ((C_010824a0*)(t1011))->FUN_010824a0((unsigned int)((int)(a8)));
+    ((hkRotation_s01209f50*)t1011)->set(*(const hkQuaternionOps*)a8);
     t1015 = (int)(*(int*)((char*)((int)(a4))));
     *(int*)((char*)(t1006_r) + 48) = (int)(t1015);
     t1016 = (int)(*(int*)((char*)((int)(a4)) + 4));
@@ -4825,9 +4816,9 @@ float hkMath::atan2fApproximation(float a, float b)
 // ---------------------------------------------------------------------------------------------
 // Havok hkMatrix6 kernels (0x0120ae50 .. 0x0120b310).  hkMatrix6 is a 0xc0-byte (48 float) matrix.
 
-void FUN_01081c30(float*, int, int);   // 0x01081c30  hkMatrix6 4x4 block multiply-accumulate
+struct hkInertiaMatrix;
+extern "C" void hkMatrix3_setMulMat3Mat3(hkInertiaMatrix* out, const hkInertiaMatrix* a, const hkInertiaMatrix* b);   // 0x01081c30  hkMatrix6 4x4 block multiply-accumulate
 class hkMatrix6;
-struct hkMatrix6Ctor { void ctor(const hkMatrix6 *src); };   // 0x010ad140
 
 // @ 0x0120ae50
 extern "C" void _hkMatrix6Sub(float *param_1, const float *param_2)
@@ -4899,9 +4890,9 @@ extern "C" void _hkMatrix6SetMul(int param_1, int param_2, int param_3)
     for (int i = 0; i < 2; ++i) {
         for (int j = 0; j < 2; ++j) {
             hkMatrix3_b0a0 tmp;
-            FUN_01081c30(&tmp.c0.x, (int)&a[i * 2 + 0], (int)&b[0 * 2 + j]);
+            hkMatrix3_setMulMat3Mat3((hkInertiaMatrix*)&tmp, (const hkInertiaMatrix*)&a[i * 2 + 0], (const hkInertiaMatrix*)&b[0 * 2 + j]);
             hkMatrix3_b0a0& m = out[i * 2 + j];
-            FUN_01081c30(&m.c0.x, (int)&a[i * 2 + 1], (int)&b[1 * 2 + j]);
+            hkMatrix3_setMulMat3Mat3((hkInertiaMatrix*)&m, (const hkInertiaMatrix*)&a[i * 2 + 1], (const hkInertiaMatrix*)&b[1 * 2 + j]);
             m.add(tmp);
         }
     }
@@ -4963,6 +4954,8 @@ extern "C" void _hkMatrix6SetTranspose(int *param_1, const int *param_2)
 class hkMatrix6
 {
     int m[0x30];
+public:
+    hkMatrix6(const hkMatrix6 &src);   // 0x010ad140
     void setInvert(const hkMatrix6 &src);
 };
 
@@ -4979,7 +4972,7 @@ void hkMatrix6::setInvert(const hkMatrix6 &param_2)
     float local_d0[0x30];
     int *param_1 = m;
 
-    ((hkMatrix6Ctor *)local_d0)->ctor(&param_2);
+    ((hkMatrix6 *)local_d0)->hkMatrix6::hkMatrix6(param_2);
 
     param_1[0] = 0; param_1[1] = 0; param_1[2] = 0; param_1[3] = 0;
     param_1[4] = 0; param_1[5] = 0; param_1[6] = 0; param_1[7] = 0;
@@ -5169,7 +5162,7 @@ class hkBinaryAction_s0120ae50 : public hkAction_s0120ae50 { public:
 
 // @ 0x0120b890
 extern "C" unsigned char g_014a6ef8[];
-struct C_01082590 { void FUN_01082590(); };
+class hkBaseRef { public: void addReference(); };   // 0x01082590
 
 extern "C" int __fastcall FUN_0120b890(char* self, int edx_unused, int a4, int a8)
 {
@@ -5186,7 +5179,7 @@ extern "C" int __fastcall FUN_0120b890(char* self, int edx_unused, int a4, int a
     *(int*)((char*)(t1002)) = (int)((int)g_014a6ef8);
     *(int*)((char*)(t1002) + 24) = (int)((int)(a4));
     if ((int)(a4) != t1004) {
-        ((C_01082590*)((int)(a4)))->FUN_01082590();
+        ((hkBaseRef*)((int)(a4)))->addReference();
     }
     t1009 = (int)(t1002);
     return (int)(t1009);
@@ -5249,11 +5242,11 @@ extern "C" int __fastcall FUN_0120b960(char* self, int edx_unused, int a4, int a
             il2c_f1 = 1;
         }
         if (il2c_f1 == 0) {
-            ((C_01082590*)(t1004))->FUN_01082590();
+            ((hkBaseRef*)(t1004))->addReference();
         }
         t1009 = (int)(*(int*)((char*)(t1003) + 28));
         if (t1009 != (int)0) {
-            ((C_01082590*)(t1009))->FUN_01082590();
+            ((hkBaseRef*)(t1009))->addReference();
         }
     } while (0);
     t1013 = (int)(t1003);
@@ -5324,7 +5317,8 @@ __declspec(noinline) void __cdecl f_0120bc40(char* buf, unsigned int size, const
 
 extern "C" void __cdecl operator_delete__(void* p, const char* tag, int a, int b, int c, int d);   // 0x00f47410
 extern "C" int  __cdecl eh_cxx_frame_handler(void* frame, void* record, void* context, void* dispatcher);   // 0x011e090c
-extern "C" void __cdecl free_two_00c2e4e0(void* a, void* b);   // 0x00c2e4e0 (the image holds a bare `ret`)
+// NoOp, called with two arguments it ignores.
+static inline void FreeTwo(void* a, void* b) { ((void (__cdecl*)(void*, void*))&NoOp)(a, b); }
 
 extern "C" const char g_tag13f2140[];   // 0x013f2140
 extern "C" const char g_tag13f1fdc[];   // 0x013f1fdc
@@ -5337,18 +5331,12 @@ extern "C" const char g_tag13f25f4[];   // 0x013f25f4
 extern "C" const char g_tag13f2648[];   // 0x013f2648
 extern "C" const char g_tag1401ab0[];   // 0x01401ab0
 
-struct T_472540 {
-  void d();   // 0x472540
-};  // 0x00472540
 struct T_67e0f0 {
   void d();   // 0x67e0f0
 };  // 0x0067e0f0
 struct T_530670 {
   void d();   // 0x530670
 };  // 0x00530670  eastl::basic_string<char>::~basic_string
-struct T_680730 {
-  void d();   // 0x680730
-};  // 0x00680730
 struct T_680930 {
   void d();   // 0x680930
 };  // 0x00680930
@@ -5356,6 +5344,8 @@ struct T_6804a0 {
   void d();   // 0x6804a0
 };  // 0x006804a0
 
+struct T_931e70 { void d(); };
+struct T_6b5240 { void d(); };
 typedef void* Frame;
 
 // Each functlet below is an /EHsc cleanup entry MSVC generated for a function
@@ -5364,12 +5354,77 @@ typedef void* Frame;
 // always through EBP itself). The frame base is therefore a parameter and is
 // read exactly as the original reads it: the owning function's EBP.
 
+// The destructors the funclets jump to, under the names src/game defines them by.
+struct Vec48_s0068_0730 { ~Vec48_s0068_0730(); };
+static inline void Destroy(Vec48_s0068_0730* p) { p->~Vec48_s0068_0730(); }
+struct S2 { void FUN_006855f0(); };
+static inline void Destroy(S2* p) { p->FUN_006855f0(); }
+static inline void Destroy(RefHolderB* p) { p->~RefHolderB(); }
+namespace SP { struct cVirtualRefCounted; template <class T> struct AutoRefCountV { ~AutoRefCountV(); }; }
+static inline void Destroy(SP::AutoRefCountV<SP::cVirtualRefCounted>* p) { p->~AutoRefCountV(); }
+struct TripleVector_004e19a0 { void F(); };
+static inline void Destroy(TripleVector_004e19a0* p) { p->F(); }
+struct S_007c6190 { void f(); };
+static inline void Destroy(S_007c6190* p) { p->f(); }
+struct cPropertyListObj { ~cPropertyListObj(); };
+static inline void Destroy(cPropertyListObj* p) { p->~cPropertyListObj(); }
+struct WideStr { void DeallocateSelf(); };
+static inline void Destroy(WideStr* p) { p->DeallocateSelf(); }
+namespace mig_00614f20 { struct cSubHolder { void ReleaseStream(); }; }
+static inline void Destroy(mig_00614f20::cSubHolder* p) { p->ReleaseStream(); }
+struct S_00a16a20 { void f(); };
+static inline void Destroy(S_00a16a20* p) { p->f(); }
+struct TemplateRef_af30_s007a_9610 { void Rel(); };
+static inline void Destroy(TemplateRef_af30_s007a_9610* p) { p->Rel(); }
+struct EditorResDerived { virtual ~EditorResDerived(); };
+static inline void Destroy(EditorResDerived* p) { p->EditorResDerived::~EditorResDerived(); }
+struct Variant_s00571ee0 { void Clear(); };
+static inline void Destroy(Variant_s00571ee0* p) { p->Clear(); }
+namespace SP { class MutexLock { public: ~MutexLock(); }; }
+static inline void Destroy(SP::MutexLock* p) { p->~MutexLock(); }
+static inline void Destroy(EA::Thread::Mutex* p) { p->~Mutex(); }
+struct Sub24 { void f(); };
+static inline void Destroy(Sub24* p) { p->f(); }
+struct Rec18Dtor_s0074_55d0 { void FUN_007455d0(); };
+static inline void Destroy(Rec18Dtor_s0074_55d0* p) { p->FUN_007455d0(); }
+struct ByteBuf { ~ByteBuf(); };
+static inline void Destroy(ByteBuf* p) { p->~ByteBuf(); }
+struct C_004e1bf0 { void FUN_004e1bf0(); };
+static inline void Destroy(C_004e1bf0* p) { p->FUN_004e1bf0(); }
+struct RawVec8 { void F(); };
+static inline void Destroy(RawVec8* p) { p->F(); }
+struct R004748c0 { void F(); };
+static inline void Destroy(R004748c0* p) { p->F(); }
+struct TransformVec_s0041e090 { void clearDtors(); };
+static inline void Destroy(TransformVec_s0041e090* p) { p->clearDtors(); }
+struct FixedVec1536 { ~FixedVec1536(); };
+static inline void Destroy(FixedVec1536* p) { p->~FixedVec1536(); }
+struct Message_007d8470 { ~Message_007d8470(); };
+static inline void Destroy(Message_007d8470* p) { p->~Message_007d8470(); }
+namespace EA { namespace IO { class StreamBuffer { public: ~StreamBuffer(); }; } }
+static inline void Destroy(EA::IO::StreamBuffer* p) { p->~StreamBuffer(); }
+struct NodeDtor_s00a2_1bf0 { void D(); };
+static inline void Destroy(NodeDtor_s00a2_1bf0* p) { p->D(); }
+void __fastcall FUN_00685980(void*);
+struct Fc_FUN_00685980;
+static inline void Destroy(Fc_FUN_00685980* p) { FUN_00685980((void*)p); }
+void __fastcall FreeArrayBlock(void**);
+struct Fc_FreeArrayBlock;
+static inline void Destroy(Fc_FreeArrayBlock* p) { FreeArrayBlock((void**)p); }
+void __fastcall ReleaseSmallVector(int*);
+struct Fc_ReleaseSmallVector;
+static inline void Destroy(Fc_ReleaseSmallVector* p) { ReleaseSmallVector((int*)p); }
+void __fastcall FUN_006abe00(void**);
+struct Fc_FUN_006abe00;
+static inline void Destroy(Fc_FUN_006abe00* p) { FUN_006abe00((void**)p); }
+template <class T> static inline void Destroy(T* p) { p->d(); }   // not yet defined in src/game
+
 template <class T> static inline void Clean(Frame fp, int off)          // lea ecx,[ebp+N]; jmp dtor
-{ ((T*)((char*)fp + off))->d(); }
+{ Destroy((T*)((char*)fp + off)); }
 template <class T> static inline void CleanPtr(Frame fp, int off)       // mov ecx,[ebp+N]; jmp dtor
-{ ((T*)*(void**)((char*)fp + off))->d(); }
+{ Destroy((T*)*(void**)((char*)fp + off)); }
 template <class T> static inline void CleanPtrAdd(Frame fp, int off, int add)   // mov ecx,[ebp+N]; add ecx,M
-{ ((T*)((char*)*(void**)((char*)fp + off) + add))->d(); }
+{ Destroy((T*)((char*)*(void**)((char*)fp + off) + add)); }
 static inline void Del(Frame fp, int off, const char* tag)              // push 0 x4; push tag; push [ebp+N]; call
 { operator_delete__(*(void**)((char*)fp + off), tag, 0, 0, 0, 0); }
 
@@ -5389,7 +5444,7 @@ void Unwind_0120be20(Frame fp)
 void Unwind_0120be90(Frame fp)
 {
     Del(fp, -0x20, g_tag13f2648);
-    Clean<T_472540>(fp, -0x18);
+    Clean<RefHolderB>(fp, -0x18);
 }
 
 // @ 0x0120bf00 (source in src/game/SPBake/_at_00530000.cpp)
@@ -5416,40 +5471,32 @@ void Unwind_0120c0f0(Frame fp)
 void Unwind_0120c2a0(Frame fp)
 {
     CleanPtr<T_530670>(fp, 0x04);
-    CleanPtrAdd<T_680730>(fp, 0x04, 0x28);
+    CleanPtrAdd<Vec48_s0068_0730>(fp, 0x04, 0x28);
 }
 
 // @ 0x0120c330  (FuncInfo 0x014f99a8)
 void Unwind_0120c330(Frame fp)
 {
     Clean<T_680930>(fp, -0xd0);
-    free_two_00c2e4e0(*(void**)((char*)fp - 0xd4), *(void**)((char*)fp - 0xd8));
+    FreeTwo(*(void**)((char*)fp - 0xd4), *(void**)((char*)fp - 0xd8));
 }
 
 // @ 0x0120c360 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_0120c360(Frame fp)
 {
     Clean<T_6804a0>(fp, -0x6c);
-    free_two_00c2e4e0(*(void**)((char*)fp - 0x70), *(void**)((char*)fp - 0x74));
+    FreeTwo(*(void**)((char*)fp - 0x70), *(void**)((char*)fp - 0x74));
 }
 
 // ---------------------------------------------------------------------------------------------
 // More /EHsc cleanup funclets (0x0120c440 .. 0x0120c7c0); see nonmatching.txt.
 
-extern "C" void __cdecl tagged_delete_00926060(void* p, const char* tag, int a, int b, int c, int d);   // 0x00926060
+extern "C" void ZoneObject_delete(void* p);   // 0x00926060
 extern "C" const char g_tag_1402f7c[];   // 0x01402f7c
 extern "C" const char g_tag_1402f4c[];   // 0x01402f4c
 extern "C" const char g_tag_1402f30[];   // 0x01402f30
 
-struct T_931e70 { void d(); };
-struct T_6855f0 { void d(); };
-struct T_4a9b10 { void d(); };
-struct T_540520 { void d(); };
-struct T_7c6190 { void d(); };
 struct T_69d350 { void d(); };
-struct T_686320 { void d(); };
-struct T_933960 { void d(); };
-struct T_615bb0 { void d(); };
 struct T_5f96c0 { void d(); };
 struct T_57cb80 { void d(); };
 struct T_6862f0 { void d(); };
@@ -5457,14 +5504,14 @@ struct T_553e00 { void d(); };
 
 // push 0 x4; push tag; push [ebp+N]; call 0x00926060
 static inline void DelTagged(Frame fp, int off, const char* tag)
-{ tagged_delete_00926060(*(void**)((char*)fp + off), tag, 0, 0, 0, 0); }
+{ ((void (__cdecl*)(void*, const char*, int, int, int, int))&ZoneObject_delete)(*(void**)((char*)fp + off), tag, 0, 0, 0, 0); }
 
 // @ 0x0120c440  (FuncInfo 0x014f9b0c)
 void FUN_0120c440(Frame fp)
 {
     Clean<T_931e70>(fp, -0x238);
     DelTagged(fp, -0x240, g_tag_1402f7c);
-    Clean<T_6855f0>(fp, -0x240);
+    Clean<S2>(fp, -0x240);
     DelTagged(fp, -0x23c, g_tag_1402f4c);
     Del(fp, -0x23c, g_tag_1402f30);
 }
@@ -5472,15 +5519,15 @@ void FUN_0120c440(Frame fp)
 // @ 0x0120c550  (FuncInfo 0x014f9c28)
 void FUN_0120c550(Frame fp)
 {
-    Clean<T_4a9b10>(fp, -0x2d0);
-    Clean<T_540520>(fp, -0x26c);
-    Clean<T_7c6190>(fp, -0x290);
+    Clean<SP::AutoRefCountV<SP::cVirtualRefCounted> >(fp, -0x2d0);
+    Clean<TripleVector_004e19a0>(fp, -0x26c);
+    Clean<S_007c6190>(fp, -0x290);
     Clean<T_69d350>(fp, -0x2c4);
     Del(fp, -0x2c0, kAppZoneName);
     Clean<T_69d350>(fp, -0x2c8);
-    Clean<T_686320>(fp, -0x24c);
-    Clean<T_933960>(fp, -0x2ac);
-    Clean<T_933960>(fp, -0x27c);
+    Clean<cPropertyListObj>(fp, -0x24c);
+    Clean<WideStr>(fp, -0x2ac);
+    Clean<WideStr>(fp, -0x27c);
 }
 
 // @ 0x0120c5d0  (FuncInfo 0x014f9c94)
@@ -5488,9 +5535,9 @@ void FUN_0120c5d0(Frame fp)
 {
     Clean<T_69d350>(fp, -0x34);
     DelTagged(fp, 8, g_tag_1402f4c);
-    Clean<T_615bb0>(fp, -0x30);
-    Clean<T_933960>(fp, -0x2c);
-    Clean<T_933960>(fp, -0x1c);
+    Clean<mig_00614f20::cSubHolder>(fp, -0x30);
+    Clean<WideStr>(fp, -0x2c);
+    Clean<WideStr>(fp, -0x1c);
 }
 
 // @ 0x0120c640 (source in src/game/SPEngine/SPDataHelpers.cpp)
@@ -5500,20 +5547,20 @@ void FUN_0120c5d0(Frame fp)
 // @ 0x0120c700  (FuncInfo 0x014f9dac)
 void FUN_0120c700(Frame fp)
 {
-    Clean<T_933960>(fp, -0x78);
-    Clean<T_933960>(fp, -0x68);
-    Clean<T_933960>(fp, -0x58);
+    Clean<WideStr>(fp, -0x78);
+    Clean<WideStr>(fp, -0x68);
+    Clean<WideStr>(fp, -0x58);
     Clean<T_553e00>(fp, -0x20);
     Clean<T_553e00>(fp, -0x8c);
     Clean<T_553e00>(fp, -0x48);
-    Clean<T_933960>(fp, -0xb4);
-    Clean<T_933960>(fp, -0xb4);
-    Clean<T_933960>(fp, -0xb4);
-    Clean<T_933960>(fp, -0xb4);
-    Clean<T_933960>(fp, -0xb4);
-    Clean<T_933960>(fp, -0xb4);
-    Clean<T_933960>(fp, -0xb4);
-    Clean<T_933960>(fp, -0x30);
+    Clean<WideStr>(fp, -0xb4);
+    Clean<WideStr>(fp, -0xb4);
+    Clean<WideStr>(fp, -0xb4);
+    Clean<WideStr>(fp, -0xb4);
+    Clean<WideStr>(fp, -0xb4);
+    Clean<WideStr>(fp, -0xb4);
+    Clean<WideStr>(fp, -0xb4);
+    Clean<WideStr>(fp, -0x30);
 }
 
 // @ 0x0120c7c0 (source in src/game/UTFSpore_Win32/FTPClient.cpp)
@@ -5522,8 +5569,8 @@ void FUN_0120c700(Frame fp)
 // More /EHsc cleanup funclets (0x0120c7f0 .. 0x0120e9a0).
 
 extern "C" void __stdcall ehvec_dtor_011e0b22(void* p, unsigned int elemSize, int count, void* dtor);   // 0x011e0b22
-extern "C" void FUN_00a65a90();   // 0x00a65a90
-extern "C" const char g_tag_13f09b4[];   // 0x013f09b4
+void FUN_00a65a90();   // 0x00a65a90
+extern "C" char g_13f09b4[];   // 0x013f09b4
 extern "C" const char g_tag_14037fc[];   // 0x014037fc
 extern "C" const char g_tag_1403858[];   // 0x01403858
 extern "C" const char g_tag_140816c[];   // 0x0140816c
@@ -5538,88 +5585,66 @@ extern "C" const char g_tag_1409528[];   // 0x01409528
 extern "C" const char g_tag_1409508[];   // 0x01409508
 extern "C" const char g_tag_1409548[];   // 0x01409548
 
-struct T_a16a20 { void d(); };
 struct T_5725f0 { void d(); };
-struct T_7a9610 { void d(); };
-struct T_689810 { void d(); };
 struct T_554b10 { void d(); };
-struct T_571ee0 { void d(); };
 struct T_6b05c0 { void d(); };
-struct T_697b70 { void d(); };
 struct T_68f420 { void d(); };
-struct T_922130 { void d(); };
 struct T_68a710 { void d(); };
 struct T_a65a90 { void d(); };
-struct T_685980 { void d(); };
 struct T_69d1c0 { void d(); };
-struct T_5725a0 { void d(); };
 struct T_69eb40 { void d(); };
 struct T_69eb50 { void d(); };
-struct T_7455d0 { void d(); };
-struct T_6b5240 { void d(); };
-struct T_41e5d0 { void d(); };
-struct T_4e1bf0 { void d(); };
 struct T_553b90 { void d(); };
-struct T_7a41a0 { void d(); };
 struct T_837fa0 { void d(); };
-struct T_4cddd0 { void d(); };
-struct T_4748c0 { void d(); };
-struct T_41e090 { void d(); };
-struct T_41e730 { void d(); };
-struct T_72a180 { void d(); };
-struct T_421cf0 { void d(); };
 struct T_6abf10 { void d(); };
 struct T_6a5f40 { void d(); };
 struct T_6aadd0 { void d(); };
 struct T_6aae00 { void d(); };
-struct T_93b5a0 { void d(); };
-struct T_6abe00 { void d(); };
 struct T_7c8490 { void d(); };
 struct T_6abed0 { void d(); };
 struct T_6ad580 { void d(); };
-struct T_a21bf0 { void d(); };
 
 // @ 0x0120c7f0  (FuncInfo 0x014f9e98)
 void FUN_0120c7f0(Frame fp)
 {
-    Clean<T_933960>(fp, -0x2c);
-    Clean<T_933960>(fp, -0x3c);
-    Clean<T_933960>(fp, -0x4c);
-    Clean<T_933960>(fp, -0x1c);
-    DelTagged(fp, -0x58, g_tag_13f09b4);
-    Clean<T_615bb0>(fp, -0x54);
-    DelTagged(fp, -0x50, g_tag_13f09b4);
+    Clean<WideStr>(fp, -0x2c);
+    Clean<WideStr>(fp, -0x3c);
+    Clean<WideStr>(fp, -0x4c);
+    Clean<WideStr>(fp, -0x1c);
+    DelTagged(fp, -0x58, g_13f09b4);
+    Clean<mig_00614f20::cSubHolder>(fp, -0x54);
+    DelTagged(fp, -0x50, g_13f09b4);
 }
 
 // @ 0x0120c860  (FuncInfo 0x014f9ef4)
 void FUN_0120c860(Frame fp)
 {
-    Clean<T_933960>(fp, -0x3c);
-    Clean<T_933960>(fp, -0x4c);
-    Clean<T_933960>(fp, -0x6c);
-    Clean<T_933960>(fp, -0x2c);
-    Clean<T_933960>(fp, -0x5c);
-    Clean<T_933960>(fp, -0x2c);
-    Clean<T_933960>(fp, -0x2c);
-    Clean<T_933960>(fp, -0x1c);
+    Clean<WideStr>(fp, -0x3c);
+    Clean<WideStr>(fp, -0x4c);
+    Clean<WideStr>(fp, -0x6c);
+    Clean<WideStr>(fp, -0x2c);
+    Clean<WideStr>(fp, -0x5c);
+    Clean<WideStr>(fp, -0x2c);
+    Clean<WideStr>(fp, -0x2c);
+    Clean<WideStr>(fp, -0x1c);
 }
 
 // @ 0x0120c930 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120c930(Frame fp)
 {
-    CleanPtrAdd<T_a16a20>(fp, -0x10, 0);
+    CleanPtrAdd<S_00a16a20>(fp, -0x10, 0);
     CleanPtrAdd<T_5725f0>(fp, -0x10, 4);
-    CleanPtrAdd<T_a16a20>(fp, -0x14, 0);
-    CleanPtrAdd<T_7a9610>(fp, -0x14, 0x20);
-    CleanPtrAdd<T_689810>(fp, -0x10, 0x10);
-    CleanPtrAdd<T_7a9610>(fp, -0x10, 0x38);
+    CleanPtrAdd<S_00a16a20>(fp, -0x14, 0);
+    CleanPtrAdd<TemplateRef_af30_s007a_9610>(fp, -0x14, 0x20);
+    CleanPtrAdd<EditorResDerived>(fp, -0x10, 0x10);
+    CleanPtrAdd<TemplateRef_af30_s007a_9610>(fp, -0x10, 0x38);
 }
 
 // @ 0x0120c9c0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120c9c0(Frame fp)
 {
     Clean<T_554b10>(fp, -0x20);
-    Clean<T_933960>(fp, -0x1c);
+    Clean<WideStr>(fp, -0x1c);
 }
 
 // @ 0x0120c9e0 (source in src/game/SPEngine/SPCheatManager.cpp)
@@ -5627,10 +5652,10 @@ void FUN_0120c9c0(Frame fp)
 // @ 0x0120cab0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120cab0(Frame fp)
 {
-    Clean<T_933960>(fp, -0x40);
-    Clean<T_571ee0>(fp, -0x20);
-    Clean<T_571ee0>(fp, -0x20);
-    Clean<T_933960>(fp, -0x30);
+    Clean<WideStr>(fp, -0x40);
+    Clean<Variant_s00571ee0>(fp, -0x20);
+    Clean<Variant_s00571ee0>(fp, -0x20);
+    Clean<WideStr>(fp, -0x30);
 }
 
 // @ 0x0120cc30  (FuncInfo 0x014fa3d8)
@@ -5643,7 +5668,7 @@ void FUN_0120cc30(Frame fp)
 // @ 0x0120cdd0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120cdd0(Frame fp)
 {
-    Clean<T_697b70>(fp, -0x14);
+    Clean<SP::MutexLock>(fp, -0x14);
     Del(fp, -0x10, g_tag_14037fc);
 }
 
@@ -5651,7 +5676,7 @@ void FUN_0120cdd0(Frame fp)
 void FUN_0120ce00(Frame fp)
 {
     CleanPtr<T_68f420>(fp, -0x10);
-    CleanPtrAdd<T_922130>(fp, -0x10, 8);
+    CleanPtrAdd<EA::Thread::Mutex>(fp, -0x10, 8);
     CleanPtrAdd<T_a65a90>(fp, -0x10, 0x3c);
     CleanPtrAdd<T_a65a90>(fp, -0x10, 0x44);
     ehvec_dtor_011e0b22((char*)*(void**)((char*)fp - 0x10) + 0x4c, 8, 9,
@@ -5662,22 +5687,22 @@ void FUN_0120ce00(Frame fp)
 void FUN_0120cea0(Frame fp)
 {
     Del(fp, -0x20, g_tag_1403858);
-    Clean<T_697b70>(fp, -0x20);
+    Clean<SP::MutexLock>(fp, -0x20);
     Clean<T_530670>(fp, -0x1c);
 }
 
 // @ 0x0120cf90  (FuncInfo 0x014fa7bc)
 void FUN_0120cf90(Frame fp)
 {
-    CleanPtrAdd<T_7a9610>(fp, -0x10, 4);
-    CleanPtrAdd<T_7a9610>(fp, -0x10, 8);
+    CleanPtrAdd<TemplateRef_af30_s007a_9610>(fp, -0x10, 4);
+    CleanPtrAdd<TemplateRef_af30_s007a_9610>(fp, -0x10, 8);
 }
 
 // @ 0x0120d0e0  (FuncInfo 0x014fa980)
 void FUN_0120d0e0(Frame fp)
 {
     Del(fp, -0x110, g_tag_140816c);
-    Clean<T_933960>(fp, -0x154);
+    Clean<WideStr>(fp, -0x154);
     Clean<T_57cb80>(fp, -0x144);
     Clean<T_57cb80>(fp, -0x144);
     Clean<T_57cb80>(fp, -0x144);
@@ -5687,21 +5712,21 @@ void FUN_0120d0e0(Frame fp)
 // @ 0x0120d190  (FuncInfo 0x014faa3c)
 void FUN_0120d190(Frame fp)
 {
-    Clean<T_933960>(fp, -0x398);
-    Clean<T_933960>(fp, -0x354);
-    Clean<T_7c6190>(fp, -0x334);
-    Clean<T_685980>(fp, -0x3ac);
-    Clean<T_540520>(fp, -0x3c4);
-    Clean<T_615bb0>(fp, -0x39c);
+    Clean<WideStr>(fp, -0x398);
+    Clean<WideStr>(fp, -0x354);
+    Clean<S_007c6190>(fp, -0x334);
+    Clean<Fc_FUN_00685980>(fp, -0x3ac);
+    Clean<TripleVector_004e19a0>(fp, -0x3c4);
+    Clean<mig_00614f20::cSubHolder>(fp, -0x39c);
     Clean<T_5f96c0>(fp, -0x388);
     Clean<T_57cb80>(fp, -0x320);
     DelTagged(fp, -0x3d4, g_tag_1402f4c);
-    Clean<T_615bb0>(fp, -0x3cc);
-    Clean<T_615bb0>(fp, -0x3d4);
+    Clean<mig_00614f20::cSubHolder>(fp, -0x3cc);
+    Clean<mig_00614f20::cSubHolder>(fp, -0x3d4);
     DelTagged(fp, -0x3d4, g_tag_1402f4c);
-    Clean<T_615bb0>(fp, -0x3d4);
-    Clean<T_615bb0>(fp, -0x3cc);
-    free_two_00c2e4e0(*(void**)((char*)fp - 0x3c8),
+    Clean<mig_00614f20::cSubHolder>(fp, -0x3d4);
+    Clean<mig_00614f20::cSubHolder>(fp, -0x3cc);
+    FreeTwo(*(void**)((char*)fp - 0x3c8),
                       (char*)*(void**)((char*)fp - 0x3b0) + 8);
     Clean<T_57cb80>(fp, -0x388);
     Clean<T_57cb80>(fp, -0x388);
@@ -5711,8 +5736,8 @@ void FUN_0120d190(Frame fp)
 void FUN_0120d2c0(Frame fp)
 {
     Clean<T_57cb80>(fp, -0x40);
-    Clean<T_540520>(fp, -0x54);
-    Clean<T_7a9610>(fp, 4);
+    Clean<TripleVector_004e19a0>(fp, -0x54);
+    Clean<TemplateRef_af30_s007a_9610>(fp, 4);
 }
 
 // @ 0x0120d2f0 (source in src/game/UTFSpore_Win32/ealog_imp.cpp)
@@ -5724,31 +5749,31 @@ void FUN_0120d620(Frame fp)
 {
     Clean<T_69eb40>(fp, -0x58);
     Clean<T_69eb50>(fp, -0x34);
-    Clean<T_7a9610>(fp, -0x70);
-    Clean<T_7455d0>(fp, -0x6c);
+    Clean<TemplateRef_af30_s007a_9610>(fp, -0x70);
+    Clean<Rec18Dtor_s0074_55d0>(fp, -0x6c);
 }
 
 // @ 0x0120d750  (FuncInfo 0x014fb074)
 void FUN_0120d750(Frame fp)
 {
     Clean<T_530670>(fp, -0x1bc);
-    Clean<T_933960>(fp, -0x1ac);
+    Clean<WideStr>(fp, -0x1ac);
     Clean<T_6b5240>(fp, -0x58);
-    Clean<T_571ee0>(fp, -0x84);
-    Clean<T_571ee0>(fp, -0x174);
-    Clean<T_571ee0>(fp, -0xd4);
-    Clean<T_571ee0>(fp, -0x14c);
-    Clean<T_571ee0>(fp, -0x19c);
-    Clean<T_571ee0>(fp, -0x124);
-    Clean<T_571ee0>(fp, -0xac);
-    Clean<T_571ee0>(fp, -0xfc);
-    Clean<T_571ee0>(fp, -0x98);
-    Clean<T_571ee0>(fp, -0x188);
-    Clean<T_571ee0>(fp, -0x160);
-    Clean<T_571ee0>(fp, -0x138);
-    Clean<T_571ee0>(fp, -0x110);
-    Clean<T_571ee0>(fp, -0xe8);
-    Clean<T_571ee0>(fp, -0xc0);
+    Clean<Variant_s00571ee0>(fp, -0x84);
+    Clean<Variant_s00571ee0>(fp, -0x174);
+    Clean<Variant_s00571ee0>(fp, -0xd4);
+    Clean<Variant_s00571ee0>(fp, -0x14c);
+    Clean<Variant_s00571ee0>(fp, -0x19c);
+    Clean<Variant_s00571ee0>(fp, -0x124);
+    Clean<Variant_s00571ee0>(fp, -0xac);
+    Clean<Variant_s00571ee0>(fp, -0xfc);
+    Clean<Variant_s00571ee0>(fp, -0x98);
+    Clean<Variant_s00571ee0>(fp, -0x188);
+    Clean<Variant_s00571ee0>(fp, -0x160);
+    Clean<Variant_s00571ee0>(fp, -0x138);
+    Clean<Variant_s00571ee0>(fp, -0x110);
+    Clean<Variant_s00571ee0>(fp, -0xe8);
+    Clean<Variant_s00571ee0>(fp, -0xc0);
 }
 
 // @ 0x0120d840 (source in match/slices/s0120ec10/s0120ec10.cpp)
@@ -5762,44 +5787,44 @@ void FUN_0120d840(Frame fp)
 void FUN_0120d860(Frame fp)
 {
     Clean<T_530670>(fp, -0x380);
-    Clean<T_933960>(fp, -0x450);
-    Clean<T_933960>(fp, -0x3f0);
-    Clean<T_571ee0>(fp, -0x500);
-    Clean<T_41e5d0>(fp, -0x678);
-    Clean<T_571ee0>(fp, -0x5dc);
-    Clean<T_4e1bf0>(fp, -0x69c);
-    Clean<T_571ee0>(fp, -0x5b4);
-    Clean<T_4e1bf0>(fp, -0x69c);
-    Clean<T_571ee0>(fp, -0x618);
-    Clean<T_4e1bf0>(fp, -0x69c);
-    Clean<T_571ee0>(fp, -0x5a0);
+    Clean<WideStr>(fp, -0x450);
+    Clean<WideStr>(fp, -0x3f0);
+    Clean<Variant_s00571ee0>(fp, -0x500);
+    Clean<ByteBuf>(fp, -0x678);
+    Clean<Variant_s00571ee0>(fp, -0x5dc);
+    Clean<C_004e1bf0>(fp, -0x69c);
+    Clean<Variant_s00571ee0>(fp, -0x5b4);
+    Clean<C_004e1bf0>(fp, -0x69c);
+    Clean<Variant_s00571ee0>(fp, -0x618);
+    Clean<C_004e1bf0>(fp, -0x69c);
+    Clean<Variant_s00571ee0>(fp, -0x5a0);
     Clean<T_553b90>(fp, -0x69c);
-    Clean<T_571ee0>(fp, -0x58c);
+    Clean<Variant_s00571ee0>(fp, -0x58c);
     Clean<T_553e00>(fp, -0x69c);
-    Clean<T_933960>(fp, -0x4b0);
-    Clean<T_571ee0>(fp, -0x53c);
-    Clean<T_7a41a0>(fp, -0x69c);
+    Clean<WideStr>(fp, -0x4b0);
+    Clean<Variant_s00571ee0>(fp, -0x53c);
+    Clean<Fc_FreeArrayBlock>(fp, -0x69c);
     Clean<T_837fa0>(fp, -0x65c);
-    Clean<T_933960>(fp, -0x4c0);
-    Clean<T_571ee0>(fp, -0x564);
-    Clean<T_540520>(fp, -0x69c);
-    Clean<T_571ee0>(fp, -0x604);
-    Clean<T_4cddd0>(fp, -0x678);
-    Clean<T_571ee0>(fp, -0x5f0);
-    Clean<T_540520>(fp, -0x69c);
-    Clean<T_571ee0>(fp, -0x5c8);
-    Clean<T_4748c0>(fp, -0x69c);
-    Clean<T_571ee0>(fp, -0x578);
-    Clean<T_540520>(fp, -0x69c);
-    Clean<T_571ee0>(fp, -0x550);
-    Clean<T_7a41a0>(fp, -0x69c);
-    Clean<T_571ee0>(fp, -0x514);
-    Clean<T_41e090>(fp, -0x678);
+    Clean<WideStr>(fp, -0x4c0);
+    Clean<Variant_s00571ee0>(fp, -0x564);
+    Clean<TripleVector_004e19a0>(fp, -0x69c);
+    Clean<Variant_s00571ee0>(fp, -0x604);
+    Clean<RawVec8>(fp, -0x678);
+    Clean<Variant_s00571ee0>(fp, -0x5f0);
+    Clean<TripleVector_004e19a0>(fp, -0x69c);
+    Clean<Variant_s00571ee0>(fp, -0x5c8);
+    Clean<R004748c0>(fp, -0x69c);
+    Clean<Variant_s00571ee0>(fp, -0x578);
+    Clean<TripleVector_004e19a0>(fp, -0x69c);
+    Clean<Variant_s00571ee0>(fp, -0x550);
+    Clean<Fc_FreeArrayBlock>(fp, -0x69c);
+    Clean<Variant_s00571ee0>(fp, -0x514);
+    Clean<TransformVec_s0041e090>(fp, -0x678);
     Clean<T_837fa0>(fp, -0x65c);
-    Clean<T_571ee0>(fp, -0x4ec);
-    Clean<T_41e730>(fp, -0x678);
+    Clean<Variant_s00571ee0>(fp, -0x4ec);
+    Clean<FixedVec1536>(fp, -0x678);
     Clean<T_837fa0>(fp, -0x2a0);
-    Clean<T_571ee0>(fp, -0x528);
+    Clean<Variant_s00571ee0>(fp, -0x528);
 }
 
 // @ 0x0120da20 (source in src/game/SPEngine/SPPropertyManager.cpp)
@@ -5809,13 +5834,13 @@ void FUN_0120d860(Frame fp)
 // @ 0x0120db60  (FuncInfo 0x014fb424)
 void FUN_0120db60(Frame fp)
 {
-    Clean<T_4a9b10>(fp, -0x10);
-    Clean<T_571ee0>(fp, -0x8c);
-    Clean<T_421cf0>(fp, -0x50);
+    Clean<SP::AutoRefCountV<SP::cVirtualRefCounted> >(fp, -0x10);
+    Clean<Variant_s00571ee0>(fp, -0x8c);
+    Clean<Message_007d8470>(fp, -0x50);
     Clean<T_530670>(fp, -0x8c);
     Clean<T_530670>(fp, -0x60);
     Clean<T_530670>(fp, -0x70);
-    Clean<T_421cf0>(fp, -0x50);
+    Clean<Message_007d8470>(fp, -0x50);
 }
 
 // @ 0x0120dbb0 (source in src/game/SPEngine/SPPropertyManager.cpp)
@@ -5825,7 +5850,7 @@ void FUN_0120dc70(Frame fp)
 {
     Clean<T_69d350>(fp, -0x48);
     Clean<T_530670>(fp, -0x40);
-    Clean<T_4e1bf0>(fp, -0x20);
+    Clean<C_004e1bf0>(fp, -0x20);
     Clean<T_530670>(fp, -0x30);
 }
 
@@ -5833,20 +5858,20 @@ void FUN_0120dc70(Frame fp)
 void FUN_0120dce0(Frame fp)
 {
     CleanPtrAdd<T_6abf10>(fp, -0x10, 4);
-    CleanPtrAdd<T_7c6190>(fp, -0x10, 0xc);
+    CleanPtrAdd<S_007c6190>(fp, -0x10, 0xc);
     CleanPtrAdd<T_68a710>(fp, -0x10, 0x20);
-    CleanPtrAdd<T_686320>(fp, -0x10, 0x3c);
+    CleanPtrAdd<cPropertyListObj>(fp, -0x10, 0x3c);
     CleanPtrAdd<T_6a5f40>(fp, -0x10, 0x74);
     CleanPtrAdd<T_6aadd0>(fp, -0x10, 0x94);
     CleanPtrAdd<T_6aae00>(fp, -0x10, 0xb4);
     CleanPtrAdd<T_6aadd0>(fp, -0x10, 0xd4);
     CleanPtrAdd<T_6aae00>(fp, -0x10, 0xf4);
-    CleanPtrAdd<T_4e1bf0>(fp, -0x10, 0x114);
+    CleanPtrAdd<C_004e1bf0>(fp, -0x10, 0x114);
     CleanPtrAdd<T_6aadd0>(fp, -0x10, 0x128);
     CleanPtrAdd<T_6aae00>(fp, -0x10, 0x148);
     CleanPtrAdd<T_530670>(fp, -0x10, 0x168);
-    CleanPtrAdd<T_7a9610>(fp, -0x10, 0x178);
-    CleanPtrAdd<T_7a9610>(fp, -0x10, 0x17c);
+    CleanPtrAdd<TemplateRef_af30_s007a_9610>(fp, -0x10, 0x178);
+    CleanPtrAdd<TemplateRef_af30_s007a_9610>(fp, -0x10, 0x17c);
     CleanPtrAdd<T_530670>(fp, -0x10, 0x180);
 }
 
@@ -5857,17 +5882,17 @@ void FUN_0120dce0(Frame fp)
 // @ 0x0120df00  (FuncInfo 0x014fb824)
 void FUN_0120df00(Frame fp)
 {
-    Clean<T_7a9610>(fp, -0x2c);
-    Clean<T_6abe00>(fp, 4);
-    Clean<T_7a9610>(fp, 8);
-    Clean<T_a21bf0>(fp, -0x1c);
+    Clean<TemplateRef_af30_s007a_9610>(fp, -0x2c);
+    Clean<Fc_FUN_006abe00>(fp, 4);
+    Clean<TemplateRef_af30_s007a_9610>(fp, 8);
+    Clean<NodeDtor_s00a2_1bf0>(fp, -0x1c);
 }
 
 // @ 0x0120df50  (FuncInfo 0x014fb8b4)
 void FUN_0120df50(Frame fp)
 {
     Clean<T_7c8490>(fp, -0x424);
-    Clean<T_6abe00>(fp, -0x444);
+    Clean<Fc_FUN_006abe00>(fp, -0x444);
 }
 
 // @ 0x0120dfb0 (source in match/slices/s0120ec10/s0120ec10.cpp)
@@ -5881,7 +5906,7 @@ void FUN_0120dfb0(Frame fp)
 // @ 0x0120e0a0  (FuncInfo 0x014fba98)
 void FUN_0120e0a0(Frame fp)
 {
-    Clean<T_6855f0>(fp, -0x14);
+    Clean<S2>(fp, -0x14);
     DelTagged(fp, -0x10, g_tag_1409528);
     Del(fp, -0x10, g_tag_1409508);
 }

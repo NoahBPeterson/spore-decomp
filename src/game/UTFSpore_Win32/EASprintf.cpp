@@ -71,7 +71,7 @@ struct FormatData8 {
 };
 static const char* ReadFormat8(va_list* pArguments, const char* pFormat, FormatData8* pData);
 static char* WriteInteger8(unsigned int nValue, FormatData8* pData, char* pBufferEnd);
-char* WriteInteger64_8(FormatData8* pData, unsigned int nLow, unsigned int nHigh, char* pBufferEnd); // 0x00937720
+__declspec(noinline) char* WriteInteger64_8(FormatData8* pData, long long lValue, char* pBufferEnd); // 0x00937720
 char* WriteDouble8(FormatData8* pData, double dValue, char* pBufferEnd);                 // 0x00937970
 static inline unsigned int FormatChar(char c) { return (unsigned char)c; }
 static inline unsigned int FormatChar(wchar_t c) { return c; }
@@ -619,9 +619,9 @@ static short* WriteInteger16_s0093_8bc0(unsigned int nValue, FormatData16* pData
 // ---- items of slice s00938bc0 end
 
 // ---- items of slice s00939a60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-__declspec(dllimport) wchar_t* __cdecl wcschr(const wchar_t* s, wchar_t c);
+extern "C" __declspec(dllimport) wchar_t* __cdecl wcschr(const wchar_t* s, wchar_t c);
 typedef int (__cdecl* ScanfFn)(const wchar_t*, const wchar_t*, ...);
-extern "C" ScanfFn gpScanfFn;                                // 0x166994c
+extern "C" ScanfFn gpScanfFn = 0;                            // 0x0166994c
 // ---- items of slice s00939a60 end
 
 // ---- items of slice s009370d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -638,7 +638,7 @@ static int Strlen8(const char* s) {
 // ---- items of slice s009370d0 end
 
 // @ 0x00937720
-static char* WriteInteger64_8(FormatData8* fd, long long lValue, char* pBufferEnd)
+char* WriteInteger64_8(FormatData8* fd, long long lValue, char* pBufferEnd)
 {
     unsigned long long ulValue = (unsigned long long)lValue;
     unsigned int nBase;
@@ -1003,7 +1003,7 @@ __declspec(noinline) static int VprintfCore8(const char* pFormat, WriteFunction8
 
         if (bSigned64) {
             unsigned long long nValue64 = va_arg(arguments, unsigned long long);
-            pStart = WriteInteger64_8(&fd, (unsigned int)nValue64, (unsigned int)(nValue64 >> 32),
+            pStart = WriteInteger64_8(&fd, (long long)nValue64,
                                       szBuffer + 0x408);
             bHaveString = true;
         }

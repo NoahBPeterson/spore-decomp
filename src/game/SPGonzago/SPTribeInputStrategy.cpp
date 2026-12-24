@@ -23,7 +23,10 @@ struct VariantLocal {  // defined in SPGonzago/MoreSmallFunctions.cpp
 };
 struct cStateMachineHost {  // defined in SPGonzago/SPCreatureInputStrategy.cpp
     void LoadStateMachine(char const*);  // 0x00b1b410
+    void DeclareState(int state, const char* name);  // 0x00b1c080
 };
+struct IntVecNode;
+class IntVecMap { public: void DoNuke(IntVecNode* node); };  // 0x00b1b830, _at_00b10000.cpp
 struct IObj;
 extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj*, int) throw(...);  // 0x00ac80d0
 struct VObj;
@@ -65,7 +68,8 @@ struct PropertyHolder;
 extern "C" int GetTutorialToolPrice(PropertyHolder*, int, int) throw(...);  // 0x004e1c30
 namespace SP { class cPropertyList; }
 namespace SP { float GetPropertyFloat(SP::cPropertyList const*, unsigned int, float); }  // 0x004e1c70
-namespace SP { char DomesticateAnimal(void*, void*); }  // 0x00db5e80
+char FUN_00db5e80(void*, void*);  // 0x00db5e80, SPTribeBehaviorTrees.cpp
+namespace SP { inline char DomesticateAnimal(void* animal, void* tribe) { return ::FUN_00db5e80(animal, tribe); } }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // unnamed retail callees and globals (address in the comment)
@@ -263,9 +267,9 @@ struct cSpatialObjectList {
     void* m_pStorage[0x1e];                      // +0x0c
 
 };
-class cAutoObjectRef {
-public:
-    void *Assign(PtrSlot *pObject);        // 0x00ad72e0
+struct cAutoObjectRef {
+    void* FUN_00ad72e0(cAutoObjectRef* source);  // 0x00ad72e0, _at_00ad0000.cpp
+    void *Assign(PtrSlot *pObject) { return FUN_00ad72e0((cAutoObjectRef*)pObject); }
 
     PtrSlot* m_pObject;                   // +0x00
 };
@@ -349,11 +353,17 @@ public:
     uint8_t m_pad000[0x0c];                      // +0x00
     int32_t m_nPendingAmount;                    // +0x0c
 };
+struct cGameData;
+struct Vector3_s00cc_efb0;
+int GetTribeCursorID(cGameData* pObject, const Vector3_s00cc_efb0* pPickPos);  // 0x00ccefb0, SPTribeModeStrategy.cpp
 namespace SP {
 class cTribeInputStrategy {
 public:
     // the tribe cursor this strategy serves (0 when unavailable)
-    static int32_t __cdecl GetTribeCursorId(cSPUIInputOwner* pOwner, int32_t nFlags);  // 0x00ccefb0
+    static int32_t __cdecl GetTribeCursorId(cSPUIInputOwner* pOwner, int32_t nFlags)  // 0x00ccefb0
+    {
+        return ::GetTribeCursorID((::cGameData*)pOwner, (const ::Vector3_s00cc_efb0*)nFlags);
+    }
 
     // select the tribe mode and its target noun
     void SetTribeMode(int32_t nMode, void* pTarget, void* pExtra);  // 0x00cd07c0
@@ -374,14 +384,14 @@ void* __cdecl FUN_00c9d9e0();                    // 0x00c9d9e0
 extern "C" void* __cdecl FUN_00c0c380(void* pNoun) throw(...);         // 0x00c0c380
 extern "C" void* __cdecl FUN_00c22df0(void* pOwner) throw(...);        // 0x00c22df0
 extern "C" PtrSlot* __cdecl FUN_00c9f000(void* pEntry) throw(...);        // 0x00c9f000
-struct S00cee330 { cSpatialSubObject* __thiscall FUN_00cee330(); };    // 0x00cee330
+namespace SP {
+struct cGameBundle_s00cee330;
+struct cGameBundleContainer_s00cee330 { cGameBundle_s00cee330* GetBundle() const; };  // 0x00cee330, _at_00ce0000.cpp
+}
 extern "C" cTribeModeStrategy* __cdecl TribeMissionManager() throw(...);  // 0x00cd3440
 extern "C" void* __stdcall FUN_00cce9b0(cSpatialObjectList* pList, int32_t nMode, void* pOwner, int32_t nFlags) throw(...);  // 0x00cce9b0
 cSPUIEventObject* __cdecl FUN_0067cac0(uint32_t nKey);     // 0x0067cac0
-struct S00c04590 { };   // 0x00c04590
 void* __cdecl FUN_00b3d4c0(void* pObject, int32_t nA, int32_t nB);  // 0x00b3d4c0
-struct S00ba3f90 { };  // 0x00ba3f90
-struct S00b706a0 { };  // 0x00b706a0
 int32_t __cdecl GetRecorderState();              // 0x00435e90
 void __cdecl RecordEvent2(unsigned int pName, unsigned int nState);  // 0x00435ed0
 extern Vector3 gDefaultCursorOffset;             // 0x0169b1c8
@@ -395,12 +405,6 @@ extern Vector3 gDefaultCursorOffset;             // 0x0169b1c8
 extern "C" cGameState* g_pSList;                   // 0x0169b41c
 
 // ---- items of slice s00ccfc20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void*  GetGameTerrainCursor();                 // 0x00b30d70
-void   FUN_00ad92d0(void*);                    // 0x00ad92d0  eastl vector dtor
-void   FUN_00ccece0(void*);                    // 0x00ccece0  ShowSelection
-void*  FUN_00c9d9e0(void*);                    // 0x00c9d9e0
-unsigned char FUN_00c8e7c0(void*);             // 0x00c8e7c0
-struct S00bfc490 { };  // 0x00bfc490
 struct PtrVec_s00cd0550 {
     void**  mpBegin;    // +0x00
     void**  mpEnd;      // +0x04
@@ -429,7 +433,6 @@ struct StackVec {
 struct CInput {
     void F_ccfc20(void* arg);                            // 0x00ccfc20
     void F_ccfcf0(void* vec, int key, void* a, void* b); // 0x00ccfcf0
-    void F_cd07c0(void* a, void* b, void* c);            // 0x00cd07c0
     int  F_cd0830(void* arg);                            // 0x00cd0830
     void F_cd0950();                                     // 0x00cd0950
     void F_cd02d0(void* pos);                            // 0x00cd02d0
@@ -466,7 +469,7 @@ struct IntVecMap {
     uint32_t  mPad18;                                        // +0x18
     cNested1c mNested1c;                                     // +0x1c
 
-    void DoNuke(void* value);                               // 0x00b1b830
+    void DoNuke(void* value) { ((::IntVecMap*)this)->DoNuke((::IntVecNode*)value); }  // 0x00b1b830
     void Reset(void);                                        // inlined by the caller
 };
 }
@@ -485,7 +488,7 @@ struct cStateMachineHost {
     void*    mpOwner;                                        // +0x10
 
     cStateMachineHost(void* owner);                          // 0x00b198d0
-    void DeclareState(int state, const char* name);          // 0x00b1c080
+    void DeclareState(int state, const char* name) { ((::cStateMachineHost*)this)->DeclareState(state, name); }  // 0x00b1c080
     void Finish();                                           // 0x00b19b60
     ~cStateMachineHost();                                    // 0x0083c750
 };
@@ -515,16 +518,16 @@ inline void IntVecMap::Reset(void)
 // ---- items of slice s00cd16a0 end
 
 // @ 0x00cd07c0
-void CInput::F_cd07c0(void* a, void* b, void* c)
+void SP::cTribeInputStrategy::SetTribeMode(int32_t nMode, void* pTarget, void* pExtra)
 {
     StackVec vec;
     vec.init();
 
-    void* tc = GetGameTerrainCursor();
+    void* tc = SP_GetGameTerrainCursor();
     ((void(__thiscall*)(void*, void*)) (*(void***)tc)[0x5c / 4])(tc, &vec);
 
-    F_ccfcf0(&vec, (int)a, b, c);
-    ((void(__thiscall*)(void*)) FUN_00ad92d0)(&vec);
+    ((CInput*)this)->F_ccfcf0(&vec, nMode, pTarget, pExtra);
+    ((ObjVec_s00ad_92d0*)&vec)->Destroy();
 }
 
 #define PV4_00cd0830(a) virtual void a##0(); virtual void a##1(); virtual void a##2(); virtual void a##3();
@@ -546,11 +549,12 @@ struct TypeIf_00cd0830 {
     PV4_00cd0830(a) PV4_00cd0830(b) PV4_00cd0830(c) PV4_00cd0830(d) PV4_00cd0830(e) virtual void f0(); virtual void f1();
     virtual int GetType();                   // +0x58
 };
+struct FnC8E7C0_s00c8_e7c0 { bool f(); };  // 0x00c8e7c0, SmallFunctions.cpp
 struct Thing_00c9d9e0 {
     void* GetOther();                        // 0x00c9d9e0
-    bool IsBusy();                           // 0x00c8e7c0
+    bool IsBusy() { return ((FnC8E7C0_s00c8_e7c0*)this)->f(); }  // 0x00c8e7c0
 };
-void __cdecl ShowSelection_00ccece0(void* pos, uint32_t id, int a, float radius, int b);   // 0x00ccece0
+extern "C" void ShowSelection(void* pos, uint32_t id, int a, float radius, char flag) throw(...);   // 0x00ccece0
 // @ 0x00cd0830
 int CInput::F_cd0830(void* arg)
 {
@@ -558,46 +562,46 @@ int CInput::F_cd0830(void* arg)
     const float current = *(float*)((char*)arg + 0x158);
     if (current < health->GetMax()) {
         if (((SP::cCombatant*)health)->GetHealthPointPercent() > 0.0f) {
-            F_cd07c0((void*)0x18, arg, 0);
+            ((SP::cTribeInputStrategy*)this)->SetTribeMode(0x18, arg, 0);
             return 1;
         }
     }
 
     switch (((TypeIf_00cd0830*)arg)->GetType()) {
     case 1:
-        F_cd07c0((void*)3, arg, 0);
+        ((SP::cTribeInputStrategy*)this)->SetTribeMode(3, arg, 0);
         return 1;
     case 2:
-        F_cd07c0((void*)3, arg, 0);
+        ((SP::cTribeInputStrategy*)this)->SetTribeMode(3, arg, 0);
         return 1;
     case 3:
-        F_cd07c0((void*)3, arg, 0);
+        ((SP::cTribeInputStrategy*)this)->SetTribeMode(3, arg, 0);
         return 1;
     case 4:
-        F_cd07c0((void*)3, arg, 0);
+        ((SP::cTribeInputStrategy*)this)->SetTribeMode(3, arg, 0);
         return 1;
     case 5:
-        F_cd07c0((void*)3, arg, 0);
+        ((SP::cTribeInputStrategy*)this)->SetTribeMode(3, arg, 0);
         return 1;
     case 6:
-        F_cd07c0((void*)3, arg, 0);
+        ((SP::cTribeInputStrategy*)this)->SetTribeMode(3, arg, 0);
         return 1;
     case 7:
-        F_cd07c0((void*)3, arg, 0);
+        ((SP::cTribeInputStrategy*)this)->SetTribeMode(3, arg, 0);
         return 1;
     case 8:
-        F_cd07c0((void*)3, arg, 0);
+        ((SP::cTribeInputStrategy*)this)->SetTribeMode(3, arg, 0);
         return 1;
     case 9:
-        F_cd07c0((void*)3, arg, 0);
+        ((SP::cTribeInputStrategy*)this)->SetTribeMode(3, arg, 0);
         return 1;
     case 10: {
         Thing_00c9d9e0* t = (Thing_00c9d9e0*)((Thing_00c9d9e0*)arg)->GetOther();
         if (((AliveIf_00cd0830*)((char*)t + 0x120))->IsAlive()) {
             if (!t->IsBusy()) {
-                F_cd07c0((void*)0xc, arg, 0);
+                ((SP::cTribeInputStrategy*)this)->SetTribeMode(0xc, arg, 0);
                 PosIf_00cd0830* b = (PosIf_00cd0830*)((char*)arg + 0x34);
-                ShowSelection_00ccece0(b->GetPosition(), 0x4ae30884, 0, b->GetRadius(), 1);
+                ShowSelection(b->GetPosition(), 0x4ae30884, 0, b->GetRadius(), 1);
             }
         }
         break;
@@ -768,8 +772,8 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
                 PtrSlot* pObject = FUN_00c9f000(*pCur);
                 if (pObject != nullptr) {
                     void* pSub = (uint8_t*)pObject + 0x34;
-                    if (((S00cee330*)pSub)->FUN_00cee330() != nullptr
-                        && ((S00cee330*)pSub)->FUN_00cee330()->m_nKind12c == 5) {
+                    if (((cSpatialSubObject*)((SP::cGameBundleContainer_s00cee330*)pSub)->GetBundle()) != nullptr
+                        && ((cSpatialSubObject*)((SP::cGameBundleContainer_s00cee330*)pSub)->GetBundle())->m_nKind12c == 5) {
                         bFound = true;
                         break;
                     }

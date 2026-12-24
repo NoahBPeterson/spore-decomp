@@ -12,6 +12,7 @@ extern "C" char g_147bdb0[];
 #include "SP/cInteractionTarget.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/cSPCreatureCitizen.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cTribe.h"
 #include "SP/EditorBaseHelpers.h"
@@ -25,6 +26,14 @@ struct cSPSpaceToolData {  // defined in SPGonzago/SPClassGetters.cpp
     int GetMilitaryRewardCount() const;  // 0x00c9d9e0
 }; }
 struct ContextInfo;
+struct CLocoObject {  // defined in SPGonzago/SPLocomotiveObject.cpp
+    bool IsNearGoal();  // 0x00c42e20
+};
+namespace SP {
+struct cActionCircle_s00af_ab70 {  // defined in SPGonzago/SPFormationUtilities.cpp
+    ~cActionCircle_s00af_ab70();  // 0x00afbad0
+};
+}
 struct Citizen_s00c2_32c0 {  // defined in SPGonzago/SmallFunctions.cpp
     bool IsValidTarget_c232c0();  // 0x00c232c0
 };
@@ -143,18 +152,14 @@ struct VT {
     virtual char  q62();                       // +0xf8
     virtual void  q63();                       // +0xfc
 };
-struct FnC22F50  { void*  __thiscall f(); };
 struct FnC14750  { void   __thiscall f(bool); };
-struct FnC232C0  { char   __thiscall f(); };
-struct FnC8E7C0  { char   __thiscall f(); };
+struct FnC8E7C0_s00c8_e7c0 { bool f(); };  // defined in SPGonzago/SmallFunctions.cpp
 struct FnC9D9E0  { };
 struct FnC8E7D0  { void   __thiscall f(int); };
 struct FnC8F6E0  { void*  __thiscall f(int); };
-struct FnD79FD0  { void   __thiscall f(); };
 struct FnD7A010  { char   __thiscall f(void* pObj); };
 struct FnABF320  { void   __thiscall f(); };
 struct FnAFBA10  { void   __thiscall f(); };
-struct FnAFBAD0  { void   __thiscall f(); };
 struct FnC2E4E0  { void   __thiscall f(); };
 struct FnE5C780  { void   __thiscall f(void** ppOut, void** pKey); };
 struct AgentArgs {
@@ -308,7 +313,13 @@ struct cSPVector3Arg : cSPVector3 {
 };
 }
 namespace SP {
-cSPVector3 normalized_safe(const cSPVector3Arg& v);   // 0x00449c20
+rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* v);  // 0x00449c20
+inline cSPVector3 normalized_safe(const cSPVector3Arg& v)
+{
+    cSPVector3 r;
+    normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&r, (const rw::math::fpu::Vector3Template<float, 0>*)&v);
+    return r;
+}
 }
 namespace SP {
 template<class T, int N> struct FixedVector {
@@ -380,7 +391,7 @@ struct cLocomotionState {
 namespace SP {
 class cLocomotiveObject_s00d7_9470 : public cSpatialObject_s00d7_9470 {
 public:
-    bool IsNearGoal();                     // 0x00c42e20
+    bool IsNearGoal() { return ((::CLocoObject*)this)->IsNearGoal(); }  // 0x00c42e20
 };
 }
 namespace SP {
@@ -718,7 +729,7 @@ public:
     uint32_t mField101c;                             // +0x101c
 
     void BaseDestroy();                              // 0x00abf190
-    void Destroy();                                  // 0x00d79fd0
+    __declspec(noinline) void Destroy();                                  // 0x00d79fd0
     cC04590Result* LookupC04590();                   // 0x00c04590
     bool IsEditorActionAvailable();                  // 0x00c0bb90
 };
@@ -748,7 +759,7 @@ char cTribeGameBehaviorParty::CanJoin(void* pAgent, U32 unused)
     void* citizen;
     if (pAgent != 0) {
         citizen = ((VT*)pAgent)->q02(0x4f176642);
-        if (citizen != 0 && ((FnC232C0*)citizen)->f() == 0)
+        if (citizen != 0 && !((Citizen_s00c2_32c0*)citizen)->IsValidTarget_c232c0())
             citizen = 0;
     } else {
         citizen = 0;
@@ -760,10 +771,10 @@ char cTribeGameBehaviorParty::CanJoin(void* pAgent, U32 unused)
             void* pObj = ((VT*)pBuf)->q01(0x116d858);
             if (pObj != 0) {
                 if (reinterpret_cast<U32>(((VT*)pObj)->q22()) == 10 && citizen != 0) {
-                    if (((FnC22F50*)citizen)->f() != 0) {
-                        if (((FnC8E7C0*)((FnC22F50*)citizen)->f())->f() == 0) {
+                    if (((SP::cSPCreatureCitizen*)citizen)->GetTribe() != 0) {
+                        if (!((FnC8E7C0_s00c8_e7c0*)((SP::cSPCreatureCitizen*)citizen)->GetTribe())->f()) {
                             void* pA = ((void*)((SP::cSPSpaceToolData*)pObj)->GetMilitaryRewardCount());
-                            void* pB = ((FnC22F50*)citizen)->f();
+                            void* pB = ((SP::cSPCreatureCitizen*)citizen)->GetTribe();
                             return (pB == pA) ? 1 : 0;
                         }
                     }
@@ -806,8 +817,8 @@ void cTribeGameBehaviorParty::PreAction()
     }
 
     if (pCitizen != 0) {
-        if (((FnC232C0*)pCitizen)->f() != 0) {
-            void* pTribe = ((FnC22F50*)pCitizen)->f();
+        if (((Citizen_s00c2_32c0*)pCitizen)->IsValidTarget_c232c0()) {
+            void* pTribe = ((SP::cSPCreatureCitizen*)pCitizen)->GetTribe();
             if (pTribe != 0 && pObj == 0) {
                 ((FnC8F6E0*)pTribe)->f(10);
             }
@@ -888,10 +899,10 @@ cTribeGameBehaviorParty* cTribeGameBehaviorParty::Destroy(U8 flag)
 {
     *reinterpret_cast<void**>(static_cast<VT*>(this)) = &gVTable147BF60;
     mpVTable2 = &gVTable147BF4C;
-    ((FnAFBAD0*)&mCircle9C)->f();                 // destroy the action circle
+    ((SP::cActionCircle_s00af_ab70*)&mCircle9C)->~cActionCircle_s00af_ab70();                 // destroy the action circle
     RBTree& tree = mAgentTree;
     ((WorldMapStorage*)&tree)->DoNukeSubtree((eastl::rbtree_node_base*)tree.mAnchor.mpParent);
-    ((FnD79FD0*)this)->f();
+    ((SP::cEditorGameObject*)this)->Destroy();
     if ((flag & 1) != 0) {
         operator delete[](this);
     }
@@ -907,7 +918,7 @@ void cTribeGameBehaviorParty::RemoveAgent(void** ppBlocks, U32 idx, U32 a3, U32 
     if (pBuf != 0) {
         void* pCitizen = ((VT*)pBuf)->q02(0x4f176642);
         if (pCitizen != 0) {
-            ((FnC14750*)pCitizen)->f(0);
+            ((CreatureBase_s00c1_4350*)pCitizen)->UpdateLocomotion(0);
             FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pCitizen, 0xc);
             pKey = (char*)pCitizen + 0x58;
         }
@@ -957,7 +968,7 @@ char cTribeGameBehaviorParty::AddAgent(void* pAgent)
         return 0;
     {
         void* pCitizen = ((VT*)pAgent)->q02(0x4f176642);
-        if (pCitizen != 0 && ((FnC232C0*)pCitizen)->f() != 0) {
+        if (pCitizen != 0 && ((Citizen_s00c2_32c0*)pCitizen)->IsValidTarget_c232c0()) {
             void* pKey = (char*)pCitizen + 0x58;
             U32* pSlot = mAgentTree.InsertOrFind(reinterpret_cast<const U32*>(&pKey));
             *pSlot = 0;

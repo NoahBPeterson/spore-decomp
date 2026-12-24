@@ -37,7 +37,9 @@ struct cPropertyList_s00a4_0cd0 {
     VP VP VP
     virtual bool GetProperty(unsigned key, PropertyValue** out);       // +0x24
 };
-extern cPropertyList_s00a4_0cd0* sPrefs;             // 0x015fd91c
+namespace SP { class cPropertyList; }
+extern SP::cPropertyList* gpAppPreferences;          // 0x015fd91c
+static __forceinline cPropertyList_s00a4_0cd0* AppPreferences() { return reinterpret_cast<cPropertyList_s00a4_0cd0*>(gpAppPreferences); }
 namespace SP {
 namespace EditorUtils {
 }
@@ -66,7 +68,6 @@ struct cAudioPreferences_s00a4_0cd0 {
 // ---- items of slice s00a40cd0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern cPropertyList_s00a4_0cd0* sPrefs;             // 0x015fd91c
 
 static __forceinline bool PrefGetVolume(cPropertyList_s00a4_0cd0* p, unsigned key, float* out)
 {
@@ -87,7 +88,7 @@ namespace SP { namespace Audio {
 bool cAudioPreferences_s00a4_0cd0::Init()
 {
     int* sys = EA::Audio::GetSystemAT();
-    cPropertyList_s00a4_0cd0* p = sPrefs;
+    cPropertyList_s00a4_0cd0* p = AppPreferences();
     if (sys && p) {
         float v;
         if (PrefGetVolume(p, 0xADED51D5, &v))
@@ -110,7 +111,7 @@ bool cAudioPreferences_s00a4_0cd0::Init()
 namespace SP { namespace Audio {
 bool __stdcall cAudioPreferences_s00a4_0cd0::GetVolume(unsigned key, float* out)
 {
-    cPropertyList_s00a4_0cd0* p = sPrefs;
+    cPropertyList_s00a4_0cd0* p = AppPreferences();
     if (p) {
         PropertyValue* prop;
         if (p->GetProperty(key, &prop)) {
@@ -131,7 +132,7 @@ namespace SP { namespace Audio {
 int cAudioPreferences_s00a4_0cd0::GetSpeakerMode()
 {
     int result = 0;
-    cPropertyList_s00a4_0cd0* p = sPrefs;
+    cPropertyList_s00a4_0cd0* p = AppPreferences();
     if (p) {
         PropertyValue* prop;
         if (p->GetProperty(0x49D4C74D, &prop) && prop->mType == 0xA)
@@ -146,7 +147,7 @@ namespace SP { namespace Audio {
 int cAudioPreferences_s00a4_0cd0::GetSoundQuality()
 {
     int result = 3;
-    cPropertyList_s00a4_0cd0* p = sPrefs;
+    cPropertyList_s00a4_0cd0* p = AppPreferences();
     if (p) {
         PropertyValue* prop;
         if (p->GetProperty(0x7D8ED666, &prop) && prop->mType == 0xA)
@@ -161,7 +162,7 @@ namespace SP { namespace Audio {
 unsigned char cAudioPreferences_s00a4_0cd0::IsMuted()
 {
     unsigned char result = 0;
-    cPropertyList_s00a4_0cd0* p = sPrefs;
+    cPropertyList_s00a4_0cd0* p = AppPreferences();
     if (p) {
         PropertyValue* prop;
         if (p->GetProperty(0x899EB157, &prop) && prop->mType == 1)
@@ -191,7 +192,7 @@ struct Variant_00a412c0 {
 namespace SP { namespace Audio {
 void __stdcall cAudioPreferences_s00a4_0cd0::SetVolume(unsigned key, float value)
 {
-    cPropertyList_s00a4_0cd0* const preferences = sPrefs;
+    cPropertyList_s00a4_0cd0* const preferences = AppPreferences();
     if (preferences) {
         switch (key) {
         case 0x8BDD39EC:
@@ -234,16 +235,16 @@ namespace SP { namespace Audio {
 void __stdcall cAudioPreferences_s00a4_0cd0::SetSpeakerMode(unsigned mode)
 {
     unsigned current = 0;
-    if (sPrefs) {
+    if (AppPreferences()) {
         PropertyValue* property;
-        if (sPrefs->GetProperty(0x49D4C74D, &property) && property->mType == 0xA)
+        if (AppPreferences()->GetProperty(0x49D4C74D, &property) && property->mType == 0xA)
             current = *((EA::Variant*)property)->GetUint32();
     }
     if (current == mode)
         return;
     if (mode != 2 && (mode <= 3 || mode > 5))
         return;
-    cPropertyList_s00a4_0cd0* const preferences = sPrefs;
+    cPropertyList_s00a4_0cd0* const preferences = AppPreferences();
     if (preferences) {
         {
             PropertyValue_00a41500 value(mode);
@@ -260,13 +261,13 @@ namespace SP { namespace Audio {
 void __stdcall cAudioPreferences_s00a4_0cd0::SetSoundQuality(unsigned int quality)
 {
     unsigned int current = 3;
-    if (sPrefs) {
+    if (AppPreferences()) {
         PropertyValue* property;
-        if (sPrefs->GetProperty(0x7D8ED666, &property) && property->mType == 0xA)
+        if (AppPreferences()->GetProperty(0x7D8ED666, &property) && property->mType == 0xA)
             current = *((EA::Variant*)property)->GetUint32();
     }
     if (current != quality) {
-        cPropertyList_s00a4_0cd0* const preferences = sPrefs;
+        cPropertyList_s00a4_0cd0* const preferences = AppPreferences();
         if (preferences) {
             {
                 PropertyValue_00a41500 value(quality);
@@ -297,13 +298,13 @@ namespace SP { namespace Audio {
 void __stdcall cAudioPreferences_s00a4_0cd0::Mute(unsigned char m)
 {
     unsigned char current = 0;
-    if (sPrefs) {
+    if (AppPreferences()) {
         PropertyValue* property;
-        if (sPrefs->GetProperty(0x899EB157, &property) && property->mType == 1)
+        if (AppPreferences()->GetProperty(0x899EB157, &property) && property->mType == 1)
             current = *property->GetBool();
     }
     if (current != m) {
-        cPropertyList_s00a4_0cd0* const preferences = sPrefs;
+        cPropertyList_s00a4_0cd0* const preferences = AppPreferences();
         if (preferences) {
             {
                 PropertyBool_00a415f0 value(m);

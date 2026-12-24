@@ -13,6 +13,7 @@ extern "C" char g_14996d4[];
 #include "SP/PropertyHelpers.h"
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
+#include "SP/cStarManager.h"
 struct SimCivObject_c7;
 void GetTurretAndBuildingCounts(SimCivObject_c7 *, int *, int *);
 namespace SP { class cPropertyList; }
@@ -70,8 +71,7 @@ struct cSPSpaceEconomyTuning {
     void* f010308d0(char flags);                          // 0x010308d0
     float f0102f8c0(int index);                           // 0x0102f8c0
 };
-void* __stdcall GetStarManagerForEmpire(cEmpire* e);     // 0x00b3d2a0, ret 4
-struct StarManagerObj { void* GetHomeStar(); };          // 0x00baf700, thiscall(ecx=mgr)
+namespace SP { cStarManager* StarManager(); }  // 0x00b3d2a0
 extern "C" float f010307a0(void* props, uint idA, uint idB) throw(...);        // 0x010307a0
 
 // ---- items of slice s01030b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -280,7 +280,7 @@ int cSPSpaceEconomyTuning::GetPeaceOfferPrice(int index, cEmpire* e)
     int  count = 0;
     int* data = 0;
     if (SP::GetPropertyAsInt32Array(pl, 0x5655ab5, &count, &data)) {
-        void* star = ((StarManagerObj*)GetStarManagerForEmpire(e))->GetHomeStar();
+        SP::cPropertyList* star = SP::StarManager()->GetEmpirePersonalityTuning(e);
         float f = f010307a0(star, 0x686e2a4, 0x686e2a8);
         float scaled = (float)data[index] * f;
         return (int)(scaled * g_0_01) * 100;
@@ -297,7 +297,7 @@ int cSPSpaceEconomyTuning::GetPeaceBadOfferDelta(cEmpire* e)
         EA::Variant const* prop;
         if (pl->GetProperty(0x565605e, &prop) && prop->mTypeId == 9)
             value = *prop->GetInt();
-        void* star = ((StarManagerObj*)GetStarManagerForEmpire(e))->GetHomeStar();
+        SP::cPropertyList* star = SP::StarManager()->GetEmpirePersonalityTuning(e);
         float f = f010307a0(star, 0x686e2a4, 0x686e2a8);
         return (int)(f * value);
     }
@@ -313,7 +313,7 @@ int cSPSpaceEconomyTuning::GetPeaceVeryBadOfferDelta(cEmpire* e)
         EA::Variant const* prop;
         if (pl->GetProperty(0x5656063, &prop) && prop->mTypeId == 9)
             value = *prop->GetInt();
-        void* star = ((StarManagerObj*)GetStarManagerForEmpire(e))->GetHomeStar();
+        SP::cPropertyList* star = SP::StarManager()->GetEmpirePersonalityTuning(e);
         float f = f010307a0(star, 0x686e2a4, 0x686e2a8);
         return (int)(f * value);
     }
@@ -329,7 +329,7 @@ int cSPSpaceEconomyTuning::GetPeaceGoodOfferDelta(cEmpire* e)
         EA::Variant const* prop;
         if (pl->GetProperty(0x5656066, &prop) && prop->mTypeId == 9)
             value = *prop->GetInt();
-        void* star = ((StarManagerObj*)GetStarManagerForEmpire(e))->GetHomeStar();
+        SP::cPropertyList* star = SP::StarManager()->GetEmpirePersonalityTuning(e);
         float f = f010307a0(star, 0x686e2a4, 0x686e2a8);
         return (int)(f * value);
     }

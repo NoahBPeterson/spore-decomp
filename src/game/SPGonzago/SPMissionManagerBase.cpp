@@ -291,6 +291,7 @@ void* StaticOffset(Attribute* pAttr);    // 0x011874d0: (void*)pAttr->offset (cl
 namespace Simulator {
 struct Attribute : SP::cDataSerializerGeneric
 {
+    Attribute() {}  // the static array below is filled at run time
     // Member attribute: offset is relative to the current object.
     Attribute(const char* pName, uint32_t nID, uint32_t nOffset,
               ReadFunction_t pRead, WriteFunction_t pWrite,
@@ -395,9 +396,6 @@ extern "C" void __cdecl FUN_00b70290(ISerializer* s, HashTripleARC* map) throw(.
 extern "C" void __cdecl FUN_00b6ffa0(ISerializer* s, HashTripleARC* map) throw(...);   // 0x00b6ffa0
 namespace Simulator {
 extern "C" bool FUN_00b6fd80() throw(...);                                                 // 0x00b6fd80
-}
-namespace Simulator {
-bool ToXml_00b70410(void* pData, const char* pName, int depth);        // 0x00b70410
 }
 namespace Simulator {
 }
@@ -1073,7 +1071,7 @@ void InitMissionAttributes()
     }
     {
         Attribute a("mSpeciesMissionMap", 0xf40fd9b4, 0x48, (ReadFunction_t)FUN_00b70290, (WriteFunction_t)FUN_00b6ffa0,
-                    (void (__cdecl*)(const string8_s0132_0f20&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, FUN_00b6fd80, ToXml_00b70410);
+                    (void (__cdecl*)(const string8_s0132_0f20&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, FUN_00b6fd80, (ToXmlFunction_t)&ContainerWriter::WriteContents<ContainerWriter::Map<ContainerWriter::ResourceKey, ContainerWriter::Object<ContainerWriter::Record<4> > >, ContainerWriter::HashTable<ContainerWriter::Map<ContainerWriter::ResourceKey, ContainerWriter::Object<ContainerWriter::Record<4> > >::Element> >);
         sMissionAttributes[2] = a;
     }
     {
@@ -1088,3 +1086,6 @@ void InitMissionAttributes()
     }
 }
 }  // namespace Simulator
+
+// globals this file defines; filled by the initialiser above
+namespace Simulator { Attribute sMissionAttributes[5]; }  // 0x0156b198

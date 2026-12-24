@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "SP/cSPMission.h"
+namespace EA { namespace ResourceMan { class Key; } }
 
 // ---- items of slice s00c62880 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static inline void** Vt(void* p){ return *(void***)p; }
@@ -71,6 +72,9 @@ static inline void FreeWStringPtr(void* p) {
 
 // ---- port of 0x00c62a80 (verbatim from slice s00c62880) -------------------
 inline void* operator new(unsigned int, void* p) { return p; }
+struct KeyVector {                                                       // defined in SPGonzago/SPStarManager.cpp
+    void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value);  // 0x004e3e10
+};
 namespace port_00c62a80 {
 struct Key {
     unsigned mnInstance;
@@ -89,7 +93,10 @@ struct KeyVector {
         else
             DoInsertValue(mpEnd, value);
     }
-    __declspec(noalias) void DoInsertValue(Key* position, const Key& value);            // 0x004e3e10
+    __declspec(noalias) void DoInsertValue(Key* position, const Key& value)             // 0x004e3e10
+    {
+        ((::KeyVector*)this)->DoInsertValue((EA::ResourceMan::Key*)position, (const EA::ResourceMan::Key&)value);
+    }
 };
 struct Property {
     const void*    mpData;
@@ -146,7 +153,7 @@ bool __fastcall M_C62b30(void* self, int _e)
 
   MissionUseTool* u = (MissionUseTool*)self;
   int count = (int)((char*)u->mTargetEnd - (char*)u->mTargetBegin) / 0xc;
-  ByteVec* bv = (ByteVec*)((char*)self + 0x208);
+  ByteVec* bv = (ByteVec*)&u->mBytesBegin;
   for (int i = 0; i < count; i++) {
     uint8_t zero = 0;
     if (bv->mEnd < bv->mCap) {

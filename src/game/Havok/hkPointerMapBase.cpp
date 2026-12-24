@@ -29,7 +29,7 @@ class Dummy;
 enum hkResult { HK_SUCCESS = 0, HK_FAILURE = 1 };
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long, void*);
-void* hkMemSet(void* dst, int c, int n);          // 0x0107f470 hkString::memSet
+class hkString { public: static void memSet(void* dst, int c, int n); };  // 0x0107f470
 extern "C" __int64 __stdcall _allmul(int lo, int hi, int mlo, int mhi); // lib_crt::allmul
 extern "C" void __cdecl __debugbreak(void);
 extern unsigned long g_tlsThreadMemory;           // 0x016e4174
@@ -112,7 +112,7 @@ extern void* g_hkStreambufFactorySingleton;   // 0x016e42b4
 // @ 0x0107ddd0
 template<class KEY> void hkPointerMapBase<KEY>::clear()
 {
-    hkMemSet(mTable, 0, (mMask + 1) * (int)sizeof(KEY) * 2);
+    hkString::memSet(mTable, 0, (mMask + 1) * (int)sizeof(KEY) * 2);
     mCount = 0;
 }
 
@@ -121,7 +121,7 @@ template<class KEY> hkPointerMapBase<KEY>::hkPointerMapBase()
 {
     int bytes = 0x10 * (int)sizeof(KEY) * 2;
     mTable = (KEY*)hkAlloc(bytes, 0x14);
-    hkMemSet(mTable, 0, bytes);
+    hkString::memSet(mTable, 0, bytes);
     mCount = 0;
     mMask = 0x0f;
     clear();
@@ -203,7 +203,7 @@ template<class KEY> void hkPointerMapBase<KEY>::resizeTable(int newSize)
     int oldCount = mMask + 1;
     KEY* nt = (KEY*)hkAlloc(newSize * (int)sizeof(KEY) * 2, 0x14);
     mTable = nt;
-    hkMemSet(nt, 0, newSize * (int)sizeof(KEY));
+    hkString::memSet(nt, 0, newSize * (int)sizeof(KEY));
     mCount = 0;
     mMask = newSize - 1;
     for (int i = 0; i < oldCount; ++i)

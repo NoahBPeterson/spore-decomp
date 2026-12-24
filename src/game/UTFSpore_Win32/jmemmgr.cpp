@@ -94,10 +94,10 @@ extern "C" unsigned char g_013cc550[];
 extern "C" void __cdecl FUN_00c2e4e0(...);   // 0x00c2e4e0
 
 // @ 0x00862d60
-extern "C" void __cdecl FUN_00862d60(int a4, int a8, ...)
+extern "C" __declspec(noinline) void JpegFreeSmall(JpegCommon* cinfo, void* p, int n)
 {
     int t1000;
-    t1000 = (int)((int)(a8));
+    t1000 = (int)(p);
     ((int (__cdecl*)(...))(*(int*)g_013cc550))(t1000);
     return;
 }
@@ -505,7 +505,7 @@ extern "C" void __cdecl FUN_008639b0(int a4)
         t1003 = (int)(t1003 - (int)1);
     } while (t1003 >= (int)0);
     t1010 = (int)(*(int*)((char*)(t1002) + 4));
-    FUN_00862d60((unsigned int)(t1002), (unsigned int)(t1010), (unsigned int)((int)80));
+    JpegFreeSmall((JpegCommon *)(t1002), (void *)(t1010), 80);
     *(int*)((char*)(t1002) + 4) = (int)((int)0);
     FUN_00c2e4e0((unsigned int)(t1002));
     return;

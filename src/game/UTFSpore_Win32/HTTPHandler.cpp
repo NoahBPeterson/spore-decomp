@@ -8,7 +8,6 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" unsigned __cdecl strlen(const char* s);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
-extern char gEmptyStr[2];                  // 0x01667bac
 static const char kUserAgent[] = "EA UTF XHTML browser with HTTP";   // 0x01439e20
 extern const float kDefLMRatio;     // 0x013ec480
 extern "C" int __cdecl strcmp(const char*, const char*);
@@ -35,15 +34,23 @@ struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
 };
 struct IStream;
+namespace EA { namespace IO { struct IStreamV; } }
 struct ParticleSelectEntry;
 struct ResourceRequest;
 struct RetailHTTPRequest;
 namespace EA { namespace Internet {
 struct INetFileCache_s0094_7d50 {  // defined in UTFSpore_Win32/INetFileCache.cpp
+    bool CreateNewCachedDataStream(EA::IO::IStreamV**);  // 0x009484e0
+    bool IsEntryValid(char const*);  // 0x00948860
+};
+struct INetFileCache_s0094_8de0 {  // defined in UTFSpore_Win32/INetFileCache.cpp
     bool RemoveCachedData(char const*);  // 0x00949530
     bool CommitNewCachedDataStream(IStream*, char const*, unsigned int, bool, char const*, unsigned int);  // 0x00949620
     bool GetCachedDataStream(char const*, IStream**, char const**);  // 0x009498c0
 }; } }
+namespace EA { namespace Internet {
+struct HTTPClientEx { void Destroy(); };  // 0x00944570, UTFSpore_Win32/HTTPClient.cpp
+} }
 struct ResourceProvider {  // defined in UTFSpore_Win32/ResourceProvider.cpp
     void FinishRequest(ResourceRequest*, int);  // 0x008ffb40
     void* FindRequest(unsigned int);  // 0x008ff320
@@ -145,22 +152,23 @@ struct HTTPz {
 };
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 struct MsgObj { virtual void v0(int); virtual void v1(); virtual void v2(); };
-extern char gEmptyStr[2];                  // 0x01667bac
+extern wchar_t gEmptyString16[];            // 0x01667bac, the shared empty string
+static __forceinline char* EmptyStr8() { return (char*)gEmptyString16; }
 struct cString8 {
     char* b; char* e; char* c; int al;
-    void RangeInit(unsigned n);                                     // 0x00475ab0 eastl RangeInitialize (thiscall)
+    void RangeInitialize(int n);                                    // 0x00475ab0
     cString8()
     {
-        b = gEmptyStr;
-        e = gEmptyStr;
-        c = gEmptyStr + 1;
+        b = EmptyStr8();
+        e = EmptyStr8();
+        c = EmptyStr8() + 1;
     }
     cString8(const char* p, unsigned n)
     {
         b = 0;
         e = 0;
         c = 0;
-        RangeInit(n + 1);
+        RangeInitialize(n + 1);
         char* d = b;
         memcpy(d, p, n);
         e = d + n;
@@ -176,7 +184,6 @@ struct HClient {
     HClientV* v() { return (HClientV*)this; }
     HClient();      // 0x00943f60
 };
-void __fastcall HClientDtor(HClient*);
 struct HMsg {
     int pad0; int f4; char pad1[0x14]; RCObj* f1c; char pad2[4]; RCObj* f24; MsgObj* f28;
 };
@@ -233,7 +240,6 @@ extern const float kDefLMRatio;     // 0x013ec480
 extern "C" __declspec(dllimport) char* __cdecl strstr(const char* s, const char* sub);
 extern "C" __declspec(dllimport) char* __cdecl strpbrk(const char*, const char*);
 extern "C" __declspec(dllimport) long __cdecl strtol(const char*, char**, int);
-extern wchar_t gEmptyWStr[2];  // 0x1667bac (same empty-string object as gEmptyStr)
 #pragma intrinsic(strlen)
 struct HTTPlang {
     char pad0[0x1bc];
@@ -273,6 +279,8 @@ struct UnkRef {                     // intrusive_ptr-style holder
 struct HeaderSet {
     void SetHeader(int field, const void* str);                            // 0x944d50
 };
+struct BasicString8;
+BasicString8* StrSprintf(BasicString8* s, char const* fmt, ...);   // 0x00472fe0
 struct NStrBase { char* b; char* e; char* c; int al; };
 struct NStrI : NStrBase {                       // fully inline
     __forceinline NStrI(const char* pBegin)
@@ -289,8 +297,8 @@ struct NStrI : NStrBase {                       // fully inline
                 (char const*)("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1);
             c = d + cap;
         } else {
-            d = gEmptyStr;
-            c = gEmptyStr + 1;
+            d = EmptyStr8();
+            c = EmptyStr8() + 1;
         }
         b = d;
         e = d;
@@ -319,8 +327,8 @@ struct NStrD : NStrBase {                       // inline ctor, out-of-line dtor
                 (char const*)("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"), 0xd1);
             c = d + cap;
         } else {
-            d = gEmptyStr;
-            c = gEmptyStr + 1;
+            d = EmptyStr8();
+            c = EmptyStr8() + 1;
         }
         b = d;
         e = d;
@@ -347,11 +355,10 @@ struct NStrS : NStrBase {                       // sprintf constructed
 struct NStrE : NStrBase {                       // default constructed + member sprintf
     NStrE()
     {
-        b = gEmptyStr;
-        e = gEmptyStr;
-        c = gEmptyStr + 1;
+        b = EmptyStr8();
+        e = EmptyStr8();
+        c = EmptyStr8() + 1;
     }
-    void sprintf(const char* fmt, ...);         // 0x472fe0
     ~NStrE()
     {
         if (c - b > 1 && b)
@@ -362,16 +369,16 @@ struct WStrE {
     wchar_t* b; wchar_t* e; wchar_t* c; int al;
     WStrE()
     {
-        b = gEmptyWStr;
-        e = gEmptyWStr;
-        c = gEmptyWStr + 2;
+        b = gEmptyString16;
+        e = gEmptyString16;
+        c = gEmptyString16 + 2;
     }
     void sprintf(const wchar_t* fmt, ...);      // 0x41e050
     ~WStrE() { ((WideStr*)this)->DeallocateSelf(); }
 };
 struct FileCache {
-    bool Exists(const char* name);                                          // 0x948860
-    bool CreateNewCachedDataStream(IUnk** out);                             // 0x9484e0
+    __forceinline bool Exists(const char* name) { return ((EA::Internet::INetFileCache_s0094_7d50*)this)->IsEntryValid(name); }
+    __forceinline bool CreateNewCachedDataStream(IUnk** out) { return ((EA::Internet::INetFileCache_s0094_7d50*)this)->CreateNewCachedDataStream((EA::IO::IStreamV**)out); }
 };
 struct JobPair { unsigned first; unsigned second; };
 JobPair* __cdecl LowerBoundJob(JobPair* first, JobPair* last, const unsigned* key, bool flag);   // 0x5701b0
@@ -477,11 +484,12 @@ struct AutoRefAtomic {
     RCAtomic* mp;
     ~AutoRefAtomic();                               // 0x60d210
 };
-void __cdecl HandlerMsgCb(unsigned a, unsigned b, int id, void* m);
+struct HMsg;
+void __cdecl HandlerMsgCb(unsigned a, unsigned b, int id, HMsg* m);
 void __cdecl HandlerMsgCb(void*, EA::Internet::HTTPClient*, unsigned id, EA::Internet::HTTPClient::Job* job, EA::Internet::HTTPClient::JobUpdate*)
 {
-    void (__cdecl * orig)(unsigned, unsigned, int, void*) = HandlerMsgCb;
-    orig(0, 0, id, job);
+    void (__cdecl * orig)(unsigned, unsigned, int, HMsg*) = HandlerMsgCb;
+    orig(0, 0, id, (HMsg*)job);
 }
 struct ReqProvider {
 };
@@ -700,7 +708,7 @@ HttpHandler::~HttpHandler()
     StrFree(charset);
     StrFree(accept);
     StrFree(ua);
-    HClientDtor(&client);
+    reinterpret_cast<EA::Internet::HTTPClientEx*>(&client)->Destroy();
 }
 
 // @ 0x008fd540
@@ -897,7 +905,7 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
     if (CheckInit()) {
     UnkRef stream;      // released after url is freed, on every return path
     NStrE url;
-    url.sprintf("%ls", req->mUrl);
+    StrSprintf((BasicString8*)&url, "%ls", req->mUrl);
     if (cache == 0) {
         MemStream* ms = new("XHTML/Resource/HTTPHandler/MemoryStream", 0, 0, 0, 0)
             MemStream("XHTML/Resource/HTTPHandler/MemoryStream");
@@ -916,11 +924,11 @@ bool HttpHandler2::ProcessRequest(ResourceRequest* req, bool bForce)
         ms->Release();
     } else {
         if (bForce)
-            ((EA::Internet::INetFileCache_s0094_7d50*)cache)->RemoveCachedData(url.b);
+            ((EA::Internet::INetFileCache_s0094_8de0*)cache)->RemoveCachedData(url.b);
         if (cache->Exists(url.b)) {
             const char* mime = 0;
             IStreamLike* cached = 0;
-            EA::Internet::INetFileCache_s0094_7d50* c = (EA::Internet::INetFileCache_s0094_7d50*)cache;
+            EA::Internet::INetFileCache_s0094_8de0* c = (EA::Internet::INetFileCache_s0094_8de0*)cache;
             if (c->GetCachedDataStream(url.b, (IStream**)&cached, &mime)) {
                 SetRequestTypeInfo(req, mime);
                 ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)cached);
@@ -996,9 +1004,9 @@ bool IMsgSub::HandleMessage(unsigned id, JobMsg* msg)
             if (((HttpHandler2*)((char*)this - 0xc))->cache) {
                 long timeout = ((HttpHandler2*)((char*)this - 0xc))->CalculateCacheTimeout(&resp->hdrs);
                 if (timeout > 0) {
-                    ((EA::Internet::INetFileCache_s0094_7d50*)((HttpHandler2*)((char*)this - 0xc))->cache)->CommitNewCachedDataStream((IStream*)stream, (char const*)resp->size, ((HttpHandler2*)((char*)this - 0xc))->m1cc, 1, (char const*)hdr, (int)timeout);
+                    ((EA::Internet::INetFileCache_s0094_8de0*)((HttpHandler2*)((char*)this - 0xc))->cache)->CommitNewCachedDataStream((IStream*)stream, (char const*)resp->size, ((HttpHandler2*)((char*)this - 0xc))->m1cc, 1, (char const*)hdr, (int)timeout);
                 } else {
-                    ((EA::Internet::INetFileCache_s0094_7d50*)((HttpHandler2*)((char*)this - 0xc))->cache)->CommitNewCachedDataStream((IStream*)stream, (char const*)resp->size, 0, 1, 0, -1);
+                    ((EA::Internet::INetFileCache_s0094_8de0*)((HttpHandler2*)((char*)this - 0xc))->cache)->CommitNewCachedDataStream((IStream*)stream, (char const*)resp->size, 0, 1, 0, -1);
                     req->mb2c = false;
                 }
             } else {
@@ -1026,7 +1034,7 @@ bool IMsgSub::HandleMessage(unsigned id, JobMsg* msg)
                 }
             }
             if (((HttpHandler2*)((char*)this - 0xc))->cache)
-                ((EA::Internet::INetFileCache_s0094_7d50*)((HttpHandler2*)((char*)this - 0xc))->cache)->CommitNewCachedDataStream((IStream*)resp->stream, (char const*)resp->size, 0, 0, 0, -1);
+                ((EA::Internet::INetFileCache_s0094_8de0*)((HttpHandler2*)((char*)this - 0xc))->cache)->CommitNewCachedDataStream((IStream*)resp->stream, (char const*)resp->size, 0, 0, 0, -1);
             if (req->mpListener) {
                 WStrE ws;
                 ws.sprintf(L"Server Message: \"%hs\"", resp->message);

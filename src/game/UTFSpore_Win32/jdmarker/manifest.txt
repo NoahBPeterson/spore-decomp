@@ -8,8 +8,8 @@
 ../src/game/UTFSpore_Win32/jdmarker.cpp  ?FUN_0085ade0@@YAXPAUReader@@IPAII@Z  0085ade0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/jdmarker.cpp  ?FUN_0085af20@@YAXPAUReader@@III@Z  0085af20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/jdmarker.cpp  ?FUN_0085af50@@YAXPAUReader@@H@Z  0085af50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/jdmarker.cpp  ?FUN_00854ed0@@YAPAXPAUCommonInfo@@@Z  00854ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/jdmarker.cpp  ?jpeg_alloc_huff_table@@YAPAXPAUcTerrainExport@@@Z  00854f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jdmarker.cpp  ?jpeg_alloc_quant_table@@YAPAUJQUANT_TBL@@PAUjpeg_common_struct@@@Z  00854ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jdmarker.cpp  ?jpeg_alloc_huff_table@@YAPAUJHUFF_TBL@@PAUjpeg_common_struct@@@Z  00854f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/jdmarker.cpp  ?FUN_008552d0@@YAXPAUcTerrainExport@@@Z  008552d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/jdmarker.cpp  ?jpeg_set_colorspace_s00855490@@YAXPAUjpeg_compress_struct@@W4J_COLOR_SPACE@@@Z  00855490  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/jdmarker.cpp  ?jpeg_default_colorspace_s00855770@@YAXPAUjpeg_compress_struct@@@Z  00855770  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

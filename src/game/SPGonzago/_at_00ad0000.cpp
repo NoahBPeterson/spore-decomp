@@ -18,6 +18,70 @@ namespace SP { class cGameNounManager; cGameNounManager* NounManager(); }
 namespace SP { class cPlanetModel; cPlanetModel* PlanetModel(); }
 namespace SP { void* TribeRelationshipManager(); }
 
+// C-linkage names several of the views share.
+extern "C" char g_13ec458[];
+extern "C" char g_149bad8[];
+extern "C" char vtbl_UI_BehaviorMessage[];
+extern "C" char vtbl_SlotMessage[];
+extern "C" void _ReadWriteBarrier(void);
+extern "C" char g_145aff4[];
+extern "C" char g_13f09b4[];
+extern "C" char g_145b38c[];
+extern "C" char g_145b380[];
+extern "C" char g_145b81c[];
+extern "C" char g_145b80c[];
+
+// Definitions elsewhere (and further down this file) that the local views forward to.
+#include "EA/ArgScript/cCommandBase.h"
+#include "SP/cGameTimeManager.h"
+namespace rw { namespace math { namespace fpu {
+template <class T, int Aligned> class Vector3Template {
+public:
+    T x, y, z;
+    Vector3Template() {}
+    Vector3Template(T ax, T ay, T az) : x(ax), y(ay), z(az) {}
+    Vector3Template(const Vector3Template& v) : x(v.x), y(v.y), z(v.z) {}
+};
+} } }
+namespace rw { namespace math { namespace fpu {
+template <class T, int Aligned> class Matrix33Template;
+template <class T, int Aligned> class QuaternionTemplate;
+}}}
+struct cSPVector3;
+struct ResKey;
+bool SPKeyFromName(ResKey* key, const char* name, unsigned int a, unsigned int b);
+cSPVector3* Vector3_Normalize(cSPVector3* out, const cSPVector3* in);
+int GetUniverseContext();
+#include "SP/eGameMode.h"
+namespace SP { eGameMode GetCurrentGameMode(); }
+namespace SP { void* GetActivePlanet(); cIApp* App(); EA::Swarm::cIEffectsManager* EffectsManager(); }
+namespace SP {
+rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* v);
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromFacingAndUp(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& facing, const rw::math::fpu::Vector3Template<float, 0>& up);
+rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>& out, const rw::math::fpu::QuaternionTemplate<float, 0>& q);
+}
+namespace rw { namespace math { namespace fpu {
+bool operator!=(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b);
+template <class T, int Aligned> QuaternionTemplate<T, Aligned>* QuaternionFromMatrix33(QuaternionTemplate<T, Aligned>* out, const Matrix33Template<T, Aligned>* m, T tolerance);
+}}}
+namespace s00ad20e0 { bool FUN_00ad2650(void* a, void* b); }
+namespace s00ad3190 { struct Component; int FUN_00ad3190(Component* c); }
+namespace s00ad3f10 { bool FUN_00ad4550(int* a, char b); }
+namespace s00adaad0 {
+void __fastcall FUN_00adb0b0(void* self, int, unsigned int wanted);
+char __fastcall FUN_00adb1b0(void* self, int, unsigned int key, unsigned int* out);
+int __fastcall FUN_00adb250(void* self, int, unsigned int key, unsigned int wanted);
+char __fastcall FUN_00adb2a0(void* self, int, unsigned int a, unsigned int b);
+void __stdcall FUN_00adb680(void* list, unsigned int count);
+}
+namespace s00addb50 { void __fastcall FUN_00adde00(void* self, int, unsigned int param_2); }
+int FUN_00ad7170(unsigned int* q);
+int FUN_00ad7200(const char* s);
+void** FUN_00ad7400(void* first, void* last, void** dest);
+void FUN_00ad6f40();
+float gDefaultPosX, gDefaultPosY, gDefaultPosZ;   // 0x0167a4bc: zero until the game sets them
+float DAT_0167a548, DAT_0167a54c, DAT_0167a550;
+
 namespace s00ad33d0 { struct cAction; }
 namespace s00ad33d0 { bool UpdateMoveAction(s00ad33d0::cAction *, bool); }
 struct cAction;
@@ -72,9 +136,9 @@ typedef void  (__thiscall *TC_v5)(void*, void*, void*, void*, void*);
 
 // ------------------------------------------------------------------ externs
 extern "C" void*   __cdecl App();                       // 0x0067dd10
-extern "C" void*   __cdecl GetCurrentGameMode();        // 0x00b5b800
+static inline void* GetCurrentGameMode() { return (void*)::SP::GetCurrentGameMode(); }
 extern "C" void*   __cdecl GetCurrentGameModeAlt();     // 0x00b5b820
-extern "C" void*   __cdecl MessageServer();             // 0x0067dcc0
+static inline void* MessageServer() { return ::SP::MessageServer(); }
 extern "C" void*   __cdecl FUN_00b3d320();              // 0x00b3d320
 extern "C" void*   __stdcall FUN_00ad11f0(void*);      // 0x00ad11f0
 extern "C" int     __cdecl FUN_00c0b760(void*);         // 0x00c0b760
@@ -453,8 +517,8 @@ struct cXformObject {
 
 struct cCinematicManager {
     uint32_t pad[0x148 / 4];
-    bool LookupTarget(uint32_t id, cActionTarget* out);       // 0x00ADB2A0
-    bool LookupObject(uint32_t id, cXformObject** out);       // 0x00ADB1B0
+    bool LookupTarget(uint32_t id, cActionTarget* out) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int))&::s00adaad0::FUN_00adb2a0)(this, id, (unsigned int)out); }       // 0x00ADB2A0
+    bool LookupObject(uint32_t id, cXformObject** out) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int*))&::s00adaad0::FUN_00adb1b0)(this, id, (unsigned int*)out); }       // 0x00ADB1B0
 };
 cCinematicManager* CinematicManager();                          // 0x00B3D4D0
 
@@ -464,12 +528,12 @@ struct cPlanetModel {
     Vector3_s0059aed0 ProjectToSurface(const Vector3_s0059aed0& src, int flag);                 // 0x00B82B40
     bool FindGround(const Vector3_s0059aed0* from, float radius, Vector3_s0059aed0* out, float scale, bool flag, int arg);   // 0x00B88770
 };
-cPlanetModel* PlanetModel();                                    // 0x00B3D350
+inline cPlanetModel* PlanetModel() { return (cPlanetModel*)::SP::PlanetModel(); }                                    // 0x00B3D350
 
 Vector3_s0059aed0 RotateByQuaternion_s00ad0000(const Vector3_s0059aed0& v, const cQuat& q);      // 0x0059AED0
 cQuat Quaternion_s00ad0000FromMatrix(const Matrix3& m);                      // 0x0046D660
 Vector3_s0059aed0 NormalizedSafe(const Vector3_s0059aed0& v);                               // 0x00449C20
-Matrix3* Matrix3FromFacingAndUp(Matrix3* dst, const Vector3_s0059aed0& facing, const Vector3_s0059aed0& up);   // 0x0069B440
+inline Matrix3* Matrix3FromFacingAndUp(Matrix3* dst, const Vector3_s0059aed0& facing, const Vector3_s0059aed0& up) { return (Matrix3*)::SP::Matrix3FromFacingAndUp((::rw::math::fpu::Matrix33Template<float, 0>*)dst, (const ::rw::math::fpu::Vector3Template<float, 0>&)facing, (const ::rw::math::fpu::Vector3Template<float, 0>&)up); }   // 0x0069B440
 
 struct cTransform_s00ad0000able {
     V(00); V(04); V(08); V(0c); V(10); V(14); V(18); V(1c); V(20); V(24); V(28);
@@ -742,7 +806,7 @@ struct cSpatialObject {
 
 struct cSpatialDerived : cSpatialObject {
     void** mpVtblD4; // +0xd4
-    static void operator delete(void* p);
+    static void operator delete(void* p) { ::operator delete[](p); }
     void* FUN_00ad33a0(unsigned int flags);
 };
 
@@ -761,7 +825,6 @@ namespace SP { void* ThumbnailManager(); }
 namespace s00ad33d0 {
 // Slice s00ad33d0. Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 
-extern "C" char g_13ec458[];
 extern "C" char g_145a6d0[];
 extern "C" char g_145a6e0[];
 extern "C" char g_154df28[];
@@ -782,9 +845,9 @@ struct cQuat {
 extern Vector3_s0059aed0 kInvalidPosition;   // 0x0167A4BC
 extern float kEpsilon;             // 0x0145A5CC (1.5258789e-05)
 
-bool Vector3_s00ad0000_NotEqual(const Vector3_s0059aed0* a, const Vector3_s0059aed0* b);         // 0x0041DD30 (cdecl)
-void normalized_safe(Vector3_s0059aed0* dst, const Vector3_s0059aed0* src);            // 0x00449C20 (cdecl)
-void Vector3_s00ad0000_Normalize(Vector3_s0059aed0* dst, const Vector3_s0059aed0* src);          // 0x00436CE0 (cdecl)
+inline bool Vector3_s00ad0000_NotEqual(const Vector3_s0059aed0* a, const Vector3_s0059aed0* b) { return ::rw::math::fpu::operator!=(*(const ::rw::math::fpu::Vector3Template<float, 0>*)a, *(const ::rw::math::fpu::Vector3Template<float, 0>*)b); }         // 0x0041DD30 (cdecl)
+inline void normalized_safe(Vector3_s0059aed0* dst, const Vector3_s0059aed0* src) { ::SP::normalized_safe((::rw::math::fpu::Vector3Template<float, 0>*)dst, (const ::rw::math::fpu::Vector3Template<float, 0>*)src); }            // 0x00449C20 (cdecl)
+inline void Vector3_s00ad0000_Normalize(Vector3_s0059aed0* dst, const Vector3_s0059aed0* src) { ::Vector3_Normalize((::cSPVector3*)dst, (const ::cSPVector3*)src); }          // 0x00436CE0 (cdecl)
 
 #define V(n) virtual void v##n()
 
@@ -865,7 +928,7 @@ struct cActionTarget {
 
 struct cCinematicManager {
     uint32_t pad[0x148 / 4];
-    bool LookupTarget(uint32_t id, cActionTarget* out);            // 0x00ADB2A0
+    bool LookupTarget(uint32_t id, cActionTarget* out) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int))&::s00adaad0::FUN_00adb2a0)(this, id, (unsigned int)out); }            // 0x00ADB2A0
 };
 cCinematicManager* CinematicManager();                             // 0x00B3D4D0
 
@@ -876,7 +939,7 @@ struct cPlanetModel {
     float GetWaterHeight();                                                       // 0x00B7E390
     Vector3_s0059aed0 ProjectToSurface(const Vector3_s0059aed0& src, int flag);                       // 0x00B82B40
 };
-cPlanetModel* PlanetModel();                                       // 0x00B3D350
+inline cPlanetModel* PlanetModel() { return (cPlanetModel*)::SP::PlanetModel(); }                                       // 0x00B3D350
 
 extern "C" cCreature* FUN_00ae66f0(cLocomotive* obj);                         // 0x00AE66F0 (Cast 0xCE9F6639, null-safe)
 
@@ -1065,9 +1128,6 @@ int FUN_00ad3b70(EditorAction* action, bool enabled)
 }
 
 extern "C" char g_145a6c0[];
-extern "C" char g_149bad8[];
-extern "C" char g_13eb90c[];
-extern "C" char g_13eb844[];
 
 // The reference-counting interface of the action data, at +0x08 of it.
 struct RefCountedPart {
@@ -1132,9 +1192,9 @@ struct __declspec(novtable) ActionMessage {    // 0x40 bytes
     ActionMessage()
     {
         mID = 0;
-        *(const char* volatile*)this = g_13eb90c;
+        *(const char* volatile*)this = vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&mnRefCount, 0);
-        *(const char**)this = g_13eb844;
+        *(const char**)this = vtbl_SlotMessage;
         mRefMask = 0;
     }
     void SetData(RefCountedPart* p)
@@ -1148,7 +1208,7 @@ struct __declspec(novtable) ActionMessage {    // 0x40 bytes
 
 static __forceinline ActionData* NewActionData()
 {
-    ActionData* const data = (ActionData*)operator new(sizeof(ActionData), "Simulator", 0, 0, 0, 0);
+    ActionData* const data = (ActionData*)::operator new[](sizeof(ActionData), "Simulator", 0, 0, 0, 0);
     return data ? data->Init() : 0;
 }
 
@@ -1292,7 +1352,6 @@ typedef unsigned char byte;
 typedef unsigned int  uint;
 extern char vtbl_0145a6e0[];
 extern char vtbl_0145a6d0[];
-extern char vtbl_013ec458[];
 extern "C" char vtbl_cEditorResource[];
 extern char d_013f09b4[];
 extern char d_013ebb38[];
@@ -1306,7 +1365,7 @@ extern "C" Vector3_s0059aed0& FUN_00ad2ae0(Vector3_s0059aed0& out, void* xf, int
 extern "C" void  FUN_00d3d420();
 extern "C" void  FUN_00ad48b0();
 extern "C" void  FUN_00b1e500();
-extern "C" void* FUN_00b5b800();
+static inline void* FUN_00b5b800() { return (void*)::SP::GetCurrentGameMode(); }
 struct Vector3_s0059aed0
 {
     float x, y, z;
@@ -1408,7 +1467,7 @@ struct cUFOSim { cInv* m_00a1ad60(); };
 extern "C" cUFOSim* FUN_00ffbe50();
 struct cRes9 { char pad_00[0x84]; int m84; };
 struct cMgr9 { cRes9* m_00c71e30(); };
-extern "C" cMgr9* FUN_01021260();
+static inline cMgr9* FUN_01021260() { return (cMgr9*)::SP::GetActivePlanet(); }
 
 // @ 0x00ad3f10
 void* cResObj::ScalarDtor(uint flags)
@@ -1420,7 +1479,7 @@ void* cResObj::ScalarDtor(uint flags)
     sub->m0c = 0;
     if (1 < (uint)sub->m08)
         operator delete[]((void*)sub->m04);
-    mpVtbl1 = (void*)vtbl_013ec458;
+    mpVtbl1 = (void*)g_13ec458;
     mpVtbl0 = (void*)vtbl_cEditorResource;
     if (flags & 1)
         operator delete[](this);
@@ -1581,25 +1640,24 @@ extern "C" long _InterlockedExchange(long volatile*, long);
 extern char vtbl_ResBase[]; extern char vtbl_ResRefCount[]; extern char vtbl_ActorInfo[];
 extern char vtbl_RefCountV[]; extern char vtbl_VigInfo[]; extern char vtbl_FlagInfo[];
 extern char vtbl_BehaviorMessage[]; extern char vtbl_BehaviorMessageB[];
-extern char vtbl_RefCountBase[]; extern "C" char vtbl_cEditorResource[];
+extern "C" char vtbl_cEditorResource[];
 extern char vtbl_CmdActor[]; extern char vtbl_CmdVig[];
 extern char vtbl_CmdObjC[]; extern char vtbl_CmdObjP[];
-extern float g_v4bc; extern float g_v4c0; extern float g_v4c4;
 struct Vec3 { float x, y, z; };
 struct ResKey { unsigned a, b, c; };
 struct IntVec { void* begin; void* end; void* cap; };
 struct ResObj { void* ScalarDtor(unsigned flags); };
-struct cICommand_s00ad0000 {
+struct __declspec(novtable) cICommand_s00ad0000 {
     virtual void Execute(void* args); virtual void Description(); virtual void OnRegister();
     virtual int  AddRef(); virtual int  Release();
 };
-struct CmdBase : cICommand_s00ad0000 {
-    void* mParser; int mRefCount; CmdBase();
+struct __declspec(novtable) CmdBase : cICommand_s00ad0000 {
+    void* mParser; int mRefCount; CmdBase() { ((::EA::ArgScript::cCommandBase*)this)->::EA::ArgScript::cCommandBase::cCommandBase(); }
 };
 struct ArgumentSpec {
     char pad[0xc8];
-    void Init(bool respectHelp);
-    void ParseThrowing(int argc, void* p);
+    void Init(bool respectHelp) { ((::EA::ArgScript::cArgumentSpec*)this)->::EA::ArgScript::cArgumentSpec::cArgumentSpec(respectHelp); }
+    void ParseThrowing(int argc, void* p) { ((::EA::ArgScript::cArgumentSpec*)this)->Parse((::EA::ArgScript::cArguments*)argc, (::EA::ArgScript::cIParser*)p); }
     int  ConstructSpec(const char* name, ...);
 };
  struct RefObj;
@@ -1637,7 +1695,7 @@ struct FixedPoolBase {
     void* mpHead; void* mPad04; void* mpBegin; void* mpEnd; unsigned mNum;
     void init(void* pBuffer, unsigned n, unsigned size, unsigned align, unsigned off);
 };
-extern "C" void FUN_00ad4550_s00ad0000();
+
 extern "C" void FUN_00ad2880_s00ad0000();
 EditorRes* __fastcall FUN_00ad7c30(EditorRes* p);
 VigInfo0*  __fastcall FUN_00ad5ec0(VigInfo0* p);
@@ -1672,11 +1730,11 @@ struct CmdObjP : CmdBase {
 void CmdActor::Execute(void* args) {
     char* self = (char*)this;
     *(char**)(self + 0xd8) = 0;
-    *(int*)(self + 0xdc) = g_v4bc; *(int*)(self + 0xe0) = g_v4c0; *(int*)(self + 0xe4) = g_v4c4;
+    *(int*)(self + 0xdc) = gDefaultPosX; *(int*)(self + 0xe0) = gDefaultPosY; *(int*)(self + 0xe4) = gDefaultPosZ;
     *(float*)(self + 0xe8) = 0.0f;
     *(int*)(self + 0xf0) = 0; *(int*)(self + 0xf4) = 0; *(int*)(self + 0xf8) = 0;
     *(int*)(self + 0xec) = 1;
-    *(int*)(self + 0xfc) = g_v4bc; *(int*)(self + 0x100) = g_v4c0; *(int*)(self + 0x104) = g_v4c4;
+    *(int*)(self + 0xfc) = gDefaultPosX; *(int*)(self + 0x100) = gDefaultPosY; *(int*)(self + 0x104) = gDefaultPosZ;
     mSpec.ParseThrowing(*(int*)&args, mParser);
     ActorInfo* info;
     ActorInfo* tmp = (ActorInfo*)operator new[](0x50, "Simulator", 0, 0, 0, 0);
@@ -1738,7 +1796,7 @@ static __forceinline int* InitAnimations(int* values) {
 CmdActor::CmdActor() {
     *(void**)this = (void*)&vtbl_CmdActor;
     mSpec.Init(true);
-    mSpec.ConstructSpec(
+    ((::EA::ArgScript::cArgumentSpec*)&mSpec)->ConstructSpec(
         "Adds a controllable actor", ":positionType", (void*)g_15662e0,
         "<actor:cstring>", &mActorName, "actor name",
         "<animations:int[]>", InitAnimations(mZero), "animations guids to play",
@@ -1778,7 +1836,7 @@ char* __fastcall ResCtor30(char* self) {
 // @ 0x00ad5ec0
 VigInfo0* __fastcall FUN_00ad5ec0(VigInfo0* p) {
     char* self = (char*)p;
-    *(void* volatile*)(self + 4) = (void*)&vtbl_RefCountBase;
+    *(void* volatile*)(self + 4) = (void*)&g_13ec458;
     *(int*)(self + 8) = 0;
     *(void**)self = (void*)&vtbl_ResBase;
     *(void**)(self + 4) = (void*)&vtbl_ResRefCount;
@@ -1799,7 +1857,7 @@ void* ResObj::ScalarDtor(unsigned flags) {
     PoolFreeNodes(self + 0x30);
     void* q = *(void**)(self + 0x10);
     if (q != 0) { if (*(int*)((char*)q - 4) != 0) operator delete[](q); }
-    *(void**)(self + 4) = (void*)&vtbl_RefCountBase;
+    *(void**)(self + 4) = (void*)&g_13ec458;
     *(void**)self = (void*)&vtbl_cEditorResource;
     if (flags & 1) operator delete[](self);
     return self;
@@ -1851,7 +1909,7 @@ void CmdVig2::Execute(void* args) {
         info->v0(); res->mPayload = info;
         if (old) (*(void(__thiscall**)(void*))((char*)*(void**)old + 4))(old);
     }
-    res->mCallback = (void*)&FUN_00ad4550_s00ad0000;
+    res->mCallback = (void*)&::s00ad3f10::FUN_00ad4550;
     void* sub = (char*)res + 8;
     if ((*(byte*)((char*)msg + 0x38) & 1) && msg->mRef) {
         (*(void(__thiscall**)(void*))((char*)*(void**)msg->mRef + 4))((void*)msg->mRef);
@@ -1866,7 +1924,7 @@ void CmdVig2::Execute(void* args) {
 CmdVig::CmdVig() {
     *(void**)this = (void*)&vtbl_CmdVig;
     mSpec.Init(true);
-    mSpec.ConstructSpec(
+    ((::EA::ArgScript::cArgumentSpec*)&mSpec)->ConstructSpec(
         "Creates a vignette command to be processed later", ":positionType", (void*)g_15662e0,
         "<actor:cstring>", &mActorName, "actor name",
         "<vignetteName:cstring>", &mVigName, "vignette identifier (name)",
@@ -1882,18 +1940,17 @@ CmdVig::CmdVig() {
         "-useTargetHeight^", 6, "uses the height of the target object as an offset multiplier", 0);
 }
 
-extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00ad6320
 VigInfo* __fastcall FUN_00ad6320(VigInfo* p) {
     char* self = (char*)p;
-    *(void**)(self + 4) = (void*)&vtbl_RefCountBase;
+    *(void**)(self + 4) = (void*)&g_13ec458;
     _ReadWriteBarrier(); *(int*)(self + 8) = 0; _ReadWriteBarrier();
     *(void**)self = (void*)&vtbl_VigInfo;
     *(void**)(self + 4) = (void*)&vtbl_RefCountV;
     *(int*)(self + 0x14) = 0; *(int*)(self + 0x18) = 0; *(int*)(self + 0x1c) = 0;
-    *(float*)(self + 0x20) = g_v4bc; *(float*)(self + 0x24) = g_v4c0; *(float*)(self + 0x28) = g_v4c4;
-    *(float*)(self + 0x2c) = g_v4bc; *(float*)(self + 0x30) = g_v4c0; *(float*)(self + 0x34) = g_v4c4;
+    *(float*)(self + 0x20) = gDefaultPosX; *(float*)(self + 0x24) = gDefaultPosY; *(float*)(self + 0x28) = gDefaultPosZ;
+    *(float*)(self + 0x2c) = gDefaultPosX; *(float*)(self + 0x30) = gDefaultPosY; *(float*)(self + 0x34) = gDefaultPosZ;
     *(int*)(self + 0x38) = 1; *(int*)(self + 0x3c) = 0; *(int*)(self + 0x40) = 0; *(int*)(self + 0x44) = 0;
     *(byte*)(self + 0x48) = 0; *(int*)(self + 0x4c) = 3; *(int*)(self + 0x50) = -1;
     return p;
@@ -1903,9 +1960,9 @@ VigInfo* __fastcall FUN_00ad6320(VigInfo* p) {
 void CmdVig::Execute(void* args) {
     char* self = (char*)this;
     *(char**)(self + 0xd8) = 0; *(char**)(self + 0xdc) = 0;
-    *(int*)(self + 0xe0) = g_v4bc; *(int*)(self + 0xe4) = g_v4c0; *(int*)(self + 0xe8) = g_v4c4;
+    *(int*)(self + 0xe0) = gDefaultPosX; *(int*)(self + 0xe4) = gDefaultPosY; *(int*)(self + 0xe8) = gDefaultPosZ;
     *(int*)(self + 0xf0) = 0; *(int*)(self + 0xf4) = 0; *(int*)(self + 0xf8) = 0; *(int*)(self + 0xec) = 1;
-    *(int*)(self + 0xfc) = g_v4bc; *(int*)(self + 0x100) = g_v4c0; *(int*)(self + 0x104) = g_v4c4;
+    *(int*)(self + 0xfc) = gDefaultPosX; *(int*)(self + 0x100) = gDefaultPosY; *(int*)(self + 0x104) = gDefaultPosZ;
     mSpec.ParseThrowing(*(int*)&args, mParser);
     VigInfo* info;
     VigInfo* tmp = (VigInfo*)operator new[](0x54, "Simulator", 0, 0, 0, 0);
@@ -1965,7 +2022,7 @@ void CmdVig::Execute(void* args) {
 CmdObjC::CmdObjC() {
     *(void**)this = (void*)&vtbl_CmdObjC;
     mSpec.Init(true);
-    mSpec.ConstructSpec(
+    ((::EA::ArgScript::cArgumentSpec*)&mSpec)->ConstructSpec(
         "Enables/disables collisions for object",
         "<object:cstring>", &mObject, "object name",
         "<collisionsEnabled:bool>", &mFlag, "enables/disables collisions", 0);
@@ -1976,7 +2033,7 @@ CmdObjC::CmdObjC() {
 CmdObjP::CmdObjP() {
     *(void**)this = (void*)&vtbl_CmdObjP;
     mSpec.Init(true);
-    mSpec.ConstructSpec(
+    ((::EA::ArgScript::cArgumentSpec*)&mSpec)->ConstructSpec(
         "Enables/disables plumping for object",
         "<object:cstring>", &mObject, "planetary artifact(rare) or ufo name",
         "<allowPlumping:bool>", &mFlag, "enables/disables plumping", 0);
@@ -1993,20 +2050,19 @@ extern "C" long _InterlockedExchange(long volatile*, long);
 inline void* operator new(unsigned int, void* p) { return p; }
 extern char vtbl_CmdAddActor[];
 extern char vtbl_CmdMoveActor[];
-extern float g_v4bc; extern float g_v4c0; extern float g_v4c4;
 extern const char* const g_pstrAvatar; extern const char* const g_pstrEffect;
 #define VCALL0(p, off) ((void (__thiscall*)(void*))(*(void***)(p))[(off) / 4])(p)
 struct Vec3 { float x, y, z; };
-struct CmdBase {
-    void* mpVt; void* mParser; int mRef; CmdBase();
+struct __declspec(novtable) CmdBase {
+    void* mpVt; void* mParser; int mRef; CmdBase() { ((::EA::ArgScript::cCommandBase*)this)->::EA::ArgScript::cCommandBase::cCommandBase(); }
 };
 struct ArgumentSpec {
     byte  pad[0x70];
     unsigned mUsedOptions;             // +0x70 (one bit per option the parser met)
     bool  IsUsed(int option) const { return (mUsedOptions >> option) & 1; }
     byte  pad74[0xc8 - 0x74];
-    void Init(int respectHelp);
-    void ParseThrowing(void* args, void* parser);
+    void Init(int respectHelp) { ((::EA::ArgScript::cArgumentSpec*)this)->::EA::ArgScript::cArgumentSpec::cArgumentSpec(respectHelp != 0); }
+    void ParseThrowing(void* args, void* parser) { ((::EA::ArgScript::cArgumentSpec*)this)->Parse((::EA::ArgScript::cArguments*)args, (::EA::ArgScript::cIParser*)parser); }
 };
 void BuildArgumentSpec(ArgumentSpec* pSpec, const char* name, ...);
 struct RefCountBaseV {
@@ -2032,12 +2088,6 @@ struct ActorInfo : ActorInfoBase, RefCountBaseV {
     void* mP30; void* mP34; void* mP38; byte mB3c; byte mB3d; int mKind; Vec3 mBasis;
     ActorInfo();
 };
-extern "C" char g_13ec458[];
-extern "C" char g_145aff4[];
-extern "C" char g_149bad8[];
-extern "C" char g_13eb90c[];
-extern "C" char g_13eb844[];
-extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 struct SimCommand {
     const char* mVt0; const char* mVt1; int mRef;
@@ -2049,7 +2099,7 @@ struct SimCommand {
         mVt0 = g_145aff4; mVt1 = g_149bad8;
         mActorType = 0; mNameHash = 0; mArchetypeHash = 0; mTribeHash = 0;
         mPosType = 0; mKind = 3;
-        mPosition.x = g_v4bc; mPosition.y = g_v4c0; mPosition.z = g_v4c4;
+        mPosition.x = gDefaultPosX; mPosition.y = gDefaultPosY; mPosition.z = gDefaultPosZ;
         mHighLOD = 0;
     }
 };
@@ -2060,9 +2110,9 @@ struct BehaviorMessage {
     __forceinline BehaviorMessage()
     {
         mKind30 = 0; _ReadWriteBarrier();
-        mVt = g_13eb90c; _ReadWriteBarrier();
+        mVt = vtbl_UI_BehaviorMessage; _ReadWriteBarrier();
         _InterlockedExchange(&mRef, 0); _ReadWriteBarrier();
-        mVt = g_13eb844; mFlags = 0;
+        mVt = vtbl_SlotMessage; mFlags = 0;
     }
 };
 struct RefHandle {
@@ -2078,7 +2128,7 @@ CmdAddActor::CmdAddActor()
 {
     mpVt = vtbl_CmdAddActor;
     mSpec.Init(1);
-    BuildArgumentSpec(&mSpec,
+    ((::EA::ArgScript::cArgumentSpec*)&mSpec)->ConstructSpec(
         "Adds a controllable actor",
         ":actorType", &g_pstrAvatar,
         ":positionType", &g_pstrEffect,
@@ -2151,7 +2201,7 @@ CmdMoveActor::CmdMoveActor()
 {
     mpVt = vtbl_CmdMoveActor;
     mSpec.Init(1);
-    BuildArgumentSpec(&mSpec,
+    ((::EA::ArgScript::cArgumentSpec*)&mSpec)->ConstructSpec(
         "Creates a move actor command to be processed later",
         ":positionType", &g_pstrEffect,
         "<actorName:cstring>", &mActorName, "actor identifier (name)",
@@ -2173,12 +2223,12 @@ CmdMoveActor::CmdMoveActor()
 ActorInfo::ActorInfo()
 {
     mHash = 0;
-    mPos.x = g_v4bc; mPos.y = g_v4c0; mPos.z = g_v4c4;
-    mPos2.x = g_v4bc; mPos2.y = g_v4c0; mPos2.z = g_v4c4;
+    mPos.x = gDefaultPosX; mPos.y = gDefaultPosY; mPos.z = gDefaultPosZ;
+    mPos2.x = gDefaultPosX; mPos2.y = gDefaultPosY; mPos2.z = gDefaultPosZ;
     mZero = 0.0f; mMode = 1;
     mP30 = 0; mP34 = 0; mP38 = 0; mB3c = 0; mB3d = 0;
     mKind = 3;
-    mBasis.x = g_v4bc; mBasis.y = g_v4c0; mBasis.z = g_v4c4;
+    mBasis.x = gDefaultPosX; mBasis.y = gDefaultPosY; mBasis.z = gDefaultPosZ;
 }
 } // namespace s00ad4b60
 
@@ -2202,12 +2252,9 @@ ActorInfo::ActorInfo()
 // Kept at global scope so the slice's mangled symbol names (and therefore the
 // manifest rows) are preserved verbatim.
 extern "C" char g_145a6a8[];
-extern "C" char g_13ec458[];
-extern "C" char g_145afdc[], g_145af7c[], g_149bad8[], g_145aff4[], g_13eb90c[], g_13eb844[];
+extern "C" char g_145afdc[], g_145af7c[];
 extern "C" void FUN_00ad2910();                 // 0x00ad2910 (used as a callback address)
-extern "C" void FUN_00ad3190();                 // 0x00ad3190 (used as a callback address)
-extern float DAT_0167a548, DAT_0167a54c, DAT_0167a550;
-extern float DAT_0167a4bc, DAT_0167a4c0, DAT_0167a4c4;
+using ::s00ad3190::FUN_00ad3190;
 typedef unsigned int uint32;
 typedef unsigned char byte;
 
@@ -2292,7 +2339,7 @@ struct CSummObj {
     byte  mFlag;
 };
 struct CBehavMsg {
-    CBehavMsg() { mMsgId = 0; _ReadWriteBarrier(); mVtbl = (void*)g_13eb90c; _ReadWriteBarrier(); _InterlockedExchange((volatile long*)&mField4, 0); mVtbl = (void*)g_13eb844; _ReadWriteBarrier(); mFlags = 0; }
+    CBehavMsg() { mMsgId = 0; _ReadWriteBarrier(); mVtbl = (void*)vtbl_UI_BehaviorMessage; _ReadWriteBarrier(); _InterlockedExchange((volatile long*)&mField4, 0); mVtbl = (void*)vtbl_SlotMessage; _ReadWriteBarrier(); mFlags = 0; }
     void* mVtbl;
     void* mField4;
     void* mField8;
@@ -2352,8 +2399,8 @@ void CArgCmd2::FUN_00ad6960(void* a)
 
 // @ 0x00ad6b00
 extern "C" void FUN_0083bcd0(void* self, ...);
-struct CmdBaseCtor { void baseCtor(); };
-struct ArgSpecCtor { void specCtor(bool named); };
+struct CmdBaseCtor { void baseCtor() { ((::EA::ArgScript::cCommandBase*)this)->::EA::ArgScript::cCommandBase::cCommandBase(); } };
+struct ArgSpecCtor { void specCtor(bool named) { ((::EA::ArgScript::cArgumentSpec*)this)->::EA::ArgScript::cArgumentSpec::cArgumentSpec(named); } };
 extern char gEffectPosType[];
 void* SimCmd::init()
 {
@@ -2361,7 +2408,7 @@ void* SimCmd::init()
     ((CmdBaseCtor*)this)->baseCtor();
     *(void**)this = (void*)g_145afdc;
     ((ArgSpecCtor*)((char*)this + 0x10))->specCtor(true);
-    FUN_0083bcd0((char*)this + 0x10,
+    ((::EA::ArgScript::cArgumentSpec*)((char*)this + 0x10))->ConstructSpec(
                  "Adds a referencable object",
                  ":positionType",
                  gEffectPosType,
@@ -2406,7 +2453,6 @@ struct CSummActor {
     int   mHashFace;
     float mFaceOffset[3];
 };
-extern float gDefaultPosX, gDefaultPosY, gDefaultPosZ;
 struct SimV3 { float x, y, z; };
 static inline bool SpecFlag(uint32_t f, int i) { return (f >> i) & 1; }
 static inline int SimHash(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
@@ -2433,9 +2479,9 @@ static inline CSummActor* SummActorInit(CSummActor* s)
 static inline CBehavMsg* BehavMsgInit(CBehavMsg* m)
 {
     m->mMsgId = 0;
-    *(void* volatile*)&m->mVtbl = (void*)g_13eb90c;
+    *(void* volatile*)&m->mVtbl = (void*)vtbl_UI_BehaviorMessage;
     _InterlockedExchange((long*)&m->mField4, 0);
-    *(void* volatile*)&m->mVtbl = (void*)g_13eb844;
+    *(void* volatile*)&m->mVtbl = (void*)vtbl_SlotMessage;
     m->mFlags = 0;
     return m;
 }
@@ -2497,7 +2543,7 @@ void CArgCmd2::FUN_00ad6bc0(void* a)
 
 // @ 0x00ad6ec0
 struct ArgSpecDtor { void dtor(); };
-struct CmdBaseDtor { void dtor(); };
+struct CmdBaseDtor { void dtor() { ((::EA::ArgScript::cCommandBase*)this)->::EA::ArgScript::cCommandBase::~cCommandBase(); } };
 void* CArgCmd2::FUN_00ad6ec0(byte flags)
 {
     void* self = this;
@@ -2518,7 +2564,7 @@ struct CmdMoveActor_s00ad6960 { CmdMoveActor_s00ad6960* init(); };
 struct CmdPlayAnim  { CmdPlayAnim*  init(); };
 struct CmdPlayAnim2 { CmdPlayAnim2* init(); };
 struct CmdSetState  { CmdSetState*  init(); };
-struct CmdSimple    { void baseInit(); };
+struct CmdSimple    { void baseInit() { ((::EA::ArgScript::cCommandBase*)this)->::EA::ArgScript::cCommandBase::cCommandBase(); } };
 struct CmdSetState2 { CmdSetState2* init(); };
 extern int gAddObjectCmdId;
 extern int gAddActorCmdId;
@@ -2561,15 +2607,6 @@ void FUN_00ad6f40(void)
 // Kept at global scope so UpdateAddActorAction keeps its slice mangled name.
 // The five stand-in names ending in _s00ad3f70 are local renames of classes a
 // generated header owns (cSPVector3, cSPQuaternion, cSPMatrix3, cTribe, cHerd).
-namespace rw { namespace math { namespace fpu {
-template <class T, int Aligned> class Vector3Template {
-public:
-    T x, y, z;
-    Vector3Template() {}
-    Vector3Template(T ax, T ay, T az) : x(ax), y(ay), z(az) {}
-    Vector3Template(const Vector3Template& v) : x(v.x), y(v.y), z(v.z) {}
-};
-} } }
 
 struct cSPVector3_s00ad3f70 : public rw::math::fpu::Vector3Template<float, 0> {
     cSPVector3_s00ad3f70() {}
@@ -2614,10 +2651,9 @@ extern char vtbl_BehaviorMessage[];
 
 extern char vtbl_BehaviorMessageB[];
 
-extern char vtbl_RefCountBase[];
 
 // ------------------------------------------------------------------ base classes
-struct cICommand_s00ad_6740 {
+struct __declspec(novtable) cICommand_s00ad_6740 {
     virtual void Execute(void* args);
     virtual void Description();
     virtual void OnRegister();
@@ -2625,10 +2661,10 @@ struct cICommand_s00ad_6740 {
     virtual int  Release();
 };
 
-struct CmdBase : cICommand_s00ad_6740 {
+struct __declspec(novtable) CmdBase : cICommand_s00ad_6740 {
     void* mParser;    // +0x04
     int   mRefCount;  // +0x08
-    CmdBase();        // 0x0083c800
+    CmdBase() { ((::EA::ArgScript::cCommandBase*)this)->::EA::ArgScript::cCommandBase::cCommandBase(); }        // 0x0083c800
 };
 
 struct ArgumentSpec {
@@ -2636,8 +2672,8 @@ struct ArgumentSpec {
     unsigned mOptionFlags;                        // +0x70  one bit per option that was given
     char     pad74[0xc8 - 0x74];
     bool HasOption(int n) const { return (mOptionFlags >> n) & 1; }
-    void Init(bool respectHelp);                  // 0x0083a9f0
-    void ParseThrowing(int argc, void* p);        // 0x0083b9d0
+    void Init(bool respectHelp) { ((::EA::ArgScript::cArgumentSpec*)this)->::EA::ArgScript::cArgumentSpec::cArgumentSpec(respectHelp); }                  // 0x0083a9f0
+    void ParseThrowing(int argc, void* p) { ((::EA::ArgScript::cArgumentSpec*)this)->Parse((::EA::ArgScript::cArguments*)argc, (::EA::ArgScript::cIParser*)p); }        // 0x0083b9d0
     int  ConstructSpec(const char* name, ...);    // 0x0083bcd0
 };
 
@@ -2757,7 +2793,7 @@ static __forceinline FlagActionInfo* NewFlagInfo()
 {
     FlagActionInfo* p = (FlagActionInfo*)operator new[](0x14, "Simulator", 0, 0, 0, 0);
     if (p != 0) {
-        *(void* volatile*)((char*)p + 4) = (void*)&vtbl_RefCountBase;
+        *(void* volatile*)((char*)p + 4) = (void*)&g_13ec458;
         p->mnRefCount = 0;
         *(void**)p = (void*)&vtbl_FlagInfo;
         p->mpRefCountVtbl = (void*)&vtbl_RefCountV;
@@ -2792,10 +2828,6 @@ void CmdObjP::Execute(void* args)
 }
 }
 
-namespace SP {
-enum eGameMode { kGameModeDummy };
-eGameMode GetCurrentGameMode();
-}
 
 struct cSpatialObject;
 struct cGameObject {
@@ -2867,7 +2899,7 @@ struct cCinematicManager {
     unsigned char pad_14c[0x1A8 - 0x14C];
     unsigned int mEntryFlag;
     bool LookupTarget(unsigned int id, cActionTarget* out);
-    bool LookupObject(unsigned int id, struct cXformObject** out);
+    bool LookupObject(unsigned int id, struct cXformObject** out) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int*))&::s00adaad0::FUN_00adb1b0)(this, id, (unsigned int*)out); }
     void* FindContext(unsigned int type, unsigned int key);
     void AddContext(unsigned int type, void* context, unsigned int key);
     bool IsInScene(cSpatialObject* object);
@@ -2910,7 +2942,7 @@ struct cPlanetModel {
     cSPVector3_s00ad3f70 ProjectToSurface(const cSPVector3_s00ad3f70& src, int flag);
     bool FindGround(const cSPVector3_s00ad3f70* from, float radius, cSPVector3_s00ad3f70* out, float scale, bool flag, int arg);
 };
-cPlanetModel* PlanetModel();
+inline cPlanetModel* PlanetModel() { return (cPlanetModel*)::SP::PlanetModel(); }
 
 struct cSPMatrix3_s00ad3f70 { float m[3][3]; };
 struct cXformMsg {
@@ -2968,7 +3000,7 @@ struct cHerdMember {
     cHerd_s00ad3f70* GetHerd();
 };
 cSPQuaternion_s00ad3f70 QuaternionFromMatrix(const cSPMatrix3_s00ad3f70& m);
-cSPMatrix3_s00ad3f70* Matrix3FromFacingAndUp(cSPMatrix3_s00ad3f70* dst, const cSPVector3_s00ad3f70& facing, const cSPVector3_s00ad3f70& up);
+inline cSPMatrix3_s00ad3f70* Matrix3FromFacingAndUp(cSPMatrix3_s00ad3f70* dst, const cSPVector3_s00ad3f70& facing, const cSPVector3_s00ad3f70& up) { return (cSPMatrix3_s00ad3f70*)::SP::Matrix3FromFacingAndUp((::rw::math::fpu::Matrix33Template<float, 0>*)dst, (const ::rw::math::fpu::Vector3Template<float, 0>&)facing, (const ::rw::math::fpu::Vector3Template<float, 0>&)up); }
 inline void ScaleBy(cSPVector3_s00ad3f70& v, float s)
 {
     v.x = v.x * s;
@@ -3627,14 +3659,13 @@ typedef void* (__thiscall *TC_pii)(void*, int, int);
 #define VFN(obj, off, T) ((T)(*(void***)(obj))[((off) >> 2)])
 
 // ------------------------------------------------------------------ externs
-extern "C" void* __cdecl GetCurrentGameMode();                 // 0x00b5b800
-extern "C" void* __cdecl MessageServer();                     // 0x0067dcc0
+static inline void* GetCurrentGameMode() { return (void*)::SP::GetCurrentGameMode(); }
+static inline void* MessageServer() { return ::SP::MessageServer(); }
 extern "C" char  __cdecl FUN_00685520(int);                   // 0x00685520
 extern "C" void* __cdecl Matrix3_Transposed(void*, void*);      // 0x0041ded0
-extern "C" void* __cdecl QuaternionFromMatrix33(void*, void*, float); // 0x00472b80
+static inline void* QuaternionFromMatrix33(void* out, void* m, float k) { return ::rw::math::fpu::QuaternionFromMatrix33<float, 0>((::rw::math::fpu::QuaternionTemplate<float, 0>*)out, (const ::rw::math::fpu::Matrix33Template<float, 0>*)m, k); }
 
 // ------------------------------------------------------------------ literals / vtables
-extern char  S_Simulator[];    // 0x013f09b4 "Simulator"
 extern char  S_stopCurrent[];  // 0x0145b338 "stopCurrentCinematic"
 extern char  S_switchExit[];   // 0x0145b004 "switchToExitState"
 extern float KF_1485720;       // 0x01485720
@@ -3649,8 +3680,7 @@ extern char  VT_145b30c[];     // 0x0145b30c
 extern char  VT_145b2fc[];     // 0x0145b2fc
 extern char  VT_145b38c[];     // 0x0145b38c
 extern char  VT_145b380[];     // 0x0145b380
-extern char  VT_14426a0[];     // 0x014426a0
-extern char  VT_13ec458[];     // 0x013ec458
+extern "C" char g_14426a0[];     // 0x014426a0
 
 // ------------------------------------------------------------------ helper objects
 class cSPUILayout_s00ad79d0 { public:
@@ -3949,9 +3979,9 @@ extern "C" void** __cdecl FUN_00ad81b0(void** begin, void** end, void** dst, cha
 // @ 0x00ad8280
 Screen* Screen::ctor()
 {
-    *(void* volatile*)&this->vt4 = &VT_14426a0;
+    *(void* volatile*)&this->vt4 = &g_14426a0;
     _ReadWriteBarrier();
-    *(void* volatile*)&this->vt8 = &VT_13ec458;
+    *(void* volatile*)&this->vt8 = &g_13ec458;
     _ReadWriteBarrier();
     int z = 0;
     this->f0c = z;
@@ -3993,7 +4023,7 @@ Screen* Screen::ctor()
 // @ 0x00ad8300
 void Screen::init()
 {
-    void* p = operator new[](0x18, S_Simulator, 0, 0, 0, 0);
+    void* p = operator new[](0x18, g_13f09b4, 0, 0, 0, 0);
     cSPUILayout_s00ad79d0* nw;
     if (p) nw = (cSPUILayout_s00ad79d0*)((cSPUILayout_s00ad79d0*)p)->ctor(); else nw = 0;
     cSPUILayout_s00ad79d0* oldL = this->layout;
@@ -4027,7 +4057,7 @@ void Screen::init()
 
     VFN(this->win[14], 0x104, TC_pv)(this->win[14], (char*)this + 4);
 
-    void* ps = operator new[](0x2a0, S_Simulator, 0, 0, 0, 0);
+    void* ps = operator new[](0x2a0, g_13f09b4, 0, 0, 0, 0);
     cSPUISubtitles* ns;
     if (ps) ns = (cSPUISubtitles*)((cSPUISubtitles*)ps)->ctor(); else ns = 0;
     cSPUISubtitles* oldS = this->subtitles;
@@ -4155,7 +4185,6 @@ typedef unsigned int   u32;
 typedef unsigned short u16;
 typedef unsigned char  u8;
 
-extern const char  DAT_013f09b4[];   // "Simulator" (allocator name)
 extern const char  DAT_013f5f24[];   // "off"
 extern const char  DAT_013f5f28[];   // (second off flag)
 extern const char  DAT_0145b690[];   // "speech"
@@ -4174,17 +4203,17 @@ void  operator delete(void* p);
 bool  FUN_00685520(int a);                    // 0x00685520  world flag test
 void  FUN_00b3f1b0(int n);                    // 0x00b3f1b0
 void  FUN_00ad8020(int n);                    // 0x00ad8020 rehash
-u32   FUN_00ad7200(const char* s);            // 0x00ad7200 type hash
+inline u32 FUN_00ad7200(const char* s) { return ::FUN_00ad7200(s); }            // 0x00ad7200 type hash
 void* FUN_00ad81b0(void* a, void* b, void* c, void* d); // 0x00ad81b0 remove_copy_if
 void* FUN_007e4190(void* args, void* msg, int b);       // 0x007e4190 cAppState::AddMessage
 
 struct Subtitles { bool Set(const wchar_t* text, float a2, int a3, bool a4, float a5); };  // 0x00832d50
 
 struct CArgs {
-    char** MainArguments(int* out, int a, int b);
-    char** OptionArguments(const char* name, int a);
+    char** MainArguments(int* out, int a, int b) { return (char**)(((::EA::ArgScript::cArguments*)this)->MainArguments(out, a, b)); }
+    char** OptionArguments(const char* name, int a) { return (char**)(((::EA::ArgScript::cArguments*)this)->OptionArguments(name, a)); }
     char** OptionArgumentsN(const char* name, int* out, int a, int b);
-    char   HasFlag(const char* name);
+    char HasFlag(const char* name) { return ((::EA::ArgScript::cArguments*)this)->HasFlag(name); }
 };
 struct cAppStateManagerOps {
     void* AddMessage(void* ca, void* msg, int b);
@@ -4206,10 +4235,7 @@ typedef int  (__thiscall *VFnIII)(void*, int, int, int);
 
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 #pragma intrinsic(_InterlockedExchange)
-extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
-extern "C" char g_13eb90c[];
-extern "C" char g_13eb844[];
 typedef void (__thiscall *VFnSlot)(void*);
 static inline void VSlot(void* obj, int slot) { ((VFnSlot)(*(void***)obj)[slot])(obj); }
 struct BehaviorMsg {
@@ -4222,9 +4248,9 @@ struct BehaviorMsg {
     int   f38;
     BehaviorMsg() {
         id = 0;
-        *(void* volatile*)&vptr = (void*)g_13eb90c;
+        *(void* volatile*)&vptr = (void*)vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&rc, 0);
-        vptr = (void*)g_13eb844;
+        vptr = (void*)vtbl_SlotMessage;
         f38 = 0;
     }
     void AddRef() { VSlot(this, 1); }
@@ -4570,7 +4596,7 @@ void Self::FUN_00ad9090(void* out, void* key, u32 unused)
 
     u32 bucket = *(u32*)key % *(u32*)(s + 8);
 
-    char* node = (char*)operator new[](0xc, DAT_013f09b4, 0, 0, (const char*)kEastlAllocFile, 0xd1);
+    char* node = (char*)operator new[](0xc, g_13f09b4, 0, 0, (const char*)kEastlAllocFile, 0xd1);
     if (node != 0) {
         *(u32*)(node + 0) = *(u32*)key;
         void* p = *(void**)((char*)key + 4);
@@ -4613,7 +4639,7 @@ void Self::FUN_00ad9160()
     }
     void* b = *(void**)s;
     if (b != 0 && ((int*)b)[-1] != 0)
-        operator delete(b);
+        operator delete[](b);
 }
 
 // @ 0x00ad9200
@@ -4630,7 +4656,7 @@ char* Self::FUN_00ad9200(void* out, void* key, u32 unused)
 
     u32 bucket = *(u32*)key % *(u32*)(s + 8);
 
-    char* node = (char*)operator new[](0x10, DAT_013f09b4, 0, 0, (const char*)kEastlAllocFile, 0xd1);
+    char* node = (char*)operator new[](0x10, g_13f09b4, 0, 0, (const char*)kEastlAllocFile, 0xd1);
     if (node != 0) {
         *(u32*)(node + 0) = *(u32*)key;
         *(u32*)(node + 4) = *(u32*)((char*)key + 4);
@@ -4681,7 +4707,7 @@ FindResult Self::FUN_00ad9370(void* key, u32 unused)
     GrowResult g;
     ((PoolRehashPolicy*)(s + 0x10))->GetRehashRequired(&g, (int)bc, *(int*)(s + 0xc), 1);
 
-    char* node = (char*)operator new[](0x14, DAT_013f09b4, 0, 0, (const char*)kEastlAllocFile, 0xd1);
+    char* node = (char*)operator new[](0x14, g_13f09b4, 0, 0, (const char*)kEastlAllocFile, 0xd1);
     if (node != 0) {
         *(u32*)(node + 0) = *(u32*)((char*)key + 0);
         *(u32*)(node + 4) = *(u32*)((char*)key + 4);
@@ -4777,7 +4803,7 @@ void Self::FUN_00ad95c0(CArgs* ca)
 {
     void* self = this;
     char* s = (char*)self;
-    void* mem = operator new[](0x40, DAT_013f09b4, 0, 0, 0, 0);
+    void* mem = operator new[](0x40, g_13f09b4, 0, 0, 0, 0);
     BehaviorMsg* msg = mem ? new(mem) BehaviorMsg : 0;
     if (msg) msg->AddRef();
     if (ca->HasFlag(DAT_013f5f24)) {
@@ -4800,7 +4826,7 @@ void Self::FUN_00ad97c0(CArgs* ca)
 {
     void* self = this;
     char* s = (char*)self;
-    void*  mem = operator new[](0x40, DAT_013f09b4, 0, 0, 0, 0);
+    void*  mem = operator new[](0x40, g_13f09b4, 0, 0, 0, 0);
     BehaviorMsg* msg = mem ? new(mem) BehaviorMsg : 0;
     if (msg) msg->AddRef();
     msg->id = 0x5dbc9c4;
@@ -4818,7 +4844,7 @@ static inline const int& MinRef(const int& a, const int& b) { return b < a ? b :
 // @ 0x00ad9860
 void Self::FUN_00ad9860(CArgs* ca)
 {
-    void*  mem = operator new[](0x40, DAT_013f09b4, 0, 0, 0, 0);
+    void*  mem = operator new[](0x40, g_13f09b4, 0, 0, 0, 0);
     BehaviorMsg* msg = mem ? new(mem) BehaviorMsg : 0;
     if (msg) msg->AddRef();
     msg->id = 0x636bf2d;
@@ -4872,15 +4898,13 @@ typedef void  (__thiscall *VFn)(void*);
 
 class cArguments_s00ad9a30 {
 public:
-    const char** MainArguments(int n);
-    const char** MainArguments(int* pCount, int min, int max);
-    const char** OptionArguments(const char* name, int n);
-    bool HasFlag(const char* name);
+    const char** MainArguments(int n) { return (const char**)(((::EA::ArgScript::cArguments*)this)->MainArguments(n)); }
+    const char** MainArguments(int* pCount, int min, int max) { return (const char**)(((::EA::ArgScript::cArguments*)this)->MainArguments(pCount, min, max)); }
+    const char** OptionArguments(const char* name, int n) { return (const char**)(((::EA::ArgScript::cArguments*)this)->OptionArguments(name, n)); }
+    bool HasFlag(const char* name) { return ((::EA::ArgScript::cArguments*)this)->HasFlag(name); }
 };
 
 
-extern "C" char g_13eb90c[];
-extern "C" char g_13eb844[];
 extern "C" char* g_1566448;
 extern "C" char* g_156644c;
 
@@ -4897,9 +4921,9 @@ struct Msg {
     int f3c;
     Msg() {
         tag = 0;
-        *(void* volatile*)&vptr = (void*)g_13eb90c;
+        *(void* volatile*)&vptr = (void*)vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&rc, 0);
-        vptr = (void*)g_13eb844;
+        vptr = (void*)vtbl_SlotMessage;
         flags = 0;
     }
     void AddRef() { VSlot(this, 1); }
@@ -5139,9 +5163,7 @@ void __fastcall FUN_00ada920(void* self, int, cArguments_s00ad9a30* args)
 }
 
 // ---- 0x8c editor-resource command (00ad9a30) ----
-extern "C" char g_145b38c[];
 extern "C" char vtbl_cEditorResource[];
-extern "C" char g_145b380[];
 extern const float k_1485720, k_1471064, k_140f7ac;
 
 struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) { x = a; y = b; z = c; } };
@@ -5272,13 +5294,10 @@ extern "C" unsigned int __cdecl strlen(const char*);
 
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 #pragma intrinsic(_InterlockedExchange)
-extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
 
 
-extern "C" char g_13eb90c[];
-extern "C" char g_13eb844[];
 struct __declspec(novtable) Msg {
     virtual void v0();
     virtual void AddRef();
@@ -5293,11 +5312,11 @@ struct __declspec(novtable) Msg {
     {
         tag = 0;
         _ReadWriteBarrier();
-        *(const char**)this = g_13eb90c;
+        *(const char**)this = vtbl_UI_BehaviorMessage;
         _ReadWriteBarrier();
         _InterlockedExchange(&rc, 0);
         _ReadWriteBarrier();
-        *(const char**)this = g_13eb844;
+        *(const char**)this = vtbl_SlotMessage;
         flags = 0;
     }
 };
@@ -5388,7 +5407,7 @@ struct IEntry {
 };
 struct Cursor { char Method(unsigned int v); };
 struct Sim {
-    int  Lookup(unsigned int key1, unsigned int key2);
+    int Lookup(unsigned int key1, unsigned int key2) { return ((int(__thiscall*)(void*, unsigned int, unsigned int))&::s00adaad0::FUN_00adb250)(this, key1, key2); }
     void sendXform(void* p, int n);
 };
 struct AudioSys {
@@ -5406,13 +5425,13 @@ struct AudioSys {
 };
 struct ResKey { int f0, f4, f8; };
 
-extern "C" void* __cdecl FUN_00b3d230();
+static inline void* FUN_00b3d230() { return ::SP::GonzagoSystem(); }
 struct S5cde0 { bool f(int hash); };
 struct Copy_ad9010 { void FUN_00ad9010(void* p); };
 struct Str8  { char* b;  char* e;  char* c; };
 struct Str16 { unsigned short* b; unsigned short* e; unsigned short* c; };
 extern void* __cdecl FUN_0093c6d0(void* out, const void* in);
-extern bool __cdecl SPKeyFromName(ResKey* key, const char* name, unsigned int a, unsigned int b);
+static inline bool SPKeyFromName(ResKey* key, const char* name, unsigned int a, unsigned int b) { return ::SPKeyFromName((::ResKey*)key, name, a, b); }
 extern Quat* __cdecl QuaternionFromMatrix33(Quat* out, const Mat3* m);
 
 extern void* g_vtbl_145b2f8;
@@ -5421,9 +5440,6 @@ extern "C" char vtbl_cEditorResource[];
 extern "C" char g_1667bac[];
 extern "C" char kEastlAllocFile[];
 extern "C" char g_145b804[];
-extern const float g_167a548;
-extern const float g_167a54c;
-extern const float g_167a550;
 extern const float g_167a5a4;
 extern const float g_167a5a8;
 extern const float g_167a5ac;
@@ -5478,7 +5494,7 @@ void __fastcall FUN_00adad70(void* self, int)
     e[0x108] = 0;
     e[0x10a] = 1;
     ((EMat*)e)->SetFlag(4);
-    XForm xf = { 0, 0, g_167a548, g_167a54c, g_167a550, *(const float*)&kOne, Mat3(g_167a5d8) };
+    XForm xf = { 0, 0, DAT_0167a548, DAT_0167a54c, DAT_0167a550, *(const float*)&kOne, Mat3(g_167a5d8) };
     cViewer_s00adaad0* viewer = *(cViewer_s00adaad0**)(s + 0x40);
     viewer->GetTransform(&xf);
     ((EMat*)e)->SetXForm(xf);
@@ -5681,7 +5697,7 @@ struct EStr8 {
     void AllocateSelf(unsigned int n)
     {
         if (n > 1) {
-            mpBegin = (char*)operator new(n, "Simulator", 0, 0, kEastlAllocFile, 0xd1);
+            mpBegin = (char*)operator new[](n, "Simulator", 0, 0, kEastlAllocFile, 0xd1);
             mpEnd = mpBegin;
             mpCapacity = mpBegin + n;
         } else {
@@ -5930,11 +5946,11 @@ struct PlanetMdl {
     Vector3_s00adbca0* b81630(Vector3_s00adbca0* out, const Vector3_s00adbca0* p);                    // 0x00b81630
     Vector3_s00adbca0* b82b40(Vector3_s00adbca0* out, const Vector3_s00adbca0* p, int k);             // 0x00b82b40
 };
-PlanetMdl* PlanetModel();                            // 0x00b3d350
-int  GetUniverseContext();                           // 0x01021080
-bool IsInvalidQuat(const Quat* q);                   // 0x00ad7170 (cdecl)
-Matrix3* QuatToMatrix(Matrix3* out, const Quat* q);  // 0x004a9b40 (cdecl)
-Quat* QuaternionFromMatrix33(Quat* out, const Matrix3* m, float k);     // 0x00472b80 (cdecl)
+inline PlanetMdl* PlanetModel() { return (PlanetMdl*)::SP::PlanetModel(); }                            // 0x00b3d350
+using ::GetUniverseContext;                           // 0x01021080
+inline bool IsInvalidQuat(const Quat* q) { return ((bool(__cdecl*)(const Quat*))&::FUN_00ad7170)(q); }                   // 0x00ad7170 (cdecl)
+inline Matrix3* QuatToMatrix(Matrix3* out, const Quat* q) { return (Matrix3*)&::SP::QuaternionToMatrix(*(::rw::math::fpu::Matrix33Template<float, 0>*)out, *(const ::rw::math::fpu::QuaternionTemplate<float, 0>*)q); }  // 0x004a9b40 (cdecl)
+inline Quat* QuaternionFromMatrix33(Quat* out, const Matrix3* m, float k) { return (Quat*)::rw::math::fpu::QuaternionFromMatrix33<float, 0>((::rw::math::fpu::QuaternionTemplate<float, 0>*)out, (const ::rw::math::fpu::Matrix33Template<float, 0>*)m, k); }     // 0x00472b80 (cdecl)
 
 class INotify;                                       // receiver at Placer+0x13c
 class CamOwnerFields;                                // object at Placer+0x168
@@ -5947,8 +5963,8 @@ public:
     CamOwnerFields* owner;                           // +0x168
     Cfg*     cfg;                                    // +0x16c
 
-    bool Lookup(uint32_t id, HolderData* h);             // 0x00adb2a0
-    bool LookupSource(uint32_t id, IPoseSource** out);   // 0x00adb1b0
+    bool Lookup(uint32_t id, HolderData* h) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int))&::s00adaad0::FUN_00adb2a0)(this, id, (unsigned int)h); }             // 0x00adb2a0
+    bool LookupSource(uint32_t id, IPoseSource** out) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int*))&::s00adaad0::FUN_00adb1b0)(this, id, (unsigned int*)out); }   // 0x00adb1b0
     void GetPose(Vector3_s00adbca0* outPos, Quat* outRot, float* outA, float* outB, float* outC);   // 0x00adbca0
     bool UpdateTarget();                             // 0x00adc490
 };
@@ -6060,13 +6076,12 @@ void Placer::GetPose(Vector3_s00adbca0* outPos, Quat* outRot, float* outA, float
 // ======================================================================
 
 
-extern const char g_13f09b4[];             // 0x013f09b4  "Simulator"
 extern Vector3_s00adbca0    g_156649c;                    // 0x0156649c  (FLT_MAX, FLT_MAX, FLT_MAX)
 extern const unsigned char g_101b534[];    // 0x0101b534
 extern const unsigned char g_101b537[];    // 0x0101b537
 
-void **__cdecl FUN_00ad7400(void *first, void *last, void **dest);              // 0x00ad7400
-void __cdecl Vector3_Normalize(Vector3_s00adbca0* out, const Vector3_s00adbca0* in);               // 0x00436ce0
+using ::FUN_00ad7400;              // 0x00ad7400
+inline void Vector3_Normalize(Vector3_s00adbca0* out, const Vector3_s00adbca0* in) { ::Vector3_Normalize((::cSPVector3*)out, (const ::cSPVector3*)in); }               // 0x00436ce0
 
 // Intrusive reference control block (vtable slot 0 = AddRef, slot 1 = Release).
 // The name-table payloads carry the vptr at +0 and a slot id at +4; the vector
@@ -6396,7 +6411,7 @@ void AutoRefVec::DoInsertValue(CountedObj** pos, CountedObj** value)
     unsigned n = (unsigned)(mpEnd - mpBegin);
     unsigned newCap = (n > 0u) ? (n * 2) : 1;
     CountedObj** buf = newCap != 0
-        ? (CountedObj**)operator new(newCap * 4, g_13f09b4, 0, 0, (const char*)kEastlAllocFile, 0xd1)
+        ? (CountedObj**)operator new[](newCap * 4, g_13f09b4, 0, 0, (const char*)kEastlAllocFile, 0xd1)
         : 0;
 
     int off = (int)((char*)pos - (char*)mpBegin);
@@ -6449,9 +6464,7 @@ namespace s00adccb0 {
 
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 
-extern "C" char g_13eb90c[], g_13eb844[];
 extern "C" char g_13ec47c[];                                 // 0x013ec47c
-extern "C" char g_13f09b4[];                               // 0x013f09b4 "Simulator"
 
 
 // ---------------------------------------------------------------- argument parser
@@ -6459,10 +6472,10 @@ namespace EA { namespace ArgScript {
 class cArguments_s00adccb0
 {
 public:
-    const char** MainArguments(int count);                       // 0x00838320
-    const char** MainArguments(int* count, int min, int max);    // 0x00838020
-    const char** OptionArguments(const char* name, int count);   // 0x00838330
-    bool HasFlag(const char* name);                              // 0x008380b0
+    const char** MainArguments(int count) { return (const char**)(((::EA::ArgScript::cArguments*)this)->MainArguments(count)); }                       // 0x00838320
+    const char** MainArguments(int* count, int min, int max) { return (const char**)(((::EA::ArgScript::cArguments*)this)->MainArguments(count, min, max)); }    // 0x00838020
+    const char** OptionArguments(const char* name, int count) { return (const char**)(((::EA::ArgScript::cArguments*)this)->OptionArguments(name, count)); }   // 0x00838330
+    bool HasFlag(const char* name) { return ((::EA::ArgScript::cArguments*)this)->HasFlag(name); }                              // 0x008380b0
 };
 } }
 
@@ -6525,9 +6538,9 @@ struct Msg
     Msg()
     {
         m_tag = 0;
-        *(void* volatile*)&m_vptr = (void*)g_13eb90c;
+        *(void* volatile*)&m_vptr = (void*)vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&m_refCount, 0);
-        m_vptr = (void*)g_13eb844;
+        m_vptr = (void*)vtbl_SlotMessage;
         m_flags = 0;
     }
     void AddRef() { ((RefSlots*)this)->AddRef(); }
@@ -6649,9 +6662,6 @@ struct cGameState
 };
 
 // ---------------------------------------------------------------- globals
-extern "C" char g_145b81c[];   // 0x0145b81c
-extern "C" char g_145b80c[];   // 0x0145b80c
-extern "C" char g_13ec458[];   // 0x013ec458
 extern "C" char vtbl_cEditorResource[];  // 0x013eb938
 extern "C" char g_145b2f8[];   // 0x0145b2f8
 extern "C" char g_145b2ec[];   // 0x0145b2ec
@@ -6976,10 +6986,10 @@ typedef void* (__thiscall *TC_pii)(void*, int, int);
 
 // ---- ArgScript argument parser --------------------------------------------------
 struct cArguments_s00addb50 {
-    const char** MainArguments(int n);                             // 0x838320
-    const char** OptionArguments(const char* name, int n);         // 0x838330
+    const char** MainArguments(int n) { return (const char**)(((::EA::ArgScript::cArguments*)this)->MainArguments(n)); }                             // 0x838320
+    const char** OptionArguments(const char* name, int n) { return (const char**)(((::EA::ArgScript::cArguments*)this)->OptionArguments(name, n)); }         // 0x838330
     const char** OptionArguments(const char* name, int* count, int min, int max);  // 0x838130
-    bool HasFlag(const char* name);                                // 0x8380b0
+    bool HasFlag(const char* name) { return ((::EA::ArgScript::cArguments*)this)->HasFlag(name); }                                // 0x8380b0
 };
 
 // cAppState::AddMessage(cArguments*, RefObj*, char) -- __thiscall.
@@ -7001,7 +7011,7 @@ struct HTbl {                                              // eastl hashtable
     Iter* eraseA(Iter* out, Iter pos);                     // 0xadc9f0
 };
 
-extern void __stdcall FUN_00adb680(void* arr, unsigned int count);   // 0xadb680
+using ::s00adaad0::FUN_00adb680;
 
 // ---- refcounted payload ---------------------------------------------------------
 struct RefObj { virtual void AddRef(); virtual void Release(); };
@@ -7068,26 +7078,19 @@ struct SpVec3 {
 };
 
 // ---- globals / vtables ----------------------------------------------------------
-extern "C" char g_145b38c[];    // 0x145b38c
-extern "C" char g_145b380[];    // 0x145b380
-extern "C" char g_13eb844[];    // 0x13eb844
 extern "C" char g_145b8d0[];    // 0x145b8d0
 extern "C" char g_145b880[];    // 0x145b880
 extern "C" char g_145b87c[];    // 0x145b87c
-extern "C" char g_145b81c[];    // 0x145b81c
-extern "C" char g_145b80c[];    // 0x145b80c
 extern "C" char g_145b2f8[];    // 0x145b2f8
 extern "C" char g_145b2ec[];    // 0x145b2ec
-extern "C" char g_13eb90c[];    // 0x13eb90c
 
 extern const char g_str_Simulator[];      // 0x13f09b4
 extern const float g_15664a8;             // 0x15664a8
 extern const float g_1471064;             // 0x1471064
 extern const float g_140f7ac;             // 0x140f7ac
-extern const float g_167a548;             // 0x167a548
-extern const float g_167a54c;             // 0x167a54c
-extern const float g_167a550;             // 0x167a550
-extern "C" char g_13ec458[];    // 0x13ec458
+// 0x167a548
+// 0x167a54c
+// 0x167a550
 
 // ================================================================================
 // 0x00addb50 -- byte-exact lifted source (lift2il + il2c_lift). The lift's
@@ -7369,7 +7372,7 @@ void __fastcall FUN_00adde90(void* self, int /*edx*/, unsigned int /*unused*/, u
     }
     int* o = (int*)((NameTbl*)self)->Find(0x477df4b, param_4);
     if (o == 0) {
-        o = (int*)operator new(0x30, "Simulator/cStringContext", 0, 0, 0, 0);
+        o = (int*)operator new[](0x30, "Simulator/cStringContext", 0, 0, 0, 0);
         if (o == 0) {
             o = 0;
         } else {
@@ -7706,7 +7709,7 @@ extern const char* kAlphaObstacles;            // "alphaObstacles"
 extern const char* kStopCinematic;             // "stopCinematic"
 extern const char* kSwitchToExitState;         // "switchToExitState"
 
-void __cdecl InitCinematicActions();           // 0xad6f40
+inline void InitCinematicActions() { ::FUN_00ad6f40(); }           // 0xad6f40
 }
 
 // ---- collaborators -------------------------------------------------------------------
@@ -7767,7 +7770,7 @@ struct cSPTutorialText : RC23 {
     cSPTutorialText();        // 0xad8280
     void Setup();             // 0xad8300
     void SetVisible(int);     // 0xad87d0
-    void Unload();            // 0xad75c0
+    void Unload() { ((::CUID*)this)->FUN_00ad75c0(); }            // 0xad75c0
 };
 
 struct cViewer_s00ade8b0 : RC23 {
@@ -7812,9 +7815,9 @@ struct cEffectsManager {
 };
 
 namespace SP {
-cSPApp* __cdecl App();                                  // 0x67dd10
-EA::Messaging::IMessageServer* __cdecl MessageServer(); // 0x67dcc0
-cEffectsManager* __cdecl EffectsManager();              // 0x67ddd0
+inline cSPApp* App() { return (cSPApp*)::SP::App(); }                                  // 0x67dd10
+inline EA::Messaging::IMessageServer* MessageServer() { return (EA::Messaging::IMessageServer*)::SP::MessageServer(); } // 0x67dcc0
+inline cEffectsManager* EffectsManager() { return (cEffectsManager*)::SP::EffectsManager(); }              // 0x67ddd0
 extern "C" cLocaleManager* __cdecl StatusDisplay();                // 0x67de40
 cAppStateManager_s00ade8b0* __cdecl AppStateManager();  // 0x7e57c0
 }
@@ -8353,11 +8356,8 @@ extern "C" float KF_167a548;      // 0x0167a548
 extern "C" float KF_167a54c;      // 0x0167a54c
 extern "C" float KF_167a550;      // 0x0167a550
 extern "C" char  D_154df28[];     // 0x0154df28
-extern "C" char  VT_13ec458[];    // 0x013ec458
 extern "C" char  VT_145b918[];    // 0x0145b918
 extern "C" char  VT_145b908[];    // 0x0145b908
-extern "C" char  VT_13eb90c[];    // 0x013eb90c
-extern "C" char  VT_13eb844[];    // 0x013eb844
 extern "C" char  S_switchExit[];  // 0x0145b004  "switchToExitState"
 extern "C" int*  g_pModeFlags;    // 0x016f6ee0
 
@@ -8376,17 +8376,17 @@ extern "C" void** __cdecl FUN_00ad81b0(void**, void**, void**, char (__cdecl*)(v
 
 // ------------------------------------------------------------- thiscall callee stubs
 } using namespace ::s00adf840; struct HashTable {
-    void  decPauseGate(int);         // 0x00b32250
+    void  decPauseGate(int id) { ((::SP::cGameTimeManager*)this)->DecPauseGate(id); }         // 0x00b32250
     int   pauseGates(int);           // 0x00b320d0
     void  togglePause(int);          // 0x00b32280
     void  vecErase(void*, void*);    // 0x0103c4f0
-    void  vecDestroy(void*, void*);  // 0x00adb680
+    void  vecDestroy(void* a, void* b) { ((void(__thiscall*)(void*, void*, unsigned int))&::s00adaad0::FUN_00adb680)(this, a, (unsigned int)b); }  // 0x00adb680
     void  vecRelease(void*, void*);  // 0x0093dc70
     void  vecEraseAuto(void*, void*);// 0x00b48e40
     void  allocPool(void*);          // 0x00d2ca90  cAllocPool::Allocate, this = Sim + 0x110
-    void* opAddFA0(void*, void*);    // 0x00addfa0
+    void* opAddFA0(void* a, void* b);    // 0x00addfa0
     void  op8E80();                  // 0x00ad8e80
-    void  opDE00(int);               // 0x00adde00
+    void  opDE00(int n) { ((void(__thiscall*)(void*, unsigned int))&::s00addb50::FUN_00adde00)(this, n); }               // 0x00adde00
     void  op5CDE0();                 // 0x00b5cde0
     void  op0F6F0();                 // 0x00b0f6f0
     char  op5C0DD0();                // 0x005c0dd0
@@ -8446,7 +8446,7 @@ struct Sim {
     int  enterMode(int, u8, u8, u8, int);            // 0x00adfd60
     void resetAll();                                 // 0x00adffd0
     void start();                                    // 0x00ae0080
-    void step(int);                                  // 0x00adb0b0
+    void step(int n) { ((void(__thiscall*)(void*, unsigned int))&::s00adaad0::FUN_00adb0b0)(this, n); }                                  // 0x00adb0b0
     void stopCinematic();                            // 0x00ad7d60
 };
 
@@ -8761,9 +8761,9 @@ int Sim::enterMode(int mode, u8 a2, u8 a3, u8 a4, int a5)
     if (a4 != 0) {
         Msg msg;
         msg.id = 0;
-        msg.vtbl = VT_13eb90c;
+        msg.vtbl = vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&msg.rc, 0);
-        msg.vtbl = VT_13eb844;
+        msg.vtbl = vtbl_SlotMessage;
         msg.f38 = 0;
         msg.id = 0x46ac0ac;
         msg.f08 = 0;
@@ -8797,9 +8797,9 @@ void Sim::resetAll()
     {
         Msg msg;
         msg.id = 0;
-        msg.vtbl = VT_13eb90c;
+        msg.vtbl = vtbl_UI_BehaviorMessage;
         _InterlockedExchange(&msg.rc, 0);
-        msg.vtbl = VT_13eb844;
+        msg.vtbl = vtbl_SlotMessage;
         msg.f38 = 0;
         msg.f08 = *(int*)(raw + 0x148);
         *(int*)(raw + 0x148) = 0;
@@ -8817,11 +8817,6 @@ float kf_145a5c8 = 3.402823466e+38f;   // 0x0145a5c8
 }
 namespace s00ad33d0 {
 float kEpsilon = 1.5258789e-05f;   // 0x0145a5cc
-}
-namespace s00ad4b60 {
-float g_v4bc;   // 0x0167a4bc
-float g_v4c0;   // 0x0167a4c0
-float g_v4c4;   // 0x0167a4c4
 }
 namespace s00ad8b10 {
 const char DAT_013f5f24[] = "off";   // 0x013f5f24

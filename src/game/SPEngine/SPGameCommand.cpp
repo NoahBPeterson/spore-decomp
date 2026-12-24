@@ -57,7 +57,6 @@ int __cdecl atexit(void(__cdecl*)());
 void* EASTL_alloc6(unsigned sz, const char* name, unsigned a, unsigned b, const char* file, unsigned line);
 int MakeLocaleAvailable(void* a, void* b);
 void VecDestroyValues(void* first, void* last);
-void Sub689dc0(void* a, int b, void* c);
 void Sub689e80(void* a);
 void Sub68a140(void* a, void* b, void* c);
 int WMemCmp(const wch* a, const wch* b, unsigned n);
@@ -84,7 +83,7 @@ extern void* gVtEditorRes[1];
 extern char gDefaultWStrInited;
 extern void* gDefaultWStr[3];
 
-void* RBTreeIncrement(void* node);
+template <class T> __forceinline T* RBTreeIncrement(T* node) { return (T*)RBTreeIncrement((RBNode*)node); }
 namespace eastl { void RBTreeErase(rbtree_node_base*, rbtree_node_base*); }
 namespace eastl {  }  // 0x009215c0
 void* operator new(size_t sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -148,6 +147,9 @@ struct EditorResDerived : EditorResBase {
 };
 
 struct WString_s00849f70;
+struct wstring {  // defined in SPBake/SPEditorValidity.cpp
+    void push_back(wchar_t);  // 0x004f6510
+};
 struct EmptyAlloc {};
 void __cdecl Ins16(void* a, void* b, const WString_s00849f70& c, const EmptyAlloc& d);
 
@@ -160,14 +162,13 @@ struct WString_s00849f70 {
         void* mpAlloc;
     };
 
-    void Assign(const wch* b, const wch* e);
+    eastl::basic_string<wchar_t, eastl::allocator>& Str() { return *(eastl::basic_string<wchar_t, eastl::allocator>*)this; }
     void AppendCStr(const wch* s);              // 0x005c3d90
     void Insert(wch* pos, const wch* b, const wch* e);
     void MakeLower();
     void AssignCStr(const wch* s);
-    void Format(const wch* fmt, ...);
-    void Resize(unsigned n);                    // 0x00429520
-    void push_back(wchar_t c);                 // 0x004f6510
+    __forceinline void Resize(unsigned n) { Str().resize(n); }
+    __forceinline void push_back(wchar_t c) { ((::wstring*)this)->push_back(c); }
     // eastl::basic_string::find(c, 0): the index of the first c, or npos (0xffffffff)
     __forceinline u32 find(wch c) const {
         if (0u < (u32)(mpEnd - mpBegin)) {
@@ -192,7 +193,7 @@ struct WString_s00849f70 {
     }
     WString_s00849f70& operator=(const WString_s00849f70& x) {
         if (&x != this)
-            Assign(x.mpBegin, x.mpEnd);
+            Str().assign(x.mpBegin, x.mpEnd);
         return *this;
     }
     WString_s00849f70& operator=(const wchar_t* s);
@@ -244,10 +245,10 @@ struct VariantView {
     u16 mFlags;
     u16 mTypeId;
 
-    void Assign(const void* src);
+    __forceinline void Assign(const void* src) { *(EA::Variant*)this = *(const EA::Variant*)src; }
     void Destruct(int b);                       // 0x0093db80
     void Init(int a, int b, int c, int d, int e);
-    VariantView& operator=(unsigned v);
+    __forceinline void operator=(unsigned v) { Assign((const void*)v); }
     void CtorFromValue(unsigned v);             // 0x00689e80
 };
 struct VariantL : VariantView {
@@ -518,7 +519,10 @@ struct RbNode {
     RbNode* mpParent;
     uint8 mColor;
 };
-void RbTreeErase(RbNode* n, RbNode* anchor);
+__forceinline void RbTreeErase(void* n, void* anchor)
+{
+    eastl::RBTreeErase((eastl::rbtree_node_base*)n, (eastl::rbtree_node_base*)anchor);
+}
 struct RbTreeBase {
     uint32 mReserved0;
     RbNode mAnchor;
@@ -682,7 +686,7 @@ struct CmdInfoMapView {
     uint8 mAnchor[0xc];
     void* mpRoot;
     uint8 mTail[8];
-    void DestroyNodes(void* node);
+    __forceinline void DestroyNodes(void* node) { ((CommandServerImpl::CmdMap*)this)->DestroyNodes((RbNode*)node); }
     ~CmdInfoMapView() { DestroyNodes(mpRoot); }
 };
 struct CmdGenSetView {
@@ -1129,8 +1133,8 @@ struct VariantStub_s689c80 {
     unsigned short mTypeId;
     VariantStub_s689c80(const int& x) : mFlags(0), mTypeId(0) { *this = x; }
     ~VariantStub_s689c80() { if (mFlags & 4) Destruct(0); }
-    void Destruct(int);
-    VariantStub_s689c80& operator=(const int& v);
+    __forceinline void Destruct(int b) { ((EA::Variant*)this)->Destruct(b != 0); }
+    __forceinline void operator=(const int& v) { *(EA::Variant*)this = v; }
 };
 struct ParamSetStatus_s689c80 {
     void* vtbl;
@@ -1179,14 +1183,14 @@ bool ParamWalker::Walk(char* node, uint32 flags, void* sink)
         if (n != end) {
             do {
                 Walk(node, flags, *(void**)(n + 0x10));
-                n = (char*)RBTreeIncrement(n);
+                n = RBTreeIncrement(n);
             } while (n != end);
         }
         return true;
     }
     char* n = *(char**)((char*)this + 0xc);
     char* end = (char*)this + 8;
-    for (; n != end; n = (char*)RBTreeIncrement(n))
+    for (; n != end; n = RBTreeIncrement(n))
         Walk(n + 0x14, flags, sink);
     return true;
 }
@@ -1201,7 +1205,7 @@ u32 CommandParamSet::GetNextParameterID(u32 id)
     VMapNode* node = mParameterMap.find(id).mpNode;
     VMapNode* endNode = mParameterMap.endNode();
     if (node != endNode) {
-        VMapNode* next = (VMapNode*)RBTreeIncrement(node);
+        VMapNode* next = RBTreeIncrement(node);
         if (next != endNode)
             return next->mKey;
     }
@@ -1230,10 +1234,6 @@ struct Variant_s0068_a040 {
 
 namespace port_0068a040 {
 struct NodeBase;
-}
-
-namespace port_0068a040 {
-NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);
 }
 
 namespace port_0068a040 {
@@ -1293,7 +1293,7 @@ struct Iterator {
     Node* operator->() const { return mpNode; }
     Iterator& operator++()
     {
-        mpNode = (Node*)RBTreeIncrement((const NodeBase*)mpNode);
+        mpNode = RBTreeIncrement(mpNode);
         return *this;
     }
     bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
@@ -1335,15 +1335,19 @@ struct NodeBase {
 }
 
 namespace port_0068abb0 {
-NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);
+__forceinline void RBTreeErase(NodeBase* pNode, NodeBase* pAnchor)
+{
+    ::RbTreeErase(pNode, pAnchor);
+}
 }
 
-namespace port_0068abb0 {
-void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pAnchor);
-}
+extern "C" void RBTreeInsert_009216a0(void* pNode, void* pParent, void* pAnchor, int side) throw(...);  // 0x009216a0
 
 namespace port_0068abb0 {
-void __cdecl RBTreeInsert(NodeBase* pNode, NodeBase* pParent, NodeBase* pAnchor, int side);  // 0x009216a0
+__forceinline void RBTreeInsert(NodeBase* pNode, NodeBase* pParent, NodeBase* pAnchor, int side)
+{
+    RBTreeInsert_009216a0(pNode, pParent, pAnchor, side);
+}
 }
 
 namespace port_0068abb0 {
@@ -1368,7 +1372,7 @@ struct Iterator {
     explicit Iterator(Node* p) : mpNode(p) {}
     Iterator& operator++()
     {
-        mpNode = (Node*)RBTreeIncrement(mpNode);
+        mpNode = RBTreeIncrement(mpNode);
         return *this;
     }
     bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
@@ -1486,10 +1490,6 @@ struct NodeBase {
 }
 
 namespace port_0068a7a0 {
-NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);
-}
-
-namespace port_0068a7a0 {
 }
 
 namespace port_0068a7a0 {
@@ -1525,7 +1525,7 @@ struct Iterator {
     Iterator(const Iterator& x) : mpNode(x.mpNode) {}
     Iterator& operator++()
     {
-        mpNode = (Node*)RBTreeIncrement(mpNode);
+        mpNode = RBTreeIncrement(mpNode);
         return *this;
     }
     Iterator& operator--()
@@ -1577,7 +1577,7 @@ static __forceinline int QuoteLength(const wch* s)
 void StringCmdGeneratorData::ProcessToken(WString_s00849f70* src, WString_s00849f70* dst)
 {
     if (dst != src)
-        dst->Assign(src->mpBegin, src->mpEnd);
+        dst->Str().assign(src->mpBegin, src->mpEnd);
 
     // Quoted unless the string starts with 0x01 and holds no tab.
     if (src->find(1) != 0 || src->find(9) != 0xffffffffu) {
@@ -1596,11 +1596,11 @@ bool CommandServerView::GetCommandInfo(u32 id, WString_s00849f70* name, WString_
     if (node != (CInfoNode*)endNode) {
         WString_s00849f70* srcName = &node->mValue.msName;
         if (srcName != name)
-            name->Assign(srcName->mpBegin, srcName->mpEnd);
+            name->Str().assign(srcName->mpBegin, srcName->mpEnd);
         if (param) {
             WString_s00849f70* srcParam = &node->mValue.msParam;
             if (srcParam != param)
-                param->Assign(srcParam->mpBegin, srcParam->mpEnd);
+                param->Str().assign(srcParam->mpBegin, srcParam->mpEnd);
         }
         return true;
     }
@@ -1649,9 +1649,9 @@ void CommandParamSet::AdjustParameterCount(u32 n)
     while (mParameterMap.size() > n) {
         VMapNode* node = (VMapNode*)eastl::RBTreeDecrement((eastl::rbtree_node_base*)((char*)this + 0x10));
         mParameterMap.mnSize -= 1;
-        VMapNode* volatile next = (VMapNode*)RBTreeIncrement(node);
+        VMapNode* volatile next = RBTreeIncrement(node);
         (void)next;
-        eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)&mParameterMap.aRight);
+        RbTreeErase(node, &mParameterMap.aRight);
         VariantView* pv = &node->mValue;
         if (pv->mFlags & 4)
             pv->Destruct(0);
@@ -1673,7 +1673,7 @@ void CommandParamSet::RemoveParameter(u32 id)
         VMapNode* node = it.mpNode;
         map->mnSize -= 1;
         RBTreeIncrement(node);
-        eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)&map->aRight);
+        RbTreeErase(node, &map->aRight);
         VariantView* pv = &node->mValue;
         if (pv->mFlags & 4)
             pv->Destruct(0);
@@ -1701,7 +1701,7 @@ bool SP::cCommandServer::RegisterCommandParameterInfo(unsigned int id, wchar_t c
             return true;
         }
         if (mbAutoBasicParameterInfoCreation)
-            node->mValue.msParam.Format(gLiteral1403384, node->mValue.msName.mpBegin);
+            node->mValue.msParam.Str().sprintf(gLiteral1403384, node->mValue.msName.mpBegin);
         return true;
     }
     return false;
@@ -1733,10 +1733,9 @@ bool CommandServer::RegisterGenerator(Object* pGenerator)
         CommandServerView* view = (CommandServerView*)this;
         if (view->cmSize != 0) {
             CInfoNode* infoEnd = (CInfoNode*)&view->cmRight;
-            for (CInfoNode* p = view->cmLeft; p != infoEnd; p = (CInfoNode*)::RBTreeIncrement(p)) {
+            for (CInfoNode* p = view->cmLeft; p != infoEnd; p = ::RBTreeIncrement(p)) {
                 void* value = &p->mValue;
-                ((void(__thiscall*)(CommandServerView*, void*, unsigned, void*))Sub689dc0)(
-                    view, value, 1, generator.mpObject);
+                ((ParamWalker*)view)->Walk((char*)value, 1, generator.mpObject);
             }
         }
     }
@@ -1760,7 +1759,7 @@ bool CommandServer::UnregisterGenerator(Object* pGenerator)
 int CommandServerView::ExecuteCommandFormatted(const wch* fmt, ...)
 {
     WString_s00849f70 s;
-    s.Format(*(const wch**)fmt, (void*)((char*)&fmt + 4));
+    s.Str().sprintf(*(const wch**)fmt, (void*)((char*)&fmt + 4));
     if (s.mpBegin != s.mpEnd) {
         int r = ((int(__thiscall*)(CommandServerView*, WString_s00849f70*))VFN(this, 0x50))(this, &s);
         if (s.mpBegin && (((unsigned)((char*)s.mpEndCap - (char*)s.mpBegin)) & 0xfffffffeu) > 2u)
@@ -1803,7 +1802,7 @@ bool CommandParamSet::ExecuteCommand(int cmd, void* a, void* b)
 {
     if (cmd == -2) {
         for (VMapNode* p = mParameterMap.aLeft; p != mParameterMap.endNode();
-             p = (VMapNode*)RBTreeIncrement(p)) {
+             p = RBTreeIncrement(p)) {
             if (((bool(__thiscall*)(CommandParamSet*, u32, void*, void*))VFN(this, 0x30))(
                     this, p->mKey, a, b))
                 return true;
@@ -2020,7 +2019,7 @@ bool StringCmdGeneratorData::ConvertCommandOutputToString(IParamSet* pSet, WStri
 
         {
             WString_s00849f70 copy(WString_s00849f70::InlineCopy(), *str);
-            local.Assign(copy.mpBegin, copy.mpEnd);
+            local.Str().assign(copy.mpBegin, copy.mpEnd);
         }
         ProcessToken(&local, &local);
         if (idx != first)
@@ -2145,7 +2144,7 @@ void CommandServerImpl::EnumerateCommands(UintVec& out)
         do {
             unsigned v = ((CmdInfoNode*)it)->mKey;
             out.push_back(v);
-            it = (RbNode*)RBTreeIncrement(it);
+            it = RBTreeIncrement(it);
         } while (it != end);
     }
 }
@@ -2155,7 +2154,7 @@ CommandServerImpl::CmdMap::CmdIter CommandServerImpl::CmdMap::erase(CmdIter posi
 {
     RbNode* node = position.mpNode;
     --mnSize;
-    position.mpNode = (RbNode*)RBTreeIncrement(position.mpNode);
+    position.mpNode = RBTreeIncrement(position.mpNode);
     RbTreeErase(node, &mAnchor);
     ((CmdInfoNode*)node)->msTypeInfo.~WString_s00849f70();
     ((CmdInfoNode*)node)->msName.~WString_s00849f70();
@@ -2204,7 +2203,7 @@ bool CommandServerImpl::Shutdown()
         }
     }
     for (RbNode* it = mCommandGeneratorSet.mAnchor.mpLeft;
-         it != &mCommandGeneratorSet.mAnchor; it = (RbNode*)RBTreeIncrement(it)) {
+         it != &mCommandGeneratorSet.mAnchor; it = RBTreeIncrement(it)) {
     }
     struct GenClear {
         static __forceinline void clear(RbTreeBase* p) {

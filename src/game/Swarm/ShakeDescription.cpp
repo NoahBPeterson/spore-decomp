@@ -7,12 +7,10 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "game/types.h"
 #include <math.h>
+#include "EA/Random/RandomLinearCongruential.h"
+#include "EA/Swarm/cTransform.h"
 extern "C" void* const kRefCountBaseVtbl[];
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Random {
-struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    double RandomDoubleUniform();  // 0x009360d0
-}; } }
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
 extern "C" void* ReadIntVector(void*, void*) throw(...);  // 0x007d27d0
@@ -51,7 +49,9 @@ struct CTrans {
     CTrans(const CTrans& o) : a(o.a), b(o.b), x(o.x), y(o.y), z(o.z), w(o.w) {
         mat.Assign(o.mat);
     }
-    void PreTransformBy(const CTrans& o);        // 0x00537f40
+    void PreTransformBy(const CTrans& o) {                             // 0x00537f40
+        reinterpret_cast<EA::Swarm::cTransform*>(this)->PreTransformBy(reinterpret_cast<const EA::Swarm::cTransform&>(o));
+    }
 };
 extern void* const vtbl_14599ec;                  // 0x014599ec
 extern void* const vtbl_14599e8;                  // 0x014599e8
@@ -63,8 +63,7 @@ extern float* g_tabA_begin;                       // 0x01679e5c
 extern float* g_tabA_end;                         // 0x01679e60
 extern float* g_tabB_begin;                       // 0x01679e8c
 extern const char kSwarm[];                       // 0x013f1fdc
-struct RandObj { }; // 0x009360d0
-extern RandObj g_random_16778dc;                  // 0x016778dc
+extern EA::Random::RandomLinearCongruential sRandom;   // 0x016778dc
 extern "C" double __cdecl sqrt(double);
 struct Eff {
     char pad0[0xc];
@@ -88,7 +87,6 @@ struct Eff {
 // ---- items of slice s00abd170 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern RandObj g_random_16778dc;                  // 0x016778dc
 
 // ---- items of slice s00abe110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char g_vtbl_14599a8;
@@ -140,7 +138,7 @@ struct Pair8 {
   float mX;
   float mY;
 };
-struct Vec2 : Pair8 { };
+struct FloatPair : Pair8 { };
 template <class T> struct SimpleVec {
   T* mpBegin;                                        // +0x00
   T* mpEnd;                                          // +0x04
@@ -151,7 +149,7 @@ struct RNG {
   int mState;
   void setSeed(u32 seed);
 };
-struct VecP8 : SimpleVec<Vec2> {                   // 0x30 bytes
+struct VecP8 : SimpleVec<FloatPair> {                   // 0x30 bytes
   char mPad0c[0x24];                                 // +0x0c
   void InsertN_B(Pair8 *pos, unsigned int count, Pair8 const *value);   // 0x00abb820
 };
@@ -204,7 +202,7 @@ float* __cdecl FUN_00abda70(float* out, int unused, float* lo, float* hi)
 {
     double l = *lo;
     double h = *hi;
-    double r = ((EA::Random::RandomLinearCongruential*)&g_random_16778dc)->RandomDoubleUniform();
+    double r = sRandom.RandomDoubleUniform();
     double v = l + (h - l) * r;
     double res;
     if (v >= h)
@@ -219,7 +217,7 @@ float* __cdecl FUN_00abda70(float* out, int unused, float* lo, float* hi)
     double l2;
     l2 = lo[1];
     h2 = hi[1];
-    r = ((EA::Random::RandomLinearCongruential*)&g_random_16778dc)->RandomDoubleUniform();
+    r = sRandom.RandomDoubleUniform();
     v = l2 + (h2 - l2) * r;
     if (v >= h2)
         v = h2;
@@ -439,7 +437,7 @@ void cNoiseSource::Init(INoiseConfig* cfg, void* a, void* b)
     minv.mX = -10.0f;
     minv.mY = -10.0f;
     for (int i = 0; i < 0x40; ++i) {
-      Vec2* p = (Vec2*)FUN_00abda70((float*)&fillValue, rng.mState, (float*)&minv, (float*)&maxv);
+      FloatPair* p = (FloatPair*)FUN_00abda70((float*)&fillValue, rng.mState, (float*)&minv, (float*)&maxv);
       if (gNoisePairsA.mpEnd < gNoisePairsA.mpCap) {
         *gNoisePairsA.mpEnd = *p;
         ++gNoisePairsA.mpEnd;
@@ -449,7 +447,7 @@ void cNoiseSource::Init(INoiseConfig* cfg, void* a, void* b)
     }
     float scale = g_noiseSeed * 0.015625f;
     for (int i = 0; i < 0x40; ++i) {
-      Vec2 p;
+      FloatPair p;
       p.mX = 0.0f;
       p.mY = (float)sinf((float)i * scale) * 10.0f;
       if (gNoisePairsB.mpEnd < gNoisePairsB.mpCap) {

@@ -57,10 +57,15 @@ public:
 	static hkMemory* s_instance;
 };
 
-struct hkArrayUtil
+struct hkArrayUtil_s0107
 {
 	static void _reserveMore(void* arrayBase, int elemSize);             // 0x0107F530
 	static void _reserveExactly(void* arrayBase, int numElem, int elemSize); // 0x0107F4A0
+};
+struct hkArrayUtil
+{
+	static __forceinline void _reserveMore(void* arrayBase, int elemSize) { hkArrayUtil_s0107::_reserveMore(arrayBase, elemSize); }
+	static __forceinline void _reserveExactly(void* arrayBase, int numElem, int elemSize) { hkArrayUtil_s0107::_reserveExactly(arrayBase, numElem, elemSize); }
 };
 
 enum { HK_ARRAY_CAPACITY_MASK = 0x3fffffff };
@@ -137,19 +142,28 @@ struct hkMonitorCommand { const char* m_commandAndMonitor; uint32_t m_time0; uin
 #define HK_ALIGN16 __attribute__((aligned(16)))
 #endif
 class hkRotation_s010e0000;
+class hkRotation_s010a6b50;
+class hkVector4_s00b6_5b10 { public: void setRotatedInverseDir(const hkRotation_s010a6b50& a, const hkVector4_s00b6_5b10& b); };   // 0x01081440
 struct HK_ALIGN16 hkVector4
 {
 	float x, y, z, w;
-	void setRotatedInverseDir(const hkRotation_s010e0000& a, const hkVector4& b);     // 0x01081440 (this = transpose(a) * b)
+	__forceinline void setRotatedInverseDir(const hkRotation_s010e0000& a, const hkVector4& b)     // 0x01081440 (this = transpose(a) * b)
+	{ ((hkVector4_s00b6_5b10*)this)->setRotatedInverseDir((const hkRotation_s010a6b50&)a, (const hkVector4_s00b6_5b10&)b); }
 };
 class hkAabb_s010e0000 { public: hkVector4 m_min; hkVector4 m_max; };
 class hkRotation_s010e0000 { public: hkVector4 m_col[3]; };
 // hkMotionState: m_transform is the first member (rotation rows at +0..+0x2f, translation at +0x30).
+class hkTransform_s00b6_5b10
+{ public:
+	void setMul(const hkTransform_s00b6_5b10& a, const hkTransform_s00b6_5b10& b);              // 0x01080EF0
+	void setMulInverseMul(const hkTransform_s00b6_5b10& a, const hkTransform_s00b6_5b10& b);    // 0x010810F0
+};
 class hkTransform_s010e0000
 { public:
 	hkVector4 m_rot[3];
 	hkVector4 m_trans;
-	void setMulInverseMul(const hkTransform_s010e0000& a, const hkTransform_s010e0000& b);      // 0x010810F0 (this = inverse(a) * b)
+	__forceinline void setMulInverseMul(const hkTransform_s010e0000& a, const hkTransform_s010e0000& b)      // 0x010810F0 (this = inverse(a) * b)
+	{ ((hkTransform_s00b6_5b10*)this)->setMulInverseMul((const hkTransform_s00b6_5b10&)a, (const hkTransform_s00b6_5b10&)b); }
 };
 
 // ---------------------------------------------------------------------------------------------------------
@@ -265,6 +279,6 @@ class hkCdBody_s010e0000
 { public:
 	const hkShape_s010e0000* m_shape;                    // +0
 	uint32_t m_shapeKey;                       // +4
-	const void* m_motion;                      // +8 (hkMotionState*)
+	const class hkMotionState* m_motion;       // +8
 	const hkCdBody_s010e0000* m_parent;                  // +0xc
 };

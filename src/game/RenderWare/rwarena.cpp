@@ -25,6 +25,14 @@ void * rw_atom_singleton_get();
 unsigned int rw_HashUInt(unsigned int nValue, unsigned int nSeed);   // 0x011e4540
 extern unsigned int g_rwHashSeed;                                    // 0x014f64ac
 
+// RenderWare arena alignment state; same layout as SizeAndAlignment_s011e2b30. It stays a separate type: defining
+// SizeAndAlignment_s011e2b30::AlignTo in this file changes how UnfixNext (which calls it) is compiled.
+struct AlignInfo {
+    unsigned int current;
+    unsigned int alignment;
+    unsigned int AlignUpTo(const AlignInfo* other);                  // 0x011e20a0
+};
+
 namespace rw {
 namespace core {
 namespace arena {
@@ -48,6 +56,7 @@ struct ArenaSectionHeader;
 struct ArenaSectionList;
 struct AtomTableRoot;
 
+
 // {base, alignment} pair, 8 bytes: the ctors fill four of them with {0, 1}.
 struct SizeAndAlignment_s011e2b30
 {
@@ -55,7 +64,10 @@ struct SizeAndAlignment_s011e2b30
     unsigned int mnAlignment;           // +0x04
 
     SizeAndAlignment_s011e2b30() : mnBase(0), mnAlignment(1) {}
-    void AlignTo(const SizeAndAlignment_s011e2b30& part);                      // 0x011e20a0 (AlignInfo::AlignUpTo below)
+    void AlignTo(const SizeAndAlignment_s011e2b30& part)                       // 0x011e20a0 (AlignInfo::AlignUpTo below)
+    {
+        ((::AlignInfo*)this)->AlignUpTo((const ::AlignInfo*)&part);
+    }
     void Append(const SizeAndAlignment_s011e2b30& part);                       // 0x011e20d0
     SizeAndAlignment_s011e2b30(unsigned int nBase, unsigned int nAlign)
         : mnBase(nBase), mnAlignment(nAlign) {}
@@ -196,6 +208,8 @@ struct ArenaSectionExternalArenas
     unsigned int mnCount;                       // +0x04  number of external arenas
     DynamicArenaDict* mpResourceArenas;         // +0x08
     rwArena* mpArenas[1];                         // +0x0c  the external arenas
+
+    void SetLocalArena(rwArena* pArena, ::ArenaSectionSubreferences* pSubrefs);   // 0x011e4640
 };
 
 }}} using namespace ::rw::core::arena; struct ArenaSectionSubreferences
@@ -231,7 +245,6 @@ struct ArenaSectionManifest_s011e2b30
     ArenaSectionExternalArenas* ExternalArenas();                    // 0x011e4610
     ArenaSectionSubreferences* Subreferences();                      // 0x011e4620
     ArenaSectionAtoms* Atoms();                                      // 0x011e4630
-    __declspec(noinline) void FUN_011e4640(int pArena, int pSubrefs);   // 0x011e4640 (ret 8)
 };
 
 // Reference-fixup context, embedded in the iterator at +0x0c (0x6c bytes).
@@ -303,8 +316,8 @@ struct rwArena
     char mPad_40[0x44];                 // +0x40
     int m_slot;                         // +0x84  the manager registration slot this arena is in
 
-    unsigned int AddObject(unsigned int nType, unsigned int nSize, unsigned int nAlign);  // 0x011e3300
-    void AddObject(BaseResources_s011e2b30* pOut, unsigned int nType, const ArenaDescriptor* pSize);   // 0x011e3300
+    __declspec(noinline) unsigned int AddObject(BaseResources_s011e2b30* pOut, unsigned int nType,
+                                                const ArenaDescriptor* pSize);   // 0x011e3300
     unsigned int UnfixStart(ArenaStream* pIterator, unsigned int nOffset);              // 0x011e3350
 
     static unsigned int UnfixNext(ArenaStream* pIterator);        // 0x011e34d0
@@ -443,24 +456,28 @@ struct Adder {};
 
 using namespace rw::core::arena;
 
+// What the section helpers return: one size/alignment pair per memory type.
+struct Desc_011e49d0 { unsigned int mnWords[8]; Desc_011e49d0() {} };
+struct ResourceDescriptor_s011e4a20 { unsigned int mnWords[8]; ResourceDescriptor_s011e4a20() {} };
+
 // ------------------------------------------------------------------ helpers defined elsewhere
 void rw_section_manifest_default_alloc(const void* pData, unsigned int nSize,
                                        unsigned int nDelta);        // 0x012057f0
-void* rw_section_init_descriptor(void* pOut, unsigned int nValue);       // 0x011e49d0
-void* rw_section_init_table12(void* pOut, unsigned int nValue);          // 0x011e4ad0
-void* rw_section_init_table1c(void* pOut);                               // 0x011e4be0
-void* rw_section_init_table0c(void* pOut);                               // 0x011e4c30
+Desc_011e49d0 rw_section_init_descriptor(int nCount);                    // 0x011e49d0
+ResourceDescriptor_s011e4a20 rw_section_init_table12(unsigned int nCount); // 0x011e4ad0
+ResourceDescriptor_s011e4a20 rw_section_init_table1c(void);              // 0x011e4be0
+ResourceDescriptor_s011e4a20 rw_section_init_table0c(void);              // 0x011e4c30
 
 template<class Adder>
 unsigned int AddResourceToArena(unsigned int nType, unsigned int nAlign, unsigned int nSize,
                                 ArenaDictState* pState);            // 0x011e2a00
 
-unsigned int ArenaAccumulateNextResource(unsigned int nIndex, ArenaDictEntry_s011e2b30* pDictBegin,
+int ArenaAccumulateNextResource(unsigned int nIndex, ArenaDictEntry_s011e2b30* pDictBegin,
                                          ArenaDictEntry_s011e2b30* pDictEnd, unsigned int* pSizes,
                                          ArenaDictEntry_s011e2b30** ppEntry,
                                          unsigned int* pNextIndex);   // 0x011eb530
 ArenaDescriptor rw_iter_manifest_a(ArenaStream* pIterator);  // 0x011eb630
-unsigned int rw_iter_manifest_b(rwArena* pArena, ArenaStream* pIterator);        // 0x011eb830
+void rw_iter_manifest_b(rwArena* pArena, ArenaStream* pIterator);                // 0x011eb830
 void rw_atom_table_walk(BaseResources_s011e2b30* pOut, DynamicAtomTable_s011e2b30* pAtomTable,
                         AtomSingleton* pSingleton, const ArenaDescriptor* pSize);      // 0x011eaf70
 
@@ -550,54 +567,6 @@ struct ArenaAtomField
     AtomLookupPair* Find(AtomLookupPair* pPair, const unsigned int* pKey);   // 0x011e3a60
 };
 
-// @ 0x011e2b30  rw::core::arena::ArenaAtomField::Lookup
-// Open-addressed probe: start at the hash slot and stop at the key or at the first empty slot.
-// (Machine-shaped: the hand-written form allocates the loop registers differently.)
-extern "C" unsigned char g_014f64ac[];                                  // 0x014f64ac (g_rwHashSeed)
-extern "C" int __cdecl FUN_011e4540(...);
-
-extern "C" void __fastcall FUN_011e2b30(char* self, int edx_unused, int a4, int a8)
-{
-    int t1000;
-    int t1006;
-    int t1007;
-    int t1008;
-    int t1009;
-    unsigned int t1014;
-    int t1015;
-    int t1016;
-    int t1017;
-    int t1018;
-    t1000 = (int)((int)(*(int*)g_014f64ac));
-    t1006 = (int)((int)(self));
-    t1007 = (int)(*(int*)((char*)((int)(a8))));
-    t1008 = (int)(*(int*)((char*)(t1006) + 4));
-    t1009 = (int)FUN_011e4540((unsigned int)(t1007), (unsigned int)(t1000));
-    t1014 = (unsigned int)((unsigned int)(t1009) % (unsigned int)(t1008));
-    t1015 = (int)(*(int*)((char*)(t1006)));
-    t1016 = (int)((int)(t1014));
-    t1017 = (int)(*(int*)((char*)(t1015) + (t1016)*8));
-    t1018 = (int)(*(int*)((char*)((int)(a8))));
-    if (t1018 != t1017) {
-        for (;;) {
-            if (t1017 != (int)(-1)) {
-                t1016 = (int)(t1016 + (int)1);
-                if (t1016 == t1008) {
-                    t1016 = (int)((int)0);
-                }
-                t1017 = (int)(*(int*)((char*)(t1015) + (t1016)*8));
-                if (t1018 != t1017) {
-                    continue;
-                }
-            }
-            break;
-        }
-    }
-    *(int*)((char*)((int)(a4)) + 4) = (int)(t1008);
-    *(int*)((char*)((int)(a4))) = (int)(t1016);
-    return;
-}
-
 // @ 0x011e2b90  rw::core::arena::RwHashMap::EraseAt
 // Backward-shift deletion: it is the hole. Walk the probe run after it and pull back every entry
 // whose home slot does not lie cyclically in (hole, cur], so lookups never stop early at the hole.
@@ -614,7 +583,7 @@ void RwHashMap::EraseAt(RwHashIterator it)
         if (pEntry->mnKey == 0xffffffffu)
             break;
         unsigned int nCount = mnCount;
-        unsigned int nHome = FUN_011e4540(pEntry->mnKey, g_rwHashSeed) % nCount;
+        unsigned int nHome = rw_HashUInt(pEntry->mnKey, g_rwHashSeed) % nCount;
         RwHashIterator next = it;
         ++next;
         if (next.mnIndex <= cur.mnIndex)
@@ -821,13 +790,7 @@ ArenaDescriptor rwArena::GetResourceDescriptor(unsigned int nCount, unsigned int
 
     if (nFlags == 0)
     {
-        SectionSlot sectionA;
-        SectionSlot sectionB;
-        SectionSlot sectionC;
-        SectionSlot sectionD;
-
-        list.Add((SizeAndAlignment_s011e2b30*)rw_section_init_descriptor(&sectionA,
-                                                               pManifest->mnCount));
+        list.Add((SizeAndAlignment_s011e2b30*)&rw_section_init_descriptor(pManifest->mnCount));
         for (unsigned int i = 0; i != pManifest->mnCount; ++i)
         {
             ArenaSectionHeader* pSection = pManifest->mpSections[i];
@@ -835,13 +798,13 @@ ArenaDescriptor rwArena::GetResourceDescriptor(unsigned int nCount, unsigned int
                 continue;
             unsigned int nTypeId = pSection->mpType->mnTypeId;
             if (nTypeId == 0x10005)
-                list.Add((SizeAndAlignment_s011e2b30*)rw_section_init_descriptor(&sectionA, pSection->mnValue));
+                list.Add((SizeAndAlignment_s011e2b30*)&rw_section_init_descriptor(pSection->mnValue));
             else if (nTypeId == 0x10006)
-                list.Add((SizeAndAlignment_s011e2b30*)rw_section_init_table12(&sectionB, pSection->mnValue));
+                list.Add((SizeAndAlignment_s011e2b30*)&rw_section_init_table12(pSection->mnValue));
             else if (nTypeId == 0x10007)
-                list.Add((SizeAndAlignment_s011e2b30*)rw_section_init_table1c(&sectionC));
+                list.Add((SizeAndAlignment_s011e2b30*)&rw_section_init_table1c());
             else if (nTypeId == 0x10008)
-                list.Add((SizeAndAlignment_s011e2b30*)rw_section_init_table0c(&sectionD));
+                list.Add((SizeAndAlignment_s011e2b30*)&rw_section_init_table0c());
         }
         list.Add(pExtra);
     }
@@ -857,13 +820,13 @@ ArenaDescriptor rwArena::GetResourceDescriptor(unsigned int nCount, unsigned int
 
 // --------------------------------------------------------------- rwArena::AddObject
 // @ 0x011e3300  rw::core::arena::rwArena::AddObject
-unsigned int rwArena::AddObject(unsigned int nType, unsigned int nSize, unsigned int nAlign)
+unsigned int rwArena::AddObject(BaseResources_s011e2b30* pOut, unsigned int nType, const ArenaDescriptor* pSize)
 {
     ArenaDictState state;
     state.mpFreeEntry = &mpDict[mnNumUsed];
     state.mpNumUsed = &mnNumUsed;
     state.mpUsedEntry = &mpDict[mnUsed];
-    AddResourceToArena<Adder>(nType, nAlign, nSize, &state);
+    AddResourceToArena<Adder>((unsigned int)pOut, (unsigned int)pSize, nType, &state);
     return state.mnResult;
 }
 
@@ -1178,13 +1141,8 @@ unsigned int rwArena::RefixStart(ArenaStream* pIterator,
 struct ArenaOwner;
 struct ArenaIdMap;
 extern "C" int __cdecl Arena_DestructNext(ArenaStream* pIterator);   // 0x011e2330
-extern "C" void __cdecl FUN_013cb370(void);                                  // static cleanup
+void f_013cb370(void);                                                       // static cleanup
 extern "C" int __cdecl atexit(void(__cdecl*)(void));                         // 0x011e07ef
-
-struct EcxCtx {
-    void FUN_011e2b30(void* out, void* in);   // 0x011e2b30
-    void FUN_011e3a60(void* out, void* in);   // 0x011e3a60
-};
 
 struct ArenaHdr7 { unsigned int v[7]; };
 struct ArenaDesc8 { unsigned int v[8]; };
@@ -1298,7 +1256,7 @@ int ArenaOwner::FUN_011e3e10(int param_2)
 {
     ArenaField* p = f;
     int local_8[2];   // the original reserves 8 bytes of locals and hands the callee the first dword
-    ((EcxCtx*)p)->FUN_011e2b30(&local_8[0], &param_2);
+    ((ArenaAtomField*)p)->Lookup((AtomLookupResult*)&local_8[0], (const unsigned int*)&param_2);
     int* base = p->base;
     int* elem = base + local_8[0] * 2;
     if (param_2 != elem[0]) {
@@ -1318,7 +1276,7 @@ void* ArenaManager::Data()
         g_ArenaManagerData0 = 0;
         g_ArenaManagerData1 = 0;
         g_ArenaManagerData2 = 0;
-        atexit(FUN_013cb370);
+        atexit(f_013cb370);
     }
     void* r = *(void**)get();
     if (r == 0) {
@@ -1386,7 +1344,7 @@ unsigned int* __cdecl rw_arena_Arena_Initialize(unsigned int* pHeaderDesc, unsig
 
     ArenaSectionManifest_s011e2b30* pManifest = (ArenaSectionManifest_s011e2b30*)pArena[0xd];
     ArenaSectionSubreferences* pSubrefs = pManifest->Subreferences();
-    ((ArenaSectionManifest_s011e2b30*)pManifest->ExternalArenas())->FUN_011e4640((int)pArena, (int)pSubrefs);
+    pManifest->ExternalArenas()->SetLocalArena((rwArena*)pArena, pSubrefs);
     pArena[0x25] = 0;
 
     ArenaIdMap* pMap = (ArenaIdMap*)*param_7;
@@ -1394,7 +1352,7 @@ unsigned int* __cdecl rw_arena_Arena_Initialize(unsigned int* pHeaderDesc, unsig
     int nIndex[2];
     nSeed[0] = pArena[7];
     nSeed[1] = (unsigned int)pArena;
-    ((EcxCtx*)(void*)pMap)->FUN_011e2b30(nIndex, nSeed);
+    ((ArenaAtomField*)pMap)->Lookup((AtomLookupResult*)nIndex, nSeed);
     pMap->m_base[nIndex[0]].m_key = (int)nSeed[0];
     pMap->m_base[nIndex[0]].m_value = (int)pArena;
     pMap->m_used += 1;
@@ -1418,7 +1376,7 @@ void rwArena::Release()
         ArenaOwner* pOwner = (ArenaOwner*)m_slot;
         ArenaField* pMap = pOwner->f;
         IdMapEntry* pEntry[2];
-        ((EcxCtx*)pMap)->FUN_011e3a60(pEntry, &m_id);
+        ((ArenaAtomField*)pMap)->Find((AtomLookupPair*)pEntry, (const unsigned int*)&m_id);
         if (pEntry[0] != (IdMapEntry*)(pMap->base + pMap->count * 2))
             pOwner->Finalize((int)this);
     }
@@ -1435,18 +1393,18 @@ extern "C" void FUN_011eb0d0(void);   // 0x011eb0d0
 extern "C" void FUN_011fb220(void);   // 0x011fb220
 extern "C" void FUN_011eac80(void);   // 0x011eac80
 extern "C" void FUN_011eb080(void);   // 0x011eb080
-extern "C" void FUN_013cb3b0(void);   // 0x013cb3b0
+void FUN_013cb3b0(void);              // 0x013cb3b0
 extern "C" void FUN_011e50b0(unsigned int* pDesc);   // 0x011e50b0
-extern "C" void FUN_011e2b90(int index, int count);  // 0x011e2b90
 void rw_RegisterBaseResourceTypes(void);             // 0x011e4660
 extern unsigned int g_rwArenaOpenGuard;   // 0x016f4adc: guard bits of the function-local statics
 extern int nullArena;                                                       // 0x016f49a0
 extern unsigned int DAT_016f4a3c;                                           // 0x016f4a3c
 extern unsigned int DAT_016f49c4, DAT_016f49c8, DAT_016f49d4;               // 0x016f49c4
 struct Arena98Obj { void Construct(); };   // 0x00764220  (Arena98::Arena98, thiscall)
+struct rw_ArenaTypeRegistry { struct ArenaTypeReg* Add(unsigned int id); };   // 0x011eb110
 struct ArenaTypeRegistryRef {
     void* Find(int id);   // 0x011eb0a0
-    void* Add(int id);    // 0x011eb110
+    void* Add(int id) { return ((rw_ArenaTypeRegistry*)this)->Add(id); }   // 0x011eb110
 };
 void AddResourceToArena(unsigned int* pArena, const unsigned int* pDesc,
                         unsigned int a3, const unsigned int* pSize);
@@ -1563,7 +1521,8 @@ void __cdecl rwArenaClose()
         }
         if (pMap2->m_base[h].m_key != nKey)
             h = nCap;
-        FUN_011e2b90((int)((pMap2->m_base + h) - pMap->m_base), (int)nCap);
+        RwHashIterator slot = { (unsigned int)((pMap2->m_base + h) - pMap->m_base), nCap };
+        ((RwHashMap*)pMap)->EraseAt(slot);
         pArena->m_slot = 0;
         if (pEntry != pEnd) {
             ++pEntry;
@@ -1580,8 +1539,59 @@ void __cdecl rwArenaClose()
     pMap->m_used = 0;
 }
 
+// @ 0x011e2b30  rw::core::arena::ArenaAtomField::Lookup
+// Open-addressed probe: start at the hash slot and stop at the key or at the first empty slot.
+// (Machine-shaped: the hand-written form allocates the loop registers differently.)
+extern "C" unsigned char g_014f64ac[];                                  // 0x014f64ac (g_rwHashSeed)
+extern "C" int __cdecl FUN_011e4540(...);
+
+void ArenaAtomField::Lookup(AtomLookupResult* pResult, const unsigned int* pKey)
+{
+    char* const self = (char*)this;
+    const int a4 = (int)pResult;
+    const int a8 = (int)pKey;
+    int t1000;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    unsigned int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    t1000 = (int)((int)(*(int*)g_014f64ac));
+    t1006 = (int)((int)(self));
+    t1007 = (int)(*(int*)((char*)((int)(a8))));
+    t1008 = (int)(*(int*)((char*)(t1006) + 4));
+    t1009 = (int)FUN_011e4540((unsigned int)(t1007), (unsigned int)(t1000));
+    t1014 = (unsigned int)((unsigned int)(t1009) % (unsigned int)(t1008));
+    t1015 = (int)(*(int*)((char*)(t1006)));
+    t1016 = (int)((int)(t1014));
+    t1017 = (int)(*(int*)((char*)(t1015) + (t1016)*8));
+    t1018 = (int)(*(int*)((char*)((int)(a8))));
+    if (t1018 != t1017) {
+        for (;;) {
+            if (t1017 != (int)(-1)) {
+                t1016 = (int)(t1016 + (int)1);
+                if (t1016 == t1008) {
+                    t1016 = (int)((int)0);
+                }
+                t1017 = (int)(*(int*)((char*)(t1015) + (t1016)*8));
+                if (t1018 != t1017) {
+                    continue;
+                }
+            }
+            break;
+        }
+    }
+    *(int*)((char*)((int)(a4)) + 4) = (int)(t1008);
+    *(int*)((char*)((int)(a4))) = (int)(t1016);
+    return;
+}
+
 // @ 0x011e4540
-unsigned int rw_HashUInt(unsigned int a, unsigned int h)
+__declspec(noinline) unsigned int rw_HashUInt(unsigned int a, unsigned int h)
 {
     h = (a & 0xff) ^ (h * 0x1000193);
     a >>= 8;
@@ -1593,13 +1603,6 @@ unsigned int rw_HashUInt(unsigned int a, unsigned int h)
     return h;
 }
 
-// RenderWare arena alignment state; same layout as SizeAndAlignment_s011e2b30. It stays a separate type: defining
-// SizeAndAlignment_s011e2b30::AlignTo in this file changes how UnfixNext (which calls it) is compiled.
-struct AlignInfo {
-    unsigned int current;
-    unsigned int alignment;
-    unsigned int AlignUpTo(const AlignInfo* other);                  // 0x011e20a0
-};
 
 // @ 0x011e20a0  AlignInfo::AlignUpTo (called as SizeAndAlignment_s011e2b30::AlignTo)
 // Rounds the current offset up to the other block's alignment; returns the previous alignment.
@@ -1618,6 +1621,7 @@ unsigned int AlignInfo::AlignUpTo(const AlignInfo* other)
 unsigned int g_rwHashSeed = 0x811c9dc5u;   // 0x014f64ac
 AtomTableRoot gAtomTableRoot;   // 0x016f2984
 unsigned int gnAtomTableState;   // 0x016f4990
+AtomTableEntry gapAtomTable[0x400];   // 0x016f2990
 int g_ArenaManagerData0;   // 0x016f4994
 int g_ArenaManagerData1;   // 0x016f4998
 int g_ArenaManagerData2;   // 0x016f499c

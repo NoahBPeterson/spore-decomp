@@ -126,6 +126,10 @@ extern "C" char g_name_mLevel[] = "mLevel";        // 0x014691cc
 extern "C" char g_name_mAppliedStamp[] = "mAppliedStamp"; // 0x014691bc
 extern "C" char g_name_mWallOffset[] = "mWallOffset";   // 0x014691b0
 // Serializer callback slots: each name is the C++ spelling of the function retail installs there.
+extern "C" void FUN_00ac8750();   // 0x00ac8750
+extern "C" void FUN_00ac8780();   // 0x00ac8780
+extern "C" void FUN_00bca960();   // 0x00bca960
+namespace Simulator { bool Read_00ae9e00_s01357f40(ISerializerReadStream* pStream, void* pData); }  // 0x00ae9e00
 #define g_fn692ca0 Info_AddOffset
 #define e0_f24 Simulator::ReadInt32x3
 #define e0_f28 Simulator::WriteInt32x3
@@ -134,49 +138,44 @@ extern "C" char g_name_mWallOffset[] = "mWallOffset";   // 0x014691b0
 #define e0_f34 SP::AlwaysTrue
 #define e0_f38 Simulator::ToXmlInt32x3
 
-#define e1_f24 Simulator::ReadObjectPtr_ee9b2232
-extern "C" char e1_f28[];   // 0x00bca960
+#define e1_f24 Simulator::Read_00ae9e00_s01357f40
+#define e1_f28 FUN_00bca960
 #define e1_f2c NoOp
 #define e1_f30 ClearBuffer
 #define e1_f34 Simulator::Valid_00b6f550
 #define e1_f38 Simulator::ToXmlObjectPtr
 
 #define e2_f24 FUN_00bed160
-extern "C" char e2_f28[];   // 0x00bca960
+#define e2_f28 FUN_00bca960
 #define e2_f2c NoOp
 #define e2_f30 ClearBuffer
 #define e2_f34 Simulator::Valid_00b6f550
 #define e2_f38 Simulator::ToXmlObjectPtr
 
-extern "C" char e3_f20[];   // 0x00572810
 #define e3_f24 Simulator::ReadInt32
 #define e3_f28 WriteUint32Value
 #define e3_f2c ParseLong
 #define e3_f30 FormatUInt32
 extern "C" char e3_f34[];   // 0x00b1fbf0
 #define e3_f38 Simulator::ToXmlInt32
-extern "C" char e4_f20[];   // 0x00572810
 extern "C" char e4_f24[];   // 0x00572840
 extern "C" char e4_f28[];   // 0x00693090
 #define e4_f2c ParseULong
 #define e4_f30 FormatInt32
 extern "C" char e4_f34[];   // 0x00b1fbf0
 #define e4_f38 Simulator::ToXmlUint32
-extern "C" char e5_f20[];   // 0x00572810
 extern "C" char e5_f24[];   // 0x00572840
 extern "C" char e5_f28[];   // 0x00693090
 #define e5_f2c ParseULong
 #define e5_f30 FormatInt32
 extern "C" char e5_f34[];   // 0x00b1fbf0
 #define e5_f38 Simulator::ToXmlUint32
-extern "C" char e6_f20[];   // 0x00ac8750
-extern "C" char e6_f24[];   // 0x00ac8780
-extern "C" char e6_f28[];   // 0x00693090
+#define e6_f24 FUN_00ac8750
+#define e6_f28 FUN_00ac8780
 extern "C" char e6_f2c[];   // 0x00693090
 #define e6_f30 FormatBool8
 extern "C" char e6_f34[];   // 0x00b1fbf0
 #define e6_f38 Simulator::ToXmlBool
-extern "C" char e7_f20[];   // 0x00572810
 extern "C" char e7_f24[];   // 0x00572840
 extern "C" char e7_f28[];   // 0x00692ff0
 #define e7_f2c ParseLong

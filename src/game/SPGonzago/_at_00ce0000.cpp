@@ -9,6 +9,7 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/GonzagoAccessor.h"
 #include "EA/IO/StreamAdapter.h"
+#include "SP/cVarListSerializer.h"
 extern float const kOne;
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 void ScaleColorForKind(int, float, float, float, float *, float *, float *);
@@ -30,7 +31,6 @@ struct cTribeTokenTranslator {
     double GetValue188(int index);
     double GetValue19c(int index);
     double ComputeMass(struct cMassArg* arg);   // 0x00ce6a40
-    double ComputeDensity(struct cMassArg* arg);   // 0x00ce6960, thiscall ret 4
 };
 
 struct cTokenTranslatorFields {
@@ -153,9 +153,8 @@ struct cScaleContext {
 extern "C" void  FUN_00ac7ab0();
 
 
-extern "C" char  g_dat015816b8;             // 0x015816b8
+extern "C" void* g_p15816b8;                // 0x015816b8
 extern "C" char  g_1478220[];               // 0x01478220
-extern "C" double FUN_009360d0();
 extern "C" double pow(double, double);
 extern "C" double sin(double);
 extern "C" float g_169cc10;  extern "C" float g_169cc14;  extern "C" float g_169cc18;
@@ -316,15 +315,6 @@ struct Cee650_s6b90 {
 };
 }
 
-struct SerT_s00cee3d0 {
-    void FUN_00692f90(void* self, void* list, u32 sig);
-    char FUN_00692900(void* stream);
-};
-struct cVarListSerializer_s00cee3d0 { u8 m_data[0xa14]; };
-struct Frame3d0_s00cee3d0 {
-    u32 m_signature;
-    cVarListSerializer_s00cee3d0 m_ser;
-};
 
 struct Vec3_s00cee630 {
     void **mpBegin;   // +0x04
@@ -387,14 +377,13 @@ struct VecObj18_s00cee7e0 {
 
 struct RefT_s00cee820 { void FUN_00c36230(void* o); };
 
-struct ObjT_s00cee920 { double FUN_00bd7d00(); };
-struct ObjT_s00ceed50 { double FUN_00bd7d00(); };
+struct City_s00bd_7d00 { float FUN_00bd7d00(); };
 
 struct RelBook {
     int GetRelLevel(unsigned int a, unsigned int b, int c);
     double GetRel(u32 a, u32 b, u32 c);
 };
-struct CityT_s00ceee30 { void* FUN_00bd9bf0(); };
+struct cCity_s00bd_9bf0 { void* GetCivilization(); };
 struct cCivilization_s00be_eb70 { bool IsTimer108Elapsed(); };
 
 // @ 0x00ce6610
@@ -423,7 +412,7 @@ double SP::cTribeTokenTranslator::GetValue19c(int index)
 }
 
 // @ 0x00ce6960
-float cScaleContext::GetCreatorScaleModifier(const Mover_s00ce6960* m)
+__declspec(noinline) float cScaleContext::GetCreatorScaleModifier(const Mover_s00ce6960* m)
 {
     float scale = kOne;
     float x = m->vx;
@@ -452,7 +441,7 @@ float cScaleContext::GetCreatorScaleModifier(const Mover_s00ce6960* m)
 // byte-exact here; the logic below is the original's.
 double SP::cTribeTokenTranslator::ComputeMass(SP::cMassArg* arg)
 {
-    double density = ComputeDensity(arg);
+    double density = ((cScaleContext*)this)->GetCreatorScaleModifier((const Mover_s00ce6960*)arg);
     const float* pValue = &mValue0c;
     if (SP::gMassThreshold > mValue0c)
         pValue = &SP::gMassThreshold;
@@ -574,15 +563,15 @@ void __fastcall FUN_00cee3d0(void *self, void *edx, void *stream)
 {
     void *a;
     void *b;
-    Frame3d0_s00cee3d0 frame;
+    u32 signature;
     (void)edx;
 
     a = ((void *(__thiscall *)(void *))(*(void ***)stream)[0x20 / 4])(stream);
-    frame.m_signature = 0x135b1e8;
+    signature = 0x135b1e8;
     b = ((void *(__thiscall *)(void *))(*(void ***)a)[0x18 / 4])(a);
-    ((char(__cdecl *)(void *, u32 *, u32, u32))EA::IO::WriteUint32)(b, &frame.m_signature, 1, 0);
-    ((SerT_s00cee3d0*)(&frame.m_ser))->FUN_00692f90(self, &g_dat015816b8, 0x1a80d26);
-    ((SerT_s00cee3d0*)(&frame.m_ser))->FUN_00692900(stream);
+    ((char(__cdecl *)(void *, u32 *, u32, u32))EA::IO::WriteUint32)(b, &signature, 1, 0);
+    SP::cVarListSerializer ser(self, (SP::cDataSerializerGeneric*)&g_p15816b8, 0x1a80d26);
+    ser.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
 }
 
 // @ 0x00cee4a0
@@ -737,7 +726,7 @@ void __stdcall FUN_00cee920(void *obj, void *arg2, float c, void *arg4, float *o
     (void)arg2;
     (void)arg4;
 
-    f = (float)(((ObjT_s00cee920*)obj)->FUN_00bd7d00() * g_13eb960 - g_1471064);
+    f = (float)(((City_s00bd_7d00*)obj)->FUN_00bd7d00() * g_13eb960 - g_1471064);
     v = (c - f * 0.5f) - g_169cc1c;
     *out = v;
     v = *out * g_169cc1c;
@@ -849,8 +838,8 @@ int __stdcall FUN_00ceec50(void *unused)
 // @ 0x00ceed50
 void __fastcall FUN_00ceed50(void *self, void *edx, void *a, int *out)
 {
-    float x = (float)((ObjT_s00ceed50*)a)->FUN_00bd7d00() * 0.01f;
-    float r = ((float(__thiscall *)(void *))FUN_009360d0)(&SP::sMathRandom);
+    float x = (float)((City_s00bd_7d00*)a)->FUN_00bd7d00() * 0.01f;
+    float r = (float)SP::sMathRandom.RandomDoubleUniform();
     if (r < pow((double)x, 3.0) + 0.2)
         *out = 1;
     else
@@ -869,7 +858,7 @@ void __stdcall FUN_00ceedb0(float a, int *out)
 
     if (v > 0.0f) {
         v = (float)(g_1488874 + (double)v);
-        double r = ((double(__thiscall *)(void *))FUN_009360d0)(&SP::sMathRandom);
+        double r = SP::sMathRandom.RandomDoubleUniform();
         if (r < (double)v) {
             *out = 1;
             return;
@@ -908,7 +897,7 @@ double __stdcall FUN_00ceee30(void *city, void *b)
             return 0.0;
 
         {
-            void *civ = ((CityT_s00ceee30*)city)->FUN_00bd9bf0();
+            void *civ = ((cCity_s00bd_9bf0*)city)->GetCivilization();
             if (*(u8 *)((u8 *)civ + 0x8a) != 0)
                 return 0.0;
         }

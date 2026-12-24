@@ -601,7 +601,21 @@ public:
 	virtual void getMotionStateAndVelocities(hkBoxMotion_s0109_8120* out) = 0;                                   // 30
 	int m_solverData;                                                                          // +0x08
 };
-class hkRigidMotion : public hkBoxMotion_s0109_8120
+// The slots retail points at hkBoxMotion's functions (Havok/hkBoxMotion.cpp).
+class hkBoxMotion : public hkBoxMotion_s0109_8120
+{
+public:
+	virtual void setMassInv(float mInv);                                                      // 10
+	virtual void getInertiaWorld(hkInertiaMatrix& out) const;                                       // 12
+	virtual void setInertiaLocal(const hkInertiaMatrix& inertia);                                   // 13
+	virtual void setInertiaInvLocal(const hkInertiaMatrix& inertia);                                // 14
+	virtual void getInertiaInvLocal(hkInertiaMatrix& out) const;                                    // 15
+	virtual void getInertiaInvWorld(hkInertiaMatrix& out) const;                                    // 16
+	virtual void applyPointImpulse(const hkVector4_s00ae_f610& impulse, const hkVector4_s00ae_f610& point);          // 25
+	virtual void applyAngularImpulse(const hkVector4_s00ae_f610& impulse);                               // 26
+};
+
+class hkRigidMotion : public hkBoxMotion
 {
 public:
 	hkRigidMotion(const hkVector4_s00ae_f610& position, const hkQuaternion_s0109_60e0& rotation);                   // 0x01088500
@@ -876,30 +890,6 @@ public:
     float     m_angularDamping;           // +0xcc
     hkVector4_s0109_8200 m_linearVelocity;           // +0xd0
     hkVector4_s0109_8200 m_angularVelocity;          // +0xe0
-};
-class hkBoxMotion : public hkRigidMotion_s0109_8200
-{
-public:
-    hkBoxMotion(const hkVector4_s0109_8200& position, const hkQuaternion& rotation);   // 0x01098140
-
-    virtual void getInertiaLocal(hkMatrix3_s0109_8200& out) const;                     // 11  0x01098190
-    virtual void getInertiaWorld(hkMatrix3_s0109_8200& out) const;                     // 12  0x01098390
-    virtual void setMass(float m);                                          // 9   0x01098120
-    virtual void setMassInv(float mInv);                                    // 10  0x01098410
-    virtual void setInertiaLocal(const hkMatrix3_s0109_8200& m);                       // 13  0x01098200
-    virtual void setInertiaInvLocal(const hkMatrix3_s0109_8200& m);                    // 14  0x010982b0
-    virtual void getInertiaInvLocal(hkMatrix3_s0109_8200& out) const;                  // 15  0x01098250
-    virtual void getInertiaInvWorld(hkMatrix3_s0109_8200& out) const;                  // 16  0x010982e0
-    virtual void applyPointImpulse(const hkVector4_s0109_8200& imp, const hkVector4_s0109_8200& p);   // 25  0x010985b0
-    virtual void applyAngularImpulse(const hkVector4_s0109_8200& imp);                 // 26  0x01098720
-    virtual void applyForce(float deltaTime, const hkVector4_s0109_8200& force);       // 27  0x01098430
-    virtual void applyForce(float deltaTime, const hkVector4_s0109_8200& force, const hkVector4_s0109_8200& p);  // 28  0x010984c0
-    virtual hkMotion_s0109_8200* clone() const;                                        // 8   0x01098510
-    virtual void applyForcesAndStep(const hkStepInfo_s0109_8200& s, const hkVector4_s0109_8200& d);   // 4  0x01098810
-    virtual hkVelocityAccumulator_s0109_8200* applyForcesAndBuildAccumulator(const hkStepInfo_s0109_8200& stepInfo,
-                                                                  hkVelocityAccumulator_s0109_8200* acc);  // 5  0x01098c50
-
-    hkVector4_s0109_8200 m_inertiaAndMassInv;        // +0xf0
 };
 // ---- items of slice s01098200 end
 

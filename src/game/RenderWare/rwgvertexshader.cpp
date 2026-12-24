@@ -657,3 +657,15 @@ byte* g_1711ef8;   // 0x01711ef8
 unsigned g_1711f20[32];   // 0x01711f20
 unsigned g_1711fa0;   // 0x01711fa0
 char g_vsHlslBuffer[8192];   // 0x0171c0c0
+unsigned g_16f8cfc;   // 0x016f8cfc
+byte g_170ee48[0x20];   // 0x0170ee48
+unsigned g_170eee8;   // 0x0170eee8
+byte g_vsTable[0x100 * 0x30];   // 0x0170eef0
+unsigned g_1711efc;   // 0x01711efc
+byte g_1711f00[0x20];   // 0x01711f00
+VsEffectDef g_vsEffectDefs[0x100];   // 0x0171a538
+byte g_vsEffectTexCoords[0x100];   // 0x0171bd38
+byte g_171be38[0x100];   // 0x0171be38
+byte g_vsEffectTexCoordDims[0x100];   // 0x0171bf38
+const char* g_vsRetFmt = "\nreturn Out;\n}\n";   // 0x015d07d8
+const char* g_vsMainFmt = "VS_OUT main( VS_IN In )\n{\nVS_CURRENT Current;\nVS_OUT Out;\n\n";   // 0x015d07dc

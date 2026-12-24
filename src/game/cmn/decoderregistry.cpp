@@ -6,7 +6,7 @@
 #include "rw/audio/core/System.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern void* g_sys;                        // 0x016e61a8  rw::audio::core::System
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }   // 0x016e61a8
 int __cdecl FUN_01143420(int, int, int, int*);       // 0x01143420
 extern "C" void* __cdecl FUN_01143430(int, int, int, int, int, void*);   // 0x01143430
 
@@ -62,7 +62,7 @@ struct Decoder_01133fc0 {
 
 	static void* operator new(size_t size, unsigned total, unsigned alignment) throw()
 	{
-		return ((rw::audio::core::System*)g_sys)->Alloc(total ? total : size, 0, alignment, 0);
+		return rw::audio::core::gSystem->Alloc(total ? total : size, 0, alignment, 0);
 	}
 	static void operator delete(void*, unsigned, unsigned) {}
 	Decoder_01133fc0() {}
@@ -71,8 +71,8 @@ struct Decoder_01133fc0 {
 		if (mpRelease)
 			mpRelease(this);
 		if (mpStorage)
-			((rw::audio::core::System*)g_sys)->Free(mpStorage, 0);
-		((rw::audio::core::System*)g_sys)->Free(this, 0);
+			rw::audio::core::gSystem->Free(mpStorage, 0);
+		rw::audio::core::gSystem->Free(this, 0);
 	}
 };
 // @ 0x01133fc0

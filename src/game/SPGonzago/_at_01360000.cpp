@@ -15,12 +15,7 @@ extern "C" void fn_00c2e4e0();
 extern "C" void FUN_00ac88f0() throw(...);
 extern "C" void fn_006930b0();
 extern "C" void fn_00acbb80();
-extern "C" void fn_00aff840();
-extern "C" void fn_00aff870();
 extern "C" void ParseInt64_00692fd0() throw(...);
-extern "C" void fn_00595a70();
-extern "C" void fn_00c143c0();
-extern "C" void fn_00c143e0();
 extern "C" void fn_00572810();
 extern "C" void fn_0057cde0();
 
@@ -53,6 +48,16 @@ extern T g_015829b8, g_015829f4, g_01582a30, g_01582a6c, g_01582aa8,
 #include "SP/GameNounManagerHelpers.h"
 #include "Simulator/Serialization.h"
 #include "EA/Hash/HashString.h"
+#include "write_container.h"
+// defined in _at_00de0000.cpp; only their addresses are taken here
+extern template bool ContainerWriter::WriteTree<ContainerWriter::Set<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >(
+    ContainerWriter::Writer*, const char*, const ContainerWriter::Tree*);
+extern template bool ContainerWriter::WriteTree<ContainerWriter::Map<ContainerWriter::ResourceKey, ContainerWriter::TypedValue<ContainerWriter::KeyType> > >(
+    ContainerWriter::Writer*, const char*, const ContainerWriter::Tree*);
+class cOutStream;
+bool WriteUint64Value(cOutStream* pStream, const unsigned __int64* pValue);       // 0x00aff870
+extern "C" bool FUN_00c143c0(int p0, int p1) throw(...);                             // 0x00c143c0
+extern "C" bool FUN_00c143e0(int p0, int p1) throw(...);                             // 0x00c143e0
 void NoOp(void);
 class tHeldStim;
 bool AddAlphaFade(tHeldStim *, float);
@@ -67,14 +72,8 @@ bool UpdateLoudness(tLoudnessStim *, float);
 struct StrBuf;
 struct Reader;
 struct WorldMap;
-struct FeedbackWriter;
-struct FeedbackMap;
 extern "C" void AssignVariantString8(StrBuf* dst, void* v) throw(...);                // 0x00694c10
 void ReadWorldMap(Reader* pReader, WorldMap* pMap);                                 // 0x00de7200
-// 0x00de7330: the feedback writer is ContainerWriter::WriteTree<Map<ResourceKey, TypedValue<KeyType>>>;
-// the linker maps the C-style placeholder to that mangled definition in _at_00de0000.cpp.
-extern "C" bool SerializeFeedback(FeedbackWriter* pWriter, const char* pName, FeedbackMap* pMap) throw(...);  // 0x00de7330
-#pragma comment(linker, "/alternatename:_SerializeFeedback=??$WriteTree@U?$Map@$$BY02IU?$TypedValue@U?$ValueType@$$BY02I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z")
 extern "C" int      __cdecl atexit(void (__cdecl*)());
 // Stand-ins shared with the defining files so the decorated names match (local types there).
 struct WString_00694c80;
@@ -88,11 +87,10 @@ struct ERBTree;
 void __cdecl FUN_00de6840(CRecordSource* reader, ERBTree* tree);                     // 0x00de6840
 extern "C" void FUN_00ac87c0();
 extern "C" void FUN_00ac87f0();
-extern "C" void FUN_00d011e0();
+extern "C" bool __cdecl Fd011e0(int unused, void* t);                              // 0x00d011e0
 extern "C" void FUN_00de46a0();
 extern "C" void FUN_00de4d10();
 extern "C" void FUN_00de4d50();
-extern "C" void FUN_00de70a0();
 static const float kStimulusMaxRange = 3.4028234663852886e+38f;                      // 0x0147c030 FLT_MAX
 extern void        f_013c5790();                         // 0x013c5790 atexit destructor
 float g_halfPi = 1.5707964f;                                     // 0x015a303c
@@ -101,7 +99,6 @@ float g_positiveHalfPi = 0.0f;                             // 0x015a307c
 #pragma warning(disable: 4100)
 
 // FNV1_String8 (0x00932e80) and the atexit helper used by the lifted initializers.
-extern "C" int __cdecl FUN_011e07ef(...);                      // 0x011e07ef
 
 // Dynamic-initializer globals: named settings registered with FNV1_String8.
 extern unsigned int g_0169d578, g_0169d57c, g_0169d5dc, g_0169d5e0;  // 0x0169d578, ...d57c, ...d5dc, ...d5e0
@@ -110,7 +107,7 @@ extern unsigned int g_016a0ca0, g_016a0ca4;                    // 0x016a0ca0, 0x
 extern unsigned int g_016a13fc, g_016a1400, g_016a15ec, g_016a15f0;  // 0x016a13fc, ...
 
 // Globals touched by the lifted initializers (each used as a byte-address; name gives its VA).
-extern "C" unsigned char g_013c60b0[], g_013c6140[], g_013c61e0[], g_013c61f0[], g_013c62b0[];
+extern "C" void g_013c60b0(), g_013c6140(), g_013c61e0(), g_013c61f0(), g_013c62b0();  // atexit callbacks
 extern "C" unsigned char g_014194ac[], g_0147d6e0[], g_0147d7f8[], g_0147d900[], g_0147d91c[], g_0147da50[];
 extern "C" unsigned char g_015a2ff8[];
 extern "C" unsigned char g_016a0e7c[], g_016a0e80[], g_016a0e84[], g_016a0e88[];
@@ -184,8 +181,8 @@ void FUN_01364240()
     g_01582a30 = T("mNumFlapsAllowed", 0x61afd99u, 0x8, (fp)&Info_AddOffset, (fp)&Simulator::ReadInt32, (fp)&WriteUint32Value, (fp)&ParseLong, (fp)&FormatUInt32, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlInt32);
     g_01582a6c = T("mAbilityMode", 0xb4177e0fu, 0x24, (fp)&Info_AddOffset, (fp)&Simulator::ReadInt32, (fp)&WriteUint32Value, (fp)&ParseULong, (fp)&FormatInt32, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlUint32);
     g_01582aa8 = T("mEvolutionPoints", 0x7220206fu, 0x28, (fp)&Info_AddOffset, (fp)&Simulator::ReadInt32, FUN_00ac88f0, (fp)&ParseFloat, (fp)&FormatFloat, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlFloat);
-    g_01582ae4 = T("DEPRECATED_mLearnedAbilities", 0xb4177e0du, 0x30, (fp)&Info_AddOffset, fn_00aff840, fn_00aff870, ParseInt64_00692fd0, (fp)&FormatUInt64, (fp)&SP::AlwaysTrue, fn_00595a70);
-    g_01582b20 = T("mLearnedAbilities", 0x76b6609u, 0x38, (fp)&Info_AddOffset, fn_00c143c0, fn_00c143e0, (fp)&NoOp, (fp)&ClearBuffer, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlObjectPtr);
+    g_01582ae4 = T("DEPRECATED_mLearnedAbilities", 0xb4177e0du, 0x30, (fp)&Info_AddOffset, (fp)&Simulator::ReadUint64, (fp)&WriteUint64Value, ParseInt64_00692fd0, (fp)&FormatUInt64, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlInt64);
+    g_01582b20 = T("mLearnedAbilities", 0x76b6609u, 0x38, (fp)&Info_AddOffset, (fp)&FUN_00c143c0, (fp)&FUN_00c143e0, (fp)&NoOp, (fp)&ClearBuffer, (fp)&SP::AlwaysTrue, (fp)&Simulator::ToXmlObjectPtr);
 }
 
 // @ 0x01364a00
@@ -225,7 +222,7 @@ extern "C" void __cdecl FUN_0136c330(void)
     *(int*)g_015a2ff8 = (int)((int)g_016a0e7c);
     *(int*)g_016a0e7c = (int)((int)g_014194ac);
     *(int*)g_016a0e88 = (int)((int)0);
-    FUN_011e07ef((unsigned int)((int)g_013c60b0));
+    atexit(g_013c60b0);
     return;
 }
 
@@ -241,7 +238,7 @@ extern "C" void __cdecl FUN_0136c630(void)
     *(int*)g_015a2ff8 = (int)((int)g_016a0f0c);
     *(int*)g_016a0f0c = (int)((int)g_014194ac);
     *(int*)g_016a0f18 = (int)((int)15);
-    FUN_011e07ef((unsigned int)((int)g_013c6140));
+    atexit(g_013c6140);
     return;
 }
 
@@ -257,7 +254,7 @@ extern "C" void __cdecl FUN_0136c990(void)
     *(int*)g_015a2ff8 = (int)((int)g_016a0fac);
     *(int*)g_016a0fac = (int)((int)g_014194ac);
     *(int*)g_016a0fb8 = (int)((int)5);
-    FUN_011e07ef((unsigned int)((int)g_013c61e0));
+    atexit(g_013c61e0);
     return;
 }
 
@@ -273,7 +270,7 @@ extern "C" void __cdecl FUN_0136c9e0(void)
     *(int*)g_015a2ff8 = (int)((int)g_016a0fbc);
     *(int*)g_016a0fbc = (int)((int)g_014194ac);
     *(int*)g_016a0fc8 = (int)((int)10);
-    FUN_011e07ef((unsigned int)((int)g_013c61f0));
+    atexit(g_013c61f0);
     return;
 }
 
@@ -289,7 +286,7 @@ extern "C" void __cdecl FUN_0136ce20(void)
     *(int*)g_015a2ff8 = (int)((int)g_016a107c);
     *(int*)g_016a107c = (int)((int)g_014194ac);
     *(int*)g_016a1088 = (int)((int)0);
-    FUN_011e07ef((unsigned int)((int)g_013c62b0));
+    atexit(g_013c62b0);
     return;
 }
 
@@ -324,8 +321,8 @@ void init_15a38b8()
     a.mpFn28   = (void*)&FUN_00de4c80;
     a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
-    a.mpFn34   = (void*)&FUN_00d011e0;
-    a.mpFn38   = (void*)&FUN_00de70a0;
+    a.mpFn34   = (void*)&Fd011e0;
+    a.mpFn38   = (void*)(fp)&ContainerWriter::WriteTree<ContainerWriter::Set<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >;
     a.mLocation = 0x254;
     g_spaceGameDataAttributes[0] = a;
 
@@ -416,8 +413,8 @@ void init_15a3a60()
     a.mpFn28   = (void*)&FUN_00de4d90;
     a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
-    a.mpFn34   = (void*)&FUN_00d011e0;
-    a.mpFn38   = (void*)&SerializeFeedback;
+    a.mpFn34   = (void*)&Fd011e0;
+    a.mpFn38   = (void*)(fp)&ContainerWriter::WriteTree<ContainerWriter::Map<ContainerWriter::ResourceKey, ContainerWriter::TypedValue<ContainerWriter::KeyType> > >;
     a.mLocation = 0x38;
     g_scenarioTerrainAttributes[0] = a;
 
@@ -430,8 +427,8 @@ void init_15a3a60()
     a.mpFn28   = (void*)&FUN_00de4d90;
     a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
-    a.mpFn34   = (void*)&FUN_00d011e0;
-    a.mpFn38   = (void*)&SerializeFeedback;
+    a.mpFn34   = (void*)&Fd011e0;
+    a.mpFn38   = (void*)(fp)&ContainerWriter::WriteTree<ContainerWriter::Map<ContainerWriter::ResourceKey, ContainerWriter::TypedValue<ContainerWriter::KeyType> > >;
     a.mLocation = 0x54;
     g_scenarioTerrainAttributes[1] = a;
 
@@ -444,8 +441,8 @@ void init_15a3a60()
     a.mpFn28   = (void*)&FUN_00de4d90;
     a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
-    a.mpFn34   = (void*)&FUN_00d011e0;
-    a.mpFn38   = (void*)&SerializeFeedback;
+    a.mpFn34   = (void*)&Fd011e0;
+    a.mpFn38   = (void*)(fp)&ContainerWriter::WriteTree<ContainerWriter::Map<ContainerWriter::ResourceKey, ContainerWriter::TypedValue<ContainerWriter::KeyType> > >;
     a.mLocation = 0x70;
     g_scenarioTerrainAttributes[2] = a;
 
@@ -459,7 +456,7 @@ void init_15a3a60()
     a.mpFn2c   = (void*)&NoOp;
     a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&Validate_00d011e0_r3;
-    a.mpFn38   = (void*)&FUN_00de70a0;
+    a.mpFn38   = (void*)(fp)&ContainerWriter::WriteTree<ContainerWriter::Set<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >;
     a.mLocation = 0;
     g_scenarioTerrainAttributes[3] = a;
 }
@@ -484,6 +481,7 @@ cStimulus g_loudnessStimulus;   // 0x0169f0f0
 // Globals this file owns
 unsigned char g_01582786 = 1u;   // 0x01582786
 T g_01582ae4;   // 0x01582ae4
+T g_01582b20;   // 0x01582b20
 unsigned int g_0169d578;   // 0x0169d578
 unsigned int g_0169d57c;   // 0x0169d57c
 unsigned int g_0169d5dc;   // 0x0169d5dc
@@ -499,6 +497,7 @@ unsigned int g_016a15f0;   // 0x016a15f0
 extern "C" unsigned char g_016a0e7c[4] = {0};   // 0x016a0e7c
 extern "C" unsigned char g_016a0e80[4] = {0};   // 0x016a0e80
 extern "C" unsigned char g_016a0e84[4] = {0};   // 0x016a0e84
+extern "C" unsigned char g_016a0e88[4] = {0};   // 0x016a0e88
 extern "C" unsigned char g_016a0f0c[4] = {0};   // 0x016a0f0c
 extern "C" unsigned char g_016a0f10[4] = {0};   // 0x016a0f10
 extern "C" unsigned char g_016a0f14[4] = {0};   // 0x016a0f14
@@ -514,3 +513,4 @@ extern "C" unsigned char g_016a0fc8[4] = {0};   // 0x016a0fc8
 extern "C" unsigned char g_016a107c[4] = {0};   // 0x016a107c
 extern "C" unsigned char g_016a1080[4] = {0};   // 0x016a1080
 extern "C" unsigned char g_016a1084[4] = {0};   // 0x016a1084
+extern "C" unsigned char g_016a1088[4] = {0};   // 0x016a1088

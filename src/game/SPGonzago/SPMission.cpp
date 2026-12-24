@@ -3,17 +3,17 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb384[];
-extern "C" char g_13eb394[];
+extern "C" void* g_13eb384[];
+extern "C" void* g_13eb394[];
 extern "C" char g_13f01bc[];
 extern "C" char g_13f5c04[];
-extern "C" char g_146d164[];
-extern "C" char g_146d174[];
-extern "C" char g_146d188[];
+extern "C" void* g_146d164[];
+extern "C" void* g_146d174[];
+extern "C" void* g_146d188[];
 extern "C" char g_146d624[];
 extern "C" char g_146d638[];
 extern "C" char g_146d840[];
-extern "C" char g_146dfb4[];
+extern "C" void* g_146dfb4[];
 extern "C" char g_146fbf0[];
 extern "C" char g_16e0d08[];
 
@@ -56,9 +56,128 @@ struct cSPMission_s00c44f10 {
 };
 }
 
+namespace Simulator {
+struct AttrSlot;
+extern AttrSlot cMission_sAttributes[];        // 0x015745f0
+struct Attribute_s0133c450;
+}
+extern Simulator::Attribute_s0133c450 g_1574c48[];   // 0x01574c48
+
+// calls through a vtable slot, for objects with no declared class here
+struct IStreamB;
+namespace SP {
+class cGonzagoTimer;
+struct cGameData_s00b1_81d0 { void DtorBody(); void Write(IStreamB* pStream); };
+struct cSPSimulatorPlayerUFO_s00ff_c230 { void CalcMaxTravelDistance(); };
+struct cSPUICommScreen;
+unsigned int GetActiveStarID();
+void* GetActivePlanet();
+}
+void* GetPlayerHomePlanet();
+struct cMissionMultiStep {
+    void FUN_00c59f90(unsigned int a, unsigned int b);
+    unsigned int FUN_00c59fb0(unsigned int a);
+    void FUN_00c59fd0(unsigned int flags, void const* pPayload);
+};
+
+template<class Fn> static __forceinline Fn VSlot(void* object, int offset)
+{ return *reinterpret_cast<Fn*>(*static_cast<char**>(object) + offset); }
+static __forceinline void CallSlot(void* object, int offset)
+{ (*(void(__thiscall**)(void*))((char*)*(void**)object + offset))(object); }
+static __forceinline void* GetSlot(void* object, int offset)
+{ return (*(void*(__thiscall**)(void*))((char*)*(void**)object + offset))(object); }
+static __forceinline void CallSlotBuffer(void* object, int offset, int kind, u8* buffer, int count)
+{ (*(void(__thiscall**)(void*, int, u8*, int))((char*)*(void**)object + offset))(object, kind, buffer, count); }
+
+// fields of objects with no declared class here
+static __forceinline void*& PointerAt(void* object, int offset) { return *reinterpret_cast<void**>(static_cast<char*>(object) + offset); }
+static __forceinline float& FloatAt(void* object, int offset) { return *reinterpret_cast<float*>(static_cast<char*>(object) + offset); }
+static __forceinline u32& WordAt(void* object, int offset) { return *reinterpret_cast<u32*>(static_cast<char*>(object) + offset); }
+
 MissionNarrowString gMissionPartTexts[7];     // text for each mArrCC kind
 MissionNarrowString gMissionKindTexts[6];     // text for mKindF8 1..5, then 0
 MissionNarrowString gMissionIndexedTexts[10]; // text for mFieldFC 0..9
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The names this file's classes use for routines that other files define.  Each forwards to that definition.
+
+#include "EA/Variant.h"
+extern "C" void GetSystemAT();
+namespace SP {
+class cSPEditorSpeciesManager;
+cSPEditorSpeciesManager* GetSpeciesManagerInstance();
+cIPropertyManager* PropertyManager();
+unsigned int GetPlayerEmpireID();
+}
+struct cStarRecordVector_s00ae_6970 { void Destroy(); };
+struct cNoun_s00b8_d970 { bool FUN_00b8d970(); };
+struct cPlanetModel_s00b8_d190 { int FUN_00b8d9b0(); };
+struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };
+struct cMissionManager_s00fe_baa0 { void* GetVec(); };
+struct cMissionManager_s0089_7670 { void* GetOtherVec(); };
+struct S_00c8b770 { int Get(); };
+struct cPlanetRange;
+void SortPlanetsByRadius(cPlanetRange* pRange);
+namespace n00bb9950 {
+struct String16;
+}
+
+__forceinline bool* MissionBoolProperty::GetBool()
+{ return reinterpret_cast<EA::Variant*>(this)->GetBool(); }
+__forceinline bool* cProperty_s00c4_a850::GetBool()
+{ return reinterpret_cast<EA::Variant*>(this)->GetBool(); }
+__forceinline int32_t* cProperty_s00c4_a850::GetInt()
+{ return reinterpret_cast<EA::Variant*>(this)->GetInt(); }
+__forceinline int* MissionIntProperty::GetInt()
+{ return reinterpret_cast<EA::Variant*>(this)->GetInt(); }
+__forceinline void* SPObject::GetOwnerEmpire()
+{ return reinterpret_cast<SP::cSPMission*>(this)->GetOwnerEmpire(); }
+__forceinline void* cSPMission_s00c4_7a10::GetOwnerEmpire()
+{ return reinterpret_cast<SP::cSPMission*>(this)->GetOwnerEmpire(); }
+__forceinline void cStarRecordVector::Destroy()
+{ reinterpret_cast<cStarRecordVector_s00ae_6970*>(this)->Destroy(); }
+__forceinline bool MissionThing::FUN_00b8d970()
+{ return reinterpret_cast<cNoun_s00b8_d970*>(this)->FUN_00b8d970(); }
+__forceinline bool cStarRecord_s00c4_7a10::FUN_00b8d970()
+{ return reinterpret_cast<cNoun_s00b8_d970*>(this)->FUN_00b8d970(); }
+__forceinline int MissionThing::FUN_00b8d9b0()
+{ return reinterpret_cast<cPlanetModel_s00b8_d190*>(this)->FUN_00b8d9b0(); }
+__forceinline cGameTimeManager* __cdecl GameTimeManager()
+{ return reinterpret_cast<cGameTimeManager*>(SP::GameTimeManager()); }
+__forceinline void* __cdecl PropertyManager()
+{ return SP::PropertyManager(); }
+__forceinline void* __cdecl SP_PropertyManager()
+{ return SP::PropertyManager(); }
+__forceinline struct MessageServer* GetMessageServer()
+{ return reinterpret_cast<struct MessageServer*>(SP::MessageServer()); }
+__forceinline void* __cdecl GetPlayerEmpire()
+{ return SP::GetPlayerEmpire(); }
+__forceinline void* FUN_01021300_s00c4_7a10()
+{ return SP::GetPlayerEmpire(); }
+__forceinline Relations* FUN_01021300()
+{ return reinterpret_cast<Relations*>(SP::GetPlayerEmpire()); }
+__forceinline void SortPlanetsByRadius(void* range)
+{ SortPlanetsByRadius(reinterpret_cast<cPlanetRange*>(range)); }
+__forceinline SP::cAudioSystem* __cdecl SP::GetSystemAT()
+{ return (reinterpret_cast<SP::cAudioSystem* (*)()>(&::GetSystemAT))(); }
+__forceinline void SP::cSPTimer_s00c4_6ab0::Restart()
+{ reinterpret_cast<SP::cSPTimer*>(this)->Restart(); }
+__forceinline void cGameDataBase::Dtor()
+{ reinterpret_cast<SP::cGameData_s00b1_81d0*>(this)->DtorBody(); }
+__forceinline void Timer20::Dtor()
+{ reinterpret_cast<SP::cGonzagoTimer*>(this)->SP::cGonzagoTimer::~cGonzagoTimer(); }
+__forceinline void* cMissionManager::GetOtherVec()
+{ return reinterpret_cast<cMissionManager_s0089_7670*>(this)->GetOtherVec(); }
+__forceinline void* cMissionManager::GetVec()
+{ return reinterpret_cast<cMissionManager_s00fe_baa0*>(this)->GetVec(); }
+__forceinline void* cPlanetClueObj::GetCommContext()
+{ return reinterpret_cast<cStarRecordRef_s00ce_6950*>(this)->GetCommContext(); }
+__forceinline void CommScreen_c469f0::FUN_00dd27c0()
+{ reinterpret_cast<SP::cSPUICommScreen*>(this)->FUN_00dd27c0(); }
+__forceinline void MissionWideString::assign(const wchar_t* first, const wchar_t* last)
+{ reinterpret_cast<eastl::basic_string<wchar_t, eastl::allocator>*>(this)->assign(first, last); }
+__forceinline MissionWideStringAlloc& MissionWideStringAlloc::assign(const wchar_t* first, const wchar_t* last)
+{ return reinterpret_cast<MissionWideStringAlloc&>(reinterpret_cast<eastl::basic_string<wchar_t, eastl::allocator>*>(this)->assign(first, last)); }
 
 // @ 0x00b9c630
 void Clue::Read(GenParams* src, int count, float value)
@@ -151,7 +270,7 @@ int MissionGameObject::Read_c44a20(SP::cIObjectDatabaseOStream* stream)
   else
     mKey = EA::ResourceMan::Key();
   bool ok = FUN_00b18590(stream);
-  SP::cVarListSerializer s(this, DAT_015745f0, 0x1a80d26);
+  SP::cVarListSerializer s(this, reinterpret_cast<SP::cDataSerializerGeneric*>(Simulator::cMission_sAttributes), 0x1a80d26);
   if (s.Serialize(*stream) && ok)
     return 1;
   return 0;
@@ -161,17 +280,17 @@ int MissionGameObject::Read_c44a20(SP::cIObjectDatabaseOStream* stream)
 bool MissionGameObject::Write_c44ad0(SP::cIObjectDatabaseIStream* stream)
 {
   bool ok = FUN_00b18600(stream);
-  SP::cVarListSerializer s(this, DAT_015745f0, 0x1a80d26);
+  SP::cVarListSerializer s(this, reinterpret_cast<SP::cDataSerializerGeneric*>(Simulator::cMission_sAttributes), 0x1a80d26);
   ok &= s.Serialize(*stream);
   if (mKey.mInstance != 0)
-    mpResource = FUN_00401090()->GetProfile(mKey);
+    mpResource = SP::GetSpeciesManagerInstance()->GetProfile(mKey);
   return ok;
 }
 
 // @ 0x00c44b40
 void MissionGameObject::Serialize_c44b40(eastl::vector<SP::cField, eastl::sp_vector_allocator>* fields)
 {
-  SP::cVarListSerializer s(this, DAT_015745f0, 0x1a80d26);
+  SP::cVarListSerializer s(this, reinterpret_cast<SP::cDataSerializerGeneric*>(Simulator::cMission_sAttributes), 0x1a80d26);
   s.GetFields(*fields);
 }
 
@@ -374,12 +493,12 @@ struct C45140_s00c45140 {
 };
 void C45140_s00c45140::ctor()
 {
-    vt0  = (void*)g_146d188;
-    vt4  = (void*)g_146d174;
-    vt34 = (void*)g_146d164;
+    vt0  = g_146d188;
+    vt4  = g_146d174;
+    vt34 = g_146d164;
     b.ctor();
     a.ctor();
-    vt34 = (void*)g_13eb394;
+    vt34 = g_13eb394;
     ((cGameData_s00b1_81d0*)this)->ctor();
 }
 
@@ -525,7 +644,7 @@ f32 cSPMission_s00c453b0::GetRewardProfit() const
 
     f32 profit = ((MissionNounManager*)NounManager())->GetCurrentTerrainSphere()->GetValue(0x95250982);
 
-    if (mOwnerEmpireID != 0xffffffff && mOwnerEmpireID != GetPlayerEmpireID()) {
+    if (mOwnerEmpireID != 0xffffffff && mOwnerEmpireID != SP::GetPlayerEmpireID()) {
         void* array = 0;
         i32 count = 0;
         GetPropertyAsFloatArray(mMissionPropList.Get(), 0x5efb832, &count, &array);
@@ -892,10 +1011,10 @@ void cSPMission_s00c4_5860::SetOwnerEmpire(cEntity* empire)
     void* old = mpOwnerEmpire;
     if (empire != (cEntity*)old) {
         if (empire != 0)
-            (*(void(__thiscall**)(void*))*(void**)empire)(empire);
+            CallSlot(empire, 0);
         mpOwnerEmpire = empire;
         if (old != 0)
-            (*(void(__thiscall**)(void*))((char*)*(void**)old + 4))(old);
+            CallSlot(old, 4);
     }
 }
 
@@ -1093,8 +1212,8 @@ void cSPMission_s00c4_5860::RemoveToolVector1bc()
         i32 off = 0;
         do {
             void* key = (void*)((char*)mVec1bc.mpBegin + off);
-            void* item = (*(void*(__thiscall**)(void*, u32, void*))((char*)*(void**)inv + 0x64))(inv, 0, key);
-            item = (*(void*(__thiscall**)(void*, void*))((char*)*(void**)inv + 0x60))(inv, item);
+            void* item = VSlot<void*(__thiscall*)(void*, u32, void*)>(inv, 0x64)(inv, 0, key);
+            item = VSlot<void*(__thiscall*)(void*, void*)>(inv, 0x60)(inv, item);
             if (item != 0) {
                 void* r = FUN_010666a0(item);
                 FUN_0106f120(r);
@@ -1115,8 +1234,8 @@ void cSPMission_s00c4_5860::RemoveToolVector1a8()
         i32 off = 0;
         do {
             void* key = (void*)((char*)mVec1a8.mpBegin + off);
-            void* item = (*(void*(__thiscall**)(void*, u32, void*))((char*)*(void**)inv + 0x64))(inv, 1, key);
-            item = (*(void*(__thiscall**)(void*, void*))((char*)*(void**)inv + 0x60))(inv, item);
+            void* item = VSlot<void*(__thiscall*)(void*, u32, void*)>(inv, 0x64)(inv, 1, key);
+            item = VSlot<void*(__thiscall*)(void*, void*)>(inv, 0x60)(inv, item);
             if (item != 0) {
                 void* r = FUN_010666a0(item);
                 FUN_0106f120(r);
@@ -1137,7 +1256,7 @@ static inline void WriteMissionWord(MissionStreamHolder* __restrict holder, i32 
 u8 cSPMission_s00c4_5860::SerializeVarList(void* stream)
 {
     SP::cVarListSerializer ser(this,
-        reinterpret_cast<SP::cDataSerializerGeneric*>(&gMissionSerializerList),
+        reinterpret_cast<SP::cDataSerializerGeneric*>(g_1574c48),
         SP::cVarListSerializer::kSignature);
     u8 result = ser.Serialize(*static_cast<SP::cIObjectDatabaseOStream*>(stream));
     i32 n = (i32)(mVec1c.mpEnd - mVec1c.mpBegin);
@@ -1159,7 +1278,7 @@ void** __fastcall ReleaseRefMember(void** self)
     void* obj = *self;
     if (obj != 0) {
         *self = 0;
-        (*(void(__thiscall**)(void*))((char*)*(void**)obj + 8))(obj);
+        CallSlot(obj, 8);
     }
     return self;
 }
@@ -1170,26 +1289,26 @@ void cSPMission_s00c4_5860::WriteUintVector(VecU32_s00c4_5860* vec, void* stream
     // The stream handle and the element count are needed after the first pair of virtual calls, so
     // the count is computed from the vector up front and handed to WriteUint32 as a temp.
     int count = (int)(vec->mpEnd - vec->mpBegin);
-    void* o = (*(void*(__thiscall**)(void*))((char*)*(void**)stream + 0x20))(stream);
-    void* s = (*(void*(__thiscall**)(void*))((char*)*(void**)o + 0x18))(o);
+    void* o = GetSlot(stream, 0x20);
+    void* s = GetSlot(o, 0x18);
     WriteUint32(s, &count, 1, 0);
     for (u32* p = vec->mpBegin; p != vec->mpEnd; ++p) {
         u32 v = *p;
-        o = (*(void*(__thiscall**)(void*))((char*)*(void**)stream + 0x20))(stream);
-        void* s2 = (*(void*(__thiscall**)(void*))((char*)*(void**)o + 0x18))(o);
+        o = GetSlot(stream, 0x20);
+        void* s2 = GetSlot(o, 0x18);
         WriteUint32(s2, &v, 1, 0);
     }
-    (*(void(__thiscall**)(void*))((char*)*(void**)stream + 0x1c))(stream);
+    CallSlot(stream, 0x1c);
 }
 
 // @ 0x00c46500
 cGenericPressureEvent* cGenericPressureEvent::ctor()
 {
     Ctor();
-    *(void* volatile*)((char*)this + 0x34) = (void*)g_13eb384;
-    mpVtbl = (void*)g_146d188;
-    mpVtbl4 = (void*)g_146d174;
-    mpVtbl34 = (void*)g_146d164;
+    *(void* volatile*)((char*)this + 0x34) = g_13eb384;
+    mpVtbl = g_146d188;
+    mpVtbl4 = g_146d174;
+    mpVtbl34 = g_146d164;
     mTimer38.Ctor();
     mTimer58.Ctor();
     return this;
@@ -1198,12 +1317,12 @@ cGenericPressureEvent* cGenericPressureEvent::ctor()
 // @ 0x00c46540
 void* cGenericPressureEvent::ScalarDeletingDtor(u32 flags)
 {
-    mpVtbl = (void*)g_146d188;
-    mpVtbl4 = (void*)g_146d174;
-    mpVtbl34 = (void*)g_146d164;
+    mpVtbl = g_146d188;
+    mpVtbl4 = g_146d174;
+    mpVtbl34 = g_146d164;
     mTimer58.Dtor();
     mTimer38.Dtor();
-    mpVtbl34 = (void*)g_13eb394;
+    mpVtbl34 = g_13eb394;
     Dtor();
     if ((flags & 1) != 0)
         OperatorDeleteArray(this);
@@ -1236,7 +1355,7 @@ void cSPMission_s00c4_5860::ShutdownSystems()
         SP::EventLog()->RemoveEvent(mProgressEventID, 1);
         mProgressEventID = 0xffffffff;
     }
-    (*(void(__thiscall**)(void*))((char*)*(void**)this + 0x148))(this);
+    CallSlot(this, 0x148);
     u32 m = (u32)(mEventLogsToRemove.mpEnd - mEventLogsToRemove.mpBegin);
     for (u32 i = 0; i < m; ++i) {
         SP::EventLog()->RemoveEvent(mEventLogsToRemove.back(), 0);
@@ -1251,22 +1370,22 @@ void cSPMission_s00c4_5860::PostLoad()
     void* old = mpMissionPropList;
     if (old != 0) {
         mpMissionPropList = 0;
-        (*(void(__thiscall**)(void*))((char*)*(void**)old + 4))(old);
+        CallSlot(old, 4);
     }
     (*(void(__thiscall**)(void*, u32, u32, void**))((char*)*(void**)mgr + 0x2c))(mgr, *(u32*)&mRewardMoney, 0x2ae1a8e, &mpMissionPropList);
     if (mpMissionPropList == 0) {
         mState = 1;
         cMissionManager* mm = (cMissionManager*)GetMissionManager((u32)(void*)this);
         mm->RemoveMission();
-        (*(void(__thiscall**)(void*))((char*)*(void**)this + 0x44))(this);
+        CallSlot(this, 0x44);
     }
     if (mState == 2 || mState == 3) {
-        (*(void(__thiscall**)(void*))((char*)*(void**)this + 0x144))(this);
-        (*(void(__thiscall**)(void*))((char*)*(void**)this + 0x194))(this);
+        CallSlot(this, 0x144);
+        CallSlot(this, 0x194);
     }
     if (mpTargetPlanet != 0)
         TerraformingManager(mpTargetPlanet)->AddPlanet();
-    (*(void(__thiscall**)(void*, u32))((char*)*(void**)this + 0x190))(this, 0);
+    VSlot<void(__thiscall*)(void*, u32)>(this, 0x190)(this, 0);
 }
 
 // @ 0x00c46790
@@ -1379,9 +1498,9 @@ void cSPMission_s00c4_5860::OnFail()
     if (owner != 0 && owner != (cEntity*)SP::GetPlayerEmpire()) {
         f32 rel = fabsf(GetPunishmentRelation());
         u32 oid = owner->mEmpireID;
-        RelationshipManager()->RecordEvent(oid, GetPlayerEmpireID(), 0x526e51c, rel);
+        RelationshipManager()->RecordEvent(oid, SP::GetPlayerEmpireID(), 0x526e51c, rel);
         u32 oid2 = owner->mEmpireID;
-        RelationshipManager()->RelGetRelation(oid2, GetPlayerEmpireID(), 0);
+        RelationshipManager()->RelGetRelation(oid2, SP::GetPlayerEmpireID(), 0);
         cSPUILayoutGet_c469f0()->FUN_00dd27c0();
     }
     SP::cTelemetryItem* v = static_cast<SP::cTelemetryItem*>(SP::SpaceGameGet()->f5180(7));
@@ -1389,7 +1508,7 @@ void cSPMission_s00c4_5860::OnFail()
     v->mData.mpBegin[7].mUint = *(u32*)&mRewardMoney;
     if ((mFlags130 & 1) != 0)
         UpdateHints(0);
-    (*(void(__thiscall**)(void*))((char*)*(void**)this + 0x84))(this);
+    CallSlot(this, 0x84);
 }
 
 namespace SP {
@@ -1406,9 +1525,9 @@ void __thiscall cSPMission_s00c4_6ab0::FUN_00c46ab0()
     if (owner != 0 && owner != (cEntity*)SP::GetPlayerEmpire()) {
         float value = (float)fabs(FUN_00c459c0());
         u32 empireId = owner->mEmpireID;
-        RelationshipManager()->RecordEvent(empireId, GetPlayerEmpireID(), 0x526e51e, value);
+        RelationshipManager()->RecordEvent(empireId, SP::GetPlayerEmpireID(), 0x526e51e, value);
         empireId = owner->mEmpireID;
-        RelationshipManager()->RelGetRelation(empireId, GetPlayerEmpireID(), 0);
+        RelationshipManager()->RelGetRelation(empireId, SP::GetPlayerEmpireID(), 0);
         ((SP::cSPUICommScreen*)cSPUILayoutCtor16())->FUN_00dd27c0();
     }
     SP::MissionIntVector* vec = (SP::MissionIntVector*)((SP::cSPSimulatorSpaceGame*)::SpaceGameGet())->f5180(7);
@@ -1528,9 +1647,9 @@ void cSPMission_s00c4_6ab0::OnComplete()
     cEntity* owner = (cEntity*)GetOwnerEmpire();
     if (owner != 0 && owner != (cEntity*)SP::GetPlayerEmpire()) {
         u32 empireId = owner->mEmpireID;
-        RelationshipManager()->RecordEvent(empireId, GetPlayerEmpireID(), 0x526e519, GetRewardRelation());
+        RelationshipManager()->RecordEvent(empireId, SP::GetPlayerEmpireID(), 0x526e519, GetRewardRelation());
         empireId = owner->mEmpireID;
-        RelationshipManager()->RelGetRelation(empireId, GetPlayerEmpireID(), 0);
+        RelationshipManager()->RelGetRelation(empireId, SP::GetPlayerEmpireID(), 0);
         ((SP::cSPUICommScreen*)cSPUILayoutCtor16())->FUN_00dd27c0();
     }
 
@@ -1842,15 +1961,15 @@ void* __thiscall cSPMission_s00c4_6ab0::GetPlanetRecordFromTargetType(uint32_t n
         void* solar = ((cStarSysH474b0*)star)->GetSolarSystem();
         if (solar != 0) {
             int i = 0;
-            int count = (int)(*(u32*)((char*)solar + 0x14) - *(u32*)((char*)solar + 0x10)) >> 2;
+            int count = (int)(WordAt(solar, 0x14) - WordAt(solar, 0x10)) >> 2;
             if (count > 0) {
                 while (i < count) {
                     void* planet = (*(void***)((char*)solar + 0x10))[i];
                     if (planet != 0) {
-                        void* rec = *(void**)((char*)planet + 0x13c);
+                        void* rec = PointerAt(planet, 0x13c);
                         if (rec != GetPlayerHomePlanet474b0()) {
                             if (((cPlanetH474b0*)planet)->Count() > 0) {
-                                result = *(void**)((char*)planet + 0x13c);
+                                result = PointerAt(planet, 0x13c);
                                 break;
                             }
                         }
@@ -1874,7 +1993,7 @@ void* __thiscall cSPMission_s00c4_6ab0::GetPlanetRecordFromTargetType(uint32_t n
     } else if (nType == 0xac595460) {
         cSPMission_s00c4_6ab0* mgr = self->mpMissionManager;
         if (mgr != 0) {
-            result = *(void**)((char*)mgr->mpPlanet1E8 + 0x13c);
+            result = PointerAt(mgr->mpPlanet1E8, 0x13c);
         }
     } else if (nType == 0x93e59364) {
         cSPMission_s00c4_6ab0* mgr = self->mpMissionManager;
@@ -1904,9 +2023,9 @@ void SP::cSPMission::GetAnimalSpeciesFromType(unsigned int a1, EA::ResourceMan::
     void* obj = mgr->vB0();
     if (obj == 0)
         return;
-    ((u32*)&a2)[0] = *(u32*)((char*)obj + 0x504);
-    ((u32*)&a2)[1] = *(u32*)((char*)obj + 0x508);
-    ((u32*)&a2)[2] = *(u32*)((char*)obj + 0x50c);
+    ((u32*)&a2)[0] = WordAt(obj, 0x504);
+    ((u32*)&a2)[1] = WordAt(obj, 0x508);
+    ((u32*)&a2)[2] = WordAt(obj, 0x50c);
 }
 
 // @ 0x00c47680
@@ -2037,8 +2156,8 @@ void cSPMission_s00c4_7a10::TriggerUIUpdate()
 namespace s00c47e20 {
 
 extern "C" float g_13eb1bc;     // -1.0f
-extern "C" float g_146d130;     //  1.0f
-extern "C" float g_146d134;     //  FLT_MAX
+extern "C" float g_146d130;   // defined below     //  1.0f
+extern "C" float g_146d134;   // defined below     //  FLT_MAX
 
 template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<N, B>*) {} };
 template <class B> struct VPad<0, B> : B {};
@@ -2081,7 +2200,7 @@ struct cPlanetVector {
     cPlanet** mpCap;
 };
 
-} namespace n00bb9950 { using namespace ::s00c47e20; struct cStarRecord {
+} namespace n00bb9950 { using namespace ::s00c47e20; struct String16; struct cStarRecord { String16* EnsureName();
     virtual int AddRef();
     virtual int Release();
 
@@ -2834,7 +2953,7 @@ int SPObject::GetTagString(u32 tag, MissionWideStringAlloc* out)
 
     if (tag == 0xa593874e) {
         if (mpTargetPlanet) {
-            void* sorter = *(void**)((char*)mpTargetPlanet + 0x13c);
+            void* sorter = PointerAt(mpTargetPlanet, 0x13c);
             if (sorter) {
                 void* r = ((SorterObj*)sorter)->operator()();
                 if (r) {
@@ -3048,7 +3167,7 @@ void SPObject::FUN_00c49890(MissionWideStringAlloc* out)
 void cSPMission_s00c4_98e0::ShowStarMapDestinationIndicator(char param)
 {
     u8* p = (u8*)this;
-    if ((*(char(__thiscall**)(void*))((char*)vtbl(this) + 0x158))(this) != 0) {
+    if (VSlot<char(__thiscall*)(void*)>(this, 0x158)(this) != 0) {
         return;
     }
     if (param == 0) {
@@ -3074,12 +3193,12 @@ void cSPMission_s00c4_98e0::ShowStarMapDestinationIndicator(char param)
     if (ld32(p, 0x1e8) == 0) {
         return;
     }
-    void* a = FUN_00b8de30((void*)(ld32(*(void**)((char*)p + 0x9c), 0x13c)));
+    void* a = FUN_00b8de30((void*)(ld32(PointerAt(p, 0x9c), 0x13c)));
     int local10 = (int)a;
     if (a == 0) {
         return;
     }
-    void* b = FUN_00b8de30((void*)(ld32(*(void**)((char*)p + 0x1e8), 0x13c)));
+    void* b = FUN_00b8de30((void*)(ld32(PointerAt(p, 0x1e8), 0x13c)));
     int ebx = (int)b;
     if (b == 0) {
         return;
@@ -3094,7 +3213,7 @@ void cSPMission_s00c4_98e0::ShowStarMapDestinationIndicator(char param)
         st32(p, 0x104, -1);
     }
 
-    int r = (*(int(__thiscall**)(void*, u32))((char*)vtbl(this) + 0xc))(this, 0x463329e);
+    int r = VSlot<int(__thiscall*)(void*, u32)>(this, 0xc)(this, 0x463329e);
     u32 off = (r != 0) ? 0xad67641f : 0;
     u32 color = off + 0x9d157d80;
     void* vis = CreateStarRecordVisual(FUN_01046fc0((void*)ebx, 0x166521a5), (u32)ebx, color);
@@ -3121,7 +3240,7 @@ void cSPMission_s00c4_98e0::ShowStarMapDestinationIndicator(char param)
     u32 colv = (u32)FUN_00c472c0(this);
     u8 vec[12];
     ColorToVector3(vec, colv);
-    (*(void(__thiscall**)(void*, int, u8*, int))((char*)vtbl((void*)edi) + 0x40))((void*)edi, 5, vec, 1);
+    CallSlotBuffer((void*)edi, 0x40, 5, vec, 1);
 
     void* cities = FUN_00b8de30((void*)(ld32((void*)ebx, 0x13c)));
     float* c0 = (float*)FUN_00bb1080b(cities);
@@ -3151,7 +3270,7 @@ void cSPMission_s00c4_98e0::ShowStarMapDestinationIndicator(char param)
         return;
     }
     u8 tmp[12];
-    (*(void(__thiscall**)(void*, int, u8*, int))((char*)vtbl(vis3) + 0x44))(vis3, 0xd, tmp, n2);
+    CallSlotBuffer(vis3, 0x44, 0xd, tmp, n2);
 }
 
 // @ 0x00c49d10
@@ -3166,7 +3285,7 @@ void SP::cSPMission::ShowStarMapStarClues()
         return;
     }
     {
-        u32 v = ldu32(*(void**)((char*)p + 0xe0), 0);
+        u32 v = ldu32(PointerAt(p, 0xe0), 0);
         void* vis = CreateStarRecordVisual(FUN_01046fc0((void*)v, 0x166521a5), v, 0xb7355b47);
         int edi = (int)vis;
         if (vis == 0) return;
@@ -3181,22 +3300,22 @@ void SP::cSPMission::ShowStarMapStarClues()
         } else {
             VectorInsertU32(vec->end, &edi, (u32)vec->end);
         }
-        float f = *(float*)((char*)p + 0xc8);
+        float f = FloatAt(p, 0xc8);
         *(float*)0 = 0; (void)f;
         u8 cbuf[4];
         *(float*)cbuf = f;
-        (*(void(__thiscall**)(void*, int, u8*, int))((char*)vtbl((void*)vbx) + 0x44))((void*)vbx, 1, cbuf, 1);
-        void* mgr = GetMissionManager(ld32(p, 0x17c) ? *(void**)((char*)p + 0x17c) : (void*)p);
+        CallSlotBuffer((void*)vbx, 0x44, 1, cbuf, 1);
+        void* mgr = GetMissionManager(ld32(p, 0x17c) ? PointerAt(p, 0x17c) : p);
         u32 colv = FUN_00febf80(mgr);
         u8 vec2[12];
         ColorToVector3(vec2, colv);
-        (*(void(__thiscall**)(void*, int, u8*, int))((char*)vtbl((void*)vbx) + 0x40))((void*)vbx, 5, vec2, 1);
+        CallSlotBuffer((void*)vbx, 0x40, 5, vec2, 1);
         return;
     }
 mode0:
     {
-        float f = *(float*)((char*)p + 0xc8);
-        u32 v = ldu32(*(void**)((char*)p + 0xe0), 0);
+        float f = FloatAt(p, 0xc8);
+        u32 v = ldu32(PointerAt(p, 0xe0), 0);
         float eps = *(float*)0x1471064;
         int lo = (int)(f - eps);
         int hi = (int)(f + eps);
@@ -3213,19 +3332,19 @@ mode0:
         int iv = ebp;
         SimpleVectorPushBack(vec, (const u32*)&iv);
         u8 fb[4]; *(float*)fb = flo;
-        (*(void(__thiscall**)(void*, int, u8*, int))((char*)vtbl((void*)vbx) + 0x44))((void*)vbx, 1, fb, 1);
+        CallSlotBuffer((void*)vbx, 0x44, 1, fb, 1);
         (void)fhi;
         int edi2 = (int)FUN_01045120(FUN_01046fc0((void*)(ld32((void*)v, 0x70)), (u32)local18), (u32)local18);
         FUN_01044d70(FUN_01046fc0((void*)local18, 0), 0);
         int iv2 = local18;
         SimpleVectorPushBack(vec, (const u32*)&iv2);
-        (*(void(__thiscall**)(void*, int, u8*, int))((char*)vtbl((void*)edi2) + 0x44))((void*)edi2, 1, fb, 1);
-        void* mgr = GetMissionManager(ld32(p, 0x17c) ? *(void**)((char*)p + 0x17c) : (void*)p);
+        CallSlotBuffer((void*)edi2, 0x44, 1, fb, 1);
+        void* mgr = GetMissionManager(ld32(p, 0x17c) ? PointerAt(p, 0x17c) : p);
         u32 colv = FUN_00febf80(mgr);
         u8 vec2[12];
         ColorToVector3(vec2, colv);
-        (*(void(__thiscall**)(void*, int, u8*, int))((char*)vtbl((void*)vbx) + 0x40))((void*)vbx, 5, vec2, 1);
-        (*(void(__thiscall**)(void*, int, u8*, int))((char*)vtbl((void*)edi2) + 0x40))((void*)edi2, 5, vec2, 1);
+        CallSlotBuffer((void*)vbx, 0x40, 5, vec2, 1);
+        CallSlotBuffer((void*)edi2, 0x40, 5, vec2, 1);
     }
 }
 
@@ -3234,20 +3353,20 @@ void cSPMission_s00c4_98e0::FUN_00c49f90()
 {
     u8* p = (u8*)this;
     if (*(u8*)((char*)p + 0x88) == 0) {
-        (*(void(__thiscall**)(void*))((char*)vtbl(this) + 0x84))(this);
+        CallSlot(this, 0x84);
     }
     int minus1 = -1;
     st32(p, 0x8c, minus1);
     st32(p, 0x94, minus1);
     _ReadWriteBarrier();
-    void* q = *(void**)((char*)p + 0x90);
-    if (q != 0) { st32(p, 0x90, 0); (*(void(__thiscall**)(void*))((char*)vtbl(q) + 4))(q); }
-    q = *(void**)((char*)p + 0x98);
-    if (q != 0) { st32(p, 0x98, 0); (*(void(__thiscall**)(void*))((char*)vtbl(q) + 4))(q); }
-    q = *(void**)((char*)p + 0x9c);
-    if (q != 0) { st32(p, 0x9c, 0); (*(void(__thiscall**)(void*))((char*)vtbl(q) + 0xc0))(q); }
-    q = *(void**)((char*)p + 0x1e8);
-    if (q != 0) { st32(p, 0x1e8, 0); (*(void(__thiscall**)(void*))((char*)vtbl(q) + 0xc0))(q); }
+    void* q = PointerAt(p, 0x90);
+    if (q != 0) { st32(p, 0x90, 0); CallSlot(q, 4); }
+    q = PointerAt(p, 0x98);
+    if (q != 0) { st32(p, 0x98, 0); CallSlot(q, 4); }
+    q = PointerAt(p, 0x9c);
+    if (q != 0) { st32(p, 0x9c, 0); CallSlot(q, 0xc0); }
+    q = PointerAt(p, 0x1e8);
+    if (q != 0) { st32(p, 0x1e8, 0); CallSlot(q, 0xc0); }
 
     // eastl vector<unsigned>::erase(begin, end) fully inlined.
     {
@@ -3264,12 +3383,12 @@ void cSPMission_s00c4_98e0::FUN_00c49f90()
     SpVec11C* v1 = (SpVec11C*)((char*)p + 0x11c);
     v1->erase(v1->mpBegin, v1->mpEnd);
 
-    q = *(void**)((char*)p + 0x180);
-    if (q != 0) { st32(p, 0x180, 0); (*(void(__thiscall**)(void*))((char*)vtbl(q) + 4))(q); }
-    q = *(void**)((char*)p + 0x1e4);
-    if (q != 0) { st32(p, 0x1e4, 0); (*(void(__thiscall**)(void*))((char*)vtbl(q) + 4))(q); }
-    q = *(void**)((char*)p + 0x2c);
-    if (q != 0) { st32(p, 0x2c, 0); (*(void(__thiscall**)(void*))((char*)vtbl(q) + 4))(q); }
+    q = PointerAt(p, 0x180);
+    if (q != 0) { st32(p, 0x180, 0); CallSlot(q, 4); }
+    q = PointerAt(p, 0x1e4);
+    if (q != 0) { st32(p, 0x1e4, 0); CallSlot(q, 4); }
+    q = PointerAt(p, 0x2c);
+    if (q != 0) { st32(p, 0x2c, 0); CallSlot(q, 4); }
 }
 
 // @ 0x00c4a0c0
@@ -3307,10 +3426,10 @@ void SP::cSPMission::PickRewards()
         rollB = (rv < (u32)percent) ? 1 : 0;
     }
     if (rollA) {
-        *(float*)((char*)p + 0xa0) = profit;
+        FloatAt(p, 0xa0) = profit;
         if (ld32(p, 0x9c) != 0 && ld32(p, 0x1e8) != 0) {
-            int r = (*(int(__thiscall**)(void*))((char*)vtbl(this) + 0xec))(this);
-            *(float*)((char*)p + 0xa0) = *(float*)((char*)p + 0xa0) + (float)(r * 2);
+            int r = VSlot<int(__thiscall*)(void*)>(this, 0xec)(this);
+            FloatAt(p, 0xa0) = FloatAt(p, 0xa0) + (float)(r * 2);
         }
     }
     if (rollB) {
@@ -3319,7 +3438,7 @@ void SP::cSPMission::PickRewards()
         st32(p, 0xac, c);
         void* mgr = SP_PropertyManager();
         void* out = 0;
-        (*(void(__thiscall**)(void*, int, u32, void**))((char*)vtbl(mgr) + 0x2c))(mgr, ld32(p, 0xa4), 0x30608f0b, &out);
+        VSlot<void(__thiscall*)(void*, int, u32, void**)>(mgr, 0x2c)(mgr, ld32(p, 0xa4), 0x30608f0b, &out);
         GetPropertyAsText(out, 0x3068d95d, (char*)p + 0xb0);
     }
     FUN_00c495c0(this);
@@ -3329,20 +3448,20 @@ void SP::cSPMission::PickRewards()
 bool SP::cSPMission::PickStarClue()
 {
     u8* p = (u8*)this;
-    if (*(void**)((char*)p + 0x1e8) == 0) {
+    if (PointerAt(p, 0x1e8) == 0) {
         return 0;
     }
-    void* civ = FUN_00b8de30((void*)(ld32(*(void**)((char*)p + 0x1e8), 0x13c)));
+    void* civ = FUN_00b8de30((void*)(ld32(PointerAt(p, 0x1e8), 0x13c)));
     if (civ == 0) {
         return 0;
     }
     int iVar7 = 0;
-    void* prop = *(void**)((char*)p + 0x180);
+    void* prop = PointerAt(p, 0x180);
     float sv = *(float*)0x1470f1c;
     int fv = (int)sv;
     if (prop != 0) {
         void* out = 0;
-        if ((*(char(__thiscall**)(void*, u32, void**))((char*)vtbl(prop) + 0x24))(prop, 0x6f1f48ff, &out) != 0) {
+        if (VSlot<char(__thiscall*)(void*, u32, void**)>(prop, 0x24)(prop, 0x6f1f48ff, &out) != 0) {
             if (*(u16*)((char*)out + 0x12) == 0xd) {
                 fv = *(int*)Property_GetFloat(out);
             }
@@ -3352,21 +3471,21 @@ bool SP::cSPMission::PickStarClue()
     // clue search record (locals at esp+0x34..)
     u8 rec[0x34];
     for (int i = 0; i < 0x34; i++) rec[i] = 0;
-    *(u32*)(rec + 0x14) = 0x1fff;
-    *(u32*)(rec + 0x18) = 0x3f;
-    *(u32*)(rec + 0x20) = 0xbf800000;
-    *(u32*)(rec + 0x24) = 0xbf800000;
-    *(u32*)(rec + 0x28) = 0xbf800000;
+    WordAt(rec, 0x14) = 0x1fff;
+    WordAt(rec, 0x18) = 0x3f;
+    WordAt(rec, 0x20) = 0xbf800000;
+    WordAt(rec, 0x24) = 0xbf800000;
+    WordAt(rec, 0x28) = 0xbf800000;
     if (0.0f < (float)fv) {
-        *(u32*)(rec + 0x20) = (u32)fv;
+        WordAt(rec, 0x20) = (u32)fv;
     }
     GetCities(civ, rec + 0x1c, rec + 0x0);
     void* star = SP_StarManager();
     FUN_00bb1080(star, rec + 0x1c, rec + 0x0);
-    FUN_00b96130(*(void**)(rec + 0x4), *(void**)(rec + 0x8), 0);
+    FUN_00b96130(PointerAt(rec, 0x4), PointerAt(rec, 0x8), 0);
 
-    void* pEnd = *(void**)(rec + 0x8);
-    void* it = *(void**)(rec + 0x4);
+    void* pEnd = PointerAt(rec, 0x8);
+    void* it = PointerAt(rec, 0x4);
     int local14 = 0;
     int local10 = -1;
     if (it == pEnd) {
@@ -3380,7 +3499,7 @@ bool SP::cSPMission::PickStarClue()
         u32 kind = (u32)FUN_00801920(pc);
         switch (kind) {
         case 1:
-            *(u32*)(rec + 0x30) = 6;
+            WordAt(rec, 0x30) = 6;
             FUN_00c072f0(p, 0);
             AutoRefCountCtor((char*)p + 0x18, pc);
             FUN_00e1c7f0((char*)p + 0xe0, (char*)p + 0x18);
@@ -3416,12 +3535,12 @@ LAB_afterloop:
     }
 LAB_done:
     if (ld32(p, 0xc4) == -1) {
-        void* a = *(void**)((char*)p + 0xe0);
+        void* a = PointerAt(p, 0xe0);
         if (a == 0) goto LAB_cleanup0;
         float d = 0.0f;
         (void)d;
         FUN_010434e0(civ, a);
-        if (0) { *(void**)((char*)p + 0xcc) = 0; }
+        if (0) { PointerAt(p, 0xcc) = 0; }
     }
 LAB_cleanup0:
     FUN_00ae6970((char*)p + 0xe0);
@@ -3438,22 +3557,22 @@ bool SP::cSPMission::HandleMessage(unsigned int msg, void * m)
         }
         u8* a = *(u8**)((char*)m + 0x1c);
         cSPMission* mis = (cSPMission*)((char*)this - 0x34);
-        (*(void(__thiscall**)(void*, u8*))((char*)vtbl(mis) + 0x190))(mis, a);
+        VSlot<void(__thiscall*)(void*, u8*)>(mis, 0x190)(mis, a);
         return true;
     }
     if (msg == 0x35ec3de) {
         if (ld32(p, 0x148) != 0) return true;
-        void* c = *(void**)((char*)m + 8);
+        void* c = PointerAt(m, 8);
         if (c == 0) return true;
         if (ld32(c, 0xc) != 0) return true;
         if (ld32(c, 0x38) != (int)0xc8fbf7d7) return true;
         if (ld32(c, 0x3c) != 0x49aa3a54) return true;
         u32 r = (u32)FUN_006c0200(c, (void*)ld32(c, 0x34));
-        if ((*(char(__thiscall**)(void*, u32))((char*)vtbl(this) + 0x134))(this, r) == 0) return true;
+        if (VSlot<char(__thiscall*)(void*, u32)>(this, 0x134)(this, r) == 0) return true;
         u32 r2 = (u32)FUN_006c0200(c, (void*)ld32(c, 0x34));
-        int idx = (*(int(__thiscall**)(void*, u32))((char*)vtbl(this) + 0x110))(this, r2);
+        int idx = VSlot<int(__thiscall*)(void*, u32)>(this, 0x110)(this, r2);
         if (idx != -1) {
-            void* s = (*(void*(__thiscall**)(void*, int))((char*)vtbl(this) + 0xa4))(this, idx);
+            void* s = VSlot<void*(__thiscall*)(void*, int)>(this, 0xa4)(this, idx);
             u8 buf[12];
             E12_Init(buf, s);
             FUN_00aeb5b0((char*)c + 0x50, buf);
@@ -3485,7 +3604,7 @@ bool SP::cSPMission::HandleMessage(unsigned int msg, void * m)
 bool cBannerListHost::ReadBannerList(void* pArchive)
 {
     SP::cVarListSerializer serializer(this,
-        reinterpret_cast<SP::cDataSerializerGeneric*>(&gMissionSerializerList),
+        reinterpret_cast<SP::cDataSerializerGeneric*>(g_1574c48),
         SP::cVarListSerializer::kSignature);
     bool result = serializer.Serialize(*static_cast<SP::cIObjectDatabaseIStream*>(pArchive));
     MissionArchive* archive = static_cast<MissionArchive*>(pArchive);
@@ -3733,6 +3852,30 @@ void * SP::cSPMissionBase::AsInterface(EA::COM::InterfaceId id)
 extern "C" char g_13f5c04[100] = { 37, 0, 115, 0, 0, 0, 0, 0, 83, 0, 112, 0, 111, 0, 114, 0, 101, 0, 95, 0, 71, 0, 73, 0, 70, 0, 95, 0, 0, 0, 0, 0, 69, 0, 100, 0, 105, 0, 116, 0, 111, 0, 114, 0, 85, 0, 115, 0, 101, 0, 114, 0, 95, 0, 37, 0, 104, 0, 115, 0, 0, 0, 0, 0, 69, 0, 100, 0, 105, 0, 116, 0, 111, 0, 114, 0, 79, 0, 102, 0, 102, 0, 108, 0, 105, 0, 110, 0, 101, 0, 85, 0, 115, 0, 101, 0, 114, 0, 0, 0 };  // 0x013f5c04
 
 // Serializer attribute tables for the mission and clue classes (dynamic initializers).
+// defined in the files named by the address
+namespace Simulator { bool ReadInt32(ISerializerReadStream* pStream, void* pData); }  // 0x00572810
+bool WriteUint32Value(ISerializer* pStream, unsigned int const* pValue);              // 0x00572840
+void ParseULong(eastl::basic_string<char, eastl::allocator>& text, void* pData);      // 0x00693090
+void ParseColorRGB(eastl::basic_string<char, eastl::allocator>& text, void* pData);   // 0x00693150
+namespace SP { bool AlwaysTrue(); }                                                   // 0x00b1fbf0
+namespace Simulator { bool WriteKey(ISerializerWriteStream* pStream, void* pData); }  // 0x00ae3450
+extern "C" void FUN_00ac8750();
+extern "C" void FUN_00ac8780();
+extern "C" void ReadKey_00ae3430();
+extern "C" void FUN_00ae9dd0();
+extern "C" void FUN_00bca960();
+extern "C" void FUN_00c6adc0();
+struct VSink;
+struct VObj3;
+bool FUN_00ae97b0(VSink* pSink, VObj3** ppObject);
+bool FUN_00c3b930(VSink* pSink, VObj3** ppObject);
+bool FUN_00bdd350(void* pStream, void** ppData);
+struct ProfileParent;
+namespace SP {
+bool RegisterStarClueSerialization(ProfileParent* pParent, unsigned int id);
+bool RegisterPlanetClueSerialization(ProfileParent* pParent, unsigned int id);
+}
+
 namespace Simulator {
 
 class ISerializerReadStream;
@@ -3868,11 +4011,11 @@ extern AttrSlot cMission_sAttributes[26];   // 0x015745f0
 extern AttrSlot cPlanetClue_sAttributes[3]; // 0x01574d38
 
 #define UINT_ATTR(T) Read4<T>, Write4<uint32_t>, ReadTextInt<T>, (Simulator::WriteTextFunction_t)&FormatInt32, AlwaysValid<T>, Simulator::ToXmlUint32
-#define INT_ATTR   Read4<int>, Write4<int>, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, AlwaysValid<int>, Simulator::ToXmlInt32
-#define FLOAT_ATTR Read4<float>, (bool (*)(ISerializer* pStream, void* pData))&FUN_00ac88f0, ReadText_006930b0, (Simulator::WriteTextFunction_t)&FormatFloat, AlwaysValid<float>, Simulator::ToXmlFloat
-#define BOOL_ATTR  Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, (Simulator::WriteTextFunction_t)&FormatBool8, AlwaysValid<bool>, Simulator::ToXmlBool
-#define KEY_ATTR   Read_00ae3430, Write_00ae3450, ReadText_00693150, (Simulator::WriteTextFunction_t)&FormatColorRGB, AlwaysValid<ResourceKey>, Simulator::ToXmlResourceKey
-#define IDLIST_ATTR Read_00c95780, Write_00c6adc0, (void (*)(const string8& text, void* pData))&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, AlwaysValid<UInt32Vector>, ToXml_00c6c4e0
+#define INT_ATTR   Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32
+#define FLOAT_ATTR Read4<float>, (bool (*)(ISerializer* pStream, void* pData))&FUN_00ac88f0, (Simulator::ReadTextFunction_t)&ParseFloat, (Simulator::WriteTextFunction_t)&FormatFloat, AlwaysValid<float>, Simulator::ToXmlFloat
+#define BOOL_ATTR  (Simulator::ReadFunction_t)&FUN_00ac8750, (Simulator::WriteFunction_t)&FUN_00ac8780, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatBool8, AlwaysValid<bool>, Simulator::ToXmlBool
+#define KEY_ATTR   (Simulator::ReadFunction_t)&ReadKey_00ae3430, (Simulator::WriteFunction_t)&Simulator::WriteKey, (Simulator::ReadTextFunction_t)&ParseColorRGB, (Simulator::WriteTextFunction_t)&FormatColorRGB, AlwaysValid<ResourceKey>, Simulator::ToXmlResourceKey
+#define IDLIST_ATTR Read_00c95780, (Simulator::WriteFunction_t)&FUN_00c6adc0, (void (*)(const string8& text, void* pData))&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, AlwaysValid<UInt32Vector>, ToXml_00c6c4e0
 #define PTR_ATTR(T, R, W, V)  R, W, (void (*)(const string8& text, void* pData))&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, V, Simulator::ToXmlObjectPtr
 #define OBJ_ATTR Read_00ae3470, Write_00ae3490, (void (*)(const string8& text, void* pData))&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00ae3310, Simulator::ToXmlObjectPtr
 
@@ -3887,13 +4030,13 @@ void InitMissionAttributes_s0133ba60()
     ADD(2,  "mElapsedTimeMS", 0x03851968, 0x7c, UINT_ATTR(UInt_mElapsedTimeMS))
     ADD(3,  "mState", 0x03851969, 0x84, INT_ATTR)
     ADD(4,  "mOwnerEmpireID", 0x0385196a, 0x8c, UINT_ATTR(UInt_mOwnerEmpireID))
-    ADD(5,  "mpSourcePlanet", 0x0385196b, 0x9c, PTR_ATTR(cPlanet, Read_00c3b930, Write_00bdd350, Validate_00b6f550))
-    ADD(6,  "mpTargetPlanet", 0x0385196c, 0x1e8, PTR_ATTR(cPlanet, Read_00c3b930, Write_00bdd350, Validate_00b6f550))
+    ADD(5,  "mpSourcePlanet", 0x0385196b, 0x9c, PTR_ATTR(cPlanet, (Simulator::ReadFunction_t)&FUN_00c3b930, (Simulator::WriteFunction_t)&FUN_00bdd350, Validate_00b6f550))
+    ADD(6,  "mpTargetPlanet", 0x0385196c, 0x1e8, PTR_ATTR(cPlanet, (Simulator::ReadFunction_t)&FUN_00c3b930, (Simulator::WriteFunction_t)&FUN_00bdd350, Validate_00b6f550))
     ADD(7,  "mRewardMoney", 0x0385196d, 0xa0, FLOAT_ATTR)
     ADD(8,  "mRewardToolID", 0x0385196e, 0xa4, KEY_ATTR)
     ADD(9,  "mTargetAnimalSpeciesKey", 0x03f6ad2c, 0x170, KEY_ATTR)
-    ADD(10, "mStarClue", 0x03851972, 0xc4, PTR_ATTR(cStarClue, Read_00c4a960, Write_00c47660, Validate_00c45100))
-    ADD(11, "mPlanetClue", 0x03851973, 0xf4, PTR_ATTR(cPlanetClue, Read_00c463f0, Write_00c46430, Validate_00c45120))
+    ADD(10, "mStarClue", 0x03851972, 0xc4, PTR_ATTR(cStarClue, Read_00c4a960, Write_00c47660, (Simulator::ValidateFunction_t)&SP::RegisterStarClueSerialization))
+    ADD(11, "mPlanetClue", 0x03851973, 0xf4, PTR_ATTR(cPlanetClue, Read_00c463f0, Write_00c46430, (Simulator::ValidateFunction_t)&SP::RegisterPlanetClueSerialization))
     ADD(12, "mStarMapIconEffectID", 0x03851974, 0x100, UINT_ATTR(UInt_mStarMapIconEffectID))
     ADD(13, "mUnlockToolIDList", 0x03851977, 0x11c, IDLIST_ATTR)
     ADD(14, "mTargetEmpireID", 0x03851978, 0x94, UINT_ATTR(UInt_mTargetEmpireID))
@@ -3903,11 +4046,11 @@ void InitMissionAttributes_s0133ba60()
     ADD(18, "mGiveOnAcceptToolIDs", 0x03f6b0df, 0x194, IDLIST_ATTR)
     ADD(19, "mGiveOnAcceptMoney", 0x03f6b0e0, 0x190, INT_ATTR)
     ADD(20, "mFlags", 0x03f6b0e1, 0x130, PTR_ATTR(MissionFlags, Read_00b00430, Write_00b02570, AlwaysValid<MissionFlags>))
-    ADD(21, "mpParentMission", 0x03f6b0e2, 0x17c, PTR_ATTR(cMission, Read_00ae97b0, Write_00bca960, Validate_00b6f550))
+    ADD(21, "mpParentMission", 0x03f6b0e2, 0x17c, PTR_ATTR(cMission, (Simulator::ReadFunction_t)&FUN_00ae97b0, (Simulator::WriteFunction_t)&FUN_00bca960, Validate_00b6f550))
     ADD(22, "mSystemsShutdown", 0x03f6b0e3, 0x88, BOOL_ATTR)
     ADD(23, "mAcceptCost", 0x03f6b0e4, 0x184, INT_ATTR)
     ADD(24, "mToolCost", 0x03f6b0e5, 0x188, INT_ATTR)
-    ADD(25, "mpGalaxyCommEvent", 0x0679f2f3, 0x1e4, PTR_ATTR(cGalaxyCommEvent, Read_00ae9dd0, Write_00bca960, Validate_00b6f550))
+    ADD(25, "mpGalaxyCommEvent", 0x0679f2f3, 0x1e4, PTR_ATTR(cGalaxyCommEvent, (Simulator::ReadFunction_t)&FUN_00ae9dd0, (Simulator::WriteFunction_t)&FUN_00bca960, Validate_00b6f550))
 }
 
 // @ 0x0133c5a0
@@ -3976,9 +4119,46 @@ void FUN_0133c450()
 }
 
 // Globals this file owns
+namespace Simulator {
+AttrSlot cMission_sAttributes[26];             // 0x015745f0, filled by InitMissionAttributes_s0133ba60
+AttrSlot cPlanetClue_sAttributes[3];           // 0x01574d38, filled by InitPlanetClueAttributes
+}
+Simulator::Attribute_s0133c450 g_1574c48[3];   // 0x01574c48, filled by FUN_0133c450
 namespace SP {
 const wchar_t kStarClueTypeName[] = L"cStarClue";   // 0x0146d138
 const wchar_t kPlanetClueTypeName[] = L"cPlanetClue";   // 0x0146d14c
 const char gStarClueAttributes = 0;   // 0x01574c48
 const char gPlanetClueAttributes = 0;   // 0x01574d38
 }
+
+__forceinline MissionWideString* PlanetNameHolder::FUN_00bb9de0()
+{ return reinterpret_cast<MissionWideString*>(reinterpret_cast<n00bb9950::cStarRecord*>(this)->EnsureName()); }
+__forceinline MissionWideString* Species::FUN_00bb9de0()
+{ return reinterpret_cast<MissionWideString*>(reinterpret_cast<n00bb9950::cStarRecord*>(this)->EnsureName()); }
+__forceinline MissionWideStringAlloc* SorterObj::FUN_00bb9de0()
+{ return reinterpret_cast<MissionWideStringAlloc*>(reinterpret_cast<n00bb9950::cStarRecord*>(this)->EnsureName()); }
+__forceinline void SP::cSpeciesExportImpl::v0(int a, void* b)
+{ reinterpret_cast<cMissionMultiStep*>(this)->FUN_00c59f90(a, reinterpret_cast<unsigned int>(b)); }
+__forceinline void SP::cSpeciesExportImpl::FUN_00c59fd0(uint32_t flags, const void* pPayload)
+{ reinterpret_cast<cMissionMultiStep*>(this)->FUN_00c59fd0(flags, pPayload); }
+__forceinline void SP::cMissionPlayerUFO::CalcMaxTravelDistance()
+{ reinterpret_cast<SP::cSPSimulatorPlayerUFO_s00ff_c230*>(this)->CalcMaxTravelDistance(); }
+
+namespace SP {
+namespace {
+__forceinline void* cStarSysH474b0::GetSolarSystem()
+{ return reinterpret_cast<void*>(reinterpret_cast<S_00c8b770*>(this)->Get()); }
+__forceinline void* cExpH474b0::FUN_00c59fb0(int i)
+{ return reinterpret_cast<void*>(reinterpret_cast<cMissionMultiStep*>(this)->FUN_00c59fb0(i)); }
+__forceinline void* __cdecl GetPlayerHomePlanet474b0()
+{ return ::GetPlayerHomePlanet(); }
+__forceinline void* __cdecl GetActivePlanet474b0()
+{ return SP::GetActivePlanet(); }
+__forceinline void* __cdecl FUN_01021230_474b0()
+{ return reinterpret_cast<void*>(SP::GetActiveStarID()); }
+}
+}
+
+extern "C" float g_146d130 = 1.0f;             // 0x0146d130
+extern "C" float g_146d134 = 3.402823466e+38f; // 0x0146d134, FLT_MAX
+extern const float g_Inv255 = 1.0f / 255.0f;   // 0x013eecd4

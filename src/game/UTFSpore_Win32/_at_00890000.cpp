@@ -105,7 +105,7 @@ extern int gMirrorTableLast;
 
 // @ 0x0089e5e0
 namespace EA { namespace Text {
-CharCategory GetCharCategory(Char nChar)
+__declspec(noinline) CharCategory GetCharCategory(Char nChar)
 {
     const size_t           kCCTableSize = sizeof(gCharCategoryTable) / sizeof(gCharCategoryTable[0]);
     const CharCategoryInfo cciTemp      = { nChar, 0, 0, 0 };
@@ -120,43 +120,16 @@ CharCategory GetCharCategory(Char nChar)
 }
 }}  // namespace EA::Text
 
-extern "C" int __cdecl FUN_0089e5e0(...);
-
-// @ 0x0089e680
-extern "C" bool __cdecl FUN_0089e680(int a4)
+namespace EA { namespace Text {
+bool IsGraphemeExtend(Char nChar)
 {
-    int t1001;
-    int t1005;
-    int t1006;
-    int t1007;
-    int t1008;
-    int t2;
-    int t1009;
-    int t1010;
-    bool t1011;
-    bool t1013;
-    t1001 = (int)((int)(a4));
-    t1005 = (int)FUN_0089e5e0((unsigned int)(t1001));
-    t1006 = (int)((int)1);
-    t1007 = (int)(t1005);
-    t1008 = (int)(t1006 << (unsigned char)(t1007));
-    t2 = (int)(t1008 & (int)7168);
-    if (t2 != (int)0) {
-        t1005 = (int)((int)2381);
-        if ((unsigned short)(t1001) != (unsigned short)(t1005)) {
-            t1009 = (int)((int)3642);
-            if ((unsigned short)(t1001) != (unsigned short)(t1009)) {
-                t1010 = (int)((int)847);
-                if ((unsigned short)(t1001) != (unsigned short)(t1010)) {
-                    t1011 = true;
-                    return (bool)(t1011);
-                }
-            }
-        }
-    }
-    t1013 = false;
-    return (bool)(t1013);
+    const int nCategory = GetCharCategory(nChar);
+    // Categories 10-12 are the combining marks; three of them still break.
+    if (((1 << nCategory) & 0x1c00) != 0 && nChar != 0x94d && nChar != 0xe3a && nChar != 0x34f)
+        return true;
+    return false;
 }
+}}  // namespace EA::Text
 
 extern "C" unsigned char g_0142fde0[];
 

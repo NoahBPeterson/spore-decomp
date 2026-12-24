@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPEditors/SPUISettings.cpp  ?IsTimeUp@LimitStopwatch_s005f_e1d0@EA@@QBE_NXZ  005ff1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?Shutdown@cAudioTab@SP@@UAEXXZ  005ff2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPUISettings.cpp  ?RestoreSettingsFromEntry@cAudioTab_s005f_f230@SP@@QAEXXZ  005ff2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ?RestoreSettingsFromEntry@cAudioTab@SP@@UAEXXZ  005ff2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?DoMessageTab@cGameTab_s005f_f230@SP@@QAE_NPAVIWindow_s005f_f230@UTFWin@EA@@PBUMessage_s005f_f230@45@@Z  005ff370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?RestoreSettingsFromEntry@cGameTab@SP@@UAEXXZ  005ff460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?Shutdown@cOnlineTab_s005f_f230@SP@@QAEXXZ  005ff4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -24,7 +24,7 @@
 ../src/game/SPEditors/SPUISettings.cpp  ?FE0@GraphicsTabF10@@QAEXXZ  00603fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?HandleMessage@Handler14@@QAE_NIPAX@Z  006041f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?SaveAllSettings@cSPUISettings14@@QAEXXZ  00604860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPUISettings.cpp  ?RestartTimer@cTimedObject@@QAEXXZ  005ff230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ?RestartTimer@cCreditsTab@SP@@QAEXXZ  005ff230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ??$do_copy@USettingsRecord@@@copy_backward_impl@eastl@@SAPAUSettingsRecord@@PAU2@00@Z  00601d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?init_profile_data@cGraphicsTab_s0060_2940@@QAEXXZ  00603650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?AddTab@cSPUISettings_s0060_2940@@QAEXPAUcSettingsTab_s0060_2940@@PB_WI@Z  006031c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

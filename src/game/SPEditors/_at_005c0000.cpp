@@ -44,6 +44,8 @@
 #include "cSPUIPropertyLayout.h"
 #include "SP/Accessor.h"
 void operator delete[](void*);  // 0x00f47380
+struct VecAutoRef { void* erase(void* first, void* last); };
+struct C_005c9c30 { void Run(); };
 namespace SP {
 struct PaletteHolder {  // defined in SPEditors/SPEditorPaletteCategoryUI.cpp
     void SetVisibility(bool);  // 0x005c2960
@@ -649,13 +651,17 @@ class RefPtr_s005c_6340 {
 }
 namespace SP {
 // palette-filter object (0x5c64e0 ctor / 0x5c6530 dtor) and its key checks
-struct FilterKey { uint32_t lo, hi; };
-FilterKey MakeFilterKey(void* a, void* b);  // 0x00593980 (__cdecl, 64-bit result)
+unsigned __int64 MakeItemId(unsigned int group, unsigned int instance);  // 0x00593980
+class cCollectableItems {
+ public:
+  bool IsItemVisible(unsigned __int64 id);  // 0x005950c0
+  bool IsItemNew(unsigned __int64 id);      // 0x00595190
+};
 class SwatchInfo {
  public:
-  bool Accepts(FilterKey key);   // 0x005950c0
-  bool Rejects(FilterKey key);   // 0x00595110
-  bool Matches(FilterKey key);   // 0x00595190
+  __forceinline bool Accepts(unsigned __int64 id) { return ((cCollectableItems*)this)->IsItemVisible(id); }
+  bool Rejects(unsigned __int64 id);   // 0x00595110
+  __forceinline bool Matches(unsigned __int64 id) { return ((cCollectableItems*)this)->IsItemNew(id); }
 };
 
 class cPaletteFilterBase {
@@ -930,10 +936,11 @@ class ARC {
 };
 }
 namespace SP {
+class cSPPaletteCategoryUI_s005c_4500 { public: void Shutdown(); };
 class cSPPaletteCategoryUI_s005c_a070 {
  public:
-  void Shutdown();
-  bool IsPaintByNumber();
+  __forceinline void Shutdown() { ((cSPPaletteCategoryUI_s005c_4500*)this)->Shutdown(); }
+  __forceinline bool IsPaintByNumber() { return ((SP::cSPPaletteCategoryUI*)this)->IsPaintByNumber(); }
 };
 class cSPPaletteSubCategoryUI_s005c_a070 : public EA::UTFWin::IWinProc_s005c_a070 {
  public:
@@ -960,6 +967,11 @@ class cSPPaletteUI_s005c_a070 {
 };
 }
 namespace eastl {
+template <>
+__forceinline ARC<SP::cSPPaletteCategoryUI_s005c_a070>* sp_vec<ARC<SP::cSPPaletteCategoryUI_s005c_a070> >::erase(
+    ARC<SP::cSPPaletteCategoryUI_s005c_a070>* first, ARC<SP::cSPPaletteCategoryUI_s005c_a070>* last) {
+  return (ARC<SP::cSPPaletteCategoryUI_s005c_a070>*)((::VecAutoRef*)this)->erase(first, last);
+}
 template <>
 inline void sp_vec<ARC<SP::cSPPaletteCategoryUI_s005c_a070> >::clear() {
   erase(mpBegin, mpEnd);
@@ -1021,7 +1033,7 @@ class sp_ref_vector_s005c_9230 {
   T* mpCapacity;
   int mAllocator[2];
   sp_ref_vector_s005c_9230() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  ~sp_ref_vector_s005c_9230();
+  __forceinline ~sp_ref_vector_s005c_9230() { ((::C_005c9c30*)this)->Run(); }
   unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
   T& operator[](unsigned int i) { return mpBegin[i]; }
 };
@@ -1264,7 +1276,7 @@ cPaletteFilter::~cPaletteFilter() {}
 namespace SP {
 bool cPaletteFilter::CheckAccepts(SwatchInfo* target) {
   if (target)
-    return target->Accepts(MakeFilterKey(mpB, mpA));
+    return target->Accepts(MakeItemId((unsigned int)(void*)mpB, (unsigned int)(void*)mpA));
   return true;
 }
 }  // namespace SP
@@ -1273,7 +1285,7 @@ bool cPaletteFilter::CheckAccepts(SwatchInfo* target) {
 namespace SP {
 bool cPaletteFilter::CheckMatches(SwatchInfo* target) {
   if (target)
-    return target->Matches(MakeFilterKey(mpB, mpA));
+    return target->Matches(MakeItemId((unsigned int)(void*)mpB, (unsigned int)(void*)mpA));
   return false;
 }
 }  // namespace SP

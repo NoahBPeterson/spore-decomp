@@ -2,6 +2,6 @@
 ../src/game/UTFSpore_Win32/_at_00890000.cpp  ??0Layout@Text@EA@@QAE@XZ  00890f50  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00890000.cpp  ?CompareFontCallback@@YAHPAUIFontCompareTarget@Text@EA@@HHH@Z  00890f60  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00890000.cpp  ?GetCharCategory@Text@EA@@YA?AW4CharCategory@12@_W@Z  0089e5e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00890000.cpp  _FUN_0089e680  0089e680  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00890000.cpp  ?IsGraphemeExtend@Text@EA@@YA_N_W@Z  0089e680  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00890000.cpp  _FUN_0089ed20  0089ed20  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00890000.cpp  ?StackAllocatorCoreFree@Text@EA@@YAXPAX0@Z  0089ed40  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

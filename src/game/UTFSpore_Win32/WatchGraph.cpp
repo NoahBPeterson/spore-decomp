@@ -7,11 +7,14 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/UTFWinControls/IScrollbarDrawable.h"
 #include "EA/UTFWinControls/IWinScrollbar.h"
+#include "EA/UTFWin/MultiHeapObject.h"
 #include <stddef.h>
 #include <math.h>
 #include <intrin.h>
 void operator delete[](void*);  // 0x00f47380
+struct IRenderMode;
 struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    struct Batch2D* Begin2D(IRenderMode* mode);  // 0x0095bc10
     void End2D();  // 0x0095bb20
 };
 
@@ -21,8 +24,6 @@ typedef unsigned char  u8;
 static inline u32  ld32(char* b, u32 off) { return *(u32*)(b + off); }
 static inline void st32(char* b, u32 off, u32 v) { *(u32*)(b + off) = v; }
 void  IntrusiveList_dtor(char* list);                                // 0x00620230
-void  Obj962740_f(char* p);                                          // 0x00962740  base dtor
-void  MultiHeapObject_delete(void* p);                               // 0x00951330
 // ---- items of slice s00992480 end
 
 // ---- items of slice s009913d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -32,8 +33,11 @@ extern void* g_vtbl_1445f58;   // 0x01445f58  WatchGraph::vftable (IWindow subob
 #pragma intrinsic(fabs)
 double __cdecl iat_floor(double x);                       // 0x011e0906
 void* __cdecl FUN_011e073e(void* dst, int value, unsigned int n);   // 0x011e073e memset
-struct WindowLayout { WindowLayout(); };  // 0x00962a10 (EA::UTFWin::Window::Window); defined in UTFSpore_Win32/Window.cpp
-struct IWinSub { void SetFlag(unsigned int flag, unsigned char on); };  // 0x00961760  Window::SetFlag
+struct WindowLayout {  // EA::UTFWin::Window; defined in UTFSpore_Win32/Window.cpp
+    WindowLayout();                                  // 0x00962a10
+    virtual ~WindowLayout();                         // 0x00962740
+    virtual void SetFlag(unsigned int flag, bool on);  // 0x00961760
+};
 namespace eastl {
 struct intrusive_list_node_s0099_13d0 {
     intrusive_list_node_s0099_13d0* mpNext;
@@ -48,9 +52,7 @@ struct RectF { float left, top, right, bottom; };
 namespace EA {
 namespace UTFWin {
 }} struct Batch2D; namespace EA { namespace UTFWin { using ::Batch2D;
-struct RenderCtx {
-    Batch2D* Begin2D(void* mode);              // 0x0095bc10
-};
+struct RenderCtx;
 }
 }
 namespace EA {
@@ -208,8 +210,8 @@ EA::UTFWinControls::WatchGraph::WatchGraph()
     mbClip = true;
     mHistorySize = 0;
     mHistoryCount = 0;
-    ((IWinSub*)((char*)this + 4))->SetFlag(0x10, 1);
-    ((IWinSub*)((char*)this + 4))->SetFlag(8, 1);
+    ((WindowLayout*)((char*)this + 4))->WindowLayout::SetFlag(0x10, true);
+    ((WindowLayout*)((char*)this + 4))->WindowLayout::SetFlag(8, true);
 }
 
 struct WatchChannelBase { int mField0; };
@@ -248,7 +250,7 @@ void EA::UTFWinControls::WatchGraph::OnAreaChanged(EA::UTFWin::RectF* r)
 bool EA::UTFWinControls::WatchGraph::OnRebuild(void* ctx)
 {
     EA::UTFWin::RenderCtx* pCtx = (EA::UTFWin::RenderCtx*)ctx;
-    EA::UTFWin::Batch2D* b = pCtx->Begin2D(0);
+    EA::UTFWin::Batch2D* b = ((::RenderCtx*)pCtx)->Begin2D(0);
     float w = *(float*)((char*)this + 0xa0) - *(float*)((char*)this + 0x98);
     float h = *(float*)((char*)this + 0xa4) - *(float*)((char*)this + 0x9c);
     b->b1(0x563d517f);
@@ -353,7 +355,6 @@ extern "C" bool __fastcall FUN_00992480(char* self, int)
 }
 
 struct C_00620230_s00992550 { void __thiscall FUN_00620230(); };
-struct C_00962740_s00992550 { void __thiscall FUN_00962740(); };
 // @ 0x00992550
 extern "C" int __fastcall FUN_00992550(char* self, int, int a4)
 {
@@ -361,9 +362,9 @@ extern "C" int __fastcall FUN_00992550(char* self, int, int a4)
     *(void**)(self + 4) = &g_vtbl_1445f58;
     ((WatchGraph*)self)->Clear();
     ((C_00620230_s00992550*)(self + 0x20c))->FUN_00620230();
-    ((C_00962740_s00992550*)self)->FUN_00962740();
+    ((WindowLayout*)self)->WindowLayout::~WindowLayout();
     unsigned char t4 = (unsigned char)((unsigned char)a4 & (unsigned char)1);
     if (t4 != 0)
-        MultiHeapObject_delete(self);
+        EA::UTFWin::MultiHeapObject::operator delete(self);
     return (int)self;
 }

@@ -148,7 +148,7 @@ struct cPlanet_s00c8_30f0 {
 struct TerraformingMgr { void F670(); };
 
 uint32_t* eastl_find_00ac0d80(uint32_t* first, uint32_t* last, uint32_t* key);
-namespace SP { void   CalculateWaterScoreRange(void* out, float a, float b); }
+void TerraBlend(float* out, float a, float b);   // 0x00fc20e0
 struct SimCivObject_c7;
 struct WorldObject_c7;
 bool   SimCivObject_IsHomePlanetOfPlayer(SimCivObject_c7* self, WorldObject_c7* pObj, char flag);
@@ -191,7 +191,7 @@ void TObj::F_c70aa0(float f) {
     cPlanet_s00c8_30f0* self = (cPlanet_s00c8_30f0*)this;
     if (self->mpPlanet != 0) {
         MinMax mm;
-        SP::CalculateWaterScoreRange(&mm, self->mpPlanet->mB0, self->mpPlanet->mB4);
+        TerraBlend((float*)&mm, self->mpPlanet->mB0, self->mpPlanet->mB4);
         f = SseClamp(f, mm.mn, mm.mx);
         self->mpPlanet->mB8 = f;
     }

@@ -106,10 +106,13 @@ struct FontMetrics { public:
 namespace EA {
 namespace XHTML {
 namespace Style {
+struct LengthContext;
 struct Length {
     float mValue;   // +0
     int mUnits;     // +4
-    float ToPixels(float reference, const FontMetrics& fm) const;   // 0x008f95c0
+    float ToPixels(float reference, const LengthContext* context) const;   // 0x008f95c0
+    __forceinline float ToPixels(float reference, const FontMetrics& fm) const
+    { return ToPixels(reference, reinterpret_cast<const LengthContext*>(&fm)); }
 };
 }
 }

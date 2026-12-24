@@ -8,6 +8,7 @@ char * StringCopy(char *, char const *);
 char * StringAppend(char *, char const *);
 #pragma intrinsic(memcpy)
 
+void* StreamImpl_new(unsigned int);                           // 0x011e6d20  StreamImpl::operator_new
 extern "C" {
 __declspec(dllimport) int   __stdcall CloseHandle(void*);
 __declspec(dllimport) int   __stdcall FindClose(void*);
@@ -27,14 +28,13 @@ __declspec(dllimport) int   __stdcall RemoveDirectoryA(const char*);
 __declspec(dllimport) void* __stdcall CreateFileA(const char*, unsigned long, unsigned long, void*, unsigned long, unsigned long, void*);
 
 void  FUN_011ea8f0(void*, int);                             // 0x011ea8f0  rw::core::stdc::MemClear
-void* FUN_011e6d20(unsigned int);                           // 0x011e6d20  StreamImpl::operator_new
 }
 char* rw_stdc_StringnCopy(char* dst, const char* src, int n);   // 0x011eba20
 
 // data
 extern "C" int   g_driveNames[26];                      // 0x015d0628  "a:\\" ... "z:\\"
-extern "C" char  g_driveList[0x68];                        // 0x016f4b88  filled by DriveListGet
-extern "C" void* g_rwFsAllocator;                          // 0x016f4b10  rw::core::filesys allocator
+extern const char* g_driveList[26];                        // 0x016f4b88  filled by DriveListGet
+extern unsigned int g_rwFsAllocator;                       // 0x016f4b10  rw::core::filesys allocator
 
 // rw::core::filesys stream: HANDLE + read/write offset, 0x10 bytes.
 struct StreamImpl
@@ -259,7 +259,7 @@ int FUN_011ebd30(void)
 	{
 		if ((mask & (1u << i)) != 0)
 		{
-			((int*)g_driveList)[n] = g_driveNames[i];
+			g_driveList[n] = (const char*)g_driveNames[i];
 			++n;
 		}
 		++i;
@@ -347,7 +347,7 @@ StreamImpl* PCFileDeviceDriver::Open(const char* path, unsigned int mode, unsign
 	void* h = CreateFileA(openPath, access, 1, 0, disposition, share, 0);
 	if (h != (void*)0xffffffff)
 	{
-		StreamImpl* s = (StreamImpl*)FUN_011e6d20(0x10);
+		StreamImpl* s = (StreamImpl*)StreamImpl_new(0x10);
 		if (s != 0)
 		{
 			s->m_handle   = h;
@@ -363,7 +363,7 @@ StreamImpl* PCFileDeviceDriver::Open(const char* path, unsigned int mode, unsign
 		void* h2 = CreateFileA(path, access, 1, 0, disposition & 0xfffffffd | 1, share, 0);
 		if (h2 != (void*)0xffffffff)
 		{
-			StreamImpl* s = (StreamImpl*)FUN_011e6d20(0x10);
+			StreamImpl* s = (StreamImpl*)StreamImpl_new(0x10);
 			if (s != 0)
 			{
 				s->m_handle   = h2;
@@ -399,7 +399,7 @@ struct FindHandleNode_s011ebf70 {
     int pad04;
     int state8, stateC;
     FindHandleNode_s011ebf70(void* f) { state8 = 0; stateC = 0; find = f; }
-    static void* operator new(unsigned int size) { return FUN_011e6d20(size); }
+    static void* operator new(unsigned int size) { return StreamImpl_new(size); }
     static void operator delete(void*) {}
 };
 // @ 0x011ebf70
@@ -435,3 +435,5 @@ unsigned long long __stdcall f_011ec070(int, int, int, int, int, int) { return 0
 // @ 0x011ec080
 unsigned long long __stdcall f_011ec080(int) { return 0; }
 
+// Globals this file owns
+const char* g_driveList[26];   // 0x016f4b88

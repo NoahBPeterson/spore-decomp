@@ -74,11 +74,33 @@ struct cInteractionTarget {  // defined in SPGonzago/InteractionTarget.cpp
     void FUN_00ac0520();  // 0x00ac0520
 };
 namespace SP {
-struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
+struct Base0_00c3f9b0 {
+    virtual void v0() = 0;
+};
+struct Base1_00c3f9b0 {
+    virtual void v1() = 0;
+};
+struct cGameData_s00b1_81d0 : public Base0_00c3f9b0, public Base1_00c3f9b0 {  // defined in SPGonzago/SPGameData.cpp
+    uint8_t mPad[0x34 - 8];
+    cGameData_s00b1_81d0();                  // 0x00b18660
+    bool Init(void* pData, int a, int b);    // 0x00b18400
     void DtorBody();  // 0x00b184c0
 }; }
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int type) const;  // 0x00b18460
+};
+struct FieldVec;
+struct VarListSerializer {  // defined in SPEngine/SPLoadSaveHelp.cpp
+    int GetFields(FieldVec& fields);  // 0x00695960
+};
+struct cCombatant {  // defined in SPGonzago/SPCombatant.cpp
+    ~cCombatant();  // 0x00bfcd00
+};
+struct Spatial;
+extern "C" void __fastcall FUN_00c8a420(Spatial* pSpatial) throw(...);  // SPGonzago/SPSpatialObject.cpp
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream*, const unsigned int*, unsigned int, int); } }  // 0x0093aa70
 using SP::cVarListSerializer;
 using SP::cOrnament;
 using SP::cHitSphere;
@@ -132,7 +154,6 @@ public:
     virtual IOStream* GetStream();
     virtual void ReadBlock(void* pDest, int nCount);
 };
-void WriteUint32(IOStream* pStream, void* pSource, int nCount, int bFlag);
 class cSpatialObject : public IRefCounted {
 public:
     virtual void v14() = 0;
@@ -257,7 +278,7 @@ namespace RetailInteractableObject {
 class cGameData {
     uint32_t mStorage[0x34 / 4];
 public:
-    void* AsInterface(uint32_t type); // 0x00b18460, thiscall, ret 4
+    void* AsInterface(uint32_t type) { return ((cGameData_s00b1_8460*)this)->AsInterface(type); } // 0x00b18460
     bool Write(void* data); // 0x00b18590
     bool Read(void* data); // 0x00b18600
     int GetFieldValues(InteractableFields& fields); // 0x00b18420
@@ -381,18 +402,16 @@ extern float g_f168df30;         // 0x0168df30
 
 // ---- items of slice s00c3daa0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct FnB184c0 { };                      // 0x00b184c0 cGameData::~cGameData
-struct FnBfcd00 { void __thiscall f(); };                      // 0x00bfcd00
 struct FnAc0520 { };                      // 0x00ac0520
-struct FnC8a420 { void __thiscall f(); };                      // 0x00c8a420
 // ---- items of slice s00c3daa0 end
 
 // @ 0x00c3f250
 void cInteractableObject::Shutdown()
 {
     ((cInteractionTarget*)((uint8_t*)this + 0x210))->FUN_00ac0520();
-    ((FnBfcd00*)((uint8_t*)this + 0x148))->f();
+    ((cCombatant*)((uint8_t*)this + 0x148))->~cCombatant();
     *(uint32_t*)((uint8_t*)this + 0x144) = (int)g_1466c14;
-    ((FnC8a420*)((uint8_t*)this + 0x70))->f();
+    FUN_00c8a420((Spatial*)((uint8_t*)this + 0x70));
     *(uint32_t*)((uint8_t*)this + 0x34) = (int)g_146c56c;
     _ReadWriteBarrier();
     IRefCounted* pOwner = *(IRefCounted**)((uint8_t*)this + 0x6c);
@@ -438,16 +457,6 @@ void RetailInteractableObject::cInteractableObject::SetModelState(int nState, bo
         Spatial()->GetModel()->SetModelVariant(Spatial()->GetModelVariant(nState, 1, 0));
 }
 
-struct Base0_00c3f9b0 {
-    virtual void v0() = 0;
-};
-struct Base1_00c3f9b0 {
-    virtual void v1() = 0;
-};
-struct cGameData_00c3f9b0 : public Base0_00c3f9b0, public Base1_00c3f9b0 {
-    uint8_t mPad[0x34 - 8];
-    cGameData_00c3f9b0(); // 0x00b18660
-};
 struct SpatialObjS_s00b308f0 {
     virtual void vs() = 0;
     uint8_t mPad[0x108 - 0x34 - 4];
@@ -457,7 +466,7 @@ struct Ptr10c_00c3f9b0 {
     void* p;
     Ptr10c_00c3f9b0() : p(0) { _ReadWriteBarrier(); }
 };
-class cInteractableObject_00c3f9b0 : public cGameData_00c3f9b0, public SpatialObjS_s00b308f0 {
+class cInteractableObject_00c3f9b0 : public SP::cGameData_s00b1_81d0, public SpatialObjS_s00b308f0 {
 public:
     void* m108;
     Ptr10c_00c3f9b0 m10c;
@@ -491,9 +500,6 @@ cInteractableObject::cInteractableObject()
 extern void* g_vtbl_0146ca90[];
 extern void* g_vtbl_0146ca7c[];
 extern void* g_vtbl_0146c9b8[];
-struct InteractableDtorHelper_00c3fa70 {
-    void FUN_00c8a420();
-};
 // @ 0x00c3fa70
 void cInteractableObject::Destroy()
 {    struct VObj10c {
@@ -510,10 +516,7 @@ void cInteractableObject::Destroy()
         void* vtbl0;
         void* vtbl4;
         uint8_t pad08[0x2c];
-        union {
-            void* spatialVtbl;
-            InteractableDtorHelper_00c3fa70 spatial;
-        };
+        void* spatialVtbl;
         uint8_t pad38[0xd0];
         IRefCounted* p108;
         VObj10c* p10c;
@@ -529,7 +532,7 @@ void cInteractableObject::Destroy()
         self->p10c->v64();
     if (self->p108 != nullptr)
         self->p108->Release();
-    self->spatial.FUN_00c8a420();
+    FUN_00c8a420((Spatial*)&self->spatialVtbl);
     ((SP::cGameData_s00b1_81d0*)this)->DtorBody();}
 
 // @ 0x00c3fad0
@@ -562,19 +565,19 @@ extern "C" SP::cDataSerializerGeneric gInteractableSpatialSerializerList[]; // 0
 int RetailInteractableObject::cInteractableObject::GetFieldValues(InteractableFields& fields)
 {
     SP::cVarListSerializer spatial((char*)this + sizeof(cGameData), gInteractableSpatialSerializerList, 0x1a80d26);
-    int count = spatial.GetFields(fields);
+    int count = ((VarListSerializer*)&spatial)->GetFields((FieldVec&)fields);
     count += cGameData::GetFieldValues(fields);
     SP::cVarListSerializer own(this, gInteractableSerializerList, 0x1a80d26);
-    return own.GetFields(fields) + count;
+    return ((VarListSerializer*)&own)->GetFields((FieldVec&)fields) + count;
 }
 
 // @ 0x00c3fb00
 bool RetailInteractableObject::cInteractableObject::Write(void* data)
 {
     InteractableStreamHolder* __restrict holder = ((InteractableArchive*)data)->GetStreamHolder();
-    uint32_t type = 0x398420d;
+    unsigned int type = 0x398420d;
     IOStream* stream = holder->GetStream();
-    WriteUint32(stream, &type, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, &type, 1, 0);
     bool ok;
     if (cSpatialObject::Write(data) && cGameData::Write(data))
         ok = true;
@@ -611,7 +614,7 @@ bool RetailInteractableObject::cInteractableObject::Read(void* data)
 // @ 0x00c3fc80
 bool cInteractableObject::InitFromDefinition(void* pData, int a, uint flags)
 {
-    if (!cGameData::Init(pData, a, flags))
+    if (!((SP::cGameData_s00b1_81d0*)this)->Init(pData, a, flags))
         return false;
 
     void* pDefinition = *(void**)((uint8_t*)pData + 0xc);

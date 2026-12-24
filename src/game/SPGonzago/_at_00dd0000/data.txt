@@ -13,3 +13,10 @@
 016a10cc gZeroTranslation
 016a10e0 gIdentityRotation
 016a0b08 gpGalaxyStarLinks
+016a0b0c g_v0b0c
+016a0ba4 g_v0ba4
+016a0c00 g_boidGlobal
+016a0fd8 g_scaleHi
+016a0fe8 g_scaleLo
+016a1018 g_dLo
+016a1028 g_dHi

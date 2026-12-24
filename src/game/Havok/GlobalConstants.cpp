@@ -9,6 +9,7 @@ extern const float hk_zero = 0.0f;  // 0x01485378
 extern const float DAT_0149e068 = 0.4052847f;  // 0x0149e068
 extern const float DAT_014a1c00 = 3.1415927f;  // 0x014a1c00
 extern const float _HK_REAL_EPSILON = 1.1920929e-07f;  // 0x014a23a4
+extern const char hkMonitorTimerEndTag[] = "Et";  // 0x0149cc34
 extern const char hkTtMultiSphereTri[] = "TtMultiSphereTri";  // 0x014a4570
 extern const signed char g_triRegionVertex[16] = { -1, -1, 2, -1, 1, -1, -8, -1, 0, -1, -7, -1, -6, -1, -1, -1 };  // 0x014a5e60
 extern const signed char g_triEdgeTable[2] = { 2, 0 };  // 0x014a5e70

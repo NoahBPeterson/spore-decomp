@@ -45,7 +45,7 @@ struct WString_s00849f70 : public eastl::basic_string<wchar_t> {
     WString_s00849f70(unsigned n, wchar_t c, const void* alloc = 0);  // @ 0084a780
     WString_s00849f70(const WString_s00849f70& o);        // @ 0084a7e0
     WString_s00849f70(wchar_t c);               // @ 0084aa60
-    void AllocateSelf(unsigned n);    // 0x00429760
+    void AllocateSelf(unsigned n);    // 0x00429760, forwards to the string stand-in below
     void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd);
 };
 inline void FreeWString(WString_s00849f70& s) {
@@ -99,8 +99,7 @@ struct IMECompositionStringDataEx {
     bool mbCompositionStarted;      // +0x5c
     bool mbResultSuccess;           // +0x5d
     char  mPad5e[2];
-    IMECompositionStringDataEx();   // @ 0084a700
-    void Construct();               // 0x0084a700: the constructor above, called on raw storage (no null check)
+    __declspec(noinline) IMECompositionStringDataEx();   // @ 0084a700
     ~IMECompositionStringDataEx();  // @ 0084a6a0
     void Reset();                   // @ 0084ac50
 };
@@ -238,7 +237,7 @@ extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);   // 0x011e07
 extern "C" void* __cdecl memset(void*, int, unsigned int);           // 0x011e073e
 extern "C" unsigned __stdcall ImmGetCandidateListW(void* hIMC, unsigned nIndex, void* pBuf, unsigned nBufLen); // 0x01209528
 extern "C" __declspec(dllimport) int   __stdcall ImmSetOpenStatus(void* hIMC, int bOpen);
-extern "C" int __stdcall ImmDisableTextFrameService_s0084b2e0(unsigned dwThreadId);        // 0x01209522
+extern "C" int __stdcall ImmDisableTextFrameService(unsigned dwThreadId);        // 0x01209522
 extern "C" char g_141cb28[];   // IMEServer vtable
 extern "C" char g_141cb78[];   // IMEServerWin32 vtable
 extern "C" char g_141cb6c[];   // IMEServerWin32 IHandler vtable
@@ -246,10 +245,6 @@ extern "C" void* g_13eb394[];
 extern "C" __declspec(dllimport) long  __stdcall DefWindowProcA(void* hWnd, unsigned uMsg, unsigned wParam, long lParam);
 extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncpy(wchar_t*, const wchar_t*, unsigned);
 typedef unsigned int   uint32;
-// NOTE: 0x00423650 (eastl::basic_string<wchar_t>::assign(wchar_t const*, wchar_t const*)) is declared
-// only inline in SPCinematicManager.cpp and is never emitted, so no src/game object defines that mangled
-// name. Redirecting the assign call here resolves the symbol but creates a NEW REF the linker cannot
-// satisfy; this item is left OPEN. See work/ren/definitions.txt (only the ABV12@@Z overload is present).
 struct WStr_s0042_92a0 {
     wchar_t* mpBegin;    // +0x00
     wchar_t* mpEnd;      // +0x04
@@ -257,7 +252,6 @@ struct WStr_s0042_92a0 {
     unsigned mAllocator; // +0x0c (empty eastl::allocator padding; element stride 0x10)
 
     WStr_s0042_92a0() {}                                                 // trivial
-    WStr_s0042_92a0(wchar_t c);                                          // 0x0084aa60
     __forceinline WStr_s0042_92a0(const wchar_t* p, const wchar_t* pLast)
     {
         unsigned nAlloc = (pLast - p) + 1;
@@ -275,13 +269,25 @@ struct WStr_s0042_92a0 {
         mpEnd = mpBegin + n;
         *mpEnd = 0;
     }
-    WStr_s0042_92a0& assign(const wchar_t* first, const wchar_t* last);  // 0x00423650 (OPEN: no emitted definition)
+    void assign(const wchar_t* first, const wchar_t* last)               // 0x00423650
+    {
+        ((eastl::basic_string<wchar_t>*)this)->assign(first, last);
+    }
+    void AllocateSelf(unsigned n);                                       // 0x00429760
     WStr_s0042_92a0& operator=(const WStr_s0042_92a0& o)
     {
         if (this != &o)
             assign(o.mpBegin, o.mpEnd);
         return *this;
     }
+};
+__forceinline void WString_s00849f70::AllocateSelf(unsigned n) { ((WStr_s0042_92a0*)this)->AllocateSelf(n); }
+struct WString {   // defined in _at_00840000.cpp
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    unsigned mAllocPad;
+    WString(wchar_t c);                                                  // 0x0084aa60
 };
 struct WStringVec {
     WStr_s0042_92a0* mpBegin;    // +0x00
@@ -317,7 +323,6 @@ struct IMECompositionStringDataEx_s0084_af40 {
     IMECompositionStringDataEx_s0084_af40* Reset();                 // 0x0084b1a0
     void Clear();                                                   // 0x0084b1f0
     void ResizeCandidates(unsigned nCount);                         // 0x0084b260
-    void* InsertCandidates(WStr_s0042_92a0* pWhere, unsigned nCount, const WStr_s0042_92a0* pValue);  // 0x0084afc0
 };
 struct CANDIDATELIST {
     unsigned dwSize;       // +0x00
@@ -349,11 +354,9 @@ struct IMEServerWin32_s0084_af40 {
 };
 void  __cdecl eastl_VectorResize(void* pVec, unsigned nCount);            // 0x00999fb0
 void  __cdecl WStringPushBack(WStr_s0042_92a0* pStr, wchar_t ch);                 // 0x004f6510
-void* __cdecl CopyWStrings(void* pDst, const void* pFirst, const void* pLast);  // 0x0084ab40
-void  __cdecl VectorWStringDoDestroyValues(void* pVec, void* pFirst, void* pLast); // 0x0084aad0
+eastl::basic_string<wchar_t>* CopyWStrings(const eastl::basic_string<wchar_t>* first, const eastl::basic_string<wchar_t>* last,
+                                           eastl::basic_string<wchar_t>* dst);  // 0x0084ab40
 void  __cdecl IMECompositionStringDataExCtor(void* pThis);                // 0x0084a700
-extern "C" void* __stdcall ImmGetContext_s0084_af40(void* hWnd);                                        // 0x012094f2
-extern "C" int   __stdcall ImmReleaseContext_s0084_af40(void* hWnd, void* hIMC);                        // 0x012094e6
 // ---- items of slice s0084af40 end
 
 // @ 0x0084a540
@@ -759,19 +762,23 @@ void IMECompositionStringDataEx_s0084_af40::RebuildCandidates()
 
 // Declarations the functions below use (from s0084af40.cpp).
 namespace port_0084afc0 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+__forceinline void* Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
+{
+    return operator new[](size, name, flags, debugFlags, file, line);
+}
 }
 
 namespace port_0084afc0 {
-void __cdecl Deallocate(void* p);
+__forceinline void Deallocate(void* p) { operator delete[](p); }
 }
 
 namespace port_0084afc0 {
-extern const char kAllocatorName[];
+extern const char kAllocatorName[] = "EASTL";
 }
 
 namespace port_0084afc0 {
-extern const char kAllocatorFile[];
+extern const char kAllocatorFile[] =
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 }
 
 namespace port_0084afc0 {
@@ -857,7 +864,7 @@ struct ElementVector {
     Element* mpBegin;       // +0x00
     Element* mpEnd;         // +0x04
     Element* mpCapacity;    // +0x08
-    void InsertValues(Element* position, unsigned n, const Element& value);
+    __declspec(noinline) void InsertValues(Element* position, unsigned n, const Element& value);
 };
 }
 
@@ -953,20 +960,19 @@ void IMECompositionStringDataEx_s0084_af40::ResizeCandidates(unsigned nCount)
         empty.mpBegin = (wchar_t*)0x01667bac;
         empty.mpEnd = (wchar_t*)0x01667bac;
         empty.mpCapacity = (wchar_t*)0x01667bae;
-        InsertCandidates(mVectorAtZero.mpEnd, nCount - nHave, &empty);
+        ((port_0084afc0::ElementVector*)this)->InsertValues((port_0084afc0::Element*)mVectorAtZero.mpEnd, nCount - nHave,
+            *(const port_0084afc0::Element*)&empty);
     } else {
         WStr_s0042_92a0* pPos = mVectorAtZero.mpBegin + nCount;
-        WStr_s0042_92a0* pNewEnd = (WStr_s0042_92a0*)CopyWStrings(mVectorAtZero.mpBegin, mVectorAtZero.mpEnd, pPos);
-        VectorWStringDoDestroyValues(&mVectorAtZero, pNewEnd, mVectorAtZero.mpEnd);
+        WStr_s0042_92a0* pNewEnd = (WStr_s0042_92a0*)CopyWStrings((const eastl::basic_string<wchar_t>*)mVectorAtZero.mpBegin,
+            (const eastl::basic_string<wchar_t>*)mVectorAtZero.mpEnd, (eastl::basic_string<wchar_t>*)pPos);
+        ((WStringVector*)&mVectorAtZero)->DestroyValues((WString_s00849f70*)pNewEnd, (WString_s00849f70*)mVectorAtZero.mpEnd);
         mVectorAtZero.mpEnd = mVectorAtZero.mpEnd - (mVectorAtZero.mpEnd - pNewEnd);
     }
 }
 
 // Byte-exact lifted version of 0x0084b260 (the hand-written ResizeCandidates above stays for its callers).
 extern "C" unsigned char g_01667bae[];   // 0x01667bae (its terminating nul)
-extern "C" int __cdecl FUN_0084ab40(...); // 0x0084ab40
-struct C_0084aad0_s0084b260 { int FUN_0084aad0(unsigned int, unsigned int); };   // 0x0084aad0
-struct C_0084afc0_s0084b260 { int FUN_0084afc0(unsigned int, unsigned int, unsigned int); }; // 0x0084afc0
 
 // @ 0x0084b260
 extern "C" void __fastcall FUN_0084b260(char* self, int edx_unused, int a4)
@@ -1008,16 +1014,16 @@ extern "C" void __fastcall FUN_0084b260(char* self, int edx_unused, int a4)
         t1012 = (int)(t1000 - t1009);
         t1013 = (int)(t1004);
         (*(int*)&v_l16[2]) = (int)((int)g_01667bae);
-        ((C_0084afc0_s0084b260*)(t1013))->FUN_0084afc0((unsigned int)(t1005), (unsigned int)(t1012), (unsigned int)(t1011));
+        ((port_0084afc0::ElementVector*)(t1013))->InsertValues((port_0084afc0::Element*)t1005, t1012, *(const port_0084afc0::Element*)t1011);
         return;
     }
     t1019 = (int)(t1000 << (int)4);
     t1021 = (int)(t1019 + t1006);
     t1022 = (int)(t1021);
-    t1023 = (int)FUN_0084ab40((unsigned int)(t1005), (unsigned int)(t1005), (unsigned int)(t1022));
+    t1023 = (int)CopyWStrings((const eastl::basic_string<wchar_t>*)t1005, (const eastl::basic_string<wchar_t>*)t1005, (eastl::basic_string<wchar_t>*)t1022);
     t1026 = (int)(*(int*)((char*)(t1004) + 4));
     t1027 = (int)(t1004);
-    ((C_0084aad0_s0084b260*)(t1027))->FUN_0084aad0((unsigned int)(t1023), (unsigned int)(t1026));
+    ((WStringVector*)t1027)->DestroyValues((WString_s00849f70*)t1023, (WString_s00849f70*)t1026);
     t1031 = (int)(t1005 - t1022);
     t1032 = (int)(t1031 >> (int)4);
     t1033 = (int)(-t1032);
@@ -1034,7 +1040,7 @@ void* __fastcall IMEServerWin32Ctor(void* pThis)
     p[4] = 0;
     p[5] = 1;
     *(int*)(p + 8) = 0;
-    ((IMECompositionStringDataEx*)(p + 0xc))->Construct();
+    ((IMECompositionStringDataEx*)(p + 0xc))->IMECompositionStringDataEx::IMECompositionStringDataEx();
     ((IMECompositionStringDataEx_s0084_af40*)(p + 0x6c))->Reset();
     *(void**)(p + 0xbc) = (void*)(char*)g_13eb394;
     _ReadWriteBarrier();
@@ -1052,7 +1058,7 @@ void* __fastcall IMEServerWin32Ctor(void* pThis)
     wchar_t* s2 = (wchar_t*)(p + 0x78);
     wcsncpy(s2, L"en-us", 12);
     s2[11] = 0;
-    ImmDisableTextFrameService_s0084b2e0(0xffffffff);
+    ImmDisableTextFrameService(0xffffffff);
     return p;
 }
 
@@ -1062,7 +1068,7 @@ void IMEServerWin32_s0084_af40::SetIMECandidateListData(void* hWnd, unsigned uMs
     (void)nFlags;
     (void)uMsg;
 
-    void* hIMC = ImmGetContext_s0084_af40(hWnd);
+    void* hIMC = ImmGetContext(hWnd);
     if (hIMC != 0) {
         for (unsigned i = 0; i < 0x20; ++i) {
             if ((lParam & (1u << i)) == 0)
@@ -1087,10 +1093,10 @@ void IMEServerWin32_s0084_af40::SetIMECandidateListData(void* hWnd, unsigned uMs
             if (pList->dwStyle == 2 && pList->dwCount == 1) {
                 ((IMECompositionStringDataEx_s0084_af40*)&mCandidateData.mCandidates)->ResizeCandidates(1);
 
-                WStr_s0042_92a0 string((wchar_t)pList->dwOffset[0]);
+                WString string((wchar_t)pList->dwOffset[0]);
                 WStr_s0042_92a0* pDst = mCandidateData.mCandidates.mpBegin;
                 wchar_t* pBeg = string.mpBegin;
-                if (&string != pDst)
+                if ((WStr_s0042_92a0*)&string != pDst)
                     pDst->assign(pBeg, string.mpEnd);
 
                 int nSpare = (int)((char*)string.mpCapacity - (char*)pBeg) & 0xfffffffe;
@@ -1120,7 +1126,7 @@ void IMEServerWin32_s0084_af40::SetIMECandidateListData(void* hWnd, unsigned uMs
             mCandidateData.mnSelectionPosition = pList->dwSelection;
             operator delete[](pList);
         }
-        ImmReleaseContext_s0084_af40(hWnd, hIMC);
+        ImmReleaseContext(hWnd, hIMC);
     }
 
     mCandidateData.RebuildCandidates();

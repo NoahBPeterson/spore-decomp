@@ -32,12 +32,13 @@ void __thiscall FPSpecVec::DestroyRange(FPInputFileSpec* first, FPInputFileSpec*
 
 // @ 0x008daeb0
 struct P_008daeb0 { int x; };
-void adj_008daeb0(int*, int, int, int, int, P_008daeb0);
+struct SortNode;
+void FUN_008dadd0(SortNode**, int, int, int, SortNode*, int);      // 0x008dadd0
 extern "C" void FUN_008daeb0(int* first, int* last, P_008daeb0 pred) throw(...) {
   int bottom = last - first;
   if (2 <= bottom) {
     int hole = ((bottom - 2) >> 1) + 1;
-    do { --hole; adj_008daeb0(first, hole, bottom, hole, first[hole], pred); } while (hole != 0);
+    do { --hole; FUN_008dadd0((SortNode**)first, hole, bottom, hole, (SortNode*)first[hole], pred.x); } while (hole != 0);
   }
 }
 
@@ -63,8 +64,8 @@ void __thiscall CounterMap::FreeNodes(HNode** pArg, unsigned int n) {
 }
 
 // @ 0x0091a730
-struct VString { int a; int b; void AppendVSprintf(int, const int&); };
-VString* FUN_0091a730(VString* t, int x, int y) { t->b = t->a; t->AppendVSprintf(x, y); return t; }
+struct VString { int a; int b; VString* AppendVSprintf(const char* fmt, void* args); };
+VString* FUN_0091a730(VString* t, int x, int y) { t->b = t->a; t->AppendVSprintf((const char*)x, &y); return t; }
 struct cStrStub { void __cdecl Sprintf(char const* fmt, ...); };                      // 0x0091a730
 void __cdecl cStrStub::Sprintf(char const* fmt, ...) {
     va_list ap;
@@ -95,8 +96,8 @@ void __thiscall VariantMap::Clear(int* p, int n) {
 }
 
 // @ 0x00950850
-struct Sock { int a; int b; void AppendVSprintf(int, const int&); };
-extern "C" Sock* FUN_00950850(Sock* t, int x, int y) throw(...) { t->b = t->a; t->AppendVSprintf(x, y); return t; }
+struct Sock { int a; int b; int* AppendVSprintf(const char* fmt, void* args); };
+extern "C" Sock* FUN_00950850(Sock* t, int x, int y) throw(...) { t->b = t->a; t->AppendVSprintf((const char*)x, &y); return t; }
 
 // @ 0x00952790
 struct S_00952790 { unsigned d[0xa]; };

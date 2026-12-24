@@ -27,7 +27,7 @@ struct TerrainMgr {  // defined in SPGonzago/_at_00b1d870.cpp
     int Fn2();  // 0x00b1de80
 };
 struct cPlanetModel {  // defined in SPGonzago/_at_00b7daf0_b.cpp
-    unsigned int FUN_00b7e3b0(unsigned int, unsigned int);  // 0x00b7e3b0
+    struct Vec3* GetNormalAt(struct Vec3* out, const struct Vec3* pos);  // 0x00b7e3b0
 };
 struct MatOwner {  // defined in SPEngine/_at_006b0000.cpp
     void SetB(int, int);  // 0x006ba840
@@ -214,8 +214,13 @@ struct Transform {
 struct cPlanetModel_s00e8_c120 {
     const Vec3* DirectionToSurfacePosition(Vec3* out, const Vec3* in);   // 0x00b815a0
 };
-bool Vector3Equal(const Vec3* a, const Vec3* b);  // 0x004232c0 (cdecl)
-float* Matrix3FromQuaternion(float* out, const void* q);   // 0x0059c190 (cdecl)
+namespace rw { namespace math { namespace fpu {
+unsigned char operator==(Vector3Template<float, 0> const&, Vector3Template<float, 0> const&);  // 0x004232c0
+} } }
+namespace SP {
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out,
+    rw::math::fpu::QuaternionTemplate<float, 0> const& q);  // 0x0059c190
+}
 extern "C" Vec3  gPlanetFocusX;       // 0x0167ea30
 extern Vec3  gZeroVec;            // 0x016c4bd8
 struct cGameState { char pad[0xcc]; int mMode; };
@@ -744,10 +749,11 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
             && mpCreature->IsReady() && mpCreature->mbF90) {
             Transform tr;
             Vec3 p = *((const Vec3*)((CCM_s00c0_ddb0*)mpCreature)->e580());
-            if (Vector3Equal(&p, &gZeroVec))
+            if (rw::math::fpu::operator==((const rw::math::fpu::Vector3Template<float, 0>&)p,
+                    (const rw::math::fpu::Vector3Template<float, 0>&)gZeroVec))
                 p = *mpCreature->GetPosition();
             Vec3 dir;
-            ((::cPlanetModel*)SP::PlanetModel())->FUN_00b7e3b0((unsigned int)(&dir), (unsigned int)(&p));
+            ((::cPlanetModel*)SP::PlanetModel())->GetNormalAt(&dir, &p);
             ((::MatOwner*)&tr)->SetB((int)(&(Vec3(0.0f, 0.0f, 1.0f))), (int)(&(dir)));
             const Vec3* w = &p;
             Vec3 surf;
@@ -821,7 +827,8 @@ void SP::cCreatureView_s00e8_c120::HandleSimulationUpdate(int a, int b)
         tr.scale = mpCreature->GetScale();
         tr.count += 1;
         Mat3 m;
-        Matrix3FromQuaternion(m.m, mpCreature->GetOrientation());
+        SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)m.m,
+            *(const rw::math::fpu::QuaternionTemplate<float, 0>*)mpCreature->GetOrientation());
         tr.rot = m;
         tr.flags |= 2;
         tr.count += 1;

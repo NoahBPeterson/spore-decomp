@@ -133,7 +133,7 @@ public:
     void* FUN_0059b0b0(char flags);                    // 0x0059b0b0
     void SetTargetAngle(float angle, char update);       // 0x0059b2f0
     void FUN_0059b390();                               // 0x0059b390
-    void SetLastAnimationPlayed(bool b);                         // 0x0059b420
+    void SetLookAtEnabled(bool enabled);                         // 0x0059b420
     void SetTargetPosition(const float* pos, bool updatePosition, bool groundClamp);  // 0x0059b0f0
 };
 }
@@ -227,7 +227,10 @@ struct rbtree_iterator_s0059_b4b0 {
 }
 extern "C" void RBTreeInsert_009216a0(eastl::rbtree_node_base_s0059_b4b0* pNode, eastl::rbtree_node_base_s0059_b4b0* pNodeParent,
                                       eastl::rbtree_node_base_s0059_b4b0* pNodeAnchor, int insertionSide);  // 0x009216a0
-void RBTreeErase(eastl::rbtree_node_base_s0059_b4b0* pNode, eastl::rbtree_node_base_s0059_b4b0* pNodeAnchor);  // 0x00921880
+namespace eastl {
+struct rbtree_node_base;
+void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pNodeAnchor);   // 0x00921880
+}
 namespace eastl {
 template <typename K, typename V>
 class rbtree_s0059_b4b0 {
@@ -272,12 +275,12 @@ public:
         return iterator(pNodeNew);
     }
 
-    iterator erase(iterator position)
+    __declspec(noinline) iterator erase(iterator position)
     {
         const iterator iErase(position);
         --mnSize;
         ++position;
-        RBTreeErase(iErase.mpNode, &mAnchor);
+        eastl::RBTreeErase((eastl::rbtree_node_base*)iErase.mpNode, (eastl::rbtree_node_base*)&mAnchor);
         DoFreeNode(iErase.mpNode);
         return position;
     }
@@ -402,8 +405,7 @@ public:
 namespace SP {
 class cSPEditorAnimationManager_s0059_b4b0 : public EA::RefCountTemplate_s0059_b4b0<int> {
 public:
-    cSPEditorAnimationManager_s0059_b4b0();   // 0x0059dac0 (out of line)
-    void Init();                   // 0x0059db40
+    __forceinline void Init();      // 0x0059db40
     // Original vtable order: destructor / AddRef / Release at slots 0/4/8.
     virtual int AddRef() { return EA::RefCountTemplate_s0059_b4b0<int>::AddRef(); }
     virtual int Release() { return EA::RefCountTemplate_s0059_b4b0<int>::Release(); }
@@ -640,7 +642,11 @@ public:
             pRangeEnd = &mAnchor;
         return iterator((node_type*)pRangeEnd);
     }
-    iterator erase(iterator position);                                                // 0x0059C460
+    __forceinline iterator erase(iterator position)                                   // 0x0059C460
+    {
+        ::CreatureMap::iterator r = ((::CreatureMap*)this)->erase(*(::CreatureMap::iterator*)&position);
+        return *(iterator*)&r;
+    }
     node_type* DoCreateNode(const value_type& value)
     {
         node_type* const pNode = (node_type*)operator new[](
@@ -823,13 +829,13 @@ namespace SP {
 class cSPEditorAnimatedCreatureData_s0059_c4c0 : public EA::RefCountTemplate_s0059_c4c0<int> {
 public:
     cSPEditorAnimatedCreatureData_s0059_c4c0();                                         // 0x0059ACE0
-    void Init(cAnimatingCreature_s0059_c4c0* creature, cIModelWorld_s0059_c4c0* modelWorld);       // 0x0059AE20
+    __forceinline void Init(cAnimatingCreature_s0059_c4c0* creature, cIModelWorld_s0059_c4c0* modelWorld);   // 0x0059AE20
     void Shutdown();                                                         // 0x0059AE60
-    bool IsAnimInterruptible();                                              // 0x0059AE80
-    void SetLookAtTarget(const cSPVector3_s0059_c4c0& target, bool immediate);          // 0x0059AC60
-    void SetTargetPosition(const cSPVector3_s0059_c4c0& pos, bool immediate, bool raw); // 0x0059B0F0
-    void SetTargetAngle(float angle, bool immediate);                        // 0x0059B2F0
-    void SetLookAtEnabled(int enabled);                                      // 0x0059B420
+    __forceinline bool IsAnimInterruptible();                                // 0x0059AE80
+    __forceinline void SetLookAtTarget(const cSPVector3_s0059_c4c0& target, bool immediate);   // 0x0059AC60
+    __forceinline void SetTargetPosition(const cSPVector3_s0059_c4c0& pos, bool immediate, bool raw); // 0x0059B0F0
+    __forceinline void SetTargetAngle(float angle, bool immediate);          // 0x0059B2F0
+    __forceinline void SetLookAtEnabled(int enabled);                        // 0x0059B420
     void SetLastAnimationPlayed(uint32_t animID);                            // 0x007CD950 (folded)
 
     EA::AutoRefCount_s0059_c4c0<cAnimatingCreature_s0059_c4c0> mAnimatingCreature;   // +0x8
@@ -847,9 +853,7 @@ struct cCreatureBlockData { char pad_0[0x38]; cSPVector3_s0059_c4c0 mBounds[3]; 
 namespace SP {
 struct cCreatureRigData { };            // 0x006DF280
 }
-namespace SP {
-struct RefVector { RefVector& operator=(const void* src); };          // 0x0041EBE0
-}
+struct RefVector { RefVector& operator=(const RefVector& src); };      // 0x0041EBE0, SPGonzago/_at_00410000.cpp
 namespace SP {
 struct cCreatureBlock {
     cCreatureBlockData* mpData;   // +0x0
@@ -967,6 +971,7 @@ struct AnimVecS {
     void* mpBegin; void* mpEnd; void* mpCapacity;
     AnimVecS() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~AnimVecS();                                      // 0x004b5440
+    uint32_t mAllocator[2];   // eastl::sp_vector_allocator: the manager is 0x20 bytes
 };
 }
 namespace SP {
@@ -1008,7 +1013,7 @@ struct CreatureData {
     int   mField54;                           // +0x54
     char pad58[0x170 - 0x58];
     int   mField170;                          // +0x170
-    bool  HasAnyAnimation();                  // 0x0059ae80
+    __forceinline bool HasAnyAnimation();     // 0x0059ae80
     void  Update(unsigned int msec);          // 0x0059b4b0
     void  SetLastAnimationPlayed(unsigned int); // 0x007cd950
 };
@@ -1040,7 +1045,7 @@ namespace SP {
 extern "C" void  FUN_0062ffd0(void* first, void* last, void* dst) throw(...);           // 0x0062ffd0
 }
 namespace SP {
-extern void  Matrix3FromQuaternion(void* out, const void* quat);      // 0x0059c190
+extern rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const Quaternion& q);   // 0x0059c190
 }
 namespace SP {
 static const float kFOne = 1.0f;       // 0x01485720
@@ -1135,7 +1140,7 @@ struct cSmoothedVector_s0059ac60 {
 };
 
 // @ 0x0059ac60
-void cSmoothedVector_s0059ac60::SetTarget(const Vec_s005ab7a0& v, bool immediate)
+__declspec(noinline) void cSmoothedVector_s0059ac60::SetTarget(const Vec_s005ab7a0& v, bool immediate)
 {
     mTarget = v;
     if (immediate)
@@ -1212,7 +1217,7 @@ inline void AssignCreatureReference(Simulator::cAnimatingCreature*& destination,
 }
 
 // @ 0x0059ae20
-void Simulator::cAnimatedData::Init(Simulator::cAnimatingCreature* p, int a)
+__declspec(noinline) void Simulator::cAnimatedData::Init(Simulator::cAnimatingCreature* p, int a)
 {
     mField0c = a;
     AssignCreatureReference(mpCreature, p);
@@ -1232,18 +1237,52 @@ void Simulator::cAnimatedData::FUN_0059ae60()
 }
 
 // @ 0x0059ae80
-bool Simulator::cAnimatedData::IsAnimationInterruptible()
+__declspec(noinline) bool Simulator::cAnimatedData::IsAnimationInterruptible()
 {
     if (mpCreature->IsSomething(0))
         return true;
     return mField70;
 }
 
+__forceinline void SP::cSPEditorAnimatedCreatureData_s0059_c4c0::SetLookAtTarget(const cSPVector3_s0059_c4c0& target, bool immediate)
+{
+    ((cSmoothedVector_s0059ac60*)this)->SetTarget(*(const Vec_s005ab7a0*)&target, immediate);
+}
+__forceinline void SP::cSPEditorAnimatedCreatureData_s0059_c4c0::Init(cAnimatingCreature_s0059_c4c0* creature, cIModelWorld_s0059_c4c0* modelWorld)
+{
+    ((Simulator::cAnimatedData*)this)->Init((Simulator::cAnimatingCreature*)creature, (int)modelWorld);
+}
+__forceinline bool SP::cSPEditorAnimatedCreatureData_s0059_c4c0::IsAnimInterruptible()
+{
+    return ((Simulator::cAnimatedData*)this)->IsAnimationInterruptible();
+}
+__forceinline void SP::cSPEditorAnimatedCreatureData_s0059_c4c0::SetTargetPosition(const cSPVector3_s0059_c4c0& pos, bool immediate, bool raw)
+{
+    ((SP::cSPEditorAnimatedCreatureData*)this)->SetTargetPosition((const ::cSPVector3*)&pos, immediate, raw);
+}
+__forceinline void SP::cSPEditorAnimatedCreatureData_s0059_c4c0::SetTargetAngle(float angle, bool immediate)
+{
+    ((Simulator::cAnimatedData*)this)->SetTargetAngle(angle, immediate);
+}
+__forceinline void SP::cSPEditorAnimatedCreatureData_s0059_c4c0::SetLookAtEnabled(int enabled)
+{
+    ((Simulator::cAnimatedData*)this)->SetLookAtEnabled(*(bool*)&enabled);
+}
+__forceinline bool SP::CreatureData::HasAnyAnimation()
+{
+    return ((Simulator::cAnimatedData*)this)->IsAnimationInterruptible();
+}
+
+__forceinline void SP::cSPEditorAnimationManager_s0059_b4b0::Init()
+{
+    ((SP::cSPEditorAnimationManager_s0059_d300*)this)->Init();
+}
+
 // axis the creature's facing angle rotates around
 SP::cSPVector3 gCreatureRotationAxis;
 
 // @ 0x0059b2f0
-void Simulator::cAnimatedData::SetTargetAngle(float angle, char update)
+__declspec(noinline) void Simulator::cAnimatedData::SetTargetAngle(float angle, char update)
 {
     mField44 = angle;
     if (update) {
@@ -1257,7 +1296,7 @@ void Simulator::cAnimatedData::SetTargetAngle(float angle, char update)
 }
 
 // @ 0x0059b420
-void Simulator::cAnimatedData::SetLastAnimationPlayed(bool b)
+__declspec(noinline) void Simulator::cAnimatedData::SetLookAtEnabled(bool b)
 {
     Simulator::cAnimatingCreature* p = mpCreature;
     if (p) {
@@ -1305,9 +1344,9 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_b4b0::Init(SP::cIModelWorld_s005
     }
     if (flag) {
         mAnimWorld->SetWorld(pModelWorld, 1, 1, 0, 1);
-        SP::cSPEditorAnimationManager_s0059_b4b0* pMgr =
-            new ("Editor", 0, 0, 0, 0) SP::cSPEditorAnimationManager_s0059_b4b0();
-        mAnimManager = pMgr;
+        SP::cSPEditorAnimationManager_s0059_d300* pMgr =
+            new ("Editor", 0, 0, 0, 0) SP::cSPEditorAnimationManager_s0059_d300();
+        mAnimManager = (SP::cSPEditorAnimationManager_s0059_b4b0*)pMgr;
         if (mAnimManager)
             mAnimManager->Init();
     } else {
@@ -1427,7 +1466,7 @@ uint32_t SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::AddCreature(cEditorSki
             BuildRuntimeCreature((cRetailSkinPart*)model, &block, skinned, 0);
             SP::BuildCreatureRig(model, skin->m10, model->mFC, model->m100);
             ((RefPtr*)&block.mRig)->AssignRefPtr((RefPtr const*)model->mRig);
-            block.mRefs = model->mRefs;
+            block.mRefs = *(const RefVector*)model->mRefs;
         } else
             BuildRuntimeCreature((cRetailSkinPart*)model, &block, skinned, 0);
         if (skinned)
@@ -1797,7 +1836,7 @@ void SP::cSPEditorAnimatedCreatureManager_s0059_c4c0::Update(unsigned int msec)
         *(unsigned int*)(dst + 0x40) = *(unsigned int*)(x + 0x0c);
 
         float m3[9];
-        SP::Matrix3FromQuaternion(m3, x + 0x10);
+        SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)m3, *(const Quaternion*)(x + 0x10));
         float yaw = *(float*)(dst + 0x48);
         float ang = (float)atan2((double)m3[1], (double)m3[0]);
         *(float*)(dst + 0x48) = WrapAngleToPi(ang - WrapAngleToPi(yaw)) + yaw;

@@ -51,7 +51,9 @@ static const float kDegToRad = 0.017453292f;
 struct Matrix3 {
     float m[9];
 };
-Quaternion* __cdecl FUN_00472b80(Quaternion* out, const Matrix3* m, float epsilon);   // 0x00472b80 (QuaternionFromMatrix33)
+namespace rw { namespace math { namespace fpu {
+template <class T, int N> QuaternionTemplate<T, N>* QuaternionFromMatrix33(QuaternionTemplate<T, N>* out, const Matrix33Template<T, N>* m, float epsilon);   // 0x00472b80
+} } }
 extern cSPVector3 g_kVec3Zero3;         // 0x016389dc
 extern "C" Quaternion g_kQuatIdent;               // 0x016389f8
 Matrix3 g_kMatrix3Identity;      // 0x01638b1c
@@ -134,7 +136,7 @@ struct FloatVec {
     void DoInsertValue(float* pos, const float& v);              // 0x00455660 (push_back slow path)
     void push_back(const float& v)
     {
-        if (mpEnd < mpCapacity) ::new((void*)mpEnd++) float(v);
+        if (mpEnd < mpCapacity) ::new(mpEnd++) float(v);
         else DoInsertValue(mpEnd, v);
     }
     void erase_all()
@@ -170,7 +172,7 @@ struct AutoRefCountPL {
 
 // ---- Update's helpers: a view transform and the viewer (retail: cSPTransform and SP::cViewer, whose headers do not
 // carry these addresses/layouts yet)
-Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quaternion* q);                         // 0x0059c190 (cdecl)
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::QuaternionTemplate<float, 0>& q); }   // 0x0059c190
 extern "C" Quaternion* Slerp_005b2500(Quaternion* out, const Quaternion* a, const Quaternion* b, float t) throw(...);                       // 0x005b2500 (cdecl)
 struct Transform {
     short mnFlags;                      // +0x00
@@ -198,7 +200,6 @@ struct Transform {
 struct cViewer {
     float GetNearPlane();                       // 0x007c3c90
     float GetFarPlane();                        // 0x007c3ca0
-    void SetViewAngle(float degrees);           // 0x007c5350
 };
 
 // ---- the bases (retail: SP::cICameraController = EA::COM::IUnknown32 + EA::Messaging::IHandlerRC, then
@@ -673,7 +674,7 @@ void cSmoothCameraController::ViewerOrientationFromPositionAndLookAt(const cSPVe
     axes[6] = v3.x * i3; axes[7] = v3.y * i3; axes[8] = v3.z * i3;
 
     Quaternion tmp;
-    Quaternion* q = FUN_00472b80(&tmp, (const Matrix3*)axes, 0.0f);
+    Quaternion* q = rw::math::fpu::QuaternionFromMatrix33<float, 0>(&tmp, (const rw::math::fpu::Matrix33Template<float, 0>*)axes, 0.0f);
     *orientation = *q;
 }
 
@@ -751,7 +752,7 @@ void cSmoothCameraController::ViewerPositionAndOrientationFromDistanceAlongCurve
     m.m[8] = fy * rx - ry * fx;
 
     Quaternion tmp;
-    const Quaternion* q = FUN_00472b80(&tmp, &m, 0.0f);
+    const Quaternion* q = rw::math::fpu::QuaternionFromMatrix33<float, 0>(&tmp, (const rw::math::fpu::Matrix33Template<float, 0>*)&m, 0.0f);
     const Quaternion& r = mRelativeOrientation.mCurrent;
     Quaternion out;
     out.x = (q->x * r.w + q->w * r.x) + (r.y * q->z - r.z * q->y);
@@ -978,12 +979,12 @@ void cSmoothCameraController::Update(unsigned int deltaTime, cViewer* viewer)
             ((SP::cViewer*)viewer)->SetFarClip(farPlane);
         float angle = mBufferedFOV.mCurrent * kRadToDeg;
         if (((SP::cViewer*)viewer)->GetFovH() != angle)
-            viewer->SetViewAngle(mBufferedFOV.mCurrent * kRadToDeg);
+            ((SP::cViewer*)viewer)->SetViewAngle(mBufferedFOV.mCurrent * kRadToDeg);
 
         t.SetOffset(pos);
         Matrix3 rotMatrix;
-        t.SetRotation(*Matrix3FromQuaternion(&rotMatrix, &rot));
-        ((SP::cViewer*)viewer)->SetBasisPtr((void*)&(t));
+        t.SetRotation(*(Matrix3*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotMatrix, rot));
+        ((SP::cViewer*)viewer)->SetBasisPtr(&(t));
     }
 }
 

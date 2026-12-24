@@ -19,6 +19,14 @@ extern "C" double __cdecl fabs(double);
 #include "SP/cSPEditorLimbJoint.h"
 #include "SP/cSPEditorModel.h"
 #include "SP/EditorAccessors.h"
+struct cSPEditorBlock;
+struct cSPEditorHandle {  // defined in SPBake/SPEditorHandle.cpp
+    void Init(cSPEditorBlock*, bool, unsigned int, unsigned int);  // 0x0047db30
+    void Shutdown();  // 0x0047e2c0
+};
+struct RotationBall { void BaseDestroy(); };  // 0x0047d870
+struct Vector3_s0041ddb0;
+Vector3_s0041ddb0* Vector3_Add(Vector3_s0041ddb0* a, const Vector3_s0041ddb0* b);  // 0x0041ddb0
 struct Transform;
 struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
     void TransformBy(Transform const&);  // 0x00409dd0
@@ -106,7 +114,6 @@ extern "C" Vector3F __cdecl Unchecked_idl0(const Vector3F& v, const Matrix3F& m)
 Vector3F operator*(const Vector3F& v, const float& s);     // 0x0041dca0
 Vector3F operator-(const Vector3F& v);                     // 0x00422020
 Vector3F operator+(const Vector3F& a, const Vector3F& b);  // 0x0041dc10
-Vector3F& operator+=(Vector3F& a, const Vector3F& b);      // 0x0041ddb0
 bool Vector3_NotEqual(const Vector3F* a, const Vector3F* b);  // 0x0041dd30
 Vector3F* Vector3_Scale(Vector3F* out, const Vector3F* v, const float* s);  // 0x0041dca0
 extern "C" float VectorLength(const Vector3F& v) throw(...);                     // 0x0040ae50
@@ -280,10 +287,10 @@ struct RetailEditorHandle {
     void* GetZeroVector(void* out);
     bool IsFlagSet();
     void SetState(int state, bool animate);
-    void Init(RetailEditorBlock* block, bool loadProps, uint32_t modelKey, uint32_t overdrawKey);  // 0x0047db30
-    bool IsVisible();                 // 0x0047f290
-    void Shutdown();                  // 0x0047e2c0
-    void BaseDestroy();               // 0x0047d870
+    void Init(RetailEditorBlock* block, bool loadProps, uint32_t modelKey, uint32_t overdrawKey) { ((::cSPEditorHandle*)this)->Init((::cSPEditorBlock*)block, loadProps, modelKey, overdrawKey); }  // 0x0047db30
+    bool IsVisible() { return IsFlagSet(); }  // 0x0047f290
+    void Shutdown() { ((::cSPEditorHandle*)this)->Shutdown(); }  // 0x0047e2c0
+    void BaseDestroy() { ((::RotationBall*)this)->BaseDestroy(); }  // 0x0047d870
     RetailMWModel* GetModel() { return mModel; }
     RetailMWModel* GetOverdrawModel() { return mOverdrawModel; }
 };
@@ -542,7 +549,7 @@ void RetailRotationRing::Update()
     case 0x406ccc4a: localOffset[axisIndex] += (boxMax - modelMaxY); break;
     }
     Vector3F worldOffset = Unchecked_idl0(localOffset, orientation);
-    position += worldOffset;
+    Vector3_Add((Vector3_s0041ddb0*)(Vector3F*)&position, (const Vector3_s0041ddb0*)&worldOffset);
     ReserveScratchSlots<40>();
     TransformF ringTransform;
     ringTransform.SetRotation(ringRotation);

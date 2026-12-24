@@ -20,8 +20,6 @@ Vertex3D* CopyVertex3D(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720250
 void* UninitCopy20200(void* first, void* last, void* dst); // 0x00720200
 void __cdecl operator delete(void* p);
 struct C_00b815a0 { void FUN_00b815a0(unsigned int, unsigned int); };
-struct C_00cc7080 { int FUN_00cc7080(unsigned int); };
-struct C_00cc8040 { int FUN_00cc8040(unsigned int); };
 
 typedef unsigned int u32;
 typedef unsigned char u8;
@@ -149,7 +147,6 @@ struct Map121 {
         return 0;
     }
 };
-extern "C" void __fastcall FUN_00cc7d20(Map100* self, int, ReservedPair* first, ReservedPair* last, u32 tag);
 
 // The grid's two reservation maps (kept clear / reserved) plus the resolution statistics.
 struct cReservationGrid {
@@ -162,7 +159,6 @@ struct cReservationGrid {
     float mGridAvg;         // +0x1308
 
     bool ReserveRCoord(u32 rcoord);                           // 0x00cc8140
-    u32 RCoordFromPos(void* position);                        // 0x00cc7080
     u32 RCoordFromPos(const cVector3& pos);                   // 0x00cc7080
     float ComputeGridSpread(float& a, float& b, float& c, u32 res); // 0x00cc7240
     float ComputeGridResolution(float a, float b);            // 0x00cc7830
@@ -211,7 +207,7 @@ void Map121::clear() {
 
 // @ 0x00cc7080
 // Cube-map cell under a direction: the largest axis picks the face, the other two give the cell.
-u32 cReservationGrid::RCoordFromPos(const cVector3& pos)
+__declspec(noinline) u32 cReservationGrid::RCoordFromPos(const cVector3& pos)
 {
     int res = mGridRes;
     float fHalf = (float)res * 0.5f;
@@ -423,7 +419,7 @@ ReservedPair* Map100::insert(ReservedPair* pos, const ReservedPair& value)
 }
 
 // @ 0x00cc7d20
-ReservedPair* Map100::DoAssignFromIterator(ReservedPair* first, ReservedPair* last, eastl::random_access_iterator_tag tag)
+__declspec(noinline) ReservedPair* Map100::DoAssignFromIterator(ReservedPair* first, ReservedPair* last, eastl::random_access_iterator_tag tag)
 {
     u32 n = (u32)(last - first);
     if ((u32)(mpCapacity - mpBegin) < n)
@@ -642,7 +638,7 @@ extern "C" int __fastcall FUN_00cc8350(char* self, int edx_unused, int a4, int a
     int t1115;
     t1006 = (int)((int)(self));
     v_l72 = (int)(t1006);
-    t1007 = (int)((C_00cc7080*)((int)(self)))->FUN_00cc7080((unsigned int)((int)(a8)));
+    t1007 = (int)((cReservationGrid*)(self))->RCoordFromPos(*(const cVector3*)(a8));
     t1010 = (int)(t1007);
     t1011 = (int)(t1007);
     t1012 = (int)((int)&v_l88);
@@ -655,7 +651,7 @@ extern "C" int __fastcall FUN_00cc8350(char* self, int edx_unused, int a4, int a
     *(unsigned char*)&(v_l36) = (unsigned char)((int)0);
     *(unsigned char*)((char*)&v_l36 + 1) = (unsigned char)((int)0);
     (*(int*)&v_l52[1]) = (int)(t1015);
-    t1018 = (int)((C_00cc8040*)((int)(a4)))->FUN_00cc8040((unsigned int)(t1012));
+    t1018 = (int)&((Map100*)(a4))->Get(*(const u32*)(t1012));
     t1021 = (int)(v_l24);
     t1022 = (float)((float)(a12));
     *(int*)((char*)(t1018)) = (int)(t1017);
@@ -775,7 +771,7 @@ extern "C" int __fastcall FUN_00cc8350(char* self, int edx_unused, int a4, int a
                                 *(unsigned char*)&(v_l4) = (unsigned char)((int)0);
                                 *(unsigned char*)((char*)&v_l4 + 1) = (unsigned char)((int)0);
                                 *(int*)&(v_l96) = (int)(t1108);
-                                t1110 = (int)((C_00cc8040*)((int)(a4)))->FUN_00cc8040((unsigned int)(t1107));
+                                t1110 = (int)&((Map100*)(a4))->Get(*(const u32*)(t1107));
                                 t1113 = (int)(v_l12);
                                 *(int*)((char*)(t1110)) = (int)(t1101);
                                 t1006 = (int)(v_l72);
@@ -810,7 +806,7 @@ extern "C" int __fastcall FUN_00cc8350(char* self, int edx_unused, int a4, int a
 // @ 0x00cc8670
 void cReservationGrid::GetRCluster(void* position, Map121* cluster, u32 face)
 {
-    u32 rcoord = RCoordFromPos(position);
+    u32 rcoord = RCoordFromPos(*(const cVector3*)position);
     GetRClusterByCoord(rcoord, cluster, face);
 }
 
@@ -835,7 +831,7 @@ void __stdcall RemoveReservedByID(Map100* map, u32 id)
             ReservedPair* last = map->mpEnd;
             CopyVertex3D((Vertex3D*)last, (Vertex3D*)last, (Vertex3D*)first);
             map->mpEnd -= last - first;
-            FUN_00cc7d20(map, 0, temp.mpBegin, temp.mpEnd, 0);
+            map->DoAssignFromIterator(temp.mpBegin, temp.mpEnd, eastl::random_access_iterator_tag());
         }
         map->mCompare = temp.mCompare;
     }

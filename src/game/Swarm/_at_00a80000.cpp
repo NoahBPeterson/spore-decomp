@@ -9,6 +9,8 @@ extern "C" char g_1457d58[];                 // 0x01457d58 vtbl_Swarm::SurfaceDe
 // the slices' own placement new/delete win over <new>'s (a slice includes <new>; C2084 otherwise)
 #define __PLACEMENT_NEW_INLINE
 
+#include "cSPTransform.h"
+#include "EA/Swarm/cTransform.h"
 #include "game/types.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/Swarm/cVisualEffect.h"
@@ -18,7 +20,7 @@ extern const float DAT_01485720;                       // 1.0f
 extern const float DAT_0167790c;
 extern const float DAT_0167776c, DAT_01677770, DAT_01677774;
 extern char  DAT_01677818[];
-extern "C" void  FUN_007cdbe0(float* out, float* box);                                 // 0x007cdbe0
+float* cConfigManagerUnnamedBE0(float* out, void* box);   // 0x007cdbe0
 #include <math.h>
 #include <xmmintrin.h>
 #include "EA/Swarm/cEffectParams.h"
@@ -83,7 +85,7 @@ struct ExtCallees {
     void* __thiscall assign(const void* src);          // 0x00537dc0  (ret 4)
     void* __thiscall insert(void* pos, void** val);    // 0x00a80dd0  (ret 8)
 };
-extern "C" void  FUN_007cdbe0(float* out, float* box);                                 // 0x007cdbe0
+float* cConfigManagerUnnamedBE0(float* out, void* box);   // 0x007cdbe0
 struct RandomLCG { };   // 0x009360d0
 extern RandomLCG g_sRandom;                                      // 0x016778dc
 namespace EA {
@@ -103,7 +105,9 @@ extern RandomLCG g_sRandom;                                      // 0x016778dc
 
 // ---- items of slice s00a83c00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct IOStream;
-bool WriteUint32(IOStream* s, const void* p, uint32_t n, int endian);     // 0x0093aa70
+__forceinline bool WriteUint32(IOStream* s, const void* p, uint32_t n, int endian) {   // 0x0093aa70
+    return EA::IO::WriteUint32(reinterpret_cast<EA::IO::IStream*>(s), static_cast<const unsigned int*>(p), n, endian);
+}
 inline bool WriteV32(IOStream* s, uint32_t v) { return WriteUint32(s, &v, 1, 0); }
 inline bool WriteV32(IOStream* s, int v) { return WriteUint32(s, &v, 1, 0); }
 inline bool WriteF32(IOStream* s, float v) { return WriteUint32(s, &v, 1, 0); }
@@ -119,6 +123,7 @@ struct Rec84 {                                                          // 0x84-
     Rec84(const Rec84& o);                                              // 0x00a6a2f0
     ~Rec84() { if (mpArray && mpArray[-1] != 0) operator delete(mpArray); }
 };
+namespace eastl { template <class T> T* uninitialized_copy_ptr(T* first, T* last, T* dest); }
 struct DescRecVec {                                                     // EASTL vector of Rec84
     char*   mpBegin;
     char*   mpEnd;
@@ -128,7 +133,6 @@ struct DescRecVec {                                                     // EASTL
 extern "C" char kEastlAllocFile[];                                            // EASTL allocator name  // 0x013ebb38
 extern "C" void  FUN_00a6a9c0(void* dst, void* a, void* b, void* c, void* d) throw(...);
 extern "C" void  FUN_00a6eab0(void* a, void* b, void* c) throw(...);
-void* FUN_00a6e9a0(void* a, void* b, void* c);
 extern "C" void  FUN_00a6e460(void* a, void* b, void* c) throw(...);
 void  FUN_00a847f0(void* dst, u32 n, const void* src);
 extern "C" void  FUN_00a84820(void* a, void* b, void* c) throw(...);
@@ -166,8 +170,6 @@ static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
 struct Mat3  { };                  // 0x0041cb40
 struct Xf    { void __thiscall PreRotateX(float);
  };                           // 0x7d1ac0/0x5a2d90/0x6b9050
-struct Trn   { void __thiscall PreTransformBy(const void* src); };          // 0x537f40
-struct SpTr  { void* __thiscall Assign(const void* src); };                 // 0x537dc0
 struct Cfg
 {
     void*    vt;         // 0x00
@@ -438,7 +440,7 @@ extern SwarmElem* __cdecl AllocCopyRange(unsigned count, SwarmElem* first, Swarm
 extern "C" char g_145812c[];
 extern "C" char g_1458130[];
 extern const float DAT_01485378;          // 0.0f
-extern "C" const float g_eps_13ebca0;    // 0.0001f, the smallest size Initialize divides by 0x013ebca0
+extern const float g_13ebca0;    // 0.0001f, the smallest size Initialize divides by 0x013ebca0
 extern const float DAT_01564f38;
 extern "C" void ReadVec3Vec(void* s, void* dst) throw(...);                          // embed-reader
 extern const float DAT_01486110;
@@ -554,7 +556,8 @@ struct cSimulatorWorld {
 struct RandomLCG_s00a8_5c00 { };
 extern RandomLCG_s00a8_5c00 sRandom_Swarm;           // 0x016778dc
 extern "C" void FUN_00a85b00_s00a8_5c00(void* s, void* dst);                          // float-curve reader 2
-extern "C" void FUN_00a6c7a0(int owner, int index, int* outCount, uint32** outPtr, int** outCount2);
+struct IdRange; struct IdEntry;
+void EmitRanges(const IdRange* ranges, bool flag, int* outCount, IdEntry** outEntries, int* outLimit);   // 0x00a6c7a0
 struct cDistributeDescInit {
     volatile uint32 mVtbl00;              // +0x000
     volatile uint32 mVtbl04;              // +0x004
@@ -711,7 +714,7 @@ extern "C" float* FUN_00a81580(float* p, float* box) throw(...)
     float iz = ez <= 0.0f ? 0.0f : 1.0f / ez;
     float dx, dy, dz;
     do {
-        FUN_007cdbe0(p, box);
+        cConfigManagerUnnamedBE0(p, box);
         dx = p[0] - cx;
         dy = p[1] - cy;
         dz = p[2] - cz;
@@ -987,11 +990,11 @@ void DescRecVec::Insert(char* pos, u32 n, const Rec84* value)
         const u32 nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
         const u32 nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
         Rec84* pNewData = nNewSize ? (Rec84*)operator new[](nNewSize * sizeof(Rec84), "EASTL", 0, 0, kEastlAllocFile, 0xd1) : 0;
-        Rec84* pNewEnd = (Rec84*)FUN_00a6e9a0((Rec84*)mpBegin, position, pNewData);
+        Rec84* pNewEnd = eastl::uninitialized_copy_ptr<Rec84>((Rec84*)mpBegin, position, pNewData);
         FUN_00a6e460((Rec84*)mpBegin, position, pNewData);
         FUN_00a847f0(pNewEnd, n, value);
         Rec84* const pMidDest = pNewEnd + n;
-        pNewEnd = (Rec84*)FUN_00a6e9a0(position, (Rec84*)mpEnd, pMidDest);
+        pNewEnd = eastl::uninitialized_copy_ptr<Rec84>(position, (Rec84*)mpEnd, pMidDest);
         FUN_00a6e460(position, (Rec84*)mpEnd, pMidDest);
         if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
         mpBegin = (char*)pNewData;
@@ -1331,8 +1334,8 @@ void __thiscall Sim::Apply(void* src, void* x)
     buf.h.fC  = hx->fC;
     buf.h.f10 = hx->f10;
     ((rw::math::fpu::Matrix33Template<float, 0>*)&buf.m00)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((char*)x + 0x14)));
-    ((Trn*)&buf)->PreTransformBy(src);
-    ((SpTr*)((char*)this + 0x24))->Assign(&buf);
+    reinterpret_cast<EA::Swarm::cTransform*>(&buf)->PreTransformBy(*reinterpret_cast<const EA::Swarm::cTransform*>(src));
+    *reinterpret_cast<cSPTransform*>((char*)this + 0x24) = *reinterpret_cast<const cSPTransform*>(&buf);
 }
 
 #include "sse_helpers.h"
@@ -1523,7 +1526,7 @@ bool cDistributeSimulator::OnMessage(int msg, int* pValue, int a3)
 // @ 0x00a85f30
 int EnumGroupOverrides(void* unused, char* obj, uint32* out, int limit)
 {    int count = 0;
-    FUN_00a6c7a0((int)(obj + 0x10), 0, &count, (uint32**)&out, (int**)&limit);
+    EmitRanges((const IdRange*)(obj + 0x10), false, &count, (IdEntry**)&out, (int*)&limit);
     uint64_t k = *(uint64_t*)(obj + 0xb0);
     if (k != 0xffffffffffffffffULL) {
         ++count;
@@ -1667,9 +1670,9 @@ void* cDistributeSimulator::Destroy(uint32 flags)
 void cDistributeSimulator::Initialize(int a, cSimulatorWorld* world, int c)
 {
     cDistributeDescInit* d = mDesc;
-    float minSize = g_eps_13ebca0;
+    float minSize = g_13ebca0;
     const float* src = &d->mParam30;
-    if (!(d->mParam30 > g_eps_13ebca0))
+    if (!(d->mParam30 > g_13ebca0))
         src = &minSize;
     mParam84 = DAT_01485720 / *src;
 

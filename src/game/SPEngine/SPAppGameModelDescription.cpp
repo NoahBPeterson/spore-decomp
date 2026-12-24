@@ -39,6 +39,7 @@ struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
 };
 namespace EA { namespace ArgScript { class cArguments; } }
 struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
+    void AddAnonDescription(EA::ArgScript::cArguments*, int, int, bool);  // 0x00a6fd40
     void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
 };
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
@@ -49,13 +50,29 @@ struct MatX {  // defined in SPEngine/_at_006b0000.cpp
     void Rotate(float);  // 0x006b9050
 };
 namespace EA { namespace Swarm {
-struct cEffectsParser {  // defined in Swarm/_at_00a60000.cpp
+struct cEffectsParser_s535880 {  // defined in Swarm/EffectsParser.cpp
+    int GetInheritedDescription(int, int, void*);  // 0x00a6f090
+};
+struct cEffectsParser : cEffectsParser_s535880 {  // defined in Swarm/_at_00a60000.cpp
     int FindComponent(char const*, int);  // 0x00a6eb60
+    int MapFindC(char const*, int);  // 0x00a6ebd0
+    void* GetInheritedA(char const* const* av, int count, int which)  // 0x00a6f090
+    {
+        return (void*)GetInheritedDescription((int)av, count, (void*)which);
+    }
 }; } }
+struct T_007d0b80 {  // the tree copy assignment, defined in SPEngine/MoreSmallFunctions.cpp
+    T_007d0b80& operator=(const T_007d0b80&);  // 0x007d0b80
+};
+namespace EA { namespace Swarm { struct cTransform_s005a2600 { void PreRotateX(float); }; } }  // 0x005a2d90, SPGonzago/SPCinematicManager.cpp
+namespace EA { namespace ResourceMan { class Key; } }
+bool SPKeyFromNameW(EA::ResourceMan::Key*, const wchar_t*, unsigned int, unsigned int);  // 0x0068d840, SPEngine/SPID.cpp
+#include "EA/EAString.h"
+#include "cSPTransform.h"
 struct S68;
 S68* CopyRange1320(S68*, S68*, S68*);  // 0x007d1320
-struct S2C;
-S2C* CopyRange12C0(S2C*, S2C*, S2C*);  // 0x007d12c0
+struct AnimCurve;
+AnimCurve* CopyRange12C0(AnimCurve*, AnimCurve*, AnimCurve*);  // 0x007d12c0
 struct RdVec;
 void* ReadVec(void*, RdVec*);  // 0x007d10d0
 namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
@@ -73,24 +90,88 @@ using EA::IO::IStream;
 float gDefaultModelCenter[3];   // x, y, z of a new model description
 extern "C" char g_1667bad[];   // 0x01667bad
 float kFX2Pi = 0.0f;      // 0x0163703c
-extern const char* kVisibleCommands[];                   // 0x0153d728
-extern const char* kDeformHandleCommands[];              // 0x0153d678
-extern const char* kModelSplitterTypeCommands[];         // 0x0153d7c8
-extern const char* kModelSplitterFuzzyModeCommands[];    // 0x0153d7e8
-extern const char* kSplitCommandsEnum[];                 // 0x0153d820
-extern void* g_cmdGameModel;                             // 0x0153d644
-extern const char* g_cmdName;                                  // 0x0153d648
-extern const char* g_cmdSize;                                  // 0x0153d64c
-extern const char* g_cmdColor;                                 // 0x0153d650
-extern const char* g_cmdAlpha;                                 // 0x0153d654
-extern const char* g_cmdAnimate;                               // 0x0153d658
-extern const char* g_cmdWorld;                                 // 0x0153d65c
-extern const char* g_cmdPersist;                               // 0x0153d660
-extern const char* g_cmdGroups;                                // 0x0153d664
-extern const char* g_cmdOptions;                               // 0x0153d668
-extern const char* g_cmdPickLevel;                             // 0x0153d66c
-extern const char* g_cmdSplitter;                              // 0x0153d670
-extern const char* g_cmdSplit;                                 // 0x0153d674
+// ArgScript name -> value tables for ParseEnum, ended by a null name
+struct EnumEntry { const char* mName; int mValue; };
+EnumEntry kDeformHandleCommands[] = {   // 0x0153d678
+    {"deformHandle", 0x01ba53ea},
+    {"deformHandleOverdraw", 0x01ba53eb},
+    {"background", 0x0223e8e0},
+    {"overdraw", 0x022fff11},
+    {"effectsMask", 0x023008d4},
+    {"testEnv", 0x026f3933},
+    {"partsPaintEnv", 0x0fe39de0},
+    {"skin", 0x0feb8df2},
+    {"rotationRing", 0x31390732},
+    {"rotationBall", 0x31390733},
+    {"socketConnector", 0x4ff4af74},
+    {"animatedCreature", 0x509991e6},
+    {"testMode", 0x509aa7c9},
+    {"vertebra", 0x513cdfc1},
+    {"paletteSkin", 0x71257e8b},
+    {"excludeFromPinning", 0x900c6add},
+    {"palette", 0x900c6ae5},
+    {"ballConnector", 0x900c6cdd},
+    {"rigblock", 0x9138fd8d},
+    {"rigblockeffect", 0x04fe3913},
+    {"gameBackground", 0x064ac354},
+    {0, 0},
+};
+EnumEntry kVisibleCommands[] = {   // 0x0153d728
+    {"visible", 0},
+    {"applyColor", 1},
+    {"applyColorAsIdentity", 2},
+    {"highlight", 3},
+    {"aboveGround", 4},
+    {"localZUp", 5},
+    {"showDescription", 6},
+    {"visualScale", 7},
+    {"customPickLevel", 8},
+    {"overrideBounds", 9},
+    {"applyNightLights", 10},
+    {"applyMaxIdentity", 11},
+    {"alphaSort", 12},
+    {"superHighLOD", 13},
+    {"boundingSphere", 0},
+    {"boundingBox", 1},
+    {"hullTriangle", 2},
+    {"meshCluster", 3},
+    {"meshTriangle", 4},
+    {0, 0},
+};
+EnumEntry kModelSplitterTypeCommands[] = {   // 0x0153d7c8
+    {"negativeOnly", 1},
+    {"positiveOnly", 0},
+    {"binary", 2},
+    {0, 0},
+};
+EnumEntry kModelSplitterFuzzyModeCommands[] = {   // 0x0153d7e8
+    {"default", 4},
+    {"preferPositive", 0},
+    {"preferNegative", 1},
+    {"preferBest", 2},
+    {"split", 3},
+    {"none", 4},
+    {0, 0},
+};
+EnumEntry kSplitCommandsEnum[] = {   // 0x0153d820
+    {"filter", 0},
+    {"control", 1},
+    {"static", 2},
+    {0, 0},
+};
+const char* g_cmdGameModel = "gameModel";                    // 0x0153d644
+const char* g_cmdName = "name";   // 0x0153d648
+const char* g_cmdSize = "size";   // 0x0153d64c
+const char* g_cmdColor = "color";   // 0x0153d650
+const char* g_cmdAlpha = "alpha";   // 0x0153d654
+const char* g_cmdAnimate = "animate";   // 0x0153d658
+const char* g_cmdWorld = "world";   // 0x0153d65c
+const char* g_cmdPersist = "persist";   // 0x0153d660
+const char* g_cmdGroups = "groups";   // 0x0153d664
+const char* g_cmdOptions = "options";   // 0x0153d668
+const char* g_cmdPickLevel = "pickLevel";   // 0x0153d66c
+const char* g_cmdSplitter = "splitter";   // 0x0153d670
+const char* g_cmdSplit = "split";   // 0x0153d674
 extern "C" int (__cdecl* const g_13cc4cc_isdigit)(int);  // 0x013cc4cc
 extern "C" char g_1411f48[];                             // 0x01411f48
 
@@ -114,7 +195,6 @@ struct SVec {
     float* mpCapacity;
     void* mAlloc1;
     void* mAlloc2;
-    SVec& operator=(const SVec& o);
     void DoInsertValue(void* pos, const void* v);        // 0x007e1340
     void InitGroup(unsigned n, void* alloc);             // 0x004aa350
 };
@@ -127,9 +207,14 @@ struct ModelTransform {
     }
 };
 
-struct TreeThing {
+struct TreeThing : T_007d0b80 {
     uint32_t mWords[7];
-    TreeThing& operator=(const TreeThing& o);   // 0x007d0b80
+    __forceinline TreeThing& operator=(const TreeThing& o) { T_007d0b80::operator=(o); return *this; }
+    __forceinline void FreeNodes()
+    {
+        WorldMapStorage* tree = reinterpret_cast<WorldMapStorage*>(this);
+        tree->DoNukeSubtree(reinterpret_cast<eastl::rbtree_node_base*>(tree->mAnchor.mpNodeParent));
+    }
 };
 
 struct RBTreeW {
@@ -194,16 +279,6 @@ struct Vec20 {
 };
 
 struct cGameModelDescription;
-namespace SP {
-namespace EA { namespace Swarm {
-class cEffectsParser {
-public:
-    long long MapFindC(const char* s, int idx);   // 0x00a6ebd0
-    ::cGameModelDescription* GetInheritedA(const char* const* av, int count, int which);   // 0x00a6f090
-};
-} }
-}
-
 struct AnimCurve;
 struct cSplitTxf;
 typedef cSplitTxf SplitCtrl;   // a split controller / model splitter element, 0x68 bytes
@@ -239,26 +314,6 @@ struct RdVec {
     RdElem* mpBegin;
 };
 
-struct S1140 {
-    float f0, f4;
-    SVec v8;
-    float f1c;
-    float f20;
-    int f24;
-    uint8_t f28;
-    uint8_t m29[3];
-    S1140(const S1140& o);
-};
-
-struct S2C {
-    int a, b;
-    SVec v;
-    float f1c, f20;
-    int f24;
-    uint8_t f28;
-    uint8_t m29[3];
-};
-
 struct S68 {
     uint8_t b0;
     uint8_t m01[3];
@@ -287,7 +342,6 @@ struct EAString16A {
             operator delete[](p);
     }
 };
-EAString16A EAConvertToString16A(const char* in, int len);   // 0x0093c5a0
 struct NameKey { unsigned int a, b, c; };
 
 // EA::ArgScript::cIParser retail vtable is shifted +1 slot (+4B) relative to dev header
@@ -339,19 +393,20 @@ struct ArgParser {
     virtual void GetVec(Vector3* out, const void* in);           // slot 44 (+0xb0)
 };
 
-struct EffectsParserProxy {
-    void AddAnonDescription(cArguments* args, int type, cGameModelDescription* d, int flag);  // 0x00a6fd40
-};
-
-struct EAError { EAError(const char* msg); };
-
-EAString16* EAConvertToString16(EAString16* out, const char* in, int len);   // 0x0093c5a0
-void        SPKeyFromName(NameKey* out, const void* name, int a, int b);     // 0x0068d840
+static __forceinline EAString16* EAConvertToString16(EAString16* out, const char* in, int len)   // 0x0093c5a0
+{
+    return (EAString16*)EA::ConvertToString16((eastl::string16*)out, in, len);
+}
+EAString16A EAConvertToString16A(const char* in, int len);   // 0x0093c5a0
+static __forceinline void SPKeyFromName(NameKey* out, const void* name, int a, int b)     // 0x0068d840
+{
+    SPKeyFromNameW((EA::ResourceMan::Key*)out, (const wchar_t*)name, a, b);
+}
 typedef void (__thiscall *ReleaseFn)(void* self, int flag);
 
    // 0x0083cdd0
 struct GameModelEffect : AppPropsFields {
-    GameModelEffect();
+    __declspec(noinline) GameModelEffect();
     uint32_t m04[13];
     int f34;
     char desc[0x8c];
@@ -359,6 +414,7 @@ struct GameModelEffect : AppPropsFields {
     void* pc8;
     void* pcc;
     void* pd0;
+    int pd4;
 };
 
 struct V3 { int a, b, c; };
@@ -380,7 +436,7 @@ struct ObjV {
 struct GameModelState {
     void* vtbl;                   // +0x00
     cGameModelDescription mDesc;  // +0x04
-    SP::EA::Swarm::cEffectsParser* mKernelParser; // +0x90
+    ::EA::Swarm::cEffectsParser* mKernelParser; // +0x90
 };
 
 struct ModelCommandBase : cCommandBase {
@@ -458,11 +514,9 @@ template <> struct EmptyStr<wchar_t> { static wchar_t* Get() { return gEmptyStri
 }
 
 namespace EA {
-eastl::string16 ConvertToString16(const char* p, int length = -1);          // 0x0093c5a0
 struct ResourceKey { uint32_t a, b, c; };
-void __cdecl SPKeyFromName(void* out, const void* name, int a, int b);     // 0x0068d840
 namespace ArgScript {
-extern "C" uint32_t ParseEnum(const char* value, const char** table) throw(...);                  // 0x00840bb0
+extern "C" uint32_t ParseEnum(const char* value, const EnumEntry* table) throw(...);                  // 0x00840bb0
 }
 }
 
@@ -471,10 +525,7 @@ struct VecOps {
     void InitCurve(unsigned n, void* alloc);        // 0x007d1c00
     void InitGroup(unsigned n, void* alloc);        // 0x004aa350
 };
-void* VecAssignSplit(void* out, void* a, void* b, void* c, void* d);  // 0x007d0dd0
-void* VecAssignCurve(void* out, void* a, void* b, void* c, void* d);  // 0x007d11b0
 extern "C" void* copy8(void* out, void* a, void* b, void* c, void* d) throw(...); // 0x0076ffd0
-void* VecInsertGroup(void* pos, void* first, unsigned bytes);           // 0x011e0744
 
 namespace SP {
 extern char g_vtblDescBase[];      // 0x013ef094
@@ -500,42 +551,29 @@ struct UVec {
     void resize(unsigned n);                             // 0x004afc80
 };
 
-struct ModelError {
-    uint32_t m0, m1;
-    ModelError(const char* fmt, ...);                    // 0x0052df30
-    ModelError(const ModelError&);
-};
-
 struct FloatVec {
     float* mpBegin; float* mpEnd; float* mpCapacity; void* mAlloc1; void* mAlloc2;
     void DoInsertValue(float* pos, const float& v);   // 0x00455660
+    void InitGroup(unsigned n, void* alloc);          // 0x004aa350
     void push_back(const float& v) {
         if (mpEnd < mpCapacity) { float* p = mpEnd++; if (p) *p = v; }
         else DoInsertValue(mpEnd, v);
     }
-    void destroy() { if (mpBegin) operator delete[](mpBegin); mpBegin = mpEnd = mpCapacity = 0; }
-    void copy_from(const FloatVec& o) {
-        unsigned n = (unsigned)(o.mpEnd - o.mpBegin);
-        destroy();
-        if (n) {
-            mpBegin = new float[n]; mpEnd = mpBegin + n; mpCapacity = mpBegin + n;
-            for (unsigned i = 0; i < n; ++i) mpBegin[i] = o.mpBegin[i];
-        }
-    }
-    FloatVec& operator=(const FloatVec& o) { if (this != &o) copy_from(o); return *this; }
+    FloatVec& operator=(const FloatVec& o);   // 0x0050d4e0
 };
 
+struct AnimCurveTime { float x, y; };   // copied as one struct
+
 struct AnimCurve {                      // size 0x2c
-    float mX;
-    float mY;
+    AnimCurveTime mTime;
     FloatVec mCurve;                    // +0x08
     float mA;                           // +0x1c
     float mB;                           // +0x20
     uint32_t mC;                        // +0x24
     uint8_t mMode;                      // +0x28
-    AnimCurve(const AnimCurve& o);      // 0x007d1140
+    __declspec(noinline) AnimCurve(const AnimCurve& o);      // 0x007d1140
     AnimCurve() {
-        mX = 0; mY = 0;
+        mTime.x = 0; mTime.y = 0;
         mCurve.mpBegin = 0; mCurve.mpEnd = 0; mCurve.mpCapacity = 0;
         mA = 0; mB = 0; mC = 0;
         mMode = 0;
@@ -557,10 +595,7 @@ void  sub_7d3670(void* vec, const void* elem);
 void  sub_455660(void* vec, const float* value);
 int   sub_a6eb60(const char* name, int n);
 
-struct AnimVec {
-    AnimCurve* mpBegin; AnimCurve* mpEnd; AnimCurve* mpCapacity; void* a1; void* a2;
-    void resize(unsigned n);
-};
+struct AnimVec : ModelVec<AnimCurve> {};
 
 struct Comp {
     virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
@@ -590,15 +625,14 @@ struct Comp {
 };
 struct Wrapper { Comp* mpComp; void Func(); };
 
-struct cXform {
+struct cXform : EA::Swarm::cTransform_s005a2600 {
     uint16_t mFlags;
     uint16_t mModCount;
     float    mTrans[3];
     float    mScale;
     float    mRot[9];
     void RotateZ(float a);
-    void PreRotateX(float a);
-    cXform* Assign(const cXform* o);   // 0x00537dc0
+    __forceinline void Assign(const cXform* o) { *(cSPTransform*)this = *(const cSPTransform*)o; }   // 0x00537dc0
     void PreScaleBy(float s) {
         mScale = s * mScale;
         mFlags |= 1;
@@ -625,14 +659,14 @@ struct RbAnchorNode {
 struct RbTag4 { int w; };
 struct cRBT;
 cRBT& __fastcall FUN_007d0b80(cRBT* self, int, const cRBT* src);
-struct cRBT {
+struct cRBT : T_007d0b80 {
     uint32_t mCompare;
     RbAnchorNode mAnchor;
     uint32_t mnSize;
     uint32_t mAllocator;
     void Insert(MapEntry* out, const int* key, RbTag4 tag);   // 0x007d0850
     cRBT& operator=(const cRBT& o) { return FUN_007d0b80(this, 0, &o); }   // thiscall, ret 4
-    cRBT& Assign(const cRBT& o);                                          // 0x007d0b80, called as the thiscall it is
+    __forceinline void Assign(const cRBT& o) { T_007d0b80::operator=(o); }   // 0x007d0b80
 };
 struct cSplitTxf {
     uint8_t  mCommand;
@@ -688,30 +722,34 @@ struct cSplitTxf {
 };
 struct cStateOps { void Finalize(void* txf); };
 
+struct NotTrivial {};   // the empty tag retail pushes as an unused argument
+namespace eastl {
+template <> __declspec(noinline) AnimCurve* uninitialized_copy_ptr<AnimCurve>(AnimCurve* first, AnimCurve* last, AnimCurve* dest);   // 0x007d1230
+template <> __declspec(noinline) generic_iterator<AnimCurve> uninitialized_copy<AnimCurve>(generic_iterator<AnimCurve> first, generic_iterator<AnimCurve> last, generic_iterator<AnimCurve> dest);   // 0x007d11b0
+}
+
+typedef eastl::generic_iterator<AnimCurve> (__cdecl* CurveCopyFn)(eastl::generic_iterator<AnimCurve>, eastl::generic_iterator<AnimCurve>, eastl::generic_iterator<AnimCurve>);
+static __forceinline void* CurveCopy() { const CurveCopyFn copy = &eastl::uninitialized_copy<AnimCurve>; return copy; }
+
 // The helper functions eastl::vector's insert, assign and resize call for AnimCurve and SplitCtrl
 // elements (cdecl unless a member), named by address.
 extern "C" {
-AnimCurve* __cdecl FUN_007d1230(AnimCurve* first, AnimCurve* last, AnimCurve* dest) throw(...);  // uninitialized copy, returns the end (can throw: copies elements)
 void __cdecl FUN_007d0630(AnimCurve* first, AnimCurve* last, AnimCurve* dest) throw(...);        // destroys [first, last)
-void __cdecl FUN_007d13d0(AnimCurve* first, unsigned n, const AnimCurve* value, AnimCurve* unused) throw(...); // uninitialized fill_n
-AnimCurve** __cdecl FUN_007d11b0(AnimCurve** out, AnimCurve* first, AnimCurve* last, AnimCurve* dest, void* unused) throw(...); // uninitialized copy, cursor in *out
-void __cdecl FUN_007d1380(AnimCurve* first, AnimCurve* last, const AnimCurve* src) throw(...);           // assigns *src to every element
-AnimCurve* __cdecl FUN_007d1450(AnimCurve* first, AnimCurve* last, AnimCurve* dstEnd) throw(...);        // copy_backward
-SplitCtrl* __cdecl FUN_007d0e50(SplitCtrl* first, SplitCtrl* last, SplitCtrl* dest) throw(...);  // uninitialized copy (can throw: copies elements)
-void __cdecl FUN_007d0a00(SplitCtrl* first, SplitCtrl* last, SplitCtrl* dest) throw(...);
-void __cdecl FUN_007d0ee0(SplitCtrl* first, unsigned n, const SplitCtrl* value, SplitCtrl* unused) throw(...);
+void __cdecl FUN_007d13d0(AnimCurve* first, unsigned n, const AnimCurve* value, NotTrivial tag) throw(...); // uninitialized fill_n
+void* __cdecl FUN_007d0e50(const void* first, const void* last, void* dest) throw(...);  // uninitialized copy (can throw: copies elements)
+void __cdecl FUN_007d0a00(const void* first, const void* last, void* dest) throw(...);
+void __cdecl FUN_007d0ee0(void* first, unsigned n, const void* value, NotTrivial tag) throw(...);
 SplitCtrl** __cdecl FUN_007d0dd0(SplitCtrl** out, SplitCtrl* first, SplitCtrl* last, SplitCtrl* dest, void* unused) throw(...);
 void __cdecl FUN_007d14b0(SplitCtrl* first, SplitCtrl* last, const SplitCtrl* src) throw(...);
-SplitCtrl* __cdecl FUN_007d1510(SplitCtrl* first, SplitCtrl* last, SplitCtrl* dstEnd) throw(...);
 }
 
 template <> void ModelVec<AnimCurve>::DoInsertValues(AnimCurve* pos, unsigned n, const AnimCurve& v);   // 0x007d2a30
 template <> void ModelVec<SplitCtrl>::DoInsertValues(SplitCtrl* pos, unsigned n, const SplitCtrl& v);   // 0x007d2c70
-template <> ModelVec<AnimCurve>& ModelVec<AnimCurve>::AssignCopy(const ModelVec<AnimCurve>& o);          // 0x007d2f90
-template <> ModelVec<SplitCtrl>& ModelVec<SplitCtrl>::AssignCopy(const ModelVec<SplitCtrl>& o);          // 0x007d30d0
+template <> __declspec(noinline) ModelVec<AnimCurve>& ModelVec<AnimCurve>::AssignCopy(const ModelVec<AnimCurve>& o);          // 0x007d2f90
+template <> __declspec(noinline) ModelVec<SplitCtrl>& ModelVec<SplitCtrl>::AssignCopy(const ModelVec<SplitCtrl>& o);          // 0x007d30d0
 template <> void ModelVec<AnimCurve>::DoInsert(AnimCurve* pos, const AnimCurve& v);                      // 0x007d3210
 template <> void ModelVec<SplitCtrl>::DoInsert(SplitCtrl* pos, const SplitCtrl& v);                      // 0x007d33e0
-template <> void ModelVec<AnimCurve>::resize(unsigned n);                                                // 0x007d3770
+template <> __declspec(noinline) void ModelVec<AnimCurve>::resize(unsigned n);                           // 0x007d3770
 template <> void ModelVec<SplitCtrl>::resize(unsigned n);                                                // 0x007d3860
 // eastl::vector members, thiscall in retail: ecx = the vector; spelt as __fastcall with an unused edx
 AnimCurve* __fastcall FUN_007d2610(ModelVec<AnimCurve>* self, int, unsigned n, const AnimCurve* first, const AnimCurve* last);
@@ -745,7 +783,10 @@ void* RBTreeW::Insert(void* out, void* parent, int* value, char flag)
 
 // declarations used by the serialization/tree helpers moved here from _at_007d0000.obj
 extern "C" void  __cdecl WriteUIntVec(void*, void*) throw(...);   // 0x007d0360
-void WU32(void*, const void*, int, int);   // 0x0093aa70
+static __forceinline void WU32(void* stream, const void* data, int count, int endian)   // 0x0093aa70
+{
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, (const uint32_t*)data, count, endian);
+}
 void* SerResp(void*, int*);                // 0x007d0450
 void* SerDlg(void*, int*);                 // 0x007d04b0
 struct CloneTreeOwner { void* CloneTree(int* src, void* parent); };
@@ -753,9 +794,8 @@ struct CloneTreeOwner { void* CloneTree(int* src, void* parent); };
 // The object owns an eastl::map at +0x4c (its NukeSubtree is 0x009a9600, declared in
 // symbols/slices/s009a9600.txt) and a node pointer at +0x58; Run() drops that node chain.
 struct Pad4c { char pad[0x4c]; };
-struct S9a9600 {
+struct S9a9600 {   // the map storage at +0x4c
     char pad[0xc];
-    void f(void* p); // 0x009a9600
 };
 struct Obj7d06e0 : Pad4c, S9a9600 {
     void* m58;
@@ -766,7 +806,7 @@ void Obj7d06e0::Run()
 {
     void* arg = m58;
     S9a9600& base = *this;
-    base.f(arg);
+    reinterpret_cast<WorldMapStorage&>(base).DoNukeSubtree(static_cast<eastl::rbtree_node_base*>(arg));
 }
 
 // @ 0x007d06f0
@@ -896,31 +936,30 @@ void* ReadVec(void* stream, RdVec* vec)
     return stream;
 }
 
-// @ 0x007d1140
-S1140::S1140(const S1140& o)
+// @ 0x007d1140 ??0AnimCurve@@QAE@ABU0@@Z
+AnimCurve::AnimCurve(const AnimCurve& o)
 {
-    f0 = o.f0;
-    f4 = o.f4;
-    v8.InitGroup(o.v8.mpEnd - o.v8.mpBegin, (void*)&o.v8.mAlloc1);
-    int bytes = (char*)o.v8.mpEnd - (char*)o.v8.mpBegin;
-    v8.mpEnd = (float*)VecInsertGroup(v8.mpBegin, o.v8.mpBegin, bytes) + (bytes >> 2);
-    f1c = o.f1c;
-    f20 = o.f20;
-    f24 = o.f24;
-    f28 = o.f28;
+    mTime.x = o.mTime.x;
+    mTime.y = o.mTime.y;
+    mCurve.InitGroup(o.mCurve.mpEnd - o.mCurve.mpBegin, (void*)&o.mCurve.mAlloc1);
+    int bytes = (char*)o.mCurve.mpEnd - (char*)o.mCurve.mpBegin;
+    mCurve.mpEnd = (float*)memcpy(mCurve.mpBegin, o.mCurve.mpBegin, bytes) + (bytes >> 2);
+    mA = o.mA;
+    mB = o.mB;
+    mC = o.mC;
+    mMode = o.mMode;
 }
 
 // @ 0x007d12c0
-S2C* CopyRange12C0(S2C* first, S2C* last, S2C* dst)
+AnimCurve* CopyRange12C0(AnimCurve* first, AnimCurve* last, AnimCurve* dst)
 {
     while (first != last) {
-        dst->a = first->a;
-        dst->b = first->b;
-        dst->v = first->v;
-        dst->f1c = first->f1c;
-        dst->f20 = first->f20;
-        dst->f24 = first->f24;
-        dst->f28 = first->f28;
+        dst->mTime = first->mTime;
+        dst->mCurve = first->mCurve;
+        dst->mA = first->mA;
+        dst->mB = first->mB;
+        dst->mC = first->mC;
+        dst->mMode = first->mMode;
         ++first;
         ++dst;
     }
@@ -945,39 +984,37 @@ S68* CopyRange1320(S68* first, S68* last, S68* dst)
 }
 
 // @ 0x007d1380
-extern "C" void AssignRange1380(S2C* first, S2C* last, S2C* src) throw(...)
+extern "C" __declspec(noinline) void AssignRange1380(AnimCurve* first, AnimCurve* last, const AnimCurve* src) throw(...)
 {
     while (first != last) {
-        first->a = src->a;
-        first->b = src->b;
-        first->v = src->v;
-        first->f1c = src->f1c;
-        first->f20 = src->f20;
-        first->f24 = src->f24;
-        first->f28 = src->f28;
+        first->mTime = src->mTime;
+        first->mCurve = src->mCurve;
+        first->mA = src->mA;
+        first->mB = src->mB;
+        first->mC = src->mC;
+        first->mMode = src->mMode;
         ++first;
     }
 }
 
 // @ 0x007d1450
-extern "C" S2C* CopyBack1450(S2C* first, S2C* last, S2C* dst) throw(...)
+extern "C" __declspec(noinline) AnimCurve* CopyBack1450(AnimCurve* first, AnimCurve* last, AnimCurve* dst) throw(...)
 {
     while (last != first) {
         --last;
         --dst;
-        dst->a = last->a;
-        dst->b = last->b;
-        dst->v = last->v;
-        dst->f1c = last->f1c;
-        dst->f20 = last->f20;
-        dst->f24 = last->f24;
-        dst->f28 = last->f28;
+        dst->mTime = last->mTime;
+        dst->mCurve = last->mCurve;
+        dst->mA = last->mA;
+        dst->mB = last->mB;
+        dst->mC = last->mC;
+        dst->mMode = last->mMode;
     }
     return dst;
 }
 
 // @ 0x007d14b0
-extern "C" void AssignRange14B0(S68* first, S68* last, S68* src) throw(...)
+extern "C" __declspec(noinline) void AssignRange14B0(S68* first, S68* last, const S68* src) throw(...)
 {
     while (first != last) {
         first->b0 = src->b0;
@@ -992,7 +1029,7 @@ extern "C" void AssignRange14B0(S68* first, S68* last, S68* src) throw(...)
 }
 
 // @ 0x007d1510
-extern "C" S68* CopyBack1510(S68* first, S68* last, S68* dst) throw(...)
+extern "C" __declspec(noinline) S68* CopyBack1510(S68* first, S68* last, S68* dst) throw(...)
 {
     while (last != first) {
         --last;
@@ -1028,7 +1065,7 @@ void cGroupGameModelCommand::Execute(cArguments* args)
     ArgParser* parser = *(ArgParser**)(self + 4);
     const char* const* a = args->OptionArguments("name", 1);
     if (a == 0)
-        throw EAError("Need at least -name for anonymous modelEffect");
+        throw EA::ArgScript::cError("Need at least -name for anonymous modelEffect");
     NameKey key = {0, 0, 0};
     {
         EAString16 s;
@@ -1089,7 +1126,7 @@ void cGroupGameModelCommand::Execute(cArguments* args)
         desc->mFlags |= 4;
     }
 
-    ((EffectsParserProxy*)*(int*)(self + 0xc))->AddAnonDescription(args, 0x25, desc, 0);
+    ((cEffectsParser_s00a6_f110__g7*)*(int*)(self + 0xc))->AddAnonDescription(args, 0x25, (int)desc, false);
     if (--desc->mRefCount == 0) {
         desc->mRefCount = 1;
         ((ReleaseFn)(desc->vftable))(desc, 1);
@@ -1270,7 +1307,7 @@ void cGameModelSplitterCommand::Execute(cArguments& args)
     sc.mKernel = (uint32_t)mState->mKernelParser->MapFindC(av[0], 0x10);
     int kernel = sc.mKernel;
     if (kernel < 0)
-        throw ModelError("Unknown split model kernel: %s", av[0]);
+        throw EA::ArgScript::cError("Unknown split model kernel: %s", av[0]);
     sc.mType  = (uint8_t)EA::ArgScript::ParseEnum(av[1], kModelSplitterTypeCommands);
     sc.mFuzzy = (uint8_t)EA::ArgScript::ParseEnum(av[2], kModelSplitterFuzzyModeCommands);
     SVec* v = (SVec*)&mState->mDesc.mModelSplitters;
@@ -1303,32 +1340,28 @@ cGameModelEffectCommandView_7d2490::~cGameModelEffectCommandView_7d2490()
 }
 
 struct TrueType_007d2500 { TrueType_007d2500() {} };   // an empty tag passed by value
-SplitCtrl** __cdecl UninitializedCopy_007d2500(SplitCtrl** out, SplitCtrl* first, SplitCtrl* last, SplitCtrl* dest, TrueType_007d2500) throw(...);   // 0x007d0dd0
 // @ 0x007d2500
 SplitCtrl* __fastcall FUN_007d2500(ModelVec<SplitCtrl>* self, int, unsigned n, const SplitCtrl* first, const SplitCtrl* last)
 {
     SplitCtrl* buf = n ? (SplitCtrl*)operator new(n * sizeof(SplitCtrl), "App", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     SplitCtrl* cursor;
-    UninitializedCopy_007d2500(&cursor, (SplitCtrl*)first, (SplitCtrl*)last, buf, TrueType_007d2500());
+    ((SplitCtrl**(__cdecl*)(SplitCtrl**, SplitCtrl*, SplitCtrl*, SplitCtrl*, TrueType_007d2500))FUN_007d0dd0)(&cursor, (SplitCtrl*)first, (SplitCtrl*)last, buf, TrueType_007d2500());
     return buf;
 }
 
 struct TrueType_007d2610 { TrueType_007d2610() {} };   // an empty tag passed by value
-AnimCurve** __cdecl UninitializedCopy_007d2610(AnimCurve** out, AnimCurve* first, AnimCurve* last, AnimCurve* dest, TrueType_007d2610) throw(...);   // 0x007d11b0
 // @ 0x007d2610
 AnimCurve* __fastcall FUN_007d2610(ModelVec<AnimCurve>* self, int, unsigned n, const AnimCurve* first, const AnimCurve* last)
 {
     AnimCurve* buf = n ? (AnimCurve*)operator new(n * sizeof(AnimCurve), "App", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     AnimCurve* cursor;
-    UninitializedCopy_007d2610(&cursor, (AnimCurve*)first, (AnimCurve*)last, buf, TrueType_007d2610());
+    ((AnimCurve**(__cdecl*)(AnimCurve**, AnimCurve*, AnimCurve*, AnimCurve*, TrueType_007d2610))CurveCopy())(&cursor, (AnimCurve*)first, (AnimCurve*)last, buf, TrueType_007d2610());
     return buf;
 }
 
 struct SplitCtrl68 { char d[0x68]; };
-struct OutPtr { void* p; OutPtr() {} };
-void* __cdecl VecAssignSplitOut(void* out, void* a, void* b, void* c, OutPtr d); // 0x007d0dd0
 struct VecM {
     SplitCtrl68* mpBegin; SplitCtrl68* mpEnd; SplitCtrl68* mpCapacity; void* mAlloc1; void* mAlloc2;
     VecM(unsigned n, const void* alloc); // 0x007d1c60
@@ -1337,7 +1370,7 @@ struct VecM {
     const void* get_alloc() const { return &mAlloc1; }
 };
 struct Vec20C : VecM {
-    Vec20C(const Vec20C& src);
+    __declspec(noinline) Vec20C(const Vec20C& src);
 };
 // @ 0x007d2580
 Vec20C::Vec20C(const Vec20C& src)
@@ -1346,7 +1379,7 @@ Vec20C::Vec20C(const Vec20C& src)
     struct Tag { Tag() {} };
     struct It { void* p; It(void* p) : p(p) {} };
     typedef void* (__cdecl *Fn)(void*, It, It, It, Tag);
-    Fn fn = (Fn)VecAssignSplitOut;
+    Fn fn = (Fn)FUN_007d0dd0;
     void* out;
     fn(&out, It(src.mpBegin), It(src.mpEnd), It(mpBegin), Tag());
     mpEnd = (SplitCtrl68*)out;
@@ -1363,13 +1396,9 @@ struct CurveVecM_007d2740 {
     const void* get_alloc() const { return &mAlloc1; }
 };
 struct CurveVec20C_007d2740 : CurveVecM_007d2740 {
-    CurveVec20C_007d2740(const CurveVec20C_007d2740& src);  // 0x007d2740
+    __declspec(noinline) CurveVec20C_007d2740(const CurveVec20C_007d2740& src);  // 0x007d2740
 };
 
-struct GameModelEffect_7d2670 {
-    char mPad[0xd8];
-    GameModelEffect_7d2670(); // 0x007d18c0
-};
 struct GroupGameModelCommand_7d2670 : cCommandBase {
     void* mExtra;
     virtual void Execute(EA::ArgScript::cArguments*);
@@ -1377,8 +1406,8 @@ struct GroupGameModelCommand_7d2670 : cCommandBase {
 };
 struct IParser_7d2670 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
-    virtual void AddBlock(void* keyword, void* command);   // +0x14
-    virtual void AddCommand(void* keyword, void* command); // +0x18
+    virtual void AddBlock(const void* keyword, void* command);   // +0x14
+    virtual void AddCommand(const void* keyword, void* command); // +0x18
 };
 
 // @ 0x007d2670
@@ -1386,7 +1415,7 @@ void SWARM_GameModelAddCommands(void* unused, void* server, int* parserVtbl)
 {
     ((IParser_7d2670*)server)->AddBlock(
         g_cmdGameModel,
-        new ("ArgScript/GameModelEffect", 0, 0, 0, 0) GameModelEffect_7d2670());
+        new ("ArgScript/GameModelEffect", 0, 0, 0, 0) GameModelEffect());
     ((IParser_7d2670*)unused)->AddCommand(
         g_cmdGameModel,
         new ("ArgScript/GroupGameModel", 0, 0, 0, 0) GroupGameModelCommand_7d2670());
@@ -1399,7 +1428,7 @@ CurveVec20C_007d2740::CurveVec20C_007d2740(const CurveVec20C_007d2740& src)
     struct Tag { Tag() {} };
     struct It { void* p; It(void* p) : p(p) {} };
     typedef void* (__cdecl *Fn)(void*, It, It, It, Tag);
-    Fn fn = (Fn)VecAssignCurve;
+    Fn fn = (Fn)CurveCopy();
     void* out;
     fn(&out, It(src.mpBegin), It(src.mpEnd), It(mpBegin), Tag());
     mpEnd = (AnimCurve*)out;
@@ -1462,14 +1491,6 @@ struct GroupVector_007d2830 : VectorBase_007d2830<uint32_t> {
     }
     ~GroupVector_007d2830();
 };
-struct CurveVector_007d2830 : VectorBase_007d2830<int> {
-    CurveVector_007d2830(const CurveVector_007d2830& other);   // 0x007d2740
-    ~CurveVector_007d2830();
-};
-struct ControllerVector_007d2830 : VectorBase_007d2830<int> {
-    ControllerVector_007d2830(const ControllerVector_007d2830& other);   // 0x007d2580
-    ~ControllerVector_007d2830();
-};
 struct Counted_007d2830 {
     int mnRefCount;   // +0x04
     Counted_007d2830() : mnRefCount(0) {}
@@ -1494,9 +1515,9 @@ struct ModelDescription_007d2830 : RefCounted_007d2830, State_007d2830 {
     uint32_t mInstanceID;   // +0x24
     uint32_t mGroupID;   // +0x28
     uint32_t mWorldID;   // +0x2c
-    CurveVector_007d2830 mAnimationCurves;   // +0x30
+    CurveVec20C_007d2740 mAnimationCurves;   // +0x30
     SplitterVector_007d2830 mModelSplitters;   // +0x44
-    ControllerVector_007d2830 mSplitControllers;   // +0x58
+    Vec20C mSplitControllers;   // +0x58
     GroupVector_007d2830 mGroups;   // +0x6c
     uint32_t mFlagsToSet;   // +0x80
     uint8_t mPickLevel;   // +0x84
@@ -1529,15 +1550,13 @@ static inline void FreeVecBlock(void* p)
     if (p && ((int*)p)[-1])
         operator delete[](p);
 }
-struct AnimCurveXY_7d3210 { float x, y; };   // mX/mY, which the element's operator= copies as one struct
-struct FloatVecOps_7d3210 { FloatVecOps_7d3210& Assign(const FloatVecOps_7d3210& o); };   // 0x0050d4e0 FloatVec::operator=
 static __forceinline AnimCurve* CurveDoAllocate_7d3210(int n)
 {
     return n ? (AnimCurve*)AllocVecBlock(n * sizeof(AnimCurve)) : 0;
 }
 static __forceinline AnimCurve* CurveUninitCopyPtr_7d3210(AnimCurve* first, AnimCurve* last, AnimCurve* dest)
 {
-    AnimCurve* const r = FUN_007d1230(first, last, dest);
+    AnimCurve* const r = eastl::uninitialized_copy_ptr<AnimCurve>(first, last, dest);
     FUN_007d0630(first, last, dest);
     return r;
 }
@@ -1554,7 +1573,6 @@ struct ElementIterator {
     AnimCurve* mpCurrent;
     ElementIterator() : mpCurrent(0) {}
 };
-struct NotTrivial {};
 __declspec(noinline) ElementIterator UninitializedCopyImpl(const AnimCurve* first, const AnimCurve* last, AnimCurve* dest, NotTrivial)
 {
     ElementIterator it;
@@ -1565,11 +1583,8 @@ __declspec(noinline) ElementIterator UninitializedCopyImpl(const AnimCurve* firs
     }
     return it;
 }
-AnimCurve* __cdecl UninitializedMovePtrStart(AnimCurve* first, AnimCurve* last, AnimCurve* dest) throw(...);
-void __cdecl UninitializedMovePtrCommit(AnimCurve* first, AnimCurve* last, AnimCurve* dest) throw(...);
-void __cdecl UninitializedFillNImpl(AnimCurve* dest, unsigned n, const AnimCurve* value, NotTrivial) throw(...);
-AnimCurve* __cdecl CopyBackward(AnimCurve* first, AnimCurve* last, AnimCurve* dstEnd) throw(...);
-void __cdecl Fill(AnimCurve* first, AnimCurve* last, const AnimCurve* value) throw(...);
+static __forceinline AnimCurve* CopyBackward(AnimCurve* first, AnimCurve* last, AnimCurve* dstEnd) { return CopyBack1450(first, last, dstEnd); }
+static __forceinline void Fill(AnimCurve* first, AnimCurve* last, const AnimCurve* value) { AssignRange1380(first, last, value); }
 static __forceinline AnimCurve* UninitializedCopy(AnimCurve* first, AnimCurve* last, AnimCurve* dest)
 {
     NotTrivial tag;
@@ -1579,12 +1594,12 @@ static __forceinline AnimCurve* UninitializedCopy(AnimCurve* first, AnimCurve* l
 static __forceinline void UninitializedFillN(AnimCurve* dest, unsigned n, const AnimCurve* value)
 {
     NotTrivial tag;
-    UninitializedFillNImpl(dest, n, value, tag);
+    FUN_007d13d0(dest, n, value, tag);
 }
 static __forceinline AnimCurve* UninitializedMovePtr(AnimCurve* first, AnimCurve* last, AnimCurve* dest)
 {
-    AnimCurve* const pResult = UninitializedMovePtrStart(first, last, dest);
-    UninitializedMovePtrCommit(first, last, dest);
+    AnimCurve* const pResult = eastl::uninitialized_copy_ptr<AnimCurve>(first, last, dest);
+    FUN_007d0630(first, last, dest);
     return pResult;
 }
 template <class V, class T>
@@ -1612,7 +1627,8 @@ static __forceinline void InsertBody(V* self, T* position, unsigned n, const T& 
         const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
         const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
-        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "App", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
         UninitializedFillN(pNewEnd, n, &value);
         pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
@@ -1625,7 +1641,7 @@ static __forceinline void InsertBody(V* self, T* position, unsigned n, const T& 
 }
 }  // namespace port_007d2a30_file
 
-// @ 0x007d2a30
+// @ 0x007d2a30 ?DoInsertValues@?$ModelVec@UAnimCurve@@@@QAEXPAUAnimCurve@@IABU2@@Z
 template <> void ModelVec<AnimCurve>::DoInsertValues(AnimCurve* pos, unsigned n, const AnimCurve& value)
 {
     port_007d2a30_file::InsertBody(this, pos, n, value);
@@ -1634,18 +1650,9 @@ template <> void ModelVec<AnimCurve>::DoInsertValues(AnimCurve* pos, unsigned n,
 // The tree destructor of the 0x68-byte temporary used by 007d2c70's in-place path:
 // retail calls DoNukeSubtree(root) once (TreeThing::~TreeThing), not cSplitTxf's
 // node-by-node loop (which a different function, 007d3b60, needs).
-struct SplitInsertTree_007d2c70 {
-    void* mp0; void* mpBegin; void* mpEnd; void* mpRoot;
-    uint8_t mFlag; char mPad11[3]; uint32_t mCount; uint32_t mPad18;
-    void DoNukeSubtree(void* node);   // 0x009a9600
-    ~SplitInsertTree_007d2c70() { DoNukeSubtree(mpRoot); }
-};
-struct SplitInsertTemp_007d2c70 {
-    uint8_t mFlags; char mPad1[3]; uint32_t mType;
-    char mTransform[0x38];
-    uint32_t m40, m44, m48;
-    SplitInsertTree_007d2c70 mTree;   // +0x4c
+struct SplitInsertTemp_007d2c70 : S68 {   // an S68 that frees its tree
     SplitInsertTemp_007d2c70(const SplitInsertTemp_007d2c70& o);   // 0x007d0d60
+    ~SplitInsertTemp_007d2c70() { t4c.FreeNodes(); }
 };
 
 // The eastl insert helpers of 007d2c70, in the original's terse shape (see the
@@ -1657,7 +1664,6 @@ struct ElementIterator {
     SplitInsertTemp_007d2c70* mpCurrent;
     ElementIterator() : mpCurrent(0) {}
 };
-struct NotTrivial {};
 __declspec(noinline) ElementIterator UninitializedCopyImpl(const SplitInsertTemp_007d2c70* first, const SplitInsertTemp_007d2c70* last, SplitInsertTemp_007d2c70* dest, NotTrivial)
 {
     ElementIterator it;
@@ -1668,11 +1674,9 @@ __declspec(noinline) ElementIterator UninitializedCopyImpl(const SplitInsertTemp
     }
     return it;
 }
-SplitInsertTemp_007d2c70* __cdecl UninitializedMovePtrStart(SplitInsertTemp_007d2c70* first, SplitInsertTemp_007d2c70* last, SplitInsertTemp_007d2c70* dest) throw(...);
-void __cdecl UninitializedMovePtrCommit(SplitInsertTemp_007d2c70* first, SplitInsertTemp_007d2c70* last, SplitInsertTemp_007d2c70* dest) throw(...);
-void __cdecl UninitializedFillNImpl(SplitInsertTemp_007d2c70* dest, unsigned n, const SplitInsertTemp_007d2c70* value, NotTrivial) throw(...);
-SplitInsertTemp_007d2c70* __cdecl CopyBackward(SplitInsertTemp_007d2c70* first, SplitInsertTemp_007d2c70* last, SplitInsertTemp_007d2c70* dstEnd) throw(...);
-void __cdecl Fill(SplitInsertTemp_007d2c70* first, SplitInsertTemp_007d2c70* last, const SplitInsertTemp_007d2c70* value) throw(...);
+typedef SplitInsertTemp_007d2c70 Element;   // cSplitTxf's layout
+static __forceinline Element* CopyBackward(S68* first, S68* last, S68* dstEnd) { return static_cast<Element*>(CopyBack1510(first, last, dstEnd)); }
+static __forceinline void Fill(S68* first, S68* last, const S68* value) { AssignRange14B0(first, last, value); }
 static __forceinline SplitInsertTemp_007d2c70* UninitializedCopy(SplitInsertTemp_007d2c70* first, SplitInsertTemp_007d2c70* last, SplitInsertTemp_007d2c70* dest)
 {
     NotTrivial tag;
@@ -1682,12 +1686,12 @@ static __forceinline SplitInsertTemp_007d2c70* UninitializedCopy(SplitInsertTemp
 static __forceinline void UninitializedFillN(SplitInsertTemp_007d2c70* dest, unsigned n, const SplitInsertTemp_007d2c70* value)
 {
     NotTrivial tag;
-    UninitializedFillNImpl(dest, n, value, tag);
+    FUN_007d0ee0(dest, n, value, tag);
 }
 static __forceinline SplitInsertTemp_007d2c70* UninitializedMovePtr(SplitInsertTemp_007d2c70* first, SplitInsertTemp_007d2c70* last, SplitInsertTemp_007d2c70* dest)
 {
-    SplitInsertTemp_007d2c70* const pResult = UninitializedMovePtrStart(first, last, dest);
-    UninitializedMovePtrCommit(first, last, dest);
+    SplitInsertTemp_007d2c70* const pResult = static_cast<Element*>(FUN_007d0e50(first, last, dest));
+    FUN_007d0a00(first, last, dest);
     return pResult;
 }
 struct ElementVector {
@@ -1720,7 +1724,8 @@ static __forceinline void InsertBody(V* self, T* position, unsigned n, const T& 
         const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
         const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
         const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
-        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "App", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
         UninitializedFillN(pNewEnd, n, &value);
         pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
@@ -1733,7 +1738,7 @@ static __forceinline void InsertBody(V* self, T* position, unsigned n, const T& 
 }
 }  // namespace port_007d2c70_file
 
-// @ 0x007d2c70
+// @ 0x007d2c70 ?DoInsertValues@?$ModelVec@UcSplitTxf@@@@QAEXPAUcSplitTxf@@IABU2@@Z
 template <> void ModelVec<SplitCtrl>::DoInsertValues(SplitCtrl* pos, unsigned n, const SplitCtrl& value)
 {
     port_007d2c70_file::InsertBody((port_007d2c70_file::ElementVector*)this,
@@ -1800,8 +1805,8 @@ struct Calls_007d2f90 {
     static __forceinline AnimCurve* Realloc(void* v, unsigned n, const AnimCurve* first, const AnimCurve* last) { return ((AnimCurve*(__thiscall*)(void*, unsigned, const AnimCurve*, const AnimCurve*))FUN_007d2610)(v, n, first, last); }
     static __forceinline void DestroyValues(void* v, AnimCurve* first, AnimCurve* last) { ((void(__thiscall*)(void*, AnimCurve*, AnimCurve*))FUN_007d08e0)(v, first, last); }
     static __forceinline void Free(AnimCurve* p) { operator delete[](p); }
-    static __forceinline AnimCurve* Copy(const AnimCurve* first, const AnimCurve* last, AnimCurve* dest) { return (AnimCurve*)CopyRange12C0((S2C*)first, (S2C*)last, (S2C*)dest); }
-    static __forceinline void* UninitializedCopy() { return (void*)FUN_007d11b0; }
+    static __forceinline AnimCurve* Copy(const AnimCurve* first, const AnimCurve* last, AnimCurve* dest) { return CopyRange12C0((AnimCurve*)first, (AnimCurve*)last, dest); }
+    static __forceinline void* UninitializedCopy() { return CurveCopy(); }
 };
 
 // @ 0x007d2f90
@@ -1835,9 +1840,9 @@ template <> void ModelVec<AnimCurve>::DoInsert(AnimCurve* pos, const AnimCurve& 
         if ((pValue >= pos) && (pValue < mpEnd))
             ++pValue;
         ::new ((void*)mpEnd) AnimCurve(*(mpEnd - 1));
-        FUN_007d1450(pos, mpEnd - 1, mpEnd);
-        *(AnimCurveXY_7d3210*)&pos->mX = *(const AnimCurveXY_7d3210*)&pValue->mX;
-        ((FloatVecOps_7d3210*)&pos->mCurve)->Assign(*(const FloatVecOps_7d3210*)&pValue->mCurve);
+        CopyBack1450(pos, mpEnd - 1, mpEnd);
+        pos->mTime = pValue->mTime;
+        pos->mCurve = pValue->mCurve;
         pos->mA = pValue->mA;
         pos->mB = pValue->mB;
         pos->mC = pValue->mC;
@@ -1863,7 +1868,7 @@ static __forceinline SplitCtrl* SplitDoAllocate_7d33e0(int n)
 }
 static __forceinline SplitCtrl* SplitUninitCopyPtr_7d33e0(SplitCtrl* first, SplitCtrl* last, SplitCtrl* dest)
 {
-    SplitCtrl* const r = FUN_007d0e50(first, last, dest);
+    SplitCtrl* const r = static_cast<SplitCtrl*>(FUN_007d0e50(first, last, dest));
     FUN_007d0a00(first, last, dest);
     return r;
 }
@@ -1876,7 +1881,7 @@ template <> void ModelVec<SplitCtrl>::DoInsert(SplitCtrl* pos, const SplitCtrl& 
         if ((pValue >= pos) && (pValue < mpEnd))
             ++pValue;
         ::new ((void*)mpEnd) SplitCtrl(*(mpEnd - 1));
-        FUN_007d1510(pos, mpEnd - 1, mpEnd);
+        CopyBack1510((S68*)pos, (S68*)(mpEnd - 1), (S68*)mpEnd);
         pos->mCommand = pValue->mCommand;
         pos->mCount = pValue->mCount;
         pos->xf.Assign(&pValue->xf);
@@ -1898,87 +1903,31 @@ template <> void ModelVec<SplitCtrl>::DoInsert(SplitCtrl* pos, const SplitCtrl& 
 }
 
 // Out-of-line assign helpers, one per vector element type (addresses below).
-struct C_0050d4e0_s007d35b0 { void FUN_0050d4e0(unsigned int); };  // 0x0050d4e0
-struct C_007d2f90_s007d35b0 { void FUN_007d2f90(unsigned int); };  // 0x007d2f90
-struct PairVec { void FUN_007f1ac0(unsigned int); };  // 0x007f1ac0
-struct C_007d30d0_s007d35b0 { void FUN_007d30d0(unsigned int); };  // 0x007d30d0
+struct PairVec { PairVec& assign(const PairVec& o); };  // 0x007f1ac0, SPEngine/SPArithmetica.cpp
 
 // @ 0x007d35b0
 cGameModelDescription* cGameModelDescription::Assign(cGameModelDescription* src)
 {
-    int t1002;
-    int t1004;
-    int t1005;
-    int t1006;
-    int t1007;
-    int t1008;
-    int t1009;
-    int t1010;
-    int t1011;
-    int t1012;
-    int t1013;
-    int t1014;
-    int t1015;
-    int t1019;
-    int t1020;
-    int t1024;
-    int t1025;
-    int t1029;
-    int t1030;
-    int t1034;
-    unsigned char t1035;
-    unsigned char t1036;
-    int t1037;
-    int t1039;
-    t1002 = (int)src;
-    t1004 = (int)this;
-    if (t1002 != 0)
-        t1005 = t1002 + 8;
-    else
-        t1005 = 0;
-    t1006 = *(int*)t1005;
-    *(int*)(t1004 + 8) = t1006;                 // mStateID
-    t1007 = *(int*)(t1002 + 12);                // mFlags
-    *(int*)(t1004 + 12) = t1007;
-    *(float*)(t1004 + 16) = *(float*)(t1002 + 16);  // mSize
-    t1008 = *(int*)(t1002 + 20);                // mCX
-    *(int*)(t1004 + 20) = t1008;
-    t1009 = *(int*)(t1002 + 24);                // mCY
-    *(int*)(t1004 + 24) = t1009;
-    t1010 = *(int*)(t1002 + 28);                // mCZ
-    *(int*)(t1004 + 28) = t1010;
-    *(float*)(t1004 + 32) = *(float*)(t1002 + 32);  // mAlpha
-    t1011 = *(int*)(t1002 + 36);                // mInstanceID
-    *(int*)(t1004 + 36) = t1011;
-    t1012 = *(int*)(t1002 + 40);                // mGroupID
-    *(int*)(t1004 + 40) = t1012;
-    t1013 = *(int*)(t1002 + 44);                // mWorldID
-    t1014 = t1002 + 48;
-    *(int*)(t1004 + 44) = t1013;
-    t1015 = t1004 + 48;                         // mAnimationCurves
-    ((C_007d2f90_s007d35b0*)t1015)->FUN_007d2f90((unsigned int)t1014);
-    t1019 = t1002 + 68;                         // mModelSplitters
-    t1020 = t1004 + 68;
-    ((PairVec*)t1020)->FUN_007f1ac0((unsigned int)t1019);
-    t1024 = t1002 + 88;                         // mSplitControllers
-    t1025 = t1004 + 88;
-    ((C_007d30d0_s007d35b0*)t1025)->FUN_007d30d0((unsigned int)t1024);
-    t1029 = t1002 + 108;                        // mGroups
-    t1030 = t1004 + 108;
-    ((C_0050d4e0_s007d35b0*)t1030)->FUN_0050d4e0((unsigned int)t1029);
-    t1034 = *(int*)(t1002 + 128);               // mFlagsToSet
-    *(int*)(t1004 + 128) = t1034;
-    t1035 = *(unsigned char*)(t1002 + 132);     // mPickLevel
-    *(unsigned char*)(t1004 + 132) = t1035;
-    t1036 = *(unsigned char*)(t1002 + 133);     // mOverrideSet
-    *(unsigned char*)(t1004 + 133) = t1036;
-    t1037 = *(int*)(t1002 + 136);               // field88
-    *(int*)(t1004 + 136) = t1037;
-    t1039 = t1004;
-    return (cGameModelDescription*)t1039;
+    mStateID = *(src != 0 ? &src->mStateID : 0);
+    mFlags = src->mFlags;
+    mSize = src->mSize;
+    *reinterpret_cast<Vector3*>(&mCX) = *reinterpret_cast<const Vector3*>(&src->mCX);
+    mAlpha = src->mAlpha;
+    mInstanceID = src->mInstanceID;
+    mGroupID = src->mGroupID;
+    mWorldID = src->mWorldID;
+    mAnimationCurves.AssignCopy(src->mAnimationCurves);
+    reinterpret_cast<PairVec&>(mModelSplitters).assign(reinterpret_cast<const PairVec&>(src->mModelSplitters));
+    mSplitControllers.AssignCopy(src->mSplitControllers);
+    reinterpret_cast<FloatVec&>(mGroups) = reinterpret_cast<const FloatVec&>(src->mGroups);
+    mFlagsToSet = src->mFlagsToSet;
+    mPickLevel = src->mPickLevel;
+    mOverrideSet = src->mOverrideSet;
+    field88 = src->field88;
+    return this;
 }
 
-// @ 0x007d3770
+// @ 0x007d3770 ?resize@?$ModelVec@UAnimCurve@@@@QAEXI@Z
 template <> void ModelVec<AnimCurve>::resize(unsigned n)
 {
     unsigned have = (unsigned)size();
@@ -1992,22 +1941,16 @@ template <> void ModelVec<AnimCurve>::resize(unsigned n)
 // The split-controller temporary used by SplitVec::Resize: its ctor is the
 // element ctor and its dtor releases the tree with a single DoNukeSubtree call
 // (TreeThing::~TreeThing), not cSplitTxf's node-by-node loop.
-struct SplitResizeTree_007d3860 {
-    void* mp0; void* mpBegin; void* mpEnd; void* mpRoot;
-    uint8_t mFlag; char mPad11[3]; uint32_t mCount; uint32_t mPad18;
-    void DoNukeSubtree(void* node);   // 0x009a9600
-    ~SplitResizeTree_007d3860() { DoNukeSubtree(mpRoot); }
-};
 struct SplitResizeTemp_007d3860 {
     uint8_t mFlags; char mPad1[3]; uint32_t mType;
     char mTransform[0x38];
     uint32_t m40, m44, m48;
-    SplitResizeTree_007d3860 mTree;   // +0x4c
+    WorldMapStorage mTree;   // +0x4c
     SplitResizeTemp_007d3860();       // 0x007d0670
 };
 struct SplitErase_007d3860 { void FUN_007d29e0(SplitCtrl* first, SplitCtrl* last); };
 
-// @ 0x007d3860
+// @ 0x007d3860 ?resize@?$ModelVec@UcSplitTxf@@@@QAEXI@Z
 template <> void ModelVec<SplitCtrl>::resize(unsigned n)
 {
     if (n > (unsigned)(mpEnd - mpBegin)) {
@@ -2037,11 +1980,11 @@ void cGameModelAnimateCommand::Execute(cArguments& args)
 
     const char* const* length = args.OptionArguments("length", &count, 1, 2);
     if (length) {
-        e->mY = e->mX = ((ArgParser*)mParser)->ParseFloat(length[0]);
+        e->mTime.y = e->mTime.x = ((ArgParser*)mParser)->ParseFloat(length[0]);
         if (count > 1) {
             float g = ((ArgParser*)mParser)->ParseFloat(length[1]);
-            e->mX -= g;
-            e->mY += g;
+            e->mTime.x -= g;
+            e->mTime.y += g;
         }
     }
     const char* const* channel = args.OptionArguments("channel", 1);
@@ -2154,7 +2097,7 @@ IStream* ReadAnimationCurves(IStream* stream, AnimVec* vec)
 struct GameModelStateTmp_7d41f0 {
     void* vtbl;
     cGameModelDescription mDesc;
-    SP::EA::Swarm::cEffectsParser* mKernelParser;
+    ::EA::Swarm::cEffectsParser* mKernelParser;
     GameModelStateTmp_7d41f0() : vtbl((void*)0x30bac64), mKernelParser(0) {}
 };
 // GameModelState::operator=
@@ -2178,9 +2121,9 @@ void cGameModelEffectCommand::Execute(cArguments& args)
         GameModelStateTmp_7d41f0 fresh;
         AssignState_7d41f0(mGameModelState, fresh);
     }
-    mGameModelState.mKernelParser = (SP::EA::Swarm::cEffectsParser*)mField30;
+    mGameModelState.mKernelParser = (::EA::Swarm::cEffectsParser*)mField30;
     if (count > 1) {
-        cGameModelDescription* inh = ((SP::EA::Swarm::cEffectsParser*)mField30)->GetInheritedA(av, count, 0x25);
+        cGameModelDescription* inh = (cGameModelDescription*)((::EA::Swarm::cEffectsParser*)mField30)->GetInheritedA(av, count, 0x25);
         if (inh)
             mGameModelState.mDesc.Assign(inh);
     }
@@ -2237,10 +2180,25 @@ void* MakeState(void* a, int b)
 }
 
 // @ 0x007d1230
-template S1140* eastl::uninitialized_copy_ptr<S1140>(S1140*, S1140*, S1140*);
+namespace eastl {
+template <> AnimCurve* uninitialized_copy_ptr<AnimCurve>(AnimCurve* first, AnimCurve* last, AnimCurve* dest)
+{
+    for (; first != last; ++first, ++dest)
+        ::new ((void*)dest) AnimCurve(*first);
+    return dest;
+}
+}
 
 // @ 0x007d11b0
-template eastl::generic_iterator<S1140> eastl::uninitialized_copy<S1140>(eastl::generic_iterator<S1140>, eastl::generic_iterator<S1140>, eastl::generic_iterator<S1140>);
+namespace eastl {
+template <> generic_iterator<AnimCurve> uninitialized_copy<AnimCurve>(generic_iterator<AnimCurve> first, generic_iterator<AnimCurve> last, generic_iterator<AnimCurve> dest)
+{
+    generic_iterator<AnimCurve> currentDest = dest;
+    for (; first != last; ++first, ++currentDest)
+        construct_copy(&*currentDest, *first);
+    return currentDest;
+}
+}
 
 // @ 0x01215b60 __unwindfunclet$?OnRegister@cGameModelEffectCommand@@QAEXPAX0@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007d1f20)

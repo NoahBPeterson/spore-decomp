@@ -27,11 +27,8 @@ typedef SP::cPropertyList** PropertyListPP;
 
 // ---- items of slice s00432f10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Settings { uint32_t pad[15]; int* flags; bool Has(int i) { return flags[i] != 0; } };
-extern Settings* g_settings;           // 0x015fd918
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }  // 0x015fd918
 // ---- items of slice s00432f10 end
-
-// unnamed retail callees and globals that name local stubs (address in the comment)
-extern Settings* g_settings;           // 0x015fd918
 
 // ---- items of slice s005a8d20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedExchange(long volatile* target, long value);
@@ -479,7 +476,6 @@ namespace SP { struct cAchievementsController { void SetFlags(unsigned int propI
 extern "C" cAchievementsController* GetController_00675250() throw(...);                                                 // 0x00675250
 struct cAppSettings { char pad_0[0x118]; int mbDisableTutorials; };
 struct cAppPropertiesHolder { char pad_0[0x3c]; cAppSettings* mpSettings; };
-extern cAppPropertiesHolder* sAppProperties;   // 0x015FD918
 template class eastl::map_s005a_8d20<uint32_t, PropertyListVector>;
 class cPropertyListEx : public SP::cPropertyList_s005a_8d20 {
 public:
@@ -613,7 +609,7 @@ bool SP::Editor::Launch(SP::Editor::cEditorLaunchData_s005a_8d20* pData)
         editorIndex = 6; break;
     case (int)0x1d2ec0a0: case (int)0x1d2ec0a4: case (int)0x1d2ec0a5: case (int)0x1d2ec0a6: case (int)0x1d2ec0a7: editorIndex = 5; break;
     }
-    if (!sAppProperties->mpSettings->mbDisableTutorials && editorIndex)
+    if (!((cAppPropertiesHolder*)SP::sAppProperties)->mpSettings->mbDisableTutorials && editorIndex)
         GetController_00675250()->SetFlags(0xd082675a, 1 << editorIndex, true);
     return true;
 }
@@ -728,7 +724,7 @@ int SP::Editor::GetConfigFromModelType(int id)
     switch (id) {
     case 0xdfad9f51: return 0x1d2ec0a4;
     case 0x9ea3031a: {
-        Settings* s = g_settings;
+        Settings* s = (Settings*)SP::sAppProperties;
         if (s->Has(0x46)) return 0x5bf8f774;
         else return 0x465c50ba;
     }

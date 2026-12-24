@@ -7,6 +7,7 @@ extern "C" char g_AppModeCheatVtbl[]; // 0x014124e8 (cAppModeCheat vtable)
 extern "C" char g_13eb90c[];          // 0x013eb90c RefBaseA22 vtable
 extern "C" char vtbl_SlotMessage[];          // 0x013eb844 slot message vtable
 
+#include "EA/ArgScript/cCommandBase.h"
 #include "game/types.h"
 #include "EA/Messaging/IHandlerRC.h"
 #include <string.h>
@@ -105,7 +106,8 @@ struct ModeChangeMsg {
 struct CmdBase {
     void* mpVtbl;
     int mReserved[3];
-    CmdBase();                          // 0x0083c800 cCommandBase ctor
+    CmdBase()                           // 0x0083c800 cCommandBase ctor
+    { ((EA::ArgScript::cCommandBase*)this)->EA::ArgScript::cCommandBase::cCommandBase(); }
 };
 
 struct CheatCmd : CmdBase {
@@ -119,7 +121,10 @@ struct CheatCmd : CmdBase {
 
 IAppViewer* CreateCameraManager();      // 0x007c7700
 void ErrorNoSuchMode(const char* fmt);
-void* AppModeInfoUninitializedCopy(void* first, void* last, void* dest); // 0x007d8890
+struct cAppModeInfoC;
+namespace eastl { template <typename T> T* uninitialized_copy_ptr(T* first, T* last, T* dest); }
+static __forceinline void* AppModeInfoUninitializedCopy(void* first, void* last, void* dest) // 0x007d8890
+{ return eastl::uninitialized_copy_ptr<cAppModeInfoC>((cAppModeInfoC*)first, (cAppModeInfoC*)last, (cAppModeInfoC*)dest); }
 
 struct Str16 {
     char* mpBegin;                      // +0x00

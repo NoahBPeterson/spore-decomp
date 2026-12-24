@@ -34,8 +34,19 @@ extern EA::UTFWin::SerCustomPropInfo sAreaCustomProp;       // 0x01440e14
 extern EA::UTFWin::SerCustomPropInfo sHitMaskCustomProp;    // 0x014452e0
 extern EA::UTFWin::SerPropertyInfo sStdDrawablePropInfo[7]; // 0x0154fbd0
 
+struct ShadowDesc {      // defined in Spui/_at_0082f9a0_b.cpp
+    void SetMode2(int mode);                 // 0x00830150
+};
+struct Batch2D;
+struct IRenderMode;
+struct RenderCtx {       // defined in UTFSpore_Win32/Render.cpp
+    Batch2D* Begin2D(IRenderMode* mode);     // 0x0095bc10
+};
+
 namespace EA {
 namespace UTFWin {
+struct Canvas;
+struct Image_s0095_d000;
 struct Point2D_tmp {
     float mX, mY;
     Point2D_tmp() {}
@@ -45,9 +56,10 @@ struct Point2D_tmp {
 namespace Drawing {
 extern "C" void FUN_0095c5f0(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, Point2D_tmp, Point2D_tmp) throw(...);              // 0x0095c5f0
 extern "C" void FUN_0095ca40(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, const RectT<float>&, Point2D_tmp) throw(...);      // 0x0095ca40
-void BltEdgeStretch(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, const RectT<float>&, Point2D_tmp);    // 0x0095d000
-void DrawStdButton(Draw2D&, const RectT<float>&, int, int, float);                                             // 0x0095d780
-void DrawBevel(Draw2D&, const RectT<float>&, int, float);                                                      // 0x0095da40
+void BltEdgeStretch(Canvas*, const float*, const float*, Image_s0095_d000*, const float*, float, float);    // 0x0095d000
+typedef void (*BltEdgeStretchByPoint)(Draw2D&, const RectT<float>&, const RectT<float>&, Image*, const RectT<float>&, Point2D_tmp);
+void DrawStdButton(Canvas*, const float*, unsigned int, unsigned int, float);                                  // 0x0095d780
+void DrawBevel(Canvas*, const float*, unsigned int, float);                                                    // 0x0095da40
 }  // namespace Drawing
 }  // namespace UTFWin
 }  // namespace EA
@@ -73,7 +85,7 @@ static inline void InitDropShadow(EA::UTFWin::cDropShadowDescriptor& shadow)
     shadow.mOffsetX = 0.0f;
     shadow.mOffsetY = 0.0f;
     shadow.mColor = 0;
-    shadow.SetStrength(2); // 0x00830150
+    ((ShadowDesc*)&shadow)->SetMode2(2);
 }
 
 template <typename T>
@@ -234,7 +246,7 @@ void RetailStdDrawable::draw_with_image(EA::UTFWin::Draw2D& draw2D, const EA::Re
         draw2D.Blt(rect, img, uvRect);
         return;
     case 2:
-        EA::UTFWin::Drawing::BltEdgeStretch(draw2D, rect, uvRect, img, edge, mScale);
+        reinterpret_cast<EA::UTFWin::Drawing::BltEdgeStretchByPoint>(&EA::UTFWin::Drawing::BltEdgeStretch)(draw2D, rect, uvRect, img, edge, mScale);
         return;
     case 3:
         EA::UTFWin::Drawing::FUN_0095c5f0(draw2D, rect, uvRect, img, mScale, EA::UTFWin::Point2D_tmp(0.0f, 0.0f));
@@ -248,7 +260,7 @@ void RetailStdDrawable::draw_with_image(EA::UTFWin::Draw2D& draw2D, const EA::Re
 // @ 0x00987d40
 void RetailStdDrawable::CreateRenderables(EA::UTFWin::RenderContext& ctx, const EA::RectT<float>& rect, unsigned* flags)
 {
-    EA::UTFWin::Draw2D& draw2D = ctx.Begin2D(0);
+    EA::UTFWin::Draw2D& draw2D = *(EA::UTFWin::Draw2D*)((RenderCtx*)&ctx)->Begin2D(0);
     draw2D.SetColor(0xffffffffu);
     EA::UTFWin::Image* image = GetImageForState(*flags);
     if (image != 0) {
@@ -292,9 +304,9 @@ void RetailStdDrawable::CreateRenderables(EA::UTFWin::RenderContext& ctx, const 
         draw_with_image(draw2D, rect, image);
         return;
     }
-    EA::UTFWin::Drawing::DrawStdButton(draw2D, rect, flags[2], *flags & 0xf, g_13eb95c);
+    EA::UTFWin::Drawing::DrawStdButton((EA::UTFWin::Canvas*)&draw2D, &rect.mLeft, flags[2], *flags & 0xf, g_13eb95c);
     if ((*flags & 0x10) != 0)
-        EA::UTFWin::Drawing::DrawBevel(draw2D, rect, -1, mBevelWidth);
+        EA::UTFWin::Drawing::DrawBevel((EA::UTFWin::Canvas*)&draw2D, &rect.mLeft, 0xffffffffu, mBevelWidth);
 }
 
 // @ 0x009880e0

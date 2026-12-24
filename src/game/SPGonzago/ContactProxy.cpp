@@ -71,10 +71,6 @@ using SP::cGameNounManager;
 
 // ---- items of slice s00af7c60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kZero;     // 0x01485378 (0.0f, loaded from memory by the original)
-extern "C" const float hkVector4_zero;     // 0x016e42d0
-extern "C" const float kDefaultPointY;     // 0x016e42d4
-extern "C" const float kDefaultPointZ;     // 0x016e42d8
-extern "C" const float kDefaultPointW;     // 0x016e42dc
 extern Vector3 gInvalidVec_s00af_7c60;   // 0x0167ae24 sentinel vector
 Vector3* normalized_safe(Vector3* out, const Vector3* v);   // 0x00449c20 (cdecl)
 struct IProps;
@@ -147,9 +143,11 @@ bool SweepSphereVsMesh(cSweepResult_s00af_7c60* result, void* owner, const Vecto
                        Vector3* tris, uint32_t numVerts, float radius, int flags,
                        cSweepResult_s00af_7c60* result2);                                    // 0x00af5400
 struct __declspec(align(16)) Vector4 { float x, y, z, w; };
-class hkTransform_s00b6_5b10 { public: uint32_t mData[0x40 / 4]; };
-struct hkVector4_s00b6_5b10 : Vector4 {
-    void setTransformedInversePos(const hkTransform_s00b6_5b10* xf, const Vector4* pos);   // 0x010813d0
+extern "C" const Vector4 hkVector4_zero;     // 0x016e42d0
+class hkTransform_s0108_13d0 { public: uint32_t mData[0x40 / 4]; };
+class hkVector4_s00b6_5b10 : public Vector4 {
+public:
+    void setTransformedInversePos(const hkTransform_s0108_13d0& xf, const hkVector4_s00b6_5b10& pos);   // 0x010813d0
 };
 class D961;   // entity tracked by a proxy (also an hkEntity)
 struct cContactRecord {
@@ -179,7 +177,7 @@ struct cProxySource {
 };
 struct cEntityHolder {
     uint32_t    pad00[4];   // +0x00
-    hkTransform_s00b6_5b10 mTransform; // +0x10
+    hkTransform_s0108_13d0 mTransform; // +0x10
 };
 class D961 {
 public:
@@ -592,7 +590,7 @@ void cContactProxy::SetEntity(void* owner, D961* entity, const Vector4* pos)
 
     if (mpEntity != 0)
     {
-        m_vec70.setTransformedInversePos(&mpEntity->mpHolder58->mTransform, pos);
+        m_vec70.setTransformedInversePos(mpEntity->mpHolder58->mTransform, *(const hkVector4_s00b6_5b10*)pos);
         return;
     }
     m_vec80.w = 0.0f;
@@ -679,11 +677,11 @@ void cContactProxy::Update(bool useLocal, float extra)
         dir.y = out.mPoint.y;
         dir.z = out.mPoint.z;
         dir.w = out.mPoint.w;
-        out.mPoint.x = hkVector4_zero;
-        out.mPoint.y = kDefaultPointY;
-        out.mPoint.z = kDefaultPointZ;
+        out.mPoint.x = hkVector4_zero.x;
+        out.mPoint.y = hkVector4_zero.y;
+        out.mPoint.z = hkVector4_zero.z;
         out.mType = 0;
-        out.mPoint.w = kDefaultPointW;
+        out.mPoint.w = hkVector4_zero.w;
         out.pad24 = 0;
         out.mpOwner = 0;
         out.mpEntity = 0;

@@ -165,7 +165,8 @@ inline int RoundUp(float value)
 #define G_VT_ITRACERBASE ((uint32_t)g_13eb938)
 namespace SP { void* GetActivePlanet(); }                                                        // 0x01021260
 void* GetUniverseContext();                                                  // 0x01021080
-float FUN_01043150(void* ptr, float value);                                  // 0x01043150
+struct Curve_s01042450;
+float FUN_01043150(const Curve_s01042450* curve, float value);                                  // 0x01043150
 struct Iface {                                  // reference-counted interface (+0x00 vtable)
     PV(0)
     virtual void pv1();                         // +0x04  Release
@@ -561,7 +562,7 @@ float FUN_01034630(int index, float value, char reuse)
         recompute = (cached == g_1485378);
     }
     if (recompute)
-        return FUN_01043150(gSlotEvaluators + index * 0x14, value);
+        return FUN_01043150((const Curve_s01042450*)(gSlotEvaluators + index * 0x14), value);
     return cached;
 }
 

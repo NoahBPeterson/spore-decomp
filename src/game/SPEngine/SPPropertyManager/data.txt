@@ -1,0 +1,5 @@
+0152ee54 gCmdName_Property
+0152ee58 g_propTypeEnumTable
+0152ef98 gCmdName_PropertyList
+0152ef9c gCmdName_PropertyGroup
+0152efa0 gCmdName_AppProps

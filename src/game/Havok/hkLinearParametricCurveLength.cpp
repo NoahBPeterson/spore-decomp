@@ -2,12 +2,12 @@
 // Flags: /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 #include "hk_linear_parametric_curve.h"
 
-int hkFloatToInt(float);  // 0x0120ad30
+class hkMath { public: static int hkFloatToInt(float f); };  // 0x0120ad30
 
 // @ 0x01095750
 float hkLinearParametricCurve::getLengthFromStart(float t)
 {
-    int i = hkFloatToInt(t);
+    int i = hkMath::hkFloatToInt(t);
     const int last = mPointCount - 1;
     if (last <= i) {
         int k = last;

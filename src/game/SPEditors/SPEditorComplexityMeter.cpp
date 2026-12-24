@@ -18,6 +18,8 @@
 #include "EA/UTFWin/IWindow.h"
 #include "cSPVerbIconRollover.h"
 #include "SP/cString.h"
+#include "EA/Variant.h"
+#include <new>
 #include "SP/EditorBaseHelpers.h"
 extern const wchar_t kEmptyString16[];
 unsigned int ColorRGBToU32(float const *);
@@ -26,6 +28,7 @@ struct Variant_s0082_8c30;
 struct cVerbIconRollover {  // defined in SPEditors/SPVerbIconRollover.cpp
     void SetVisibility(unsigned int, unsigned int);  // 0x006052c0
     void Layout();  // 0x006053a0
+    cVerbIconRollover();  // 0x006051d0
 };
 struct cEntryMap {  // defined in Spui/SPUIPropertyLayout.cpp
     bool Set(unsigned int, Variant_s0082_8c30 const*, unsigned int, IRef*);  // 0x00828c30
@@ -42,16 +45,6 @@ extern float    g_highlightRGB[3];     // @ 0x0150f738
 // ---- items of slice s005a6e60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-namespace SP {
-class cString_s005a_6e60 {
-public:
-    cString_s005a_6e60();                                             // @ 0x006b5060
-    cString_s005a_6e60(uint32_t a, uint32_t b, const wchar_t* text);  // @ 0x006b5770
-    ~cString_s005a_6e60();
-    const wchar_t* GetText();                              // @ 0x006b55c0
-    uint32_t pad[5];
-};
-}
 namespace SP {
 struct cSPColorRGB { float r, g, b; };
 }
@@ -112,21 +105,12 @@ public:
     PV(5) PV(6) PV(7)                              // 0x14..0x1c
     virtual void Show();                           // 0x20
     cSPVerbIconRollover_s005a_6e60();
-    cSPVerbIconRollover_s005a_6e60* ctor();                   // @ 0x006051d0 (returns this)
     void UpdateCurve();                            // @ 0x006052f0
 };
 class IRolloverTarget {
 public:
     PV(0) PV(1) PV(2)                              // 0x00..0x08
     virtual void* FindByID(uint32_t id);           // 0x0c
-};
-class cUIThing {
-public:
-    char pad[0x10];
-    short m10;
-    short m12;
-    cUIThing(void* arg);
-    void Helper(int a, int b, void* c, int d, int e);  // 0x0093dd80
 };
 class cDualString {
 public:
@@ -309,7 +293,7 @@ void SP::C_005a7410_s00ed6540::Init(EA::UTFWin::IWindow* parentWin, void* src)
 
     cSPVerbIconRollover_s005a_6e60* roll = (cSPVerbIconRollover_s005a_6e60*)operator new(0x78, "Editor", 0, 0, 0, 0);
     if (roll != 0)
-        roll = roll->ctor();
+        roll = (cSPVerbIconRollover_s005a_6e60*)::new (roll) cVerbIconRollover;
 
     if (roll != f40) {
         if (roll != 0)
@@ -428,14 +412,6 @@ void SP::C_005a7410_s00ed6540::SetComplexityMeterPercentage(float value)
     }
 }
 
-// @ 0x005a74a0
-cUIThing::cUIThing(void* arg)
-{
-    m10 = 0;
-    m12 = 0;
-    Helper(0x13, 9, arg, 0x10, 1);
-}
-
 static __forceinline void* LoadPointer_5a74d0(void* const& member) { return member ? member : (void*)0; }
 struct RolloverReset_5a74d0 { void Reset(); };   // 0x00605300
 
@@ -444,14 +420,20 @@ struct WStrVal_5a74d0 : public cWString {
     ~WStrVal_5a74d0() { if ((int)((((char*)mpCapacity) - ((char*)mpBegin)) & 0xfffffffe) > 2 && mpBegin) operator delete[](mpBegin); }
 };
 struct Var_5a74d0 {
-    uint32_t mData[4]; unsigned char mFlags;
-    void Destruct(bool a);                        // 0x0093db80
-    void Set(const cWString& text);            // 0x005a74a0 (cUIThing::cUIThing)
+    uint32_t mData[4]; short mnFlags; short mnType;
+    void Helper(int a, int b, void* c, int d, int e);  // 0x0093dd80
 };
 struct PropVal_5a74d0 : public Var_5a74d0 {
-    PropVal_5a74d0(const cWString& text);      // 0x005a74a0
-    void Clear() { if (mFlags & 4) Destruct(false); }
+    __declspec(noinline) PropVal_5a74d0(const cWString& text);      // 0x005a74a0
+    void Clear() { if (mnFlags & 4) ((EA::Variant*)this)->Destruct(false); }
 };
+// @ 0x005a74a0
+PropVal_5a74d0::PropVal_5a74d0(const cWString& text)
+{
+    mnFlags = 0;
+    mnType = 0;
+    Helper(0x13, 9, (void*)&text, 0x10, 1);
+}
 struct Pt_5a74d0 { float x, y; Pt_5a74d0() {} Pt_5a74d0(float ax, float ay) : x(ax), y(ay) {} Pt_5a74d0(const Pt_5a74d0& p) : x(p.x), y(p.y) {} };
 struct Rc_5a74d0 {
     float left, top, right, bottom;
@@ -471,11 +453,11 @@ bool SP::C_005a7410_s00ed6540::SetValueTextForRollover(void* unused, int* evt)
         if ((void*)evt[6] == LoadPointer_5a74d0((void*&)f18)) {
             const bool hasRollover = LoadPointer_5a74d0((void*&)f40) != 0;
             if (hasRollover) {
-                SP::cString_s005a_6e60 name(0x7153bbb1, 0x5f110b3, 0);
-                SP::cString_s005a_6e60 desc(0x7153bbb1, 0x5f110b4, 0);
+                SP::cString name(0x7153bbb1, 0x5f110b3, 0);
+                SP::cString desc(0x7153bbb1, 0x5f110b4, 0);
                 WStrVal_5a74d0 label(kEmptyString16);
-                WStrVal_5a74d0 nameText(name.GetText());
-                WStrVal_5a74d0 descText(desc.GetText());
+                WStrVal_5a74d0 nameText(name.c_str());
+                WStrVal_5a74d0 descText(desc.c_str());
 
                 PropVal_5a74d0 property0(nameText);
                 ((cEntryMap*)LoadPointer_5a74d0((void*&)f40))->Set(0x331cc0e, (Variant_s0082_8c30 const*)&property0, 1, 0);

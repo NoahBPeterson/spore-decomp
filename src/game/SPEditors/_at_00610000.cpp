@@ -95,7 +95,7 @@ extern "C" char kRefCountBaseVtbl[];
 extern "C" char V_13fcab8[];
 extern "C" char V_13fcabc[];
 extern "C" char V_13fcac4[];
-extern "C" char V_13eb394[];
+extern "C" void* g_13eb394[];
 
 
 extern "C" void F_93c440(void* dst, const wchar_t* first, int last);  // cdecl, 3 args
@@ -196,7 +196,7 @@ struct D20 {
   char pad0[0x10];
   unsigned short mType;
   unsigned short mType2;
-  void SetValue(const void* src);
+  void SetValue(const void* src) { *reinterpret_cast<EA::Variant*>(this) = *static_cast<const EA::Variant*>(src); }
   D20(const void* b) : mType(0), mType2(0) { SetValue(b); }
 };
 }
@@ -415,7 +415,7 @@ struct HeaderHandler_s0061_e250 {
 // ---- items of slice s0061ecf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void __stdcall EnterCriticalSection(void* cs);
 extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void* cs);
-extern void* kVtbl13f1ab0[];   // 0x013f1ab0
+extern "C" char vtbl_cILayer[];   // 0x013f1ab0
 extern void* kVtbl13fca84[];   // 0x013fca84
 extern void* kVtbl14188c0[];   // 0x014188c0
 extern const char* g_pEventFmt;       // 0x1520704
@@ -556,7 +556,9 @@ struct cFeedManager : Base0, EA::Messaging::IHandler_s0061_ecf0 {
   void Init();                              // 0061faf0
   virtual bool HandleMessage(uint32_t, void*);  // 0061fb50
   bool Dispatch2(uint32_t, void*);          // 0061fbc0
-  void HeaderHandler();                     // 0x61e5b0
+  void HeaderHandler() {                    // 0x61e5b0
+    reinterpret_cast<SP::Pollen::HeaderHandler_s0061_e250*>(this)->Invoke();
+  }
   void SetState(int a);                     // 0x92a7a0
 };
 struct Job {
@@ -656,7 +658,9 @@ struct IWorkScheduler {
 }
 namespace SP {
 namespace Pollen {
-IWorkScheduler* GetWorkScheduler();  // 0x0068f4d0
+inline IWorkScheduler* GetWorkScheduler() {   // 0x0068f4d0
+  return (IWorkScheduler*)::SP::GetJobManager();
+}
 }
 }
 namespace SP {
@@ -1316,7 +1320,9 @@ struct cPollinator_s0061_4050 {
     cAssetDirectory_s0061_4050* mpAssetDirectory;
     cAssetDirectory_s0061_4050* GetAssetDirectory() { return mpAssetDirectory; }
 };
-cPollinator_s0061_4050* GetPollinator();   // 0x0067cb30
+inline cPollinator_s0061_4050* GetPollinator() {   // 0x0067cb30
+    return (cPollinator_s0061_4050*)::Pollinator_0067cb30();
+}
 
 struct cPollenAssetData {
     char mData[0x130 - 0x20];
@@ -1394,7 +1400,9 @@ struct cAssetCache {
     void LoadAll();                                      // 0x00614050
     bool RemoveAsset(u64 id);                            // 0x006144c0
     bool Fn613c60(cPollenAsset* a);                      // 0x00613c60
-    void Fn613ab0(uint32_t a);                           // 0x00613ab0
+    void Fn613ab0(uint32_t a) {                          // 0x00613ab0
+        reinterpret_cast<mig_00613240::cListenerSet*>(this)->insertKey(a);
+    }
     void Init(cPollinator_s0061_4050* pollinator);       // 0x006145d0
     bool HandleMessage(uint32_t id, void* msg);          // 0x006146c0
 };
@@ -1818,7 +1826,7 @@ void PaintSystem::Dtor()
   DeleteCriticalSection(&mCS);
   if (m40) m40->Release();
   if (m3c) m3c->Release();
-  vt[0x0e] = V_13eb394;
+  vt[0x0e] = g_13eb394;
   ((PBase0*)this)->~PBase0();
 }
 }}  // namespace SP::Pollen
@@ -2119,7 +2127,7 @@ void cFeedManager::OnPoll(void* pFeed)
     // The inlined base and derived constructors install their vftables and
     // zero the refcount; a null allocation gives a null request.
     void* req = reqObj != 0
-        ? (reqObj->mpVtbl0 = kVtbl13f1ab0,
+        ? (reqObj->mpVtbl0 = vtbl_cILayer,
            reqObj->mpVtbl1 = kRefCountBaseVtbl,
            _InterlockedExchange((long volatile*)&reqObj->mRefCount, 0),
            *(void* volatile*)&reqObj->mpVtbl0 = kVtbl13fca84,

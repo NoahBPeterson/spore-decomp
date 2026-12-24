@@ -130,17 +130,12 @@ extern "C" void __fastcall SetEffectId(void* pThis, void* pEdx, int nId);       
 #pragma intrinsic(_ReadWriteBarrier)
 
 // ---- items of slice s00bd5ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char  gVarTable_A[];        // 0x0156e0c8
+extern SP::cDataSerializerGeneric gVarTable_A[];// 0x0156e0c8
 extern "C" char  gInteractableSpatialSerializerList[];        // 0x0157a1f8
 #pragma warning(disable: 4100)
 typedef unsigned int   uint;
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
-struct cVarListSerializer_s00bd_5ea0 {
-  uint32_t mData[645];                                   // size 0xa14
-  void ctor(void* owner, const void* table, uint id);    // 0x00692f90
-  int  Write(void* s);                                   // 0x00692900
-  int  Read(void* s);                                    // 0x00693e10
-};
+struct SpatialObjPart { void Read(Strm* stream); };      // 0x00c88b00 (SPGonzago/SmallFunctions.cpp)
 struct IRef {
   virtual int AddRef();
   virtual int Release();
@@ -223,8 +218,6 @@ namespace SP {
 } class SpatialObjS_s00b308f0 {
  public:
   virtual ~SpatialObjS_s00b308f0();
-  bool WriteSpatial(void* s) const;                 // 0x00c88a90
-  bool ReadSpatial(void* s);                        // 0x00c88b00
 virtual void v2();
 virtual void v3();
 virtual void v4();
@@ -352,21 +345,19 @@ void* SP::cCheatObject::QueryInterface(uint id)
 // @ 0x00bd67c0
 void SP::cCheatObject::WriteBody(void* stream) const
 {
-  cVarListSerializer_s00bd_5ea0 s;
-  ((SpatialObjS_s00b308f0*)((char*)this + 0x34))->WriteSpatial(stream);
+  ((SP::cSpatialObject*)((char*)this + 0x34))->SP::cSpatialObject::Write(*(SP::cIObjectDatabaseOStream*)stream);
   ((SP::cGameData_s00b1_81d0*)this)->Write((IStreamB*)stream);
-  s.ctor((void*)this, gVarTable_A, 0x1a80d26);
-  s.Write(stream);
+  SP::cVarListSerializer s(this, gVarTable_A, 0x1a80d26);
+  s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
 }
 
 // @ 0x00bd6810
 void SP::cCheatObject::ReadBody(void* stream)
 {
-  cVarListSerializer_s00bd_5ea0 s;
-  ((SpatialObjS_s00b308f0*)((char*)this + 0x34))->ReadSpatial(stream);
+  ((SpatialObjPart*)((char*)this + 0x34))->Read((Strm*)stream);
   ((cGameData_s00b1_8600*)this)->Read((Strm*)stream);
-  s.ctor(this, gVarTable_A, 0x1a80d26);
-  s.Read(stream);
+  SP::cVarListSerializer s(this, gVarTable_A, 0x1a80d26);
+  s.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
 }
 
 // @ 0x00bd6a80
@@ -388,9 +379,8 @@ SP::cCheatObject::cCheatObject()
 // @ 0x00bd6b10
 int SP::cCheatObject::GetFieldValuesAll(void* vec)
 {
-  cVarListSerializer_s00bd_5ea0 s;
   int n = GetFieldValues(vec);
-  s.ctor((char*)this + 0x34, gInteractableSpatialSerializerList, 0x1a80d26);
+  SP::cVarListSerializer s((char*)this + 0x34, (SP::cDataSerializerGeneric*)gInteractableSpatialSerializerList, 0x1a80d26);
   return ((::VarListSerializer*)&s)->GetFields((*(FieldVec*)(vec))) + n;
 }
 

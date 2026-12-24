@@ -34,7 +34,7 @@ struct Lexer_008952f0 {
 // ---- items of slice s00894440 (token callbacks and the name-map helpers) ------------------
 
 // @ 0x00894c50  EA::Text::TextStyleReader token-callback wrapper (increments a counter).
-void TextStyleReaderBeginToken(void* pReader, const void* pToken)
+__declspec(noinline) void TextStyleReaderBeginToken(void* pReader, const void* pToken)
 {
     uint8_t* p = (uint8_t*)pReader;
     ++*(int32_t*)(p + 0x394);
@@ -45,7 +45,7 @@ void TextStyleReaderBeginToken(void* pReader, const void* pToken)
 }
 
 // @ 0x00894ca0  EA::Text::TextStyleReader token-callback wrapper.
-void TextStyleReaderEndToken(void* pReader, const void* pToken)
+__declspec(noinline) void TextStyleReaderEndToken(void* pReader, const void* pToken)
 {
     uint8_t* p = (uint8_t*)pReader;
     void (*pCallback)(const void*, const void*, void*) = *(void (**)(const void*, const void*, void*))(p + 0x388);
@@ -231,7 +231,7 @@ void NameStringMapDoInsertValue(void* pHashtable, void* pResult, uint32_t* pNode
 }
 
 // @ 0x008952f0
-bool Lexer_008952f0::Match_008952f0()
+__declspec(noinline) bool Lexer_008952f0::Match_008952f0()
 {
     bool skipped = false;
     char c;
@@ -314,7 +314,7 @@ typedef Alternative_s00895630<
 
 // Mirrors EALexer TokenReader<char,CharStream<char> >::Match(const MatchExpression<Predicate>&).
 template<class Predicate>
-bool TokenReader_s00895770::Match(const MatchExpression_s00895770& /*test*/)
+__declspec(noinline) bool TokenReader_s00895770::Match(const MatchExpression_s00895770& /*test*/)
 {
     if (mScanPos < mScanEnd && Predicate::match(*mScanPos)) {
         mMatchText.push_back(*mScanPos);
@@ -370,12 +370,6 @@ enum TextStyleToken_s00895630
     TokenComma       = 16,
     TokenPlus        = 17,
     TokenPercent     = 18
-};
-
-struct TextStyleReaderReporter_s00895630
-{
-    void BeginToken(const void* pToken);
-    void EndToken(const void* pToken);
 };
 
 inline char CharToLower_s00895630(char c) { return (char)tolower((unsigned char)c); }
@@ -589,7 +583,7 @@ enum
 };
 
 // Helpers of the name->id map and the style manager the reader calls (resolved elsewhere in the image).
-void     AppendNarrow(void* pDest, const char* pSrc, unsigned nCount);
+uint32_t AppendNarrow(void* pDest, const char* pSrc, uint32_t nCount);   // 0x0092cb30
 void**   NameStringMapFind(void* pMap, const void* pKey);
 uint32_t* NameStringMapSubscript(void* pMap, const void* pKey);
 void     FixedStringSet(void* pDest, const char* pBegin, const char* pEnd);
@@ -621,31 +615,21 @@ inline void SwapTextStringsFwd_s00895630(MatchString_s00895770& a, MatchString_s
     SwapPointer_s00895630(a.mpCapacity, b.mpCapacity);
 }
 
-int    GetCharacterAsUTF16_s00895630(uint16_t*, int, const char*, int);
-uint32_t MakeColor_s00895630(uint32_t, uint32_t, uint32_t, uint32_t);
-bool LexerSkipWS_s008952f0(void* pReader);
+extern "C" unsigned int GetCharacterAsUTF16(wchar_t* pDest, unsigned int nDestLength, const char* pSource, int nSourceLength) throw(...);
+namespace EA { namespace XHTML { namespace Style { uint32_t MakeColor(uint8_t, uint8_t, uint8_t, uint8_t); }}}   // 0x008f2ce0
 bool LexerSkipString_s00895630(void* pReader, const char* s);
 void LexerSkipUntil_s00895630(void* pReader, const char* s);
 bool LexerMatchIdentStart_s00895630(void* pReader);
-bool LexerMatchIdentContinue_s00895630(void* pReader);
-bool LexerMatchOneOf_s00895630(void* pReader, char a, char b);
-bool LexerMatchRange_s00895630(void* pReader, char lo, char hi);
-bool LexerMatchHexDigit_s00895630(void* pReader);
 bool LexerMatchOneChar_s00895630(void* pReader, char c);
 
 struct TextStyle_s00896800;
 
-class TextStyleReader_s00895630
+class TextStyleReader_s00895630 : public TokenReader_s00895770   // scan window 0x00..0x0f, matched text 0x10
 {
 public:
     typedef MatchString_s00895770 string_type;
     typedef const char*            position_type;
 
-    const char* mScanPos;             // 0x00
-    const char* mScanEnd;             // 0x04
-    const char* mLineBegin;           // 0x08
-    int         mCurrentLine;         // 0x0c
-    string_type mMatchText;           // 0x10
     uint32_t    mpManager;            // 0x20 (the StyleManager the reader resolves style ids with)
     int32_t     mToken;               // 0x24
     int32_t     mTokenLine;           // 0x28
@@ -688,17 +672,17 @@ public:
     void ClearMatch() { mMatchText.mpEnd = mMatchText.mpBegin; *mMatchText.mpBegin = 0; }
     void Append(char c) { mMatchText.push_back(c); }
     bool AtEoF() const { return mScanPos >= mScanEnd; }
-    bool SkipWS() { return LexerSkipWS_s008952f0(this); }
+    bool SkipWS() { return ((Lexer_008952f0*)this)->Match_008952f0(); }
     bool Skip(const char* s) { return LexerSkipString_s00895630(this, s); }
     bool Skip(char c) { if (mScanPos < mScanEnd && *mScanPos == c) { ++mScanPos; return true; } return false; }
     void SkipToEoL() { while (mScanPos < mScanEnd && *mScanPos != '\n' && *mScanPos != '\r') ++mScanPos; }
     void SkipUntil(const char* s) { LexerSkipUntil_s00895630(this, s); }
     bool MatchIdentStart() { return LexerMatchIdentStart_s00895630(this); }
-    bool MatchIdentContinue() { return LexerMatchIdentContinue_s00895630(this); }
-    bool MatchSign() { return LexerMatchOneOf_s00895630(this, '-', '+'); }
-    bool MatchDigit() { return LexerMatchRange_s00895630(this, '0', '9'); }
-    bool MatchHexPrefix() { return LexerMatchOneOf_s00895630(this, 'x', 'X'); }
-    bool MatchHexDigit() { return LexerMatchHexDigit_s00895630(this); }
+    bool MatchIdentContinue() { return Match<IdentExpr_s00895630>(MatchExpression_s00895770()); }
+    bool MatchSign() { return Match<SignExpr_s00895630>(MatchExpression_s00895770()); }
+    bool MatchDigit() { return Match<Range_s00895770<48, 57> >(MatchExpression_s00895770()); }
+    bool MatchHexPrefix() { return Match<HexPrefixExpr_s00895630>(MatchExpression_s00895770()); }
+    bool MatchHexDigit() { return Match<HexDigitExpr_s00895630>(MatchExpression_s00895770()); }
     bool MatchChar2(char c) { return LexerMatchOneChar_s00895630(this, c); }
     bool MatchWhileDigits() { while (MatchDigit()) {} return true; }
     size_t MatchLengthInChars() const { return (size_t)(mMatchText.mpEnd - mMatchText.mpBegin); }
@@ -838,7 +822,7 @@ bool TextStyleReader_s00895630::Advance()
                 mToken = TokenString;
                 return true;
             }
-            reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->EndToken((const void*)0x02600003);
+            TextStyleReaderEndToken(this, (const void*)0x02600003);
             mToken = TokenError;
         }
 
@@ -849,7 +833,7 @@ bool TextStyleReader_s00895630::Advance()
                 mToken = TokenString;
                 return true;
             }
-            reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->EndToken((const void*)0x02600003);
+            TextStyleReaderEndToken(this, (const void*)0x02600003);
             mToken = TokenError;
         }
 
@@ -870,13 +854,13 @@ bool TextStyleReader_s00895630::Advance()
                 case '{': mToken = TokenOpenBrace;  mTokenValue.push_back(c); return true;
                 case '}': mToken = TokenCloseBrace; mTokenValue.push_back(c); return true;
                 default:
-                    reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->EndToken((const void*)0x02600001);
+                    TextStyleReaderEndToken(this, (const void*)0x02600001);
                     mTokenValue.push_back(c);
                     return true;
             }
         }
 
-        reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->EndToken((const void*)0x02600001);
+        TextStyleReaderEndToken(this, (const void*)0x02600001);
         mToken = TokenError;
         return false;
     }
@@ -990,7 +974,7 @@ bool TextStyleReader_s00895630::MatchColor(uint32_t* pValue)
             {
                 if (n != 3)
                 {
-                    reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->BeginToken((const void*)0x02600004);
+                    TextStyleReaderBeginToken(this, (const void*)0x02600004);
                     Advance();
                     return false;
                 }
@@ -1011,7 +995,7 @@ bool TextStyleReader_s00895630::MatchColor(uint32_t* pValue)
 
         if (!MatchToken(TokenOpenParen))
         {
-            reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->BeginToken((const void*)0x02600004);
+            TextStyleReaderBeginToken(this, (const void*)0x02600004);
             return false;
         }
 
@@ -1045,7 +1029,7 @@ bool TextStyleReader_s00895630::MatchColor(uint32_t* pValue)
 
         if (i != 3 || !MatchToken(TokenCloseParen))
         {
-            reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->BeginToken((const void*)0x02600004);
+            TextStyleReaderBeginToken(this, (const void*)0x02600004);
             return false;
         }
 
@@ -1070,7 +1054,7 @@ bool TextStyleReader_s00895630::MatchColor(uint32_t* pValue)
             b = 255.0f;
         unsigned char bb = (unsigned char)b;
 
-        *pValue = MakeColor_s00895630(0xff, rb, gb, bb);
+        *pValue = EA::XHTML::Style::MakeColor(0xff, rb, gb, bb);
         return true;
     }
 }
@@ -1094,7 +1078,7 @@ bool TextStyleReader_s00895630::ParseFontFamilies(intptr_t pDest)
 
         if (i < 8)
         {
-            GetCharacterAsUTF16_s00895630((uint16_t*)pCur, 0x20, mTokenValue.mpBegin, -1);
+            GetCharacterAsUTF16((wchar_t*)pCur, 0x20, mTokenValue.mpBegin, -1);
             ++i;
             pCur += 0x40;
         }
@@ -1256,7 +1240,7 @@ bool TextStyleReader_s00895630::ParseProperty(TextStyle_s00896800* pStyle)
 
     if (!MatchSymbolTable<int, 3>(sPropertyTable_s00896800, &property))
     {
-        reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->BeginToken((const void*)0x02600008);
+        TextStyleReaderBeginToken(this, (const void*)0x02600008);
         return false;
     }
 
@@ -1376,7 +1360,7 @@ bool TextStyleReader_s00895630::ParseProperty(TextStyle_s00896800* pStyle)
             return MatchLength(&pStyle->mfLetterSpacing, 0.0f);
     }
 
-    reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->BeginToken((const void*)0x02600008);
+    TextStyleReaderBeginToken(this, (const void*)0x02600008);
     return false;
 }
 
@@ -1417,7 +1401,7 @@ bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, u
                 uint8_t* pNext = pCur + ((mTokenValue.mpEnd - mTokenValue.mpBegin) + 1) * 2;
                 if (pNext < pLimit && i < kMaxFontFamilies)
                 {
-                    GetCharacterAsUTF16_s00895630((uint16_t*)pCur, (int)((pLimit - pCur) >> 1),
+                    GetCharacterAsUTF16((wchar_t*)pCur, (int)((pLimit - pCur) >> 1),
                                                   mTokenValue.mpBegin, -1);
                     pCur = pNext;
                     ++i;
@@ -1454,12 +1438,12 @@ bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, u
 
             if (!MatchInteger(pId))
             {
-                reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->EndToken((const void*)0x02600005);
+                TextStyleReaderEndToken(this, (const void*)0x02600005);
                 return false;
             }
             if (!MatchToken(TokenCloseParen))
             {
-                reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->EndToken((const void*)0x02600005);
+                TextStyleReaderEndToken(this, (const void*)0x02600005);
                 return false;
             }
         }
@@ -1501,7 +1485,7 @@ bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, u
         {
             if (StyleManagerGetStyle(mpManager, id, pStyle) == 0)
             {
-                reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->EndToken((const void*)0x02600006);
+                TextStyleReaderEndToken(this, (const void*)0x02600006);
                 return false;
             }
         }
@@ -1565,7 +1549,7 @@ bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, u
                 }
                 else if (mToken != TokenCloseBrace)
                 {
-                    reinterpret_cast<TextStyleReaderReporter_s00895630*>(this)->BeginToken((const void*)0x02600009);
+                    TextStyleReaderBeginToken(this, (const void*)0x02600009);
                     SkipCommand();
                 }
             } while (mScanPos < mScanEnd);
@@ -1587,7 +1571,6 @@ struct ReaderBaseView_s00896800 {
     int         mCurrentLine;  // 0x0c
 };
 struct TextStyleReader_s00896800 {
-    bool ReadStyle(char* pName, unsigned nNameCapacity, uint32_t* pId, EA::Text::TextStyle* pStyle);
     bool ReadStyles();
 };
 
@@ -1601,7 +1584,7 @@ bool TextStyleReader_s00896800::ReadStyles()
          < reinterpret_cast<ReaderBaseView_s00896800*>(this)->mScanEnd)
     {
         char name[0x20];
-        if (!ReadStyle(name, 0x20, &id, &style))
+        if (!((TextStyleReader_s00895630*)this)->ReadStyle(name, 0x20, &id, (TextStyle_s00896800*)&style))
             return false;
     }
     return true;

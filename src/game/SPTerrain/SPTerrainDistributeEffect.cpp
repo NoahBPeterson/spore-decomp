@@ -6,11 +6,12 @@
 #include <new>
 #include <intrin.h>
 #include <string.h>
+#include "rw/math/fpu/VectorTemplates.h"
+#include "cSPTransform.h"
 
 // ---------------------------------------------------------------- external data
-extern const uint8_t g_swizzle[16];        // 0x01491464
+extern "C" const uint8_t g_swizzle[16];    // 0x01491464
 extern const uint8_t g_faceMap[16];        // 0x0148f44c
-extern const float g_angleK1;              // 0x015b0cc4
 extern const float g_angleK2;              // 0x013f1168
 extern const float g_angleK3;              // 0x01457910
 extern const float g_angleK4;              // 0x0145790c
@@ -37,6 +38,9 @@ void* __cdecl operator new(unsigned int size, const char* name, int flags,
 void* operator new[](unsigned int size, const char* pName, int flags,
                      unsigned debugFlags, const char* file, int line);             // 0x00f473a0
 
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { EA::ResourceMan::Manager* ResourceManager(); }   // 0x0067dcd0
+
 // ---------------------------------------------------------------- shared math value types
 struct Vec3_s00f64290 {
     float x, y, z;
@@ -46,15 +50,17 @@ struct Vec3_s00f64290 {
 typedef Vec3_s00f64290 Vector3;
 inline Vector3 operator*(const Vector3& v, float s) { Vector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
 
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33f;
+
 struct Matrix3_s00f64290 {
     float m[3][3];
     Matrix3_s00f64290() {}
-    Matrix3_s00f64290(const Matrix3_s00f64290& other);                  // 0x0041cb40
-    Matrix3_s00f64290& Assign(const Matrix3_s00f64290& other);          // 0x0041cb40
+    Matrix3_s00f64290(const Matrix3_s00f64290& other) { reinterpret_cast<Matrix33f*>(this)->Assign(reinterpret_cast<const Matrix33f&>(other)); }
+    Matrix3_s00f64290& Assign(const Matrix3_s00f64290& other) { reinterpret_cast<Matrix33f*>(this)->Assign(reinterpret_cast<const Matrix33f&>(other)); return *this; }
     const Vector3& operator[](int row) const { return *(const Vector3*)&m[row][0]; }
 };
 typedef Matrix3_s00f64290 Matrix3;
-extern Vector3 ZERO;                 // 0x016c9638
+Vector3 ZERO;                        // 0x016c9638
 extern Matrix3 IDENTITY;             // 0x016c9614
 
 // ---------------------------------------------------------------- EA support types
@@ -93,10 +99,14 @@ struct cResourceOverride_s00f64290 { uint64_t mID; uint32_t mSet; uint32_t mPad;
 struct cUnknownBase_s00f64290 : public COM::IUnknown32_s00f65070,
                                 public RefCountTemplate_s00f65070<int> {
 };
+void* cResourceOverridesParam_Create(int count);   // 0x00a7a960
 struct cResourceOverridesParam : public cUnknownBase_s00f64290 {
     int mNumOverrides;                           // +0x0c
     cResourceOverride_s00f64290 mOverrides[45];  // +0x10
-    static cResourceOverridesParam* Create(int count);   // 0x00a7a960
+    static cResourceOverridesParam* Create(int count)
+    {
+        return static_cast<cResourceOverridesParam*>(cResourceOverridesParam_Create(count));
+    }
 };
 }}
 
@@ -276,7 +286,9 @@ public:
 
 struct cWorld { cIVisualEffect_s* CreateVisualEffect(int, int, int); };
 
-struct cSPTransformOps { void* Assign(const void* src); };
+struct cSPTransformOps {
+    void* Assign(const void* src) { *reinterpret_cast<cSPTransform*>(this) = *static_cast<const cSPTransform*>(src); return this; }
+};
 
 // ---------------------------------------------------------------- effect parameter blocks
 struct EffectParamsRetail {                       // 0xd8
@@ -295,8 +307,8 @@ struct EffectParamsRetail {                       // 0xd8
 } using namespace ::SP; struct cRetailEffectParams {
     cRetailEffectParams();
     ~cRetailEffectParams();                       // 0x007d4ae0
-    bool IntStore(int, int, int);
-    bool FloatStore(int, int, int);
+    bool IntStore(int a, int b, int c) { return reinterpret_cast<SP::EffectParamsRetail*>(this)->IntStore(a, reinterpret_cast<const int*>(b), c); }
+    bool FloatStore(int a, int b, int c) { return reinterpret_cast<SP::EffectParamsRetail*>(this)->FloatStore(a, reinterpret_cast<const float*>(b), c); }
     uint32_t mPad00[0xa8 / 4];
     AutoRefCount_s00f65070<IUnknown32_s> mUnknownParams[12];
 }; namespace SP { using ::cRetailEffectParams;
@@ -332,7 +344,7 @@ class slot_deque { public:
     uint32_t mFreeChain;
 };
 
-} struct LightMemPool { void Free(void* p); }; namespace SP { using ::LightMemPool;
+} struct LightMemPool { void Release(int p); void Free(void* p) { Release(reinterpret_cast<int>(p)); } }; namespace SP { using ::LightMemPool;
 extern LightMemPool* g_pBindPool;        // 0x016c8b44
 
 struct cEffectsWorld {
@@ -435,7 +447,7 @@ struct cTerrainDistributeEffect_s00f64270 {
 // ---------------------------------------------------------------- misc external helpers
 struct cEffectsManager { int mVtbl; };
 cEffectsManager* __cdecl EffectsManager();
-struct cTerrainSphere { public:
+class cTerrainSphere { public:
     virtual void v00(); virtual void v04(); virtual void v08();
     virtual void* GetTerrainMapSet() = 0;                    // +0x0c (slot 3)
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -444,7 +456,6 @@ struct cTerrainSphere { public:
 };
 cTerrainSphere* __cdecl ActiveTerrainSphere();        // 0x00f48aa0
 class cResourceManager { public: virtual void m00(); virtual void* GetResource(const cResourceKey*, void**, int, int, int, int, int, int); };
-cResourceManager* __cdecl ResourceMan_GetManager();         // 0x0067dcd0
 class cEffectResource { public: virtual int AddRef() = 0; virtual int Release() = 0; };
 class cEffectParamsHost { public:
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -476,7 +487,7 @@ static __forceinline float MaxF(float a, float b) { return a < b ? b : a; }
 
 // ================================================================= 0x00a83fd0 / 0x00a84040
 // @ 0x00a83fd0
-bool EffectParamsRetail::FloatStore(int index, const float* data, int count) {
+__declspec(noinline) bool EffectParamsRetail::FloatStore(int index, const float* data, int count) {
     uint16_t n = mFloatParams[index].mCount;
     if (n == 0) {
         int off = (int)((char*)mFloatParamStorage.mpEnd - (char*)mFloatParamStorage.mpBegin) >> 2;
@@ -491,7 +502,7 @@ bool EffectParamsRetail::FloatStore(int index, const float* data, int count) {
 }
 
 // @ 0x00a84040
-bool EffectParamsRetail::IntStore(int index, const int* data, int count) {
+__declspec(noinline) bool EffectParamsRetail::IntStore(int index, const int* data, int count) {
     uint16_t n = mIntParams[index].mCount;
     if (n == 0) {
         int off = (int)((char*)mIntParamStorage.mpEnd - (char*)mIntParamStorage.mpBegin) >> 2;
@@ -511,7 +522,7 @@ double SP_AngleToCos(float a)
 {
     float s = (float)sqrt((double)(1.0f - a * a));
     float abs_a = fabsf(a);
-    double k1 = g_angleK1;
+    double k1 = g_quarterPi;
     float f = (s - abs_a) / (abs_a + s + 1e-10f);
     f = (0.9817f - f * f * 0.1963f) * f;
     if (a >= 0.0f)
@@ -558,25 +569,25 @@ void cDistGrid::Init(cLevelInfo* level, int collectionIndex)
                         float fx = (((float)j + 0.5f) * (1.0f / (float)n)) * 2.0f - 1.0f;
                         float inv = 1.0f / (float)sqrt((fx * fx + fy * fy) + 1.0f);
 
-                        unsigned t = ((unsigned)(unsigned char)g_swizzle[((unsigned)i & 0xff) >> 4] * 2
-                                    | (unsigned)(unsigned char)g_swizzle[(j & 0xff) >> 4]);
-                        t = t << 7 | (unsigned)(unsigned char)g_swizzle[i & 0xf];
-                        t = t * 2 | (unsigned)(unsigned char)g_swizzle[j & 0xf];
+                        unsigned t = ((unsigned)g_swizzle[((unsigned)i & 0xff) >> 4] * 2
+                                    | (unsigned)g_swizzle[(j & 0xff) >> 4]);
+                        t = t << 7 | (unsigned)g_swizzle[i & 0xf];
+                        t = t * 2 | (unsigned)g_swizzle[j & 0xf];
                         cCell* cell = mCellData + (t + mFaceSize * face + *cellOff);
 
                         float sign = (face & 1) ? -inv : inv;
                         float vec[3];
-                        vec[(unsigned char)g_faceMap[rowBase + 0]] = sign * fx;
-                        vec[(unsigned char)g_faceMap[rowBase + 1]] = inv * fy;
-                        vec[(unsigned char)g_faceMap[rowBase + 2]] = sign;
+                        vec[g_faceMap[rowBase + 0]] = sign * fx;
+                        vec[g_faceMap[rowBase + 1]] = inv * fy;
+                        vec[g_faceMap[rowBase + 2]] = sign;
                         cell->mDirection.x = vec[0];
                         cell->mDirection.y = vec[1];
                         cell->mDirection.z = vec[2];
 
-                        unsigned a = ((unsigned)(unsigned char)g_swizzle[i >> 4] * 2
-                                    | (unsigned)(unsigned char)g_swizzle[j >> 4]);
-                        a = a << 7 | (unsigned)(unsigned char)g_swizzle[i & 0xf];
-                        a = a * 2 | (unsigned)(unsigned char)g_swizzle[j & 0xf];
+                        unsigned a = ((unsigned)g_swizzle[i >> 4] * 2
+                                    | (unsigned)g_swizzle[j >> 4]);
+                        a = a << 7 | (unsigned)g_swizzle[i & 0xf];
+                        a = a * 2 | (unsigned)g_swizzle[j & 0xf];
                         cCell* src = (cCell*)ranges->mCellData + (a + ranges->mFaceSize * face + *rangeOff);
                         cell->mMinHeight = src->mMinHeight;
                         cell->mMaxHeight = src->mMaxHeight;
@@ -1269,7 +1280,7 @@ void cTerrainDistributeEffect::Init(cEffectParamsHost* host, int a, int b)
     cTerrainDistributeInfo_s* info = sphere->GetDistributeInfo();
     grid->SetDistributeInfo(info);
 
-    cResourceManager* manager = ResourceMan_GetManager();
+    cResourceManager* manager = reinterpret_cast<cResourceManager*>(SP::ResourceManager());
     cEffectResource* resource = 0;
     const cTerrainDistributeInfo_s::cTypeInfo* typeInfo = info->mTypeInfo;
     for (int row = 0; row < 9; row++, typeInfo++) {
@@ -1520,7 +1531,7 @@ void cTerrainDistributeEffect::ApplyEffect(int a, int b, int c)
 
 // ================================================================= 0x00f660d0
 struct Vec3_s00f6_60d0 { float x, y, z; Vec3_s00f6_60d0& operator=(const Vec3_s00f6_60d0& o) { x = o.x; y = o.y; z = o.z; return *this; } };
-struct Matrix3_s0041_cb40 { float m[9]; Matrix3_s0041_cb40& Assign(const Matrix3_s0041_cb40& o); };
+struct Matrix3_s0041_cb40 { float m[9]; Matrix3_s0041_cb40& Assign(const Matrix3_s0041_cb40& o) { reinterpret_cast<Matrix33f*>(this)->Assign(reinterpret_cast<const Matrix33f&>(o)); return *this; } };
 extern const Vec3_s00f6_60d0 g_16c95f8;
 extern const Matrix3_s0041_cb40 g_16c9674;
 extern const Vec3_s00f6_60d0 g_15b0cc8;

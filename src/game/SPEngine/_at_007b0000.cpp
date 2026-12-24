@@ -23,13 +23,15 @@ namespace rw { namespace graphics { class Raster; } }
 
 // ---- items of slice s007b19c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static inline void* shallow_new_layout(unsigned size) { return operator new[](size, "Graphics", 0, 0, 0, 0); }
-void* __cdecl operator_new__(void* dst, int val, int count);                             // 0x011E073E
 void __cdecl ConvertDXT1ToARGB8888(unsigned int*, int, unsigned short*, int, int, int);  // 0x007C2880
-struct Raster      // rw::graphics::Raster (0x0c=width u16, 0x0e=height u16)
+namespace rw { namespace graphics {
+class RasterReceiver
 {
-    unsigned D3D9GetMipLevelSize(int level);                     // 0x011F0000
-    void     FillSpriteTexture(void* data, unsigned size, int a); // 0x011F0440
+public:
+    unsigned int D3D9GetMipLevelSize(unsigned char level);                              // 0x011F0000
+    bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level);        // 0x011F0440
 };
+}}
 struct RasterHdr {
     unsigned int   m_format;        // +0x00 (FOURCC)
     unsigned int   m_type;          // +0x04
@@ -44,7 +46,8 @@ struct RasterHdr {
 #define FORMAT_DXT1 0x31545844
 #define FORMAT_DXT3 0x33545844
 #define FORMAT_DXT5 0x35545844
-void __cdecl InitViewportDesc(void* out, void* data, int width, int height, int depth);  // 0x007C5A40
+struct TgaHeader { unsigned char b0, b1, kind, b3; int w[7]; };
+void __cdecl InitViewportDesc(TgaHeader* d, const void* pixels, unsigned short width, unsigned short height, unsigned char depth);  // 0x007C5A40
 struct D3DSurf;
 struct D3DTex;
 struct D3DTex {                          // IDirect3DTexture9-ish
@@ -153,9 +156,9 @@ void* FUN_007b1f40(RasterHdr* r)
 
     if (fourcc == FORMAT_DXT1) {
         void* p = shallow_new_layout(height * width * 4);
-        void* q = shallow_new_layout(((Raster*)r)->D3D9GetMipLevelSize(0));
-        ((Raster*)r)->FillSpriteTexture(q,
-            ((Raster*)r)->D3D9GetMipLevelSize(0), 0);
+        void* q = shallow_new_layout(((rw::graphics::RasterReceiver*)r)->D3D9GetMipLevelSize(0));
+        ((rw::graphics::RasterReceiver*)r)->FillSpriteTexture(q,
+            ((rw::graphics::RasterReceiver*)r)->D3D9GetMipLevelSize(0), 0);
         ConvertDXT1ToARGB8888((unsigned int*)p, (int)(width * 4),
             (unsigned short*)q, (int)(((width + 3) >> 2) * 8),
             (int)width, (int)height);
@@ -164,9 +167,9 @@ void* FUN_007b1f40(RasterHdr* r)
     }
     if (fourcc == FORMAT_DXT3) {
         void* p = shallow_new_layout(height * width * 4);
-        void* q = shallow_new_layout(((Raster*)r)->D3D9GetMipLevelSize(0));
-        ((Raster*)r)->FillSpriteTexture(q,
-            ((Raster*)r)->D3D9GetMipLevelSize(0), 0);
+        void* q = shallow_new_layout(((rw::graphics::RasterReceiver*)r)->D3D9GetMipLevelSize(0));
+        ((rw::graphics::RasterReceiver*)r)->FillSpriteTexture(q,
+            ((rw::graphics::RasterReceiver*)r)->D3D9GetMipLevelSize(0), 0);
         ConvertDXT3ToARGB8888((unsigned char*)p, (int)(width * 4),
             (unsigned char*)q, (int)(((width + 3) >> 2) * 16),
             (int)width, (int)height);
@@ -175,9 +178,9 @@ void* FUN_007b1f40(RasterHdr* r)
     }
     if (fourcc == FORMAT_DXT5) {
         void* p = shallow_new_layout(height * width * 4);
-        void* q = shallow_new_layout(((Raster*)r)->D3D9GetMipLevelSize(0));
-        ((Raster*)r)->FillSpriteTexture(q,
-            ((Raster*)r)->D3D9GetMipLevelSize(0), 0);
+        void* q = shallow_new_layout(((rw::graphics::RasterReceiver*)r)->D3D9GetMipLevelSize(0));
+        ((rw::graphics::RasterReceiver*)r)->FillSpriteTexture(q,
+            ((rw::graphics::RasterReceiver*)r)->D3D9GetMipLevelSize(0), 0);
         ConvertDXT5ToARGB8888((unsigned char*)p, (int)(width * 4),
             (unsigned char*)q, (int)(((width + 3) >> 2) * 16),
             (int)width, (int)height);
@@ -185,7 +188,7 @@ void* FUN_007b1f40(RasterHdr* r)
         return p;
     }
 
-    unsigned mip = ((Raster*)r)->D3D9GetMipLevelSize(0);
+    unsigned mip = ((rw::graphics::RasterReceiver*)r)->D3D9GetMipLevelSize(0);
     unsigned depth = r->m_depth;
     if (mip == (depth * height * width >> 3)) {
         unsigned size = (r->m_depth * height * width) >> 3;
@@ -212,7 +215,7 @@ void* FUN_007b1f40(RasterHdr* r)
             return p;
         }
 
-        ((Raster*)r)->FillSpriteTexture(p, size, 0);
+        ((rw::graphics::RasterReceiver*)r)->FillSpriteTexture(p, size, 0);
         return p;
     }
     return 0;
@@ -295,7 +298,7 @@ bool __cdecl SaveTga7b2380(const char* name, rw::graphics::Raster* data)
             dst = operator new[](rows * pitch, "Graphics", 0, 0, 0, 0);
             for (unsigned y = 0; y < rows; ++y) {
                 if (pitch > 0)
-                    operator_new__((unsigned char*)dst + y * pitch, 0x7f, (int)pitch);
+                    memset((unsigned char*)dst + y * pitch, 0x7f, (int)pitch);
             }
             for (int i = 0; i < 6; ++i) {
                 r->m_face = (unsigned char)i;
@@ -308,7 +311,7 @@ bool __cdecl SaveTga7b2380(const char* name, rw::graphics::Raster* data)
             }
         }
 
-        struct ViewportDescBuf { unsigned char b0, b1, kind, b3; int w[7]; } desc;
+        TgaHeader desc;
         InitViewportDesc(&desc, dst, (int)pitch, (int)rows, (int)depth);
         desc.kind = (unsigned char)((depth == 8) + 2);
         bool ok = WriteImageFile((char *)name, &desc) == 0;
@@ -317,7 +320,7 @@ bool __cdecl SaveTga7b2380(const char* name, rw::graphics::Raster* data)
     }
 
     void* src = FUN_007b1f40((RasterHdr*)r);
-    struct ViewportDescBuf { unsigned char b0, b1, kind, b3; int w[7]; } desc;
+    TgaHeader desc;
     InitViewportDesc(&desc, src, (int)width, (int)height, (int)depth);
     desc.kind = (unsigned char)((depth == 8) + 2);
     bool ok = WriteImageFile((char *)name, &desc) == 0;

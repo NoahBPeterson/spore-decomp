@@ -98,14 +98,14 @@ struct t_sysstack {         // 0x10-byte node
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_symbol    gSysSym;         // 0x16758bc / c0   (sys_gui selector)
+extern t_symbol    gHashXSymbol;         // 0x16758bc / c0   (sys_gui selector)
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern t_symbol    gAnythingSym;    // 0x167589c / a0   ("anything")
+extern t_symbol    gEmptySymbol;    // 0x167589c / a0   ("anything")
 }
 }
 }
@@ -180,8 +180,8 @@ extern "C" void* pd_new(t_class* c) throw(...)
     if (c->c_patchable) {
         *(void**)((char*)o + 0x10) = 0;
         *(void**)((char*)o + 0x0c) = 0;
-        *(void**)((char*)o + 0x20) = gAnythingSym.s_name;
-        *(void**)((char*)o + 0x24) = gAnythingSym.s_thing;
+        *(void**)((char*)o + 0x20) = gEmptySymbol.s_name;
+        *(void**)((char*)o + 0x24) = gEmptySymbol.s_thing;
     }
     return o;
 }
@@ -236,13 +236,13 @@ namespace EA { namespace Audio { namespace Eapd {
 extern "C" void pd_pushsym_00a49490(t_gobj* x) throw(...)
 {
     if (s_stack)
-        sys_vgui_00a671b0(*(void**)s_stack, gSysSym.s_name, gSysSym.s_thing);
-    pd_bind(x, gSysSym.s_name, gSysSym.s_thing);
+        sys_vgui_00a671b0(*(void**)s_stack, gHashXSymbol.s_name, gHashXSymbol.s_thing);
+    pd_bind(x, gHashXSymbol.s_name, gHashXSymbol.s_thing);
     t_sysstack* s = (t_sysstack*)getbytes(0x10, "sysstack");
     s->s_next = s_stack;
     s->s_what = x;
-    s->s_sym_a = (t_symbol*)gAnythingSym.s_name;
-    s->s_sym_b = (t_symbol*)gAnythingSym.s_thing;
+    s->s_sym_a = (t_symbol*)gEmptySymbol.s_name;
+    s->s_sym_b = (t_symbol*)gEmptySymbol.s_thing;
     s_stack = s;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -256,9 +256,9 @@ extern "C" void pd_popsym_00a49500(_class ** x) throw(...)
     t_sysstack* s = s_stack;
     s_stack = s->s_next;
     EA::Audio::Eapd::freebytes(s, 0x10);
-    sys_vgui_00a671b0(x, gSysSym.s_name, gSysSym.s_thing);
+    sys_vgui_00a671b0(x, gHashXSymbol.s_name, gHashXSymbol.s_thing);
     if (s_stack)
-        pd_bind(*(void**)s_stack, gSysSym.s_name, gSysSym.s_thing);
+        pd_bind(*(void**)s_stack, gHashXSymbol.s_name, gHashXSymbol.s_thing);
 }
 }
 }

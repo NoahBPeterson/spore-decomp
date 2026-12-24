@@ -184,6 +184,28 @@ struct hkArrayUtil_s0107
 	// Shrinks the array into its inplace storage (or a smaller block) once its size halves.
 	static void _reduce(void* arrayBase, int elemSize, void* inplaceStorage, int inplaceCapacity);   // 0x0107f5d0
 };
+class hk3AxisSweep_s010f_add0;
+namespace mig_s010f5340 {
+template <class T> class hkArray;
+class hk3AxisSweep {
+public:
+    struct hkBpNode;
+    struct hkBpAxis {
+        void removeBatch(hkBpNode* nodes, int axis, const hkArray<int>& nodeRelocations);   // 0x010f5620
+    };
+};
+}
+namespace mig_s010f94c0 {
+template <class T> class hkArray;
+class hkBroadPhaseHandlePair_d0b0;
+class hkBool_s010f94c0 { public: __forceinline hkBool_s010f94c0() { } char m_bool; };
+class hk3AxisSweep {
+    friend class ::hk3AxisSweep_s010f_add0;
+protected:
+    void queryBatchAabbSub(unsigned int* batchBits, hkArray<hkBroadPhaseHandlePair_d0b0>& pairs, hkBool_s010f94c0 addOverlaps) const;   // 0x010f9ac0
+};
+}
+
 class hk3AxisSweep_s010f_add0 : public hkBroadPhase
 {
 public:
@@ -215,14 +237,23 @@ public:
 		// Merges the sorted batch of numNew new endpoints (at the end of the array) into the sorted old ones.
 		void mergeBatch(hkBpNode* nodes, int oldNumEndPoints, int numNew, int axis, hkBpEndPoint* tmpBuffer);   // 0x010f4f50
 		// Drops every endpoint of a removed node, given the per-node relocation table of removeObjectBatch.
-		void removeBatch(hkBpNode* nodes, int axis, const hkArray_s010f_add0<int>& nodeRelocations);   // 0x010f5620
+		__forceinline void removeBatch(hkBpNode* nodes, int axis, const hkArray_s010f_add0<int>& nodeRelocations)   // 0x010f5620
+		{
+			((mig_s010f5340::hk3AxisSweep::hkBpAxis*)this)->removeBatch(
+				(mig_s010f5340::hk3AxisSweep::hkBpNode*)nodes, axis, *(const mig_s010f5340::hkArray<int>*)&nodeRelocations);
+		}
 	};
 
 	virtual void addObjectBatch(hkArray_s010f_add0<hkBroadPhaseHandle_s010f_add0*>& addObjectList, hkArray_s010f_add0<hkAabb_s010f_add0>& addAabbList,
 	                            hkArray_s010f_add0<hkBroadPhaseHandlePair>& newPairs);
 	virtual void removeObjectBatch(hkArray_s010f_add0<hkBroadPhaseHandle_s010f_add0*>& removeObjectList,
 	                               hkArray_s010f_add0<hkBroadPhaseHandlePair>& newPairs);
-	void queryBatchAabbSub(hkUint32* bitField, hkArray_s010f_add0<hkBroadPhaseHandlePair>& pairsOut, hkBool_s010f_add0 addPairs) const;   // 0x010f9ac0
+	__forceinline void queryBatchAabbSub(hkUint32* bitField, hkArray_s010f_add0<hkBroadPhaseHandlePair>& pairsOut, hkBool_s010f_add0 addPairs) const   // 0x010f9ac0
+	{
+		((const mig_s010f94c0::hk3AxisSweep*)this)->queryBatchAabbSub(
+			bitField, *(mig_s010f94c0::hkArray<mig_s010f94c0::hkBroadPhaseHandlePair_d0b0>*)&pairsOut,
+			*(const mig_s010f94c0::hkBool_s010f94c0*)&addPairs);
+	}
 
 	hkVector4 m_offsetLow;              // +0x10
 	hkVector4 m_offsetHigh;             // +0x20

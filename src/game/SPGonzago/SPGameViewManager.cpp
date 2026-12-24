@@ -25,8 +25,8 @@ namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int    strcmp(const char*, const char*);
-extern void*       g_obj54;       // 0x0167ea54
-extern void*       g_obj58;       // 0x0167ea58
+void*       g_obj54;       // 0x0167ea54
+void*       g_obj58;       // 0x0167ea58
 #pragma warning(disable : 4100)
 #pragma intrinsic(strcmp)
 

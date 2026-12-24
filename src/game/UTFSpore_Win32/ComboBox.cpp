@@ -14,10 +14,15 @@
 extern "C" char vtbl_cEditorResource[];
 void operator delete[](void*);  // 0x00f47380
 struct WStr6;
-struct WStringVector {  // defined in UTFSpore_Win32/EACommandLine.cpp
+struct WString_s00849f70;
+struct WStringVector {  // defined in UTFSpore_Win32/EACommandLine.cpp and SPGonzago/SPCinematicManager.cpp
     WStr6* Erase(WStr6*);  // 0x0092b700
+    void DestroyValues(WString_s00849f70* first, WString_s00849f70* last);  // 0x0084aad0
 };
 struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
+    WindowLayout();                  // 0x00962a10
+    virtual ~WindowLayout();         // 0x00962740
+    virtual bool Shutdown();         // 0x00961e80
     void SerUpdate();  // 0x009614a0
 };
 namespace eastl { class allocator; }
@@ -43,13 +48,12 @@ extern float g_kHalf;                       // 0x01471064
 extern "C" float DAT_01485720;                        // 0x01485720
 float g_kOneThird = 0.33333334f;                   // 0x013f26dc (1/3)
 float g_kOneQuarter = 0.25f;                 // 0x013eb8a0
-extern const char g_szComboBoxDrawable[];   // "UTFWin/EA::UTFWinControls::ComboBoxDrawable"
+extern const char g_szComboBoxDrawable[] = "UTFWin/EA::UTFWinControls::ComboBoxDrawable";
 
 // unnamed retail callees (address in the comment)
 extern "C" void* __cdecl GetManager_00957f30() throw(...);                                             // 0x00957f30
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                        // 0x009512c0
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                                       // 0x009512c0
-extern "C" void* Begin2D(void* ctx, void* mode);                                          // 0x0095bc10
 extern "C" void* GetStyleManager(int b);                                                  // 0x00885bd0
 extern "C" void* GetStyle(void* mgr, unsigned id, void* base);                            // 0x00894670
 extern "C" void  Typesetter_ctor(void* self, int a);                                      // 0x0089d820
@@ -60,8 +64,6 @@ extern "C" void* LayoutParagraph(void* text, int len, float x, float y, float w,
 extern "C" void  LineLayout_dtor(void* self);                                             // 0x008323d0
 extern "C" void  Typesetter_dtor(void* self);                                             // 0x0089c540
 extern "C" void  DrawTextLayout(void* a, void* b, void* c, void* d, void* e, void* f, int g); // 0x0096e740
-extern "C" void  VecDoDestroyValues(void* begin, void* end);                              // 0x0084aad0
-extern "C" void  CustomWindow_Dtor(void* self);                                           // 0x00962740
 
 inline EA::UTFWin::cDropShadowDescriptor::cDropShadowDescriptor() {}
 
@@ -257,12 +259,12 @@ struct Batch2D {
     virtual void DrawImage(float x, float y, AutoRefCountIface* pImage);                      // +0x60
 };
 
-namespace EA { namespace UTFWin { namespace Drawing {
+namespace EA { namespace UTFWin {
 struct Canvas : Batch2D {};
+namespace Drawing {
 void DrawStdButton(Canvas* pCanvas, const float* pRect, unsigned a, unsigned b, float f);   // 0x0095d780
 } } }
 
-struct CustomWindowBase { void Ctor(); };       // 0x00962a10 CustomWindow::CustomWindow
 struct ShadowDesc   {
     void SetMode1(uint32_t); // 0x00830280
     void SetMode2(int);       // 0x00830150
@@ -282,7 +284,9 @@ struct WStringVectorLayout {
     bool empty() const { return mpBegin == mpEnd; }
     void* insert(void* pos, void* val);                       // 0x0092b750
     void* DoInsertValue(void* pos, void* val);                // 0x00554c30
-    void  DestroyValues(void* begin, void* end);            // 0x0084aad0
+    void  DestroyValues(void* begin, void* end) {             // 0x0084aad0
+        ((WStringVector*)this)->DestroyValues((WString_s00849f70*)begin, (WString_s00849f70*)end);
+    }
 };
 
 struct IntPoint2D { int x, y; };
@@ -367,7 +371,6 @@ struct WinComboBox {
     void AddValue(const wchar_t* s);                                // 0x00969950
     bool InsertValue(unsigned idx, const wchar_t* s);               // 0x009699d0
     void RemoveAllValues();                                         // 0x00969a60
-    bool BaseShutdown();                                            // 0x00961e80
 };
 
 struct WinComboBoxSerializable {
@@ -481,7 +484,7 @@ bool WinComboBox::ShutdownCombo()
             }
         }
     }
-    return this->BaseShutdown();
+    return reinterpret_cast<WindowLayout*>(this)->WindowLayout::Shutdown();
 }
 
 // @ 0x00967a60
@@ -1047,7 +1050,7 @@ void ComboBoxDrawable::CreateRenderables(void* pRenderCtx, const float* pRect, u
             batch->DrawImage(pRect[0], pRect[1], draw);
             return;
         }
-        EA::UTFWin::Drawing::DrawStdButton(static_cast<EA::UTFWin::Drawing::Canvas*>(batch), pRect, pParams[2], *pParams & 0xf, 2.0f);
+        EA::UTFWin::Drawing::DrawStdButton(static_cast<EA::UTFWin::Canvas*>(batch), pRect, pParams[2], *pParams & 0xf, 2.0f);
         return;
     }
     if (mode != 1)
@@ -1071,7 +1074,7 @@ void ComboBoxDrawable::CreateRenderables(void* pRenderCtx, const float* pRect, u
         return;
     }
 
-    EA::UTFWin::Drawing::DrawStdButton(static_cast<EA::UTFWin::Drawing::Canvas*>(batch), pRect, pParams[2], flags & 0xf, 4.0f);
+    EA::UTFWin::Drawing::DrawStdButton(static_cast<EA::UTFWin::Canvas*>(batch), pRect, pParams[2], flags & 0xf, 4.0f);
     batch->Attach(reinterpret_cast<void*>((flags & 7) == 1 ? 0xffc0c0c0 : 0xff000000));
 
     float x0 = pRect[0];
@@ -1112,7 +1115,7 @@ void* __stdcall ComboBoxDrawable::CreateInstance(void* unused, void* ctx)
     (void)unused;
     if (ctx == 0)
         ctx = GetDefaultAllocator_009512c0();
-    ComboBoxDrawable* p = reinterpret_cast<ComboBoxDrawable*>(AllocAligned(sizeof(ComboBoxDrawable), 4, (char const*)g_szComboBoxDrawable, (EA::Allocator::ICoreAllocator*)ctx));
+    ComboBoxDrawable* p = reinterpret_cast<ComboBoxDrawable*>(AllocAligned(sizeof(ComboBoxDrawable), 4, g_szComboBoxDrawable, (EA::Allocator::ICoreAllocator*)ctx));
     if (p) {
         p->mpSerializableTable = g_vtbl_ResourceAsync;
         p->mnRefCount = 0;
@@ -1136,7 +1139,7 @@ bool WinComboBox::OnRebuild(void* ctx)
 
     if ((this->mComboFlags & 1) != 0 &&
         (this->mPressedComponent != -1 || this->mHoverComponent != -1)) {
-        void* batch = Begin2D(ctx, 0);
+        void* batch = static_cast<RenderCtx*>(ctx)->Begin2D(0);
         void** bt = *reinterpret_cast<void***>(batch);
         ((void (*)(void*, unsigned))bt[1])(batch, 0xff000000);
         float w = this->mArea.mBottom - this->mArea.mTop;
@@ -1242,7 +1245,7 @@ static inline void InitValueList(WStringVectorLayout& values)
 // @ 0x00969450
 WinComboBox::WinComboBox()
 {
-    reinterpret_cast<CustomWindowBase*>(this)->Ctor();
+    reinterpret_cast<WindowLayout*>(this)->WindowLayout::WindowLayout();
 
     // Base subobject vtable, then the derived overrides (separate stores).
     *reinterpret_cast<volatile uint32_t*>(&this->mComboVptr) = reinterpret_cast<uint32_t>(g_vtbl_WinComboBox2);
@@ -1285,13 +1288,12 @@ WinComboBox::~WinComboBox()
     IRefCounted* p = *reinterpret_cast<IRefCounted* volatile*>(&this->mpDropdownList);
     if (p)
         p->Release();
-    ((void (__thiscall*)(void*, void*, void*))VecDoDestroyValues)(
-        &this->mValueList, this->mValueList.mpBegin, this->mValueList.mpEnd);
+    this->mValueList.DestroyValues(this->mValueList.mpBegin, this->mValueList.mpEnd);
     eastl::string16* begin = this->mValueList.mpBegin;
     if (begin && *reinterpret_cast<int*>(reinterpret_cast<char*>(begin) - 4) != 0)
         operator delete[](begin);
-    this->mComboVptr = reinterpret_cast<uint32_t>(((uint8_t*)vtbl_cEditorResource));
-    ((void (__thiscall*)(void*))CustomWindow_Dtor)(this);
+    this->mComboVptr = reinterpret_cast<uint32_t>(vtbl_cEditorResource);
+    reinterpret_cast<WindowLayout*>(this)->WindowLayout::~WindowLayout();
 }
 
 // @ 0x00969650

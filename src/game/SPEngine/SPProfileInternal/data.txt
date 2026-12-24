@@ -1,0 +1,3 @@
+0152b344 g_regPath
+0152b348 g_maxAddonID
+015fea00 g_entryVec

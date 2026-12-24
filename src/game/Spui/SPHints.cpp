@@ -12,6 +12,7 @@
 #include "SP/Accessor.h"
 #include "cSPUILayout.h"
 #include "Spui/cUIHints.h"
+#include "EA/ArgScript/cCommandBase.h"
 #include "SP/PropertyHelpers.h"
 struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
     AutoRefCount* AsPPTypeParam();  // 0x00a16f40
@@ -58,9 +59,25 @@ struct VTableObj {
   void** vt;
 };
 
-struct EStrSoA {
-  void push_back(int ch); // 0x004f6510
+struct wstring {  // defined in SPBake/SPEditorValidity.cpp
+  void push_back(wchar_t ch); // 0x004f6510
 };
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+  void DoInsertValue(unsigned int* pos, unsigned int const& v); // 0x004558a0
+};
+struct RefObject;
+struct RefVec {
+  void DestroyRange(RefObject** begin, RefObject** end);   // 0x00a693f0
+  int* begin;
+  int* end;
+  int* cap;
+};
+namespace eastl {
+struct allocator_s0060_7800;
+template <class T, class Allocator> struct basic_string_s0060_7800 {  // defined in SPEditors/SPAuthentication.cpp
+  unsigned int find(const T* s, unsigned int pos) const; // 0x00608340
+};
+}
 
 struct IHintConditionProc {
   virtual bool Evaluate(int conditionID) = 0;
@@ -73,7 +90,9 @@ struct HintConditionVector {
   unsigned int mAllocator[2];
 
   void Reserve(unsigned n);                                // 0x004e0880
-  void DoInsertValue(unsigned int* pos, const unsigned int& v); // 0x004558a0
+  void DoInsertValue(unsigned int* pos, const unsigned int& v) { // 0x004558a0
+    reinterpret_cast<SpUIntVector*>(this)->DoInsertValue(pos, v);
+  }
   unsigned int size() const { return mpEnd - mpBegin; }
   unsigned int byteSpan() const {
     return (reinterpret_cast<unsigned int>(mpEnd) - reinterpret_cast<unsigned int>(mpBegin)) & 0xfffffffcU;
@@ -101,9 +120,10 @@ struct WStr {
   }
   void Assign(const wchar_t* b, const wchar_t* e);     // 0x00423650
   void AppendSz(const wchar_t* s);                     // 0x005c3d90
-  unsigned Find(const wchar_t* s, unsigned pos) const; // 0x00608340
+  unsigned Find(const wchar_t* s, unsigned pos) const { // 0x00608340
+    return reinterpret_cast<const eastl::basic_string_s0060_7800<wchar_t, eastl::allocator_s0060_7800>*>(this)->find(s, pos);
+  }
   int Insert(int a, int b);                            // 0x0067bbf0
-  int Forward(int a, int b);                           // 0x0067b030
 };
 
 struct HintProperty {
@@ -256,12 +276,9 @@ struct Rect4 {
   }
 };
 
-struct CmdBase {
-  unsigned int pad[4];
-  CmdBase(); // 0x0083c800
-};
-
-struct KillAllHintsCmd : CmdBase {
+using EA::ArgScript::cCommandBase;
+struct __declspec(novtable) KillAllHintsCmd : cCommandBase {
+  int mPad0c;
   KillAllHintsCmd() { *reinterpret_cast<void**>(this) = kKillAllHintsCmdVtbl; }
 };
 
@@ -272,7 +289,7 @@ namespace SP { class cICheatManager { public:
   virtual void s3();
   virtual void s4();
   virtual void s5();
-  virtual void AddCommand(const char* name, CmdBase* cmd, int flag); // +0x18
+  virtual void AddCommand(const char* name, cCommandBase* cmd, int flag); // +0x18
   virtual void RemoveCommand(const char* name);                      // +0x1c
 }; } using ::SP::cICheatManager;
 
@@ -373,7 +390,7 @@ struct HintRef {
 
 cHint** HintVec::erase(cHint** first, cHint** last) {
   cHint** r = (cHint**)CopyRefs_00d3b3c0((void**)last, (void**)mpEnd, (void**)first);
-  DestroyRange(r, mpEnd);
+  reinterpret_cast<RefVec*>(this)->DestroyRange((RefObject**)r, (RefObject**)mpEnd);
   *reinterpret_cast<int*>(&mpEnd) += (last - first) * -4;
   return first;
 }
@@ -480,7 +497,7 @@ cHint* cUIHints::FindHint(int id) {
 }
 
 // @ 0x0067af10
-bool cUIHints::All(HintConditionVector* v) {
+__declspec(noinline) bool cUIHints::All(HintConditionVector* v) {
   unsigned n = static_cast<unsigned>(v->mpEnd - v->mpBegin);
   for (unsigned i = 0; i < n; ++i) {
     unsigned cnt = static_cast<unsigned>(
@@ -506,9 +523,9 @@ bool cUIHints::TestNoConditions(const HintConditionVector& conditions) {
 
 // @ 0x0067afd0
 bool cUIHints::CheckConditions(cHint* pHint) {
-  if (TestAllConditions(pHint->mPresentList) &&
+  if (All(&pHint->mPresentList) &&
       (pHint->mAbsentList.size() == 0 || TestNoConditions(pHint->mAbsentList)) &&
-      (pHint->mCancelList.size() == 0 || !TestAllConditions(pHint->mCancelList))) {
+      (pHint->mCancelList.size() == 0 || !All(&pHint->mCancelList))) {
     return true;
   }
   return false;
@@ -661,12 +678,6 @@ struct cHintManager_s0067b2f0 {
   int* p24;
   int* p28;
 };
-struct RefVec {
-  void clear(int* begin, int* end);   // 0x00a693f0
-  int* begin;
-  int* end;
-  int* cap;
-};
 
 // @ 0x0067b2f0
 void cHintManager::dtor() {
@@ -675,7 +686,7 @@ void cHintManager::dtor() {
   self->vt0 = kHintMgrVtbl0;
   self->vt8 = kHintMgrVtbl8;
   _ReadWriteBarrier();
-  v->clear(v->begin, v->end);
+  v->DestroyRange(reinterpret_cast<RefObject**>(v->begin), reinterpret_cast<RefObject**>(v->end));
   if (self->p20 && reinterpret_cast<int*>(self->p20)[-1] != 0) operator delete[](self->p20);
   if (self->p0c && reinterpret_cast<int*>(self->p0c)[-1] != 0) operator delete[](self->p0c);
   self->vt8 = vtbl_cEditorResource;
@@ -694,8 +705,6 @@ struct CountedRefVec_67b370 {
 };
 CountedRef_67b370** CopyBackwardCounted_67b370(
     CountedRef_67b370** first, CountedRef_67b370** last, CountedRef_67b370** destEnd); // 0x00a690d0
-void* __cdecl operator_new_67b370(size_t n, const char* pName, int flags, int debugFlags,
-                                  const char* pFile, int line); // 0x00f473a0
 static __forceinline void ReleaseRef_67b370(CountedRef_67b370* o) {
   int n = (o->mnRefCount += -1);
   if (n == 0) {
@@ -739,7 +748,7 @@ static __forceinline void InsertCounted_67b370(
   CountedRef_67b370** nb;
   if (newCap)
     nb = static_cast<CountedRef_67b370**>(
-        operator_new_67b370(newCap * 4, kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1));
+        operator new[](newCap * 4, kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1));
   else
     nb = 0;
   int bytes = static_cast<int>(reinterpret_cast<char*>(pos) - reinterpret_cast<char*>(v->mpBegin));
@@ -776,7 +785,7 @@ char cUIHints::ParseHints() {
   cHint** first = vec->mpBegin;
   cHint** last = vec->mpEnd;
   cHint** pos = (cHint**)CopyRefs_00d3b3c0((void**)last, (void**)last, (void**)first);
-  vec->DestroyRange(pos, vec->mpEnd);
+  reinterpret_cast<RefVec*>(vec)->DestroyRange((RefObject**)pos, (RefObject**)vec->mpEnd);
   vec->mpEnd -= (last - first);
 
   HintConditionVector ids;
@@ -890,10 +899,10 @@ void cUIHints::Destroy2() {
 // @ 0x0067bbf0
 int WStr::Insert(int a, int b) {
   if (a == reinterpret_cast<int>(mpEnd)) {
-    reinterpret_cast<EStrSoA*>(this)->push_back(b);
+    reinterpret_cast<wstring*>(this)->push_back(b);
     return reinterpret_cast<int>(mpEnd) - 2;
   }
-  return Forward(a, b);
+  return reinterpret_cast<int>(reinterpret_cast<Vec16*>(this)->insert(reinterpret_cast<char*>(a), b));
 }
 
 // @ 0x0067bc30
@@ -1099,7 +1108,7 @@ void cUIHints::UpdateHintTimers(float dt) {
         }
         continue;
       case 3:
-        if (pHint->mCancelList.byteSpan() != 0 && CheckCancelList(&pHint->mCancelList)) {
+        if (pHint->mCancelList.byteSpan() != 0 && All(&pHint->mCancelList)) {
           pHint->mState = (pHint->mTypeInstance != 0x1f9e21e8);
           pHint->mTimer = 0;
           continue;
@@ -1137,7 +1146,7 @@ void cUIHints::UpdateHintTimers(float dt) {
           if (pHint->mTimer > threshold && threshold != 0.0f) {
             pHint->mState = 7;
             pHint->mTimer = 0;
-          } else if (pHint->mCancelList.byteSpan() != 0 && CheckCancelList(&pHint->mCancelList)) {
+          } else if (pHint->mCancelList.byteSpan() != 0 && All(&pHint->mCancelList)) {
             pHint->mState = 6;
             pHint->mTimer = 0;
           }

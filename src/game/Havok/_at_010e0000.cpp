@@ -26,7 +26,7 @@ class hkCdBodyPairCollector_s010e0000;
 class hkCdBody_s010e0000;
 struct hkCollisionInput_s010e0000;
 void migBvTreeStaticGetPenetrations(hkCdBody_s010e0000 const &, hkCdBody_s010e0000 const &, hkCollisionInput_s010e0000 const &, hkCdBodyPairCollector_s010e0000 &);
-namespace hkMath { float atan2fApproximation(float, float); }
+class hkMath { public: static float atan2fApproximation(float, float); };
 class hkCdBody_s010e0000;
 class hkCdPointCollector_s010e0000;
 struct hkCollisionInput_s010e0000;
@@ -360,7 +360,8 @@ class hkContactPoint_s010e0320
 { public:
 	hkVector4 m_position;
 	hkVector4 m_separatingNormal;              // w = distance
-	void setFlipped(const hkContactPoint_s010e0320& other);   // 0x010CECF0
+	__forceinline void setFlipped(const hkContactPoint_s010e0320& other)   // 0x010CECF0
+	{ ((::hkContactPoint_s010df100*)this)->setFlipped((const ::hkContactPoint_s010df100&)other); }
 };
 struct hkProcessCdPoint { hkContactPoint_s010e0320 m_contact; uint32_t m_extra[4]; };   // 0x30 bytes
 struct hkCdPoint { hkContactPoint_s010e0320 m_contact; const hkCdBody_s010e0000* m_cdBodyA; const hkCdBody_s010e0000* m_cdBodyB; };
@@ -459,7 +460,8 @@ class hkMotionState_s010e0320
 };
 
 struct hkTransformExtra : hkTransform_s010e0000 { public:
-	void setMul(const hkTransform_s010e0000& a, const hkTransform_s010e0000& b);
+	__forceinline void setMul(const hkTransform_s010e0000& a, const hkTransform_s010e0000& b)
+	{ ((hkTransform_s00b6_5b10*)this)->setMul((const hkTransform_s00b6_5b10&)a, (const hkTransform_s00b6_5b10&)b); }
 };
 
 // ---- hkShapeCollectionAgent -------------------------------------------------------------------------------------------
@@ -505,7 +507,7 @@ struct hkTransformAgent : hkCollisionAgent
 		hkCdBody_s010e0000 childBody;
 		childBody.m_parent = &transformBody;
 		_ReadWriteBarrier();
-		childBody.m_motion = &tmpMotion;
+		childBody.m_motion = (const hkMotionState*)&tmpMotion;
 		_ReadWriteBarrier();
 		childBody.m_shapeKey = transformBody.m_shapeKey;
 		childBody.m_shape = child;
@@ -829,8 +831,7 @@ void hkSymmetricAgent_hkShapeCollectionAgent::processCollision(const hkCdBody_s0
 // ===================================================================================================================
 #include "_at_010e0000/hk31_agents_mig.h"
 
-class hkThreadMemory_s010e1340 { public: void deallocateChunk(void* p, int nbytes, int memClass); };      // 0x0107DB10
-typedef hkThreadMemory_s010e1340 hkThreadMemory;
+#include "hkThreadMemory.h"
 static inline hkThreadMemory* getThreadMemory() { return (hkThreadMemory*)hkTlsGet(g_hkThreadMemoryTls); }
 
 static __forceinline void InitAgents(hkShapeCollectionAgentArray& agents)
@@ -857,7 +858,7 @@ static __forceinline hkShapeCollectionKeyAgentPair& ExpandAgents(hkShapeCollecti
 
 static __forceinline hkAgentCreateFunc GetCreateFunc(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010e0000& input)
 {
-	const hkCollisionDispatcher_s010e0000* const dispatcher = (const hkCollisionDispatcher_s010e0000*)input.m_dispatcher;
+	const hkCollisionDispatcher_s010e0000* const dispatcher = input.m_dispatcher;
 	const int typeA = bodyA.m_shape->getType();
 	const int typeB = bodyB.m_shape->getType();
 	const uint8_t (*const table)[32] = input.m_createPredictiveAgents ? dispatcher->m_agent2TypesPred : dispatcher->m_agent2Types;
@@ -929,15 +930,20 @@ hkCollisionAgent* hkShapeCollectionAgent::createListBAgent(const hkCdBody_s010e0
 void HK_CALL hkBvTreeAgent_flippedStaticGetPenetrations(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010e0000&, hkCdBodyPairCollector_s010e0000&);          // 0x010E15A0
 void HK_CALL hkBvTreeAgent_flippedStaticGetClosestPoints(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010e0000&, hkCdPointCollector_s010e0000&);           // 0x010E15E0
 void HK_CALL hkBvTreeAgent_flippedStaticLinearCast(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkLinearCastCollisionInput&, hkCdPointCollector_s010e0000&, hkCdPointCollector_s010e0000*);   // 0x010E1620
-hkCollisionAgent* HK_CALL hkBvTreeStreamAgent_createBvTreeShapeAgent(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010e0000&, hkContactMgr*);       // 0x010CEEA0
-hkCollisionAgent* HK_CALL hkBvTreeStreamAgent_createShapeBvAgent(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010e0000&, hkContactMgr*);          // 0x010CEB50
+void* HK_CALL hkBvTreeStreamAgent_createBvTreeShapeAgent(int, int, int*, int);       // 0x010CEEA0
+class hkCdBody;
+struct hkCollisionInput;
+class hkBvTreeStreamAgent_s010c_eb50
+{ public:
+	static hkCollisionAgent* createShapeBvAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput& input, hkContactMgr* mgr);   // 0x010CEB50
+};
 enum { HK_SHAPE_ANY = -1, HK_SHAPE_CONVEX_TYPE = 1, HK_SHAPE_BV_TREE_TYPE = 0x18 };
 
 // @ 0x010e1720  (the predictive-agent set: factories of the BV-tree stream agent, static functions of hkBvTreeAgent)
 void hkBvTreeAgent::registerPredictiveAgent(hkCollisionDispatcher_s010e0000* dispatcher)
 {
 	hkAgentFuncs funcs;
-	funcs.m_createFunc = hkBvTreeStreamAgent_createBvTreeShapeAgent;
+	funcs.m_createFunc = (hkAgentCreateFunc)hkBvTreeStreamAgent_createBvTreeShapeAgent;
 	funcs.m_getPenetrationsFunc = hkBvTreeAgent_flippedStaticGetPenetrations;
 	funcs.m_getClosestPointFunc = hkBvTreeAgent_flippedStaticGetClosestPoints;
 	funcs.m_linearCastFunc = hkBvTreeAgent_flippedStaticLinearCast;
@@ -945,7 +951,7 @@ void hkBvTreeAgent::registerPredictiveAgent(hkCollisionDispatcher_s010e0000* dis
 	funcs.m_isPredictive = hkBool_s010e0000(true);
 	dispatcher->registerCollisionAgent(funcs, HK_SHAPE_BV_TREE_TYPE, HK_SHAPE_CONVEX_TYPE);
 
-	funcs.m_createFunc = hkBvTreeStreamAgent_createShapeBvAgent;
+	funcs.m_createFunc = (hkAgentCreateFunc)hkBvTreeStreamAgent_s010c_eb50::createShapeBvAgent;
 	funcs.m_getPenetrationsFunc = migBvTreeStaticGetPenetrations;
 	funcs.m_getClosestPointFunc = migBvTreeStaticGetClosestPoints;
 	funcs.m_linearCastFunc = hkMoppAgent::staticLinearCast;
@@ -969,7 +975,7 @@ void hkMoppAgent::staticLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdBo
 	HK_TIMER_BEGIN("TtMopp");
 
 	hkTransform_s010e0000 bTa;
-	bTa.setMulInverseMul(*(const hkTransform_s010e0000*)bodyB.m_motion, *(const hkTransform_s010e0000*)bodyA.m_motion);
+	bTa.setMulInverseMul(bodyB.m_motion->m_transform, bodyA.m_motion->m_transform);
 	hkAabb_s010e0000 aabb;
 	bodyA.m_shape->getAabb(bTa, input.m_tolerance, aabb);
 	hkVector4 pathB;
@@ -1028,9 +1034,6 @@ template void hkSymmetricAgent<hkMoppAgent>::linearCast(const hkCdBody_s010e0000
 // ===================================================================================================================
 namespace ns_010e19f0 {
 
-// addresses retail relocates here, named so the build relocates them too
-extern "C" char g_16e4178[];
-
 struct HkMem_010e19f0 {
     virtual void v0();
     virtual void v1();
@@ -1041,7 +1044,7 @@ struct HkMem_010e19f0 {
 };
 
 struct HkTlsMem_010e19f0 {
-    void FreeArray(void* p, int size, int align);
+    __forceinline void FreeArray(void* p, int size, int align) { ((::hkThreadMemory*)this)->deallocateChunk(p, size, align); }
 };
 
 struct HkArray_010e19f0 {
@@ -1072,7 +1075,7 @@ struct Obj_010e19f0 : public Base_010e19f0 {
     void operator delete(void* p) {
         Obj_010e19f0* self = (Obj_010e19f0*)p;
         int size = (unsigned short)self->m4;
-        HkMem_010e19f0* mem = *(HkMem_010e19f0**)g_16e4178;
+        HkMem_010e19f0* mem = (HkMem_010e19f0*)::hkMemory::s_instance;
         mem->Dealloc(p, size, 0x1c);
     }
 
@@ -1223,7 +1226,7 @@ void hkBvTreeAgent::updateShapeCollectionFilter(const hkCdBody_s010e0000& bodyA,
 void hkBvTreeAgent::calcAabbLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkLinearCastCollisionInput& input, hkAabb_s010e0000& aabbOut)
 {
 	hkTransform_s010e0000 bTa;
-	bTa.setMulInverseMul(*(const hkTransform_s010e0000*)bodyB.m_motion, *(const hkTransform_s010e0000*)bodyA.m_motion);
+	bTa.setMulInverseMul(bodyB.m_motion->m_transform, bodyA.m_motion->m_transform);
 	bodyA.m_shape->getAabb(bTa, input.m_tolerance, aabbOut);
 
 	hkVector4 pathB;
@@ -1301,8 +1304,6 @@ typedef unsigned int hkShapeKey;
 
 extern "C" char g_hkBvTreeAgentUseAabbCaching[];      // 0x015BA318
 extern "C" char g_hkBvTreeAgentUpdateKeysInPlace[];   // 0x016E58F9
-extern "C" char g_hkMemoryInstance[];                 // 0x016E4178
-
 // The BV-tree entry points open the monitor stream with two commands ("LtBvTree" at +0 and "QueryTree" at +0xc);
 // the shared 12-byte HK_TIMER_COMMAND cannot express that, so the two-command form is spelled out here.
 #define HK_TIMER_BEGIN_BVTREE() do { \
@@ -1344,7 +1345,7 @@ public:
 	virtual void onStackUnderflow(void* p);
 
 	void* allocateChunk(int nbytes, int cl);
-	void deallocateChunk(void* p, int nbytes, int cl);
+	__forceinline void deallocateChunk(void* p, int nbytes, int cl) { ((hkThreadMemory*)this)->deallocateChunk(p, nbytes, cl); }
 
 	void* allocateStack(int nbytes)
 	{
@@ -1413,11 +1414,8 @@ public:
 	hkShapeCollection* m_shapeCollection;
 };
 
-namespace hkAlgorithm
-{
-	template <typename T> struct less { bool operator()(const T& a, const T& b) const { return a < b; } };
-	template <typename T, typename L> void quickSortRecursive(T* pArr, int d, int h, L cmpLess);   // 0x010CDC20
-}
+struct hkLessUint { };
+void hkAlgorithm_quickSortRecursive(unsigned int* base, int lo, int hi, hkLessUint less);   // 0x010CDC20
 
 // Child-shape scratch buffer (dword elements so no /GS cookie is generated).
 struct hkShapeBufferStorage { uint32_t m_data[0x80]; };
@@ -1450,8 +1448,8 @@ public:
 // @ 0x010e2270
 void hkBvTreeAgentPrepare::prepareCollisionPartners(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010e0000& input)
 {
-	const hkMotionState* msA = (const hkMotionState*)bodyA.m_motion;
-	const hkMotionState* msB = (const hkMotionState*)bodyB.m_motion;
+	const hkMotionState* msA = bodyA.m_motion;
+	const hkMotionState* msB = bodyB.m_motion;
 	hkTransform_s010e0000 bTa;
 	bTa.setMulInverseMul(msB->m_transform, msA->m_transform);
 
@@ -1484,7 +1482,7 @@ void hkBvTreeAgentPrepare::prepareCollisionPartners(const hkCdBody_s010e0000& bo
 
 	bool skipUpdate = false;
 	{
-		hkMemoryView* mem = (hkMemoryView*)g_hkMemoryInstance;
+		hkMemoryView* mem = (hkMemoryView*)hkMemory::s_instance;
 		int needed = (hitList.m_size - m_collisionPartners.m_size) << 7;
 		int used = mem->m_allocatedB + mem->m_allocatedA;
 		int available = (mem->m_softLimit > used) ? mem->m_softLimit - used : 0;
@@ -1571,7 +1569,7 @@ void hkBvTreeAgentPrepare::prepareCollisionPartners(const hkCdBody_s010e0000& bo
 		else
 		{
 			if (hitList.m_size > 1)
-				hkAlgorithm::quickSortRecursive(hitList.m_data, 0, hitList.m_size - 1, hkAlgorithm::less<hkShapeKey>());
+				hkAlgorithm_quickSortRecursive(hitList.m_data, 0, hitList.m_size - 1, hkLessUint());
 
 			hkContactMgr* mgr = m_contactMgr;
 			hkBvAgentEntryInfo* partner = m_collisionPartners.m_data;
@@ -1662,7 +1660,7 @@ void hkBvTreeAgentPrepare::prepareCollisionPartnersLinearCast(const hkCdBody_s01
 	((const hkBvTreeShapeQuery*)bodyB.m_shape)->queryAabb(aabb, hitList);
 
 	if (hitList.m_size > 1)
-		hkAlgorithm::quickSortRecursive(hitList.m_data, 0, hitList.m_size - 1, hkAlgorithm::less<hkShapeKey>());
+		hkAlgorithm_quickSortRecursive(hitList.m_data, 0, hitList.m_size - 1, hkLessUint());
 
 	const hkShapeCollection* collection = ((const hkBvTreeShapeQuery*)bodyB.m_shape)->m_shapeCollection;
 	hkCdBody_s010e0000 childBody;
@@ -1738,7 +1736,7 @@ void hkBvTreeAgentPrepare::prepareCollisionPartnersLinearCast(const hkCdBody_s01
 	else
 	{
 		if (hitList.m_size > 1)
-			hkAlgorithm::quickSortRecursive(hitList.m_data, 0, hitList.m_size - 1, hkAlgorithm::less<hkShapeKey>());
+			hkAlgorithm_quickSortRecursive(hitList.m_data, 0, hitList.m_size - 1, hkLessUint());
 
 		hkContactMgr* mgr = m_contactMgr;
 		hkBvAgentEntryInfo* partner = m_collisionPartners.m_data;
@@ -1835,8 +1833,8 @@ void hkBvTreeAgent::processCollision(const hkCdBody_s010e0000& bodyA, const hkCd
 	hitList.m_size = 0;
 	hitList.m_capacityAndFlags = (int)0x80000080;
 
-	const hkMotionState* msA = (const hkMotionState*)bodyA.m_motion;
-	const hkMotionState* msB = (const hkMotionState*)bodyB.m_motion;
+	const hkMotionState* msA = bodyA.m_motion;
+	const hkMotionState* msB = bodyB.m_motion;
 	hkTransform_s010e0000 bTa;
 	bTa.setMulInverseMul(msB->m_transform, msA->m_transform);
 
@@ -1884,7 +1882,7 @@ void hkBvTreeAgent::processCollision(const hkCdBody_s010e0000& bodyA, const hkCd
 		bodyA.m_shape->getAabb(bTa,
 			(float)((((hkX87Real)msA->m_deltaAngle.w + msB->m_deltaAngle.w) * msA->m_objectRadius + angularExtraB) + (hkX87Real)input.m_tolerance * 0.5f), aabb);
 
-		const hkMotionState* msB2 = (const hkMotionState*)bodyB.m_motion;
+		const hkMotionState* msB2 = bodyB.m_motion;
 		hkX87Real radius = ((hkX87Real)input.m_tolerance * 0.5f + msA->m_objectRadius) + angularExtraB;
 		hkVector4 center;
 		migRotateInverse(center, msB2->m_transform,
@@ -2089,7 +2087,7 @@ void hkBvTreeAgent::processCollision(const hkCdBody_s010e0000& bodyA, const hkCd
 		else
 		{
 			if (hitList.m_size > 1)
-				hkAlgorithm::quickSortRecursive(hitList.m_data, 0, hitList.m_size - 1, hkAlgorithm::less<hkShapeKey>());
+				hkAlgorithm_quickSortRecursive(hitList.m_data, 0, hitList.m_size - 1, hkLessUint());
 
 			hkContactMgr* mgr = m_contactMgr;
 			hkBvAgentEntryInfo* partner = m_collisionPartners.m_data;
@@ -2236,7 +2234,7 @@ void HK_CALL migBvTreeStaticLinearCast(const hkCdBody_s010e0000& bodyA, const hk
 			childBody.m_shape = child;
 			childBody.m_shapeKey = childKey;
 			const int typeB = child->getType();
-			const hkCollisionDispatcher_s010e0000* dispatcher = static_cast<const hkCollisionDispatcher_s010e0000*>(input.m_dispatcher);
+			const hkCollisionDispatcher_s010e0000* dispatcher = input.m_dispatcher;
 			dispatcher->m_agent2Func[dispatcher->m_agent2Types[typeA][typeB]].m_linearCastFunc(bodyA, childBody, input, castCollector, startCollector);
 		}
 	}
@@ -2253,7 +2251,7 @@ void HK_CALL migBvTreeStaticGetClosestPoints(const hkCdBody_s010e0000& bodyA, co
 	HK_TIMER_BEGIN_BVTREE();
 
 	hkTransform_s010e0000 bodyBToA;
-	bodyBToA.setMulInverseMul(*(const hkTransform_s010e0000*)bodyB.m_motion, *(const hkTransform_s010e0000*)bodyA.m_motion);
+	bodyBToA.setMulInverseMul(bodyB.m_motion->m_transform, bodyA.m_motion->m_transform);
 	hkAabb_s010e0000 aabb;
 	bodyA.m_shape->getAabb(bodyBToA, input.m_tolerance, aabb);
 
@@ -2284,7 +2282,7 @@ void HK_CALL migBvTreeStaticGetClosestPoints(const hkCdBody_s010e0000& bodyA, co
 			childBody.m_shape = child;
 			childBody.m_shapeKey = childKey;
 			const int typeB = child->getType();
-			const hkCollisionDispatcher_s010e0000* dispatcher = static_cast<const hkCollisionDispatcher_s010e0000*>(input.m_dispatcher);
+			const hkCollisionDispatcher_s010e0000* dispatcher = input.m_dispatcher;
 			dispatcher->m_agent2Func[dispatcher->m_agent2Types[typeA][typeB]].m_getClosestPointFunc(bodyA, childBody, input, collector);
 		}
 	}
@@ -2301,7 +2299,7 @@ void HK_CALL migBvTreeStaticGetPenetrations(const hkCdBody_s010e0000& bodyA, con
 	HK_TIMER_BEGIN_BVTREE();
 
 	hkTransform_s010e0000 bodyBToA;
-	bodyBToA.setMulInverseMul(*(const hkTransform_s010e0000*)bodyB.m_motion, *(const hkTransform_s010e0000*)bodyA.m_motion);
+	bodyBToA.setMulInverseMul(bodyB.m_motion->m_transform, bodyA.m_motion->m_transform);
 	hkAabb_s010e0000 aabb;
 	bodyA.m_shape->getAabb(bodyBToA, input.m_tolerance, aabb);
 
@@ -2332,7 +2330,7 @@ void HK_CALL migBvTreeStaticGetPenetrations(const hkCdBody_s010e0000& bodyA, con
 			childBody.m_shape = child;
 			childBody.m_shapeKey = childKey;
 			const int typeB = child->getType();
-			const hkCollisionDispatcher_s010e0000* dispatcher = static_cast<const hkCollisionDispatcher_s010e0000*>(input.m_dispatcher);
+			const hkCollisionDispatcher_s010e0000* dispatcher = input.m_dispatcher;
 			dispatcher->m_agent2Func[dispatcher->m_agent2Types[typeA][typeB]].m_getPenetrationsFunc(bodyA, childBody, input, collector);
 			if (collector.m_earlyOut)
 				break;
@@ -2448,8 +2446,8 @@ hkCollisionAgent* hkBvTreeAgent::createBvTreeShapeAgent(const hkCdBody_s010e0000
 hkCollisionAgent* hkBvTreeAgent::createBvBvAgent(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b, const hkCollisionInput_s010e0000&,
                                                  hkContactMgr* mgr)
 {
-	const hkMotionState* motionA = (const hkMotionState*)a.m_motion;
-	const hkMotionState* motionB = (const hkMotionState*)b.m_motion;
+	const hkMotionState* motionA = a.m_motion;
+	const hkMotionState* motionB = b.m_motion;
 	if (motionA->m_objectRadius < motionB->m_objectRadius)
 		return new hkBvTreeAgent(mgr);
 	return new hkSymmetricAgent<hkMoppAgent>(mgr, hkBvTreeAgent::InlineInit());
@@ -2601,9 +2599,6 @@ struct hkMultiSphereAgent_ms {
     hkMultiSphereChild_ms* m_child;
     int m_numSpheres;
     void processCollision(const hkCdBody_ms& bodyA, const hkCdBody_ms& bodyB, const void* input, void* output);
-    void getClosestPoints(const hkCdBody_ms& bodyA, const hkCdBody_ms& bodyB, const void* input, void* collector);
-    void getPenetrations(const hkCdBody_ms& bodyA, const hkCdBody_ms& bodyB, const void* input, void* collector);
-    void linearCast(const hkCdBody_ms& bodyA, const hkCdBody_ms& bodyB, const void* input, void* collector, void* startCollector);
 };
 static __forceinline void hkRotatedDir_ms(hkVector4_ms& r, const hkTransform_ms& m, const hkVector4_ms& v)
 {
@@ -2660,8 +2655,11 @@ void hkMultiSphereAgent_ms::processCollision(const hkCdBody_ms& bodyA, const hkC
 }
 
 // @ 0x010e5850
-void hkMultiSphereAgent_ms::getClosestPoints(const hkCdBody_ms& bodyA, const hkCdBody_ms& bodyB, const void* input, void* collector)
+void hkMultiSphereAgent::getClosestPoints(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b, const hkCollisionInput_s010e0000& input, hkCdPointCollector_s010e0000& collector)
 {
+    const hkMultiSphereAgent_ms& self = (const hkMultiSphereAgent_ms&)*this;
+    const hkCdBody_ms& bodyA = (const hkCdBody_ms&)a;
+    const hkCdBody_ms& bodyB = (const hkCdBody_ms&)b;
     hkTimerMark_ms("TtMultiSphere");
     const hkMultiSphereShape_ms* shape = (const hkMultiSphereShape_ms*)bodyA.m_shape;
     hkMotionState_ms motion;
@@ -2670,8 +2668,8 @@ void hkMultiSphereAgent_ms::getClosestPoints(const hkCdBody_ms& bodyA, const hkC
     hkCdBody_ms childBody;
     childBody.m_parent = &bodyA;
     childBody.m_motion = &motion;
-    const hkMultiSphereChild_ms* child = m_child;
-    for (int i = m_numSpheres - 1; i >= 0; ++child, --i)
+    const hkMultiSphereChild_ms* child = self.m_child;
+    for (int i = self.m_numSpheres - 1; i >= 0; ++child, --i)
     {
         hkVector4_ms r;
         const hkVector4_ms& s = shape->m_spheres[child->m_key];
@@ -2680,14 +2678,17 @@ void hkMultiSphereAgent_ms::getClosestPoints(const hkCdBody_ms& bodyA, const hkC
         sphere.m_radius = s.w;
         childBody.m_shape = &sphere;
         childBody.m_shapeKey = i;
-        child->m_agent->getClosestPoints(childBody, bodyB, input, collector);
+        child->m_agent->getClosestPoints(childBody, bodyB, &input, &collector);
     }
     hkTimerMark_ms("");
 }
 
 // @ 0x010e5bf0
-void hkMultiSphereAgent_ms::linearCast(const hkCdBody_ms& bodyA, const hkCdBody_ms& bodyB, const void* input, void* collector, void* startCollector)
+void hkMultiSphereAgent::linearCast(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b, const hkLinearCastCollisionInput& input, hkCdPointCollector_s010e0000& collector, hkCdPointCollector_s010e0000* startCollector)
 {
+    const hkMultiSphereAgent_ms& self = (const hkMultiSphereAgent_ms&)*this;
+    const hkCdBody_ms& bodyA = (const hkCdBody_ms&)a;
+    const hkCdBody_ms& bodyB = (const hkCdBody_ms&)b;
     hkTimerMark_ms("TtMultiSphere");
     const hkMultiSphereShape_ms* shape = (const hkMultiSphereShape_ms*)bodyA.m_shape;
     hkMotionState_ms motion;
@@ -2696,8 +2697,8 @@ void hkMultiSphereAgent_ms::linearCast(const hkCdBody_ms& bodyA, const hkCdBody_
     hkCdBody_ms childBody;
     childBody.m_parent = &bodyA;
     childBody.m_motion = &motion;
-    const hkMultiSphereChild_ms* child = m_child;
-    for (int i = m_numSpheres - 1; i >= 0; --i)
+    const hkMultiSphereChild_ms* child = self.m_child;
+    for (int i = self.m_numSpheres - 1; i >= 0; --i)
     {
         hkVector4_ms r;
         hkRotatedDir_ms(r, motion.m_transform, shape->m_spheres[i]);
@@ -2705,14 +2706,17 @@ void hkMultiSphereAgent_ms::linearCast(const hkCdBody_ms& bodyA, const hkCdBody_
         sphere.m_radius = shape->m_spheres[i].w;
         childBody.m_shape = &sphere;
         childBody.m_shapeKey = i;
-        child->m_agent->linearCast(childBody, bodyB, input, collector, startCollector);
+        child->m_agent->linearCast(childBody, bodyB, &input, &collector, startCollector);
     }
     hkTimerMark_ms("");
 }
 
 // @ 0x010e5fd0
-void hkMultiSphereAgent_ms::getPenetrations(const hkCdBody_ms& bodyA, const hkCdBody_ms& bodyB, const void* input, void* collector)
+void hkMultiSphereAgent::getPenetrations(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b, const hkCollisionInput_s010e0000& input, hkCdBodyPairCollector_s010e0000& collector)
 {
+    const hkMultiSphereAgent_ms& self = (const hkMultiSphereAgent_ms&)*this;
+    const hkCdBody_ms& bodyA = (const hkCdBody_ms&)a;
+    const hkCdBody_ms& bodyB = (const hkCdBody_ms&)b;
     hkTimerMark_ms("TtMultiSphere");
     const hkMultiSphereShape_ms* shape = (const hkMultiSphereShape_ms*)bodyA.m_shape;
     hkMotionState_ms motion;
@@ -2721,8 +2725,8 @@ void hkMultiSphereAgent_ms::getPenetrations(const hkCdBody_ms& bodyA, const hkCd
     hkCdBody_ms childBody;
     childBody.m_parent = &bodyA;
     childBody.m_motion = &motion;
-    const hkMultiSphereChild_ms* child = m_child;
-    for (int i = m_numSpheres - 1; i >= 0; ++child, --i)
+    const hkMultiSphereChild_ms* child = self.m_child;
+    for (int i = self.m_numSpheres - 1; i >= 0; ++child, --i)
     {
         hkVector4_ms r;
         const hkVector4_ms& s = shape->m_spheres[child->m_key];
@@ -2731,8 +2735,8 @@ void hkMultiSphereAgent_ms::getPenetrations(const hkCdBody_ms& bodyA, const hkCd
         sphere.m_radius = s.w;
         childBody.m_shape = &sphere;
         childBody.m_shapeKey = i;
-        child->m_agent->getPenetrations(childBody, bodyB, input, collector);
-        if (((const hkCollector_ms*)collector)->m_earlyOut)
+        child->m_agent->getPenetrations(childBody, bodyB, &input, &collector);
+        if (((const hkCollector_ms*)&collector)->m_earlyOut)
             break;
     }
     hkTimerMark_ms("");
@@ -2762,7 +2766,7 @@ void migMultiSphereStaticGetClosestPoints(const hkCdBody_s010e0000& bodyA, const
 	HK_TIMER_BEGIN("TtMultiSphere");
 	const hkMultiSphereShapeView* shape = (const hkMultiSphereShapeView*)bodyA.m_shape;
 	hkMotionState motion;
-	motion = *(const hkMotionState*)bodyA.m_motion;
+	motion = *bodyA.m_motion;
 	hkSphereShape sphere(0.0f);
 	hkCdBody_s010e0000 childBody;
 	childBody.m_parent = &bodyA;
@@ -2772,12 +2776,12 @@ void migMultiSphereStaticGetClosestPoints(const hkCdBody_s010e0000& bodyA, const
 	{
 		hkVector4 rotated;
 		setRotatedDir_s010e5a00(rotated, motion.m_transform, shape->m_spheres[i]);
-		setAdd_s010e5a00(motion.m_transform.m_trans, rotated, ((const hkMotionState*)bodyA.m_motion)->m_transform.m_trans);
+		setAdd_s010e5a00(motion.m_transform.m_trans, rotated, bodyA.m_motion->m_transform.m_trans);
 		sphere.m_radius = shape->m_spheres[i].w;
 		childBody.m_shape = &sphere;
 		childBody.m_shapeKey = i;
 		const int typeA = sphere.getType();
-		static_cast<hkCollisionDispatcher_s010e0000*>(input.m_dispatcher)->m_agent2Func[static_cast<hkCollisionDispatcher_s010e0000*>(input.m_dispatcher)->m_agent2Types[typeA][typeB]].m_getClosestPointFunc(childBody, bodyB, input, collector);
+		input.m_dispatcher->m_agent2Func[input.m_dispatcher->m_agent2Types[typeA][typeB]].m_getClosestPointFunc(childBody, bodyB, input, collector);
 	}
 	HK_TIMER_END();
 }
@@ -2801,7 +2805,7 @@ void migMultiSphereStaticLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdB
 	HK_TIMER_BEGIN("TtMultiSphere");
 	const hkMultiSphereShapeView* multiSphere = (const hkMultiSphereShapeView*)bodyA.m_shape;
 	hkMotionState motion;
-	motion = *(const hkMotionState*)bodyA.m_motion;
+	motion = *bodyA.m_motion;
 	hkSphereShape sphere(0.0f);
 	hkCdBody_s010e0000 childBody;
 	childBody.m_parent = &bodyA;
@@ -2811,7 +2815,7 @@ void migMultiSphereStaticLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdB
 	{
 		hkVector4 offset;
 		migRotateSphereCentre(offset, motion.m_transform, multiSphere->m_spheres[i]);
-		const hkMotionState* motionA = (const hkMotionState*)bodyA.m_motion;
+		const hkMotionState* motionA = bodyA.m_motion;
 		const hkVector4& base = motionA->m_transform.m_trans;
 		motion.m_transform.m_trans.x = offset.x + base.x;
 		motion.m_transform.m_trans.y = offset.y + base.y;
@@ -2821,7 +2825,7 @@ void migMultiSphereStaticLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdB
 		childBody.m_shape = &sphere;
 		childBody.m_shapeKey = (uint32_t)i;
 		const int typeA = sphere.getType();
-		hkCollisionDispatcher_s010e0000* dispatcher = (hkCollisionDispatcher_s010e0000*)input.m_dispatcher;
+		hkCollisionDispatcher_s010e0000* dispatcher = input.m_dispatcher;
 		uint8_t agentType = dispatcher->m_agent2Types[typeA][typeB];
 		dispatcher->m_agent2Func[agentType].m_linearCastFunc(childBody, bodyB, input, collector, startCollector);
 	}
@@ -2903,8 +2907,8 @@ hkMultiSphereAgent::hkMultiSphereAgent(const hkCdBody_s010e0000& bodyA, const hk
 
 	hkSphereShape sphere(0.0f);
 	hkMotionState motionCopy;
-	motionCopy = *(const hkMotionState*)bodyA.m_motion;
-	const hkMotionState* motionA = (const hkMotionState*)bodyA.m_motion;
+	motionCopy = *bodyA.m_motion;
+	const hkMotionState* motionA = bodyA.m_motion;
 
 	hkCdBody_s010e0000 sphereBody;
 	sphereBody.m_motion = &motionCopy;
@@ -2979,7 +2983,7 @@ hkBvAgent::hkBvAgent(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& 
 	const hkShape_s010e0000* boundingVolume = bvShape->m_boundingVolumeShape;
 	bvBody.m_shapeKey = bodyA.m_shapeKey;
 	bvBody.m_shape = boundingVolume;
-	hkCollisionDispatcher_s010e0000* dispatcher = (hkCollisionDispatcher_s010e0000*)input.m_dispatcher;
+	hkCollisionDispatcher_s010e0000* dispatcher = input.m_dispatcher;
 	int typeA = bvBody.m_shape->getType();
 	int typeB = bodyB.m_shape->getType();
 	const uint8_t (*table)[32] = input.m_createPredictiveAgents ? dispatcher->m_agent2TypesPred : dispatcher->m_agent2Types;
@@ -3140,7 +3144,7 @@ void hkBvAgent::staticLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdBody
 	bvBody.setShape(bvShape->m_boundingVolumeShape, bvBody.getParent()->m_shapeKey);
 	int typeA = bvBody.m_shape->getType();
 	int typeB = bodyB.m_shape->getType();
-	hkCollisionDispatcher_s010e0000* dispatcher = (hkCollisionDispatcher_s010e0000*)input.m_dispatcher;
+	hkCollisionDispatcher_s010e0000* dispatcher = input.m_dispatcher;
 	const hkAgentLinearCastFunc linearCast = dispatcher->m_agent2Func[dispatcher->m_agent2Types[typeA][typeB]].m_linearCastFunc;
 	hkSimpleClosestContactCollector collector;
 	linearCast(bvBody, bodyB, input, collector, &collector);
@@ -3149,7 +3153,7 @@ void hkBvAgent::staticLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdBody
 		HK_TIMER_SPLIT_LIST("Stchild");
 		bvBody.setShape(bvShape->m_childShape, bvBody.getParent()->m_shapeKey);
 		int childType = bvBody.m_shape->getType();
-		hkCollisionDispatcher_s010e0000* childDispatcher = (hkCollisionDispatcher_s010e0000*)input.m_dispatcher;
+		hkCollisionDispatcher_s010e0000* childDispatcher = input.m_dispatcher;
 		childDispatcher->m_agent2Func[childDispatcher->m_agent2Types[childType][typeB]].m_linearCastFunc(bvBody, bodyB, input, castCollector, startCollector);
 	}
 	HK_TIMER_END_LIST();
@@ -3186,9 +3190,15 @@ void hkBvAgent::getClosestPoints(const hkCdBody_s010e0000& bodyA, const hkCdBody
 // slices s010e7590 and s010e86c0: hkBvAgent static queries, the symmetric wrapper, shape collection and helpers
 // ===================================================================================================================
 
-extern "C" void FUN_010c16b0(const hkTransform_s010e0000&, const hkVector4&, const hkVector4&, float, hkAabb_s010e0000&);
+class hkTransform_s010c0f80;
+class hkVector4_s010c0f80;
+struct hkAabb_s010c0f80;
+struct hkAabbUtil_s010c0f80
+{
+	static void calcAabb(const hkTransform_s010c0f80& localToWorld, const hkVector4_s010c0f80& halfExtents, const hkVector4_s010c0f80& center, float tolerance, hkAabb_s010c0f80& out);   // 0x010C16B0
+};
 
-static inline void hkCdBody_set_010e7590(hkCdBody_s010e0000& b, const hkShape_s010e0000* shape, uint32_t key, const void* motion, const hkCdBody_s010e0000* parent)
+static inline void hkCdBody_set_010e7590(hkCdBody_s010e0000& b, const hkShape_s010e0000* shape, uint32_t key, const hkMotionState* motion, const hkCdBody_s010e0000* parent)
 {
 	b.m_shape = shape;
 	b.m_shapeKey = key;
@@ -3233,7 +3243,10 @@ enum
 	HKS_PHANTOM_CALLBACK = 26, HKS_USER0 = 27, HKS_USER1 = 28, HKS_USER2 = 29
 };
 
-struct hkAgentRegisterUtil_s010e7d70 : hkCollisionDispatcher_s010e0000 { void registerAlternateShapeType(int primaryType, int alternateType); };
+struct hkAgentRegisterUtil_s010e7d70 : hkCollisionDispatcher_s010e0000
+{
+	__forceinline void registerAlternateShapeType(int primaryType, int alternateType) { ((hkCollisionDispatcher_s010cca60*)this)->registerAlternateShapeType(primaryType, alternateType); }
+};
 struct hkCollisionDispatcherMig { static void registerAlternateShapeTypes(hkAgentRegisterUtil_s010e7d70* dispatcher); };
 
 __declspec(align(16)) struct hkShapeBufferMig { uint8_t m_data[0x200]; };
@@ -3298,7 +3311,7 @@ void hkBvAgentStatic_s010e7590::staticGetClosestPoints(const hkCdBody_s010e0000&
 		bvBody.setShape(bvShape->m_boundingVolumeShape, bvBody.getParent()->m_shapeKey);
 		int typeA = bvBody.m_shape->getType();
 		int typeB = bodyB.m_shape->getType();
-		hkCollisionDispatcher_s010e0000* dispatcher = (hkCollisionDispatcher_s010e0000*)input.m_dispatcher;
+		hkCollisionDispatcher_s010e0000* dispatcher = input.m_dispatcher;
 		const hkAgentGetPenetrationsFunc getPenetrations = dispatcher->m_agent2Func[dispatcher->m_agent2Types[typeA][typeB]].m_getPenetrationsFunc;
 		hkFlagCdBodyPairCollector_s010e7590 flagCollector;
 		getPenetrations(bvBody, bodyB, input, flagCollector);
@@ -3307,7 +3320,7 @@ void hkBvAgentStatic_s010e7590::staticGetClosestPoints(const hkCdBody_s010e0000&
 			HK_TIMER_SPLIT_LIST("Stchild");
 			bvBody.setShape(bvShape->m_childShape, bvBody.getParent()->m_shapeKey);
 			int childType = bvBody.m_shape->getType();
-			hkCollisionDispatcher_s010e0000* childDispatcher = (hkCollisionDispatcher_s010e0000*)input.m_dispatcher;
+			hkCollisionDispatcher_s010e0000* childDispatcher = input.m_dispatcher;
 			childDispatcher->m_agent2Func[childDispatcher->m_agent2Types[childType][typeB]].m_getClosestPointFunc(bvBody, bodyB, input, collector);
 		}
 	}
@@ -3334,7 +3347,7 @@ void hkBvAgentStatic_s010e7590::staticGetPenetrations(const hkCdBody_s010e0000& 
 	newBodyA.setShape(bvShape->m_boundingVolumeShape, newBodyA.getParent()->m_shapeKey);
 	int typeA = newBodyA.m_shape->getType();
 	int typeB = bodyB.m_shape->getType();
-	const hkCollisionDispatcher_s010e0000* d = (const hkCollisionDispatcher_s010e0000*)input.m_dispatcher;
+	const hkCollisionDispatcher_s010e0000* d = input.m_dispatcher;
 	d->m_agent2Func[d->m_agent2Types[typeA][typeB]].m_getPenetrationsFunc(newBodyA, bodyB, input, collector);
 	HK_TIMER_END();
 }
@@ -3647,7 +3660,7 @@ void hkSampledHeightFieldShape_s010e86c0::getAabb(const hkTransform_s010e0000& l
 	center.w = m_ext3 * 0.5f;
 	hkVector4 halfExtents = center;
 	center.y = m_heightCenter;
-	FUN_010c16b0(localToWorld, halfExtents, center, tolerance, out);
+	hkAabbUtil_s010c0f80::calcAabb((const hkTransform_s010c0f80&)localToWorld, (const hkVector4_s010c0f80&)halfExtents, (const hkVector4_s010c0f80&)center, tolerance, (hkAabb_s010c0f80&)out);
 }
 
 // ===================================================================================================================
@@ -4027,7 +4040,8 @@ struct hkCollisionDispatcherAgent3_s010ebb30 : hkCollisionDispatcher_s010e0000
 		uint8_t m_isPredictive;                                                                                // +0x2c
 		uint8_t m_reserved;                                                                                    // +0x2d
 	};
-	void registerAgent3(Agent3Funcs& funcs, int typeA, int typeB);
+	__forceinline void registerAgent3(Agent3Funcs& funcs, int typeA, int typeB)
+	{ ((hkCollisionDispatcher_s010cca60*)this)->registerAgent3((::Agent3Funcs&)funcs, typeA, typeB); }
 };
 
 // @ 0x010ebb30
@@ -4317,7 +4331,7 @@ class __declspec(align(16)) hkVector4_s010ec0a0 { public: float x, y, z, w; };
 class hkTransform_s010ec0a0
 { public:
 	hkVector4_s010ec0a0 m_col0, m_col1, m_col2, m_translation;
-	void setMulInverseMul(const hkTransform_s010ec0a0& a, const hkTransform_s010ec0a0& b);   // 0x010810f0
+	__forceinline void setMulInverseMul(const hkTransform_s010ec0a0& a, const hkTransform_s010ec0a0& b) { ((::hkTransform_s00b6_5b10*)this)->setMulInverseMul((const ::hkTransform_s00b6_5b10&)a, (const ::hkTransform_s00b6_5b10&)b); }   // 0x010810f0
 };
 class hkConvexShape_s010ec0a0
 { public:
@@ -4487,7 +4501,6 @@ class hkMemory_s010ec0a0
 public:
 	virtual void slot0(); virtual void slot1(); virtual void slot2(); virtual void slot3();
 	virtual void* allocateChunk(int nbytes, int cl);
-	static hkMemory_s010ec0a0* s_instance;
 };
 class hkFeatureContactPoint_s010ec0a0
 {
@@ -4652,7 +4665,7 @@ hkGskfAgent_s010ec0a0* hkGskfAgent_s010ec0a0::createGskfAgent(const hkCdBody_s01
 	const hkCollisionInput_s010ec0a0& input, hkContactMgr_s010ec0a0* mgr)
 {
 	(void)input;
-	hkMemory_s010ec0a0* const mem = hkMemory_s010ec0a0::s_instance;
+	hkMemory_s010ec0a0* const mem = (hkMemory_s010ec0a0*)::hkMemory::s_instance;
 	if (mgr != 0)
 	{
 		hkGskfAgent_s010ec0a0* const agent = (hkGskfAgent_s010ec0a0*)mem->allocateChunk(0x80, 0x1c);

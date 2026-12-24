@@ -13,8 +13,9 @@ extern "C" char g_14a1c08[];
 #include <intrin.h>
 #include <stddef.h>
 class hkRotation_s01209f50;
-struct hkQuaternionOps {  // defined in Havok/hkRotation.cpp
+class hkQuaternionOps { public:  // defined in Havok/hkRotation.cpp
     void set(hkRotation_s01209f50 const &);  // 0x01082490
+    void setMul(const hkQuaternionOps &a, const hkQuaternionOps &b);  // 0x01082210
 };
 
 // unnamed retail callees and globals (address in the comment)
@@ -40,7 +41,8 @@ public:
 };
 struct hkQuaternion_s0109_1a60 {
     float x, y, z, w;
-    void setMul(const hkQuaternion_s0109_1a60 &a, const hkQuaternion_s0109_1a60 &b); // FUN_01082210
+    __forceinline void setMul(const hkQuaternion_s0109_1a60 &a, const hkQuaternion_s0109_1a60 &b)
+    { ((hkQuaternionOps*)this)->setMul(*(const hkQuaternionOps*)&a, *(const hkQuaternionOps*)&b); }
 };
 extern const float hk_identityBasis[12];                       // 0x015b9b20
 extern const float hk_zero;                                    // 0x01485378

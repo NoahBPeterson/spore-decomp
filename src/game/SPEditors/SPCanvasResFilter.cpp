@@ -33,6 +33,11 @@ extern "C" unsigned int __cdecl strlen(const char*);
 extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 extern "C" void* __cdecl memmove(void*, const void*, unsigned int);
 extern "C" unsigned int __cdecl strlen(const char*);
+// defined in SPGonzago/InteractionAgent.cpp
+struct BasicString { BasicString* assign(const char* first, const char* last); };   // 0x00454cb0
+struct BasicString8;
+BasicString8* StrSprintf(BasicString8* self, const char* fmt, ...);                 // 0x00472fe0
+struct cString8 { void RangeInitialize(int n); };                                   // 0x00475ab0
 namespace eastl {
 class allocator_s0060_87b0 { public:
   allocator_s0060_87b0() {}
@@ -69,7 +74,6 @@ struct basic_string_s0060_87b0 {
   }
   struct CtorSprintf {};
   basic_string_s0060_87b0(CtorSprintf, const T* pFormat, ...);  // 0x00473020 (wchar_t), 0x00472f50 (char)
-  basic_string_s0060_87b0& sprintf(const T* pFormat, ...);       // 0x00472fe0 (char)
   // (out of line at 0x0057cb10 elsewhere; this TU inlines it with AllocateSelf expanded)
   basic_string_s0060_87b0(const basic_string_s0060_87b0& x) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(x.mAllocator) {
     RangeInitializeInl(x.mpBegin, x.mpEnd);
@@ -83,7 +87,7 @@ struct basic_string_s0060_87b0 {
   void DoFree(T* p, size_type) {
     if (p) operator delete[](p);
   }
-  void AllocateSelf(size_type n);  // 0x00475ab0 (char)
+  void AllocateSelf(size_type n) { ((cString8*)this)->RangeInitialize((int)n); }  // 0x00475ab0 (char)
   void RangeInitialize(const T* pBegin, const T* pEnd) {
     const size_type n = (size_type)(pEnd - pBegin);
     AllocateSelf(n + 1);
@@ -102,7 +106,10 @@ struct basic_string_s0060_87b0 {
       mpEnd = mpBegin;
     }
   }
-  basic_string_s0060_87b0& assign(const T* pBegin, const T* pEnd);  // 0x00454cb0 (char), 0x00423650 (wchar_t)
+  basic_string_s0060_87b0& assign(const T* pBegin, const T* pEnd) {  // 0x00454cb0 (char)
+    ((BasicString*)this)->assign(pBegin, pEnd);
+    return *this;
+  }
   basic_string_s0060_87b0& operator=(const T* p) { return assign(p, p + strlen(p)); }
   basic_string_s0060_87b0& operator=(const basic_string_s0060_87b0& x) {
     if (&x != this) assign(x.mpBegin, x.mpEnd);
@@ -432,7 +439,7 @@ bool cCanvasResFilter::UpdateHeaderString()
   if (pCanvas) {
     Rect r;
     pCanvas->GetClientRect(r);
-    mHeaderString.sprintf("%dx%d", r.right - r.left, r.bottom - r.top);
+    StrSprintf((BasicString8*)&mHeaderString, "%dx%d", r.right - r.left, r.bottom - r.top);
     return true;
   }
   return false;

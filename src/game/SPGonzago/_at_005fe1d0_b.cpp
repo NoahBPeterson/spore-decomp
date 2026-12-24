@@ -176,7 +176,7 @@ class cSPUIPopupMenuWin {
   virtual int AddRef();
   virtual int Release();
   int AddMenuItem(const Key& icon, int flags, const wchar_t* text, int data);  // 0x0081b6a0
-  void OnMenuItemSelected(int a, int index);                                  // 0x0081bef0
+  void OnMenuItemSelected(cSPUIPopupMenuWin* sub, class cSPUIPopupMenuItemWin* item); // 0x0081bef0
   void RemoveAllItems();                                                      // 0x0081cce0
   uint32_t pad04[0x22a];
   int mSelectedIndex;  // +0x8ac
@@ -331,7 +331,7 @@ int cSPUIPopupMenuDialog::GetSelectedIndex() {
 
 // @ 0x005fed90
 void cSPUIPopupMenuDialog::SelectItem(int index) {
-  if (mpMenu) mpMenu->OnMenuItemSelected(0, index);
+  if (mpMenu) mpMenu->OnMenuItemSelected(0, (class cSPUIPopupMenuItemWin*)index);
 }
 
 // @ 0x005ff180

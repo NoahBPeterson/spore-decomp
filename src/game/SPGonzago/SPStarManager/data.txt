@@ -1,0 +1,9 @@
+0156b758 Simulator::sPlanetAttributes
+01689c50 Simulator::cSaveGame_sAttributes
+01689db8 Simulator::g_fieldNameString
+01689dd0 Simulator::g_fieldNameZerosLo
+01689dd8 Simulator::g_fieldNameOffsetFn
+01689ddc Simulator::g_fieldNameZerosHi
+01689df4 Simulator::g_fieldNameZeroF4
+01689e0c Simulator::g_buildVersionOnSaveGuard
+01689e20 Simulator::g_buildVersionOnGenerateGuard

@@ -271,7 +271,8 @@ void binbuf_addv(t_binbuf* b, const char* fmt, ...);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void binbuf_eval(t_binbuf* b, void* target, int argc, void* argv);
+struct t_atom;
+void binbuf_eval(t_binbuf* b, t_class** target, int argc, t_atom* argv);
 }
 }
 }
@@ -497,7 +498,7 @@ t_glist* canvas_undo_canvas = 0;     // 0x16754b8
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern void (*canvas_undo_doit)(t_glist*, void*, int);   // 0x16754b0
+void (*canvas_undo_doit)(t_glist*, void*, int) = 0;   // 0x16754b0
 }
 }
 }

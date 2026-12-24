@@ -631,3 +631,4 @@ extern "C" { char g_serObjWinAction8[4]; }  // 0x01542c4c
 extern "C" { char g_serObjWinActionC[4]; }  // 0x01542c50
 extern "C" { char g_serObjWinAction10[4]; }  // 0x01542c54
 extern "C" { char g_serObjWinAction14[4]; }  // 0x01542c58
+extern "C" { char g_serObjWinAction18[4]; }  // 0x01542c5c

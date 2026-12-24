@@ -25,7 +25,8 @@ class hkContactPoint_s010e0000
 { public:
 	hkVector4 m_position;                                  // +0
 	hkVector4 m_separatingNormal;                          // +0x10 (w = distance)
-	void setFlipped(const hkContactPoint_s010e0000& other);          // 0x010CECF0
+	__forceinline void setFlipped(const hkContactPoint_s010e0000& other)          // 0x010CECF0
+	{ ((hkContactPoint_s010df100*)this)->setFlipped((const hkContactPoint_s010df100&)other); }
 };
 struct hkCdPoint { hkContactPoint_s010e0000 m_contact; const hkCdBody_s010e0000* m_cdBodyA; const hkCdBody_s010e0000* m_cdBodyB; };
 class hkCdPointCollector_s010e0000
@@ -362,10 +363,17 @@ struct hkMoppAabbCastInput                    // built on the stack by hkMoppAge
 	const hkCdBody_s010e0000* m_bodyA;                  // +0x34
 	const hkCdBody_s010e0000* m_bodyB;                  // +0x38
 };
+struct hkAabbCastInput;
+struct hkCdPointCollector_s0111_5400;
+struct hkMoppAabbCastVirtualMachine_s0111_5400
+{
+	void aabbCast(const hkAabbCastInput& input, hkCdPointCollector_s0111_5400& collector, hkCdPointCollector_s0111_5400* startCollector);   // 0x01115400
+};
 struct hkMoppAabbCastVirtualMachine           // 0x30 bytes on the stack, never constructed explicitly
 {
 	uint32_t m_state[12];
-	void aabbCast(const hkMoppAabbCastInput& input, hkCdPointCollector_s010e0000& castCollector, hkCdPointCollector_s010e0000* startCollector);   // 0x01115400
+	__forceinline void aabbCast(const hkMoppAabbCastInput& input, hkCdPointCollector_s010e0000& castCollector, hkCdPointCollector_s010e0000* startCollector)   // 0x01115400
+	{ ((hkMoppAabbCastVirtualMachine_s0111_5400*)this)->aabbCast((const hkAabbCastInput&)input, (hkCdPointCollector_s0111_5400&)castCollector, (hkCdPointCollector_s0111_5400*)startCollector); }
 };
 
 // the null agent singleton (0x010CD8D0)

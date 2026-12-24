@@ -7,6 +7,7 @@
 #include "SP/cSPPlayModeUI.h"
 #include "SP/cSPPlayModePhotoBrowser.h"
 #include "SP/cPropertyList.h"
+#include "SP/cDirectPropertyList.h"
 #include "EA/Stopwatch.h"
 #include "SP/cJob.h"
 #include "SP/cSPEditorNaming.h"
@@ -16,9 +17,8 @@
 #include "SP/cString.h"
 #include "SP/cStringTokenTranslator.h"
 namespace SP {
-struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
-    bool BoolProp(unsigned int) const;  // 0x006a25a0
-}; }
+extern cDirectPropertyList* sAppProperties;  // 0x015fd918
+}
 namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 using SP::cStringTokenTranslator;
@@ -59,9 +59,6 @@ struct cPlayModeTokenTranslator : cStringTokenTranslator {
     cPlayModeTokenTranslator();
     bool TranslateToken(const wchar_t* token, wstring16* out);
 };
-struct PropertyListG {
-};
-extern PropertyListG* gPropList;  // 0x015fd918
 #define STR_CASE(h, field)                \
     case h:                               \
         if (field) {                      \
@@ -90,12 +87,11 @@ extern PropertyListG* gPropList;  // 0x015fd918
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" void* memmove(void*, const void*, size_t);
-extern PropertyListG* gPropList;  // 0x015fd918
 
 // @ 0x00634640
 static void FixSlashes(wstring16* s)
 {
-    char c = ((SP::cDirectPropertyList*)gPropList)->BoolProp(0x61b67b6) ? '/' : '\\';
+    char c = SP::sAppProperties->BoolProp(0x61b67b6) ? '/' : '\\';
     wchar_t sep = c;
     wchar_t* p = s->mpBegin;
     if (p != s->mpEnd) {

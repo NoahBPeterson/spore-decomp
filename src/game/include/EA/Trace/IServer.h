@@ -17,21 +17,21 @@ namespace Trace {
 class IServer : public EA::COM::IUnknown32 /* +0x0 */ {
  public:
   // vtable retail address unknown ((retail vtable not located)): 15 retail slots, 15 dev slots
-  virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from EA::Trace::Server)
-  virtual int Release();                                                 // slot 1, (no retail slot), pure (name from EA::Trace::Server)
+  virtual int AddRef() = 0;                                                  // slot 0, (no retail slot), pure (name from EA::Trace::Server)
+  virtual int Release() = 0;                                                 // slot 1, (no retail slot), pure (name from EA::Trace::Server)
   virtual ~IServer();                                                    // slot 2, (no retail slot), dtor body dev only
-  virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 3, (no retail slot), pure (name from EA::Trace::Server)
-  virtual EA::Trace::ITracer * AsTracer();                               // slot 4, (no retail slot), pure (name from EA::Trace::Server)
-  virtual void Init();                                                   // slot 5, (no retail slot), pure (name from EA::Trace::Server)
-  virtual void UpdateLogFilters();                                       // slot 6, (no retail slot), pure (name from EA::Trace::Server)
-  virtual bool AddLogReporter(EA::Trace::ILogReporter *);                // slot 7, (no retail slot), pure (name from EA::Trace::Server)
-  virtual bool RemoveLogReporter(EA::Trace::ILogReporter *);             // slot 8, (no retail slot), pure (name from EA::Trace::Server)
-  virtual void RemoveAllLogReporters();                                  // slot 9, (no retail slot), pure (name from EA::Trace::Server)
-  virtual unsigned int EnumerateLogReporters(EA::Trace::ILogReporter **const, unsigned int); // slot 10, (no retail slot), pure (name from EA::Trace::Server)
-  virtual bool GetLogReporter(char const *, EA::Trace::ILogReporter **) const; // slot 11, (no retail slot), pure (name from EA::Trace::Server)
-  virtual bool SetOutputLevel(char const *, char const *, int);          // slot 12, (no retail slot), pure (name from EA::Trace::Server)
-  virtual void SetDefaultFilter(EA::Trace::ILogFilter *);                // slot 13, (no retail slot), pure (name from EA::Trace::Server)
-  virtual void SetDefaultFormatter(EA::Trace::ILogFormatter *);          // slot 14, (no retail slot), pure (name from EA::Trace::Server)
+  virtual void * AsInterface(EA::COM::InterfaceId) = 0;                      // slot 3, (no retail slot), pure (name from EA::Trace::Server)
+  virtual EA::Trace::ITracer * AsTracer() = 0;                               // slot 4, (no retail slot), pure (name from EA::Trace::Server)
+  virtual void Init() = 0;                                                   // slot 5, (no retail slot), pure (name from EA::Trace::Server)
+  virtual void UpdateLogFilters() = 0;                                       // slot 6, (no retail slot), pure (name from EA::Trace::Server)
+  virtual bool AddLogReporter(EA::Trace::ILogReporter *) = 0;                // slot 7, (no retail slot), pure (name from EA::Trace::Server)
+  virtual bool RemoveLogReporter(EA::Trace::ILogReporter *) = 0;             // slot 8, (no retail slot), pure (name from EA::Trace::Server)
+  virtual void RemoveAllLogReporters() = 0;                                  // slot 9, (no retail slot), pure (name from EA::Trace::Server)
+  virtual unsigned int EnumerateLogReporters(EA::Trace::ILogReporter **const, unsigned int) = 0; // slot 10, (no retail slot), pure (name from EA::Trace::Server)
+  virtual bool GetLogReporter(char const *, EA::Trace::ILogReporter **) const = 0; // slot 11, (no retail slot), pure (name from EA::Trace::Server)
+  virtual bool SetOutputLevel(char const *, char const *, int) = 0;          // slot 12, (no retail slot), pure (name from EA::Trace::Server)
+  virtual void SetDefaultFilter(EA::Trace::ILogFilter *) = 0;                // slot 13, (no retail slot), pure (name from EA::Trace::Server)
+  virtual void SetDefaultFormatter(EA::Trace::ILogFormatter *) = 0;          // slot 14, (no retail slot), pure (name from EA::Trace::Server)
 
   IServer();                                                             // dev only
 

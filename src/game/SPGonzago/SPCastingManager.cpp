@@ -77,7 +77,6 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3f;
 // ---- items of slice s0040ccb0 begin
 // EA::Variant::GetFloat (0x0041ea70, thiscall): EA/Variant.h is included too widely to add the member, and __fastcall
 // passes the variant in ecx the same way.
-float* __fastcall VariantGetFloat(const EA::Variant* pVariant);
 // ---- items of slice s0040ccb0 end
 
 // ---- items of slice s00432830 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -266,7 +265,16 @@ struct WideFixedStr {
 }
 // Helpers for the lifted 0x004c2100 / 0x004c2ad0 bodies (thiscall stubs by address).
 struct C_0042f280_s004c_2100 { void FUN_0042f280(unsigned int); };             // 0x0042f280
-struct C_004c2740_s004c_2100 { void FUN_004c2740(unsigned int); };             // 0x004c2740
+// eastl::vector<uint32_t, fixed_vector_allocator>: begin / end / capacity, then the allocator with its inline buffer pointer
+struct FixedUIntVec {
+    uint32_t* mpBegin;                 // +0x00
+    uint32_t* mpEnd;                   // +0x04
+    uint32_t* mpCapacity;              // +0x08
+    uint32_t  mAllocatorPad;           // +0x0c
+    uint32_t* mpInlineBuffer;          // +0x10 (never freed)
+
+    FixedUIntVec& Assign(const FixedUIntVec& other);                                       // 0x004c2740
+};
 struct WString_s0042_f160 { WString_s0042_f160 &AssignRange(unsigned short const *, unsigned short const *); }; // 0x0042f920
 struct C_004c2100_s0042bfa0 { void SwapIn(int a4); };                     // 0x004c2100
 struct D_004c2ad0_s004c_2ad0 { void FUN_004c2ad0(int a4); };                     // 0x004c2ad0
@@ -406,7 +414,6 @@ void vector_s0047_2b80<T,A>::resize(uint32_t n)
 // ---- items of slice s00472b80 end
 
 // ---- items of slice s004c0410 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct C_004c1c80_s004c_09e0 { void FUN_004c1c80(unsigned int); };  // 0x004c1c80 (thiscall stub)
 int Vsnprintf16(int16_t* pDest, uint32_t n, const wchar_t* fmt, char* args);  // @ 0x939950
 struct BasicString16 {
     uint16_t* mpBegin;     // +0
@@ -529,19 +536,10 @@ namespace Simulator {
 extern "C" bool FUN_00ac87f0(ISerializerWriteStream* pStream, void* pData) throw(...); // 0x00ac87f0
 }
 namespace Simulator {
-extern "C" bool FUN_00ad0710(ISerializerReadStream* pStream, void* pData) throw(...);   // 0x00ad0710
-}
-namespace Simulator {
 bool Write_00ac8820(ISerializerWriteStream* pStream, void* pData); // 0x00ac8820
 }
 namespace Simulator {
-extern "C" bool FUN_00acda30(ISerializerReadStream* pStream, void* pData) throw(...);   // 0x00acda30
-}
-namespace Simulator {
 extern "C" bool FUN_00ac9df0(ISerializerWriteStream* pStream, void* pData) throw(...); // 0x00ac9df0
-}
-namespace Simulator {
-extern "C" bool FUN_00ad0d90(ISerializerReadStream* pStream, void* pData) throw(...);   // 0x00ad0d90
 }
 namespace Simulator {
 extern "C" bool FUN_00ac9040(ISerializerWriteStream* pStream, void* pData) throw(...); // 0x00ac9040
@@ -570,15 +568,9 @@ namespace Simulator {
 bool Write_00572840(ISerializerWriteStream* pStream, void* pData); // 0x00572840
 }
 namespace Simulator {
-void ReadText_00693090(const string8_s0131_3370__g7& text, void* pData);   // 0x00693090
+} void F_01397890_12_2(const char* src, void* dst); namespace Simulator {   // 0x00694c80
 }
 namespace Simulator {
-} void F_01397890_12_2(const string8_s0131_3370__g7& text, void* pData); namespace Simulator { using ::F_01397890_12_2;   // 0x00694c80
-}
-namespace Simulator {
-}
-namespace Simulator {
-void ReadText_00c2e4e0(const string8_s0131_3370__g7& text, void* pData);   // 0x00c2e4e0
 }
 namespace Simulator {
 }
@@ -588,12 +580,6 @@ extern "C" void AssignVariantString8(char* pBuffer, void* pData) throw(...);    
 namespace Simulator {
 }
 namespace Simulator {
-}
-namespace Simulator {
-bool Validate_00b1fbf0();   // 0x00b1fbf0
-}
-namespace Simulator {
-bool Validate2_00b1fbf0();  // 0x00b1fbf0 (a second template instance folded by the linker)
 }
 namespace Simulator {
 bool Validate_00ac9000();   // 0x00ac9000
@@ -606,12 +592,6 @@ extern "C" bool FUN_00ac9110() throw(...);   // 0x00ac9110
 }
 namespace Simulator {
 extern "C" bool FUN_00cd6630() throw(...);   // 0x00cd6630
-}
-namespace Simulator {
-extern "C" bool FUN_00b6f550() throw(...);   // 0x00b6f550
-}
-namespace Simulator {
-extern "C" bool FUN_00b6f860() throw(...);   // 0x00b6f860
 }
 namespace Simulator {
 }
@@ -637,17 +617,35 @@ extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth) throw(..
 namespace Simulator {
 bool ToXml_0057cde0(void* pData, const char* pName, int depth);   // 0x0057cde0
 }
+namespace SP { bool AlwaysTrue(); }                                      // 0x00b1fbf0
+void NoOp();                                                             // 0x00c2e4e0
+namespace eastl { template <class T, class A> class basic_string; }
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);    // 0x00693090
+struct TribeVec;
+struct ElemVec;
+void FUN_00ad0710(void*, TribeVec*);                                     // 0x00ad0710
+void FUN_00acda30(int*, int*);                                           // 0x00acda30
+void FUN_00ad0d90(void*, ElemVec*);                                      // 0x00ad0d90
+struct IRefLite;
+struct ARCObj;
 namespace Simulator {
-#define BOOL_ATTR   FUN_00ac8750, FUN_00ac8780, ReadText_00693090, (Simulator::WriteTextFunction_t)&FormatBool8, Validate_00b1fbf0, Simulator::ToXmlBool
+bool Valid_00b6f550(unsigned int, IRefLite**);                           // 0x00b6f550
+bool Valid_00b6f860(unsigned int, ARCObj**);                             // 0x00b6f860
 }
 namespace Simulator {
-#define BOOL2_ATTR  FUN_00ac87c0, FUN_00ac87f0, F_01397890_12_2, AssignVariantString8, Validate2_00b1fbf0, Simulator::ToXmlInt32x4
+bool Validate2_00b1fbf0();  // 0x00b1fbf0 (a second template instance folded by the linker)
 }
 namespace Simulator {
-#define PTR_ATTR(R, W, V, X) R, W, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, V, X
+#define BOOL_ATTR   FUN_00ac8750, FUN_00ac8780, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool
 }
 namespace Simulator {
-#define INT_ATTR    Read_00572810, Write_00572840, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, Validate_00b1fbf0, ToXml_0057cde0
+#define BOOL2_ATTR  FUN_00ac87c0, FUN_00ac87f0, (Simulator::ReadTextFunction_t)&F_01397890_12_2, AssignVariantString8, Validate2_00b1fbf0, Simulator::ToXmlInt32x4
+}
+namespace Simulator {
+#define PTR_ATTR(R, W, V, X) R, W, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, V, X
+}
+namespace Simulator {
+#define INT_ATTR    Read_00572810, Write_00572840, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, SP::AlwaysTrue, ToXml_0057cde0
 }
 namespace Simulator {
 #define ADD_MAIN(IDX, ...)  { Attribute a(__VA_ARGS__); *(Attribute*)&s_MainAttributes[IDX] = a; }
@@ -670,7 +668,7 @@ bool GetFloatProperty(const cPropertyList* list, uint32_t propertyID, float& res
     const EA::Variant* pProp;
     float* pValue;   // unused; keeps the original frame layout
     if (list && list->GetProperty(propertyID, &pProp) && pProp->mTypeId == EA::Variant::kTypeFloat) {
-        result = *VariantGetFloat(pProp);
+        result = *pProp->GetFloat();
         return true;
     }
     return false;
@@ -1106,7 +1104,7 @@ BasicString16* BasicString16::sprintf_va_list(const wchar_t* fmt, char* args)
         v_l12_40 = (int)(int)Vsnprintf16((int16_t*)v_l32, (uint32_t)v_l36_i, fmt, args);
     }
     if (v_l12_40 >= (int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) >> 1)) {
-        ((C_004c1c80_s004c_09e0*)(int)this)->FUN_004c1c80((unsigned int)(v_l8 + v_l12_40));
+        resize((unsigned int)(v_l8 + v_l12_40));
         v_l40 = (int)(int)((int)*(int*)(char*)(int)this + (v_l8 << 1));
         v_l12_40 = (int)(int)Vsnprintf16((int16_t*)v_l40, (uint32_t)(v_l12_40 + 1), fmt, args);
     } else {
@@ -1116,7 +1114,7 @@ BasicString16* BasicString16::sprintf_va_list(const wchar_t* fmt, char* args)
             v_l44_e = (int)(int)((unsigned int)v_l24 < (unsigned int)v_l20_q ? (int)&v_l20_q : (int)&v_l24);
             v_l16_i = (int)(int)*(int*)(char*)v_l44_e;
             for (; v_l12_40 < 0 && (unsigned int)v_l16_i < (unsigned int)1000000; v_l16_i = v_l16_i << 1) {
-                ((C_004c1c80_s004c_09e0*)(int)this)->FUN_004c1c80((unsigned int)v_l16_i);
+                resize((unsigned int)v_l16_i);
                 v_l48_y = (int)(int)((int)*(int*)(char*)(int)this + (v_l8 << 1));
                 v_l12_40 = (int)(int)Vsnprintf16((int16_t*)v_l48_y, (uint32_t)(v_l16_i + 1 - v_l8), fmt, args);
             }
@@ -1388,13 +1386,13 @@ void D_004c1520::FUN_004c1520(int a4, int a8, int a12)
 }
 
 // @ 0x004c1c80
-void BasicString16::resize(unsigned int n)
+__declspec(noinline) void BasicString16::resize(unsigned int n)
 {
     unsigned int len = mpEnd - mpBegin;
     if (n < len)
         erase(mpBegin + n, mpEnd);
     else if (n > len)
-        AppendN(n - len, 0);
+        ((eastl::WideFixedStr_s004c_10e0*)this)->AppendN(n - len, 0);
 }
 
 // @ 0x004c0b80
@@ -1508,8 +1506,8 @@ void C_004c2100_s0042bfa0::SwapIn(int a4)
             *(int*)(char*)v_l84_i = v_l76;
         } else {
             ((C_0042f280_s004c_2100*)(int)&v_l28_g)->FUN_0042f280((unsigned int)(int)this);
-            ((C_004c2740_s004c_2100*)(int)this)->FUN_004c2740((unsigned int)a4);
-            ((C_004c2740_s004c_2100*)a4)->FUN_004c2740((unsigned int)(int)&v_l28_g);
+            ((FixedUIntVec*)this)->Assign(*(const FixedUIntVec*)a4);
+            ((FixedUIntVec*)a4)->Assign(*(const FixedUIntVec*)&v_l28_g);
             v_l160_37 = v_l28_g;
             for (; (unsigned int)v_l160_37 < (unsigned int)v_l24; v_l160_37 = v_l160_37 + 4) {
             }
@@ -1559,18 +1557,15 @@ void WideFixedStr::EnsureCapacity(uint32_t n)
 }
 }  // namespace eastl
 
-// eastl::vector<uint32_t, fixed_vector_allocator>: begin / end / capacity, then the allocator with its inline buffer pointer
-struct FixedUIntVec {
-    uint32_t* mpBegin;                 // +0x00
-    uint32_t* mpEnd;                   // +0x04
-    uint32_t* mpCapacity;              // +0x08
-    uint32_t  mAllocatorPad;           // +0x0c
-    uint32_t* mpInlineBuffer;          // +0x10 (never freed)
-
-    FixedUIntVec& Assign(const FixedUIntVec& other);                                       // 0x004c2740
-    unsigned int *FUN_0042e5b0(unsigned int n, unsigned int *first, unsigned int *last);       // 0x0042e5b0 (allocate and copy)
+namespace eastl {
+template <typename First, typename Last, typename Result>
+Result uninitialized_copy_ptr(First first, Last last, Result result);   // 0x00511f70
+}
+namespace mig_s0042dee0 {
+struct IntVector_s00568d10 {   // defined in SPGonzago/SPCinematicManager.cpp
+    uint32_t* AllocCopyB(size_t n, uint32_t* first, uint32_t* last);     // 0x0042e5b0
 };
-uint32_t* __cdecl FUN_00511f70(const uint32_t* first, const uint32_t* last, uint32_t* dest);  // 0x00511f70 (uninitialized copy)
+}
 extern "C" void* __cdecl memcpy(void* pDest, const void* pSrc, size_t n);                   // 0x011e0744
 
 // eastl::vector<uint32_t> operator= helpers, as retail's /Od body inlines them
@@ -1612,7 +1607,7 @@ FixedUIntVec& FixedUIntVec::Assign(const FixedUIntVec& other)
     if (&other != this) {
         const uint32_t n = (uint32_t)(other.mpEnd - other.mpBegin);
         if (n > (uint32_t)(mpCapacity - mpBegin)) {
-            uint32_t* const pNewData = FUN_0042e5b0(n, other.mpBegin, other.mpEnd);
+            uint32_t* const pNewData = ((mig_s0042dee0::IntVector_s00568d10*)this)->AllocCopyB(n, other.mpBegin, other.mpEnd);
             fv::ScratchSlots<13>();
             fv::destruct(mpBegin, mpEnd);
             fv::DoFree(this, mpBegin, (uint32_t)(mpCapacity - mpBegin));
@@ -1620,7 +1615,7 @@ FixedUIntVec& FixedUIntVec::Assign(const FixedUIntVec& other)
             mpCapacity = mpBegin + n;
         } else if (n > (uint32_t)(mpEnd - mpBegin)) {
             fv::copy(other.mpBegin, other.mpBegin + (mpEnd - mpBegin), mpBegin);
-            FUN_00511f70(other.mpBegin + (mpEnd - mpBegin), other.mpEnd, mpEnd);
+            eastl::uninitialized_copy_ptr(other.mpBegin + (mpEnd - mpBegin), other.mpEnd, mpEnd);
             fv::ScratchSlots<17>();
         } else {
             uint32_t* const pNewEnd = fv::copy_ret(other.mpBegin, other.mpEnd, mpBegin);
@@ -1634,8 +1629,6 @@ FixedUIntVec& FixedUIntVec::Assign(const FixedUIntVec& other)
 // ---- items of slice s004c29c0 begin
 struct WideFixedBuf { void ReleaseHeap(); };
 struct C_0042f7e0_s004c_29c0 { void FUN_0042f7e0(unsigned int); };
-struct C_004c1c80_s004c_29c0 { void FUN_004c1c80(unsigned int); };
-struct C_004c2ad0_s004c_29c0 { void FUN_004c2ad0(unsigned int); };
 #pragma pack(push, 1)
 struct Fr0_s004c_29c0 {
     int dead0[2];
@@ -1676,10 +1669,10 @@ void eastl::WideFixedStr::SetCapacity(uint32_t a4)
     Fr1_s004c_29c0 fa;
     if (a4 == -1 || (unsigned int)a4 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 1)) {
         if ((unsigned int)a4 < (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 1)) {
-            ((C_004c1c80_s004c_29c0*)(int)this)->FUN_004c1c80((unsigned int)a4);
+            ((BasicString16*)this)->resize((unsigned int)a4);
         }
         ((C_0042f7e0_s004c_29c0*)(int)&fb.v_l24)->FUN_0042f7e0((unsigned int)(int)this);
-        ((C_004c2ad0_s004c_29c0*)(int)this)->FUN_004c2ad0((unsigned int)(int)&fb.v_l24);
+        ((D_004c2ad0_s004c_2ad0*)this)->FUN_004c2ad0((int)&fb.v_l24);
         ((WideFixedBuf*)(int)&fb.v_l24)->ReleaseHeap();
     } else {
         fb.v_l52 = (int)(int)((int)operator new[]((unsigned int)(a4 << 1), (const char*)((unsigned int)(int)((unsigned char*)kEditorAllocName)), (unsigned int)0, (unsigned int)0, (const char*)((unsigned int)(int)((unsigned char*)kEastlAllocFile)), (unsigned int)209));
@@ -1756,17 +1749,17 @@ unsigned int SP::cPropertyList::GetModificationCount() const
 namespace Simulator {
 void InitMainAttributes()
 {
-    ADD_MAIN(0, "mbInitialized",           0x03acc831, 0x100, FUN_00ac8750, FUN_00ac8780, ReadText_00693090, (Simulator::WriteTextFunction_t)&FormatBool8, Validate_00b1fbf0, Simulator::ToXmlBool)
-    ADD_MAIN(1, "mbUseCastedHerds",        0x03acc832, 0x101, FUN_00ac8750, FUN_00ac8780, ReadText_00693090, (Simulator::WriteTextFunction_t)&FormatBool8, Validate_00b1fbf0, Simulator::ToXmlBool)
-    ADD_MAIN(2, "mAnimalStagingDiagnostic",0x03acc833, 0x104, FUN_00ac87c0, FUN_00ac87f0, F_01397890_12_2, AssignVariantString8, Validate2_00b1fbf0, Simulator::ToXmlInt32x4)
+    ADD_MAIN(0, "mbInitialized",           0x03acc831, 0x100, FUN_00ac8750, FUN_00ac8780, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool)
+    ADD_MAIN(1, "mbUseCastedHerds",        0x03acc832, 0x101, FUN_00ac8750, FUN_00ac8780, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool)
+    ADD_MAIN(2, "mAnimalStagingDiagnostic",0x03acc833, 0x104, FUN_00ac87c0, FUN_00ac87f0, (Simulator::ReadTextFunction_t)&F_01397890_12_2, AssignVariantString8, Validate2_00b1fbf0, Simulator::ToXmlInt32x4)
     ADD_MAIN(3, "mVisualizedTribes",       0x03acc836, 0x0a8,
-             FUN_00ad0710, Write_00ac8820, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00ac9000, FUN_00ca85c0)
+             (Simulator::ReadFunction_t)&FUN_00ad0710, Write_00ac8820, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00ac9000, FUN_00ca85c0)
     ADD_MAIN(4, "mAnimalStageMap",         0x05008fd9, 0x0c0,
-             FUN_00acda30, FUN_00ac9df0, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, FUN_00ac9ef0, FUN_00acb1b0)
+             (Simulator::ReadFunction_t)&FUN_00acda30, FUN_00ac9df0, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, FUN_00ac9ef0, FUN_00acb1b0)
     ADD_MAIN(5, "mCastMap",                0x04206671, 0x088,
-             FUN_00ad0d90, FUN_00ac9040, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, FUN_00ac9110, FUN_00acb340)
+             (Simulator::ReadFunction_t)&FUN_00ad0d90, FUN_00ac9040, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, FUN_00ac9110, FUN_00acb340)
     ADD_MAIN(6, "mInUseAnimals",           0x0656812e, 0x0e0,
-             FUN_00aca620, FUN_00ac9f70, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, FUN_00cd6630, FUN_00acbc10)
+             FUN_00aca620, FUN_00ac9f70, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, FUN_00cd6630, FUN_00acbc10)
 }
 }  // namespace Simulator
 
@@ -1774,8 +1767,8 @@ void InitMainAttributes()
 namespace Simulator {
 void InitVisualizedTribeAttributes()
 {
-    ADD_TRIBE(0, "mpTribe",      0x03acc4c7, 0x00, PTR_ATTR(Simulator::ReadObjectPtr_4f396a66, FUN_00bca960, FUN_00b6f550, Simulator::ToXmlObjectPtr))
-    ADD_TRIBE(1, "mInUseMembers", 0x0510dd18, 0x04, PTR_ATTR(Read_00ce26c0, FUN_00aca730, FUN_00b6f860, FUN_00c6c390))
+    ADD_TRIBE(0, "mpTribe",      0x03acc4c7, 0x00, PTR_ATTR(Simulator::ReadObjectPtr_4f396a66, FUN_00bca960, (Simulator::ValidateFunction_t)&Valid_00b6f550, Simulator::ToXmlObjectPtr))
+    ADD_TRIBE(1, "mInUseMembers", 0x0510dd18, 0x04, PTR_ATTR(Read_00ce26c0, FUN_00aca730, (Simulator::ValidateFunction_t)&Valid_00b6f860, FUN_00c6c390))
 }
 }  // namespace Simulator
 

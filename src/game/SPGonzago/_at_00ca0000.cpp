@@ -34,7 +34,7 @@ inline Vector3 Normalized(const Vector3& v)
 }
 extern float kPI;                   // 0x0157D2E8
 extern float kTwoPI;                // 0x0169A3F8
-float SignedAngle(const Vector3& from, const Vector3& to, const Vector3& axis);            // 0x006994A0
+namespace SP { float AngleBetweenNormalizedVectors(const rw::math::fpu::Vector3Template<float, 0>& from, const rw::math::fpu::Vector3Template<float, 0>& to, const rw::math::fpu::Vector3Template<float, 0>& axis); }   // 0x006994A0
 extern "C" Vector3 RotateTowards_00b0fd00(const Vector3& from, const Vector3& to, float t) throw(...);                     // 0x00B0FD00
 // ---- items of slice s00caded0 end
 
@@ -57,7 +57,11 @@ extern Vector3 kLocalAxis;          // 0x0169A3EC
 
 // ---- callees ----
 Vector3 RotateByQuat_s00caf650(const Vector3& v, const Quaternion_s00caf650& q);                    // 0x0059AED0 (out pointer first)
-Quaternion_s00caf650 QuaternionFromMatrix33_s00caf650(const Matrix33_s00caf650& m, float tolerance); // 0x00472B80 (out pointer first)
+namespace rw { namespace math { namespace fpu {
+template <class T, int Aligned>
+QuaternionTemplate<T, Aligned>* QuaternionFromMatrix33(QuaternionTemplate<T, Aligned>* out,
+                                                       const Matrix33Template<T, Aligned>* m, float tolerance);   // 0x00472B80
+} } }
 
 struct cLocomotiveObject_s00caf650 {
     PV8 PV2 PV
@@ -169,7 +173,7 @@ void cFlyingLocomotion_s00caf650::ApplyFacing(cCreatureFlyer_s00caf650* pFlyer, 
     else
         v = side;
 
-    float angle = fmodf(SignedAngle(v, lateral, facing), kTwoPI);
+    float angle = fmodf(SP::AngleBetweenNormalizedVectors(v, lateral, facing), kTwoPI);
     if (angle > kPI)
         angle -= kTwoPI;
     else if (angle < -kPI)
@@ -184,7 +188,10 @@ void cFlyingLocomotion_s00caf650::ApplyFacing(cCreatureFlyer_s00caf650* pFlyer, 
     m.m[0] = y.x; m.m[1] = y.y; m.m[2] = y.z;
     m.m[3] = d.x; m.m[4] = d.y; m.m[5] = d.z;
     m.m[6] = x.x; m.m[7] = x.y; m.m[8] = x.z;
-    Quaternion_s00caf650 q = QuaternionFromMatrix33_s00caf650(m, 0.0f);
+    Quaternion_s00caf650 result;
+    const Quaternion_s00caf650& q = *(const Quaternion_s00caf650*)rw::math::fpu::QuaternionFromMatrix33<float, 0>(
+        (rw::math::fpu::QuaternionTemplate<float, 0>*)&result,
+        (rw::math::fpu::Matrix33Template<float, 0>*)&m, 0.0f);
     float inv = 1.0f / sqrtf(q.x * q.x + q.w * q.w + q.z * q.z + q.y * q.y);
     Quaternion_s00caf650 qn;
     qn.x = q.x * inv; qn.y = q.y * inv; qn.z = q.z * inv; qn.w = q.w * inv;

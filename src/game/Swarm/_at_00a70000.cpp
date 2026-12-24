@@ -303,8 +303,8 @@ extern "C" const char kEastlAllocFile[];  // ".../EASTL/allocator.h"
 extern const float kRadScale;   // 0x015549dc
 extern void* g_MapInfoFns[8];   // 0x01675a00
 extern void* g_MaterialFns[8];   // 0x01675a24
-extern const float kSineScale;       // 0x016770d8
-extern const float kSineStep;        // 0x01677160
+extern float g_SinFreq;              // 0x016770d8
+extern float g_SinPeriod;            // 0x01677160
 extern "C" float gSinCosTable[];
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0xf473a0
 struct B4 {                      // second base at +4: vptr + counter
@@ -425,7 +425,7 @@ struct ParamVec {
         mpEnd -= (last - first);
     }
     void insert(MaterialParam* position, uint32_t n, const MaterialParam& value);   // 0x00a787f0
-    void resize(uint32_t n);                                                       // 0x00a789e0
+    __declspec(noinline) void resize(uint32_t n);                                 // 0x00a789e0
 };
 struct MaterialDescription : B4 {
     virtual ~MaterialDescription();
@@ -437,9 +437,8 @@ struct MaterialDescription : B4 {
         mIdA[0] = 0xffffffff; mIdA[1] = 0xffffffff; mIdB[0] = 0xffffffff; mIdB[1] = 0xffffffff;
         mParams.mpBegin = 0; mParams.mpEnd = 0; mParams.mpCapacity = 0;
     }
-    void Clear();              // 0x00a78a80
 };
-void ReadParams(IStream* s, ParamVec* v);
+__declspec(noinline) IStream* ReadParams(IStream* s, ParamVec* v);   // 0x00a78b30
 // ---- items of slice s00a77c80 end
 
 // ---- items of slice s00a78ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -573,7 +572,6 @@ struct CollectionResource : CollectionBase {  // 0x18 bytes
     EA::AutoRefCount<IRefA> mpRes;            // +0x14
     CollectionResource() {}
     virtual void AddRef();
-    virtual void Release();
 };
 struct IVec3Source { virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3();
                      virtual const ResourceKey& GetKey(); };   // +0x10
@@ -600,7 +598,7 @@ virtual void f1();
 virtual void f2();
     virtual bool Create(void* q, CollectionResource** out, int a, int b, int c, int d);   // +0xc
 };
-IFactory* GetFactory();   // 0x008de1a0
+namespace EA { namespace ResourceMan { class Manager; Manager* GetManager(); } }   // 0x008de1a0
 struct QueryDesc { int mParam; uint32_t mTagA; uint32_t mTagB; };
 struct ResultObj {
     virtual void AddRef();
@@ -1023,10 +1021,7 @@ void ParamVec::resize(uint32_t n)
 
 
 // @ 0x00a78b30
-struct A_00a78b30;
-struct V_00a78b30 { char* p; void __thiscall R(unsigned n); };
 namespace EA { namespace IO { bool ReadInt32(IStream*, int*, unsigned int, int); } }
-void C_00a78b30(A_00a78b30* a, char* e);
 
 // Declarations the functions below use (from s00a77c80.cpp).
 namespace port_00a78a80 {
@@ -1079,7 +1074,7 @@ struct MaterialParams {
     int       mnFirst;              // +0x10
     int       mnLast;
     ParamList mParams;              // +0x18
-    void Clear();
+    __declspec(noinline) void Clear();
 };
 }
 
@@ -1098,14 +1093,14 @@ void MaterialParams::Clear()
 }
 }
 
-A_00a78b30* FUN_00a78b30(A_00a78b30* a, V_00a78b30* v)
+IStream* ReadParams(IStream* s, ParamVec* v)
 {
     unsigned n;
-    EA::IO::ReadInt32((IStream*)a, (int*)&n, 1, 0);
-    v->R(n);
+    EA::IO::ReadInt32(s, (int*)&n, 1, 0);
+    v->resize(n);
     for (unsigned i = 0; i < n; ++i)
-        C_00a78b30(a, v->p + i * 24);
-    return a;
+        ReadMaterialParam(s, v->mpBegin + i);
+    return s;
 }
 
 // @ 0x00a78b90
@@ -1131,17 +1126,17 @@ void InitMaterialTable()
 // @ 0x00a78c40
 MaterialDescription::~MaterialDescription()
 {
-    Clear();
+    reinterpret_cast<port_00a78a80::MaterialParams*>(this)->Clear();
 }
 
 // @ 0x00a78c80
 __declspec(noinline) inline float FastSine(float x)
 {
-    float t = kSineScale * x + 12582912.0f;
+    float t = g_SinFreq * x + 12582912.0f;
     uint32_t bits = *(uint32_t*)&t;
     uint32_t idx = (bits & 0xf) * 2;
     int k = (int)(bits - 0x4b400000);
-    float r = x - (float)k * kSineStep;
+    float r = x - (float)k * g_SinPeriod;
     float a = gSinCosTable[idx], b = gSinCosTable[idx + 1];
     return a + (b - a * r * 0.5f) * r;
 }
@@ -1487,6 +1482,12 @@ int __stdcall QueryTypeId(uint32_t* out, unsigned n)
     return 1;
 }
 
+// The same retail function (0x00a7ba90) as RcObj::Release.
+void CountedBase2::Release()
+{
+    reinterpret_cast<RcObj*>(this)->Release();
+}
+
 // @ 0x00a7ba90
 long RcObj::Release()
 {
@@ -1544,7 +1545,7 @@ bool Loader::Load(IVec3Source* source, CollectionResource** out, int arg, uint32
 // @ 0x00a7bca0
 int GetResourceField(int param)
 {
-    IFactory* f = GetFactory();
+    IFactory* f = reinterpret_cast<IFactory*>(EA::ResourceMan::GetManager());
     if (f) {
         QueryDesc q;
         q.mParam = param;
@@ -2121,8 +2122,8 @@ struct SurfaceSpec_s00a7d540 {
     uint32_t f0c;      // +0x0c
     uint32_t f10;      // +0x10
     uint32_t f14;      // +0x14
-    SurfaceSpec_s00a7d540* Assign(const SurfaceSpec_s00a7d540& o);
-    SurfaceSpec_s00a7d540* SwapAssign(const SurfaceSpec_s00a7d540& o);
+    __declspec(noinline) SurfaceSpec_s00a7d540* Assign(const SurfaceSpec_s00a7d540& o);
+    __declspec(noinline) SurfaceSpec_s00a7d540* SwapAssign(const SurfaceSpec_s00a7d540& o);
 };
 // @ 0x00a7d540
 SurfaceSpec_s00a7d540* SurfaceSpec_s00a7d540::Assign(const SurfaceSpec_s00a7d540& o)
@@ -2173,7 +2174,7 @@ struct RefElement_s00a7d5e0 {
 };
 
 // @ 0x00a7d5e0
-RefElement_s00a7d5e0* __cdecl CopyRefElements(const RefElement_s00a7d5e0* first,
+__declspec(noinline) RefElement_s00a7d5e0* __cdecl CopyRefElements(const RefElement_s00a7d5e0* first,
                                              const RefElement_s00a7d5e0* last,
                                              RefElement_s00a7d5e0* dst)
 {
@@ -2196,7 +2197,7 @@ RefElement_s00a7d5e0* __cdecl CopyRefElements(const RefElement_s00a7d5e0* first,
 }
 
 // @ 0x00a7d640
-RefElement_s00a7d5e0* __cdecl CopyRefElementsBackward(const RefElement_s00a7d5e0* first,
+__declspec(noinline) RefElement_s00a7d5e0* __cdecl CopyRefElementsBackward(const RefElement_s00a7d5e0* first,
                                                      const RefElement_s00a7d5e0* last,
                                                      RefElement_s00a7d5e0* dstEnd)
 {
@@ -2371,12 +2372,8 @@ bool __stdcall ProjectPoint(float offset, void* unused1, Vector3_s00a7d8a0* pPoi
 // ---- items of slice s00a7f2e0 begin
 extern "C" char const kEastlAllocFile[];
 extern "C" char const kEastlTag[];
-extern "C" int __cdecl FUN_00a7d5e0(...);   // 0x00a7d5e0
-extern "C" void __cdecl FUN_00a7d640(...);  // 0x00a7d640
 extern "C" void __cdecl FUN_00a7eb60(...);  // 0x00a7eb60
-extern "C" void __cdecl FUN_00f47380(...);  // 0x00f47380
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
-extern "C" void __cdecl FUN_0093a800(void*, void*, int, int); // 0x0093a800
 extern "C" void __cdecl ReadVec3Vec(void*, void*);           // 0x007ed920
 extern "C" void* __cdecl FUN_00539440(void*, void*);          // 0x00539440
 extern float DAT_0167764c;      // 0x0167764c
@@ -2444,11 +2441,6 @@ struct IObjA_s00a7f470 {
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(void*);
 };
-// Matrix33::Assign (thiscall) at 0x0041cb40
-struct Matrix33_s00a7f470 {
-    float m[9];
-    void FUN_0041cb40(const void* rhs);  // 0x0041cb40
-};
 struct Cfg_s00a7f470 {
     unsigned short flags;  // +0x00
     unsigned short count;  // +0x02
@@ -2481,15 +2473,13 @@ struct IObjC_s00a7fc10 {
 struct Src58_s00a7fc10 { char pad[8]; int k8; int kc; };
 
 // Lifted byte-exact from retail's machine code (vs2005-cpp lift2il + il2c_lift); machine-shaped on purpose.
-struct C_00a7d540 { void FUN_00a7d540(unsigned int); };
-struct C_00a7d580 { void FUN_00a7d580(unsigned int); };
 struct il2c_m1_00a7f2e0 {
     __forceinline void f() {
         int t1066;
         t1066 = (int)(*(int*)((char*)this));
         if (t1066 != (int)0) {
             if ((int)*(int*)((char*)(t1066) - 4) != (int)0) {
-                FUN_00f47380((unsigned int)(t1066));
+                operator delete[]((void*)(t1066));
             }
         }
     }
@@ -2534,13 +2524,13 @@ extern "C" void __fastcall FUN_00a7f2e0(char* self, int edx_unused, int a4, int 
         }
         if (t1004 != (int)0) {
             t1009 = (int)(t1004 + (int)(-24));
-            ((C_00a7d540*)(t1004))->FUN_00a7d540((unsigned int)(t1009));
+            ((SurfaceSpec_s00a7d540*)(t1004))->Assign(*(const SurfaceSpec_s00a7d540*)(t1009));
         }
         t1013 = (int)(*(int*)((char*)(t1003) + 4));
         t1014 = (int)(t1013 + (int)(-24));
-        FUN_00a7d640((unsigned int)((int)(a4)), (unsigned int)(t1014), (unsigned int)(t1013));
+        CopyRefElementsBackward((RefElement_s00a7d5e0*)(a4), (RefElement_s00a7d5e0*)(t1014), (RefElement_s00a7d5e0*)(t1013));
         t1018 = (int)((int)(a4));
-        ((C_00a7d580*)(t1018))->FUN_00a7d580((unsigned int)(t1008));
+        ((SurfaceSpec_s00a7d540*)(t1018))->SwapAssign(*(const SurfaceSpec_s00a7d540*)(t1008));
         *(int*)((char*)(t1003) + 4) += (int)24;
         return;
     }
@@ -2562,16 +2552,16 @@ extern "C" void __fastcall FUN_00a7f2e0(char* self, int edx_unused, int a4, int 
         t1073 = (int)((int)0);
     }
     t1044 = (int)(*(int*)((char*)(t1003)));
-    t1045 = (int)FUN_00a7d5e0((unsigned int)(t1044), (unsigned int)((int)(a4)), (unsigned int)(t1073));
+    t1045 = (int)CopyRefElements((RefElement_s00a7d5e0*)(t1044), (RefElement_s00a7d5e0*)(a4), (RefElement_s00a7d5e0*)(t1073));
     t1048 = (int)(t1045);
     FUN_00a7eb60((unsigned int)(t1044), (unsigned int)((int)(a4)), (unsigned int)(t1073));
     if (t1048 != (int)0) {
         t1054 = (int)(t1048);
-        ((C_00a7d540*)(t1054))->FUN_00a7d540((unsigned int)((int)(a8)));
+        ((SurfaceSpec_s00a7d540*)(t1054))->Assign(*(const SurfaceSpec_s00a7d540*)((int)(a8)));
     }
     t1059 = (int)(t1048 + (int)24);
     t1058 = (int)(*(int*)((char*)(t1003) + 4));
-    t1071 = (int)FUN_00a7d5e0((unsigned int)((int)(a4)), (unsigned int)(t1058), (unsigned int)(t1059));
+    t1071 = (int)CopyRefElements((RefElement_s00a7d5e0*)(a4), (RefElement_s00a7d5e0*)(t1058), (RefElement_s00a7d5e0*)(t1059));
     FUN_00a7eb60((unsigned int)((int)(a4)), (unsigned int)(t1058), (unsigned int)(t1059));
     ((il2c_m1_00a7f2e0*)(t1003))->f();
     *(int*)((char*)(t1003)) = (int)(t1073);
@@ -2846,7 +2836,7 @@ void __cdecl FUN_00a7fd60(void* stream, unsigned int* out)
     unsigned int local;
     EA::IO::ReadInt32((IStream*)stream, (int*)&local, 1, 0);
     out[0] = local & 0x3fff;
-    FUN_0093a800(stream, out + 2, 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream*)stream, (unsigned __int64*)(out + 2), 1, 0);
     EA::IO::ReadInt32((IStream*)stream, (int*)(out + 4), 1, 0);
     EA::IO::ReadInt32((IStream*)stream, (int*)(out + 5), 1, 0);
     EA::IO::ReadInt32((IStream*)stream, (int*)(out + 6), 1, 0);

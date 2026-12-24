@@ -1,1 +1,6 @@
 016c9638 ZERO
+013eb95c g_angleThree
+013f11c8 g_angleEpsilon
+013f1298 g_two_d
+01491464 g_swizzle
+015b0cc4 g_quarterPi

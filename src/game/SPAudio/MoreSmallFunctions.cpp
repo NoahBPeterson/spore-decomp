@@ -1,3 +1,5 @@
+#include <math.h>
+#include "EA/Audio/ResourceInstrumentBank.h"
 namespace EA { namespace Audio { namespace Eapd { bool print_setup(); }}}
 struct VMHash {  // defined in SPAudio/SPAudioVoiceManagerEAPD.cpp
     unsigned int erase(unsigned int const&);  // 0x00a460d0
@@ -87,12 +89,12 @@ struct cAmbienceLayer_s00a3_4ed0 { char pad[0x6c]; float field; float FUN_00a34e
 float cAmbienceLayer_s00a3_4ed0::FUN_00a34ed0() { return field; }
 
 // @ 0x00a37ae0
-extern char g_015d115d;
+extern bool gDefaultBoolValue;   // 0x015d115d, defined in SPCreatureAnim
 #pragma pack(push, 1)
 struct C_00a37ae0 { void *p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void *Get(); };
 #pragma pack(pop)
 void *C_00a37ae0::Get() {
-  if (type != 1 && type != 0x10) return &g_015d115d;
+  if (type != 1 && type != 0x10) return &gDefaultBoolValue;
   if (fl & 0x30) return p;
   return type ? this : 0;
 }
@@ -109,7 +111,7 @@ struct S_00a466b0 { char p[12]; M_00a466b0 m; void set(int i, int v); };
 void S_00a466b0::set(int i, int v) { m.at(i) = v; }
 
 // @ 0x00a53300
-extern unsigned int g_01675560;
+unsigned int g_01675560 = 0;   // 0x01675560
 extern "C" void FUN_00a53300(unsigned int p0) throw(...) { g_01675560 = p0; }
 
 // @ 0x00a5ec80
@@ -120,16 +122,24 @@ extern unsigned int g_015544bc;
 extern "C" void FUN_00a646e0(unsigned int p0) throw(...) { g_015544bc = p0; }
 
 // @ 0x00a67cc0
-extern char* g_016758d4;
-extern "C" char* FUN_00a67cc0() throw(...) { return g_016758d4 + 0x7c; }
+extern "C" char* spEapdSystem;   // 0x016758d4, defined in eapdsystem.cpp
+extern "C" char* FUN_00a67cc0() throw(...) { return spEapdSystem + 0x7c; }
 
 // @ 0x00a67cf0
-extern char* g_016758d4;
-extern "C" char* FUN_00a67cf0() throw(...) { return g_016758d4 + 0x294; }
+extern "C" char* FUN_00a67cf0() throw(...) { return spEapdSystem + 0x294; }
 
 // @ 0x00a67d20
-extern char* g_016758d4;
-extern "C" char* FUN_00a67d20() throw(...) { return g_016758d4 + 0x1c; }
+extern "C" char* FUN_00a67d20() throw(...) { return spEapdSystem + 0x1c; }
+
+// Kept out of AudioSound.cpp: a caller that can see the body drops the load of this.
+// @ 0x00a1ac70
+float EA::Audio::ResourceInstrumentBank::GetPitch(int noteA, int noteB)
+{
+    // Note -> frequency ratio: 440 * 2^((n - 69) * 0.0577623).
+    double freqA = 440.0 * exp(((double)noteA - 69.0) * 0.0577623);
+    double freqB = 440.0 * exp(((double)noteB - 69.0) * 0.0577623);
+    return (float)(freqA / freqB);
+}
 
 // Real-name spellings used by callers in AudioSystem.cpp (link aliases).
 struct HIter { void* node; void** bucket; };

@@ -7,7 +7,7 @@
 ../src/game/Spui/SPUISerialization.cpp  ?ParseObject@cSPUISerializeHelper@@QAEPAUObject@1@PAUToken@XML@EA@@@Z  0082d910  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ?Allocate@cSPUISerializationAllocator@@UAEPAXII@Z  0082b7f0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ?Setup@U16Vec@@QAEPAU1@IPBX@Z  0082bfa0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUISerialization.cpp  ?AddZero@U16Vec@@QAEXXZ  0082ccb0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUISerialization.cpp  ?push_back@ObjectList@@QAEXXZ  0082ccb0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ?Init@U16Vec@@QAEPAU1@IPBX@Z  0082cc60  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ?NewArrayValue@cSPUISerializeHelper@@QAEPAUValue@1@H@Z  0082b060  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ?NewObject@cSPUISerializeHelper@@QAEPAUObject@1@XZ  0082b970  /O2 /MD /Gy /TP /fp:fast /arch:SSE /Isrc/game/include
@@ -24,4 +24,4 @@
 ../src/game/Spui/SPUISerialization.cpp  ?ParseProps@cSPUISerializeHelper@@QAEPAUProp@1@PAUToken@XML@EA@@@Z  0082d7b0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ?ParseProp@cSPUISerializeHelper@@QAEPAUProp@1@PAUToken@XML@EA@@@Z  0082d480  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ?ProcessStream@cSPUIDeserializeHelper@@QAE_NXZ  0082cd30  /O2 /MD /Gy /TP /fp:fast /arch:SSE /Isrc/game/include
-../src/game/Spui/SPUISerialization.cpp  ?AllocateNewBlock@StackAlloc@@QAEXPAUBookmark@StackAllocator@Allocator@EA@@@Z  0082b0d0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUISerialization.cpp  ?AllocateNewBlock@StackAllocator@Allocator@EA@@QAEXI@Z  0082b0d0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include

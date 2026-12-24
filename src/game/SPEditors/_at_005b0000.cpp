@@ -30,6 +30,8 @@
 #include "hkVector4.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+#include "EA/Variant.h"
+#include "cSPUILayout.h"
 #include <xmmintrin.h>
 extern const float C_13f9428;
 extern float kFloat100;
@@ -43,7 +45,7 @@ namespace SP { struct D_0043f4d0 {  // defined in SPBake/_at_0043f4d0.cpp
 }; } using ::SP::D_0043f4d0;
 namespace SP {
 struct cSPEditorBlock_s0044_8380 {  // defined in SPBake/SPEditorBlock.cpp
-    void SetPosition(SP::cSPVector3 const&, bool);  // 0x00448e90
+    void SetPosition(::cSPVector3 const&, bool);  // 0x00448e90
 }; }
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
@@ -63,6 +65,43 @@ namespace SP {
 struct cSPEditorModel_s004a_c610 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
     void NumberBlocks();  // 0x004ad4e0
 }; }
+namespace SP {
+enum eBlockUIState_s0043_a460 { kUIState0_s0043_a460 = 0, kUIState1_s0043_a460, kUIState2_s0043_a460, kUIState3_s0043_a460, kUIState4_s0043_a460, kUIState5_s0043_a460 };
+class IMessageManager { public:  // defined in SPBake/SPEditorBlock.cpp
+    void AddChildBlock(IMessageManager* e);  // 0x00438700
+};
+struct cSPEditorModel_s004a_5970;
+struct cSPEditorBlock_s004a_5970;
+namespace EditorUtils {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+cSPEditorBlock_s004a_5970* FindRootSpine(cSPEditorModel_s004a_5970* model);  // 0x004a5a70
+float GetSkinRadius(cSPEditorBlock_s004a_5970* block);                       // 0x004a5c40
+}
+extern const float g_013ec478;             // 0.05f   (max step)
+extern const float g_013f6b68;             // 12.0f   (spring rate)
+extern float g_015ea5a8;                   // shared editor scratch float (grid height)
+extern const float g_013f781c;             // 4.5f
+extern const float g_01485548;             // 1.5f
+extern float g_015ea5d0;                   // plane point x (editor scratch vector)
+extern float g_015ea5d4;                   // plane point y
+}
+namespace s004b8af0 { namespace SP { class cSPEditorPhysicsWorld_s8af0 { public:  // defined in SPBake/_at_004b0000.cpp
+    void UpdateCollisionFilters();              // 0x004b9420
+    void SetFloorFilter(unsigned int filter);   // 0x004b9440
+    void SetDefaultFloorFilter();               // 0x004b9470
+}; } }
+struct X982;
+bool F4982b0(X982* p, char a, float b, char c);  // 0x004982b0
+struct RefObj_s004a_7c30;
+struct SocketUintVector;
+void ReleaseRefs(RefObj_s004a_7c30* block, SocketUintVector* list);  // 0x004a8860
+struct cSPEditorBlock_s004a_7c30;
+void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30* block, unsigned int list, unsigned char state);  // 0x004a7f30
+struct cSPEditorBlock_s004a_3dc0;
+struct cSPEditorModel_s004a_3dc0;
+cSPEditorBlock_s004a_3dc0* FUN_4a4cf0(cSPEditorModel_s004a_3dc0* model, int body);  // 0x004a4cf0
+struct Target_s0059_39a0 { void* GetUnlockedItems(); };  // 0x005939a0
+struct V_0066aec0 { V_0066aec0* init(unsigned int n, int alloc); };  // 0x0066aec0
+extern "C" void** RemoveCopyBlocks(void** first, void** last, void** result, void* const& value);  // 0x005aa740
 namespace SP {
 struct cSpine75 {  // defined in SPEditors/SPEditorSpine.cpp
     void SetFlag(bool, int);  // 0x005d1600
@@ -131,8 +170,6 @@ struct SPVectorU {
 };
 bool __cdecl IntersectRaySphere_s00b82470(Vec3_s00b82470 const &origin, Vec3_s00b82470 const &dir, Vec3_s00b82470 const &point, float t, float *tOut);                     // 0x5a9c40
 int  __cdecl FUN_011e0810(void);                                          // 0x11e0810
-void* __cdecl SP_EditorUtils_FindRootSpine(cSPEditorModel* model);        // 0x4a5a70
-float __cdecl GetSkinRadius(SP::cSPEditorBlock_s004a_5970 *block);                  // 0x4a5c40
 struct S80 {
   float m0, m1, m2, m3, m4, m5;   // +0x0..+0x14
   bool  m18;                      // +0x18
@@ -258,17 +295,11 @@ struct eastl_bitset54 {
   bool test(unsigned int i) const { return ((mWord[i >> 5] >> (i & 31)) & 1) != 0; }
 };
 namespace SP {
-class cViewer_s005b_7460 {
- public:
-  bool GetWorldRayFromScreenCoords(float x, float y, cSPVector3_s005b_7460& origin, cSPVector3_s005b_7460& direction);  // 0x007c4730 (SP::cViewer::GetWorldRayFromScreenCoords)
-};
-}
-namespace SP {
 class cSPApp {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
   PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21)
-  virtual cViewer_s005b_7460* GetViewer();
+  virtual cViewer* GetViewer();
 };
 }
 namespace SP {
@@ -574,8 +605,10 @@ class EditorPart {
   unsigned int mFlagsA;                         // +0xdc8
   unsigned int mFlagsB;                         // +0xdcc
 
-  void SetPosition(const cSPVector3_s005b_c0f0& pos, bool notify);    // 0x00448e90
-  void SetIsOnGround(bool onGround);                       // 0x0049c0f0
+  __forceinline void SetPosition(const cSPVector3_s005b_c0f0& pos, bool notify) {  // 0x00448e90
+    ((cSPEditorBlock_s0044_8380*)this)->SetPosition((const ::cSPVector3&)pos, notify);
+  }
+  __forceinline void SetIsOnGround(bool onGround) { ((::Y9c0*)this)->Set(onGround); }  // 0x0049c0f0
   bool IsPinnedOrLocked(int a);                                   // 0x0043bbc0
   bool NeedPostUpdate();                                  // 0x00435c80
 };
@@ -620,11 +653,6 @@ class cSPEditorManipulationStacking : public cSPEditorManipulationObject_s005b_c
 };
 }
 namespace SP {
-struct cViewer_s005b_c0f0 {
-  void GetWorldRayFromScreenCoords(float x, float y, cSPVector3_s005b_c0f0* origin, cSPVector3_s005b_c0f0* dir);  // 0x007c4730
-};
-}
-namespace SP {
 struct cAppSystem {
 virtual void v00();
 virtual void v01();
@@ -648,7 +676,7 @@ virtual void v18();
 virtual void v19();
 virtual void v20();
 virtual void v21();
-  virtual cViewer_s005b_c0f0* GetViewer();                 // +0x58
+  virtual cViewer* GetViewer();                 // +0x58
 };
 }
 namespace SP {
@@ -679,7 +707,9 @@ namespace SP {
 void FUN_004a1070(EditorPart* block);                                       // 0x004a1070
 }
 namespace SP {
-bool FUN_004982b0(EditorPart* block, char unk0, float scale, char unk1);    // 0x004982b0
+__forceinline bool FUN_004982b0(EditorPart* block, char unk0, float scale, char unk1) {  // 0x004982b0
+    return ::F4982b0((::X982*)block, unk0, scale, unk1);
+}
 }
 namespace SP {
 void FUN_00496300(EditorPart* block, void* pile, cSPVector3_s005b_c0f0 origin, cSPVector3_s005b_c0f0 dir,
@@ -690,10 +720,17 @@ extern "C" void FUN_004a6d20(EditorPart* block, void* pile, int flag, int a, int
                   int d, int e) throw(...);                                                // 0x004a6d20
 }
 namespace SP {
-void SnapBlockToSocket(EditorPart* block, void* pile, EditorPart* socket); // 0x004a29a0
+}
+void SnapBlockToSocket(SP::cSPEditorBlock_s0044_8380* block, int unused, SP::cSPEditorBlock_s0044_8380* socket); // 0x004a29a0
+namespace SP {
+__forceinline void SnapBlockToSocket(EditorPart* block, void* pile, EditorPart* socket) {  // 0x004a29a0
+    ::SnapBlockToSocket((cSPEditorBlock_s0044_8380*)block, (int)pile, (cSPEditorBlock_s0044_8380*)socket);
+}
 }
 namespace SP {
-void SetSymmetricBlocksUIState(EditorPart* block, void* pile, int state);   // 0x004a7f30
+__forceinline void SetSymmetricBlocksUIState(EditorPart* block, void* pile, int state) {  // 0x004a7f30
+    ::SetSymmetricBlocksUIState((::cSPEditorBlock_s004a_7c30*)block, (unsigned int)pile, state);
+}
 }
 namespace SP {
 float GetAlignmentPosition(EditorPart* block, void* pile, cSPVector3_s005b_c0f0 pos, cSPMatrix3 m2,
@@ -998,7 +1035,9 @@ struct cSPBoundingBox {
 }
 namespace SP {
 class cSPEditorPhysicsWorld_s005b_a320 { public:
-    void SetFloorFilter(bool enable);   // 0x004b9440
+    __forceinline void SetFloorFilter(bool enable) {   // 0x004b9440
+        ((s004b8af0::SP::cSPEditorPhysicsWorld_s8af0*)this)->SetFloorFilter(enable);
+    }
     hkWorld_s005b_a320* World();                   // 0x004b91c0
 };
 }
@@ -1326,7 +1365,7 @@ void Sd0::FUN_005b1870(cSPEditorBlock* block, cSPEditorBlock* other, float p3, f
   vec.mb = 0;
   vec.me = 0;
   vec.mc = 0;
-  void* cur = SP_EditorUtils_FindRootSpine(block->mModel);
+  void* cur = SP::EditorUtils::FindRootSpine((SP::cSPEditorModel_s004a_5970*)block->mModel);
   while (cur != 0) {
     if (vec.me < vec.mc) {
       uint32_t* pos = vec.me;
@@ -1352,7 +1391,7 @@ void Sd0::FUN_005b1870(cSPEditorBlock* block, cSPEditorBlock* other, float p3, f
         } while (j < cc);
       }
       BoundingBoxF bb = b->GetBBox(0, 0, 0);
-      float rad = GetSkinRadius((SP::cSPEditorBlock_s004a_5970 *)b);
+      float rad = SP::EditorUtils::GetSkinRadius((SP::cSPEditorBlock_s004a_5970 *)b);
       float cx = (bb.mxx + bb.mnx) * 0.5f;
       float cy = (bb.mxy + bb.mny) * 0.5f;
       float cz = (bb.mxz + bb.mnz) * 0.5f;
@@ -1411,7 +1450,9 @@ class sp_vector_s005b_94b0 {
   T* erase(T* first, T* last);      // 0x00454280
 };
 template <typename T>
-T* remove_copy_s005b_94b0(T* first, T* last, T* result, const T& value);   // 0x005aa740
+__forceinline T* remove_copy_s005b_94b0(T* first, T* last, T* result, const T& value) {   // 0x005aa740
+  return (T*)::RemoveCopyBlocks((void**)first, (void**)last, (void**)result, (void* const&)value);
+}
 template <typename T>
 T* remove_s005b_94b0(T* first, T* last, const T& value) {
   while (first != last && !(*first == value)) ++first;
@@ -1443,7 +1484,9 @@ class cSPEditorBlock_s0043_a460 {
   void* mEditorModel;                  // +0x28
   char pad2c[0x48 - 0x2c];
   cSPVector3_s005b_94b0 mPosition3;                // +0x48
-  void SetPosition(const cSPVector3_s005b_94b0& v, bool snap);   // 0x00448e90
+  __forceinline void SetPosition(const cSPVector3_s005b_94b0& v, bool snap) {   // 0x00448e90
+    ((cSPEditorBlock_s0044_8380*)this)->SetPosition((const ::cSPVector3&)v, snap);
+  }
   char pad54c[0xa8 - 0x54];
   cSPMatrix3 mTransform;                // +0xa8
   char padcc[0x18c - 0xcc];
@@ -1452,8 +1495,8 @@ class cSPEditorBlock_s0043_a460 {
   cSPEditorBlock_s0043_a460* mpParent;            // +0x33c
   char pad340[0xdc8 - 0x340];
   unsigned mBooleanAttributes0;        // +0xdc8
-  bool SetUIState(int state, bool a, bool b, bool c);   // 0x0043a5e0
-  bool F43bbc0(int x);                                  // 0x0043bbc0
+  bool SetUIState(eBlockUIState_s0043_a460 state, bool a, bool b, bool c);   // 0x0043a5e0
+  __forceinline bool F43bbc0(int x) { return ((EditorPart*)this)->IsPinnedOrLocked(x); }   // 0x0043bbc0
 };
 class cSPEditorManipulationObject_s005b_94b0 {
  public:
@@ -1498,18 +1541,22 @@ class cSPEditorAnimatedEventInfo_s005b_94b0 {
   virtual void v0();
   virtual int AddRef();                  // +4
   virtual int Release();                 // +8
-  void MessagePost(uint32_t id, cSPEditorBlock_s0043_a460* b, void* model, int a, int c, float d, int e, int f, float g);  // 0x0059d840
+  __forceinline void MessagePost(uint32_t id, cSPEditorBlock_s0043_a460* b, void* model, int a, int c, float d, int e, int f, float g) {  // 0x0059d840
+    ((SP::cSPEditorAnimatedEventInfo*)this)->MessagePost((SP::cSPEditorAnimatedEventInfo::eAnimatedEvent)id,
+        (SP::cSPEditorBlock*)b, (SP::cSPEditorModel*)model, a, c != 0, d, e != 0, f, g);
+  }
   char pad[0x30 - 4];
 };
-void UpdateBlockState(cSPEditorBlock_s0043_a460* b, void* pileList, int, int, int, int, int, int);  // 0x004a6d20
-void SetSymmetricBlocksUIState(cSPEditorBlock_s0043_a460* b, void* pileList, int state);              // 0x004a7f30
+__forceinline void UpdateBlockState(cSPEditorBlock_s0043_a460* b, void* pileList, int f, int a, int c, int d, int e, int g) {  // 0x004a6d20
+  SP::FUN_004a6d20((EditorPart*)b, pileList, f, a, c, d, e, g);
+}
+__forceinline void SetSymmetricBlocksUIState(cSPEditorBlock_s0043_a460* b, void* pileList, int state) {  // 0x004a7f30
+  ::SetSymmetricBlocksUIState((::cSPEditorBlock_s004a_7c30*)b, (unsigned int)pileList, state);
+}
 void F496300(cSPEditorBlock_s0043_a460* b, void* p, cSPVector3_s005b_94b0 o, cSPVector3_s005b_94b0 d, cSPVector3_s005b_94b0 pt, int a);   // 0x00496300
 cSPEditorAnimatedEventInfo_s005b_94b0* ctorAnimatedEventInfo(void* p) {
   return new (p) cSPEditorAnimatedEventInfo_s005b_94b0();
 }
-struct cViewer_s005b_94b0 {
-  void GetWorldRayFromScreenCoords(float x, float y, cSPVector3_s005b_94b0& origin, cSPVector3_s005b_94b0& dir);   // 0x007c4730
-};
 struct cAppSystem_s005b_94b0 {
   virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
   virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
@@ -1517,18 +1564,11 @@ struct cAppSystem_s005b_94b0 {
   virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
   virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
   virtual void v20(); virtual void v21();
-  virtual cViewer_s005b_94b0* GetViewer();             // slot 22 (+0x58)
+  virtual cViewer* GetViewer();             // slot 22 (+0x58)
 };
-extern const float g_013ec478;             // 0.05f   (max step)
-extern const float g_013f6b68;             // 12.0f   (spring rate)
 extern const float g_01471064;             // 0.5f
 extern const float g_013eb8b0;             // sign mask (-0.0f)
 extern const float g_01486e98;             // grid-ray direction scale
-extern float g_015ea5a8;                   // shared editor scratch float (grid height)
-extern const float g_013f781c;             // inf
-extern const float g_01485548;             // 1.5f
-extern const float g_015ea5d0;             // plane point x (editor scratch vector)
-extern const float g_015ea5d4;             // plane point y
 class cSPEditorModel_s005b_94b0 {
  public:
   float GetGridSize();                        // 0x004adaa0
@@ -1539,7 +1579,9 @@ class cSPEditorModel_s005b_94b0 {
 int F493640(cSPVector3_s005b_94b0* pos, float f0, float fa, float fb, int i);   // 0x00493640
 extern "C" void FUN_0048c790(cSPEditorBlock_s0043_a460* block, void* list, int b);       // 0x0048c790
 void RemoveSymmetricPartners(cSPEditorBlock_s0043_a460* block, void* list);    // 0x004961d0
-void ClearSymmetry(cSPEditorBlock_s0043_a460* block, void* list);              // 0x004a8860
+__forceinline void ClearSymmetry(cSPEditorBlock_s0043_a460* block, void* list) {  // 0x004a8860
+  ::ReleaseRefs((::RefObj_s004a_7c30*)block, (::SocketUintVector*)list);
+}
 float GetAlignmentPosition(cSPEditorBlock_s0043_a460* block, void* list, cSPVector3_s005b_94b0 pos, cSPMatrix3 m2,
                            float* a, float* b, bool* c, int d, cSPMatrix3 m1);  // 0x00490a70
 typedef void (__fastcall *GetAabbFn)(void* self, void* edx, void* transform, float tol, void* out);
@@ -1557,7 +1599,9 @@ struct EaVecCtorTarget {
     void** mpBegin;
     void** mpEnd;
     void** mpCap;
-    void Ctor(int n, void* alloc);   // 0x0066aec0: vector(n, alloc), thiscall, ret 8
+    __forceinline void Ctor(int n, void* alloc) {   // 0x0066aec0: vector(n, alloc), thiscall, ret 8
+        ((::V_0066aec0*)this)->init(n, (int)alloc);
+    }
 };
 GenericIterator_005ba0f0<void**> CopyAutoRefRange(
     GenericIterator_005ba0f0<void**> first,
@@ -1597,7 +1641,7 @@ bool cSPEditorManipulation56::DoOnMouseDown(int button, float x, float y, int mo
         }
     }
     if (mBlock->mpParent)
-        mBlock->mpParent->SetUIState(m84, true, false, true);
+        mBlock->mpParent->SetUIState((eBlockUIState_s0043_a460)m84, true, false, true);
     UpdateBlockState(mBlock, &mVec, 1, 0, 0, 0, 1, 1);
     SP::EditorUtils::DeleteInvalidBlocks(mBlock, &mVec);
     return true;
@@ -1615,7 +1659,7 @@ void cSPEditorManipulation56::Update(float dt) {
 
     float s = dt * C_13f9428;
     cSPVector3_s005b_94b0 origin, dir;
-    ((cAppSystem_s005b_94b0&)*SP::App()).GetViewer()->GetWorldRayFromScreenCoords(mV54.x, mV54.y, origin, dir);
+    ((cAppSystem_s005b_94b0&)*SP::App()).GetViewer()->GetWorldRayFromScreenCoords(mV54.x, mV54.y, (::cSPVector3*)&origin, (::cSPVector3*)&dir);
     if (s > g_013ec478) s = g_013ec478;
 
     cSPVector3_s005b_94b0 newPos;
@@ -1642,7 +1686,7 @@ void cSPEditorManipulation56::Other1(cSPEditorBlock_s0043_a460* block, int mode,
   void* shape = *(void**)((char*)body + 0x1c);
   void** shapeVt = *(void***)shape;
   GetAabbFn getAabb = (GetAabbFn)shapeVt[3];
-  getAabb(shape, 0, (void*)((char*)g_hkTransformIdentity), 0.0f, &aabb);
+  getAabb(shape, 0, (void*)g_hkTransformIdentity, 0.0f, &aabb);
 
   cSPEditorModel_s005b_94b0* model = (cSPEditorModel_s005b_94b0*)block->mEditorModel;
   float scale = g_013f781c;
@@ -1738,7 +1782,7 @@ void cSPEditorManipulation56::Other2(int a, cSPVector3_s005b_94b0 pos) {
 
   if (block->mpParent) {
     m84 = *(int*)((char*)block->mpParent + 0x3c);
-    block->mpParent->SetUIState(2, true, false, true);
+    block->mpParent->SetUIState(kUIState2_s0043_a460, true, false, true);
   }
 
   cSPEditorBlock_s0043_a460** end = mVec.mpEnd;
@@ -1785,7 +1829,7 @@ bool cSPEditorManipulationSpine::OnMouseUp(int button, float x, float y, int mod
 {
   if (mBlock && mSpine) {
     cSPVector3_s005b_7460 origin, dir;
-    ((cSPApp&)*SP::App()).GetViewer()->GetWorldRayFromScreenCoords(x, y, origin, dir);
+    ((cSPApp&)*SP::App()).GetViewer()->GetWorldRayFromScreenCoords(x, y, (::cSPVector3*)&origin, (::cSPVector3*)&dir);
     origin = origin + mMouseOffset;
     mSpine->MoveBlock(mBlock, origin, dir);
   }
@@ -1803,7 +1847,7 @@ bool cSPEditorManipulationSpine::DoOnMouseDown(int button, float x, float y, int
   model->SetUsingSymmetry(false);
   if (mBlock && mSpine) {
     cSPVector3_s005b_7460 origin, dir;
-    ((cSPApp&)*SP::App()).GetViewer()->GetWorldRayFromScreenCoords(x, y, origin, dir);
+    ((cSPApp&)*SP::App()).GetViewer()->GetWorldRayFromScreenCoords(x, y, (::cSPVector3*)&origin, (::cSPVector3*)&dir);
     origin = mMouseOffset + origin;
     mSpine->StartDrag(&mBlock, origin, dir);
     model->SetDirty(true);
@@ -1819,7 +1863,7 @@ bool cSPEditorManipulationSpine::DoOnMouseMove(float x, float y, int modifiers)
 {
   if (mBlock && mSpine) {
     cSPVector3_s005b_7460 origin, dir;
-    ((cSPApp&)*SP::App()).GetViewer()->GetWorldRayFromScreenCoords(x, y, origin, dir);
+    ((cSPApp&)*SP::App()).GetViewer()->GetWorldRayFromScreenCoords(x, y, (::cSPVector3*)&origin, (::cSPVector3*)&dir);
     origin = origin + mMouseOffset;
     mSpine->Drag(&mBlock, origin, dir);
     if (!mChangedObject)
@@ -2022,28 +2066,35 @@ class cSPEditorBlock_s005b_bb5a0 {
     uint32_t pad190[107];
     cSPEditorBlock_s005b_bb5a0* mParentBlock;  // +0x33c
 
-    void SetPosition(const cSPVector3_s005b_a320& pos, bool notify);      // 0x00448e90
+    __forceinline void SetPosition(const cSPVector3_s005b_a320& pos, bool notify) {      // 0x00448e90
+        ((cSPEditorBlock_s0044_8380*)this)->SetPosition((const ::cSPVector3&)pos, notify);
+    }
     void SetOrientation(const cSPMatrix3& m, bool notify);                // 0x00449420
-    void SetUIState(int state, bool a, bool b, bool c);                   // 0x0043a5e0
-    void AddChildBlock(cSPEditorBlock_s005b_bb5a0* child);                // 0x00438700
+    __forceinline void SetUIState(int state, bool a, bool b, bool c) {    // 0x0043a5e0
+        ((cSPEditorBlock_s0043_a460*)this)->SetUIState((eBlockUIState_s0043_a460)state, a, b, c);
+    }
+    __forceinline void AddChildBlock(cSPEditorBlock_s005b_bb5a0* child) {  // 0x00438700
+        ((IMessageManager*)this)->AddChildBlock((IMessageManager*)child);
+    }
     void RemoveChildBlock(cSPEditorBlock_s005b_bb5a0* child);             // 0x00438a40
     void PointAt(cSPVector3_s005b_a320 dir, cSPVector3_s005b_a320 pos);   // 0x00437b00
 };
 } class cSPEditorPhysicsWorld_s8af0 { public:
     hkWorld_s005b_a320* World();                   // 0x004b91c0
-    void UpdateCollisionFilters();                  // 0x004b9420
-    void SetDefaultFloorFilter();                   // 0x004b9470
+    __forceinline void UpdateCollisionFilters() {   // 0x004b9420
+        ((s004b8af0::SP::cSPEditorPhysicsWorld_s8af0*)this)->UpdateCollisionFilters();
+    }
+    __forceinline void SetDefaultFloorFilter() {    // 0x004b9470
+        ((s004b8af0::SP::cSPEditorPhysicsWorld_s8af0*)this)->SetDefaultFloorFilter();
+    }
     uint32_t pad00[3];
     hkRigidBody_s00ae_f610* mpFloorBody;           // +0xc
 }; namespace SP { using ::cSPEditorPhysicsWorld_s8af0;
 class cSPEditorModel_s005b_bb5a0 { public:
     cSPEditorPhysicsWorld_s8af0* GetPhysicsWorld();   // 0x004ad450
-    void NumberBlocks();                        // 0x004ad4e0
+    __forceinline void NumberBlocks() { ((cSPEditorModel_s004a_c610*)this)->NumberBlocks(); }   // 0x004ad4e0
 };
 typedef eastl::vector_s005b_a320<EA::AutoRefCount_s005b_a320<cSPEditorBlock_s005b_bb5a0> > BlockList_s005b_bb5a0;
-class cViewer_s005b_bb5a0 { public:
-    void GetCameraLocationInfo(cSPVector3_s005b_a320* pos, cSPVector3_s005b_a320* dir, int a, int b);  // 0x007c3d30
-};
 struct cSPApp_s005b_bb5a0 {
 virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
 virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
@@ -2051,15 +2102,19 @@ virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
 virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
 virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
 virtual void v20(); virtual void v21();
-    virtual cViewer_s005b_bb5a0* GetViewer();   // +0x58
+    virtual cViewer* GetViewer();   // +0x58
 };
 namespace EditorUtils {
 cSPEditorBlock_s005b_bb5a0* PickBlockForPinning(cSPEditorBlock_s005b_bb5a0* block, BlockList_s005b_bb5a0& blocks, cSPVector3_s005b_a320 origin,
                      cSPVector3_s005b_a320 dir, cSPVector3_s005b_a320& outNormal, cSPVector3_s005b_a320& outPos,
                      bool& outIsPin, int* level);   // 0x004a4d60
 }
-void PrepareBlockForStacking(cSPEditorBlock_s005b_bb5a0* block, BlockList_s005b_bb5a0* pile, int a, int b, int c);  // 0x004a6690
-cSPEditorBlock_s005b_bb5a0* FindBlockByRigidBody(cSPEditorModel_s005b_bb5a0* model, hkRigidBody_s00ae_f610* body);  // 0x004a4cf0
+__forceinline void PrepareBlockForStacking(cSPEditorBlock_s005b_bb5a0* block, BlockList_s005b_bb5a0* pile, int a, int b, int c) {  // 0x004a6690
+    ::AssignCollisionGroups((::cSPEditorBlock_s004a_6690*)block, (::BlockVector_s004a_6690*)pile, a, b, c != 0);
+}
+__forceinline cSPEditorBlock_s005b_bb5a0* FindBlockByRigidBody(cSPEditorModel_s005b_bb5a0* model, hkRigidBody_s00ae_f610* body) {  // 0x004a4cf0
+    return (cSPEditorBlock_s005b_bb5a0*)::FUN_4a4cf0((::cSPEditorModel_s004a_3dc0*)model, (int)body);
+}
 hkRigidBody_s00ae_f610* FindStackingTarget_s005b_bb5a0(cSPEditorBlock_s005b_bb5a0* block, BlockList_s005b_bb5a0* pile, cSPVector3_s005b_a320 rayOrigin,
                                  cSPVector3_s005b_a320 rayDirection, cSPVector3_s005b_a320* outPosition);  // 0x005ba320
 void MoveBlockFree_s005b_bb5a0(cSPEditorBlock_s005b_bb5a0* block, BlockList_s005b_bb5a0* pile, cSPVector3_s005b_a320 rayOrigin,
@@ -2131,7 +2186,7 @@ int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_
 
     cSPVector3_s005b_a320 cameraPosition;
     cSPVector3_s005b_a320 cameraDirection;
-    ((cSPApp_s005b_bb5a0&)*SP::App()).GetViewer()->GetCameraLocationInfo(&cameraPosition, &cameraDirection, 0, 0);
+    ((cSPApp_s005b_bb5a0&)*SP::App()).GetViewer()->GetCameraLocationInfo((::cSPVector3*)&cameraPosition, (::cSPVector3*)&cameraDirection, 0, 0);
     bool lowAngle = fabs(kSPUpAxis.x * cameraDirection.x + kSPUpAxis.y * cameraDirection.y + kSPUpAxis.z * cameraDirection.z) < gLowAngleCosine;
 
     model->GetPhysicsWorld()->SetDefaultFloorFilter();
@@ -2256,7 +2311,7 @@ bool cSPEditorManipulationStacking::DoOnMouseMove(float x, float y, int flags)
   cSPEditorModel_s005b_c0f0* model = block->mpModel;
 
   cSPVector3_s005b_c0f0 origin, dir;
-  ((cAppSystem*)App())->GetViewer()->GetWorldRayFromScreenCoords(x, y, &origin, &dir);
+  ((cAppSystem*)App())->GetViewer()->GetWorldRayFromScreenCoords(x, y, (::cSPVector3*)&origin, (::cSPVector3*)&dir);
 
   origin.x = origin.x + mMouseOffset.x;
   origin.y = origin.y + mMouseOffset.y;
@@ -2412,6 +2467,11 @@ float g_15e9800 = 0.0f;  // 0x015e9800
 float g_15e9874 = 0.0f;  // 0x015e9874
 float g_15e9878 = 0.0f;  // 0x015e9878
 float g_15e987c = 0.0f;  // 0x015e987c
+namespace SP {
+float g_015ea5a8 = 0.0f;  // 0x015ea5a8
+float g_015ea5d0 = 0.0f;  // 0x015ea5d0
+float g_015ea5d4 = 0.0f;  // 0x015ea5d4
+}
 
 // ---- items of slice s005beaf0 begin (migrated from match/slices/s005beaf0/s005beaf0.cpp)
 namespace EA {
@@ -2425,7 +2485,7 @@ struct Variant_s005beaf0 {
     if (mFlags & 4)
       Destruct(0);
   }
-  void Destruct(int);
+  __forceinline void Destruct(int) { ((Variant*)this)->Destruct(false); }
   Variant_s005beaf0& operator=(const int& v);
   void SetResourceKey(int a, int b, uint32_t v, int c, int d);  // 0x0093dd80
 };
@@ -2499,7 +2559,9 @@ struct ListNode_s005beaf0 {
 namespace Simulator {
 class cCollectableItems_s005beaf0 {
  public:
-  ListNode_s005beaf0* GetItemList();               // 0x005939a0
+  __forceinline ListNode_s005beaf0* GetItemList() {   // 0x005939a0
+    return (ListNode_s005beaf0*)((Target_s0059_39a0*)this)->GetUnlockedItems();
+  }
   bool IsRare(uint32_t group, uint32_t instance);  // 0x00595190
 };
 }  // namespace Simulator
@@ -2583,7 +2645,9 @@ class IWindow_s005beaf0 {
 
 class cSPUILayout_s005beaf0 {
  public:
-  IWindow_s005beaf0* FindWindowByID(uint32_t id, bool recursive);
+  __forceinline IWindow_s005beaf0* FindWindowByID(uint32_t id, bool recursive) {
+    return (IWindow_s005beaf0*)((cSPUILayout*)this)->FindWindowByID(id, recursive);
+  }
   void SetParentWin(IWindow_s005beaf0* parent, bool b, uint32_t id);
   char pad[0xc];
 };

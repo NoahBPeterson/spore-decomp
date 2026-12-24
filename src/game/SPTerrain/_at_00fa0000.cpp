@@ -36,9 +36,10 @@ typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #pragma intrinsic(_InterlockedExchangeAdd)
 
 // ---- items of slice s00fac5c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+namespace s00fb2ac0 { struct FaceQuad { void remove(int); }; }
 struct FaceQuad {
     void AddDecal(void* pOwner);                // 0x00fb4a50
-    void remove(int pOwner);             // 0x00fb3660
+    __forceinline void remove(int pOwner) { ((s00fb2ac0::FaceQuad*)this)->remove(pOwner); }   // 0x00fb3660
 };
 struct QuadMesh {
     char pad[0x118];
@@ -111,8 +112,10 @@ public:
     unsigned int  m_primType;         // +0x14
     void*         m_disposableBuffer; // +0x18
 
-    IBuf* D3D9Lock(unsigned int count, Locked& out);  // 0x011f4f20
-    IBuf* Unlock(Locked& out);                    // 0x011f4fd0
+    unsigned int Lock(unsigned int flags, void* out);   // 0x011f4f20
+    void* Unlock(void** data);                          // 0x011f4fd0
+    __forceinline void D3D9Lock(unsigned int count, Locked& out) { Lock(count, &out); }
+    __forceinline void Unlock(Locked& out) { Unlock(&out.mpData); }
 }; namespace rw { namespace graphics { using ::IBuf;
 }
 }
@@ -134,7 +137,7 @@ public:
     void SetVertexBuffer(unsigned int index, VertexBufferRaw* vb); // 0x011f9670
     void SetVertexRange(unsigned int mn, unsigned int range) { m_minVertex = mn; m_vertexRange = range; }
     void SetIndexBuffer(IBuf* ib);                       // 0x011f96e0
-    void SetNumIndices(unsigned int n);                         // 0x011f96b0
+    __forceinline void SetNumIndices(unsigned int n) { ((rw::graphics::Mesh*)this)->SetNumIndices(n); }   // 0x011f96b0
     void D3D9RecalculatePrimCount();                            // 0x011f9710
 };
 }
@@ -304,12 +307,19 @@ namespace rw {
 namespace graphics {
 }
 }
+namespace rw { namespace graphics { class EmbeddedState_s00fc_2080; } }
+class RasterState {   // the methods are defined in SPTerrain/_at_00fc0000.cpp
+public:
+    void Assign(rw::graphics::EmbeddedState_s00fc_2080* state, unsigned int stage, unsigned int value);   // 0x00fc27e0
+};
 namespace rw {
 namespace graphics {
 class RasterState
 {
 public:
-    void Assign(rw::graphics::CompiledState* state, int index, int value);   // 0x00fc27e0
+    __forceinline void Assign(rw::graphics::CompiledState* state, int index, int value) {   // 0x00fc27e0
+        ((::RasterState*)this)->Assign((rw::graphics::EmbeddedState_s00fc_2080*)state, index, value);
+    }
     rw::graphics::CompiledState* mpState;     // +0x00
     int            mIndex;      // +0x04
     int            mValue;      // +0x08
@@ -318,7 +328,6 @@ public:
 }
 }
 using rw::graphics::CompiledState;
-using rw::graphics::RasterState;
 struct cRibbonFaceVertex           // 0x14
 {
     Vector2 mPos;               // +0x00
@@ -353,6 +362,7 @@ public:
     int  mFirst;                    // +0x00
 };
 extern cTextureInstance* g_pTextureInstance;    // 0x016c9f58
+struct cTerrainSphere_s00f9_77c0 { unsigned int GetQuadKeyA(int); unsigned int GetQuadKeyB(int); unsigned int GetQuadKeyC(int); };   // SPTerrain/SPTerrainSphere.cpp
 class cTerrainSphere
 {
 public:
@@ -362,9 +372,9 @@ public:
     virtual void* GetMapSet();      // +0x0c
     virtual void* GetInfo();        // +0x10
 
-    int GetQuadKeyA(int face);      // 0x00f98260
-    int GetQuadKeyB(int face);      // 0x00f98270
-    int GetQuadKeyC(int face);      // 0x00f98280
+    __forceinline int GetQuadKeyA(int face) { return ((cTerrainSphere_s00f9_77c0*)this)->GetQuadKeyA(face); }   // 0x00f98260
+    __forceinline int GetQuadKeyB(int face) { return ((cTerrainSphere_s00f9_77c0*)this)->GetQuadKeyB(face); }   // 0x00f98270
+    __forceinline int GetQuadKeyC(int face) { return ((cTerrainSphere_s00f9_77c0*)this)->GetQuadKeyC(face); }   // 0x00f98280
     int GetKeyD(int face);          // 0x00f96910
     int GetKeyE();                  // 0x00f96a00
 };
@@ -381,7 +391,7 @@ public:
     int             mAboveBelowStride;  // +0x178
 
     void FUN_00faf890();                                        // 0x00faf890
-    void FUN_00faf4e0(int key, RasterState* states, int flag);  // 0x00faf4e0
+    void FUN_00faf4e0(int key, rw::graphics::RasterState* states, int flag);  // 0x00faf4e0
 };
 unsigned int* Memset32(unsigned int* dst, unsigned int value, int count);
 extern "C" int* CubemapState() throw(...);                                                    // 0x00f48a60
@@ -725,7 +735,7 @@ void SP::cTerrainSphereQuad_s00fa_a5c0::MarkIndicesDirty(int face, const float* 
 }
 
 // @ 0x00faf4e0
-void cTerrainSphereQuad::FUN_00faf4e0(int key, RasterState* states, int flag)
+void cTerrainSphereQuad::FUN_00faf4e0(int key, rw::graphics::RasterState* states, int flag)
 {
     if (g_lastFace == key && mFace == g_lastKey && flag == 0)
         return;
@@ -843,8 +853,8 @@ char FUN_00faf920(cRibbonFacePoly* poly, float* pOut1, float* pOut2, float v)
     if (count < 3)
         return 0;
 
-    bool bVar3 = true;
-    bool bVar2 = true;
+    bool keepSecond = true;
+    bool useFirst = true;
     for (cRibbonFaceVertex* p = begin; p != end; p++)
     {
         float y = p->mPos.y;
@@ -852,25 +862,25 @@ char FUN_00faf920(cRibbonFacePoly* poly, float* pOut1, float* pOut2, float v)
         {
             if (v + 1.52587890625e-05f < y)
             {
-                bVar3 = false;
-                bVar2 = false;
+                keepSecond = false;
+                useFirst = false;
             }
         }
         else
         {
-            bVar3 = true;
-            bVar2 = true;
+            keepSecond = true;
+            useFirst = true;
         }
     }
 
-    char cVar8 = 0;
-    char local_19 = 0;
+    char found = 0;
+    char foundValue = 0;
     cRibbonFaceVertex* prev = end - 1;
     for (cRibbonFaceVertex* cur = begin; cur != end; cur++)
     {
         float y = cur->mPos.y;
         bool hit;
-        if (bVar2)
+        if (useFirst)
             hit = (v + 1.0e-08f < y);
         else
             hit = (y < v - 1.0e-08f);
@@ -887,16 +897,16 @@ char FUN_00faf920(cRibbonFacePoly* poly, float* pOut1, float* pOut2, float v)
             float f12 = cur->mTC.x * f9 + prev->mTC.x * f10;
             float f13 = cur->mTC.y * f9 + prev->mTC.y * f10;
             float f9b = prev->mAlpha * f10 + cur->mAlpha * f9;
-            if (cVar8 == 0 || f11 < pOut1[0])
+            if (found == 0 || f11 < pOut1[0])
             {
                 pOut1[0] = f11;
                 pOut1[1] = f14;
                 pOut1[2] = f12;
                 pOut1[3] = f13;
                 pOut1[4] = f9b;
-                cVar8 = local_19;
+                found = foundValue;
             }
-            if (cVar8 == 0 || (pOut2[0] <= f11 && f11 != pOut2[0]))
+            if (found == 0 || (pOut2[0] <= f11 && f11 != pOut2[0]))
             {
                 pOut2[0] = f11;
                 pOut2[1] = f14;
@@ -904,14 +914,14 @@ char FUN_00faf920(cRibbonFacePoly* poly, float* pOut1, float* pOut2, float v)
                 pOut2[3] = f13;
                 pOut2[4] = f9b;
             }
-            bVar2 = !bVar3;
-            cVar8 = 1;
-            local_19 = 1;
-            bVar3 = bVar2;
+            useFirst = !keepSecond;
+            found = 1;
+            foundValue = 1;
+            keepSecond = useFirst;
         }
         prev = cur;
     }
-    return cVar8;
+    return found;
 }
 
 // @ 0x00fafb50
@@ -972,19 +982,19 @@ void SP::cRibbonFacePoly::ComputeBounds()
 // @ 0x00faff10
 void SP::cRibbonFacePoly::BuildPatch()
 {
-    float local_c = FLT_MAX;
-    float local_8 = -1.0f;
+    float lowest = FLT_MAX;
+    float highest = -1.0f;
     int count = (int)(mpEnd - mpBegin);
 
     for (int i = 0; i < count; i++)
     {
-        local_c = Min(local_c, mpBegin[i].mPos.y);
-        local_8 = Max(local_8, mpBegin[i].mPos.y);
+        lowest = Min(lowest, mpBegin[i].mPos.y);
+        highest = Max(highest, mpBegin[i].mPos.y);
     }
 
-    float range = local_8 - local_c;
-    FUN_00faf920(this, &mPatch[0].mPos.x, &mPatch[1].mPos.x, range * 0.3f + local_c);
-    FUN_00faf920(this, &mPatch[2].mPos.x, &mPatch[3].mPos.x, range * 0.6f + local_c);
+    float range = highest - lowest;
+    FUN_00faf920(this, &mPatch[0].mPos.x, &mPatch[1].mPos.x, range * 0.3f + lowest);
+    FUN_00faf920(this, &mPatch[2].mPos.x, &mPatch[3].mPos.x, range * 0.6f + lowest);
 }
 
 // globals this file uses, with the values the game starts with

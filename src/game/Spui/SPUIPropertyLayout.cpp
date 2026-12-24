@@ -340,13 +340,12 @@ template <class T> class IRefPtr {
     return *this;
   }
 };
-struct Variant_s0082_8c30 {
-  char data[0x10];
-  unsigned short mFlags;
-  unsigned short mTypeId;
-  Variant_s0082_8c30() : mFlags(0), mTypeId(0) {}
-  ~Variant_s0082_8c30() { if (mFlags & 4) ((EA::Variant*)this)->Destruct(0); }
-  Variant_s0082_8c30& operator=(const Variant_s0082_8c30& o);   // 0x00542b80
+struct Variant_s0082_8c30 : EA::Variant {
+  Variant_s0082_8c30& operator=(const Variant_s0082_8c30& o) {  // 0x00542b80
+    const EA::Variant& source = o;
+    EA::Variant::operator=(source);
+    return *this;
+  }
 };
 struct VarSlot {
   IRefPtr<IRef> p;

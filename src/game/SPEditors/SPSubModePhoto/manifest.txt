@@ -6,8 +6,8 @@
 ../src/game/SPEditors/SPSubModePhoto.cpp  ?IsPhotosWriting@cSPPlayModeSubModePhoto_s0063_e880@@QAE_N_N@Z  0063eb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPSubModePhoto.cpp  ?CloseSendPhotoWindow@cSPPlayModeSubModePhoto_s0063_e880@@QAEXXZ  0063ec10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPSubModePhoto.cpp  ?IsFlashAIdle@cSPPlayModeSubModePhoto_s0063_e880@@QAE_NXZ  0063ecf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEditors/SPSubModePhoto.cpp  ?DefaultPathA@cSPPlayModeSubModePhoto_s0063_e880@@SAXXZ  0063ed00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEditors/SPSubModePhoto.cpp  ?DefaultPathB@cSPPlayModeSubModePhoto_s0063_e880@@SAXXZ  0063ed50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPSubModePhoto.cpp  ?DefaultPathA@cSPPlayModeSubModePhoto_s0063_e880@@QAE_NXZ  0063ed00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPSubModePhoto.cpp  ?DefaultPathB@cSPPlayModeSubModePhoto_s0063_e880@@QAE_NXZ  0063ed50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPSubModePhoto.cpp  ?Init@cSPPlayModeSubModePhoto_s0063_e880@@QAEXPAX@Z  0063ee30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPSubModePhoto.cpp  ?Shutdown@cSPPlayModeSubModePhoto_s0063_e880@@QAEXXZ  0063eef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPSubModePhoto.cpp  ?HandleKey@cSPPlayModeSubModePhoto_s0063_e880@@QAE_NIH@Z  0063ef30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -24,7 +24,7 @@ extern void  __stdcall sub_11e0b22(void*, u32, u32, void*); // ??_M vector dtor 
 extern void  __stdcall sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vector ctor iterator
 extern void* sub_f25ea0(void*, void*, void*);              // eastl uninitialized copy
 namespace SP { void  RegisterResource(u32, u32) throw(...); }                          // FUN_006acfe0
-extern "C" void  FUN_006b4b60(u32, u32) throw(...);                          // FUN_006b4b60
+extern "C" void  WriteTextureAsyncFallback(u32, u32) throw(...);                          // WriteTextureAsyncFallback
 extern u32   sub_b1f90(u32, int, int);                     // SP::GetSaveArea
 extern void  sub_ac040(u32, int);                          // SP::SetCachingType
 extern void* EAGetManager();
@@ -40,7 +40,7 @@ struct cAnimationBaker {
 extern void  __stdcall sub_11e0b22(void*, u32, u32, void*); // ??_M vector dtor iterator
 extern void  __stdcall sub_11e0b85(void*, u32, u32, void*, void*);   // ??_L vector ctor iterator
 namespace SP { void  RegisterResource(u32, u32) throw(...); }                          // FUN_006acfe0
-extern "C" void  FUN_006b4b60(u32, u32) throw(...);                          // FUN_006b4b60
+extern "C" void  WriteTextureAsyncFallback(u32, u32) throw(...);                          // WriteTextureAsyncFallback
 extern u32   sub_b1f90(u32, int, int);                     // SP::GetSaveArea
 extern void  sub_ac040(u32, int);                          // SP::SetCachingType
 
@@ -75,7 +75,7 @@ struct Vec38Base_s006c1380 {
     }
 };
 struct Vec38Fixed_s006c1380 : Vec38Base_s006c1380 {
-    ~Vec38Fixed_s006c1380();
+    __declspec(noinline) ~Vec38Fixed_s006c1380();
 };
 
 // @ 0x006c1320
@@ -103,12 +103,10 @@ Vec38Fixed_s006c1380::~Vec38Fixed_s006c1380()
     ((Vec38_s006c1320*)this)->DtorRange2(mpBegin, mpEnd);
 }
 
-extern "C" void __fastcall FUN_006c1380(void* self, int); // 0x006c1380
-
 // @ 0x006c13e0
 void __fastcall FUN_006c13e0(void* self, int d)
 {
-    FUN_006c1380(self, d);
+    ((Vec38Fixed_s006c1380*)self)->~Vec38Fixed_s006c1380();
 }
 
 extern "C" char g_13eb8a4[] = "Graphics";   // 0x013eb8a4 "Graphics"
@@ -214,7 +212,7 @@ void CollectArenaObjects(int self, u32* out, u32 a3)
         sub_11e0b22(obj + 0x18, 8, 4, (void*)&NoOp);
     }
     SP::RegisterResource(a3, out[0]);
-    FUN_006b4b60(out[0], sub_b1f90(0x49a3d83, 0, 0));
+    WriteTextureAsyncFallback(out[0], sub_b1f90(0x49a3d83, 0, 0));
 }
 
 // @ 0x006c1ae0

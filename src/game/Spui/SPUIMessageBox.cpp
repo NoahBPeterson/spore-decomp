@@ -21,10 +21,13 @@ extern "C" unsigned char g_01511161[];  // 0x00816b90 result sentinel
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cString.h"
+#include "EA/Stopwatch.h"
+#include "EA/LimitStopwatch.h"
 #include <intrin.h>
 #include <new>
 #include "EA/Variant.h"
 #include "Spui/SPUIHelpers.h"
+namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }  // 0x00805070
 void operator delete[](void*);  // 0x00f47380
 struct WindowListener;
 struct SPUIMainWin {  // defined in Spui/SPUIMainWin.cpp
@@ -42,8 +45,6 @@ struct UIWindowInterface;
 extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface*, UIWindowInterface*, int, UIWindowInterface*) throw(...);  // 0x00807340
 void UpdateMouseFocus(int);  // 0x00804f50
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t*);  // 0x013cc2b8
-extern "C" int64_t __fastcall FUN_0093a510(void* self);                            // 0x0093a510 (timer GetDelta, this in ECX)
-cSPUILayoutManager* GetLayoutManagerW();                                           // 0x00805070
 
 // unnamed retail callees and globals (address in the comment)
 
@@ -90,12 +91,6 @@ struct ResourceKeyW {
   u32 instanceID, typeID, groupID;
   ResourceKeyW() {}
   ResourceKeyW(u32 i, u32 t, u32 g) : instanceID(i), typeID(t), groupID(g) {}
-};
-struct cStr {                                   // SP::cString (0x14 bytes)
-  u32 m[5];
-  cStr();                                       // 0x006b5060
-  ~cStr();                                      // 0x006b5240
-  const wchar_t* GetText();                     // 0x006b55c0
 };
 namespace EA {
 struct PropertyValue {                                   // Property
@@ -186,22 +181,11 @@ struct cSPUIMessageBoxW {
     bool         b70;                              // +0x70
     float AutoSizeButtons();                       // 0x00816d40
     bool Init(const ResourceKeyW* key, bool flag); // 0x00817040 (thiscall, ret 8)
-    void SetButtonTextFromProperty(int id, PropList* pl);   // 0x00816b20 (thiscall, ret 8)
 };
 // ---- items of slice s00816d40 end
 
 // ---- items of slice s00815dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow* w, int result, bool flag); }  // 0x00809c50
-extern "C" const wchar_t* cString_GetText(void*);            // 0x006b55c0
-extern "C" void  cSPUILayout_ctor(void*);                    // 0x00810000
-extern "C" void  EA_Stopwatch_ctor(void*, int);              // 0x0093a560
-extern "C" void  EA_LimitStopwatch_SetTimeLimit(void*, int, int); // 0x0093a480
-// These two ctors are C++ members; alias the C-style call symbols to their real decorated
-// names so the linker resolves them without changing ctor816cb0's byte-exact codegen
-// (that function is c2force-equivalent and its call bytes must stay identical).
-#pragma comment(linker, "/alternatename:_cSPUILayout_ctor=??0cSPUILayout@@QAE@XZ")
-#pragma comment(linker, "/alternatename:_EA_Stopwatch_ctor=??0Stopwatch@EA@@QAEXH_N@Z")
-struct CStr14_816b20 { u32 m0, m1, m2, m3, m4; };
 struct Helper815310 { };
 static inline void  Vv1(void* p, int off, int a) {
     ((void(__thiscall*)(void*, int))(*(void***)p)[off / 4])(p, a);
@@ -237,7 +221,7 @@ struct CalloutMessageBox {
 
     bool  sub816990();
     bool  sub816a20(int, int, int, int);
-    void  sub816b20(int id, int owner);
+    void  SetButtonTextFromProperty(int id, PropList* pl);   // 0x00816b20
     bool  sub816b90(int id, void* msg);
     void* sub816ca0();
     CalloutMessageBox* ctor816cb0(int cb);
@@ -255,8 +239,7 @@ struct il2c_vc0_s00816b90 {
     virtual void s6();
     virtual int  s7();
 };
-struct LimitStopwatch_s005f_e1d0 { bool IsTimeUp() const; };
-struct C_00816990_s00816b90 { int FUN_00816990(); };
+namespace EA { struct LimitStopwatch_s005f_e1d0 { bool IsTimeUp() const; }; }
 // ---- items of slice s00816b90 end
 
 // @ 0x00816990
@@ -284,7 +267,7 @@ bool CalloutMessageBox::sub816a20(int, int, int, int)
 {
     {
         char* timer = (char*)this + 0x38;
-        if (FUN_0093a510(timer) > 0) {
+        if (((EA::LimitStopwatch*)timer)->GetTimeRemaining() > 0) {
             if (*(uint64_t*)timer == 0) {
                 if (*(int*)(timer + 0x10) == 1) {
                     *(uint64_t*)timer = __rdtsc();
@@ -300,7 +283,7 @@ bool CalloutMessageBox::sub816a20(int, int, int, int)
     void* win = layout.FindWindowByID(0x6318e78, 1);
     void* wm = SP::WindowManager();
     if (win) {
-        void* world = GetLayoutManagerW()->GetWorldMainWindow(0x5b598f7);
+        void* world = SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598f7);
         if (b5c && Vi0(win, 0x10) == 0)
             Vv1(world, 0xd8, (int)win);
         Vv2(win, 0x7c, 1, 1);
@@ -314,20 +297,18 @@ bool CalloutMessageBox::sub816a20(int, int, int, int)
 }
 
 // @ 0x00816b20
-void CalloutMessageBox::sub816b20(int id, int owner)
+void CalloutMessageBox::SetButtonTextFromProperty(int id, PropList* pl)
 {
-    CStr14_816b20 str;
-    new (&str) SP::cString();
-    if (SP::GetPropertyAsText((SP::cPropertyList const*)owner, id, (SP::cString*)&str)) {
+    SP::cString str;
+    if (SP::GetPropertyAsText((SP::cPropertyList const*)pl, id, &str)) {
         void* win = layout.FindWindowByID(id, 1);
         if (win) {
             Vv2(win, 0x7c, 1, 1);
             void** vt = *(void***)win;
-            const wchar_t* txt = ((const wchar_t*(__thiscall*)(void*))cString_GetText)(&str);
+            const wchar_t* txt = str.c_str();
             ((void(__thiscall*)(void*, int))vt[0x80 / 4])(win, (int)txt);
         }
     }
-    ((SP::cString*)&str)->~cString();
 }
 
 // @ 0x00816b90
@@ -363,20 +344,20 @@ bool CalloutMessageBox::sub816b90(int a4, void* a8)
         if ((unsigned int)(t1011) < (unsigned int)84966167 || !((unsigned int)(t1011) <= (unsigned int)84966170 || t1011 == (int)(-15))) {
             t1014 = (int)(t1006);
             *(int*)((char*)(t1006) + 48) = (int)((int)g_01510d08);
-            ((C_00816990_s00816b90*)(t1014))->FUN_00816990();
+            ((CalloutMessageBox*)(t1014))->sub816990();
             t1019 = true;
             return (bool)(t1019);
           case 12:
             if ((int)*(int*)((char*)(t1006) + 52) != (int)0) {
                 t1021 = (int)(t1006 + (int)56);
-                t1007 = (int)((LimitStopwatch_s005f_e1d0*)(t1021))->IsTimeUp();
+                t1007 = (int)((EA::LimitStopwatch_s005f_e1d0*)(t1021))->IsTimeUp();
                 if ((unsigned char)(t1007) != (unsigned char)0) {
                     t1024 = (int)(t1006 + (int)12);
                     t1007 = (int)((cSPUILayout*)(t1024))->FindWindowByID((unsigned int)((int)103911032), (unsigned int)((int)1));
                     if ((int)(a4) == t1007) {
                         t1027 = (int)(t1006);
                         *(int*)((char*)(t1006) + 48) = (int)((int)g_01511161);
-                        t1007 = (int)((C_00816990_s00816b90*)(t1027))->FUN_00816990();
+                        t1007 = (int)((CalloutMessageBox*)(t1027))->sub816990();
                     }
                 }
             }
@@ -401,7 +382,7 @@ bool CalloutMessageBox::sub816b90(int a4, void* a8)
                         t1033 = (int)(t1004 + (int)84966167);
                         *(int*)((char*)(t1006) + 48) = (int)(t1033);
                     }
-                    t1004 = (int)((C_00816990_s00816b90*)((int)(self)))->FUN_00816990();
+                    t1004 = (int)((CalloutMessageBox*)((int)(self)))->sub816990();
                 } while (0);
             }
             if ((int)*(int*)((char*)(t1002) + 16) != (int)27) {
@@ -411,7 +392,7 @@ bool CalloutMessageBox::sub816b90(int a4, void* a8)
             if ((unsigned char)*(unsigned char*)((char*)(t1006) + 44) != (unsigned char)0) {
                 t1036 = (int)(t1006);
                 *(int*)((char*)(t1006) + 48) = (int)((int)(-15));
-                ((C_00816990_s00816b90*)(t1036))->FUN_00816990();
+                ((CalloutMessageBox*)(t1036))->sub816990();
                 t1041 = true;
                 return (bool)(t1041);
             }
@@ -424,7 +405,7 @@ bool CalloutMessageBox::sub816b90(int a4, void* a8)
         }
         t1043 = (int)(t1006);
         *(int*)((char*)(t1006) + 48) = (int)(t1011);
-        t1004 = (int)((C_00816990_s00816b90*)(t1043))->FUN_00816990();
+        t1004 = (int)((CalloutMessageBox*)(t1043))->sub816990();
         t1047 = true;
         return (bool)(t1047);
     }
@@ -444,14 +425,14 @@ CalloutMessageBox* CalloutMessageBox::ctor816cb0(int cb)
     refCount = 0;
     *(void**)((char*)this + 0x00) = (void*)g_1418dd4;
     *(void**)((char*)this + 0x04) = (void*)g_1418dc4;
-    ((void(__thiscall*)(void*))cSPUILayout_ctor)(&layout);
+    layout.cSPUILayout::cSPUILayout();
     mEnterBtn = -1;
     mEscBtn = -1;
     b2c = 0;
     mResult = 0x1510d07;
     *(u32*)((char*)this + 0x34) = 0;
-    ((void(__thiscall*)(void*, int, bool))EA_Stopwatch_ctor)(stopwatch, 4, false);
-    ((void(__thiscall*)(void*, int, bool))EA_LimitStopwatch_SetTimeLimit)(stopwatch, 0, false);
+    ((EA::Stopwatch*)stopwatch)->EA::Stopwatch::Stopwatch(4, false);
+    ((EA::LimitStopwatch*)stopwatch)->SetTimeLimit(0, false);
     mpCallback = (void*)cb;
     *(u8 volatile*)((char*)this + 0x5c) = 1;
     *(u32 volatile*)((char*)this + 0x60) = 0;
@@ -545,10 +526,10 @@ bool cSPUIMessageBoxW::Init(const ResourceKeyW* key, bool flag)
       ReadBoolProp(props.mp, 0x5108509, b2c);
       ReadUIntProp(props.mp, 0xdb8b6bf2, m34);
       ((EA::LimitStopwatch*)&mStopwatch)->SetTimeLimit(m34, false);
-      cStr s1;
-      cStr s2;
-      bool hasText = SP::GetPropertyAsText((SP::cPropertyList const*)props.mp, 0x6b8241c9, (SP::cString*)&s1);
-      SP::GetPropertyAsText((SP::cPropertyList const*)props.mp, 0x4629edb4, (SP::cString*)&s2);
+      SP::cString s1;
+      SP::cString s2;
+      bool hasText = SP::GetPropertyAsText((SP::cPropertyList const*)props.mp, 0x6b8241c9, &s1);
+      SP::GetPropertyAsText((SP::cPropertyList const*)props.mp, 0x4629edb4, &s2);
       ReadUIntProp(props.mp, 0x615a45e, m6c);
       bool haveKey = SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)props.mp, 0x61594ab, (EA::ResourceMan::Key*)&m60);
       if (haveKey)
@@ -565,7 +546,7 @@ bool cSPUIMessageBoxW::Init(const ResourceKeyW* key, bool flag)
             IWindow* w = layout->FindWindowByID(0xfffffff1, true);
             if (w) w->SetFlag(1, true);
           } else {
-            for (int id = 0x5107b17; id <= 0x5107b1a; ++id) SetButtonTextFromProperty(id, props.mp);
+            for (int id = 0x5107b17; id <= 0x5107b1a; ++id) ((CalloutMessageBox*)this)->SetButtonTextFromProperty(id, props.mp);
             extra = AutoSizeButtons();
             u32 idx = 0;
             if (TryGetUIntProperty((IPropertyMap*)props.mp, 0x510a385, &idx)) {
@@ -594,7 +575,7 @@ bool cSPUIMessageBoxW::Init(const ResourceKeyW* key, bool flag)
           IWindow* label = layout->FindWindowByID(0x1510d08, true);
           if (label) {
             Rect4 rc = label->GetPhysicalArea();
-            label->SetText(s2.GetText());
+            label->SetText(s2.c_str());
             static_cast<IText*>(label->AsInterface(kIIDWinText))->SetFlagX(true);
             const EA::RectT<float>* now = &label->GetPhysicalArea();
             float height = now->mBottom - now->mTop;
@@ -611,7 +592,7 @@ bool cSPUIMessageBoxW::Init(const ResourceKeyW* key, bool flag)
           if (hasText) {
             IWindow* title = dlg->GetChild(0x1510d07, true);
             if (title) {
-              title->SetText(s1.GetText());
+              title->SetText(s1.c_str());
               IWindow* w = layout->FindWindowByID(0x511f230, true);
               if (w) w->SetFlag(1, true);
             }

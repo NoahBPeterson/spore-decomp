@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/IO/IStream.h"
 #include "SP/cString.h"
+#include "EA/Allocator/ZoneObject.h"
 #include <string.h>
 #include <intrin.h>
 #include <ctype.h>
@@ -39,25 +40,24 @@ class cStringTableResourceFactory : public Factory { public:
 // ---- items of slice s006b5770 end
 
 // ---- items of slice s006b6920 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl EA_ZoneObject_new(unsigned int n, const char* name, int a, int b, int c, int d);   // 0x00926020
 typedef unsigned short wchar16;
 void* __cdecl operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 void* __cdecl operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 #define EASTL_ALLOC(n) ::operator new((n), "App", 0, 0, \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
 namespace SP {
-class cString_s006b_6920 { public: bool Load(int a, int b, int c); };   // 0x006b54b0
+class cString_s006b_6920;
 }
 namespace SP {
 class cStringDetokenizer { public:
     cStringDetokenizer();                     // 0x006b6490
     virtual ~cStringDetokenizer();
     char mPad[0x58];
-    static void* operator new(unsigned int n, const char* name, int a, int b, int c, int d) {
-        return EA_ZoneObject_new(n, name, a, b, c, d);
+    static void* operator new(unsigned int n, const char* name, int a, int b, const char* c, int d) {
+        return EA::Allocator::ZoneObject::operator new(n, name, a, b, c, d);
     }
     static void operator delete(void* p) { ::operator delete(p); }
-    static void operator delete(void*, const char*, int, int, int, int) {}
+    static void operator delete(void*, const char*, int, int, const char*, int) {}
 };
 }
 namespace SP {
@@ -226,6 +226,18 @@ struct FactoryBase {
     FactoryBase() {}
 };
 }
+namespace App {
+struct ByteStream {
+    char pad00[8];
+    unsigned mPool;
+    int mCursor;
+    int mLimit;
+    unsigned char* mBase;
+    EA::IO::IStream* mSource;
+    unsigned char ReadByte();
+};
+}
+
 namespace SP {
 class cStringTableResourceFactory_s006b_6920 : public FactoryBase { public:
     // slots 3..8 padding, 9 = ReadResource (see 6b6bf0)
@@ -243,12 +255,12 @@ virtual void f8();
     IStreamSize* mp_read_stream;    // +0x18
 
     cStringTableResourceFactory_s006b_6920() {}
-    static void* operator new(unsigned int n, const char* name, int a, int b, int c, int d) {
-        return EA_ZoneObject_new(n, name, a, b, c, d);
+    static void* operator new(unsigned int n, const char* name, int a, int b, const char* c, int d) {
+        return EA::Allocator::ZoneObject::operator new(n, name, a, b, c, d);
     }
     static void operator delete(void* p) { ::operator delete(p); }
-    static void operator delete(void*, const char*, int, int, int, int) {}
-    char Read();                    // 0x006b6620
+    static void operator delete(void*, const char*, int, int, const char*, int) {}
+    __forceinline char Read() { return ((App::ByteStream*)this)->ReadByte(); }   // 0x006b6620
     bool Create(IResKeySrc* pSrc, StringTable** ppOut, uint32_t arg3, uint32_t type);   // 0x006b6bf0
 };
 }
@@ -371,20 +383,8 @@ void FUN_006b65d0()
 {}
 
 extern const unsigned gByteStreamReadChunkSize; // 0x01400f2c (512 bytes)
-namespace App {
-struct ByteStream {
-    char pad00[8];
-    unsigned mPool;
-    int mCursor;
-    int mLimit;
-    unsigned char* mBase;
-    EA::IO::IStream* mSource;
-    unsigned char ReadByte();
-};
-}
-
 // @ 0x006b6620
-unsigned char App::ByteStream::ReadByte()
+__declspec(noinline) unsigned char App::ByteStream::ReadByte()
 {
     unsigned char result = 0;
     int cur = mCursor;
@@ -455,7 +455,7 @@ bool SP::cStringManager::LoadAll()
     _ReadWriteBarrier();
     StringSetNode* const pEnd = mStringList.mpBucketArray[mStringList.mnBucketCount];
     while (pNode != pEnd) {
-        if (ok && pNode->value->Load(-1, -1, 0))
+        if (ok && ((SP::cString*)pNode->value)->Load(-1, -1, 0))
             ok = true;
         else
             ok = false;

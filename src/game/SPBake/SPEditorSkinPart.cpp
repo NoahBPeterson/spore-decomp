@@ -20,6 +20,7 @@ extern "C" char g_13f05a8[];
 #include "SPGonzago/VectorOperators.h"
 #include "SP/cIModelManager.h"
 #include "SP/Accessor.h"
+#include "EA/Stopwatch.h"
 struct StrWriter {  // defined in SPGonzago/SPCastingManager.cpp
     void Free();  // 0x004c0b80
 };
@@ -46,6 +47,12 @@ extern "C" const char kEditorAllocName[];   // 0x013eb430 ?kEditorAllocName@@3QB
 
 // ---- items of slice s004ca6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma pack(pop)
+struct Counted { int Release(); };                                      // 0x0040f360
+struct Elem38;
+struct Elem38Vector { Elem38* erase(Elem38* first, Elem38* last); };   // 0x004238c0
+struct TransformVec_s0041e090 { void resize(unsigned int n); };         // 0x0041e3b0
+struct Vector3_s0041ddb0;
+Vector3_s0041ddb0* __cdecl Vector3_Add(Vector3_s0041ddb0* a, const Vector3_s0041ddb0* b);   // 0x0041ddb0
 struct Vec3_s00cb2770 {
     float x, y, z;
     Vec3_s00cb2770() {}
@@ -57,7 +64,6 @@ struct cSPMatrix3_s004c_a6e0 {
 Vec3_s00cb2770 operator+(const Vec3_s00cb2770& a, const Vec3_s00cb2770& b);              // 0x0041DC10
 Vec3_s00cb2770 operator*(const Vec3_s00cb2770& v, const float& s);                   // 0x0041DCA0
 extern "C" Vec3_s00cb2770 Unchecked_idl0(const Vec3_s00cb2770& v, const cSPMatrix3_s004c_a6e0& m) throw(...);           // 0x0041DAF0
-Vec3_s00cb2770& operator+=(Vec3_s00cb2770& a, const Vec3_s00cb2770& b);                  // 0x0041DDB0
 static inline void AssignVector(Vec3_s00cb2770* pDst, const Vec3_s00cb2770& src)
 {
     pDst->x = src.x;
@@ -84,6 +90,7 @@ struct cSPTransform_s004c_a6e0 {  // size 0x38
         mModificationCount++;
     }
 };
+struct FixedVec64 { FixedVec64(unsigned int n, int value); };   // 0x00422740
 struct IndexMap {
     int* mpBegin;
     int* mpEnd;
@@ -91,7 +98,6 @@ struct IndexMap {
     uint32_t mAllocator[3];
     int mBuffer[64];
 
-    IndexMap(int n, int value);         // 0x00422740
     void DestroyBase();                 // 0x004C0B80 (VectorBase dtor)
     ~IndexMap()
     {
@@ -128,9 +134,7 @@ struct BoneVector {
 };
 struct TransformVector {
     cSPTransform_s004c_a6e0* mpBegin; cSPTransform_s004c_a6e0* mpEnd; cSPTransform_s004c_a6e0* mpCapacity; uint32_t mAlloc;
-    void erase(cSPTransform_s004c_a6e0* first, cSPTransform_s004c_a6e0* last); // 0x004238C0
-    void resize(unsigned int n);                                  // 0x0041E3B0
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { ((::Elem38Vector*)this)->erase((::Elem38*)mpBegin, (::Elem38*)mpEnd); }
     cSPTransform_s004c_a6e0* begin() { return mpBegin; }
 };
 struct RectVector {
@@ -749,7 +753,7 @@ namespace SP {
     void FUN_005098a0();                             // 0x005098a0
     void FUN_00509b20();                             // 0x00509b20
     void FUN_00508fd0();                             // 0x00508fd0
-    void FUN_005087b0();                             // 0x005087b0 TangentBuilder::BuildTangents
+    void BuildTangents();                            // 0x005087b0
 }; namespace SP { using ::MeshPaintTarget;
 }
 namespace SP {
@@ -1071,10 +1075,7 @@ class Stopwatch_s004cc190 {
 public:
     enum Units { kUnitsCycles = 0, kUnitsCPUCycles = 1, kUnitsNanoseconds = 2,
                  kUnitsMicroseconds = 3, kUnitsMilliseconds = 4, kUnitsSeconds = 5 };
-    Stopwatch_s004cc190(int units, bool bStartImmediately);      // 0x0093a560
-    uint64_t GetElapsedTime() const;                              // 0x0093a3a0
-    uint32_t GetElapsedTimeMs() const;                            // 0x0093a5e0
-    float GetElapsedTimeFloat() const { return (float)(int64_t)GetElapsedTime() * mfStopwatchCyclesToUnitsCoefficient; }
+    float GetElapsedTimeFloat() const { return (float)(int64_t)((const Stopwatch*)this)->GetElapsedTimeCycles() * mfStopwatchCyclesToUnitsCoefficient; }
     uint64_t mnStartTime;                                         // +0x00
     uint64_t mnTotalElapsedTime;                                  // +0x08
     int mnUnits;                                                  // +0x10
@@ -1103,10 +1104,9 @@ public:
     void* mpCapacity;
     eastl::sp_vector_allocator_s004cc190 mAllocator;
 };
-class cMWModel_s004cc190 {
+class cMWModel_s004cc190 : public ::Counted {
 public:
     void AddRef() { mnRefCount++; }
-    int Release();                                               // 0x0040f360
     void* mpWorld;                                                // +0x00
     eastl::bitset_s004cc190<32> mFlags;                           // +0x04
     uint32_t pad8[14];
@@ -1168,7 +1168,7 @@ bool SP::cSkinObject_s004c_a6e0::BuildSkeleton()
             uint32_t mAllocator[3];
             int mBuffer[64];
             __forceinline IndexMap4(int n, int value) {
-                ((IndexMap*)this)->IndexMap::IndexMap(n, value);
+                ((FixedVec64*)this)->FixedVec64::FixedVec64(n, value);
             }
             __forceinline ~IndexMap4() {
                 for (int* p = mpBegin; p < mpEnd; ++p) {
@@ -1234,7 +1234,7 @@ bool SP::cSkinObject_s004c_a6e0::BuildSkeleton()
     H::Scratch44();
     first->mNodes.resize(r);
     first->mBones.resize(k);
-    first->mBoneTransforms.resize(k);
+    ((TransformVec_s0041e090*)&first->mBoneTransforms)->resize(k);
     iter = first->mNodes.begin();
     nCount = first->mBones.begin();
     pBegin = first->mBoneTransforms.begin();
@@ -1259,7 +1259,7 @@ bool SP::cSkinObject_s004c_a6e0::BuildSkeleton()
             if (nSize == from->mNodeIndex) {
                 Vec3_s00cb2770 item(0.0f, -from->mJointLength, 0.0f);
                 H::TransformVec(item, from->mRotation);
-                item += from->mTranslation;
+                Vector3_Add((Vector3_s0041ddb0*)&item, (const Vector3_s0041ddb0*)&from->mTranslation);
                 iter[nSize].mPosition = item;
             } else {
                 iter[nSize].mPosition = from->mTranslation;
@@ -1447,7 +1447,7 @@ bool SP::cSkinObject_s004c_b340::BuildBones()
     ((SkinnerMesh*)pBegin)->PackAndRescaleCharts(kSkinUVChartPadding);
     if (!H::IsRenderThread())
         EA::Thread::ThreadSleep(0);
-    pBegin->FUN_005087b0();
+    pBegin->BuildTangents();
     if (!H::IsRenderThread())
         EA::Thread::ThreadSleep(0);
     pBegin->mState = 3;
@@ -1479,9 +1479,9 @@ void SP::SkinPartRetailTargets::Update(eastl::vector_s004cc190<SP::cSPEditorBloc
         useRealtime = false;
     BuildBlocks(blocks.begin(), blocks.size(), &mOrderedBlocks);
     if (useRealtime) {
-        EA::Stopwatch_s004cc190 timer(EA::Stopwatch_s004cc190::kUnitsMilliseconds, true);
+        EA::Stopwatch timer(EA::Stopwatch::kUnitsMilliseconds, true);
         Tessellate(mSkinResolution);
-        uint32_t elapsedMs = timer.GetElapsedTimeMs();
+        uint32_t elapsedMs = (uint32_t)timer.GetElapsedTime();
         if (elapsedMs > 20)
             mSkinResolution = Lerp_s004cc190(mSkinResolution, mSkinResolutionRealtime, 0.1f);
         else if (elapsedMs < 15)

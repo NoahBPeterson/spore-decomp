@@ -23,7 +23,7 @@ struct Obj : EA::Variant {
 };
 
 
-struct GlobalObj { void Method(); };
+class CBufferDraw { public: void Unlock(); };  // defined in SPGraphicsBufferDraw.cpp
 
 typedef unsigned int u32;
 
@@ -64,24 +64,25 @@ extern unsigned int g_015fcc54;
 extern "C" void FUN_0067cbc0(unsigned int p0) throw(...) { g_015fcc54 = p0; }
 
 // @ 0x0067cbd0
-extern unsigned int g_015fcc58;
-extern "C" void SP_SetLayerManager(unsigned int p0) throw(...) { g_015fcc58 = p0; }
+extern void* gCanvas;   // 0x015fcc58
+extern "C" void SP_SetLayerManager(unsigned int p0) throw(...) { gCanvas = (void*)p0; }
 
 // @ 0x0067cbf0
-extern unsigned int g_015fcc60;
-extern "C" void FUN_0067cbf0(unsigned int p0) throw(...) { g_015fcc60 = p0; }
+extern void* gCursorManager;   // 0x015fcc60
+extern "C" void FUN_0067cbf0(unsigned int p0) throw(...) { gCursorManager = (void*)p0; }
 
 // @ 0x0067cc20
-extern unsigned int g_015fcc6c;
-extern "C" void FUN_0067cc20(unsigned int p0) throw(...) { g_015fcc6c = p0; }
+extern void* gShadowWorld;   // 0x015fcc6c
+extern "C" void FUN_0067cc20(unsigned int p0) throw(...) { gShadowWorld = (void*)p0; }
 
 // @ 0x0067cc30
-extern unsigned int g_015fcc70;
-extern "C" void FUN_0067cc30(unsigned int p0) throw(...) { g_015fcc70 = p0; }
+namespace SP { class cPollinator; }
+extern SP::cPollinator* gPollinator;   // 0x015fcc70
+extern "C" void FUN_0067cc30(unsigned int p0) throw(...) { gPollinator = (SP::cPollinator*)p0; }
 
 // @ 0x0067cc40
-extern unsigned int g_015fcc74;
-extern "C" void FUN_0067cc40(unsigned int p0) throw(...) { g_015fcc74 = p0; }
+extern void* gObjectTemplateDB;   // 0x015fcc74
+extern "C" void FUN_0067cc40(unsigned int p0) throw(...) { gObjectTemplateDB = (void*)p0; }
 
 // @ 0x0067dde0
 extern unsigned int g_015fd8ec;
@@ -120,20 +121,22 @@ extern unsigned int g_015fd8ac;
 extern "C" void FUN_0067def0(unsigned int p0) throw(...) { g_015fd8ac = p0; }
 
 // @ 0x0067df10
-extern unsigned int g_015fd91c;
-extern "C" void FUN_0067df10(unsigned int p0) throw(...) { g_015fd91c = p0; }
+namespace SP { class cPropertyList; }
+extern SP::cPropertyList* gpAppPreferences;   // 0x015fd91c
+extern "C" void FUN_0067df10(unsigned int p0) throw(...) { gpAppPreferences = (SP::cPropertyList*)p0; }
 
 // @ 0x0067df20
-extern unsigned int g_015fd920;
-extern "C" void FUN_0067df20(unsigned int p0) throw(...) { g_015fd920 = p0; }
+struct CommandLine;
+extern CommandLine* gCommandLine;   // 0x015fd920
+extern "C" void FUN_0067df20(unsigned int p0) throw(...) { gCommandLine = (CommandLine*)p0; }
 
 // @ 0x0067df40
 extern unsigned int g_015fd8b8;
 extern "C" void FUN_0067df40(unsigned int p0) throw(...) { g_015fd8b8 = p0; }
 
 // @ 0x0067df60
-extern unsigned int g_015fd8c0;
-extern "C" void FUN_0067df60(unsigned int p0) throw(...) { g_015fd8c0 = p0; }
+extern void* gRenderer;   // 0x015fd8c0
+extern "C" void FUN_0067df60(unsigned int p0) throw(...) { gRenderer = (void*)p0; }
 
 // @ 0x0067df70
 extern unsigned int g_015fd8c8;
@@ -152,16 +155,17 @@ extern unsigned int g_015fd8d0;
 extern "C" void FUN_0067dfa0(unsigned int p0) throw(...) { g_015fd8d0 = p0; }
 
 // @ 0x0067dfb0
-extern unsigned int g_015fd8d4;
-extern "C" void FUN_0067dfb0(unsigned int p0) throw(...) { g_015fd8d4 = p0; }
+namespace SP { class cIGraphicsSystem; }
+extern SP::cIGraphicsSystem* gGraphicsSystem;   // 0x015fd8d4
+extern "C" void FUN_0067dfb0(unsigned int p0) throw(...) { gGraphicsSystem = (SP::cIGraphicsSystem*)p0; }
 
 // @ 0x0067dfc0
 extern unsigned int g_015fd8d8;
 extern "C" void FUN_0067dfc0(unsigned int p0) throw(...) { g_015fd8d8 = p0; }
 
 // @ 0x0067dfd0
-extern unsigned int g_015fd8dc;
-extern "C" void FUN_0067dfd0(unsigned int p0) throw(...) { g_015fd8dc = p0; }
+extern void* gTextureManager;   // 0x015fd8dc
+extern "C" void FUN_0067dfd0(unsigned int p0) throw(...) { gTextureManager = (void*)p0; }
 
 // @ 0x0067dfe0
 extern unsigned int g_015fd8e0;
@@ -172,40 +176,42 @@ extern unsigned int g_015fd8f0;
 extern "C" void FUN_0067e010(unsigned int p0) throw(...) { g_015fd8f0 = p0; }
 
 // @ 0x0067e020
-extern unsigned int g_015fd8f4;
-extern "C" void FUN_0067e020(unsigned int p0) throw(...) { g_015fd8f4 = p0; }
+namespace SP { class cIEffectsRenderer; }
+extern SP::cIEffectsRenderer* gEffectsRenderer;   // 0x015fd8f4
+extern "C" void FUN_0067e020(unsigned int p0) throw(...) { gEffectsRenderer = (SP::cIEffectsRenderer*)p0; }
 
 // @ 0x0067e030
 extern unsigned int g_015fd8a4;
 extern "C" void FUN_0067e030(unsigned int p0) throw(...) { g_015fd8a4 = p0; }
 
 // @ 0x0067e040
-extern unsigned int g_015fd8a8;
-extern "C" void FUN_0067e040(unsigned int p0) throw(...) { g_015fd8a8 = p0; }
+class IPropertyManager;
+extern IPropertyManager* g_pPropertyManager;   // 0x015fd8a8
+extern "C" void FUN_0067e040(unsigned int p0) throw(...) { g_pPropertyManager = (IPropertyManager*)p0; }
 
 // @ 0x0067e050
-extern unsigned int g_015fd918;
-extern "C" void FUN_0067e050(unsigned int p0) throw(...) { g_015fd918 = p0; }
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
+extern "C" void FUN_0067e050(unsigned int p0) throw(...) { SP::sAppProperties = (SP::cDirectPropertyList*)p0; }
 
 // @ 0x0067e060
-extern unsigned int g_015fd8f8;
-extern "C" void FUN_0067e060(unsigned int p0) throw(...) { g_015fd8f8 = p0; }
+extern void* gStatusDisplay;   // 0x015fd8f8
+extern "C" void FUN_0067e060(unsigned int p0) throw(...) { gStatusDisplay = (void*)p0; }
 
 // @ 0x0067e070
 extern unsigned int g_015fd8fc;
 void FUN_0067e070(unsigned int p0) { g_015fd8fc = p0; }
 
 // @ 0x0067e080
-extern unsigned int g_015fd900;
-extern "C" void FUN_0067e080(unsigned int p0) throw(...) { g_015fd900 = p0; }
+extern void* gIDGenerator;   // 0x015fd900
+extern "C" void FUN_0067e080(unsigned int p0) throw(...) { gIDGenerator = (void*)p0; }
 
 // @ 0x0067e0a0
 extern unsigned int g_015fd90c;
 extern "C" void FUN_0067e0a0(unsigned int p0) throw(...) { g_015fd90c = p0; }
 
 // @ 0x0067e0b0
-extern unsigned int g_015fd910;
-extern "C" void FUN_0067e0b0(unsigned int p0) throw(...) { g_015fd910 = p0; }
+extern void* gOnlineSystem;   // 0x015fd910
+extern "C" void FUN_0067e0b0(unsigned int p0) throw(...) { gOnlineSystem = (void*)p0; }
 
 // @ 0x0067e0c0
 extern unsigned int g_015fd928;
@@ -216,12 +222,17 @@ extern unsigned int g_015fd914;
 extern "C" void FUN_0067e0d0(unsigned int p0) throw(...) { g_015fd914 = p0; }
 
 // @ 0x0067fb50
-struct T_0067fb50 { T_0067fb50(); char d[104]; };
-extern "C" void* FUN_0067fb50() throw(...) { return new("T_0067fb50", 0, 0u, (const char*)0, 0) T_0067fb50; }
+struct CheatManager_s0067fab0;   // 104 bytes, defined in SPCheatManager.cpp
+CheatManager_s0067fab0* __fastcall CheatManager_s0067fab0_ctor(CheatManager_s0067fab0* p);
+extern "C" void* FUN_0067fb50() throw(...) {
+  CheatManager_s0067fab0* p = (CheatManager_s0067fab0*)operator new(104, "T_0067fb50", 0, 0u, (const char*)0, 0);
+  return p ? CheatManager_s0067fab0_ctor(p) : 0;
+}
 
 // @ 0x006895c0
-extern unsigned int g_015ff660;
-extern "C" unsigned int FUN_006895c0(unsigned int p) throw(...) { unsigned int o = g_015ff660; g_015ff660 = p; return o; }
+class CommandServerImpl;
+extern CommandServerImpl* gpCommandServer;   // 0x015ff660
+extern "C" unsigned int FUN_006895c0(unsigned int p) throw(...) { unsigned int o = (unsigned int)gpCommandServer; gpCommandServer = (CommandServerImpl*)p; return o; }
 
 // @ 0x0068c8c0
 struct PackText_0068d480 {
@@ -259,16 +270,17 @@ extern unsigned int g_01600778;
 extern "C" void FUN_006926e0(unsigned int p0) throw(...) { g_01600778 = p0; }
 
 // @ 0x0069e880
+struct RBNode;
 struct Tree {
   int pad; Anc2 a; unsigned size;
   int mAllocator;   // +0x18: the rbtree's allocator, which the copy constructor leaves alone
-  N* CloneTree(N* n, Anc2* p);
+  RBNode* CloneTree(RBNode* n, RBNode* p);
   Tree(const Tree& o);
 };
 Tree::Tree(const Tree& o) : a() {
   a.right = (N*)&a; a.left = (N*)&a; a.parent = 0; *(unsigned char*)&a.color = 0; size = 0;
   if (o.a.parent) {
-    a.parent = CloneTree(o.a.parent, &a);
+    a.parent = (N*)CloneTree((RBNode*)o.a.parent, (RBNode*)&a);
     a.right = Min(a.parent);
     a.left = Max(a.parent);
     size = o.size; }
@@ -382,7 +394,7 @@ void *Property::GetValueDouble() {
 }
 
 // @ 0x006a40a0
-extern "C" const char kEastlAllocFile[]; extern const char kAppZoneName[];
+extern "C" const char kEastlAllocFile[]; 
 extern "C" const char kAppZoneName[];
 struct V_006a40a0 { char* b; char* e; char* c;
   V_006a40a0* init(size_t n, int a);
@@ -406,8 +418,8 @@ extern char g_01531ce8;
 extern "C" void* FUN_006bb660() throw(...) { return &g_01531ce8; }
 
 // @ 0x006ddee0
-extern GlobalObj* g_01607728;
-void FUN_006ddee0() { g_01607728->Method(); }
+extern CBufferDraw* g_bufferDraw;   // 0x01607728
+void FUN_006ddee0() { g_bufferDraw->Unlock(); }
 
 // @ 0x006df090
 extern "C" void FUN_006df090(u32* first, u32* last, SynthPred pr) throw(...) {
@@ -510,10 +522,10 @@ struct cConfigManagerInit { cConfigManagerInit(); char d[180]; };
 extern "C" void* FUN_007cc390() throw(...) { return new("cConfigManagerInit", 0, 0u, (const char*)0, 0) cConfigManagerInit; }
 
 // @ 0x007d0ac0
-struct T_007d0ac0 {
+struct CloneTreeOwner { void* CloneTree(int* src, void* parent); };  // defined in SPAppGameModelDescription.cpp
+struct T_007d0ac0 : CloneTreeOwner {
   int pad; Anc2 a; unsigned size;
   int mAllocator;   // +0x18: the rbtree's allocator, which the copy constructor leaves alone
-  void *CloneTree(int *n, void *p);
   T_007d0ac0(const T_007d0ac0& o);
 };
 T_007d0ac0::T_007d0ac0(const T_007d0ac0& o) : a() {
@@ -526,11 +538,10 @@ T_007d0ac0::T_007d0ac0(const T_007d0ac0& o) : a() {
 }
 
 // @ 0x007d0b80
-struct T_007d0b80 {
+struct T_007d0b80 : CloneTreeOwner {
     static void __stdcall nuke(Nd*);
     int cmp; Nd* h_l; Nd* h_r; Nd* root; char color; unsigned n;
     
-    Nd* __thiscall copy(Nd*, Nd*);
     T_007d0b80& operator=(const T_007d0b80& x);
 };
 T_007d0b80& T_007d0b80::operator=(const T_007d0b80& x) {
@@ -538,7 +549,7 @@ T_007d0b80& T_007d0b80::operator=(const T_007d0b80& x) {
             nuke(root);
             h_l = (Nd*)&h_l; h_r = (Nd*)&h_l; root = 0; color = 0; n = 0;
             if (x.root) {
-                root = copy(x.root, (Nd*)&h_l);
+                root = (Nd*)CloneTree((int*)x.root, &h_l);
                 Nd* a = root; while (a->l) a = a->l; h_l = a;
                 Nd* b = root; while (b->r) b = b->r; h_r = b;
                 n = x.n;
@@ -623,7 +634,6 @@ cIJobManager* GetJobManager() { return (cIJobManager*)g_01600508; }
 }
 unsigned int g_015fd8bc;   // 0x015fd8bc
 
-extern void* gObjectTemplateDB;   // 0x015fcc74 (SPAccessor.cpp)
 namespace SP {
 // @ 0x0067cb40
 void* ObjectTemplateDB() { return gObjectTemplateDB; }

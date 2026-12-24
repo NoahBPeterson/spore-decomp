@@ -122,8 +122,9 @@ struct AudioFormat {
     char pad0[0x0C];
     f32  mfSampleRate; // +0x0C
 };
-struct PosDst_s0114_e990 { u32 pos; f32* dst; };
-PosDst_s0114_e990 InterpRamp(u32 pos, s32 step, u32 end, const f32* src, f32* dst); // 0x0114e780
+namespace rw { namespace audio { namespace core {
+PosDst InterpRamp(u32 pos, s32 step, u32 end, const f32* src, f32* dst); // 0x0114e780
+} } }
 class Resample_s0114_e990 { public:
     char pad0[0x08];
     void* mpVoice;          // +0x08
@@ -144,13 +145,12 @@ class Resample_s0114_e990 { public:
     f32  mfRampPrev;        // +0x50
     f32  mfRampCur;         // +0x54
 
-    void SetResampleIncrement(f32 ratio);   // 0x0114e860
 };
 // ---- items of slice s0114e990 end
 
 // @ 0x0114e780
 namespace rw { namespace audio { namespace core {
-PosDst InterpRamp(u32 pos, s32 step, u32 end, const f32* src, f32* dst)
+__declspec(noinline) PosDst InterpRamp(u32 pos, s32 step, u32 end, const f32* src, f32* dst)
 {
     if (pos < end) {
         static volatile const f32 kFracBias = -128.0f;  // 0xC3000000
@@ -194,7 +194,7 @@ struct VoiceLatency_0114e860 {
     f32 mfLatency;                   // +0x28
 };
 static inline f32 Smaller_0114e860(f32 a, f32 b) { return a < b ? a : b; }
-void Resample::SetResampleIncrement(f32 ratio)
+__declspec(noinline) void Resample::SetResampleIncrement(f32 ratio)
 {
     mfRequestedRatio = ratio;
     if (ratio >= 4.0f)
@@ -222,7 +222,7 @@ int ResamplePreProcess(Resample* self, AudioProcessContext* ctx, s32 a3, s32 out
 
         if (!(1.5258789e-05f > fabsf(ratio - self->mfRequestedRatio))) {
             self->miAcc16_16 = 0;
-            self->SetResampleIncrement(ratio);
+            ((rw::audio::core::Resample*)self)->SetResampleIncrement(ratio);
         }
 
         ctx->mfResampleGain = self->mfActualRatio * ctx->mfResampleGain;
@@ -259,7 +259,7 @@ int __cdecl ResampleProcess(Resample_s0114_e990* self, AudioProcessContext_s0114
         if (self->mfPrevRate != rate)
         {
             self->miAcc16_16 = 0;
-            self->SetResampleIncrement((rate / fmtRate) * self->mfPitch);
+            ((rw::audio::core::Resample*)self)->SetResampleIncrement((rate / fmtRate) * self->mfPitch);
             self->mfPrevRate = rate;
         }
 
@@ -341,7 +341,7 @@ int __cdecl ResampleProcess(Resample_s0114_e990* self, AudioProcessContext_s0114
                     p -= 0x10000;
                 }
 
-                PosDst_s0114_e990 r = InterpRamp(p, step, end, src, dst);
+                rw::audio::core::PosDst r = rw::audio::core::InterpRamp(p, step, end, src, dst);
                 p = r.pos;
                 dst = r.dst;
             }

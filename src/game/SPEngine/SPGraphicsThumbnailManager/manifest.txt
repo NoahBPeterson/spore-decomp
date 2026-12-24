@@ -4,7 +4,7 @@
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?f@W27a0@@QAEXHHHH@Z  007b27a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?f@W27e0@@QAEXHHHHH@Z  007b27e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?set@W2820@@QAEXPAUPair@@000M@Z  007b2820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?FUN_007b2970@@YGXPAUP2970@@@Z  007b2970  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?FUN_007b2970@cThumbnailManager_s007c_0780@@QAEXPAUP2970@@@Z  007b2970  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?f@W39d0@@QAEXXZ  007b39d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?set@W3a30@@QAEXHPAM@Z  007b3a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Fn@ItemList@@QAEXHHHH@Z  007b49f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -22,7 +22,7 @@
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?AddFilter@cFilterChainJob@@QAEHPAUIRel@@@Z  007b9750  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Teardown@TerrainMgr@@QAEXXZ  007b9e80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?DilateWithoutAODone@cThumbnailManager_s007b_ced0@@QAEXPAUDilateMsg@@@Z  007bd4c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?PaletteJobInfo_Shutdown@@YGXPAUcPaletteJobInfo@@@Z  007bd500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?PaletteJobInfo_Shutdown@cThumbnailManager_s007c_0780@@QAEXPAUcPaletteJobInfo@@@Z  007bd500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Shutdown@cPaletteThumbnailJob@@QAEXXZ  007bd540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Shutdown@cEditorJobInfo@@QAEXXZ  007bd5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Shutdown@cEditorThumbnailJob@@QAEXXZ  007bd640  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

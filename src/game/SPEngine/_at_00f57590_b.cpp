@@ -70,10 +70,10 @@ struct CmdSink3 {
 };
 
 // @ 0x00f58230
-extern int DAT_015b0c00[];          // 0x015b0c00
+namespace s00f5e910_swarm { namespace EA { namespace Swarm { extern void* g_particleAdvanceTable[]; } } } // 0x015b0c00
 
 void __cdecl SetCloudGlobal(int index, int value)
 {
-    DAT_015b0c00[index] = value;
+    s00f5e910_swarm::EA::Swarm::g_particleAdvanceTable[index] = (void*)value;
 }
 

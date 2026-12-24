@@ -10,11 +10,11 @@ typedef unsigned int uint;
 
 // ---------------------------------------------------------------- globals
 extern uint8_t  g_14f7d94[];      // 0x014f7d94  D3D9 vertex-declaration format table (6 dwords)
-extern uint8_t  g_15d0840[];      // 0x015d0840  D3D9 sampler/state table (59 dwords)
-extern void    (*g_15d092c_fn)(void*);  // 0x015d092c  device-caps filter callback
-extern void*    g_15d0930;        // 0x015d0930  deviceInfoPtr (points at the device-info block)
-extern "C" unsigned char g_013cc0e0[];  // 0x013cc0e0  kernel32 GetVersionExA, IAT slot
-extern "C" unsigned char g_015d0930[];  // 0x015d0930  deviceInfoPtr
+uint8_t  g_15d0840[59 * 4] = {0};      // 0x015d0840  D3D9 sampler/state table (59 dwords)
+void (*g_15d092c_fn)(void*) = 0;  // 0x015d092c  device-caps filter callback
+extern void* g_15d0930;     // 0x015d0930  deviceInfoPtr (points at the device-info block)
+extern "C" __declspec(dllimport) int __stdcall GetVersionExA(void*);
+
 extern "C" __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);   // msvcr90, IAT slot 0x013cc4a0
 
 struct D3D9Enum {
@@ -84,26 +84,26 @@ extern "C" void __cdecl FUN_011f8b00(void)
     memset((void*)(t1006), (int)((int)0), (unsigned int)((int)156));
     t1009 = (int)((int)&v_l164);
     (*(int*)&v_l164[0]) = (int)((int)156);
-    ((void (__stdcall*)(unsigned int))(*(int*)g_013cc0e0))((unsigned int)(t1009));
-    t1013 = (int)((int)(*(int*)g_015d0930));
+    GetVersionExA((void*)(t1009));
+    t1013 = (int)((int)(*(int*)&g_15d0930));
     t1014 = (int)((*(int*)&v_l164[1]));
     *(int*)((char*)(t1013) + 360) = (int)(t1014);
-    t1015 = (int)((int)(*(int*)g_015d0930));
+    t1015 = (int)((int)(*(int*)&g_15d0930));
     t1016 = (int)((*(int*)&v_l164[2]));
     *(int*)((char*)(t1015) + 364) = (int)(t1016);
-    t1017 = (int)((int)(*(int*)g_015d0930));
+    t1017 = (int)((int)(*(int*)&g_15d0930));
     t1018 = (int)((*(int*)&v_l164[3]));
     *(int*)((char*)(t1017) + 368) = (int)(t1018);
-    t1019 = (int)((int)(*(int*)g_015d0930));
+    t1019 = (int)((int)(*(int*)&g_15d0930));
     t1020 = (int)((*(int*)&v_l164[4]));
     *(int*)((char*)(t1019) + 372) = (int)(t1020);
-    t1021 = (int)((int)(*(int*)g_015d0930));
+    t1021 = (int)((int)(*(int*)&g_15d0930));
     t1022 = (unsigned short)((*(unsigned short*)&v_l164[37]));
     *(unsigned short*)((char*)(t1021) + 376) = (unsigned short)(t1022);
-    t1023 = (int)((int)(*(int*)g_015d0930));
+    t1023 = (int)((int)(*(int*)&g_15d0930));
     t1024 = (unsigned short)((*(unsigned short*)((char*)&v_l164[0] + 150)));
     *(unsigned short*)((char*)(t1023) + 378) = (unsigned short)(t1024);
-    t1025 = (int)((int)(*(int*)g_015d0930));
+    t1025 = (int)((int)(*(int*)&g_15d0930));
     t1026 = (int)(t1025 + (int)380);
     t1028 = (int)((int)&v_l164[5]);
     memcpy((void*)(t1026), (const void*)(t1028), (unsigned int)((int)128));

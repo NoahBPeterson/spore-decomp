@@ -1,0 +1,4 @@
+0169ebc0 SP::sAirRaidTimer
+0169ebe0 SP::spAirRaidEffect
+0169ebf4 SP::sAirRaidSirenMatrix
+0169ec18 SP::sAirRaidSirenOffset

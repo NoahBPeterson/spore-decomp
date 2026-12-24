@@ -93,7 +93,7 @@ extern const Vec3 kVector3Zero;         // 0x016d6710
 extern "C" const Matrix3 kMatrix3Identity_16d6db0;  // 0x016d6db0
 uint32_t gTerrainVector3ArrayIDs[4] = { 0x4bf10436, 0xba2b0967, 0xe5d4840d, 0xa219cc45 };  // 0x014911c0
 float gTerraformColor[4];        // 0x016d671c
-extern "C" const float kVector3Zero_16d6710;   // 0x016d6710
+extern const float kBaseSamplePointX;   // 0x016d6710
 extern const float kBaseSamplePointY;   // 0x016d6714
 extern const float kBaseSamplePointZ;   // 0x016d6718
 extern const float kInvThirtyOne;       // 0x01432214 (1/31)
@@ -112,9 +112,15 @@ void __cdecl operator delete[](void* p);  // 0x00f47380
 
 // SetPosition (0x00fbacb0): Matrix33T method shape and the cSPTransform-shaped POD.
 struct Matrix33T_s00fbacb0 {
-    void Assign(const void* src);                       // 0x0041cb40
-    void Build(const float* pos, const float* dir);     // 0x006bac90
-    void BuildBasis(float* out);                        // 0x006b9440
+    __forceinline void Assign(const void* src)          // 0x0041cb40
+    {
+        ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)src);
+    }
+    __forceinline void Build(const float* pos, const float* dir)  // 0x006bac90
+    {
+        ((XForm2*)this)->SetB((int)pos, (int)dir);
+    }
+    __forceinline void BuildBasis(float* out) { ((BasisM*)this)->Build(out); }  // 0x006b9440
 };
 struct TransformP_s00fbacb0 {
     uint16_t field00;                                   // +0x00
@@ -150,7 +156,7 @@ void Matrix3FromQuaternion_s00fbad70(Matrix33_s00fbad70* out, const Vec3* axis,
 
 // The retail-offset stand-in shared by 0x00fbc130 / 0x00fbc770 / 0x00fbcc20 / 0x00fbcd80.
 struct Key_s00fbc130 { uint32_t mInstance, mType, mGroup; };
-extern "C" bool GetPropertyAsKey_00fbc130(SP::cPropertyList const*, unsigned int, Key_s00fbc130*) throw(...);  // 0x006a1250
+extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, Key_s00fbc130*) throw(...);  // 0x006a1250
 void __cdecl TextureManager_00fbc130(Key_s00fbc130* out, Key_s00fbc130 key);  // 0x00fba2f0
 void __cdecl RGBToHSL_00fbc770(Vec3 rgb, float* p0, float* p1, float* p2);  // 0x0067ff30
 void __cdecl HSLToRGB_00fbc770(Vec3 hsl, Vec3* out);  // 0x0067fe30
@@ -183,7 +189,10 @@ struct IEffectsManager_00fbc130 {
     virtual void v50();
     virtual IEffect_00fbc130* GetEffect(unsigned int id);  // +0x54
 };
-struct Sub13c_00fbcd80 { void Cleanup(); };            // 0x00fb9f40
+void __fastcall FUN_00fb9f40(int self);
+struct Sub13c_00fbcd80 {
+    __forceinline void Cleanup() { FUN_00fb9f40((int)this); }  // 0x00fb9f40
+};
 struct IGameMode_00fbc770;
 struct IApp_00fbc770 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -192,7 +201,9 @@ struct IApp_00fbc770 {
     virtual void v30(); virtual void v34();
     virtual IGameMode_00fbc770* GetActiveMode();        // +0x38
 };
-namespace SP { IApp_00fbc770* __cdecl App_00fbc770(); }  // 0x0067dd10
+namespace SP {
+__forceinline IApp_00fbc770* App_00fbc770() { return (IApp_00fbc770*)App(); }  // 0x0067dd10
+}
 extern int gLightCountA_00fbc770;                       // 0x015b15c8
 extern float gLightBlend_00fbc770;                      // 0x015b15c4
 extern int gLightCountB_00fbc770;                       // 0x015b15cc
@@ -255,9 +266,20 @@ void* __cdecl SpNew_00fbb1a0(unsigned int size, int align, int a3, const char* n
 float* __cdecl ScaleHSL_00fbb1a0(float* out, Vec3 c, float sS, float sL);  // 0x00fb8fc0
 void __cdecl BuildPaintTexture_00fbbc00(void* p1, void* p2, void* p3, void* p4,
                                         void* p5, void* p6, void* p7);   // 0x00fb8790
+struct Locked;
+struct Raster_s011e_ec00 {  // defined in RenderWare/rwgdrvrast.cpp
+    Raster_s011e_ec00* Lock(unsigned int level, unsigned char flags, Locked& locked);
+    Raster_s011e_ec00* Unlock(Locked& locked);
+};
 struct TexVtbl_00fbb1a0 {
-    int Lock(int a, int b, void** out);                          // 0x0011ef750
-    void Unlock(void* h);                                        // 0x0011ef880
+    __forceinline int Lock(int a, int b, void** out)             // 0x0011ef750
+    {
+        return (int)((Raster_s011e_ec00*)this)->Lock(a, (unsigned char)b, *(Locked*)out);
+    }
+    __forceinline void Unlock(void* h)                           // 0x0011ef880
+    {
+        ((Raster_s011e_ec00*)this)->Unlock(*(Locked*)h);
+    }
 };
 struct ColorRGB_00fbb1a0 {
     float r, g, b;
@@ -333,12 +355,29 @@ struct cImage32_s00fbf570 {
 };
 struct cCamera_s00fbf570 { uint32_t pad00[12]; Vec3 mPosition; };    // +0x30
 struct cCurve_s00fbf570 { uint32_t data[5]; };
-float __cdecl EvalCurve_s00fbf570(const cCurve_s00fbf570* curve, float t);  // 0x00fb9870
-Vec3 __cdecl EvalColorCurve_s00fbf570(const cCurve_s00fbf570* curve, float t);  // 0x00fb9950
-float __cdecl GetAltitude_s00fbf570(const Vec3* p);                   // 0x00fc2ab0
+double EvalCurve_s00fbf570(void* curve, float t);                     // 0x00fb9870
+__forceinline float EvalCurve_s00fbf570(const cCurve_s00fbf570* curve, float t)
+{
+    return (float)EvalCurve_s00fbf570((void*)curve, t);
+}
+void FUN_00fb9950(float* out, int* curve, float t);
+__forceinline Vec3 EvalColorCurve_s00fbf570(const cCurve_s00fbf570* curve, float t)  // 0x00fb9950
+{
+    Vec3 color;
+    FUN_00fb9950(&color.x, (int*)curve, t);
+    return color;
+}
+extern "C" long double TerraScatter(void* scatter) throw(...);        // 0x00fc2ab0
+__forceinline float GetAltitude_s00fbf570(const Vec3* p) { return (float)TerraScatter((void*)p); }
 struct cTerrainEditor_s00fbf570 { bool IsActive(); };                 // 0x00f678a0
-namespace SP { cTerrainEditor_s00fbf570* __cdecl TerrainEditor_s00fbf570(); }  // 0x00f48a70
-bool __cdecl IsWorldFlagSet_s00fbf570(int flag);                      // 0x00685520
+namespace SP {
+__forceinline cTerrainEditor_s00fbf570* TerrainEditor_s00fbf570()      // 0x00f48a70
+{
+    return (cTerrainEditor_s00fbf570*)TerrainEditor();
+}
+}
+unsigned char __cdecl FUN_00685520(int flag);
+__forceinline bool IsWorldFlagSet_s00fbf570(int flag) { return FUN_00685520(flag) != 0; }
 struct IRenderer_s00fbf570 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -355,8 +394,14 @@ struct IRenderer_s00fbf570 {
     virtual void SetFogAmount(float f);                              // +0xbc
     virtual void SetAtmosphereAmount(float f);                       // +0xc0
 };
-IRenderer_s00fbf570* __cdecl GetRenderer_s00fbf570();                 // 0x0067de00
-void __cdecl SetShaderConstant_s00fbf570(unsigned short id, void *data, char count);  // 0x00777ae0
+struct IEffectsRenderer;
+namespace SP { extern "C" IEffectsRenderer* EffectsRenderer() throw(...); }  // 0x0067de00
+__forceinline IRenderer_s00fbf570* GetRenderer_s00fbf570() { return (IRenderer_s00fbf570*)SP::EffectsRenderer(); }
+void FUN_00777ae0(unsigned short id, void* data, char count);
+__forceinline void SetShaderConstant_s00fbf570(unsigned short id, void* data, char count)
+{
+    FUN_00777ae0(id, data, count);
+}
 struct cLightingParams_s00fbf570 {
     float mSunIntensity;      // +0x00
     float mShadowIntensity;   // +0x04
@@ -381,7 +426,12 @@ struct ILightingManager_s00fbf570 {
     virtual void SetSunLights(const Vec4* sunDir, int count, cLightBuffer_s00fbf570* lights);  // +0x28
     virtual void SetParams(const cLightingParams_s00fbf570* params);                            // +0x2c
 };
-namespace SP { ILightingManager_s00fbf570* __cdecl LightingManager_s00fbf570(); }  // 0x0067dd90
+namespace SP {
+__forceinline ILightingManager_s00fbf570* LightingManager_s00fbf570()      // 0x0067dd90
+{
+    return (ILightingManager_s00fbf570*)LightingManager();
+}
+}
 struct cLightColor_s00fbf570 { float mAlpha; float mScaleA; float mScaleB; float pad; };
 struct cTerrainStateMgr_s00fbf570 {
     uint32_t pad000;
@@ -475,15 +525,21 @@ struct cTerrainStateMgr_s00fbf570 {
     uint32_t pad620[103];
     bool mbUpdateSeasons;                   // +0x7bc
 
-    void Initialize();                                               // 0x00fbe7d0
+    __forceinline void Initialize();                                 // 0x00fbe7d0
     void ApplyTuning();                                              // 0x00fb8ae0
-    float UpdateSeasons(float v);                                    // 0x00fbd8b0
+    __forceinline float UpdateSeasons(float v);                      // 0x00fbd8b0
     float ComputeAmbient();                                          // 0x00fb88d0
-    void SetCloudCover(float t, int flags);                          // 0x00fbc770
+    __forceinline void SetCloudCover(float t, int flags)             // 0x00fbc770
+    {
+        ((cTerrainStateMgr_00fbc130*)this)->UpdateLightColors(t, flags != 0);
+    }
     void ComputeSunLight(Vec2* out, float altitude, int a);          // 0x00fb9610
     float GetSunAngleFactor(float altitude);                         // 0x00fb9740
-    void UpdateWater();                                              // 0x00fbdc60
-    void BuildSunLights(cLightBuffer_s00fbf570* out, int flags);     // 0x00fbc290
+    __forceinline void UpdateWater();                                // 0x00fbdc60
+    __forceinline void BuildSunLights(cLightBuffer_s00fbf570* out, int flags)  // 0x00fbc290
+    {
+        ((cTerrainStateMgr_00fbc130*)this)->ComputeLightColors((float*)out, flags != 0);
+    }
 
     __forceinline void SetLight(int i)
     {
@@ -715,13 +771,12 @@ extern "C" IEffectsRenderer* EffectsRenderer() throw(...);                      
 float __cdecl CalculateTerraformScore(float, float);          // 0x00fc2040
 }  // namespace SP
 
-unsigned char __cdecl IsWorldFlagSet(int flag);                                                      // 0x00685520
+__forceinline unsigned char IsWorldFlagSet(int flag) { return FUN_00685520(flag); }                  // 0x00685520
 extern "C" bool GetPropertyAsVector3Array_006a0990(SP::cPropertyList* list, uint32_t id, int* count, Vec3** data) throw(...);// 0x006a0990
 
 struct cPlanetLike;
 Vec3* TransformRampColor(Vec3* out, float x, float y, float z, float a, float b);               // 0x00fb8fc0
 Vec3* TransformRampColor(Vec3* out, Vec3Copy c, float a, float b);                              // 0x00fb8fc0
-extern "C" float10 TerraScatter(void* scatter) throw(...);                                                     // 0x00fc2ab0
 
 inline void ReadFloat(SP::cPropertyList* list, uint32_t id, float& dst)
 {
@@ -812,6 +867,14 @@ struct ImageRef {
 
 struct AssignTag { AssignTag() {} };  // eastl tag type with a user constructor
 
+struct Vec20B {  // defined in SPBake/_at_00473500.cpp
+    Vec20B& operator=(const Vec20B& src);
+};
+struct Pair8;
+template <class T, int A> struct vector {  // defined in SPGonzago/_at_00470000.cpp
+    vector& operator=(const vector& x);
+};
+
 struct Vector3Array {
     Vec3* mpBegin;
     Vec3* mpEnd;
@@ -819,7 +882,11 @@ struct Vector3Array {
     uint32_t mAllocator[2];
     void DoAssign(Vec3* first, Vec3* last, AssignTag tag);  // 0x0056fee0
     void assign(Vec3* first, Vec3* last) { DoAssign(first, last, AssignTag()); }
-    Vector3Array& operator=(const Vector3Array& other);
+    __forceinline Vector3Array& operator=(const Vector3Array& other)  // 0x00473500
+    {
+        *(Vec20B*)this = *(const Vec20B*)&other;
+        return *this;
+    }
     __forceinline void erase(Vec3* first, Vec3* last)
     {
         Vec3* d = first;
@@ -836,7 +903,11 @@ struct Vector2Array {
     uint32_t mAllocator[2];
     void DoAssign(Vec2* first, Vec2* last, AssignTag tag);  // 0x00fbdf80
     void assign(Vec2* first, Vec2* last) { DoAssign(first, last, AssignTag()); }
-    Vector2Array& operator=(const Vector2Array& other);
+    __forceinline Vector2Array& operator=(const Vector2Array& other)  // 0x00473b00
+    {
+        *(vector<Pair8, 4>*)this = *(const vector<Pair8, 4>*)&other;
+        return *this;
+    }
     __forceinline void erase(Vec2* first, Vec2* last)
     {
         Vec2* d = first;
@@ -874,12 +945,24 @@ struct FloatVector {
     void clearInline() { eraseInline(mpBegin, mpEnd); }
 };
 
+namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
+struct sp_vector_allocator_s5690;
+template <class T, class A> class vector_s5690 {
+public:
+    void DoInsertValue(T* position, const T& value);
+};
+} }
+typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> RampInsertVector;
+
 struct Vector3Vector {
     Vec3* mpBegin;             // +0x00
     Vec3* mpEnd;               // +0x04
     Vec3* mpCapacity;          // +0x08
     uint32_t mAllocator[2];    // +0x0c
-    void DoInsertValue(Vec3* pos, const Vec3* value);  // 0x004b5ad0
+    __forceinline void DoInsertValue(Vec3* pos, const Vec3* value)  // 0x004b5ad0
+    {
+        ((RampInsertVector*)this)->DoInsertValue((cSPVector3*)pos, *(const cSPVector3*)value);
+    }
     __declspec(noinline) void InsertRampValue(Vec3* pos, const Vec3* value);  // 0x004b5ad0
     void clear() { ((Vec12*)this)->erase((T12*)mpBegin, (T12*)mpEnd); }
     void push_back(const Vec3& val)
@@ -932,7 +1015,10 @@ struct RampVector {
     }
     int size() const { return (int)(mpEnd - mpBegin); }
     RampPoint& operator[](int i) { return mpBegin[i]; }
-    void DoInsertValue(RampPoint* pos, const RampPoint& value);  // 0x004b5ad0
+    __forceinline void DoInsertValue(RampPoint* pos, const RampPoint& value)  // 0x004b5ad0
+    {
+        ((RampInsertVector*)this)->DoInsertValue((cSPVector3*)pos, *(const cSPVector3*)&value);
+    }
     void push_back(const RampPoint& value)
     {
         if (mpEnd < mpCapacity)
@@ -981,8 +1067,8 @@ struct PlanarDef {
     Vector3Array mFogAtmo;               // +0x78
     Vector2Array mFogBias;               // +0x8c
     PlanarDef() {}
-    PlanarDef(const PlanarDef& o);       // 0x00fbe390
-    PlanarDef& operator=(const PlanarDef& other);
+    PlanarDef& Assign(const PlanarDef& o);     // 0x00fbe390
+    __forceinline PlanarDef& operator=(const PlanarDef& o) { return Assign(o); }
 };
 typedef char sizeof_check_PlanarDef[(sizeof(PlanarDef) == 0xa0) ? 1 : -1];
 
@@ -1032,8 +1118,7 @@ struct StateOutputParms {
     Vector3Vector mRampColors;  // +0x48
     float mRampWeights[13];     // +0x5c
     StateOutputParms() {}
-    StateOutputParms(const StateOutputParms& o);  // 0x00fbe410
-    StateOutputParms& operator=(const StateOutputParms& other);
+    StateOutputParms& operator=(const StateOutputParms& o);  // 0x00fbe410
 };
 typedef char sizeof_check_StateOutputParms[(sizeof(StateOutputParms) == 0x90) ? 1 : -1];
 
@@ -1080,10 +1165,16 @@ struct TerrainStateParms {
     StateOutputParms mOutputParms;   // +0x25c (mgr +0x264)
 
     TerrainStateParms* Reset();                                     // 0x00fbe050
-    void DestroySubObjects();                                       // 0x00fbcd80
+    __forceinline void DestroySubObjects()                          // 0x00fbcd80
+    {
+        ((cTerrainStateMgr_00fbc130*)this)->DestroySubObjects();
+    }
     TerrainStateParms& operator=(const TerrainStateParms& other);
 };
 typedef char sizeof_check_TerrainStateParms[(sizeof(TerrainStateParms) == 0x2ec) ? 1 : -1];
+
+struct TerrainResources;
+void __fastcall FUN_00fb9fc0(TerrainResources* resources);
 
 struct RenderState {
     ImageRef images[14];                        // +0x000 (mgr +0x2f4)
@@ -1122,7 +1213,7 @@ struct RenderState {
     uint32_t w268, w26c, w270, w274, w278, w27c, w280, w284;
     uint32_t w288, w28c, w290, w294, w298, w29c, w2a0, w2a4;
     Quad tail;                 // +0x2a8 (mgr +0x59c)
-    void ReleaseImages();      // 0x00fb9fc0
+    __forceinline void ReleaseImages() { FUN_00fb9fc0((TerrainResources*)this); }  // 0x00fb9fc0
     __declspec(noinline) RenderState& operator=(const RenderState& o);  // 0x00fbce30
 };
 typedef char sizeof_check_RenderState[(sizeof(RenderState) == 0x2b8) ? 1 : -1];
@@ -1131,6 +1222,10 @@ typedef char sizeof_check_RenderState[(sizeof(RenderState) == 0x2b8) ? 1 : -1];
 // cStateParms is 0x2ec at +0x008, RenderState is 0x2b8 at +0x2f4, mDoUpdate is at +0x5ac,
 // and retail appends a 101-float height histogram (+0x628), mHistogramValid (+0x7bc),
 // and three 0x180-byte tables (+0x7c0..+0xc40) vs dev sizeof 0x6d0.
+struct cTerrainMapSet_s00f9_2500 {  // defined in SPTerrain/MoreSmallFunctions.cpp
+    void SetCliffGradients(float minGradient, float maxGradient);
+};
+
 struct cPlanetLike {
     ITerrainSphereRetail* mpTerrainSphere;                  // +0x000
     SP::cTerrainMapSet* mpMapSet;                           // +0x004
@@ -1181,10 +1276,13 @@ struct cPlanetLike {
     RampVector GetRampColors(bool transformed);             // 0x00fbf430
     void Reset(bool updateNow);                             // 0x00fc04b0
 
-    void SetTemperature(float t);                           // 0x00fbcc20
-    void BuildHeightHistogram();                            // 0x00fbb1a0
-    void ExportRampTexture();                               // 0x00fbbc00
-    void UpdateLightColors(float phase, bool flag);         // 0x00fbc770
+    __forceinline void SetTemperature(float t) { ((cTerrainStateMgr_00fbc130*)this)->SetTemperature(t); }  // 0x00fbcc20
+    __forceinline void BuildHeightHistogram() { ((PlanetColor_s00fbb1a0*)this)->BuildHeightHistogram(); }  // 0x00fbb1a0
+    __forceinline void ExportRampTexture() { ((PlanetColor_s00fbb1a0*)this)->ExportRampTextureEx(); }  // 0x00fbbc00
+    __forceinline void UpdateLightColors(float phase, bool flag)  // 0x00fbc770
+    {
+        ((cTerrainStateMgr_00fbc130*)this)->UpdateLightColors(phase, flag);
+    }
     void SetPosition(const Vec3& p);                        // 0x00fbacb0
     void UpdateFromDefinition(SP::cPropertyList* def);       // 0x00fbc130
     void ApplyTuning();                                     // 0x00fb8ae0
@@ -1196,7 +1294,12 @@ struct cPlanetLike {
 };
 typedef char sizeof_check_TerrainStateMgrLayout[(sizeof(cPlanetLike) == 0xc40) ? 1 : -1];
 
+void cTerrainStateMgr_s00fbf570::Initialize() { ((cPlanetLike*)this)->Initialize(); }
+float cTerrainStateMgr_s00fbf570::UpdateSeasons(float v) { return ((cPlanetLike*)this)->HeightToRatio(v); }
+void cTerrainStateMgr_s00fbf570::UpdateWater() { ((cPlanetLike*)this)->UpdateEffects(); }
+
 // Static terrain resource globals
+TerrainStateParms gCoreState;                    // 0x016d6788
 extern AutoRef g16d6ab8;
 extern AutoRef g16d6ab4;
 extern AutoRef g16d6abc;
@@ -1206,24 +1309,16 @@ extern AutoRef g16d6ac8;
 extern ImageRef g16d6aa8, g16d6aa0, g16d6a78, g16d6a7c, g16d6a80, g16d6a8c, g16d6a90, g16d6a94,
     g16d6a98, g16d6a9c, g16d6a84, g16d6a88, g16d6aa4;
 extern AutoRef g16d6ab0;
-extern AutoRef g16d698c;
-extern AutoRef g16d6990;
-extern AutoRef g16d6994;
-extern AutoRef g16d6998;
-extern AutoRef g16d6974;
 extern AutoRef g16d6acc;
-extern AutoRef g16d6d30[16];
-extern AutoRef g16d6d70[16];
-
-extern IRefCountedObj* gTerrainLayers[];                // 0x016d6d30
-extern IRefCountedObj* gTerrainLayers2[];               // 0x016d6d70
-extern IRefCountedObj* gTerrainRefA;                    // 0x016d6990
-extern IRefCountedObj* gTerrainRefB;                    // 0x016d6994
-extern IRefCountedObj* gTerrainRefC;                    // 0x016d6998
-extern IRefCountedObj* gTerrainRefD;                    // 0x016d6974
-TerrainStateParms gCoreState;                    // 0x016d6788
+extern AutoRef gTerrainLayers[16];                      // 0x016d6d30
+extern AutoRef gTerrainLayers2[16];                     // 0x016d6d70
 extern RenderState gTerrainPreset;                      // 0x016d6a78
 extern SP::cPCATextureResource* gDefaultWaterPCA;       // 0x016d6acc
+extern AutoRef gTerrainRefA;                            // 0x016d6990
+extern AutoRef gTerrainRefB;                            // 0x016d6994
+extern AutoRef gTerrainRefC;                            // 0x016d6998
+extern AutoRef gTerrainRefD;                            // 0x016d6974
+extern AutoRef gTerrainRefDefault;                      // 0x016d698c
 
 // @ 0x00fba330
 void SP::cTerrainStateMgr::StaticInit()
@@ -1277,39 +1372,39 @@ void SP::cTerrainStateMgr::StaticInit()
     key.mInstance = 0xe2e599a0; key.mType = 0x3e421ed;
     r.Reset();
     GetManager()->GetResource(&key, &r.p, 0, 0, 0, 0);
-    g16d698c = r.p;
+    gTerrainRefDefault = r.p;
     key.mInstance = 0xc74bc5b0;
     r.Reset();
     GetManager()->GetResource(&key, &r.p, 0, 0, 0, 0);
-    g16d6990 = r.p;
+    gTerrainRefA = r.p;
     key.mInstance = 0x9c751f5e;
     r.Reset();
     GetManager()->GetResource(&key, &r.p, 0, 0, 0, 0);
-    g16d6994 = r.p;
+    gTerrainRefB = r.p;
     key.mInstance = 0xd1830e14;
     r.Reset();
     GetManager()->GetResource(&key, &r.p, 0, 0, 0, 0);
-    g16d6998 = r.p;
+    gTerrainRefC = r.p;
     key.mInstance = 0x54633685;
     r.Reset();
     GetManager()->GetResource(&key, &r.p, 0, 0, 0, 0);
-    g16d6974 = r.p;
+    gTerrainRefD = r.p;
 
     for (uint32_t i = 0; i < 16; i++) {
         key.mInstance = 0x5359c50 + i;
         r.Reset();
         if (GetManager()->GetResource(&key, &r.p, 0, 0, 0, 0))
-            g16d6d30[i] = r.p;
+            gTerrainLayers[i] = r.p;
         else
-            g16d6d30[i] = g16d698c.p;
+            gTerrainLayers[i] = gTerrainRefDefault.p;
     }
     for (uint32_t i = 0; i < 16; i++) {
         key.mInstance = 0x536dd50 + i;
         r.Reset();
         if (GetManager()->GetResource(&key, &r.p, 0, 0, 0, 0))
-            g16d6d70[i] = r.p;
+            gTerrainLayers2[i] = r.p;
         else
-            g16d6d70[i] = g16d6974.p;
+            gTerrainLayers2[i] = gTerrainRefD.p;
     }
 
     key = MakeKey(0x1fa9ab84, 0x2cb4f2f, 0);
@@ -1347,7 +1442,7 @@ void TerrainMgr_s00fbacb0::SetPosition(const Vec3& p)
     mPos34 = p;
 
     TransformP_s00fbacb0 t;
-    t.mx04 = kVector3Zero_16d6710;
+    t.mx04 = kBaseSamplePointX;
     t.field00 = 0;
     t.my08 = kBaseSamplePointY;
     t.counter02 = 0;
@@ -1386,7 +1481,7 @@ void TerrainMgr_s00fbacb0::SetFromQuaternion(const Vec3& dir, const Quaternion_s
     mPos34.z = t.mz0c * inv;
 
     Transform_s00fbad70 t2;
-    t2.mx04 = kVector3Zero_16d6710;
+    t2.mx04 = kBaseSamplePointX;
     t2.my08 = kBaseSamplePointY;
     t2.mz0c = kBaseSamplePointZ;
     t2.field00 = 0;
@@ -1404,8 +1499,6 @@ void TerrainMgr_s00fbacb0::SetFromQuaternion(const Vec3& dir, const Quaternion_s
 }
 
 // Declarations for the TerrainMgr selectors (from _at_00fba330.cpp).
-extern "C" char g_16d6d30[];
-extern "C" char g_16d6d70[];
 
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -1445,7 +1538,7 @@ void TerrainMgr::SetScaleA(int idx)
     if ((unsigned)idx >= kMax)
         return;
     mSel5c0 = idx;
-    ((::RefPtr_s00ac_8d00*)((char*)this + 0x20c))->assign((RefPtr_s00ac_8d00*)((int*)((char*)g_16d6d30 + idx * 4)));
+    ((::RefPtr_s00ac_8d00*)((char*)this + 0x20c))->assign((RefPtr_s00ac_8d00*)&gTerrainLayers[idx]);
 }
 
 // @ 0x00fbaf50
@@ -1456,7 +1549,7 @@ void TerrainMgr::SetScaleB(int idx)
     mSel5c4 = idx;
     IRef** const pRef = &mpRef1f4;
     IRef* o = *pRef;
-    IRef* n = ((IRef**)g_16d6d70)[idx];
+    IRef* n = (IRef*)gTerrainLayers2[idx].p;
     if (n != o) {
         if (n) n->AddRef();
         *pRef = n;
@@ -1696,7 +1789,7 @@ inline float* RampSample_s00fbb7a0(float* out, float t, int i, const float* time
 float* SampleRampValue_s00fbb7a0(float* out, float t, int n, void** ppVerts, float** ppTimes)
 {
     if (n < 1) {
-        out[0] = kVector3Zero_16d6710;
+        out[0] = kBaseSamplePointX;
         out[1] = kBaseSamplePointY;
         out[2] = kBaseSamplePointZ;
         return out;
@@ -1859,17 +1952,17 @@ void cTerrainStateMgr_00fbc130::UpdateFromDefinition(SP::cPropertyList* def)
         return;
 
     Key_s00fbc130 key = { 0, 0, 0 };
-    if (GetPropertyAsKey_00fbc130(def, 0x3b4f7c6, &key))
+    if (GetPropertyAsKey_006a1250(def, 0x3b4f7c6, &key))
         TextureManager_00fbc130((Key_s00fbc130*)(mKeys + 0x20), key);
-    if (GetPropertyAsKey_00fbc130(def, 0x3b4f7c9, &key))
+    if (GetPropertyAsKey_006a1250(def, 0x3b4f7c9, &key))
         TextureManager_00fbc130((Key_s00fbc130*)(mKeys + 0x00), key);
-    if (GetPropertyAsKey_00fbc130(def, 0x3b4f7cb, &key))
+    if (GetPropertyAsKey_006a1250(def, 0x3b4f7cb, &key))
         TextureManager_00fbc130((Key_s00fbc130*)(mKeys + 0x04), key);
-    if (GetPropertyAsKey_00fbc130(def, 0x3b4f7cc, &key))
+    if (GetPropertyAsKey_006a1250(def, 0x3b4f7cc, &key))
         TextureManager_00fbc130((Key_s00fbc130*)(mKeys + 0x1c), key);
 
     Key_s00fbc130 key2 = { 0, 0, 0 };
-    if (GetPropertyAsKey_00fbc130(def, 0x3b5ec4a, &key2))
+    if (GetPropertyAsKey_006a1250(def, 0x3b5ec4a, &key2))
         m080 = key2.mInstance;
 }
 extern "C" char g_1654c10;
@@ -2527,11 +2620,11 @@ void cPlanetLike::ResetRenderState()
     IImageManager* mgr = GetImageSrc();
     void* img = mgr->CreateImage(0x62908aa9, gRenderDevice, 0x100, 0x100, 1, 8, 0x15, 0);
     mRenderState.images[13].GetImageResource(img);
-    mStateParms.mScatterParms.mRef20c = gTerrainLayers[mAtmosphereType];
-    mStateParms.mScatterParms.mRef210 = gTerrainRefA;
-    mStateParms.mScatterParms.mRef214 = gTerrainRefB;
-    mStateParms.mScatterParms.mRef218 = gTerrainRefC;
-    mStateParms.mRef1f4 = gTerrainRefD;
+    mStateParms.mScatterParms.mRef20c = gTerrainLayers[mAtmosphereType].p;
+    mStateParms.mScatterParms.mRef210 = gTerrainRefA.p;
+    mStateParms.mScatterParms.mRef214 = gTerrainRefB.p;
+    mStateParms.mScatterParms.mRef218 = gTerrainRefC.p;
+    mStateParms.mRef1f4 = gTerrainRefD.p;
 }
 
 // @ 0x00fbdc60
@@ -2699,17 +2792,18 @@ cPlanetLike::cPlanetLike(ITerrainSphereRetail* sphere)
 }
 
 // @ 0x00fbe390
-PlanarDef::PlanarDef(const PlanarDef& o)
+PlanarDef& PlanarDef::Assign(const PlanarDef& o)
 {
     m144 = o.m144; m148 = o.m148; m14c = o.m14c; m150 = o.m150; m154 = o.m154;
     for (int i = 0; i < 4; i++) mFogElev[i] = o.mFogElev[i];
     mFogTime = o.mFogTime;
     mFogAtmo = o.mFogAtmo;
     mFogBias = o.mFogBias;
+    return *this;
 }
 
 // @ 0x00fbe410
-StateOutputParms::StateOutputParms(const StateOutputParms& o)
+StateOutputParms& StateOutputParms::operator=(const StateOutputParms& o)
 {
     mRampEnabled = o.mRampEnabled;
     d04 = o.d04; d08 = o.d08; d0c = o.d0c; d10 = o.d10;
@@ -2726,6 +2820,7 @@ StateOutputParms::StateOutputParms(const StateOutputParms& o)
     mRampWeights[8] = o.mRampWeights[8]; mRampWeights[9] = o.mRampWeights[9];
     mRampWeights[10] = o.mRampWeights[10]; mRampWeights[11] = o.mRampWeights[11];
     mRampWeights[12] = o.mRampWeights[12];
+    return *this;
 }
 
 template <typename T> struct ElementVector_00fbe4f0 {
@@ -2981,7 +3076,11 @@ template <class T> struct EastlVector_s00fc03c0 {
     T* mpEnd;
     T* mpCapacity;
     uint32_t mAllocator0, mAllocator1;
-    EastlVector_s00fc03c0& operator=(const EastlVector_s00fc03c0& other);  // 0x00fbdf80
+    __forceinline EastlVector_s00fc03c0& operator=(const EastlVector_s00fc03c0& other)  // 0x00473b00
+    {
+        *(vector<Pair8, 4>*)this = *(const vector<Pair8, 4>*)&other;
+        return *this;
+    }
 };
 struct IRefCounted_s00fc03c0 { virtual void AddRef(); virtual void Release(); };
 template <class T> struct AutoRefCount_s00fc03c0 {
@@ -3010,11 +3109,19 @@ struct TexturingParms_s00fc03c0 {
 };
 struct PlanarDef_s00fc03c0 {
     uint32_t mData[0xa0 / 4];
-    PlanarDef_s00fc03c0& operator=(const PlanarDef_s00fc03c0& other);
+    __forceinline PlanarDef_s00fc03c0& operator=(const PlanarDef_s00fc03c0& other)
+    {
+        *(PlanarDef*)this = *(const PlanarDef*)&other;
+        return *this;
+    }
 };
 struct StateOutputParms_s00fc03c0 {
     uint32_t mData[0x90 / 4];
-    StateOutputParms_s00fc03c0& operator=(const StateOutputParms_s00fc03c0& other);
+    __forceinline StateOutputParms_s00fc03c0& operator=(const StateOutputParms_s00fc03c0& other)
+    {
+        *(StateOutputParms*)this = *(const StateOutputParms*)&other;
+        return *this;
+    }
 };
 struct StateParms_s00fc03c0 {
     struct PodBlock { uint32_t m[0x118 / 4]; } mPlanetaryParms;
@@ -3168,7 +3275,7 @@ void cPlanetLike::Reset(bool updateNow)
         if (list->GetProperty(0x228d23f, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
             maxGradient = *static_cast<const EA::Variant*>(prop)->GetFloat();
     }
-    mpMapSet->SetCliffGradients(minGradient, maxGradient);
+    ((cTerrainMapSet_s00f9_2500*)mpMapSet)->SetCliffGradients(minGradient, maxGradient);
 
     float t = mpMapSet->mRadius * 0.002f;
     if (t >= 1.0f)
@@ -3211,16 +3318,16 @@ void ResetTerrainGlobals()
     }
 
     for (unsigned i = 0; i < 16; i++) {
-        IRefCountedObj* p = gTerrainLayers[i];
+        IRefCountedObj* p = gTerrainLayers[i].p;
         if (p) {
-            gTerrainLayers[i] = 0;
+            gTerrainLayers[i].p = 0;
             p->Release();
         }
     }
     for (unsigned i = 0; i < 16; i++) {
-        IRefCountedObj* p = gTerrainLayers2[i];
+        IRefCountedObj* p = gTerrainLayers2[i].p;
         if (p) {
-            gTerrainLayers2[i] = 0;
+            gTerrainLayers2[i].p = 0;
             p->Release();
         }
     }
@@ -3301,7 +3408,7 @@ void cPlanetLike::RebuildColorRamp()
 
     {
         Vec3 base;
-        base.x = kVector3Zero_16d6710;
+        base.x = kBaseSamplePointX;
         base.y = kBaseSamplePointY;
         base.z = kBaseSamplePointZ;
 
@@ -3347,11 +3454,13 @@ void cPlanetLike::RebuildColorRamp()
 }
 
 // globals this file uses, with the values the game starts with
-AutoRef g16d6974;  // 0x016d6974
-AutoRef g16d698c;  // 0x016d698c
-AutoRef g16d6990;  // 0x016d6990
-AutoRef g16d6994;  // 0x016d6994
-AutoRef g16d6998;  // 0x016d6998
+AutoRef gTerrainLayers[16];  // 0x016d6d30
+AutoRef gTerrainLayers2[16]; // 0x016d6d70
+AutoRef gTerrainRefD;        // 0x016d6974
+AutoRef gTerrainRefDefault;  // 0x016d698c
+AutoRef gTerrainRefA;        // 0x016d6990
+AutoRef gTerrainRefB;        // 0x016d6994
+AutoRef gTerrainRefC;        // 0x016d6998
 ImageRef g16d6a78;  // 0x016d6a78
 ImageRef g16d6a7c;  // 0x016d6a7c
 ImageRef g16d6a80;  // 0x016d6a80
@@ -3368,3 +3477,8 @@ AutoRef g16d6ac0;  // 0x016d6ac0
 AutoRef g16d6ac4;  // 0x016d6ac4
 AutoRef g16d6ac8;  // 0x016d6ac8
 AutoRef g16d6acc;  // 0x016d6acc
+ImageRef g16d6a84;  // 0x016d6a84
+ImageRef g16d6a88;  // 0x016d6a88
+ImageRef g16d6a98;  // 0x016d6a98
+ImageRef g16d6a9c;  // 0x016d6a9c
+ImageRef g16d6aa4;  // 0x016d6aa4

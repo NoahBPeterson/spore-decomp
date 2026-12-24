@@ -16,14 +16,15 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 // ---- hashtable helpers (0x007c3910) ----
-struct HNode { unsigned key; int value; HNode* next; };
-struct HMap {
+struct D0_s7610;
+struct HNode { unsigned key; D0_s7610* value; HNode* next; };
+struct WideHashtable {
     HNode** mpBucketArray; unsigned mnBucketCount; unsigned mnElementCount;
-    void DoFreeNodes(HNode** b, unsigned n);
+    void DoFreeNodes(void** ppBuckets, unsigned nBuckets);
 };
-struct HMapHolder { int pad; HMap m; };
+struct HMapHolder { int pad; WideHashtable m; };
 extern HMapHolder gTable;
-void FUN_00761130(int);
+void FUN_00761130(D0_s7610*);
 
 // @ 0x007c3910
 void FUN_007c3910()
@@ -41,16 +42,19 @@ void FUN_007c3910()
         n = n->next;
         if (!n) { do { n = *++p; } while (!n); }
     }
-    gTable.m.DoFreeNodes(gTable.m.mpBucketArray, gTable.m.mnBucketCount);
+    gTable.m.DoFreeNodes((void**)gTable.m.mpBucketArray, gTable.m.mnBucketCount);
     gTable.m.mnElementCount = 0;
 }
 
 // ---- rw arena / resource helpers (0x007c5490 - 0x007c5a40) ----
+namespace rw { namespace core { namespace arena {
 struct rwArena {
     char pad[0x40];
     int ObjectToId(int id);   // 0x11e3c30
     int IdToObject(int id);   // 0x11e2300
 };
+}}}
+using rw::core::arena::rwArena;
 struct ArenaInner { rwArena* m_arena; };
 struct ResMgr1 { char pad[0x80]; ArenaInner* m_inner; };
 struct ResourceHolder { char pad[0x1c]; ResMgr1* m_mgr; };
@@ -351,7 +355,7 @@ u32 FindMatch(int base, int p2, int p3, int stride, int mode) {
 }
 
 // ---- viewport/rect descriptor initializer ----
-struct SomeDesc {
+struct TgaHeader {
     u8 b0, b1, b2, b3;   // +0
     u16 w4;              // +4
     u16 w6;              // +6
@@ -365,11 +369,11 @@ struct SomeDesc {
     u8  b13;             // +13
     u32 d14;             // +14
     u32 d18;             // +18
-    u32 d1c;             // +1c
+    const void* d1c;     // +1c
 };
 
 // @ 0x007c5a40
-void InitViewportDesc(SomeDesc* d, u32 p2, u16 p3, u16 p4, u8 p5) {
+void InitViewportDesc(TgaHeader* d, const void* p2, u16 p3, u16 p4, u8 p5) {
     d->b0 = 0;
     d->b1 = 0;
     d->b2 = 0;

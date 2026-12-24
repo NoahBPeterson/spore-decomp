@@ -71,7 +71,7 @@ bool   __cdecl StrEqual(const eastl::string8& a, const eastl::string8& b);      
 void   __cdecl StringRangeInit(eastl::string8* s, unsigned n);                    // 0x00475ab0
 
 namespace eastl {
-bool operator==(const string8& a, const char* b); // 0x00555020
+template <class T> bool operator==(const basic_string<T>& a, const T* b); // 0x00555020
 }
 
 float g_1548a1c = 3.1415927f; // 0x01548a1c
@@ -79,8 +79,9 @@ static const float kDegToRad = 0.0055555557f; // 1/180
 static const float kRadToDeg = 180.0f;
 
 
+struct cString8 { void RangeInitialize(int n); };  // 0x00475ab0, defined in SPGonzago/InteractionAgent.cpp
 struct ExprString : public eastl::string8 {
-    void RangeInitialize(int n); // 0x00475ab0
+    void RangeInitialize(int n) { ((cString8*)this)->RangeInitialize(n); }
 };
 
 static inline float sqrt(float x) { return static_cast<float>(sqrt(static_cast<double>(x))); }
@@ -252,8 +253,6 @@ __declspec(noinline) unsigned ObjectMap::erase(const String& key) throw()
 }
 }  // namespace port_0083df90
 
-// Support for the machine-shaped EvalRealFactor (0x0083e160).
-struct C_0083e160 { double FUN_0083e160(unsigned int); };
 
 struct ExprAlloc {
     const char* mpName;
@@ -367,10 +366,19 @@ struct RehashRequest {
     unsigned second;
 };
 
+struct PoolRehashPolicy {  // defined in UTFSpore_Win32/_at_00920000.cpp
+    void GetRehashRequired(unsigned char* out, int buckets, int elems, int add);  // 0x00921440
+};
+
 struct RehashPolicy {
     float    mfMaxLoadFactor;
     float    mfGrowthFactor;
-    RehashRequest GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd); // 0x00921440
+    RehashRequest GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd)
+    {
+        RehashRequest result;
+        ((PoolRehashPolicy*)this)->GetRehashRequired((unsigned char*)&result, nBucketCount, nElementCount, nElementAdd);
+        return result;
+    }
 };
 
 struct ExprHashtable {
@@ -878,34 +886,16 @@ float cExpression::EvalRealTerm(const char*& p)
 #pragma inline_depth()
 
 // @ 0x0083e160
-extern "C" float __fastcall FUN_0083e160(char* self, int edx_unused, float a4)
+float cExpression::EvalRealFactor(const char*& p)
 {
-    int t1001;
-    int t1004;
-    double t3;
-    int t1011;
-    int t1012;
-    double v_l8;
-    int t1013;
-    double t8;
-    double t9;
-    (void)edx_unused;
-    t1001 = (int)((int)(*(int*)&a4));
-    t1004 = (int)((int)(self));
-    t3 = (double)((cExpression*)((int)(self)))->EvalSignedRealNumber(*(char const**)(t1001));
-    *(float*)&(a4) = (float)(t3);
-    DiscardWhiteSpace((const char **)((unsigned int)(t1001)));
-    t1011 = (int)(*(int*)((char*)(t1001)));
-    if ((unsigned char)*(unsigned char*)((char*)(t1011)) == (unsigned char)94) {
-        t1012 = (int)(t1011 + (int)1);
-        v_l8 = (double)((float)(a4));
-        t1013 = (int)(t1004);
-        *(int*)((char*)(t1001)) = (int)(t1012);
-        t8 = (double)((C_0083e160*)(t1013))->FUN_0083e160((unsigned int)(t1001));
-        t9 = (double)pow((double)(v_l8), (double)(t8));
-        return (float)(t9);
+    float value = EvalSignedRealNumber(p);
+    DiscardWhiteSpace(&p);
+    if (*p == '^') {
+        double base = value;
+        ++p;
+        return static_cast<float>(pow(base, static_cast<double>(EvalRealFactor(p))));
     }
-    return (float)((float)(a4));
+    return value;
 }
 
 // @ 0x0083e430

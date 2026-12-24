@@ -180,17 +180,6 @@ struct Float3 { float x, y, z; };
 extern u32  g_16dad08;   // 0x016dad08  (float bits)
 extern u32  g_16dad0c;   // 0x016dad0c
 extern u32  g_16dad10;   // 0x016dad10
-struct cVarListSerializer
-{
-    u32  mData[0x280];                                   // +0x000
-    int  mSerializableVarCount;                          // +0xa00
-    int  mSerializedVarCount;                            // +0xa04
-    u32  mSignature;                                     // +0xa08
-    void* mpObject;                                      // +0xa0c
-    void* mpSerializerList;                              // +0xa10
-    void Ctor(void* inst, void* dat, int tag);           // 0x692f90
-    char Serialize(void* stream);                        // 0x693e10
-};
 struct VectorEC
 {
     void* mBegin;                       // +0x00
@@ -469,8 +458,7 @@ void __fastcall FUN_00ff2e30(cCitySummary* ecx_this, void* edx)
 // @ 0x00ff2e80
 void __fastcall FUN_00ff2e80(cCitySummary* ecx_this, void* edx, void* stream)
 {
-    cVarListSerializer ser;
-    ser.Ctor(ecx_this, (void*)0x015b59c0, 0x1a80d26);
+    SP::cVarListSerializer ser(ecx_this, (SP::cDataSerializerGeneric*)0x015b59c0, 0x1a80d26);
 
     EA::ResourceMan::Record* s = ((SerHost*)stream)->Stream();
     EA::IO::IStream* str = s->GetStream();
@@ -513,9 +501,8 @@ void __fastcall FUN_00ff2e80(cCitySummary* ecx_this, void* edx, void* stream)
             rec->m10 = 0xffffffff;
             pv = rec;
         }
-        cVarListSerializer ser2;
-        ser2.Ctor(pv, (void*)0x015b4f28, 0x1a80d26);
-        ser2.Serialize(stream);
+        SP::cVarListSerializer ser2(pv, (SP::cDataSerializerGeneric*)0x015b4f28, 0x1a80d26);
+        ser2.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
         VectorEC* v = &ecx_this->mCityData;
         void** pos = (void**)v->mEnd;
         if (pos < (void**)v->mCap) {
@@ -531,7 +518,7 @@ void __fastcall FUN_00ff2e80(cCitySummary* ecx_this, void* edx, void* stream)
     int n = (int)(((long long)((int)ecx_this->mPacked.mEnd - (int)ecx_this->mPacked.mBegin) * -0x2aaaaaab) >> 32);
     ecx_this->mPacked.mEnd = (void*)((int)ecx_this->mPacked.mEnd + ((n >> 1) - (n >> 31)) * 0xc);
 
-    ser.Serialize(stream);
+    ser.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
 }
 
 static __forceinline void Destruct_ff3090(u32* first, u32* last) { typedef u32 T; for (; first != last; ++first) first->~T(); }
@@ -566,9 +553,8 @@ extern "C" void __cdecl FUN_00ff3090(SerHostV_ff3090* host, VecU32* vec) throw(.
 
     for (u32 i = 0; i < count; ++i) {
         IdPair_ff3090 val;
-        cVarListSerializer ser;
-        ser.Ctor(&val, g_15b5458, 0x1a80d26);
-        ser.Serialize(host);
+        SP::cVarListSerializer ser(&val, (SP::cDataSerializerGeneric*)g_15b5458, 0x1a80d26);
+        ser.Serialize(*(SP::cIObjectDatabaseIStream*)host);
         u32* pos = (u32*)vec->mEnd;
         if ((char*)pos < (char*)vec->mCap) {
             vec->mEnd = (char*)pos + 4;

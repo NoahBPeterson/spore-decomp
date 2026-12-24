@@ -185,11 +185,10 @@ bool GlyphCache_s0088a490::Remove(GlyphInfo_s0088a490* info)
 
 extern void* vtbl_01427eb0[];   // 0x01427eb0
 
-void* FUN_008859d0();           // 0x008859d0: creates the manager
+extern "C" unsigned int FUN_008859d0();  // 0x008859d0: the default allocator
 
 // DLL import used for the critter section; `call dword ptr [0x13cc2d0]` has no `add esp`.
-typedef void (__stdcall* CsFn)(void*);
-extern CsFn g_InitSection_013cc2d0;   // 0x013cc2d0, ret 4
+extern "C" __declspec(dllimport) void __stdcall InitializeCriticalSection(void* cs);  // 0x013cc2d0
 
 struct S88AE10 {
     void* vt0;                  // +0x000
@@ -240,7 +239,7 @@ S88AE10* S88AE10::ctor(void* owner)
 {
     *(void**)this = vtbl_01427eb0;                  // [0x00]
     if (owner == 0)
-        owner = FUN_008859d0();
+        owner = (void*)FUN_008859d0();
     const float m1CValue = kOne;
     m08 = owner;
     m1C = m1CValue;
@@ -263,7 +262,7 @@ S88AE10* S88AE10::ctor(void* owner)
     m160 = 0;
     m161 = 0;
     m162 = 0;
-    g_InitSection_013cc2d0(cs168);
+    InitializeCriticalSection(cs168);
     _InterlockedExchange((long*)&m188, 0);
     m68 = 0xc;
     m6C = 0xc;
@@ -599,7 +598,11 @@ struct MapValue {
 
 struct ValueMap {                  // 0x0088af80: insert(key) -> value slot
     uint32_t pad0000[3];
-    MapValue* Insert(MapKey* key);
+    MapValue* Insert(MapKey* key)
+    {
+        using namespace port_0088af80::EA::Audio::Eapd;
+        return (MapValue*)((ParamTable*)this)->LocateOrInsert((const Symbol*)key);
+    }
 };
 
 struct Holder {
@@ -642,7 +645,11 @@ struct GlyphTextureInfo_0088b100 {
 struct GlyphCache_0088b100;
 
 struct GlyphMap_0088b100 {
-    GlyphTextureInfo_0088b100* operator[](const GlyphKey_0088b100& key);   // 0x0088af80
+    GlyphTextureInfo_0088b100* operator[](const GlyphKey_0088b100& key)
+    {
+        using namespace port_0088af80::EA::Audio::Eapd;
+        return (GlyphTextureInfo_0088b100*)((ParamTable*)this)->LocateOrInsert((const Symbol*)&key);
+    }   // 0x0088af80
 };
 
 struct GlyphCache_0088b100 {

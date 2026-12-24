@@ -37,9 +37,12 @@ bool CreateTempFileW(wchar_t *, wchar_t const *, wchar_t const *, wchar_t const 
 // /GS does not add a cookie to the proved-equivalent function (0x00801d80).
 struct TempFileStream {
   uint32_t mWords[sizeof(EA::IO::FileStream) / sizeof(uint32_t)];
-  TempFileStream(const wchar_t* path);                                 // 0x00931e10 (ret 4)
-  ~TempFileStream();                                                   // 0x00931e70
-  bool Open(int access, int disposition, int sharing, int usage);      // 0x009318f0 (ret 0x10)
+  EA::IO::FileStream* Stream() { return reinterpret_cast<EA::IO::FileStream*>(this); }
+  TempFileStream(const wchar_t* path) { Stream()->EA::IO::FileStream::FileStream(path); }  // 0x00931e10
+  ~TempFileStream() { Stream()->EA::IO::FileStream::~FileStream(); }                       // 0x00931e70
+  bool Open(int access, int disposition, int sharing, int usage) {                         // 0x009318f0
+    return Stream()->EA::IO::FileStream::Open(access, disposition, sharing, usage);
+  }
 };
 
 void operator delete[](void*);  // 0x00f47380
@@ -64,7 +67,7 @@ __declspec(noinline) inline int* VecBuf::Init(uint32_t n, void* tag)
     (void)tag;
     void* p = n ? operator new[](n, kAppZoneName, 0, 0, kEastlAllocFile, 0xd1) : 0;
     mpBegin = (int*)p;
-    mpEnd = (int*)p;
+    mpEnd = mpBegin;
     mpCapacity = (int*)((char*)p + n);
     if (n > 0)
         memset(p, 0, n);
@@ -215,10 +218,6 @@ struct ICursorProc {
   virtual int Release();  // +0x08 (slot 2)
 };
 
-struct CursorLayoutManager {
-  ICursorWindow* GetWorldMainWindow();  // 0x00810620 (ret 4)
-};
-
 struct PropertyListRef {
   SP::cPropertyList* mpObject;
   PropertyListRef() : mpObject(0) {}
@@ -319,18 +318,18 @@ struct EmptyCursorTag {};
 
 
 // External callees and vtables (retail addresses in comments)
-extern "C" void* __stdcall GetDefaultAllocator_009512c0() throw(...);                                                         // 0x009512c0
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);  // 0x009512c0
 
 void __cdecl SetCursorPositionFloat(float x, float y);                                     // 0x00804f10
 extern "C" void __cdecl HelpWFun(float* outX, float* outY) throw(...);                             // 0x00804ed0
 bool __cdecl DispatchCursorProc(ICursorWindow* win, ICursorProc* proc, int a, int b);      // 0x00806a60
-CursorLayoutManager* __stdcall GetLayoutManager(unsigned worldId);                         // 0x00805070
+namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }                           // 0x00805070
 void* __cdecl UI_Window_Ctor(void* mem);                                                   // 0x00962a10
 
 void* __cdecl operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 float* __cdecl SP_GetPropertyAsFloat();
-IResourceManagerView* __cdecl SP_ResourceManager();
-void __cdecl DoInsertValue(void* dst, const void* src, unsigned n);          // 0x011e0744
+namespace EA { namespace ResourceMan { class Manager; Manager* GetManager(); } }          // 0x008de1a0
+inline IResourceManagerView* SP_ResourceManager() { return reinterpret_cast<IResourceManagerView*>(EA::ResourceMan::GetManager()); }
 
 extern cSPUICursorManagerVtable vtblCursorManager;          // 0x01416fe8
 extern void* vtblCursorManagerFactory;          // 0x01416fd4
@@ -340,7 +339,12 @@ extern void* vtblRecordReadBase;                // 0x013effa8
 
 void LoadAttachmentOffsets();                                                // 0x008019f0
 bool __stdcall LoadCursorFromFile(const wchar_t* name, CursorResource* res); // 0x008026b0
-bool __stdcall LoadCursorFromResource(CursorInfo* info);                     // 0x008026e0
+
+// 0x00805070, 0x00810620
+inline ICursorWindow* WorldMainWindow()
+{
+  return reinterpret_cast<ICursorWindow*>(SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(cSPUILayoutManager::kWorldIdGeneric));
+}
 
 // @ 0x00801330
 int __stdcall GetSupportedCursorTypes(uint32_t* types, unsigned count)
@@ -422,7 +426,7 @@ int cSPUICursorManager::Init()
   mpAttachmentParent->SetFlag(0x10, 1);
   mpAttachmentParent->SetFlag(1, 0);
   mpAttachmentParent->SetFillColor(0);
-  ICursorWindow* mainWin = GetLayoutManager(cSPUILayoutManager::kWorldIdGeneric)->GetWorldMainWindow();
+  ICursorWindow* mainWin = WorldMainWindow();
   mainWin->ChildAdd(mpAttachmentParent);
   mpAttachmentParent->SetSize(1.0f, 1.0f);
   mbInitialized = 1;
@@ -436,7 +440,7 @@ void cSPUICursorManager::OnMouseMove(float x, float y)
     return;
   float px = sCursorAttachmentOffsetX + x;
   float py = sCursorAttachmentOffsetY + y;
-  ICursorWindow* mainWin = GetLayoutManager(cSPUILayoutManager::kWorldIdGeneric)->GetWorldMainWindow();
+  ICursorWindow* mainWin = WorldMainWindow();
   cISPUICursorAttachment* attachment = mpAttachment;
   if (attachment && attachment->GetRootWindow()) {
     ICursorWindow* attachWin = reinterpret_cast<ICursorWindow*>(mpAttachment->GetRootWindow());
@@ -614,7 +618,7 @@ CursorInfo* CursorInfo::CopyFrom(const CursorInfo* src)
   int len = src->mName.mpEnd - srcBegin;
   mName.AllocateSelf(len + 1);
   wchar_t* dst = mName.mpBegin;
-  DoInsertValue(dst, srcBegin, len * 2);
+  memcpy(dst, srcBegin, len * 2);
   wchar_t* end = dst + len;
   mName.mpEnd = end;
   *end = 0;
@@ -635,7 +639,7 @@ uint8_t CursorFactory::ReadResourceImpl(EA::ResourceMan::Record* record, CursorR
     wchar_t* pathBuf = reinterpret_cast<wchar_t*>(pathStorage);
     CreateTempFileW(pathBuf, 0, 0, 0);
     TempFileStream fs(pathBuf);
-    EA::IO::FileStream* realFs = reinterpret_cast<EA::IO::FileStream*>(&fs);
+    EA::IO::FileStream* realFs = fs.Stream();
     if (fs.Open(2, 6, 1, 0)) {
       EA::IO::IStream* stream = record->GetStream();
       unsigned size = stream->GetSize();
@@ -895,7 +899,7 @@ bool cSPUICursorManager::Clear()
 
 struct CursorCount_008025e0 {
     volatile long mValue;
-    CursorCount_008025e0() { _InterlockedExchange((long*)&mValue, 0); }
+    CursorCount_008025e0() { _InterlockedExchange(&mValue, 0); }
 };
 struct CursorObject_008025e0 {
     CursorCount_008025e0 mRefCount;   // +0x04
@@ -995,7 +999,7 @@ bool __stdcall LoadCursorFromFile(const wchar_t* name, CursorResource* res)
 }
 
 // @ 0x008026e0
-bool __stdcall LoadCursorFromResource(CursorInfo* info)
+__declspec(noinline) bool cSPUICursorManager::LoadCursorInfo(CursorInfo* info)
 {
   info->mhCursor = 0;
   CursorResourceRef res;

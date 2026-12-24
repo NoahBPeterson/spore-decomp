@@ -58,7 +58,7 @@ static inline void* SP_AssetBrowser() { return (void*)SP::AssetBrowser(); }
 namespace SP { namespace Pollen { class IAuthManager; IAuthManager* __cdecl AuthManager(); } }
 static inline void* SP_AuthManager() { return SP::Pollen::AuthManager(); }
 static inline void* SP_MessageServer() { return SP::MessageServer(); }
-extern "C" bool __fastcall FUN_006418e0(void* p);
+struct cSPAssetDataOTDB { int IsLocalAsset(); };  // 0x006418e0
 struct cSPUIAssetGrid_s0065_4730 { void ScrollTo(void* item); };
 void FUN_00654e20(void* self, void* item) { ((cSPUIAssetGrid_s0065_4730*)self)->ScrollTo(item); }
 extern "C" const char kAllocNameUI[];
@@ -162,8 +162,7 @@ virtual void v19();
 };
 extern "C" void* __cdecl GetSystemAT() throw(...);  // 0x00a206f0 EA::Audio::GetSystemAT
 static inline ITelemetry* GetTelemetry() { return (ITelemetry*)GetSystemAT(); }  // 0x00a206f0 EA::Audio::GetSystemAT
-extern Vector3 g_1526560;
-struct Vec3Holder { Vector3 Get(); };
+extern "C" EA::ResourceMan::Key g_key_1526560;  // 0x01526560
 struct VObj {
 virtual void v0();
 virtual void v1();
@@ -194,7 +193,6 @@ void FUN_00657e20(void* obj, int arg);              // 0x00657e20 (cdecl)
 struct AssetView {
     void SetWindowArea(char animate);   // 0x00657ad0
     char IsReady();                     // 0x00657dd0
-    void OnDetach();                    // 0x00657e00
     void UpdateVerbIcon();              // 0x00657e60
 };
 // ---- items of slice s00657ad0 end
@@ -248,9 +246,11 @@ struct AutoRefWin_s0065_a070 {
     void* mpObject;
     void Assign(void* p);  // 0x00b5f950
 };
-extern cPropertyList* g_pAppProperties;                // 0x15fd918
+#include "SP/cDirectPropertyList.h"
+namespace SP {
+extern cDirectPropertyList* sAppProperties;           // 0x15fd918
+}
 struct WideStr {
-    void FUN_00834930(int a);
     void FUN_006596b0();
     void FUN_00659ec0();
     void DeallocateSelf();
@@ -275,6 +275,8 @@ cSPUIAnimator::cAnimation SPUICreateObjectEventAnimation(ObjectAnimEventFn event
 cSPUIAnimator::cAnimation SPUICreateAnimationSequence(AnimationSequence** sequence);  // 0x007f9340
 void __cdecl PostSoundMessage(unsigned int objectId, unsigned int value);  // 0x00572020
 inline cSPVector2::cSPVector2(float a, float b) { x = a; y = b; }
+struct TextZoomName_s00834a00 { void Deactivate(unsigned int flags); void Shutdown(); };  // 0x00834c60, 0x00834e30
+namespace EA { class LimitStopwatch_s005f_e1d0 { public: bool IsTimeUp() const; }; }  // 0x005ff1c0
 struct KeyValues { unsigned int mInstance, mType, mGroup; };  // EA::ResourceMan::Key as a plain aggregate
 struct TextZoomName {                     // the name label that zooms in on rollover (UI::TextZoomName)
     virtual ~TextZoomName();
@@ -284,6 +286,7 @@ struct TextZoomName {                     // the name label that zooms in on rol
     bool Activate(int flags);             // 0x00834a00
     void Deactivate(unsigned int flags);  // 0x00834c60
     void Shutdown();                      // 0x00834e30
+    void Tick(char a);                    // 0x00834930
     bool SetTargetWindow(void* textWindow, EA::UTFWin::IWindow* parent, int a, int b, KeyValues key);  // 0x00834fa0
     char pad04[0x74];
 };
@@ -450,7 +453,6 @@ extern SpVec g_sporeVec;  // 0x15fa018
 // ---- items of slice s0065a070 end
 
 // ---- items of slice s0065af90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" EA::ResourceMan::Key g_key_1526560;  // 0x01526560
 void SetEnabled(VObj* o, int, bool b);  // 0x00657420
 void SporepediaVecSetSize(int n);  // 0x0065aed0
 // ---- items of slice s0065af90 end
@@ -603,8 +605,8 @@ extern "C" int GetGlobal_15f9f40() throw(...)
 { return g_15f9f40; }
 
 // @ 0x006573f0
-Vector3 Vec3Holder::Get()
-{ return g_1526560; }
+EA::ResourceMan::Key AssetView_fa20::GetResourceKey()
+{ return g_key_1526560; }
 
 // @ 0x00657420
 void SetEnabled(VObj* o, int, bool b)
@@ -627,12 +629,12 @@ void cSPUIAssetView::m57460(bool b)
     self->mBf4 = b;
     if (self->mPublished) {
         void* res = self->mP90 ? vcp1((char*)self->mP90 + 0x10, 0xc, 0x13d55dc8) : 0;
-        bool f1 = res && FUN_006418e0(res);
+        bool f1 = res && (unsigned char)((cSPAssetDataOTDB*)res)->IsLocalAsset();
         bool f2 = res && ((long long(__thiscall*)(void*))(*(void**)((char*)*(void**)res + 0x54)))(res) != 0;
         bool cfgv = vcr1(SP::ConfigManager(), 0x30, 0x5de7b4a) != 0;
         void* am = SP_AuthManager();
         bool authv = ((bool(__thiscall*)(void*))(*(void**)((char*)*(void**)am + 0x24)))(am);
-        if (b && !cfgv && !authv && f1 == authv && f2 != authv && *(int*)((char*)*(void**)((char*)g_pAppProperties + 0x3c) + 0x118) == 0)
+        if (b && !cfgv && !authv && f1 == authv && f2 != authv && *(int*)((char*)*(void**)((char*)SP::sAppProperties + 0x3c) + 0x118) == 0)
             b = true;
         else
             b = false;
@@ -937,7 +939,7 @@ char AssetView::IsReady()
 }
 
 // @ 0x00657e00
-void AssetView::OnDetach()
+void AssetView_fa20::OnDetach()
 {
     char* s = (char*)this;
     void* layout = *(void**)(s + 0x20);
@@ -1154,8 +1156,8 @@ void AssetView_fa20::OffRollover(bool bForce)
                     SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), 0.1f, 2)),
                 AsWindow(mWinSelection), 0);
             if (mP94.mpObject) {
-                mP94->Deactivate(0);
-                mP94->Shutdown();
+                ((TextZoomName_s00834a00*)mP94.get())->Deactivate(0);
+                ((TextZoomName_s00834a00*)mP94.get())->Shutdown();
                 if (mP94.mpObject) {
                     TextZoomName* name = mP94.mpObject;
                     mP94.mpObject = 0;
@@ -1187,7 +1189,7 @@ void AssetView_fa20::OnLeftMouseDown(const EA::UTFWin::Message& m)
     const AssetViewMessage& msg = static_cast<const AssetViewMessage&>(m);
     if (fF4) {
         if (mDoubleClickTimer.mnStartTime != 0) {
-            if (mDoubleClickTimer.IsTimeUp()) {
+            if (((EA::LimitStopwatch_s005f_e1d0*)&mDoubleClickTimer)->IsTimeUp()) {
                 mDoubleClickTimer.SetTimeLimit(500, true);
             } else if (!(msg.Mouse().mModifiers & (EA::UTFWin::Message::kModifierShift | EA::UTFWin::Message::kModifierCtrl))) {
                 SP::MessageServer()->MessageSend(0x141a7b3, 0, 0);
@@ -1306,12 +1308,46 @@ void X659340::Release() {}
 struct AssetObjStub { void f_00659340(); };
 void AssetObjStub::f_00659340() {}
 
+struct AVTarget;
+struct AVOwner {
+    virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();
+    virtual void p8(); virtual void p9(); virtual void p10(); virtual void p11(); virtual void p12(); virtual void p13(); virtual void p14(); virtual void p15();
+    virtual void p16(); virtual void p17(); virtual void p18(); virtual void p19(); virtual void p20(); virtual void p21(); virtual void p22(); virtual void p23();
+    virtual void p24(); virtual void p25(); virtual void p26(); virtual void p27(); virtual void p28(); virtual void p29(); virtual void p30(); virtual void p31();
+    virtual void p32(); virtual void p33(); virtual void p34(); virtual void p35(); virtual void p36(); virtual void p37(); virtual void p38(); virtual void p39();
+    virtual void p40(); virtual void p41(); virtual void p42(); virtual void p43(); virtual void p44(); virtual void p45(); virtual void p46(); virtual void p47();
+    virtual void p48(); virtual void p49(); virtual void p50(); virtual void p51(); virtual void p52(); virtual void p53(); virtual void p54(); virtual void p55();
+    virtual void Detach(AVTarget* target);   // +0xe0
+};
+struct AVTarget {
+    virtual void t0();
+    virtual void Release();                  // +0x04
+    virtual void t2();
+    virtual void t3();
+    virtual AVOwner* GetOwner();             // +0x10
+};
+struct AVZoom {
+    virtual void z0();
+    virtual void z1();
+    virtual void Release();                  // +0x08
+};
+struct AssetViewS69 {
+    virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3();
+    virtual void a4(); virtual void a5(); virtual void a6(); virtual void a7();
+    virtual void a8(); virtual void a9(); virtual void a10(); virtual void a11();
+    virtual void a12();
+    virtual void OnDetach();                 // +0x34
+    char pad04[0x20 - 4];
+    int m20;                                 // +0x20
+    char pad24[0x54 - 0x24];
+    AVTarget* mpTarget;                      // +0x54
+    char pad58[0x94 - 0x58];
+    AVZoom* mpZoom;                          // +0x94
+    void Cleanup();   // 0x00659e30
+    void ReleaseTargets();   // 0x00659340
+};
 // ---- items of slice s006593c0 begin (local stand-ins for the direct callees)
-extern "C" unsigned char g_015f9f40[];
-extern "C" unsigned char g_015fa018[];
 struct C_00659340_s006593c0 { int FUN_00659340(); };
-struct C_00810090_s006593c0 { int FUN_00810090(unsigned int, unsigned int); };
-struct C_00811ad0_s006593c0 { int FUN_00811ad0(unsigned int); };
 extern "C" void __cdecl FUN_0103a330(...);
 // ---- items of slice s006593c0 end
 
@@ -1529,10 +1565,10 @@ extern "C" void __fastcall FUN_006593c0(char* self, int edx_unused)
         t1170 = (int)(*(int*)((char*)(t1003) + 32));
         if (t1170 != t1004) {
             if ((unsigned char)*(unsigned char*)((char*)(t1003) + 28) != (unsigned char)(t1004)) {
-                t1171 = (int)((int)(*(int*)g_015f9f40));
+                t1171 = (int)((int)(g_15f9f40));
                 t1172 = (int)((int)0);
                 if (t1171 > t1004) {
-                    t1174 = (int)((int)(*(int*)g_015fa018));
+                    t1174 = (int)((int)(*(int*)&g_sporeVec));
                     for (;;) {
                         if ((int)*(int*)((char*)(t1174) + (t1172)*4) != t1170) {
                             t1172 = (int)(t1172 + (int)1);
@@ -1546,17 +1582,17 @@ extern "C" void __fastcall FUN_006593c0(char* self, int edx_unused)
                             t76 = (int)(t1172 << (int)2);
                             t1176 = (int)(t1174 + t76);
                             FUN_0103a330((unsigned int)(t1176), (unsigned int)(t1175));
-                            t1171 = (int)((int)(*(int*)g_015f9f40));
+                            t1171 = (int)((int)(g_15f9f40));
                         }
                         break;
                     }
                 }
                 t1181 = (int)(t1171 - (int)1);
-                *(int*)g_015f9f40 = (int)(t1181);
+                g_15f9f40 = (int)(t1181);
                 t1182 = (int)(*(int*)((char*)(t1003) + 32));
                 ((cSPUILayout*)(t1182))->SetParentWin((EA::UTFWin::IWindow *)((unsigned int)(t1004)), (unsigned int)(t1004), (unsigned int)((int)95787258));
                 t1186 = (int)(*(int*)((char*)(t1003) + 32));
-                t1005 = (int)((C_00810090_s006593c0*)(t1186))->FUN_00810090((unsigned int)(t1004), (unsigned int)(t1004));
+                ((cSPUILayout*)(t1186))->SetReloadCallback(0, 0);
                 t1189 = (int)(*(int*)((char*)(t1003) + 32));
                 if (t1189 == t1004) {
                     return;
@@ -1565,7 +1601,7 @@ extern "C" void __fastcall FUN_006593c0(char* self, int edx_unused)
                 vc0((void*)t1189, 8);
                 return;
             }
-            t1005 = (int)((C_00811ad0_s006593c0*)(t1170))->FUN_00811ad0((unsigned int)((int)1));
+            ((cSPUILayout*)(t1170))->Shutdown(true);
             t1196 = (int)(*(int*)((char*)(t1003) + 32));
             if (t1196 != t1004) {
                 *(int*)((char*)(t1003) + 32) = (int)(t1004);
@@ -1577,15 +1613,16 @@ extern "C" void __fastcall FUN_006593c0(char* self, int edx_unused)
     return;
 }
 
-struct RefHolder {
-    RefHolder(void* pSrc);                                            // 0x008333b0
+struct UI_Image { UI_Image(void* pSrc); };                             // 0x008333b0
+struct RefHolder : UI_Image {
+    RefHolder(void* pSrc) : UI_Image(pSrc) {}
     unsigned GetC();                                                           // 0x008332a0
     unsigned GetE();                                                           // 0x008332d0
 };
+struct UIImage { UIImage* Image(void* src, int w, int h, float u0, float v0, float u1, float v1, int flag); };  // 0x009579f0
 struct UIImageView_s0065_96b0 {
     virtual int AddRef();
     virtual int Release();
-    UIImageView_s0065_96b0(RefHolder* pSrc, unsigned w, unsigned h, float u0, float v0, float u1, float v1, int flag); // 0x009579f0
 };
 struct G_s0065_96b0 {
     void FUN_006596b0();
@@ -1627,7 +1664,7 @@ void G_s0065_96b0::FUN_006596b0()
             void* p0 = ::operator new[](0x14, "\x01", 0, 0, 0, 0);
             RefHolder* pSrc = p0 ? new (p0) RefHolder(self->mpField98.mpObject) : 0;
             void* p1 = ::operator new[](0x2c, "UI/Image", 0, 0, 0, 0);
-            UIImageView_s0065_96b0* pImage = p1 ? new (p1) UIImageView_s0065_96b0(pSrc, pSrc->GetC(), pSrc->GetE(), 0.0f, 0.0f, 1.0f, 1.0f, 0) : 0;
+            UIImageView_s0065_96b0* pImage = p1 ? (UIImageView_s0065_96b0*)((UIImage*)p1)->Image(pSrc, pSrc->GetC(), pSrc->GetE(), 0.0f, 0.0f, 1.0f, 1.0f, 0) : 0;
             if (pImage)
                 pImage->AddRef();
             SetWindowDrawableImage((UIWindowInterface*)self->mWinAuthor, pImage, -1);
@@ -1691,7 +1728,7 @@ void G_s0065_96b0::FUN_006596b0()
         }
 
         void* p1 = ::operator new[](0x2c, "UI/Image", 0, 0, 0, 0);
-        UIImageView_s0065_96b0* pImage = p1 ? new (p1) UIImageView_s0065_96b0(pSrc, pSrc->GetC(), pSrc->GetE(), fOffX, fOffY, fScaleX, fScaleY, 0) : 0;
+        UIImageView_s0065_96b0* pImage = p1 ? (UIImageView_s0065_96b0*)((UIImage*)p1)->Image(pSrc, pSrc->GetC(), pSrc->GetE(), fOffX, fOffY, fScaleX, fScaleY, 0) : 0;
         if (pImage)
             pImage->AddRef();
         SetWindowDrawableImage((UIWindowInterface*)self->mWinTimestamp, pImage, -1);
@@ -1850,48 +1887,7 @@ extern "C" uint32_t cSPUIAssetView_InitVerbCollection(uint32_t type) throw(...)
 { return FUN_004bb860(type); }
 
 // ---- items of slice s006596b0 (Cleanup) begin
-struct TextZoomNameS69 {
-    void Shutdown();   // 0x00834e30
-};
 
-struct AVTarget;
-struct AVOwner {
-    virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();
-    virtual void p8(); virtual void p9(); virtual void p10(); virtual void p11(); virtual void p12(); virtual void p13(); virtual void p14(); virtual void p15();
-    virtual void p16(); virtual void p17(); virtual void p18(); virtual void p19(); virtual void p20(); virtual void p21(); virtual void p22(); virtual void p23();
-    virtual void p24(); virtual void p25(); virtual void p26(); virtual void p27(); virtual void p28(); virtual void p29(); virtual void p30(); virtual void p31();
-    virtual void p32(); virtual void p33(); virtual void p34(); virtual void p35(); virtual void p36(); virtual void p37(); virtual void p38(); virtual void p39();
-    virtual void p40(); virtual void p41(); virtual void p42(); virtual void p43(); virtual void p44(); virtual void p45(); virtual void p46(); virtual void p47();
-    virtual void p48(); virtual void p49(); virtual void p50(); virtual void p51(); virtual void p52(); virtual void p53(); virtual void p54(); virtual void p55();
-    virtual void Detach(AVTarget* target);   // +0xe0
-};
-struct AVTarget {
-    virtual void t0();
-    virtual void Release();                  // +0x04
-    virtual void t2();
-    virtual void t3();
-    virtual AVOwner* GetOwner();             // +0x10
-};
-struct AVZoom {
-    virtual void z0();
-    virtual void z1();
-    virtual void Release();                  // +0x08
-};
-struct AssetViewS69 {
-    virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3();
-    virtual void a4(); virtual void a5(); virtual void a6(); virtual void a7();
-    virtual void a8(); virtual void a9(); virtual void a10(); virtual void a11();
-    virtual void a12();
-    virtual void OnDetach();                 // +0x34
-    char pad04[0x20 - 4];
-    int m20;                                 // +0x20
-    char pad24[0x54 - 0x24];
-    AVTarget* mpTarget;                      // +0x54
-    char pad58[0x94 - 0x58];
-    AVZoom* mpZoom;                          // +0x94
-    void Cleanup();   // 0x00659e30
-    void ReleaseTargets();   // 0x00659340
-};
 // ---- items of slice s006596b0 (Cleanup) end
 
 // @ 0x00659e30
@@ -1899,7 +1895,7 @@ void AssetViewS69::Cleanup() {
     if (m20 != 0)
         OnDetach();
     if (mpZoom != 0) {
-        ((TextZoomNameS69*)mpZoom)->Shutdown();
+        ((TextZoomName_s00834a00*)mpZoom)->Shutdown();
         if (mpZoom != 0) {
             AVZoom* p = mpZoom;
             mpZoom = 0;
@@ -2127,7 +2123,7 @@ void AssetView_fa20::LoadLayout()
         if (direct) {
             ((WideStr*)this)->FUN_00659ec0();
         }
-        else if (((unsigned char)(uintptr_t)g_pAppProperties->GetDescription(0xb4daca6a)) != 0) {
+        else if (SP::sAppProperties->BoolProp(0xb4daca6a) != 0) {
             ((WideStr*)this)->FUN_00659ec0();
         }
     }
@@ -2178,7 +2174,7 @@ void AssetView_fa20::Update(unsigned int dt, bool b)
     }
 
     if (fF7) {
-        if (!IsAnimTargetDifferent()) ((cSPUIAssetView*)this)->Hide();
+        if (!(unsigned char)((cSPUIAssetView*)this)->IsAnimTargetDifferent()) ((cSPUIAssetView*)this)->Hide();
     }
 
     struct AutoRefHelper {
@@ -2254,7 +2250,7 @@ void AssetView_fa20::Update(unsigned int dt, bool b)
         }
 
         if (fF6 && mP94.mpObject) {
-            ((WideStr*)mP94.mpObject)->FUN_00834930(1);
+            ((TextZoomName*)mP94.mpObject)->Tick(1);
         }
         if (mP88) {
             vc1_s0065_a070(mP88, 0x1c, (int)dt);
@@ -2284,7 +2280,7 @@ void AssetView_fa20::Update(unsigned int dt, bool b)
                 }
             }
         }
-        if (((unsigned char)(uintptr_t)g_pAppProperties->GetDescription(0xb4daca6a)) != 0) {
+        if (SP::sAppProperties->BoolProp(0xb4daca6a) != 0) {
             ((WideStr*)this)->FUN_00659ec0();
         }
     }
@@ -2350,3 +2346,4 @@ void AssetView_fa20::InitLayout(bool bRespondsToInput, bool bUseLayoutPool)
 
 // Globals this file owns
 SpVec g_sporeVec;   // 0x015fa018
+

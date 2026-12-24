@@ -25,6 +25,9 @@ extern "C" char g_13f05a8[];
 void operator delete[](void*);
 #include <string.h>
 extern "C" char vtbl_cEditorResource[];
+namespace mig_s00425240 { struct ObjectVector { void Free(); }; }
+struct UIntVecOut { void push_back(const unsigned int& v); };
+struct FixedPool { void init(unsigned char* pMemory, unsigned int memorySize, unsigned int nodeSize, unsigned int alignment, unsigned int alignmentOffset); };
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 extern "C" char g_13ec458[];
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
@@ -102,8 +105,10 @@ struct SkinElem;
 namespace SP {
 struct SkinModel;
 }
+template <class T> struct vector_s0048_c0f0;
 namespace SP {
-bool CollectPartsRec(cSPEditorBlock_s004c_38e0* block, void* parts);        // 0x0048ccf0
+class cSPEditorBlock_s0048_c0f0;
+bool CollectPartsRec(cSPEditorBlock_s0048_c0f0* block, vector_s0048_c0f0<cSPEditorBlock_s0048_c0f0*>& parts);  // 0x0048ccf0
 }
 namespace SP {
 void FUN_00425990();                                             // free (vector teardown)
@@ -111,9 +116,9 @@ void FUN_00425990();                                             // free (vector
 namespace SP {
 class SimpleVec {
 public:
-    void push_back(const uint32_t& v);                           // 0x00454860
+    void push_back(const uint32_t& v) { ((UIntVecOut*)this)->push_back(v); }
     ~SimpleVec() { for (uint32_t* p = mpBegin; p < mpEnd; ++p) {} FUN_00425990(); }
-    void FUN_00425990();                                         // 0x00425990
+    void FUN_00425990() { ((mig_s00425240::ObjectVector*)this)->Free(); }
     uint32_t* mpBegin;                                           // +0x00
     uint32_t* mpEnd;                                             // +0x04
     uint32_t* mpCapacity;                                        // +0x08
@@ -446,7 +451,7 @@ cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b); // 0x41db10
 // ---- items of slice s004c4650 end
 
 // ---- items of slice s004c5200 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t gPropGroup;                     // @ 0x15d8de8
+uint32_t gPropGroup;                            // @ 0x15d8de8
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 inline void* operator new(unsigned, void* p) { return p; }
@@ -537,9 +542,12 @@ __forceinline uint32_t MakeKey() {
     return *(uint32_t*)&f;
 }
 void* operator new(unsigned int size, const char* pName, int flags, unsigned int debugFlags, int a, int b) throw();
+namespace Resource_s0040_4660 {
+struct ThreadedObject_s0040_4660 { virtual int Release(); };
+}
 struct ThrObj {                                 // Resource::ThreadedObject: atomic count at +4
     void* vt; long mnRefCount;
-    void Release();                             // @ 0x404f90
+    void Release() { ((Resource_s0040_4660::ThreadedObject_s0040_4660*)this)->Resource_s0040_4660::ThreadedObject_s0040_4660::Release(); }
 };
 struct ThrRef {
     ThrObj* mp;
@@ -618,7 +626,7 @@ struct AppProps {
 };
 inline AppProps* AppProp() { return ((AppProps*)SP::sAppProperties); }
 bool __cdecl GetPropertyAsUint32Array(IPropList* l, uint32_t id, uint32_t* count, uint32_t** arr);   // @ 0x6a0840
-void __cdecl RegisterCreatureModels(uint32_t a, uint32_t b, int c, int d, const Vec3& v);
+void RegisterCreatureModels(int a, unsigned int flags, int c, int d, int e);   // 0x004615e0
 struct SkinDesc : public SP::cSPEditorModel {   // the descriptor passed to the update (a cSPEditorModel in retail)
     uint32_t ModelType() { return mModelType; }
 };
@@ -738,6 +746,7 @@ struct VecAlloc {
     uint32_t a, b;
     VecAlloc(const AllocTag& tag = AllocTag());   // 0x00429360
 };
+struct IPtrVec { void resize(uint32_t n); };
 struct BlockVec {
     PropRef* mpBegin;
     PropRef* mpEnd;
@@ -745,9 +754,10 @@ struct BlockVec {
     VecAlloc alloc;
     BlockVec(const AllocTag& tag = AllocTag());   // 0x00540470
     ~BlockVec();                                   // 0x004B5440
-    void resize(unsigned n);                       // 0x00421BF0
+    void resize(unsigned n) { ((IPtrVec*)this)->resize(n); }
     PropRef& operator[](int i) { return mpBegin[i]; }
 };
+template <class T> struct SpVector { void resize(unsigned int n); };
 struct ByteBuf {
     uint8_t* mpBegin;
     uint8_t* mpEnd;
@@ -755,7 +765,7 @@ struct ByteBuf {
     VecAlloc alloc;
     ByteBuf(const AllocTag& tag = AllocTag());    // 0x00540470
     ~ByteBuf();                                    // 0x0041E5D0
-    void resize(unsigned n);                       // 0x004C0410
+    void resize(unsigned n) { ((SpVector<unsigned char>*)this)->resize(n); }
     uint8_t& operator[](int i) { return mpBegin[i]; }
 };
 struct PlannerPtr {
@@ -885,14 +895,16 @@ struct RefCounted {
 };
 class BigAbility : public RefCounted {
 public:
-    static void* operator new(size_t n, const char* name, int a, int b, int c, int d);
+    static void* operator new(size_t n, const char* name, int a, int b, int c, int d)
+    { return ::operator new[](n, name, a, b, (const char*)c, d); }
     static void operator delete(void*, size_t);
     BigAbility();
     uint32_t mPad[0x1c8 / 4];      // total size 0x1d0
 };
 class AbilityData : public RefCounted {
 public:
-    static void* operator new(size_t n, const char* name, int a, int b, int c, int d);
+    static void* operator new(size_t n, const char* name, int a, int b, int c, int d)
+    { return ::operator new[](n, name, a, b, (const char*)c, d); }
     static void operator delete(void*, size_t);
     AbilityData(float value);
     uint32_t mPad[0xf0 / 4];       // total size 0xf8
@@ -1158,7 +1170,7 @@ struct VSet {
     int* mpEnd;                                      // +0x04
     uint32_t mPad[3];                                // +0x08
     VSet(const Alloc& a);                            // 0x00540470
-    void FUN_00425990();                             // 0x00425990
+    void FUN_00425990() { ((mig_s00425240::ObjectVector*)this)->Free(); }
 };
 // 0x004b0560 is Vec24::Wrapper defined in SPBake/_at_004b0000.cpp.
 struct Vec24 {
@@ -1275,8 +1287,9 @@ struct cSkinObject_s004c_b340 {
     int  BuildBones();                               // 0x004cb820
 };
 }
+struct EmbeddedStateView { unsigned int SetVertexDescriptor(); };
 struct EmbeddedState {
-    uint32_t SetVertexDescriptor();                  // 0x011EDCD0  ?SetVertexDescriptor@EmbeddedState@graphics@rw@@QAEIXZ
+    uint32_t SetVertexDescriptor() { return ((EmbeddedStateView*)this)->SetVertexDescriptor(); }
 };
 struct PartStateLink {
     uint32_t        f0;                              // +0x00
@@ -1309,8 +1322,9 @@ struct PartCtx {
     uint32_t  mPad24;                                // +0x24
     uint32_t  mPartCount;                            // +0x28  running part count
 };
-extern "C" void      FUN_011fd7b0(EmbeddedState*, uint32_t*);   // StateCacheDispatch
-extern "C" Vector3*  FUN_0041de40(Vector3*, float*, Vector3*);  // 0x0041de40 Vector3_Scale
+void __cdecl StateCacheDispatch(void* compiled);                 // 0x011fd7b0
+struct Vector3_s0041ddb0;
+Vector3_s0041ddb0* Vector3_Scale(Vector3_s0041ddb0* out, float const* scale, Vector3_s0041ddb0 const* v);  // 0x0041de40
 struct SkinPartBuilder {
     uint32_t        mPad[6];                         // +0x00 .. +0x17
     PartStateLink*  mpState;                         // +0x18
@@ -1333,7 +1347,8 @@ namespace eastl {
 struct fixed_pool_base {
     Link* mpHead;
     Link* mpNext;
-    void init(unsigned char *pMemory, unsigned int memorySize, unsigned int nodeSize, unsigned int alignment, unsigned int alignmentOffset); // 0x00921260
+    void init(unsigned char *pMemory, unsigned int memorySize, unsigned int nodeSize, unsigned int alignment, unsigned int alignmentOffset)
+    { ((FixedPool*)this)->init(pMemory, memorySize, nodeSize, alignment, alignmentOffset); }
 };
 }
 namespace eastl {
@@ -1359,11 +1374,11 @@ class fixed_pool_with_overflow : public fixed_pool_base { public:
 };
 }
 namespace eastl {
-class fixed_hashtable_allocator { public:
+class fixed_hashtable_allocator_s004c_d1b0 { public:
     fixed_pool_with_overflow mPool;
     void* mpBucketBuffer;
-    fixed_hashtable_allocator(void* pNodeBuffer, void* pBucketBuffer) : mPool(pNodeBuffer), mpBucketBuffer(pBucketBuffer) {}
-    fixed_hashtable_allocator(const fixed_hashtable_allocator& x);
+    fixed_hashtable_allocator_s004c_d1b0(void* pNodeBuffer, void* pBucketBuffer) : mPool(pNodeBuffer), mpBucketBuffer(pBucketBuffer) {}
+    fixed_hashtable_allocator_s004c_d1b0(const fixed_hashtable_allocator_s004c_d1b0& x);
     void deallocate(void* p, uint32_t) {
         if (p != mpBucketBuffer) {
             if ((p >= mPool.mpPoolBegin) && (p < mPool.mpCapacity)) {
@@ -1452,7 +1467,7 @@ public:
     typedef hashtable_iterator iterator;
 
     hashtable_s004c_d1b0(uint32_t nBucketCount, const hash_s004c_d1b0<uint32_t>& h1, const mod_range_hashing& h2, const default_ranged_hash& h,
-              const equal_to_s004c_d1b0<uint32_t>& eq, const use_first_s004c_d1b0<value_pair>& ek, const fixed_hashtable_allocator& allocator);
+              const equal_to_s004c_d1b0<uint32_t>& eq, const use_first_s004c_d1b0<value_pair>& ek, const fixed_hashtable_allocator_s004c_d1b0& allocator);
     ~hashtable_s004c_d1b0();
 
     iterator end() { return iterator(mpBucketArray + mnBucketCount); }
@@ -1504,14 +1519,14 @@ public:
     uint32_t mnBucketCount;                          // 0x08
     uint32_t mnElementCount;                         // 0x0C
     prime_rehash_policy_s004c_d1b0 mRehashPolicy;               // 0x10
-    fixed_hashtable_allocator mAllocator;            // 0x1C
+    fixed_hashtable_allocator_s004c_d1b0 mAllocator;            // 0x1C
 };
 }
 namespace eastl {
 class hash_map_s004c_d1b0 : public hashtable_s004c_d1b0 {
 public:
     hash_map_s004c_d1b0(uint32_t nBucketCount, const hash_s004c_d1b0<uint32_t>& hashFunction, const equal_to_s004c_d1b0<uint32_t>& predicate,
-             const fixed_hashtable_allocator& allocator);
+             const fixed_hashtable_allocator_s004c_d1b0& allocator);
     MappedPair& operator[](const uint32_t& key);
 };
 }
@@ -1539,7 +1554,7 @@ SkinPartRetailTargets* cSPEditorSkinManager_s004c_38e0::CreateSkinObject(cSPEdit
     blocks.mpEnd = 0;
     blocks.mpCapacity = 0;
     blocks.push_back((uint32_t&)block);
-    CollectPartsRec(block, &blocks);
+    CollectPartsRec((cSPEditorBlock_s0048_c0f0*)block, *(vector_s0048_c0f0<cSPEditorBlock_s0048_c0f0*>*)&blocks);
     part->Update((uint32_t*)&blocks, false);
     cIModelWorld_s004cc190* world = *(cIModelWorld_s004cc190**)((char*)block + 0x18);
     part->UpdateSceneObject(world);
@@ -2011,7 +2026,7 @@ void make_heap(Elem18* first, Elem18* last, Compare18 compare);  // moved to SPC
 extern "C" char g_13f1ab0[];        // 0x013f1ab0 vtable
 extern "C" char g_13f032c[];        // 0x013f032c final vtable at +0x00
 extern "C" char g_13f031c[];        // 0x013f031c final vtable at +0x04
-extern "C" const float g_13f0318;   // 0x013f0318
+extern const float kDefaultPaintResolution;   // 0x013f0318
 extern "C" const float g_13ec478;   // 0x013ec478
 
 struct SkinPartObj_s004c_2bc0 { SkinPartObj_s004c_2bc0* Ctor(); };                  // 0x004cc190 (thiscall, returns this)
@@ -2084,9 +2099,9 @@ void __fastcall cSPEditorSkinManager_ctor(void* self)
     m->mTextureKey[2] = 0;
     m->mDiffuseTex = 0;
     m->mNormalTex = 0;
-    m->mPaintResolution = g_13f0318;
+    m->mPaintResolution = kDefaultPaintResolution;
     m->mRealtimeResolution = g_13ec478;
-    m->mHighQualityResolution = g_13f0318;
+    m->mHighQualityResolution = kDefaultPaintResolution;
     m->mPaintEnabled = false;
     *((unsigned char*)m->mTorsoSkin + 0x12c) = 1;
 }
@@ -2215,7 +2230,7 @@ Block_s004ccb70* cSPEditorSkinManager_s004c_4650::GetBlockOnSkin(uint32_t which,
 namespace SP {
 void cSPEditorSkinManager_s004c_4650::DetachSkinParts()
 {
-    EnablePaint(0);
+    ((SP::cSPEditorSkinManager*)this)->SetPaintingEnabled(false);
     mModel = 0;
     mSceneObjectModelWorld = 0;
     if (mTorsoSkin != 0) {
@@ -2302,7 +2317,7 @@ bool Ed::Update5200(SkinDesc* desc)
             GetSkinMgrA()->RemoveSkin(Skin());
             mpSkin = 0;
         }
-        RegisterCreatureModels(mKey.a, mKey.c, 0, 0, (const Vec3&)desc->GetSkinColor(0));
+        RegisterCreatureModels(mKey.a, mKey.c, 0, 0, (int)&(const Vec3&)desc->GetSkinColor(0));
         mpSkin = new("Editor", 0, 0, 0, 0) SkinObj();
         Skin()->mpThr = Thr();
         Skin()->mKey = mKey;
@@ -2899,7 +2914,7 @@ void SkinPartBuilder::FUN_004cbf00(void* a2, void* a3, PartCtx* ctx)
     pushShaderDataNull();
     SP::SetShaderData((rw::graphics::EmbeddedState *)fall);
     uint32_t u;
-    FUN_011fd7b0(fall, &u);
+    ((void(__cdecl*)(EmbeddedState*, uint32_t*))StateCacheDispatch)(fall, &u);
     int q = StateCacheVertexStride(fall);
     int verts = ((IdxVec*)&fb->mpIndexA)->size();
     int v = 0;
@@ -2935,7 +2950,7 @@ void SkinPartBuilder::FUN_004cbf00(void* a2, void* a3, PartCtx* ctx)
                 rec.Write(*((V3*(__cdecl*)(V3*, V3*, V3*))&rw::math::fpu::operator+)(
                     &hi,
                     &factors[p[r]],
-                    ((V3*(__cdecl*)(V3*, float*, V3*))&FUN_0041de40)(&z, &f, &g[y[r]])));
+                    ((V3*(__cdecl*)(V3*, float*, V3*))&Vector3_Scale)(&z, &f, &g[y[r]])));
                 rec.Write(g[y[r]]);
             }
             StateCacheEnd();
@@ -2951,7 +2966,7 @@ void SkinPartBuilder::FUN_004cbf00(void* a2, void* a3, PartCtx* ctx)
 namespace eastl {
 fixed_hash_map::fixed_hash_map(const hash_s004c_d1b0<uint32_t>& hashFunction, const equal_to_s004c_d1b0<uint32_t>& predicate)
 : hash_map_s004c_d1b0(prime_rehash_policy_s004c_d1b0::GetPrevBucketCountOnly(17), hashFunction, predicate,
-               fixed_hashtable_allocator(mNodeBuffer, mBucketBuffer))
+               fixed_hashtable_allocator_s004c_d1b0(mNodeBuffer, mBucketBuffer))
 {
     ScratchSlots_s004c_d1b0<6>();
     set_max_load_factor(10000.f);

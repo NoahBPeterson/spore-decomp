@@ -1,0 +1,5 @@
+014d75c8 g_reorderWidths
+014d7330 g_antialiasCs
+014d7350 g_antialiasCa
+014ceb78 kPretab
+014d6fd0 g_sfBandIndex_14d6fd0

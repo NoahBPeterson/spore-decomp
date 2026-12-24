@@ -22,6 +22,50 @@
 #include "cSPUILayeredObject.h"
 #include "SP/Audio/cListener.h"
 #include "EA/Variant.h"
+#include "EA/Allocator/ZoneObject.h"
+struct ResourceKey;
+namespace SP {
+class cIApp; class cIConfigManager; class cIModelManager; class cICheatManager; class cViewer;
+cIApp* App();
+cIConfigManager* ConfigManager();
+cIModelManager* ModelManager();
+cICheatManager* CheatManager();
+}
+namespace EA { namespace ResourceMan { class Manager; Manager* GetManager(); } }
+void __cdecl PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
+extern "C" void* EapdGetSingletonPtr();  // 0x00a67c60
+namespace mig_0092abb0 {
+struct CommandLine_s0092abb0 {  // defined in UTFSpore_Win32/_at_00920000.cpp
+    CommandLine_s0092abb0() throw();  // 0x0092b1d0
+}; }
+struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
+    void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
+};
+struct PoolRehashPolicy {  // defined in UTFSpore_Win32/_at_00920000.cpp
+    int GetNextBucketCount(unsigned int);  // 0x00921360
+    int GetBucketCount(int);  // 0x009213c0
+};
+struct SoundOrd_s00a1_af70 { float Key1(); };  // defined in SPAudio/MoreSmallFunctions.cpp
+struct Sound_s00ef_6410 { bool Check_ef6410(); };  // defined in SPEditors/SmallFunctions.cpp
+struct VoiceList { void* GetVoiceList(); };  // defined in cmn/system.cpp
+namespace rw { namespace audio { namespace core {
+class DecoderRegistry_s0112_dca0;
+void __fastcall RegisterBuiltInDecoders(DecoderRegistry_s0112_dca0*);  // 0x0112dca0
+} } }
+namespace SP { namespace Audio {
+struct cEventModifierPrimitive_s00a3_8e40;
+}}
+namespace EA { namespace Audio { struct Command_s00a3_8e40; class Command_s00a3_3ee0; } }
+namespace SP { namespace Audio {
+struct SoundPlayer_00a45130 {  // defined in SPAudio/SPAudioEventModifier.cpp
+    bool Initialise();  // 0x00a3a180
+    void ReadTuningValues(::ResourceKey const*);  // 0x00a39f90
+};
+class cEapdMessage { public: bool Init(EA::Audio::Command_s00a3_3ee0*); };  // defined in SPAudio/_at_00a30000.cpp
+}}
+namespace EA { namespace Messaging {
+bool RemoveHandler(Server*, IHandler*, unsigned int const*, unsigned int, int);  // 0x00571db0
+} }
 extern wchar_t gEmptyString16[];
 extern "C" char const kEastlAllocFile[];
 extern "C" char vtbl_cLocaleChangeMessage[];
@@ -73,6 +117,7 @@ struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
     bool SetT1(int, int*, int*);  // 0x00a0fa50
     bool GetUint32(int, unsigned int*);  // 0x00a0fab0
     bool SetUint64(int, unsigned int);  // 0x00a0fcf0
+    bool GetVoidPtr(int, void**);  // 0x00a0fb90
     bool GetFloat(int, float*);  // 0x00a0fa70
     char const* GetString8(int);  // 0x00a0fb60
 }; } }
@@ -90,6 +135,9 @@ struct System_s00a3_1f20 {  // defined in SPAudio/AudioSystem.cpp
 namespace SP { namespace Audio {
 struct cEventModifier_s00a3_8e40 {  // defined in SPAudio/SPAudioEventModifier.cpp
     bool RemovePrimitive(unsigned int);  // 0x00a392d0
+    bool AddPrimitive(unsigned int, cEventModifierPrimitive_s00a3_8e40*);  // 0x00a39280
+    bool CommandResolve(EA::Audio::Command_s00a3_8e40*);  // 0x00a39620
+    bool Shutdown();  // 0x00a39c80
 }; } }
 struct cListener_s00a3_af80 {  // defined in SPAudio/_at_00a30000.cpp
     bool Shutdown();  // 0x00a3bb60
@@ -131,17 +179,18 @@ namespace {
 // ---- External globals and functions ----
 
 namespace EA { namespace Messaging { class Server; Server* GetServer(); } }
+namespace SP { EA::Messaging::Server* MessageServer() throw(); EA::ResourceMan::Manager* ResourceManager() throw(); }
 extern "C" {
-void*   SP_MessageServer();                                                     // 0x0067dcc0
-void*   EA_ResourceMan_GetManager();                                            // 0x0067dcd0
-void*   ZoneObject_operator_new6(int size, const char* name, int a, int b, int c, int d); // 0x00926020
+__forceinline void* SP_MessageServer() throw() { return SP::MessageServer(); }  // 0x0067dcc0
+__forceinline void* EA_ResourceMan_GetManager() throw() { return SP::ResourceManager(); }  // 0x0067dcd0
+__forceinline void* ZoneObject_operator_new6(int size, const char* name, int a, int b, int c, int d) throw() { return EA::Allocator::ZoneObject::operator new(size, name, a, b, 0, d); }  // 0x00926020
 extern "C" void    Pixie_Register() throw(...);                                                    // 0x00a3edb0
 extern "C" void    SP_Audio_Mixer_Register() throw(...);                                                    // 0x00a3d380
 extern "C" void    SP_Audio_Trixie_Register() throw(...);                                                   // 0x00a40e80
 extern "C" void    SendGame_Register() throw(...);                                                 // 0x00a3f000
 void*   SPAudioVoiceManagerEAPD_ctor(void* self);                               // 0x00a465b0
 void*   __fastcall SP_ConstructcEmitterSndPlayer(void* self);                   // 0x00a398d0
-void*   __fastcall EA_CommandLine_ctor(void* self);                             // 0x0092b1d0 (EA::CommandLine::CommandLine)
+extern "C++" __forceinline void* __fastcall EA_CommandLine_ctor(void* self) throw();           // 0x0092b1d0
 void    __fastcall EA_CommandLine_dtor(void* self);                             // 0x005d7450 (EA::CommandLine::~CommandLine)
 bool    __fastcall cSystem_InitAT(void* self);                                  // 0x00a31170
 __declspec(dllimport) long  atol(const char*);
@@ -149,10 +198,10 @@ __declspec(dllimport) char* strchr(const char*, int);
 void*   __fastcall UTF_Sockets_DatagramSocket_ctor(void* self);                 // 0x0094e920
 void    __fastcall cEAPDVoiceManager_Init(void* self);                          // 0x00a466d0
 void    __fastcall cEventModifier_Init(void* self);                             // 0x00a3a180
-extern "C" int     CreateEapdSystem(void* dest, struct EapdConfig cfg) throw(...);                     // 0x00a68e90
+extern "C" bool    CreateEapdSystem(void* dest, struct EapdOptions_00a45130 cfg) throw(...);                     // 0x00a68e90
 void    __fastcall Base_System_ctor(void*);                                     // 0x00a33600
 void    __fastcall SystemDtor_Destroy(void*);                                   // 0x00a32550
-void    __cdecl    Msg_RemoveHandler(int, int, int, int, int);                  // 0x00571db0
+extern "C++" __forceinline void __cdecl Msg_RemoveHandler(EA::Messaging::Server* server, void* handler, const unsigned int* ids, unsigned int count, int priority) throw() { EA::Messaging::RemoveHandler(server, (EA::Messaging::IHandler*)handler, ids, count, priority); }  // 0x00571db0
 }
 
 void* operator new(unsigned int size, const char* pName, int flags = 0, unsigned int debugFlags = 0,
@@ -165,6 +214,7 @@ void  operator delete(void*);
 // matching placement delete (EASTL/EA new): lets a throwing constructor free the block
 void  operator delete(void*, const char*, int, int, int, int);
 void  operator delete[](void*) throw();
+__forceinline void* __fastcall EA_CommandLine_ctor(void* self) throw() { return new (self) mig_0092abb0::CommandLine_s0092abb0; }
 
 extern "C" const float g_fSoundMapRate = 14.285714f;             // 0x01453edc (14.285714f)
 extern "C" uint32_t g_resourceGroupId = 0x40c0c000;              // 0x015541dc
@@ -534,7 +584,7 @@ struct EAPDSystem {
     VP4 VP
     virtual void SetValue5(float); // +0x14
     virtual void SetValue6(float); // +0x18
-    static EAPDSystem* GetSingletonPtr(); // 0x00a67c60
+    static EAPDSystem* GetSingletonPtr() { return (EAPDSystem*)EapdGetSingletonPtr(); }  // 0x00a67c60
 };
 
 // ---- Command / Config / EAPD debug helpers ----
@@ -547,7 +597,7 @@ struct cEapdMessage {
     uint32_t m04;
     uint32_t m08;
     uint32_t m0c;
-    bool Init(Command* cmd); // 0x00a34dc0
+    bool Init(Command* cmd) { return ((SP::Audio::cEapdMessage*)this)->Init((EA::Audio::Command_s00a3_3ee0*)cmd); }  // 0x00a34dc0
 };
 
 struct TeString {
@@ -582,7 +632,7 @@ public:
         if (mpData && mpData != mpAllocation)
             operator delete(mpData);
     }
-    bool  InitFromConfiguration(void* pConfiguration, unsigned int name); // 0x00a1a9d0
+    bool  InitFromConfiguration(void* pConfiguration, unsigned int name) { return ((::EA::Audio::ResponseCurve*)this)->InitFromConfiguration((::EA::Audio::IConfiguration*)pConfiguration, name); }  // 0x00a1a9d0
     float GetOutputValue(float value) const; // 0x00a1a110
 
     void*   mpData;
@@ -616,9 +666,9 @@ public:
 };
 
 extern "C" SystemAT* GetSystemAT() throw(...); // 0x00a206f0
-AudioAT*  GetAudioAT();  // 0x00a206f0
+__forceinline AudioAT* GetAudioAT() { return (AudioAT*)GetSystemAT(); }
 extern "C" void AudioSetListener3(void* pGroup, float x, float y, float z) throw(...); // 0x009fbc50
-double GetCurrentVolume(); // 0x00a41fc0
+__forceinline double GetCurrentVolume();  // 0x00a41fc0
 
 namespace Eapd {
 namespace Debug {
@@ -636,7 +686,7 @@ public:
     unsigned int mId;
 };
 
-EapdObj* ObjectError(); // 0x008de1a0
+__forceinline EapdObj* ObjectError() { return (EapdObj*)EA::ResourceMan::GetManager(); }  // 0x008de1a0
 
 } // namespace Debug
 } // namespace Eapd
@@ -675,16 +725,16 @@ struct CheatManager {
 };
 
 extern PropertyList* gpAppPreferences; // 0x015fd91c
-ModelManager*  GetModelManager();      // 0x0067dd80
-ConfigManager* GetConfigManager();     // 0x0067dd30
-CheatManager*  GetCheatManager();      // 0x0067de20
-DbgObject*     Eapd_Debug_ObjectError(); // 0x008de1a0
-ResourceMgrVtbl* GetResourceManager(); // 0x0067dcd0
+__forceinline ModelManager*  GetModelManager() { return (ModelManager*)SP::ModelManager(); }      // 0x0067dd80
+__forceinline ConfigManager* GetConfigManager() { return (ConfigManager*)SP::ConfigManager(); }     // 0x0067dd30
+__forceinline CheatManager*  GetCheatManager() { return (CheatManager*)SP::CheatManager(); }      // 0x0067de20
+__forceinline DbgObject*     Eapd_Debug_ObjectError() { return (DbgObject*)EA::ResourceMan::GetManager(); }  // 0x008de1a0
+__forceinline ResourceMgrVtbl* GetResourceManager() { return (ResourceMgrVtbl*)SP::ResourceManager(); }  // 0x0067dcd0
 
 void FUN_00a3cdb0(); // 0x00a3cdb0
 void FUN_00a3cea0(); // 0x00a3cea0
 void FUN_00a37680(); // 0x00a37680
-void ReleaseGroupRef(void* pGroup, int unused);         // 0x00572020
+__forceinline void ReleaseGroupRef(void* pGroup, int unused) { PostSoundMessage((unsigned int)pGroup, unused); }  // 0x00572020
 int* __fastcall GetSoundHandle(unsigned int name);                 // 0x005727b0
 extern "C" void Start3dSoundByName_00571f80(void* pSound, int nVoice, float x, float y, float z) throw(...); // 0x00571f80
 
@@ -744,7 +794,7 @@ struct EventMod {
 };
 
 struct HandlerTable {
-    bool Register(unsigned int index, void* obj); // 0x00a39280
+    bool Register(unsigned int index, void* obj) { return ((SP::Audio::cEventModifier_s00a3_8e40*)this)->AddPrimitive(index, (SP::Audio::cEventModifierPrimitive_s00a3_8e40*)obj); }  // 0x00a39280
 };
 
 struct SoundInit {
@@ -756,14 +806,14 @@ struct cTypeMapHolder {
 };
 
 struct RwVoiceList {
-    void RegisterBuiltIn(); // 0x0112dca0
+    void RegisterBuiltIn() { rw::audio::core::RegisterBuiltInDecoders((rw::audio::core::DecoderRegistry_s0112_dca0*)this); }  // 0x0112dca0
 };
 
 struct RwDecoderRegistry {
 };
 
 struct RwAudioSystem {
-    RwVoiceList*       GetVoiceList();       // 0x0112ce00
+    RwVoiceList*       GetVoiceList() { return (RwVoiceList*)((VoiceList*)this)->GetVoiceList(); }  // 0x0112ce00
 };
 
 struct SoundObj {
@@ -1118,7 +1168,7 @@ public:
     void SendUDPMessage(char* hostPort, char* msg);             // 0x00a458b0
 
     // External non-virtual callees
-    void AddSymbolList(uint32_t id);                            // 0x00a43580
+    __forceinline void AddSymbolList(uint32_t id);              // 0x00a43580
     bool Map_266e0(unsigned int id, float value);               // 0x00a266e0
     void UpdateInternal(float dt);                              // 0x00a25c40
 };
@@ -1170,6 +1220,8 @@ static inline LARGE_INTEGER ReadPerformanceCounter()
     return li;
 }
 
+extern "C" double FUN_00a41fc0() throw(...);
+__forceinline double EA::Audio::GetCurrentVolume() { return FUN_00a41fc0(); }
 extern "C" double FUN_00a41fc0() throw(...)
 {
     static LARGE_INTEGER start = ReadPerformanceCounter();
@@ -1244,7 +1296,7 @@ cAudioSystem* cSystemEngine(cSystemSubobject* pThis)
 struct EapdSystem_s00a42360 {
     VP16 VP
     virtual void vfn17(unsigned int id, float value);   // vtable +0x44
-    static EapdSystem_s00a42360* GetSingletonPtr();     // 0x00a67c60
+    static EapdSystem_s00a42360* GetSingletonPtr() { return (EapdSystem_s00a42360*)EapdGetSingletonPtr(); }  // 0x00a67c60
 };
 
 // @ 0x00a42360
@@ -1440,7 +1492,7 @@ struct AppType_s00a428a0 {
     VP16 VP4 VP VP
     virtual AppViewer_s00a428a0* V58();                  // vtable +0x58
 };
-AppType_s00a428a0* App_s00a428a0();                      // 0x0067dd10
+__forceinline AppType_s00a428a0* App_s00a428a0() { return (AppType_s00a428a0*)SP::App(); }  // 0x0067dd10
 struct AudioListener_s00a428a0 {
     void Update(void* pViewer);                          // 0x00a3bc70
 };
@@ -1507,7 +1559,7 @@ void SP::Audio::cAudioSystem::CommandResolve(void* pCommand)
 }
 
 struct EventModifierCaller {
-    bool ModifyEvent(void* cmd); // 0x00a39620
+    bool ModifyEvent(void* cmd) { return ((SP::Audio::cEventModifier_s00a3_8e40*)this)->CommandResolve((EA::Audio::Command_s00a3_8e40*)cmd); }  // 0x00a39620
 };
 
 // @ 0x00a42aa0
@@ -1575,7 +1627,6 @@ extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern "C" {
-void  __cdecl EAOperatorDelete(void* p);        // 0x00f47380
 }
 
 namespace SP {
@@ -1604,7 +1655,7 @@ struct EAPDSystemTuning {
     virtual void SetValue6(float v);            // vtable +0x18
     A42_V10                                     // slots 7..16
     virtual void vfn17(uint32_t id, float v);   // vtable +0x44
-    static EAPDSystemTuning* GetSingletonPtr(); // 0x00a67c60
+    static EAPDSystemTuning* GetSingletonPtr() { return (EAPDSystemTuning*)EapdGetSingletonPtr(); }  // 0x00a67c60
 };
 
 struct TuningReaderStub {
@@ -1621,7 +1672,7 @@ struct EventModifierTuning {
     virtual void Release();                                // vtable +0x4
     virtual void vfn2();                                   // vtable +0x8
     void ReadTuningValues(const ResourceKey* key);         // 0x00a39f90, thiscall, ret 4
-    void Shutdown();                                       // 0x00a39c80, thiscall
+    void Shutdown() { ((SP::Audio::cEventModifier_s00a3_8e40*)this)->Shutdown(); }  // 0x00a39c80
 };
 
 struct AudioATSystem {                          // EA::Audio::GetSystemAT() result (slot +0x138)
@@ -1667,10 +1718,10 @@ struct AudioListBase {
 };
 
 struct AudioListNode : AudioListBase, AudioListLink {      // link at +0x10
-    bool     Predicate();                                  // 0x00ef6410, thiscall
-    float    ReadValueA();                                 // 0x00a1af70
-    uint32_t ReadValueB();                                 // 0x00a1ad80
-    uint32_t ReadValueC();                                 // 0x00a1ad90
+    bool     Predicate() { return ((Sound_s00ef_6410*)this)->Check_ef6410(); }  // 0x00ef6410, thiscall
+    float    ReadValueA() { return ((SoundOrd_s00a1_af70*)this)->Key1(); }  // 0x00a1af70
+    uint32_t ReadValueB() { return ((SoundObj_s00a1_ad80*)this)->FUN_00a1ad80(); }  // 0x00a1ad80
+    uint32_t ReadValueC() { return ((SoundObj_s00a1_ad90*)this)->FUN_00a1ad90(); }  // 0x00a1ad90
     float    ReadValueD();                                 // 0x00a1adb0
 };
 
@@ -1729,12 +1780,10 @@ struct SelectParams {
     uint32_t  m44;      // +0x44
 };
 
-struct AudioCommand {
+struct AudioCommand : EA::Audio::Command_s00a0_f350 {
     uint32_t  GetType();                                   // 0x00fc7e50, thiscall
     uint32_t  GetParent();                                 // 0x00ff0420, thiscall
-    bool      GetUint32(uint32_t key, uint32_t* out);      // 0x00a0fab0
-    bool      GetVoidPtr(uint32_t key, void** out);        // 0x00a0fb90
-    void*     EnumParameter(uint32_t* a, uint32_t* b, uint32_t* c, uint32_t* d);  // 0x00a0f880
+    void*     EnumParameter(uint32_t* a, uint32_t* b, uint32_t* c, uint32_t* d) { return (void*)((const EA::Audio::Command*)this)->EnumParameter(*a, b, c, d); }  // 0x00a0f880
 };
 
 struct AudioSubObj {
@@ -1773,7 +1822,7 @@ struct EapdDebugObj {
 
 extern "C" {
 AudioATSystem* __cdecl GetSystemAT();               // 0x00a206f0
-EapdDebugObj*  __cdecl EapdDebugObjectError();             // 0x008de1a0
+extern "C++" __forceinline EapdDebugObj*  __cdecl EapdDebugObjectError() throw() { return (EapdDebugObj*)EA::ResourceMan::GetManager(); }  // 0x008de1a0
 }
 
 struct EastlHashTable {                         // eastl hashtable 'this' for 0x00a42e90
@@ -1873,6 +1922,7 @@ struct cSystemTuning {                          // SP::Audio::cSystem
 } // namespace SP
 
 namespace SP {
+__forceinline void cAudioSystem::AddSymbolList(uint32_t id) { ((SP::cSystemTuning*)this)->AddSymbolList(id); }
 // @ 0x00a42cb0
 void cSystemTuning::ReadPolyphonyCounters() {
     uint32_t count;
@@ -1908,6 +1958,22 @@ void cSystemTuning::ReadPolyphonyCounters() {
 }
 }
 
+__forceinline void FixedHash::NodePool::init(void* memory, unsigned size, unsigned nodeSize, unsigned alignment, unsigned alignmentOffset)
+{
+    ((FixedPool*)this)->init((unsigned char*)memory, size, nodeSize, alignment, alignmentOffset);
+}
+__forceinline unsigned FixedHash::PrimeRehashPolicy::GetNextBucketCount(unsigned hint) const
+{
+    return ((PoolRehashPolicy*)this)->GetNextBucketCount(hint);
+}
+__forceinline unsigned FixedHash::PrimeRehashPolicy::GetBucketCount(unsigned count) const
+{
+    return ((PoolRehashPolicy*)this)->GetBucketCount(count);
+}
+template <> __forceinline void FixedHash::HashTable<20, 16, 4>::Rehash(unsigned bucketCount)
+{
+    ((SP::EastlHashTable*)this)->Erase(bucketCount);
+}
 // @ 0x00a42e90
 void SP::EastlHashTable::Erase(uint32_t n) {
     void** const newBuckets = AllocBuckets(n);
@@ -1927,7 +1993,7 @@ void SP::EastlHashTable::Erase(uint32_t n) {
             mpFreeList = old;
             _ReadWriteBarrier();
         } else {
-            EAOperatorDelete(old);
+            operator delete[](old);
         }
     }
     mBucketCount = n;
@@ -2081,7 +2147,7 @@ bool SP::cSystemTuning::DoCommand(AudioCommand* cmd) {
 }
 
 // @ 0x00a43580
-bool SP::cSystemTuning::AddSymbolList(uint32_t id) {
+__declspec(noinline) bool SP::cSystemTuning::AddSymbolList(uint32_t id) {
     AudioATSystem* sys = GetSystemAT();
     AutoSymRef holder;
     AudioSymbolList* prev = holder.mp;
@@ -2224,7 +2290,7 @@ bool cAudioSystem::ReadTuningValues(const EA::ResourceMan::Key* key)
 {
     if (!((::Sys_s00a2_90b0*)this)->ReadTuningValues((Key12 const*)key)) return false;
     if (key->mGroup == gTuningGroupID) AddSymbolList(key->mInstance);
-    if (mSystem.mpEventModifier.mpObject) mSystem.mpEventModifier.mpObject->ReadTuningValues(*key);
+    if (mSystem.mpEventModifier.mpObject) ((SP::Audio::SoundPlayer_00a45130*)mSystem.mpEventModifier.mpObject)->ReadTuningValues((const ::ResourceKey*)key);
     ((SP::cSystemTuning*)this)->ReadPolyphonyCounters();
     mSystem.mTuneA = 0.0f;
     mpTuningReader->ReadFloatById(0xdacee1bd, &mSystem.mTuneA);
@@ -2390,7 +2456,6 @@ struct AudioEngineModel_00a43d30 {
     virtual void Slot0();   // +0x15bc1c
 };
 struct AudioEngine_00a43d30;
-extern AudioEngine_00a43d30* g_166f118;   // 0x0166f118
 struct AudioListener_00a43d30 {
     Server* mpServer;   // +0x00
     AudioEngineHandler_00a43d30* mpHandler;   // +0x04
@@ -2414,7 +2479,7 @@ struct AudioListener_00a43d30 {
         if (mpServer) {
             Server* const server = mpServer;
             mpServer = 0;
-            Msg_RemoveHandler((int)server, (int)mpHandler, (int)mpMessages, (int)mnCount, mnPriority);
+            Msg_RemoveHandler(server, mpHandler, mpMessages, mnCount, mnPriority);
         }
     }
 };
@@ -2429,11 +2494,11 @@ struct AudioEngine_00a43d30 : AudioEngineBase_00a43d30, AudioEngineHandler_00a43
 };
 static inline void SetAudioEngine_00a43d30(AudioEngine_00a43d30* engine)
 {
-    if (g_166f118)
-        g_166f118->Release();
-    g_166f118 = engine;
-    if (g_166f118)
-        g_166f118->AddRef();
+    if (gpAudioSystem)
+        ((AudioEngine_00a43d30*)gpAudioSystem)->Release();
+    gpAudioSystem = (cAudioSystem*)engine;
+    if (gpAudioSystem)
+        ((AudioEngine_00a43d30*)gpAudioSystem)->AddRef();
 }
 // @ 0x00a43d30
 bool AudioEngine_00a43d30::Initialise(EA::CommandLine* pCommandLine)
@@ -2700,7 +2765,7 @@ bool cAudioSystem::ShutdownSystem()
         SetReference_00a43d30(engine->mpCache, (AudioCache_00a43d30*)0);
     }
 
-    CheatManager* pCheats = GetCheatManager();
+    ::CheatManager* pCheats = GetCheatManager();
     if (pCheats) {
         pCheats->Execute(gpCheatInvulnerable);
         pCheats->Execute(gpCheatAllPowerups);
@@ -2764,7 +2829,7 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
             fValue = 0.0f;
         } else {
             EA::Audio::ResponseCurve response;
-            response.InitFromConfiguration((EA::Audio::IConfiguration*)pConfig, 0x1e4db1eb);
+            ((::EA::Audio::ResponseCurve*)&response)->InitFromConfiguration((::EA::Audio::IConfiguration*)pConfig, 0x1e4db1eb);
             fValue = response.GetOutputValue((fDistance - pCurve->mf08) /
                                              (pCurve->mf04 - pCurve->mf08));
         }
@@ -2856,7 +2921,7 @@ bool HandlerRC::HandleMessage(uint32_t msgId, int* pData)
         pSys->V40(0x4362049, msg.mnValue10);
         pSys->V40(0x3475385, msg.mnValue18);
         pSys->V58();
-        msg.mpVtbl = (void*)vtbl_cLocaleChangeMessage;
+        msg.mpVtbl = vtbl_cLocaleChangeMessage;
         break;
     }
     case 0x279a5da:
@@ -2868,13 +2933,13 @@ bool HandlerRC::HandleMessage(uint32_t msgId, int* pData)
     case 0x279a67c: {
         union { void (cAudioSystem::*pmf)(void*); void (__thiscall *pf)(void*, void*); } u;
         u.pmf = &cAudioSystem::SetCurrentContext;
-        u.pf((void*)this, (void*)2);
+        u.pf(this, (void*)2);
         break;
     }
     case 0x279a680: {
         union { void (cAudioSystem::*pmf)(void*); void (__thiscall *pf)(void*, void*); } u;
         u.pmf = &cAudioSystem::SetCurrentContext;
-        u.pf((void*)this, (void*)3);
+        u.pf(this, (void*)3);
         break;
     }
     case 0x44edd9a:
@@ -2938,7 +3003,7 @@ FixedString::FixedString(const char* p, int len) : FixedStringBase(mBuf)
     ((eastl::String8*)this)->assignRange(p, p + len);
 }
 
-extern "C++" __declspec(nothrow) void __cdecl FreeKeys_00a45130(void* memory);   // 0x00f47380
+
 template <typename T>
 struct Ref_00a45130 {
     T* mpObject;
@@ -2966,7 +3031,7 @@ struct KeyList_00a45130 {
     ~KeyList_00a45130()
     {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            FreeKeys_00a45130(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct KeyFilter_00a45130 {
@@ -3001,7 +3066,7 @@ struct SoundPlayer_00a45130 {
     virtual void Release();
     int mData[0xd];
     SoundPlayer_00a45130();   // 0x00a398d0
-    void Initialise();   // 0x00a3a180
+    void Initialise() { ((SP::Audio::SoundPlayer_00a45130*)this)->Initialise(); }  // 0x00a3a180
     static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
     static void operator delete(void* memory, const char* name);
 };
@@ -3100,7 +3165,7 @@ struct EapdOptions_00a45130 {
     int m38;
     int m3c;
 };
-bool CreateEapd_00a45130(void** allocator, EapdOptions_00a45130 options);   // 0x00a68e90
+
 struct EapdSystem_00a45130 {
     virtual void Slot0();
     virtual void Slot1();
@@ -3212,7 +3277,7 @@ bool AudioEngineAT_00a45130::InitAT()
     options.m34 = 0;
     options.mpConvertSymbol = &SP::Audio::StaticConvertSymbolToId;
     options.mbMixer = true;
-    if (!CreateEapd_00a45130(&mpAllocator, options))
+    if (!CreateEapdSystem(&mpAllocator, options))
         return false;
     EapdSystem_00a45130* const system = (EapdSystem_00a45130*)EAPDSystem::GetSingletonPtr();
     if (system == 0)

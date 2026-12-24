@@ -48,6 +48,7 @@ extern float g_defPoint[3];                                          // 0x0168cb
 #include "SP/GameMode.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/SlotMessage.h"
+#include "SP/cGonzagoTimer.h"
 struct VObjQ;
 extern "C" bool FUN_00b187b0(VObjQ*) throw(...);  // 0x00b187b0
 struct Opaque_s00bd_dd10 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -88,8 +89,11 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 // ---- items of slice s00bfbbf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void  EA_IO_WriteUint32(void* s, const void* data, int n, int f);   // 0x0093aa70
 extern void  EA_IO_ReadInt32(void* s, void* data, int n, int f);           // 0x0093a780
+namespace s00f3ede0 {
+struct SlotRef;
+struct SimGlobals { int GetTutorialRowOffset(SlotRef* ref); };   // 0x00f3f950
+}
 struct Opaque {                                // __thiscall callees (bodies elsewhere)
-    int   F_f3f950(void* arg);                 // 0x00f3f950, ret 4
 };
 extern double F_eec5c0(void* obj);                                   // 0x00eec5c0, cdecl
 extern "C" bool  FUN_00b18850(void* obj) throw(...);                                    // 0x00b18850, cdecl
@@ -294,7 +298,11 @@ extern "C" void   fn24b30(void* o) throw(...);                                  
 namespace SP { class cPlanetModel; }
 namespace SP { cPlanetModel* PlanetModel(); }
 void   OrthogonalVector(Vector3* out, const Vector3* in);       // 0x006985B0
-Matrix3* Matrix3FromFacingAndUp(Matrix3* out, const Vector3* facing, const Vector3* up); // 0x0069B440
+namespace rw { namespace math { namespace fpu { template <class T, int N> struct Matrix33Template; } } }
+namespace SP {
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromFacingAndUp(rw::math::fpu::Matrix33Template<float, 0>* out,
+                                                                 const Vector3& facing, const Vector3& up); // 0x0069B440
+}
 struct RcSlot {                                                 // a released effect handle
     virtual void _v0();
     virtual void Release4();                                    // vtable +0x04
@@ -336,10 +344,6 @@ virtual void _v8();
 virtual void _v9();
 virtual void _v10();
     virtual int AddSlot(int id, int zero, int slot);             // vtable +0x2c
-};
-struct RcTimer {                                                // SP::cGonzagoTimer
-    void Dtor();                                                // 0x00B638B0
-    void Ctor();                                                // 0x00B63890
 };
 struct RcVecStore { uint32_t mElemCount; };                     // SGI vector header word before begin
 struct CombatantListHead {                                      // the intrusive list head embedded at cCombatant+0x10
@@ -638,7 +642,7 @@ double Sim::SimValue()
         if (mgr->mMode == 2) {
             void* o = ((SimVt*)this)->GetObj();
             int g = ((SP::cGameData_s00b1_81d0*)o)->GetDefinition();
-            if (g && ((Obj*)g)->fn25330() && gpGlobalUI->p74->F_f3f950(o))
+            if (g && ((Obj*)g)->fn25330() && ((s00f3ede0::SimGlobals*)gpGlobalUI->p74)->GetTutorialRowOffset((s00f3ede0::SlotRef*)o))
                 return F_eec5c0(o);
         } else if (mgr->mMode == 1) {
             return this->m_038;
@@ -757,12 +761,12 @@ cCombatant::~cCombatant()
             ((RcSlot*)h)->Release4();
         --n;
     } while (n >= 0);
-    ((RcTimer*)((char*)this + 0x98))->Dtor();
+    ((SP::cGonzagoTimer*)((char*)this + 0x98))->SP::cGonzagoTimer::~cGonzagoTimer();
     // The mVec84 vector of 0x28-byte cGonzagoTimer elements.
     char* end = (char*)this->mVec84.mpEnd;
     char* begin = (char*)this->mVec84.mpBegin;
     while (begin < end) {
-        ((RcTimer*)begin)->Dtor();
+        ((SP::cGonzagoTimer*)begin)->SP::cGonzagoTimer::~cGonzagoTimer();
         begin += 0x28;
     }
     if (this->mVec84.mpBegin != 0 && ((RcVecStore*)this->mVec84.mpBegin)[-1].mElemCount != 0)
@@ -924,12 +928,13 @@ struct SlotMsg_s00bfd0d0 {
     int mF38;                   // +0x38
     int mPad3c;
 };
-extern "C" char __cdecl FUN_00b18740(void* obj);              // 0x00b18740 IsDestroyedCheck
+struct cGameObject;
+bool FUN_00b18740(cGameObject* obj);                          // 0x00b18740 IsDestroyedCheck
 extern "C" char vtbl_UI_BehaviorMessage[];
 extern "C" char vtbl_SlotMessage[];
 void cGameDataX_s00bfd0d0::IsDestroyed(bool bSuppress)
 {
-    if (GetValue() > mValue && !bSuppress && !FUN_00b18740(GetOwner())) {
+    if (GetValue() > mValue && !bSuppress && !FUN_00b18740((cGameObject*)GetOwner())) {
         TrikeNotify(GetOwner(), GetOwner()->GetNotifyTarget(), 0);
     }
     int old = mFlag;
@@ -1032,7 +1037,7 @@ void __fastcall FUN_00bfd2b0(OrientObject* self)
     Vector3 side;
     OrthogonalVector(&side, &normal);
     Matrix3 basis;
-    Matrix3FromFacingAndUp(&basis, &side, &normal);
+    SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&basis, side, normal);
     for (int i = 0; i < 9; ++i)
         p.basis.m[i] = basis.m[i];
     p.flags |= 2;
@@ -1099,7 +1104,7 @@ cCombatant::cCombatant()
       mStunTimer70(0), mField74(g_defPoint[0]), mField78(g_defPoint[1]), mField7c(g_defPoint[2]),
       mByte80(0), mByte81(0)
 {
-    ((RcTimer*)this->mTimer98)->Ctor();
+    ((SP::cGonzagoTimer*)this->mTimer98)->SP::cGonzagoTimer::cGonzagoTimer();
     this->mSlotsBc[0] = 0;
     this->mSlotsBc[1] = 0;
     this->mSlotsBc[2] = 0;

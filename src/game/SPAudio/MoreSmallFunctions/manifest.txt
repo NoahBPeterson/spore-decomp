@@ -20,3 +20,4 @@
 ../src/game/SPAudio/MoreSmallFunctions.cpp  _FUN_00a67cc0  00a67cc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/MoreSmallFunctions.cpp  _FUN_00a67cf0  00a67cf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/MoreSmallFunctions.cpp  _FUN_00a67d20  00a67d20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/MoreSmallFunctions.cpp  ?GetPitch@ResourceInstrumentBank@Audio@EA@@QAEMHH@Z  00a1ac70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

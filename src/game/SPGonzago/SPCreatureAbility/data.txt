@@ -1,0 +1,1 @@
+0169de64 g_abilityTable

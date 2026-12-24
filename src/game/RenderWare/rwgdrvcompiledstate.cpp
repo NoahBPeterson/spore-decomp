@@ -35,30 +35,30 @@ struct U3 { u32 v[3]; };
 // ---------------------------------------------------------------- globals
 extern unsigned int   g_softStateUpdated;              // 0x16f9110
 extern "C" u32   g_primitiveType;                 // 0x16f85a8
-extern "C" u32   g_softStateDelta;                // 0x16f8af8
-extern "C" void* g_d3dDevice;                     // 0x16f89d0
-extern "C" u32   g_transformType;                 // 0x16f8b50
-extern "C" void* g_transform;                     // 0x16f85ac
-extern "C" u32   g_inverseTransform;              // 0x16f9120
+extern unsigned int g_softStateDelta;            // 0x16f8af8
+struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;   // 0x16f89d0
+extern int g_transformType;                     // 0x16f8b50
+
+extern const float* g_inverseTransform;         // 0x16f9120
 extern "C" u32   g_transposedTransform;           // 0x16f8cf4
 extern "C" u32   g_inverseNormalizedTransform;    // 0x16f9114
 extern "C" void* g_vertexDescriptor;              // 0x16f65a0
-extern "C" void* g_shader;                        // 0x16f6568
-extern "C" u32   g_shaderDataDirty[0x800];        // 0x16f89f8
+extern "C" void* g_16f6568;                      // bound shader
+
 extern "C" void* g_shaderData[0x10000];           // 0x16f65a8
 extern float g_colorActive[4];
 extern "C" u32   g_colorIsWhite;                  // 0x16f89c4
 extern "C" float g_ambient[3];                    // 0x16f5c40
 extern "C" u32   g_ambientIsBlack;                // 0x16f89d4
 extern "C" u32   g_light[8];                      // 0x16f656c
-extern "C" u8    g_uvMapping[0x11];               // 0x16f85b4
+extern unsigned char g_uvMapping[];             // 0x16f85b4
 extern "C" u32   g_fogType;                       // 0x16f90c0
 extern "C" float g_fogColor[3];                   // 0x16f9168
 extern "C" float g_fogStartDensity;               // 0x16f5c54
 extern "C" float g_fogEnd;                        // 0x16f8d00
 extern "C" u32   g_renderStateShadow[0x100];      // 0x16f85c8
 extern "C" u32   g_renderStateDelta[0x100];       // 0x16f89d8
-extern "C" u32   g_rasterDelta;                   // 0x16f8b00
+extern unsigned int g_rasterDelta;              // 0x16f8b00
 extern "C" u32   g_paletteDelta;                  // 0x16f85b0
 extern "C" void* g_paletteShadow;                 // 0x16f9130
 extern "C" u32   g_textureStageStateDelta[8];     // 0x16f8b58
@@ -70,7 +70,7 @@ extern "C" unsigned char rwgD3D9BitShiftTable[256];   // 0x016fa3c0, filled by D
 
 // ---------------------------------------------------------------- engine calls
 void __cdecl D3D9VertexShaderChange(void* shader);        // 0x11f7830
-void* __cdecl FUN_011f34a0(void* loc, u32 count, u32 zero);   // 0x011f34a0
+unsigned int* __cdecl FUN_011f34a0(unsigned int* loc, int count, int zero);   // 0x011f34a0
 u32 __cdecl Device_D3D9GetMaxSamplerStage(u32 fmt);            // 0x011f8400
 
 typedef void (__stdcall* PFN_2)(void*, u32);
@@ -411,7 +411,7 @@ const unsigned char* rw::graphics::CompiledState::D3D9SoftStateDispatch(const un
             m = (M44*)*(void**)p;
             p += 1;
         }
-        g_transform = m;
+        rw::graphics::ActiveState::m_transform = (rw::graphics::Matrix44Affine*)m;
         g_inverseTransform = 0;
         V4 t;
         t.v = m->r[0]; t.w = 0.0f; m->r[0] = t.v;
@@ -437,7 +437,7 @@ const unsigned char* rw::graphics::CompiledState::D3D9SoftStateDispatch(const un
             return (const unsigned char*)p;
     }
     if ((local & 4) != 0) {
-        if (g_shader != (void*)m_shader)
+        if (g_16f6568 != (void*)m_shader)
             D3D9VertexShaderChange((void*)m_shader);
         local &= ~4u;
         if (local == 0)
@@ -448,7 +448,7 @@ const unsigned char* rw::graphics::CompiledState::D3D9SoftStateDispatch(const un
         u16 id = *(u16*)base;
         p = (float*)(base + 8);
         while (id != 0) {
-            g_shaderDataDirty[id >> 5] |= 1u << (id & 0x1f);
+            rw::graphics::ActiveState::m_shaderDataDirty[id >> 5] |= 1u << (id & 0x1f);
             if (*(u16*)(base + 4) != 0) {
                 p = (float*)((u8*)p + *(u16*)(base + 2));
                 g_shaderData[id] = (void*)p;
@@ -1134,7 +1134,7 @@ rw::graphics::CompiledState* __cdecl CompiledState_D3D9Initialize(rw::graphics::
             VD* o = s->GetBlock();
             tmp.loc.z[0] = 0; tmp.loc.z[1] = 0; tmp.loc.z[2] = 0;
             tmp.loc.cur = p;
-            void* h = FUN_011f34a0(&tmp.loc, o->count, 0);
+            void* h = FUN_011f34a0((u32*)&tmp.loc, o->count, 0);
             o->Release(h);
             p += (o->count + 2) * 3;
         }

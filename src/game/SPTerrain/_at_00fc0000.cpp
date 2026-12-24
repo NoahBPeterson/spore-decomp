@@ -1,6 +1,7 @@
 #include "game/types.h"
 #include "SP/Accessor.h"
 #include "SP/cILightingManager.h"
+#include "rw/graphics/EmbeddedState.h"
 #include <math.h>
 #include <string.h>
 void ** CopyRefPtrRange(void **, void **, void **);
@@ -9,13 +10,22 @@ namespace SP { void * TerrainEditor(); }
 // rw::graphics::EmbeddedState as reached here: retail SetRaster (0x011ee6b0) takes (stage, value)
 // and D3D9GetTextureStageState (0x011ee870) takes (stage), which the canonical header spells
 // differently, so this local layout matches the call ABI.
+struct EmbeddedStateView {  // defined in RenderWare/rwgdrvcompiledstate.cpp
+    int D3D9GetTextureStageState(int stage);                      // 0x11ee870
+};
 namespace rw { namespace graphics {
 class EmbeddedState_s00fc_2080 {
 public:
     char     pad00[0x10];
     uint32_t m_hardStateDirty;                                    // +0x10
-    uint32_t D3D9GetTextureStageState(uint32_t stage);            // 0x11ee870
-    void     SetRaster(uint32_t stage, uint32_t value);           // 0x11ee6b0
+    uint32_t D3D9GetTextureStageState(uint32_t stage)             // 0x11ee870
+    {
+        return ((::EmbeddedStateView*)this)->D3D9GetTextureStageState(stage);
+    }
+    void     SetRaster(uint32_t stage, uint32_t value)            // 0x11ee6b0
+    {
+        ((EmbeddedState*)this)->SetRaster(stage, (const Raster*)value);
+    }
 };
 }}  // namespace rw::graphics
 using rw::graphics::EmbeddedState_s00fc_2080;
@@ -44,7 +54,7 @@ extern "C" char g_1491270[];
 extern "C" char g_149127c[];
 extern "C" char g_1491288[];
 
-void* __cdecl FUN_0067dd50();                             // 0x0067dd50 command/scheduler accessor
+namespace SP { extern "C" void* Renderer_0067dd50() throw(...); }  // 0x0067dd50 command/scheduler accessor
 extern "C" unsigned __int64 __rdtsc(void);
 #pragma intrinsic(__rdtsc)
 
@@ -54,7 +64,7 @@ struct SStepCycles {
     unsigned int mHi;
 };
 
-struct VecBase { void DestroyRange(int* first, int* last); };  // 0x0070f520
+struct VecBase { void DestroyRange(void** first, void** last); };  // 0x0070f520
 
 struct CPointerVector {
     void** mpBegin; void** mpEnd; void** mpCap;
@@ -63,16 +73,21 @@ struct CPointerVector {
         void** last = mpEnd;
         void** first = mpBegin;
         void** kept = (void**)CopyRefPtrRange((void **)((int)last), (void **)((int)last), (void **)((int)first));
-        ((VecBase*)this)->DestroyRange((int*)kept, (int*)mpEnd);
+        ((VecBase*)this)->DestroyRange((void**)kept, (void**)mpEnd);
         mpEnd -= last - first;
     }
 };
 
+struct T8;
+struct U64Vec { __declspec(noalias) void insert_n(T8* pos, unsigned int count, const T8* value); };  // SPAudio/_at_00a60000.cpp
 struct CStepCycleVector {
     SStepCycles* mpBegin; SStepCycles* mpEnd; SStepCycles* mpCap;
     void Init() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
     // noalias: retail's build saw this body, so it knew `value` is not kept and reused the temporary's slot in Resize
-    __declspec(noalias) void insert_n(SStepCycles* pos, unsigned int count, const SStepCycles* value);  // 0x00a6aaa0
+    void insert_n(SStepCycles* pos, unsigned int count, const SStepCycles* value)  // 0x00a6aaa0
+    {
+        ((U64Vec*)this)->insert_n((T8*)pos, count, (const T8*)value);
+    }
     void erase(SStepCycles* first, SStepCycles* last) {
         SStepCycles* end = mpEnd;
         memcpy(first, last, (uint32_t)((char*)end - (char*)last));
@@ -117,22 +132,23 @@ struct cTerrainSphere141 {
     void SetCloudType();                                             // 0x00f9a590
     void FinishStep();                                               // 0x00f96d40
 };
+namespace TE {
 struct cEditorObj {
     void* mpVtable;
     void* mpILayer;
     bool UpdateCPUFromGPU(float param);                              // 0x00f6bd70
     bool QuadQueueEmpty();                                           // 0x00f699a0
 };
+}  // namespace TE
+using TE::cEditorObj;
 struct CCommandSinkVtbl {
     void* mpSlots[0x1e];
     void (__thiscall* mSubmit)(void* self, void* layer, int zero, void* request);  // +0x78
 };
 struct CCommandSink { CCommandSinkVtbl* mpVtable; };
-struct CCommandRequest {
-    int mField00; int mField04; char mField08; char mPad09[3];
-    int mField0c; int mField10; int mField14; int mField18; int mField1c;
-    int mField20; int mField24; int mField28;
-    void* Init();                                                    // 0x00517240
+struct JobDesc {  // defined in SPBake/SPSkinnerPaintRender.cpp
+    int mPriority; int m04; bool mb08; uint32_t m0c[8];
+    JobDesc();                                                       // 0x00517240
 };
 struct FixedVectorHolder {
     int mVtable0;
@@ -163,10 +179,9 @@ char __fastcall FUN_00fc10d0(CCloudTypeStep* step, int dummy, cTerrainSphere141*
         break;
     case 2: {
         void* layer = editor ? editor->mpILayer : 0;
-        CCommandSink* sink = (CCommandSink*)FUN_0067dd50();
-        CCommandRequest request;
-        void* requestPtr = request.Init();
-        sink->mpVtable->mSubmit(sink, layer, 0, requestPtr);
+        CCommandSink* sink = (CCommandSink*)SP::Renderer_0067dd50();
+        JobDesc request;
+        sink->mpVtable->mSubmit(sink, layer, 0, &request);
         break;
     }
     case 3:
@@ -183,10 +198,9 @@ char __fastcall FUN_00fc10d0(CCloudTypeStep* step, int dummy, cTerrainSphere141*
         break;
     case 7: {
         void* layer = editor ? editor->mpILayer : 0;
-        CCommandSink* sink = (CCommandSink*)FUN_0067dd50();
-        CCommandRequest request;
-        void* requestPtr = request.Init();
-        sink->mpVtable->mSubmit(sink, layer, 0, requestPtr);
+        CCommandSink* sink = (CCommandSink*)SP::Renderer_0067dd50();
+        JobDesc request;
+        sink->mpVtable->mSubmit(sink, layer, 0, &request);
         break;
     }
     case 8:
@@ -236,7 +250,7 @@ int __fastcall FUN_00fc1780(int p, int dummy, char del) {
     h->mVtable0 = (int)g_1490b80;
     int v = h->mVec2Begin;
     if (v && *(int*)(v - 4)) operator delete[]((void*)v);
-    ((VecBase*)&h->mVecBegin)->DestroyRange((int*)h->mVecBegin, (int*)h->mVecEnd);
+    ((VecBase*)&h->mVecBegin)->DestroyRange((void**)h->mVecBegin, (void**)h->mVecEnd);
     v = h->mVecBegin;
     if (v && *(int*)(v - 4)) operator delete[]((void*)v);
     if (del & 1) operator delete[]((void*)p);

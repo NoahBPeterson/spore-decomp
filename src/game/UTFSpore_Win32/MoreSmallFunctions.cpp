@@ -4,6 +4,7 @@
 #include "EA/IO/StreamAdapter.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
+#include "EA/Text/Typesetter.h"
 struct false_type {};
 
 template <class T> struct is_integral : public false_type {};
@@ -33,7 +34,10 @@ struct P { RC* p; P(const P& o) : p(o.p) { if (p) p->AddRef(); } };
 typedef unsigned int size_t;
 
 
-struct GlobalObj { void Method(); };
+struct ChildCacheTable { void Reset(); };   // defined in Window.cpp
+
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+typedef int (*CharFilterHookFn)(void*, const wchar_t*, int, unsigned);
 
 struct N { N* l; N* r; };
 
@@ -101,12 +105,10 @@ struct C_0050f1e0 { void __thiscall ext(int, int, int, char); void __thiscall w(
 void C_0050f1e0::w(int a, int b, int c, int d) { char v; char u; ext(a, b, c, u); }
 
 // @ 0x006980c0
-void __cdecl FUN_0093aa70(void*, void*, int, int);
-extern "C" void* FUN_006980c0(void* a, void* b) throw(...) { FUN_0093aa70(a, b, 9, 0); return a; }
+extern "C" void* FUN_006980c0(EA::IO::IStream* a, unsigned* b) throw(...) { EA::IO::WriteUint32(a, b, 9, 0); return a; }
 
 // @ 0x006980e0
-void __cdecl FUN_0093aa70(void*, void*, int, int);
-extern "C" void* FUN_006980e0(void* a, void* b) throw(...) { FUN_0093aa70(a, b, 3, 0); return a; }
+extern "C" void* FUN_006980e0(EA::IO::IStream* a, unsigned* b) throw(...) { EA::IO::WriteUint32(a, b, 3, 0); return a; }
 
 // @ 0x00698120
 extern "C" void* FUN_00698120(EA::IO::IStream* a, int* b) throw(...) { EA::IO::ReadInt32(a, b, 9, 0); return a; }
@@ -178,8 +180,18 @@ extern "C" unsigned int FUN_008859d0() throw(...) { return g_016514ec; }
 // @ 0x00890490
 struct T_00890490 { unsigned a, b, c, d; T_00890490() { a = 0; b = 0; c = 0; d = 0; } };
 void __cdecl M_00890490(T_00890490* f, T_00890490* l, T_00890490* d);
+namespace EA { namespace Text {
+class RunInfoVector {   // defined in EATextLayout.cpp
+public:
+    void DoInsertValues(Typesetter::RunInfo* position, unsigned n, const Typesetter::RunInfo& value);  // 0x0088fe00
+};
+} }
 struct V_00890490 { T_00890490* b; T_00890490* e; T_00890490* c; void FUN_00890490(unsigned n);
-  void Fill(T_00890490* pos, unsigned n, const T_00890490& v); };
+  void Fill(T_00890490* pos, unsigned n, const T_00890490& v) {
+    reinterpret_cast<EA::Text::RunInfoVector*>(this)->DoInsertValues(
+        reinterpret_cast<EA::Text::Typesetter::RunInfo*>(pos), n,
+        reinterpret_cast<const EA::Text::Typesetter::RunInfo&>(v));
+  } };
 void V_00890490::FUN_00890490(unsigned n) {
   unsigned sz = (unsigned)(e - b);
   if (n > sz) { T_00890490 v; Fill(e, n - sz, v); }
@@ -244,10 +256,14 @@ void string16_s00d18860::f(unsigned short ch) {
   *e = 0;
 }
 
+namespace eastl {
+struct WideFixedStr { void SetCapacity(unsigned n); };   // defined in SPGonzago/SPCastingManager.cpp
+}
+
 // @ 0x008e5d10
 struct WideFixedStr {
   unsigned short *b, *e, *c;
-  void grow(unsigned n);
+  void grow(unsigned n) { reinterpret_cast<eastl::WideFixedStr*>(this)->SetCapacity(n); }
   void reserve(unsigned n) {
     n = mx(n, (unsigned)(e - b));
     if (n + 1 > (unsigned)(c - b)) grow(n + 1);
@@ -304,8 +320,8 @@ extern char* g_01668ea4;
 extern "C" unsigned FUN_009250f0() throw(...) { return *(unsigned*)(g_01668ea4 + 16); }
 
 // @ 0x00936410
-extern unsigned int g_01669948;
-extern "C" unsigned int FUN_00936410(unsigned int p) throw(...) { unsigned int o = g_01669948; g_01669948 = p; return o; }
+extern "C" void* gpSharedLibraryRegistry;
+extern "C" unsigned int FUN_00936410(unsigned int p) throw(...) { unsigned int o = reinterpret_cast<unsigned int>(gpSharedLibraryRegistry); gpSharedLibraryRegistry = reinterpret_cast<void*>(p); return o; }
 
 // @ 0x0094cd50
 extern unsigned int g_0166aa78;
@@ -320,12 +336,12 @@ extern unsigned int g_0166aab4;
 extern "C" void FUN_009512b0(unsigned int p0) throw(...) { g_0166aab4 = p0; }
 
 // @ 0x00957f40
-extern unsigned int g_0166b18c;
-extern "C" unsigned int FUN_00957f40(unsigned int p) throw(...) { unsigned int o = g_0166b18c; g_0166b18c = p; return o; }
+extern EA::UTFWin::IWindowMgr* gUTFWinManager;
+extern "C" unsigned int FUN_00957f40(unsigned int p) throw(...) { unsigned int o = reinterpret_cast<unsigned int>(gUTFWinManager); gUTFWinManager = reinterpret_cast<EA::UTFWin::IWindowMgr*>(p); return o; }
 
 // @ 0x00962be0
-extern GlobalObj g_0166b190;
-extern "C" void FUN_00962be0() throw(...) { g_0166b190.Method(); }
+extern ChildCacheTable sGetChildWindowCache;
+extern "C" void FUN_00962be0() throw(...) { sGetChildWindowCache.Reset(); }
 
 // @ 0x009755a0
 struct T_009755a0 {
@@ -393,8 +409,8 @@ struct Obj_s0097_eeb0 { char pad[0x34]; float field; float m_0097eeb0(); };
 float Obj_s0097_eeb0::m_0097eeb0() { return field; }
 
 // @ 0x00989650
-extern unsigned int g_0166b210;
-extern "C" void FUN_00989650(unsigned int p0) throw(...) { g_0166b210 = p0; }
+extern CharFilterHookFn g_charFilterHook;
+extern "C" void FUN_00989650(unsigned int p0) throw(...) { g_charFilterHook = reinterpret_cast<CharFilterHookFn>(p0); }
 
 // @ 0x009970e0
 struct E_009970e0 { unsigned a, b; };
@@ -415,9 +431,15 @@ E_009970e0* V_009970e0::ins(E_009970e0* pos, const E_009970e0& v) {
 extern unsigned int g_0166b224;
 extern "C" unsigned int FUN_00999780(unsigned int p) throw(...) { unsigned int o = g_0166b224; g_0166b224 = p; return o; }
 
+struct SpVec { void insert_n(void** position, unsigned n, void** value); };   // defined in StringTableXml.cpp
+
 // @ 0x00999fb0
 struct V_00999fb0 { unsigned* b; unsigned* e; unsigned* c;
- void fill(unsigned* pos, unsigned n, const unsigned& v); void FUN_00999fb0(unsigned n); };
+ void fill(unsigned* pos, unsigned n, const unsigned& v) {
+   reinterpret_cast<SpVec*>(this)->insert_n(reinterpret_cast<void**>(pos), n,
+                                            reinterpret_cast<void**>(const_cast<unsigned*>(&v)));
+ }
+ void FUN_00999fb0(unsigned n); };
 void V_00999fb0::FUN_00999fb0(unsigned n) {
   unsigned sz = (unsigned)(e - b);
   if (n > sz) { unsigned v = 0; fill(e, n - sz, v); }

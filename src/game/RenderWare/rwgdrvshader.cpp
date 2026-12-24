@@ -14,8 +14,8 @@ typedef int32_t  i32;
 // rw::graphics::Shader (dev PDB, size 0x44); a stand-in with the layout this file's functions use.
 struct Shader_s011f3f20;
 
-void __cdecl FUN_011fd4d0();
-void __cdecl FUN_011fd500();
+extern "C" void __cdecl FUN_011fd4d0();
+extern "C" void __cdecl FUN_011fd500();
 void __cdecl FUN_011f7850();
 void __cdecl FUN_011f6920();
 void __cdecl FUN_011f7870();
@@ -65,7 +65,8 @@ D3DCAPS9_s011f3f20* __cdecl DevCapsManager_GetD3DCAPS9();  // 0x11f8af0
 
 // ---------------------------------------------------------------- globals
 extern Shader_s011f3f20 g_defaultShader;             // 0x170a5f0
-extern Shader_s011f3f20* g_activeShader;             // 0x16f6568
+extern "C" void* g_16f6568;                          // 0x16f6568 the shader in use
+#define g_activeShader ((Shader_s011f3f20*&)g_16f6568)
 extern unsigned int   g_softStateUpdated;                  // 0x16f9110
 extern u8    g_vsTokenBuf[];               // 0x170ee48
 extern i32   g_vsTokenIdx;                 // 0x1711efc
@@ -268,6 +269,9 @@ __declspec(noinline) Shader_s011f3f20* __cdecl GetDefaultShader()
 }
 
 // Globals this file owns
+u8 g_psTokenBuf[0x34];   // 0x0170ec98 pixel-shader key being built
+u8 g_vsTokenBuf[0x20];   // 0x0170ee48
+ShaderDef_s011f3f20 g_shaderDefs[2048];   // 0x016fa5e8
 Shader_s011f3f20 g_defaultShader;   // 0x0170a5f0
 u32 g_psStateMask;   // 0x0170ed4c
 i32 g_psTokenIdx;   // 0x0170ed5c

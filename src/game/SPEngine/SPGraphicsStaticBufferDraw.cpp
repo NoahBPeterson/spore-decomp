@@ -19,6 +19,7 @@ extern int gVertexFormats[12];         // 0x01634770
 #include "SP/cStaticBufferDraw.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/CompiledState.h"
+#include "rw/graphics/VertexBuffer.h"
 using rw::graphics::CompiledState;
 #include <math.h>
 #include <stdlib.h>
@@ -37,7 +38,7 @@ struct cStaticBufferDraw;
 extern cStaticBufferDraw* gStaticBufferDraw;                  // 0x015ddc84
 struct SingletonBaseStub {
     SingletonBaseStub(cStaticBufferDraw* p) { gStaticBufferDraw = p; }
-    ~SingletonBaseStub();
+    ~SingletonBaseStub() { gStaticBufferDraw = 0; }
 };
 struct cStaticBufferDraw : SingletonBaseStub {
     int mStaticBuffer;       // +0x00
@@ -57,10 +58,11 @@ struct cStaticBufferDraw : SingletonBaseStub {
     char _pad34[12];
     char mField40;
     char _pad41[3];
-    int mVertexDesc;         // +0x44
 
-    cStaticBufferDraw();
-    void SetVertexFormat(int fmt);
+    __declspec(noinline) cStaticBufferDraw();
+    static void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line)
+    { return ::operator new[](size, pName, flags, debugFlags, pFile, line); }
+    static void operator delete(void* p, const char*, int, unsigned, const char*, int) { ::operator delete[](p); }
     static void sInstanceReset();
 };
 cStaticBufferDraw* gStaticBufferDraw;
@@ -81,7 +83,6 @@ extern "C" void  EXT_7a3ce0(...);
 extern "C" void  EXT_cc8b50(...);
 
 struct VertexBufferRaw {
-    void Unlock();   // 0x011f36a0 (thiscall)
     void* Lock(unsigned flags, unsigned offset, unsigned size);   // 0x011f3620 (thiscall, ret 12)
 };
 struct IndexBufferRaw {
@@ -112,8 +113,8 @@ struct MeshVector {
   MeshElement& back() { return *(mpEnd - 1); }
 };
 struct cStaticBufferRefCount {
-  virtual void sb00() = 0;  // +0x00
-  virtual void sb01() = 0;  // +0x04
+  virtual void Slot0() = 0;  // +0x00
+  virtual void AddRef() = 0;  // +0x04
   u32         mUnk04;             // +0x04
   cStaticBufferRefCount() : mUnk04(0) {}
   ~cStaticBufferRefCount() {}
@@ -137,8 +138,8 @@ struct BufferPointerList {
   }
 };
 struct cStaticBuffer : cStaticBufferRefCount {
-  virtual void sb00();  // +0x00
-  virtual void sb01();  // +0x04  scalar deleting destructor
+  virtual void Slot0();   // +0x00
+  virtual void AddRef();  // +0x04
 
   BufferPointerList mVertexBuffers;  // +0x08
   BufferPointerList mIndexBuffers;   // +0x1c
@@ -146,7 +147,10 @@ struct cStaticBuffer : cStaticBufferRefCount {
   u32         mUnk44;             // +0x44
   u32         mUnk48;             // +0x48
 
-  cStaticBuffer(u32 param_1, u32 param_2);         // 0x007a4380
+  __declspec(noinline) cStaticBuffer(u32 param_1, u32 param_2);  // 0x007a4380
+  void SetVertexFormat(int fmt);                   // 0x007a3ce0
+  static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
+  static void operator delete(void* memory, const char*) { ::operator delete[](memory); }
   ~cStaticBuffer();                                // 0x007a4220
   void Flush();                                    // 0x007a4710
   u32  GetVertexBuffer(u32 numVertices, u32* outCount, u32* outStride);  // 0x007a47c0
@@ -157,11 +161,10 @@ struct cStaticBufferDraw_s007a_41c0 {
 
   void Ctor(u32 param_1, u32 param_2, u32 param_3, u32 count);  // 0x007a4420
 };
-extern cStaticBufferDraw_s007a_41c0* g_pStaticBufferDraw;  // 0x15ddc84
 // ---- items of slice s007a41c0 end
 
 // @ 0x007a3ce0
-void cStaticBufferDraw::SetVertexFormat(int fmt)
+void cStaticBuffer::SetVertexFormat(int fmt)
 {
     if (gVertexFormatsDirty) {
         gVertexFormatsDirty = 0;
@@ -178,22 +181,26 @@ void cStaticBufferDraw::SetVertexFormat(int fmt)
         gVertexFormats[10] = FUN_007c3af0("V3FC4BT2FT2FT2F");
         gVertexFormats[11] = FUN_007c3af0("V4FN4FC4BC4BT4B");
     }
-    mVertexDesc = gVertexFormats[fmt];
+    mUnk44 = gVertexFormats[fmt];
 }
 
 // ---- items of slice s007a3260 begin (moved with 0x007a3de0 / 0x007a3df0 / 0x007a3e60)
-extern "C" void __cdecl D3D9Sync();                           // 0x011f21a0
-extern "C" int __cdecl VertexDescriptorAreEqual(int a, int b);// 0x011f2e70
-extern "C" void __fastcall FUN_011f2bc0(int desc);            // applies the vertex descriptor
+void GlobalState_D3D9Sync(void);                              // 0x011f21a0
+struct VertexDescriptor_s011f21a0 {
+    static int AreEqual(const VertexDescriptor_s011f21a0& a, const VertexDescriptor_s011f21a0& b);  // 0x011f2e70
+};
+struct VertexDescriptor_s011f2bc0;
+void __fastcall GlobalState_D3D9SetActiveVertexDescriptor(VertexDescriptor_s011f2bc0* desc);  // 0x011f2bc0
 extern int gCurIndexBuffer;         // 0x016f8afc
 extern int gRendererArg;            // 0x016079a0
 struct ShaderData;
-extern "C" void __cdecl SetShaderData(ShaderData* sd);        // 0x00777b50
-struct D3DDevice { void** vt; };
-typedef long (__stdcall* DrawPrimFn)(D3DDevice*, int type, int start, int count);
-typedef long (__stdcall* DrawIdxFn)(D3DDevice*, int type, int baseVertex, int minIndex, int numVerts, int startIndex, int primCount);
-typedef long (__stdcall* SetStreamFn)(D3DDevice*, int stream, int vb, int offset, int stride);
-typedef long (__stdcall* SetIndicesFn)(D3DDevice*, int ib);
+namespace rw { namespace graphics { class EmbeddedState; } }
+namespace SP { void SetShaderData(rw::graphics::EmbeddedState* state); }  // 0x00777b50
+struct IDirect3DDevice9 { void** vt; };
+typedef long (__stdcall* DrawPrimFn)(IDirect3DDevice9*, int type, int start, int count);
+typedef long (__stdcall* DrawIdxFn)(IDirect3DDevice9*, int type, int baseVertex, int minIndex, int numVerts, int startIndex, int primCount);
+typedef long (__stdcall* SetStreamFn)(IDirect3DDevice9*, int stream, int vb, int offset, int stride);
+typedef long (__stdcall* SetIndicesFn)(IDirect3DDevice9*, int ib);
 struct Stream { int vb; int offset; int stride; };
 struct DrawStats { char _pad[0x20]; int mVerts; int mTris; int mBatches; };
 struct RendererFns { char _pad[0x14]; int (__cdecl* IsReady)(int); };
@@ -223,7 +230,7 @@ extern Stream gStreams[3];          // 0x016f9144 (streams 1..3)
 extern Stream gStream0;             // 0x016f9138
 extern "C" RendererFns* gRendererFns;   // 0x016f6568
 extern IndexInfo* gDefaultIndexSet; // 0x016079a4
-extern D3DDevice* gDevice;          // 0x016f89d0
+extern IDirect3DDevice9* g_d3dDevice;      // 0x016f89d0
 void pushShaderDataNull();  // 0x00777bf0
 void FUN_00777c10();  // 0x00777c10
 void __fastcall FUN_006de2a0(void* self);          // base-class setup (SingletonBaseStub)
@@ -260,20 +267,20 @@ void cStaticBuffer_s007a_3260::Dispatch(DrawStats* stats, ShaderData* sd)
 {
     if (sd) {
         pushShaderDataNull();
-        SetShaderData(sd);
+        SP::SetShaderData((rw::graphics::EmbeddedState*)sd);
         ((CompiledState*)sd)->Dispatch();
-        D3D9Sync();
+        GlobalState_D3D9Sync();
     }
     int desc = *(int*)((char*)this + 0x44);
-    if (!(*(int*)&g_vertexDescriptor) || !VertexDescriptorAreEqual((*(int*)&g_vertexDescriptor), desc))
+    if (!(*(int*)&g_vertexDescriptor) || !VertexDescriptor_s011f21a0::AreEqual(*(const VertexDescriptor_s011f21a0*)g_vertexDescriptor, *(const VertexDescriptor_s011f21a0*)desc))
         g_softStateUpdated |= 0x100000;
     (*(int*)&g_vertexDescriptor) = desc;
-    FUN_011f2bc0(desc);
+    GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0*)desc);
     int (__cdecl* isReady)(int) = gRendererFns->IsReady;
     if (!isReady(gRendererArg))
         return;
 
-    D3DDevice* dev = gDevice;
+    IDirect3DDevice9* dev = g_d3dDevice;
     g_softStateUpdated = 0;
     for (int stream = 1; stream < 4; ++stream) {
         Stream* s = &gStreams[stream - 1];
@@ -359,20 +366,12 @@ void __fastcall FreeArrayBlock(void** pp)
         operator delete[](p);
 }
 
-// The draw object is created with a new-expression (zone allocator 0xf473a0, constructor 0x7a3df0); the placement
-// delete gives the expression its unwind state.
-struct cStaticBufferDrawNew_7a41c0 {
-  char mData[0x44];
-  cStaticBufferDrawNew_7a41c0();                                                     // 0x007a3df0
-  static void* operator new(size_t size, const char* pName, int flags, int debugFlags, const char* pFile, int line);  // 0x00f473a0
-  static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
-};
-
+// The draw object is created with a new-expression (zone allocator 0xf473a0, constructor 0x7a3df0).
 // @ 0x007a41c0
 void __cdecl FUN_007a41c0(void* param_1)
 {
   (void)param_1;
-  new ("Graphics/StaticBufferDraw", 0, 0, 0, 0) cStaticBufferDrawNew_7a41c0();
+  new ("Graphics/StaticBufferDraw", 0, 0, 0, 0) cStaticBufferDraw();
 }
 
 // @ 0x007a4220
@@ -393,9 +392,8 @@ cStaticBuffer::~cStaticBuffer()
 
 void FUN_006de350(void);
 struct cStaticBufferDrawHolder;
-extern cStaticBufferDrawHolder* g_pStaticBufferDrawHolder;  // 0x15ddc84
 struct cStaticBufferDrawSlot {
-  ~cStaticBufferDrawSlot() { g_pStaticBufferDrawHolder = 0; }
+  ~cStaticBufferDrawSlot() { gStaticBufferDraw = 0; }
 };
 struct cStaticBufferDrawHolder {
   cStaticBufferDrawSlot mSlot;
@@ -406,7 +404,7 @@ struct cStaticBufferDrawHolder {
 // @ 0x007a4320
 void __cdecl FUN_007a4320()
 {
-  delete g_pStaticBufferDrawHolder;
+  delete (cStaticBufferDrawHolder*)gStaticBufferDraw;
 }
 
 // @ 0x007a4380
@@ -414,19 +412,11 @@ cStaticBuffer::cStaticBuffer(u32 param_1, u32 param_2)
 {
   mUnk44 = 0;
   mUnk48 = param_1;
-  ((cStaticBufferDraw*)this)->SetVertexFormat((int)param_2);
+  SetVertexFormat((int)param_2);
 }
 
-struct StaticBuffer_007a4420 {
-    int mData[0x12];   // +0x04
-    StaticBuffer_007a4420(u32 format, u32 size);   // 0x007a4380
-    virtual void Slot0();
-    virtual void AddRef();   // +0x04
-    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
-};
 struct StaticBufferDraw_007a4420 {
-    StaticBuffer_007a4420* mpBuffer;   // +0x00
+    cStaticBuffer* mpBuffer;   // +0x00
     u32 mnCount;   // +0x04
 };
 // @ 0x007a4420
@@ -434,7 +424,7 @@ void cStaticBufferDraw_s007a_41c0::Ctor(u32 param_1, u32 param_2, u32 param_3, u
 {
     StaticBufferDraw_007a4420* const self = (StaticBufferDraw_007a4420*)this;
     self->mnCount = (int)count > 0 ? count : 0;
-    self->mpBuffer = new ("Graphics/StaticBufferDraw") StaticBuffer_007a4420(param_2, param_3);
+    self->mpBuffer = new ("Graphics/StaticBufferDraw") cStaticBuffer(param_2, param_3);
     self->mpBuffer->AddRef();
 }
 
@@ -563,7 +553,7 @@ void cStaticBuffer::Flush()
   if (draw->mField20 || draw->mField40)
     SnapshotPending();
   if (draw->mField0c != 0) {
-    ((VertexBufferRaw*)draw->mField0c)->Unlock();
+    ((rw::graphics::VertexBuffer*)draw->mField0c)->Unlock();
     mVertexBuffers.push_back((u32&)draw->mField0c);
     draw->mField0c = 0;
     draw->mField14 = 0;
@@ -597,7 +587,7 @@ struct StaticBufferDrawState {
 // @ 0x007a47c0
 u32 cStaticBuffer::GetVertexBuffer(u32 numVertices, u32* outCount, u32* outStride)
 {
-  StaticBufferDrawState* const s = (StaticBufferDrawState*)g_pStaticBufferDraw;
+  StaticBufferDrawState* const s = (StaticBufferDrawState*)gStaticBufferDraw;
   u32 have = s->mUnk04;   // currently reserved capacity
   u32 want = numVertices;
   if ((int)s->mUnk08 < (int)(s->mUnk10 + numVertices)) {

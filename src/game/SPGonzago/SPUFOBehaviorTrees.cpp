@@ -38,9 +38,10 @@ static const float g_floatMax = 3.402823466e+38f;                               
 
 // ---- items of slice s00dc2720 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double sqrt(double);
-namespace SP {
 struct Vec3 { float x, y, z; };
-}
+namespace SP { using ::Vec3; }
+struct cSPVector3;
+class cSPGameDataUFO_s00c3_ae70 { public: void SetHeading(const cSPVector3* pDir); };  // 0x00c3be70
 namespace SP {
 class cSpatialObject_s00dc_2720;
 }
@@ -223,7 +224,7 @@ virtual void v17();
     // ---- predicates / lookups (plain members, direct calls in the original) ----
     cGroup*       GetTargetGroup();                           // 0x00c38b00
     // ---- posse-member interface (0x00c3daa0 / 0x00c3be70) ----
-    void SetTargetPosition(const Vec3& position);             // 0x00c3be70
+    void SetTargetPosition(const Vec3& position) { ((::cSPGameDataUFO_s00c3_ae70*)this)->SetHeading((const ::cSPVector3*)&position); }  // 0x00c3be70
 };
 }
 namespace EA {
@@ -248,6 +249,7 @@ public:
     T* Get() const { return mpObj; }
 };  // namespace EA
 }
+struct ObjVec_s00ad_92d0 { void Destroy(); };  // 0x00ad92d0, SmallFunctions.cpp
 namespace eastl {
 template <class T>
 class vector_s00dc_2720 {
@@ -267,7 +269,7 @@ public:
         }
     }
     void DoInsertValue(T* position, const T& value);          // 0x00aea5d0
-    ~vector_s00dc_2720();                                                // 0x00ad92d0
+    ~vector_s00dc_2720() { ((::ObjVec_s00ad_92d0*)this)->Destroy(); }     // 0x00ad92d0
 };
 }
 namespace SP {
@@ -313,7 +315,6 @@ virtual void v23();
     cSpatialObject_s00dc_2720* GetLeader();                              // 0x00c00650
 };  // namespace SP
 }
-using SP::Vec3;
 using SP::cSpatialObject_s00dc_2720;
 using SP::cSpatialSub;
 using SP::cLocomotion;
@@ -358,13 +359,18 @@ virtual void v11();
                              eastl::vector_s00dc_2720<EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720> >* results, int zero,
                              void* callback, cSpatialObject_s00dc_2720* who);   // +0x48
 };
+namespace G7 { class DramaManager { public: unsigned int GetState(); void SetVal(unsigned int value); }; }  // 0x00d516a0, 0x00d516d0
 class cSPDramaManager {
 public:
-    int   GetState();                                         // 0x00d516a0
+    int   GetState() { return ((G7::DramaManager*)this)->GetState(); }  // 0x00d516a0
 };
 extern "C" cSPDramaManager* DramaManagerInstance() throw(...);                           // 0x00d51660
-Vec3* RandomDirection3(Vec3* out);                            // 0x00b7e560
-bool  Vector3_NotEqual(const Vec3* a, const Vec3* b);         // 0x0041dd30
+namespace rw { namespace math { namespace fpu {
+template <class T, int N> class Vector3Template;
+bool operator!=(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b);  // 0x0041dd30
+}}}
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+void RandomDirection3(RwVector3* out);                        // 0x00b7e560
 class cPlanetModel_s00dc_2720 {
 public:
     void Project(Vec3* out, const Vec3* in);                  // 0x00b81630
@@ -399,12 +405,8 @@ enum {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern const Vec3  g_originThread;                            // 0x0169f444 (x/y/z)
 extern "C" const float g_kTwenty;
-extern "C" char g_14853e0[];                                  // 0x014853e0 (4.0f)
+extern "C" const float g_014853e0;                            // 0x014853e0 (4.0f)
 extern float g_f400;                                          // 0x013f0e84  400.0
-struct UFOAbduction_s00dc1570 {
-    int  __thiscall FUN_00bc96a0(int, int);                   // 0x00bc96a0 Play
-    int  __thiscall FUN_00d516d0(int);                        // 0x00d516d0 GetNumCreaturesToAbduct
-};
 
 struct Delta_00dc1570 { float x, y, z; };
 inline Delta_00dc1570 Sub_00dc1570(const float* a, const float* b) { Delta_00dc1570 r; r.x = a[0] - b[0]; r.y = a[1] - b[1]; r.z = a[2] - b[2]; return r; }
@@ -429,7 +431,7 @@ bool __cdecl FUN_00dc1570(void* p1, int a2, int a3, int a4, int a5, int* p6, flo
                 *(float*)(p6 + 1) = fVar1 - dt;
                 if (fVar1 - dt < 0.0f)
                 {
-                    *(float*)(p6 + 1) = *(float*)g_14853e0;
+                    *(float*)(p6 + 1) = g_014853e0;
                     int pf = (*(int(__thiscall*)(int))(*(void***)piVar5)[0x2c / 4])(piVar5);
                     ((SP::cSpatialObject_s00dc_2720*)s)->SetTargetPosition(*(const Vec3*)pf);
                     *(uint8_t*)(s + 0x624) = 1;
@@ -447,12 +449,12 @@ bool __cdecl FUN_00dc1570(void* p1, int a2, int a3, int a4, int a5, int* p6, flo
             }
         }
     }
-    int iVar4b = ((UFOAbduction_s00dc1570*)(*(int*)(s + 0x6c8) + 8))->FUN_00bc96a0(2, 0);
-    if (iVar4b != 0)
+    bool iVar4b = ((Stimuli*)(*(int*)(s + 0x6c8) + 8))->Find(2, 0) != 0;
+    if (iVar4b)
     {
         cSPDramaManager* drama = DramaManagerInstance();
         int n = drama->GetState();
-        ((UFOAbduction_s00dc1570*)drama)->FUN_00d516d0(n - 1);
+        ((G7::DramaManager*)drama)->SetVal(n - 1);
     }
     return 0;
 }
@@ -461,27 +463,6 @@ bool __cdecl FUN_00dc1570(void* p1, int a2, int a3, int a4, int a5, int* p6, flo
 // Stand-in view of the abduction/UFO helper object.  Member names encode their
 // retail addresses, so calls bind directly (same direct E8 rel32 as the slice).
 struct ThiscallStub {
-    bool        __thiscall FUN_00c004c0(int);
-    bool        __thiscall FUN_00c37890(int, int);
-    bool        __thiscall FUN_00c38990(int);
-    void        __thiscall FUN_00c389c0(int, int);
-    void        __thiscall FUN_00c3a930(int, int);
-    long double __thiscall FUN_00c3ae70();
-    long double __thiscall FUN_00c387b0(float, float, float);
-    void        __thiscall FUN_00c3b5c0(int);
-    void        __thiscall FUN_00c3be70(void*);
-    void        __thiscall FUN_00c3daa0(float);
-    void        __thiscall FUN_00c37e60();
-    int         __thiscall FUN_00bc96a0(int, int);
-    void        __thiscall FUN_00bc98f0(int, int);
-    int         __thiscall FUN_00d516d0(int);
-    int         __thiscall FUN_00d4cb50(int);
-    long double __thiscall FUN_0102a840(float);
-    long double __thiscall FUN_0102a8f0(float);
-    long double __thiscall FUN_0102a9b0();
-    long double __thiscall FUN_0102aa00();
-    void        __thiscall FUN_0104e340(void*, void*);
-    void        __thiscall FUN_01050070(void*, void*, void*, int, int, int, int);
     bool        __thiscall FUN_00ac0730(void*, void*);
 };
 #define VTOBJ(o) (*(void***)(o))
@@ -588,9 +569,9 @@ extern "C" int    FUN_0102bc90(void* self, unsigned int flag, int zero) throw(..
 namespace SP {
 extern "C" int    PickCombatTarget(void* self) throw(...);                                // 0x0102c460: cdecl, 1 arg
 }
-namespace SP {
-int    GetBestCityTarget(int a, int b);                               // 0x00cc15b0: cdecl, 2 args
-}
+struct cTribe;
+struct cCombatant_s00cc_15b0;
+cCombatant_s00cc_15b0* GetBestCityTarget(cTribe* tribe, cCombatant_s00cc_15b0* combatant);  // 0x00cc15b0
 namespace SP {
 extern "C" int    FUN_00b67740(void* a) throw(...);                                    // 0x00b67740: cdecl, 1 arg
 }
@@ -652,7 +633,7 @@ class cSpace {
   bool __cdecl Update(int p2, unsigned int p3, int p4, int p5, float* p6, float p7, float p8);
   bool __cdecl UpdateTarget(int p2, unsigned int p3, int p4, int p5, float* p6, float p7, float p8);
 
-  void  Fun_c3be70(const void* arg);                           // 0x00c3be70: thiscall, ret 4
+  void  Fun_c3be70(const void* arg) { ((::cSPGameDataUFO_s00c3_ae70*)this)->SetHeading((const ::cSPVector3*)arg); }  // 0x00c3be70
 
   char        pad0[0x34];                     // +0x00
   void*       subObj34;                       // +0x34  helper object pointer
@@ -1007,7 +988,7 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
     if (p != 0) {
       int r = reinterpret_cast<FnIArg>(VT(p)[0xc / 4])(p, 0xee9b2232u);
       if (r != 0) {
-        target = GetBestCityTarget(r, 0);
+        target = (int)::GetBestCityTarget((::cTribe*)r, 0);
       }
     }
   }
@@ -1107,7 +1088,7 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
     }
     case 2: {
         Vec3 dir;
-        RandomDirection3(&dir);
+        RandomDirection3((RwVector3*)&dir);
         Vec3 offset;
         offset.x = dir.x * wanderRadius;
         offset.y = dir.y * wanderRadius;
@@ -1167,7 +1148,7 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
             }
         }
         Vec3 dir;
-        RandomDirection3(&dir);
+        RandomDirection3((RwVector3*)&dir);
         const Vec3* pos = loco->GetPosition();
         target.x = dir.x * wanderRadius + pos->x;
         target.y = dir.y * wanderRadius + pos->y;
@@ -1176,7 +1157,7 @@ bool UFO_FOLLOW_AVATAR_Tick(cSpatialObject_s00dc_2720* self, cSpatialObject_s00d
     }
     }
 
-    if (!Vector3_NotEqual(&target, &g_originThread))
+    if (!(*(const RwVector3*)&target != *(const RwVector3*)&g_originThread))
         return true;
 
     // ---- steer ----------------------------------------------------------

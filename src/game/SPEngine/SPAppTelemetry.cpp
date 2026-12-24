@@ -41,6 +41,8 @@ Server* GetServer();  // 0x00883860
 }
 }
 
+void operator delete[](void* p) throw();  // 0x00f47380
+
 namespace SP {
 void WstrFormat(eastl::string16* s, const wchar_t* fmt, ...);  // 0x004e0850
 const wchar_t* GetBasePath();                                 // 0x00688cf0
@@ -174,14 +176,16 @@ struct TelemetryItemMap {
   uint32_t mnNextResize;                // +0x18
   uint32_t mAllocator;                  // +0x1c
 
-  void DoFreeNodes(TelemetryItemMapNode** bucketArray, uint32_t n);  // 0x007eb950
+  void DoFreeNodes(TelemetryItemMapNode** bucketArray, uint32_t n) throw();  // 0x007eb950
   uint32_t erase(const uint32_t& key);                               // 0x007eb9e0
   void find(TelemetryItemMapFindResult* out, const uint32_t* key);   // 0x00db4780
   void insert(TelemetryItemMapInsertResult* out, uint32_t key, const void* value);  // 0x007ebaa0
   __declspec(noinline) TelemetryItemList* operator[](const uint32_t& key);  // 0x007ebfd0
 };  // size 0x20
 
-extern TelemetryItemMapNode* gEmptyBucketArray;  // 0x0154df28
+}  // namespace SP
+namespace eastl { extern void* gpEmptyBucketArray[]; }  // 0x0154df28
+namespace SP {
 
 struct TelemetryItemMapNodeAlloc {
   TelemetryItemMapNode* DoAllocateNode(const TelemetryItemMapInsertPair& val);  // 0x007eb8d0
@@ -192,7 +196,7 @@ struct TelemetryItemMapOwner : TelemetryItemMap {
     mfMaxLoadFactor = 1.0f;
     mfGrowthFactor = 2.0f;
     mnBucketCount = 1;
-    mpBucketArray = (TelemetryItemMapNode**)&gEmptyBucketArray;
+    mpBucketArray = (TelemetryItemMapNode**)eastl::gpEmptyBucketArray;
     mnElementCount = 0;
     mnNextResize = 0;
   }
@@ -240,22 +244,19 @@ class cTelemetryCtorView : public TelemetryRefCountView, public cISerializableCt
   cTelemetryCtorView();  // 0x007ec0a0
 };
 
-void TelemetryFreeThrow(void* p) throw();  // 0x00f47380
-
 struct TelemetryMapDtorView {
   uint32_t mHash;
-  void** mpBucketArray;
+  TelemetryItemMapNode** mpBucketArray;
   uint32_t mnBucketCount;
   uint32_t mnElementCount;
   float mfMaxLoadFactor;
   float mfGrowthFactor;
   char rest[0x24 - 0x18];
-  void DoFreeNodes(void** buckets, uint32_t n) throw();  // 0x007eb950
   ~TelemetryMapDtorView() {
-    DoFreeNodes(mpBucketArray, mnBucketCount);
+    ((TelemetryItemMap*)this)->DoFreeNodes(mpBucketArray, mnBucketCount);
     uint32_t nBucketCount = mnBucketCount;
     mnElementCount = 0;
-    if (nBucketCount > 1) TelemetryFreeThrow(mpBucketArray);
+    if (nBucketCount > 1) operator delete[](mpBucketArray);
   }
 };
 
@@ -598,8 +599,6 @@ extern "C" {
   BN_CTX* BN_CTX_new(void);                                                       // 0x01187a80
   void BN_CTX_free(void* ctx);                                                    // BN_CTX_free
   int BN_rand_range(int* r, int* range);                                          // BN_rand_range
-  int* FUN_0117a9d0(void);                                                        // 0x0117a9d0 BN_new
-  int* FUN_011b2140(int* g);                                                      // 0x011b2140 EC_POINT_new
 
   const EC_METHOD* EC_GROUP_method_of(const EC_GROUP* g);                         // 0x011838a0
   EC_GROUP* EC_GROUP_dup(const EC_GROUP* g);                                      // 0x011b2d20
@@ -679,7 +678,7 @@ void* SerializableAsInterfaceView::AsInterface(int id)
 }
 
 // @ 0x007eb060
-int* CopyInts(int* first, int* last, int* dst)
+__declspec(noinline) int* CopyInts(int* first, int* last, int* dst)
 {
   if (first != last) {
     int off = first - dst;
@@ -793,6 +792,12 @@ int* SP::IntVecBase::copyDown(int* dst, int* src)
   return dst;
 }
 
+// @ 0x007eb7b0
+void __fastcall FUN_007eb7b0(SP::TelemetryItemList* p, int)
+{
+    p->FreeNodes();
+}
+
 // @ 0x007eb3f0
 void SP::TelemetryItemList::FreeNodes()
 {
@@ -807,10 +812,9 @@ void SP::TelemetryItemList::FreeNodes()
   }
 }
 
-int*  __cdecl CopyInts_007eb430(const int* first, const int* last, int* dest);               // 0x007eb060
 int*  __cdecl CopyIntsBackward_007eb430(const int* first, const int* last, int* destEnd);    // 0x00c16090
-void  __cdecl FillInts_007eb430(int* first, int* last, const int& value);                    // 0x0071e5e0
-void  __cdecl FillIntsN_007eb430(int* first, uint32_t n, const int& value);                  // 0x0071e7a0
+void FillInt(int* first, int* last, const int* value);                 // 0x0071e5e0
+void FillNInt(int* first, unsigned n, const int* value);               // 0x0071e7a0
 static __forceinline int* UninitCopyInts_007eb430(const int* first, const int* last, int* dest)
 {
     for (; first != last; ++first, ++dest)
@@ -834,16 +838,16 @@ void SP::IntVecBase::DoInsertValues(int* position, uint32_t n, const int& value)
             const uint32_t nExtra = (uint32_t)(mpEnd - position);
             int* const pEnd = mpEnd;
             if (n < nExtra) {
-                CopyInts_007eb430(pEnd - n, pEnd, pEnd);
+                CopyInts(pEnd - n, pEnd, pEnd);
                 mpEnd += n;
                 CopyIntsBackward_007eb430(position, pEnd - n, pEnd);
-                FillInts_007eb430(position, position + n, temp);
+                FillInt(position, position + n, &temp);
             } else {
-                FillIntsN_007eb430(pEnd, n - nExtra, temp);
+                FillNInt(pEnd, n - nExtra, &temp);
                 mpEnd += n - nExtra;
-                CopyInts_007eb430(position, pEnd, mpEnd);
+                CopyInts(position, pEnd, mpEnd);
                 mpEnd += nExtra;
-                FillInts_007eb430(position, pEnd, temp);
+                FillInt(position, pEnd, &temp);
             }
         }
     } else {
@@ -875,7 +879,7 @@ struct TelemetryDumpPath {
   }
   ~TelemetryDumpPath() {
     if (w.mpCapacity - w.mpBegin > 1 && w.mpBegin)
-      SP::TelemetryFreeThrow(w.mpBegin);
+      operator delete[](w.mpBegin);
   }
 };
 
@@ -902,13 +906,6 @@ SP::TelemetryItemListNode* SP::TelemetryItemList::AllocNode(const cTelemetryItem
   TelemetryItemListNode* pNode = (TelemetryItemListNode*)AppAlloc(sizeof(TelemetryItemListNode));
   new (&pNode->mValue) TelemetryItemCopyView(*(const TelemetryItemCopyView*)&value);
   return pNode;
-}
-
-struct ObjB3f { void freeNodes(); };  // 0x007eb3f0
-// @ 0x007eb7b0
-void __fastcall FUN_007eb7b0(ObjB3f* p, int)
-{
-    p->freeNodes();
 }
 
 // @ 0x007eb7d0
@@ -961,7 +958,7 @@ SP::TelemetryItemMapNode* SP::TelemetryItemMapNodeAlloc::DoAllocateNode(const Te
 }
 
 // @ 0x007eb950
-void SP::TelemetryItemMap::DoFreeNodes(TelemetryItemMapNode** bucketArray, uint32_t n)
+void SP::TelemetryItemMap::DoFreeNodes(TelemetryItemMapNode** bucketArray, uint32_t n) throw()
 {
   for (uint32_t i = 0; i < n; ++i) {
     TelemetryItemMapNode* pNode = bucketArray[i];
@@ -1148,8 +1145,6 @@ int __fastcall TelemetryRelease(int* p)
   return 0;
 }
 
-struct C_007eb950 { void FUN_007eb950(unsigned int, unsigned int); };
-struct C_0092e3d0 { void FUN_0092e3d0(unsigned int); };
 struct il2c_m1_007ebf40 {
     __forceinline int f(int (&v_l8)[2]) {
         int t1004;
@@ -1157,7 +1152,7 @@ struct il2c_m1_007ebf40 {
         int t1011;
         t1004 = (int)(*(int*)((char*)this + 8));
         t1005 = (int)(*(int*)((char*)this + 4));
-        ((C_007eb950*)((int)this))->FUN_007eb950((unsigned int)(t1005), (unsigned int)(t1004));
+        ((SP::TelemetryItemMap*)this)->DoFreeNodes((SP::TelemetryItemMapNode**)t1005, t1004);
         t1011 = (int)((int)&v_l8);
         *(int*)((char*)((int)this) + 12) = (int)((int)0);
         return t1011;
@@ -1174,7 +1169,7 @@ extern "C" bool __fastcall FUN_007ebf40(char* self, int edx_unused)
     bool t1018;
     t1003 = (int)((int)(self));
     t1011 = ((il2c_m1_007ebf40*)((int)(t1003 + (int)12)))->f(v_l8);
-    ((C_0092e3d0*)(t1011))->FUN_0092e3d0((unsigned int)((int)2));
+    ((EA::DateTime::DateTime*)t1011)->Set((EA::DateTime::TimeFrame)2);
     t1015 = (int)((*(int*)&v_l8[1]));
     t1016 = (int)((*(int*)&v_l8[0]));
     *(int*)((char*)(t1003) + 48) = (int)(t1016);
@@ -2126,12 +2121,12 @@ uint FUN_01192190(int param_1)
         ERR_put_error(0x10, 0xb3, 0x43, 0, 0);
         return 0;
     }
-    int iv1 = (int)FUN_0117a9d0();
+    int iv1 = (int)BN_new();
     if (iv1 != 0) {
         int iv2 = (int)BN_CTX_new();
         if (iv2 != 0) {
             iv5 = *(int*)(param_1 + 0xc);
-            if (iv5 == 0) iv5 = (int)FUN_0117a9d0();
+            if (iv5 == 0) iv5 = (int)BN_new();
             if (iv5 != 0 &&
                 EC_GROUP_get_order((int*)*(int*)(param_1 + 4), (int*)iv1, (int*)iv2)) {
                 bool bRandOk = true;
@@ -2140,7 +2135,7 @@ uint FUN_01192190(int param_1)
                 } while (*(int*)(iv5 + 4) == 0);
                 if (bRandOk) {
                     iv4 = *(int*)(param_1 + 8);
-                    if (iv4 == 0) iv4 = (int)FUN_011b2140((int*)*(int*)(param_1 + 4));
+                    if (iv4 == 0) iv4 = (int)EC_POINT_new((const EC_GROUP*)*(int*)(param_1 + 4));
                     if (iv4 != 0 &&
                         EC_POINT_mul((int*)*(int*)(param_1 + 4), (int*)iv4, (int*)iv5, 0, 0,
                                      (int*)iv2)) {

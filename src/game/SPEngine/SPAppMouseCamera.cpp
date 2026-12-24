@@ -237,13 +237,9 @@ static const float kNegFour = -4.0f;
 static const float k0025    = 0.0024999999441206455f;
 static const float k01      = 0.10000000149011612f;
 static const float kRadToDeg = 57.295780181884766f;
-extern const cSPMatrix3_s007d_a2d0 g_identity3;      // 0x01637eb8
+extern "C" const unsigned int g_identity3_1637eb8[];  // 0x01637eb8
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);      // 0x00f473a0 EA 6-arg operator new
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-struct ControllerCtor {
-    char mStorage[0x124];
-    ControllerCtor(void* arg);   // 0x007d9fb0
-};
 // ---- items of slice s007da2d0 end
 
 // @ 0x007d9350
@@ -443,6 +439,7 @@ bool cMouseCameraController::SetConfigValue(unsigned id, const void* value)
 }
 
 // @ 0x007d9fb0
+__declspec(noinline)
 cMouseCameraController::cMouseCameraController(cPropertyList* config)
 {
     mHandlerVtbl = (void**)0x013eb384;
@@ -466,7 +463,7 @@ cMouseCameraController::cMouseCameraController(cPropertyList* config)
     mAnchorX = 0.0f;
     mAnchorY = 0.0f;
     mZUp = true;
-    mCameraBaseOrientation.Assign(*(rw::math::fpu::Matrix33Template<float, 0> const*)&g_identity3);
+    mCameraBaseOrientation.Assign(*(rw::math::fpu::Matrix33Template<float, 0> const*)g_identity3_1637eb8);
     mCameraMinZoomDistance = 1.0f;
     mCameraMaxZoomDistance = 10000.0f;
     mStartCameraTheta = 0.0f;
@@ -518,9 +515,9 @@ cMouseCameraController::cMouseCameraController(cPropertyList* config)
 }
 
 // @ 0x007da790
-extern "C" void* SP_CreateMouseCameraController(void* arg) throw(...)
+extern "C" void* SP_CreateMouseCameraController(cPropertyList* arg) throw(...)
 {
-    return new ("App", 0, 0, 0, 0) ControllerCtor(arg);
+    return new ("App", 0, 0, 0, 0) cMouseCameraController(arg);
 }
 
 // @ 0x007da910
@@ -560,7 +557,7 @@ void SP::cMouseCameraController_s007d_a2d0::Update(int a, void* ed)
     t.mTranslation.y = g_subjectOrigin[1];
     t.mTranslation.z = g_subjectOrigin[2];
     t.mScale = 1.0f;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&t.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(g_identity3)));
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&t.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)g_identity3_1637eb8));
 
     BuildTransform(&t);
     ((SP::cViewer*)ed)->SetBasisPtr(&t);

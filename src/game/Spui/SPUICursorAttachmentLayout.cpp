@@ -17,19 +17,20 @@ extern char cl_a[], cl_b[], cl_c[], cl_d[];
 
 extern char ca_a[], ca_b[];
 extern char cl_a[], cl_b[], cl_c[], cl_d[];
-struct cSPUIPropertyLayoutBase { void BaseDtor(); };
+struct CPL { CPL(); ~CPL(); };  // defined in Spui/SPUIPropertyLayout.cpp
+struct cSPUIPropertyLayoutBase : CPL {};
 struct C_8011f0 : cSPUIPropertyLayoutBase { void Dtor(); };
-struct cSPUIPropertyLayoutCtor { void BaseCtor(); };
+struct cSPUIPropertyLayoutCtor : CPL {};
 struct C_801280 : cSPUIPropertyLayoutCtor { void* Ctor(); };
 // ---- items of slice s007ffc70 end
 
 // @ 0x008011f0
 void C_8011f0::Dtor()
 {
-  *(void**)this = (void*)ca_a;
-  *(void**)((char*)this + 4) = (void*)ca_b;
-  *(void**)((char*)this + 0x78) = (void*)vtbl_cEditorResource;
-  BaseDtor();
+  *(void**)this = ca_a;
+  *(void**)((char*)this + 4) = ca_b;
+  *(void**)((char*)this + 0x78) = vtbl_cEditorResource;
+  this->CPL::~CPL();
 }
 
 // @ 0x00801210
@@ -43,10 +44,10 @@ EA::UTFWin::IWindow* __fastcall GetCursorAttachmentRootWindow(cISPUICursorAttach
 // @ 0x00801280
 void* C_801280::Ctor()
 {
-  BaseCtor();
-  *(void* volatile*)((char*)this + 0x78) = (void*)cl_a;
-  *(void* volatile*)this = (void*)cl_b;
-  *(void* volatile*)((char*)this + 4) = (void*)cl_c;
-  *(void* volatile*)((char*)this + 0x78) = (void*)cl_d;
+  this->CPL::CPL();
+  *(void* volatile*)((char*)this + 0x78) = cl_a;
+  *(void* volatile*)this = cl_b;
+  *(void* volatile*)((char*)this + 4) = cl_c;
+  *(void* volatile*)((char*)this + 0x78) = cl_d;
   return this;
 }

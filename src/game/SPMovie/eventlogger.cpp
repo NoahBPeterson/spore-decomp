@@ -12,24 +12,27 @@ int Wrapper790(char *, unsigned int, char const *, ...);
 #define FUN_00c2e4e0 ((void (__cdecl*)(const char*, ...))&NoOp)
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" size_t FUN_011e8c40(const char* s);                                // strlen
+int StringLength(const char* s);                                              // 0x011e8c40
 
 // ---- items of slice s00fc8450 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {
 namespace core {
 namespace filesys {
-}}} struct AsyncOp_s011e8640
+}}} struct IoStream;
+struct AsyncOp_s011e8640
 {
+    typedef void (*CompletionCallback)(AsyncOp_s011e8640*);
     uint8_t mData[0x48];
 
     AsyncOp_s011e8640();                                                          // 0x11e84f0
-    ~AsyncOp_s011e8640();                                                         // 0x11e8530
-    int32_t Open(const char* lpcPath, uint32_t luFlags, void* lpfnComplete,
-                 uint32_t luUserData, int32_t liPriority);            // 0x11e8a40
-    int32_t Write(void* lpStream, void* lpBuffer, uint64_t lu64Position, uint64_t lu64Count,
-                  void* lpfnComplete, uint32_t luUserData, int32_t liPriority); // 0x11e88a0
-    int32_t Close(void* lpStream, void* lpfnComplete, uint32_t luUserData,
-                  int32_t liPriority);                                  // 0x11e89e0
+    ~AsyncOp_s011e8640() { Reset(); }
+    void Open(const char* lpcPath, uint32_t luFlags, CompletionCallback lpfnComplete,
+              void* lpContext, int liPriority);                  // 0x11e8a40
+    void Write(IoStream* lpStream, void* lpBuffer, uint64_t lu64Position, uint64_t lu64Count,
+               CompletionCallback lpfnComplete, void* lpContext, int liPriority); // 0x11e88a0
+    void Close(IoStream* lpStream, CompletionCallback lpfnComplete, void* lpContext,
+               int liPriority);                                  // 0x11e89e0
+    void Reset();                                                // 0x11e8530
     void*    GetResultHandle();                                         // 0x11e8770
     uint64_t GetResultSize();                                           // 0x11e87a0
     int GetStatus(unsigned int const &lpbWantWait);                     // 0x11e8740
@@ -89,13 +92,13 @@ public:
 };
 }
 }
-extern "C" size_t FUN_011e8c40(const char* s);                                // strlen
+inline size_t TextLength(const char* s) { return ::StringLength(s); }
 static const int32_t kWaitForCompletion = -1;  // 0x149184c
 using rw::core::filesys::AsyncOp_s011e8640;
 #define LOG_LINE(fmt, text)                                                       \
     do {                                                                          \
         FUN_00c2e4e0(fmt, text);                                                  \
-        op.Write(handle, (void*)(text), pos, FUN_011e8c40(text), 0, 0, 0);       \
+        op.Write(handle, (void*)(text), pos, TextLength(text), 0, 0, 0);       \
         pos += op.GetResultSize();                                                \
     } while (0)
 static const char kDashesNL[] =
@@ -113,7 +116,7 @@ void rw::movie::EventLogger::Dump()
     char buffer[256];
 
     op.Open("EventLog.txt", 7, 0, 0, 0);
-    void* handle = op.GetResultHandle();
+    IoStream* handle = (IoStream*)op.GetResultHandle();
 
     if (mEntryPos >= mMaxEntries)
         FUN_00c2e4e0(kCapacity);
@@ -211,7 +214,7 @@ void rw::movie::EventLogger::Dump()
                                  (double)mEntriesList[i].timeStop,
                                  (double)(mEntriesList[i].timeStop - mEntriesList[i].timeStart));
                     FUN_00c2e4e0("%s", buffer);
-                    op.Write(handle, buffer, pos, FUN_011e8c40(buffer), 0, 0, 0);
+                    op.Write(handle, buffer, pos, TextLength(buffer), 0, 0, 0);
                     pos += op.GetResultSize();
                 }
                 else
@@ -219,7 +222,7 @@ void rw::movie::EventLogger::Dump()
                     Wrapper790(buffer, 0x100, "%04d, %12.4f,\n", mEntriesList[i].eventContext,
                                  (double)mEntriesList[i].timeStamp);
                     FUN_00c2e4e0("%s", buffer);
-                    op.Write(handle, buffer, pos, FUN_011e8c40(buffer), 0, 0, 0);
+                    op.Write(handle, buffer, pos, TextLength(buffer), 0, 0, 0);
                     pos += op.GetResultSize();
                 }
             }
