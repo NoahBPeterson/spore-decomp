@@ -274,50 +274,48 @@ void FUN_00731e70(uint32_t count, int selector, EltArray* a, EltArray* b,
 }
 
 // @ 0x00731fa0
-struct Key4
-{
-    int16_t mId;
-    int16_t mPad;
-    bool operator!=(const Key4& o) const { return mId != o.mId; }
-    bool operator==(const Key4& o) const { return mId == o.mId; }
-};
-struct KeyVector
-{
-    Key4* mBegin;
-    Key4* mEnd;
-    int size() const { return (int)(mEnd - mBegin); }
-    const Key4& operator[](int i) const { return mBegin[i]; }
-};
 struct Sub8C
 {
-    char      pad0[0x14];
-    KeyVector mKeys;
-    char      pad1[0x8c - 0x1c];
-};
-struct SubVector
-{
-    Sub8C* mBegin;
-    Sub8C* mEnd;
-    int size() const { return (int)(mEnd - mBegin); }
-    Sub8C& operator[](int i) const { return mBegin[i]; }
+    char  pad0[0x14];
+    int*  mBegin;   // +0x14
+    int*  mEnd;     // +0x18
+    char  pad1[0x8c - 0x1c];
 };
 struct Container1C
 {
-    char      pad0[0x1c];
-    SubVector mSubs;
+    char  pad0[0x1c];
+    Sub8C* mBegin;  // +0x1c
+    Sub8C* mEnd;    // +0x20
 };
-int FUN_00731fa0(Container1C* c, const KeyVector& v)
+int FUN_00731fa0(Container1C* c, int** v)
 {
-    for (int i = 0; i < c->mSubs.size(); ++i)
+    int iVar4 = (int)(v[1] - v[0]);
+    int n = (int)(c->mEnd - c->mBegin);
+    int idx = 0;
+    if (n > 0)
     {
-        if (c->mSubs[i].mKeys.size() == v.size())
+        Sub8C* s = c->mBegin;
+        do
         {
-            int j = 0;
-            while (j < v.size() && !(v.mBegin[j] != c->mSubs[i].mKeys.mBegin[j]))
-                ++j;
-            if (j == v.size())
-                return i;
-        }
+            if ((int)(s->mEnd - s->mBegin) == iVar4)
+            {
+                int iVar5 = 0;
+                if (iVar4 > 0)
+                {
+                    int* a = v[0];
+                    do
+                    {
+                        if (*(int16_t*)&a[iVar5] != *(int16_t*)&s->mBegin[iVar5])
+                            break;
+                        iVar5++;
+                    } while (iVar5 < iVar4);
+                }
+                if (iVar5 == iVar4)
+                    return idx;
+            }
+            idx++;
+            s++;
+        } while (idx < n);
     }
     return -1;
 }
