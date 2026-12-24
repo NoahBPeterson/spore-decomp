@@ -261,20 +261,9 @@ virtual void v29();
 };
 }
 namespace SP {
-class cInteractionTarget_s00bd_5ea0 {
- public:
-  virtual ~cInteractionTarget_s00bd_5ea0();
-  virtual void* AsInterface(uint id);
-  virtual void RemoveInteraction(void* i);
-  virtual void AddInteraction(void* i);
-  virtual void Shutdown();
-  virtual int Release();
-  cInteractionTarget_s00bd_5ea0();                             // 0x00ac03d0
-  char pad04[0x14];                                 // -> retail size 0x18
-};
 }
 namespace SP {
-class cCheatObject : public cGameData_s00bd_5ea0, public cSpatialObject_s00bd_5ea0, public cInteractionTarget_s00bd_5ea0 {
+class cCheatObject : public cGameData_s00bd_5ea0, public cSpatialObject_s00bd_5ea0, public SP::cInteractionTarget {
  public:
   cCheatObject();                                   // 0x00bd6a80
   ~cCheatObject();                                  // 0x00bd6c10

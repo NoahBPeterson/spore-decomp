@@ -6,6 +6,40 @@
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/Shader.h"
 #include "rw/graphics/CompiledState.h"
+void GlobalState_D3D9Sync();
+int f011f9920(void *, unsigned int, unsigned int, unsigned int);
+void ActiveStateSetBlendConstant(unsigned int);
+void ActiveStateSetSkinConstants(unsigned int);
+void ActiveStateSetBoolConstants(unsigned int, unsigned int);
+void ActiveStateSetTransformConstantA(unsigned int, unsigned int, int);
+void ActiveStateSetTransposedTransform(unsigned int, unsigned int, int);
+void ActiveStateSetTransposedTransformB(unsigned int, unsigned int, int);
+void ActiveStateSetTransformConstantB(unsigned int, unsigned int, int);
+void ActiveStateSetTransformConstantC(unsigned int, unsigned int, int);
+void ActiveStateSetLiveTransform(unsigned int, unsigned int, int);
+void ActiveStateSetCachedMatrixC70(unsigned int, unsigned int, int);
+void ActiveStateSetTransposedMatrixA(unsigned int, unsigned int, int);
+void ActiveStateSetTransposedMatrixB(unsigned int, unsigned int, int);
+void ActiveStateSetCachedMatrixBE0(unsigned int, unsigned int, int);
+void ActiveStateSetMatrixA5B8(unsigned int, unsigned int, int);
+void SetWorldViewProjFromGlobal(unsigned int, unsigned int, int);
+void SetWorldViewProjT(unsigned int, unsigned int, int);
+void SetWorldViewProj(unsigned int, unsigned int, int);
+void SetLightPos(unsigned int, unsigned int, int);
+void SetLightColor(unsigned int, unsigned int, int);
+void SetLightDir2(unsigned int, unsigned int, int);
+void SetLightRange(unsigned int, unsigned int, int);
+void SetWorldMatrixRow3(unsigned int, unsigned int, int);
+void SetWorldMatrixRows23(unsigned int, unsigned int, int);
+void SetAmbientColor(unsigned int, unsigned int, int);
+void SetPointSize(unsigned int, unsigned int, int);
+void SetTimeSeconds(unsigned int, unsigned int, int);
+void SetTimeMod(unsigned int, unsigned int, int);
+void ResolveTwo(unsigned int, void *);
+void UnresolveTwo(unsigned int, void *);
+struct Shader_s011f3f20;
+Shader_s011f3f20 * GetDefaultShader();
+void RemoveShader(unsigned int);
 
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -639,14 +673,13 @@ int Camera_s011f3f20::Check()
 }
 
 // ---- 0x011f4200 / 0x011f4220: Shader::Release --------------------------------------------------
-void __cdecl UnregisterShader(u32 id);          // 0x011fa050
 
 // ===========================================================================
 // @ 0x011f4200
 void rw::graphics::Shader::Release()
 {
     if (--m_refCount == 0) {
-        UnregisterShader(m_id);
+        RemoveShader(m_id);
         m_id = 0;
         m_next = 0;
     }
@@ -657,7 +690,7 @@ void rw::graphics::Shader::Release()
 void __cdecl ReleaseShaderC(rw::graphics::Shader* s)
 {
     if (--s->m_refCount == 0) {
-        UnregisterShader(s->m_id);
+        RemoveShader(s->m_id);
         s->m_id = 0;
         s->m_next = 0;
     }
@@ -684,18 +717,14 @@ struct ShaderDef {
     u32  p1c;         // +0x1c
 };
 extern ShaderDef g_shaderDefs[];   // 0x16fa5e8
-rw::graphics::Shader* __cdecl GetDefaultShader();        // 0x11f45d0
-void FUN_011fb220(); void FUN_011fb1c0(); void FUN_011fb1f0(); void FUN_011fa370();
-void FUN_011fa310(); void FUN_011fa630(); void FUN_011fa4f0(); void FUN_011fa5a0();
-void FUN_011fa480(); void FUN_011fa6d0(); void FUN_011fa8c0(); void FUN_011fa8f0();
-void FUN_011fa920(); void FUN_011fa9d0(); void FUN_011faa50(); void FUN_011faa80();
-void __cdecl FUN_011fbea0(u32 a, u32 b, int c); void FUN_011faae0(); void FUN_011fab10(); void FUN_011fab60(); void FUN_011fab90();
-void __cdecl FUN_011fbf50(u32 a, u32 b, int c); void __cdecl FUN_011fcbc0(u32 a, u32 b, int c); void FUN_011fac30(); void __cdecl FUN_011fc040(u32 a, u32 b, int c);
-void __cdecl FUN_011fc120(u32 a, u32 b, int c); void FUN_011fad70(); void __cdecl FUN_011fc200(u32 a, u32 b, int c); void FUN_011face0();
-void __cdecl FUN_011fc3d0(u32 a, u32 b, int c); void FUN_011fae40(); void __cdecl FUN_011fcc70(u32 a, u32 b, int c); void FUN_011faea0();
-void FUN_011faf00(); void FUN_011faf30(); void FUN_011faf60(); void __cdecl FUN_011fc470(u32 a, u32 b, int c);
-void FUN_011faf90(); void FUN_011fb030(); void FUN_011fb0f0(); void __cdecl FUN_011fbce0(u32 a, u32 b, int c);
-void __cdecl FUN_011fbda0(u32 a, u32 b, int c); void __cdecl ResetShaderConstants(u32 start, u32 count); void FUN_011fa410();
+void FUN_011fb220();   
+void __cdecl FUN_011fbea0(u32 a, u32 b, int c);    
+void __cdecl FUN_011fbf50(u32 a, u32 b, int c); void __cdecl FUN_011fcbc0(u32 a, u32 b, int c);  void __cdecl FUN_011fc040(u32 a, u32 b, int c);
+void __cdecl FUN_011fc120(u32 a, u32 b, int c);  void __cdecl FUN_011fc200(u32 a, u32 b, int c); 
+void __cdecl FUN_011fc3d0(u32 a, u32 b, int c);  void __cdecl FUN_011fcc70(u32 a, u32 b, int c); 
+void FUN_011faf00();  void FUN_011faf60(); void __cdecl FUN_011fc470(u32 a, u32 b, int c);
+   void __cdecl FUN_011fbce0(u32 a, u32 b, int c);
+void __cdecl FUN_011fbda0(u32 a, u32 b, int c); void __cdecl ResetShaderConstants(u32 start, u32 count); 
 
 // ===========================================================================
 // One table row, written the way SetShaderDef (0x011f4270) writes it; retail has it inlined here.
@@ -719,47 +748,47 @@ void __cdecl InitShaderTable()
     }
 
     DefineShader(3, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&FUN_011fb220, 0);
-    DefineShader(4, (u32)&FUN_011fb1c0, (u32)&FUN_011fb1f0, (u32)&FUN_011fb1f0, (u32)&FUN_011fa370);
-    DefineShader(5, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&FUN_011fa310);
-    DefineShader(6, 0, 0, 0, (u32)&FUN_011fa630);
-    DefineShader(7, 0, 0, 0, (u32)&FUN_011fa4f0);
-    DefineShader(8, 0, 0, 0, (u32)&FUN_011fa5a0);
-    DefineShader(9, 0, 0, 0, (u32)&FUN_011fa480);
-    DefineShader(10, 0, 0, 0, (u32)&FUN_011fa6d0);
-    DefineShader(11, 0, 0, 0, (u32)&FUN_011fa8c0);
-    DefineShader(12, 0, 0, 0, (u32)&FUN_011fa8f0);
-    DefineShader(13, 0, 0, 0, (u32)&FUN_011fa920);
-    DefineShader(14, 0, 0, 0, (u32)&FUN_011fa9d0);
-    DefineShader(15, 0, 0, 0, (u32)&FUN_011faa50);
-    DefineShader(16, 0, 0, 0, (u32)&FUN_011faa80);
-    DefineShader(17, 0, 0, 0, (u32)&FUN_011faae0);
-    DefineShader(18, 0, 0, 0, (u32)&FUN_011fab10);
-    DefineShader(19, 0, 0, 0, (u32)&FUN_011fab60);
+    DefineShader(4, (u32)&ResolveTwo, (u32)&UnresolveTwo, (u32)&UnresolveTwo, (u32)&ActiveStateSetSkinConstants);
+    DefineShader(5, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&FUN_011fb220, (u32)&ActiveStateSetBlendConstant);
+    DefineShader(6, 0, 0, 0, (u32)&ActiveStateSetTransformConstantB);
+    DefineShader(7, 0, 0, 0, (u32)&ActiveStateSetTransposedTransform);
+    DefineShader(8, 0, 0, 0, (u32)&ActiveStateSetTransposedTransformB);
+    DefineShader(9, 0, 0, 0, (u32)&ActiveStateSetTransformConstantA);
+    DefineShader(10, 0, 0, 0, (u32)&ActiveStateSetTransformConstantC);
+    DefineShader(11, 0, 0, 0, (u32)&ActiveStateSetLiveTransform);
+    DefineShader(12, 0, 0, 0, (u32)&ActiveStateSetCachedMatrixC70);
+    DefineShader(13, 0, 0, 0, (u32)&ActiveStateSetTransposedMatrixA);
+    DefineShader(14, 0, 0, 0, (u32)&ActiveStateSetTransposedMatrixB);
+    DefineShader(15, 0, 0, 0, (u32)&ActiveStateSetCachedMatrixBE0);
+    DefineShader(16, 0, 0, 0, (u32)&ActiveStateSetMatrixA5B8);
+    DefineShader(17, 0, 0, 0, (u32)&SetWorldViewProjFromGlobal);
+    DefineShader(18, 0, 0, 0, (u32)&SetWorldViewProjT);
+    DefineShader(19, 0, 0, 0, (u32)&SetWorldViewProj);
     DefineShader(20, 0, 0, 0, (u32)&FUN_011fbea0);
-    DefineShader(21, 0, 0, 0, (u32)&FUN_011fab90);
+    DefineShader(21, 0, 0, 0, (u32)&SetLightPos);
     DefineShader(22, 0, 0, 0, (u32)&FUN_011fbf50);
     DefineShader(23, 0, 0, 0, (u32)&FUN_011fcbc0);
-    DefineShader(24, 0, 0, 0, (u32)&FUN_011fac30);
+    DefineShader(24, 0, 0, 0, (u32)&SetLightColor);
     DefineShader(25, 0, 0, 0, (u32)&FUN_011fc040);
     DefineShader(26, 0, 0, 0, (u32)&FUN_011fc120);
-    DefineShader(27, 0, 0, 0, (u32)&FUN_011fad70);
+    DefineShader(27, 0, 0, 0, (u32)&SetLightRange);
     DefineShader(28, 0, 0, 0, (u32)&FUN_011fc200);
-    DefineShader(29, 0, 0, 0, (u32)&FUN_011face0);
+    DefineShader(29, 0, 0, 0, (u32)&SetLightDir2);
     DefineShader(30, 0, 0, 0, (u32)&FUN_011fc3d0);
-    DefineShader(31, 0, 0, 0, (u32)&FUN_011fae40);
+    DefineShader(31, 0, 0, 0, (u32)&SetWorldMatrixRow3);
     DefineShader(32, 0, 0, 0, (u32)&FUN_011fcc70);
-    DefineShader(33, 0, 0, 0, (u32)&FUN_011faea0);
+    DefineShader(33, 0, 0, 0, (u32)&SetWorldMatrixRows23);
     DefineShader(34, 0, 0, 0, (u32)&FUN_011faf00);
-    DefineShader(35, 0, 0, 0, (u32)&FUN_011faf30);
+    DefineShader(35, 0, 0, 0, (u32)&SetAmbientColor);
     DefineShader(36, 0, 0, 0, (u32)&FUN_011faf60);
     DefineShader(37, 0, 0, 0, (u32)&FUN_011fc470);
-    DefineShader(38, 0, 0, 0, (u32)&FUN_011faf90);
-    DefineShader(39, 0, 0, 0, (u32)&FUN_011fb030);
-    DefineShader(40, 0, 0, 0, (u32)&FUN_011fb0f0);
+    DefineShader(38, 0, 0, 0, (u32)&SetPointSize);
+    DefineShader(39, 0, 0, 0, (u32)&SetTimeSeconds);
+    DefineShader(40, 0, 0, 0, (u32)&SetTimeMod);
     DefineShader(41, 0, 0, 0, (u32)&FUN_011fbce0);
     DefineShader(42, 0, 0, 0, (u32)&FUN_011fbda0);
     DefineShader(43, 0, 0, 0, (u32)&ResetShaderConstants);
-    DefineShader(44, 0, 0, 0, (u32)&FUN_011fa410);
+    DefineShader(44, 0, 0, 0, (u32)&ActiveStateSetBoolConstants);
 
     GetDefaultShader();
 }
@@ -4139,8 +4168,6 @@ extern void* g_renderStateHandle;     // 0x0171e118
 extern u32 g_renderStateExtra;        // 0x0171e120
 extern u32 g_renderStateId;           // 0x0171e124
 extern void* g_vertexDescriptorActive;// 0x016f65a0
-void  FUN_011f9920(void*, u32, u32, u32);             // 0x011f9920
-void  FUN_011f21a0(void);             // 0x011f21a0 GlobalState::D3D9Sync
 
 // 0x011edcd0 returns the bound vertex descriptor in eax (a __thiscall member of EmbeddedState); the generated
 // header declares it as returning void, so a stand-in names the address.
@@ -4170,7 +4197,7 @@ u32 __cdecl StateCacheVertexStride(void* desc)
 void __cdecl StateCacheDispatch(void* compiled)
 {
     ((rw::graphics::CompiledState*)compiled)->Dispatch();
-    FUN_011f21a0();
+    GlobalState_D3D9Sync();
     g_renderStateCount = *(u8*)((u8*)g_vertexDescriptorActive + 0xf);
 }
 
@@ -4200,7 +4227,7 @@ void* __cdecl StateCacheBegin(void* handle)
 void __cdecl StateCacheEnd(void)
 {
     FUN_011f5940(g_renderStateHandle);
-    FUN_011f9920(g_renderStateHandle, g_renderStateExtra, g_renderStateId, g_renderStateCount);
+    f011f9920(g_renderStateHandle, g_renderStateExtra, g_renderStateId, g_renderStateCount);
     g_renderStateHandle = NULL;
     g_renderStateId = 0;
 }

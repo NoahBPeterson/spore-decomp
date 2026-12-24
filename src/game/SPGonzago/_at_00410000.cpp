@@ -8,6 +8,7 @@
 #include <new>
 #include "SP/StrWriter.h"
 #include <stdarg.h>
+#include "SP/EditorUtils/ExportContainers.h"
 void operator delete[](void*);  // 0x00f47380
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
@@ -317,7 +318,6 @@ BakeJobBaseDtor_s00410d40* BakeJobBaseDtor_s00410d40::scalarDeletingDtor(unsigne
 bool __cdecl PtrEqual(const void* a, const void* b);                     // 0x00423250
 void __cdecl CopyRange(void* a, void* b, void* c);                       // 0x00423320
 void __cdecl FreeBlock(void* p);                                         // EASTL_allocator_deallocate, 0x00f47380
-void* __cdecl AllocBlock(void* allocator, uint32_t size, uint32_t align, uint32_t offset); // 0x0042dee0
 void __cdecl CopyFloats3(void* first, void* last, void* dest);           // 0x0050f8b0
 
 struct Vector3_s0041ddb0 {
@@ -520,7 +520,7 @@ struct Vec3Vec_s0041e4d0 {
 
     Vector3_s0041ddb0* DoAllocate(uint32_t n)
     {
-        return n ? (Vector3_s0041ddb0*)AllocBlock(&mAlloc, n * sizeof(Vector3_s0041ddb0), 4, 0) : 0;
+        return n ? (Vector3_s0041ddb0*)EASTL_Allocate(&mAlloc, n * sizeof(Vector3_s0041ddb0), 4, 0) : 0;
     }
     static void DoFree(Vector3_s0041ddb0* p, uint32_t n)
     {

@@ -39,6 +39,7 @@ using SP::cSPMission;
 #include "SP/Accessor.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/MathUtilities.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cPlanetModel;
@@ -1243,7 +1244,6 @@ virtual void vb4();
     uint32_t mFlags;                                                     // +0x50
 };
 struct Matrix33T { float m[9]; };
-Matrix33T& Matrix3FromQuaternion(Matrix33T& out, const Quaternion& q);   // 0x0059c190
 struct XformMsg_s00e9_a7c0 {
     uint16_t mFlags;                                                     // +0x00 bit 1 = matrix valid
     uint16_t mVersion;                                                   // +0x02
@@ -3193,7 +3193,7 @@ bool cUfoListener::HandleMessage(uint32_t interfaceId, void* arg)
     XformMsg_s00e9_a7c0 msg;
     msg.SetTarget(ufo->mTransform.GetPosition());
     Matrix33T matrix;
-    Matrix3FromQuaternion(matrix, *ufo->mTransform.GetOrientation());
+    SP::Matrix3FromQuaternion(&(rw::math::fpu::Matrix33Template<float, 0>&)matrix, *ufo->mTransform.GetOrientation());
     msg.mScale = ufo->mTransform.GetScale();
     msg.mVersion++;
     msg.mMatrix = matrix;

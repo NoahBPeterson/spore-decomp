@@ -17,6 +17,7 @@ extern "C" double __cdecl sqrt(double);
 #include "eastl/vector.h"
 #include "nSPSkinner/cMesh.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/StrWriter.h"
 struct Elem8;
 struct ParticleSelectEntry;
 struct D_00455cf0 {  // defined in SPBake/_at_00455cf0.cpp
@@ -2366,7 +2367,6 @@ TripleVector& TripleVector::operator=(const TripleVector& x)
 // ---------------------------------------------------------------------------
 // ChartRowVector destructor (0x0050e290), byte-exact lifted form.
 // ---------------------------------------------------------------------------
-struct C_004c0b80 { void FUN_004c0b80(); };                                    // 0x004c0b80
 struct C_0050f070 { int FUN_0050f070(); };                                     // 0x0050f070
 extern "C" void __cdecl FUN_00f47380(...);                                     // 0x00f47380
 #pragma pack(push, 1)
@@ -2392,7 +2392,7 @@ void D_0050e290::FUN_0050e290()
         fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
         for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 4) {
         }
-        ((C_004c0b80*)fb.v_l24)->FUN_004c0b80();
+        ((StrWriter*)fb.v_l24)->Free();
         il2c_d_FUN_00f47380(fb.v_l24, 0);
     }
     ((C_0050f070*)(int)this)->FUN_0050f070();

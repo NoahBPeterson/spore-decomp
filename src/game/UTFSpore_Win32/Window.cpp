@@ -37,6 +37,7 @@
 #include "eastl/fixed_vector.h"
 #include "eastl/list.h"
 #include "eastl/string.h"
+bool LanguageEquals(void const *, wchar_t const *);
 struct CM {  // defined in UTFSpore_Win32/Types.cpp
     float* TransformPoint4(float*, float const*);  // 0x0095f1c0
     void Invert();  // 0x0095f620
@@ -47,7 +48,6 @@ struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
 struct StratMapErase {  // defined in SPGonzago/SPMissionManagerBase.cpp
     int Erase(unsigned int*);  // 0x00b6faa0
 };
-bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 struct RetailWindow;  // defined in UTFSpore_Win32/manager2.cpp
 struct RetailWindowMgr {  // defined in UTFSpore_Win32/manager2.cpp
   void LinkTickable(RetailWindow* w);  // 0x009592a0
@@ -2191,7 +2191,7 @@ inline unsigned int WideStringLength(const wchar_t* text) {
 // @ 0x00961f20
 void WindowLayout::SetText(const wchar_t* text)
 {
-  if (FUN_006ab760(&mText, text))
+  if (LanguageEquals(&mText, text))
     return;
   mText.assign(text, text + WideStringLength(text));
   Invalidate();

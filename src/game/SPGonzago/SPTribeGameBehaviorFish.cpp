@@ -33,6 +33,12 @@ extern const float kFishC;         // 0x0169eee8
 #include "SP/cReservationGrid.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "SPGonzago/LayoutTables.h"
+#include "cSPVector3.h"
+struct cSPVector3;
+void GetHotSpotValues(cSPVector3 const *, float *, float *, unsigned char *);
+struct cFishingHotSpot;
+cFishingHotSpot * findHotSpot(unsigned int);
 class cActionCircle;
 struct Vec3f;
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -98,8 +104,6 @@ struct cSPCreatureCitizen_s00da_5900;
 bool FUN_00da6270(cSPCreatureCitizen_s00da_5900*, int);  // 0x00da6270
 namespace SP { struct cSPVector3; }
 void SP_ClearCellAtPos(SP::cSPVector3 const*, unsigned int);  // 0x00d72720
-struct Vector3_s00c9_a080;
-void GetHotSpotValues(Vector3_s00c9_a080 const*, float*, float*, unsigned char*);  // 0x00c9af30
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
@@ -258,7 +262,6 @@ struct cSurfaceSampler {
 };
 }
 namespace SP {
-cSurfaceSampler* SamplerFromPos(const cSPVector3* pos);    // 0x00c94430
 }
 namespace SP {
 class cInteractionAgent_s00d7_1f80;
@@ -429,9 +432,6 @@ struct Locomotive {
 struct EngSub34 {
     void* __thiscall Handle();                             // 0x00cee330
     float __thiscall Radius();                             // 0x00cee380
-};
-struct EngLayout {                                         // ecx = layout manager
-    char __thiscall LookupB(void* a, int b, int c);        // 0x00af0bd0
 };
 struct EngVec {                                            // ecx = temp from 0x00b3d2b0
     void __thiscall Add(float v, void* vec, int n);        // 0x00ac7ab0
@@ -839,7 +839,7 @@ void SP_ClearCellByIndex(SP::cSurfaceSampler* s, unsigned index)
 // @ 0x00d72720
 void SP_ClearCellAtPos(const SP::cSPVector3* pos, unsigned index)
 {
-    SP::cSurfaceSampler* s = SP::SamplerFromPos(pos);
+    SP::cSurfaceSampler* s = (SP::cSurfaceSampler *)(findHotSpot((unsigned int)pos));
     if (s != 0) {
         if (index < (unsigned)s->mCells.size())
             *((byte*)s->mCells.mpBegin + index * 0x1c) = 0;
@@ -1370,7 +1370,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     int h = ((SP::cSPCreatureCitizen*)CITIZEN)->GetFavoredGrasperlikeAppendage();
                     pRec[9] = ((CreatureBase*)CITIZEN)->PlayAnimation((int)uVar6 + 0x2c3921a + bias, 1, h);
                     pfS = 0.0f;
-                    GetHotSpotValues((Vector3_s00c9_a080 const*)pRec[2], &pfS, (float*)fDir, (unsigned char*)&cOut);
+                    GetHotSpotValues((cSPVector3 const*)pRec[2], &pfS, (float*)fDir, (unsigned char*)&cOut);
                     if (F32(pRec, 0x18) <= 1.0f || pfS <= fStack_114 || cOut != 0) {
                         int h2 = ((SP::cSPCreatureCitizen*)CITIZEN)->GetFavoredGrasperlikeAppendage();
                         pRec[9] = ((CreatureBase*)CITIZEN)->PlayAnimation(bias + 0x2c39223, 0, h2);
@@ -1434,11 +1434,11 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     char ok = 1;
                     if (B8(pRec, 0x28) != 0) {
                         void* lm = ((LayoutTableManager*(__cdecl*)(void*, int, int))CreateLayoutManager)(pcVar4, 5, 0);
-                        ok = ((EngLayout*)lm)->LookupB(pcVar4, 5, 0);
+                        ok = ((LayoutTableManager*)lm)->LookupB((SP::cSPCreatureBase *)pcVar4, 5, 0);
                     }
                     cOut = 0;
                     pfS = 0.0f;
-                    GetHotSpotValues((Vector3_s00c9_a080 const*)pRec[2], &pfS, (float*)fDir, (unsigned char*)&cOut);
+                    GetHotSpotValues((cSPVector3 const*)pRec[2], &pfS, (float*)fDir, (unsigned char*)&cOut);
                     if (cOut != 1) {
                         float a = SUB34->Radius();
                         float b = VCI(float, (char*)pcVar4 + 0x34, 0x38, 3);
@@ -1569,7 +1569,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                         ((SP::cTribe_s00c9_82a0*)pfStack_118)->FindSpot(0xd, pRec[8]);
                     cOut = 0;
                     pfS = 0.0f;
-                    GetHotSpotValues((Vector3_s00c9_a080 const*)pRec[2], &pfS, (float*)fDir, (unsigned char*)&cOut);
+                    GetHotSpotValues((cSPVector3 const*)pRec[2], &pfS, (float*)fDir, (unsigned char*)&cOut);
                     if (cOut != 0) {
                         FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
                         ((void(__thiscall*)(void*, AgentIterator))(*(void***)this)[0x11])(this, it);
@@ -1582,7 +1582,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     }
                     if (B8(pRec, 0x28) != 0) {
                         void* lm = ((LayoutTableManager*(__cdecl*)(void*, int, int))CreateLayoutManager)(pcVar4, 5, 0);
-                        if (((EngLayout*)lm)->LookupB(pcVar4, 5, 0) == 0) {
+                        if (((LayoutTableManager*)lm)->LookupB((SP::cSPCreatureBase *)pcVar4, 5, 0) == 0) {
                             FUN_00da6270((cSPCreatureCitizen_s00da_5900*)pcVar4, 1);
                             ((void(__thiscall*)(void*, AgentIterator))(*(void***)this)[0x11])(this, it);
                             break;
@@ -1605,7 +1605,7 @@ int cTribeGameBehaviorFish_s00d7_4060::Action()
                     }
                     cOut = 0;
                     pfS = 0.0f;
-                    GetHotSpotValues((Vector3_s00c9_a080 const*)pRec[2], &pfS, (float*)fDir, (unsigned char*)&cOut);
+                    GetHotSpotValues((cSPVector3 const*)pRec[2], &pfS, (float*)fDir, (unsigned char*)&cOut);
                     if (((SP::cSPCreatureBase*)CITIZEN)->GetHunger() < DAT_01687a10 || cOut != 0) {
                         pRec[0] = 0xe;
                     } else {

@@ -13,6 +13,11 @@ extern "C" char g_14a181c[];
 #include <new>
 #include <string.h>
 #include "hkThreadMemory.h"
+#include "hkAgentNnEntry.h"
+#include "hkTransform.h"
+#include "hkLinkedCollidable.h"
+namespace hkMath { float atan2fApproximation(float, float); }
+namespace hkMath {  }
 class hkBool_s0108_0040;
 class hkGenericConstraintDataScheme;
 class hkpContactMgrFactory;
@@ -523,7 +528,6 @@ struct hkGenericConstraintParameters {
     int m_numJacobians;              // +0xb8 (running count of built jacobians)
 };
 namespace hkMath {
- float atan2fApproximation(float y, float x);   // 0x0120adb0 (cdecl)
 }
 static const int s_mod3[5] = { 0, 1, 2, 0, 1 };                       // 0x015b9b80 (axis + 1, axis + 2 mod 3)
 // ---- items of slice s01088960 end
@@ -1067,11 +1071,6 @@ struct hkBallSocketConstraintInfo {                                  // 0x20 byt
 	hkVector4_s0108_b2f0 m_pivotA;                 // +0x00
 	hkVector4_s0108_b2f0 m_pivotB;                 // +0x10
 };
-class hkThreadMemory_s0108_b2f0
-{
-public:
-	void deallocateChunk(void* data, int numBytes, int alignment);      // 0x0107db10
-};
 extern unsigned long  g_hkThreadMemoryTls_s0108_b2f0;          // 0x016e4174
 struct hkBallSocketChainArray {
 	hkBallSocketConstraintInfo* m_data;          // +0x00
@@ -1112,7 +1111,7 @@ hkBallSocketChainData::~hkBallSocketChainData()
 	if (m_chain.m_capacityAndFlags < 0)
 		return;
 	// hkThreadMemory::getInstance()
-	hkThreadMemory_s0108_b2f0* pThreadMemory = (hkThreadMemory_s0108_b2f0*)TlsGetValue(g_hkThreadMemoryTls_s0108_b2f0);
+	hkThreadMemory* pThreadMemory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls_s0108_b2f0);
 	((hkThreadMemory*)pThreadMemory)->deallocateChunk(m_chain.m_data,
 	                               (uint32_t)(m_chain.m_capacityAndFlags & 0x3fffffff) * 0x20u, 0x14);
 }
@@ -4024,12 +4023,6 @@ struct HK_ALIGN16 hkVector4_s0108_69e0
 class hkAabb_s0108_69e0 { public: hkVector4_s0108_69e0 m_min; hkVector4_s0108_69e0 m_max; };
 class hkRotation_s0108_69e0 { public: hkVector4_s0108_69e0 m_col[3]; };
 // hkMotionState_s0108_69e0: m_transform is the first member (rotation rows at +0..+0x2f, translation at +0x30).
-class hkTransform_s0108_69e0
-{ public:
-	hkVector4_s0108_69e0 m_rot[3];
-	hkVector4_s0108_69e0 m_trans;
-	void setMulInverseMul(const hkTransform_s0108_69e0& a, const hkTransform_s0108_69e0& b);      // 0x010810F0 (this = inverse(a) * b)
-};
 
 // ---------------------------------------------------------------------------------------------------------
 // referenced objects
@@ -4130,7 +4123,7 @@ class hkRayHitCollector_s0108_69e0
 class hkShape_s0108_69e0 : public hkReferencedObject_s0108_69e0 { public:
 	int m_userData;                            // +8
 	virtual int getType() const = 0;                                                                   // 2
-	virtual void getAabb(const hkTransform_s0108_69e0& localToWorld, float tolerance, hkAabb_s0108_69e0& out) const = 0;    // 3 (+0xc)
+	virtual void getAabb(const hkTransform& localToWorld, float tolerance, hkAabb_s0108_69e0& out) const = 0;    // 3 (+0xc)
 	virtual float getMaximumProjection(const hkVector4_s0108_69e0& direction) const = 0;                         // 4 (0x010c3510 is hkShape_s0108_69e0's)
 	virtual hkBool_s0108_69e0 castRay(const hkShapeRayCastInput_s0108_69e0& input, hkShapeRayCastOutput_s0108_69e0& output) const = 0; // 5 (+0x14)
 	virtual void castRayWithCollector(const hkShapeRayCastInput_s0108_69e0& input, const hkCdBody_s0108_69e0& cdBody,
@@ -4168,7 +4161,6 @@ class hkCollidable_s0108_69e0 : public hkCdBody_s0108_69e0 { public:
 	hkTypedBroadPhaseHandle_s0108_69e0 m_broadPhaseHandle;     // +0x14
 	float m_allowedPenetrationDepth;                // +0x20
 };
-struct hkAgentNnEntry_s0108_69e0;
 class hkLinkedCollidable_s0108_69e0 : public hkCollidable_s0108_69e0 { public:
 	hkArray_s0108_69e0<void*[2]> m_collisionEntries;           // +0x24 (8-byte entries: partner collidable, agent entry; 32-bit layout)
 };
@@ -4214,7 +4206,7 @@ typedef hkVector4_s0108_69e0 hkQuaternion_s0108_69e0;                           
 
 class hkMotionState_s0108_69e0                                      // 0xb0 bytes
 { public:
-	hkTransform_s0108_69e0 m_transform;                              // +0
+	hkTransform m_transform;                              // +0
 	struct hkSweptTransform_s0108_69e0
 	{
 		hkVector4_s0108_69e0 m_centerOfMass0;                        // +0x40
@@ -4271,7 +4263,7 @@ public:
 	virtual void setPosition(const hkVector4_s0108_69e0& position);               // 18 (+0x48)
 	virtual void setRotation(const hkQuaternion_s0108_69e0& rotation);            // 19 (+0x4c)
 	virtual void setPositionAndRotation(const hkVector4_s0108_69e0& position, const hkQuaternion_s0108_69e0& rotation);   // 20 (+0x50)
-	virtual void setTransform(const hkTransform_s0108_69e0& transform);           // 21 (+0x54)
+	virtual void setTransform(const hkTransform& transform);           // 21 (+0x54)
 	virtual void setLinearVelocity(const hkVector4_s0108_69e0&);                  // 22
 	virtual void setAngularVelocity(const hkVector4_s0108_69e0&);                 // 23
 	virtual void applyLinearImpulse(const hkVector4_s0108_69e0&);                 // 24
@@ -4443,26 +4435,13 @@ public:
 	void setPosition(const hkVector4_s0108_69e0& position);                                     // 0x01087820
 	void setRotation(const hkQuaternion_s0108_69e0& rotation);                                  // 0x01087840
 	void setPositionAndRotation(const hkVector4_s0108_69e0& position, const hkQuaternion_s0108_69e0& rotation);   // 0x01087860
-	void setTransform(const hkTransform_s0108_69e0& transform);                                 // 0x01087890
+	void setTransform(const hkTransform& transform);                                 // 0x01087890
 	static void updateBroadphaseAndResetCollisionInformationOfWarpedBody(hkEntity_s0108_69e0* entity);   // 0x01087750
 };
 
 // ---------------------------------------------------------------------------------------------------------
 // simulation islands, agent tracks, world
 // ---------------------------------------------------------------------------------------------------------
-struct hkAgentNnEntry_s0108_69e0                                          // 0x1c bytes in the 32-bit binary
-{
-	uint8_t m_streamCommand;       // +0
-	uint8_t m_agentType;           // +1
-	uint8_t m_numContactPoints;    // +2
-	uint8_t m_size;                // +3 (byte size of this entry in the track)
-	uintptr_t m_userData;          // +4
-	uint8_t m_collisionQualityIndex;   // +8
-	uint8_t m_padding[3];          // +9
-	uint16_t m_agentIndexOnCollidable[2];   // +0xc
-	void* m_contactMgr;            // +0x10
-	hkLinkedCollidable_s0108_69e0* m_collidable[2];    // +0x14
-};
 template <typename T, int N>
 class hkInplaceArray_s0108_69e0 : public hkArray_s0108_69e0<T> { public:
 	T m_storage[N];                // +0xc
@@ -4702,8 +4681,8 @@ struct hkWorldOperationUtil_s0108_69e0
 	static void setRigidBodyMotionType(hkRigidBody_s0108_69e0* body, hkMotion_s0108_69e0::MotionType newType, hkEntityActivation_s0108_69e0 activation,
 	                                   hkUpdateCollisionFilterOnEntityMode_s0108_69e0 mode);                           // 0x010A1B30
 };
-struct hkWorldAgentUtil_s0108_69e0 { static void removeAgent(hkAgentNnEntry_s0108_69e0* entry); };                                // 0x010A39F0
-extern "C" void _hkAgentNnMachine_UpdateShapeCollectionFilter(hkAgentNnEntry_s0108_69e0* entry, const hkCollisionInput_s0108_69e0& input);   // 0x010FB9C0
+struct hkWorldAgentUtil_s0108_69e0 { static void removeAgent(hkAgentNnEntry* entry); };                                // 0x010A39F0
+extern "C" void _hkAgentNnMachine_UpdateShapeCollectionFilter(hkAgentNnEntry* entry, const hkCollisionInput_s0108_69e0& input);   // 0x010FB9C0
 struct hkWorldCallbackUtil_s0108_69e0
 {
 	static void fireEntityShapeSet(hkWorld_s0108_69e0* world, hkEntity_s0108_69e0* entity);                                       // 0x0109ECE0
@@ -4711,7 +4690,6 @@ struct hkWorldCallbackUtil_s0108_69e0
 };
 struct hkEntityCallbackUtil_s0108_69e0 { static void fireEntityShapeSet(hkEntity_s0108_69e0* entity); };                          // 0x0109E760
 struct hkDiscreteSimulation_s0108_69e0 { static void collideEntitiesBroadPhaseDiscrete(hkEntity_s0108_69e0** entities, int numEntities, hkWorld_s0108_69e0* world); };   // 0x01099CD0
-class hkThreadMemory_s0108_69e0 { public: void deallocateChunk(void* p, int nbytes, int memClass); };                         // 0x0107DB10
 
 // ---------------------------------------------------------------------------------------------------------
 // hkWorld_s0108_69e0::updateCollisionFilterOnWorld
@@ -4759,7 +4737,7 @@ void hkWorld_s0108_69e0::updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnW
 		for (int which = 0; which < 2; ++which)
 		{
 			hkArray_s0108_69e0<hkSimulationIsland_s0108_69e0*>* islands = islandArrays[which];
-			hkInplaceArray_s0108_69e0<hkAgentNnEntry_s0108_69e0*, 32> agentsToRemove;      // inline storage of 32 pointers
+			hkInplaceArray_s0108_69e0<hkAgentNnEntry*, 32> agentsToRemove;      // inline storage of 32 pointers
 			agentsToRemove.m_data = agentsToRemove.m_storage;
 			agentsToRemove.m_size = 0;
 			agentsToRemove.m_capacityAndFlags = (int)(0x80000000u | 32);
@@ -4774,11 +4752,11 @@ void hkWorld_s0108_69e0::updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnW
 					++sector;
 					uintptr_t usedBytes = (sector == track.m_sectors.m_size) ? track.m_bytesUsedInLastSector : (uintptr_t)track.m_sectorSize;
 					char* sectorEnd = sectorStart + usedBytes;
-					for (char* p = sectorStart; p < sectorEnd; p += ((hkAgentNnEntry_s0108_69e0*)p)->m_size)
+					for (char* p = sectorStart; p < sectorEnd; p += ((hkAgentNnEntry*)p)->m_size)
 					{
-						hkAgentNnEntry_s0108_69e0* entry = (hkAgentNnEntry_s0108_69e0*)p;
+						hkAgentNnEntry* entry = (hkAgentNnEntry*)p;
 						hkCollidableCollidableFilter_s0108_69e0* pairFilter = m_collisionFilter;
-						hkBool_s0108_69e0 enabled = pairFilter->isCollisionEnabled(*entry->m_collidable[0], *entry->m_collidable[1]);
+						hkBool_s0108_69e0 enabled = pairFilter->isCollisionEnabled((const hkCollidable_s0108_69e0 &)*entry->m_collidable[0], (const hkCollidable_s0108_69e0 &)*entry->m_collidable[1]);
 						bool keep = false;
 						if (enabled)
 						{
@@ -4802,14 +4780,14 @@ void hkWorld_s0108_69e0::updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnW
 				}
 				while (agentsToRemove.m_size != 0)
 				{
-					hkAgentNnEntry_s0108_69e0* e = agentsToRemove.m_data[agentsToRemove.m_size - 1];
+					hkAgentNnEntry* e = agentsToRemove.m_data[agentsToRemove.m_size - 1];
 					agentsToRemove.m_size = agentsToRemove.m_size - 1;
 					hkWorldAgentUtil_s0108_69e0::removeAgent(e);
 				}
 			}
 			if (agentsToRemove.m_capacityAndFlags >= 0)
 			{
-				hkThreadMemory_s0108_69e0* tm = (hkThreadMemory_s0108_69e0*)hkTlsGet(g_hkThreadMemoryTls_s0108_69e0);
+				hkThreadMemory* tm = (hkThreadMemory*)hkTlsGet(g_hkThreadMemoryTls_s0108_69e0);
 				tm->deallocateChunk(agentsToRemove.m_data, (agentsToRemove.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK) << 2, HK_MEMORY_CLASS_ARRAY);
 			}
 		}
@@ -4971,7 +4949,7 @@ template float hkMath::min2<float>(float a, float b);
 // ---------------------------------------------------------------------------------------------------------
 // Shape extents and the bounding-sphere radius stored in the motion state. The original takes the shape in ECX and the
 // extents output in ESI (custom register convention), the body on the stack; it is a normal function.
-extern const hkTransform_s0108_69e0 g_hkTransformIdentity;     // 0x015B9B20 (rows (1,0,0,0) ...)
+extern const hkTransform g_hkTransformIdentity;     // 0x015B9B20 (rows (1,0,0,0) ...)
 
 // Stub receiver class so the shape arrives in ECX (thiscall).
 struct hkShapeExtentsStub_s0108_69e0 : hkShape_s0108_69e0
@@ -5282,7 +5260,7 @@ void hkRigidBody_s0108_69e0::setPositionAndRotation(const hkVector4_s0108_69e0& 
 }
 
 // @ 0x01087890
-void hkRigidBody_s0108_69e0::setTransform(const hkTransform_s0108_69e0& transform)
+void hkRigidBody_s0108_69e0::setTransform(const hkTransform& transform)
 {
 	m_motion->setTransform(transform);
 	updateBroadphaseAndResetCollisionInformationOfWarpedBody(this);
@@ -5419,19 +5397,6 @@ struct hkArrayUtil_s0108_7b00
 	static void _reduce(void* array, int elemSize, void* inplaceStorage, int inplaceCapacity); // 0x0107F5D0
 };
 
-class hkThreadMemory_s0108_7b00
-{
-public:
-	static void* operator new(size_t, void* p) { return p; }
-	void* allocateChunk(int nbytes, int cl);             // 0x0107DAA0
-	void deallocateChunk(void* p, int nbytes, int cl);   // 0x0107DB10
-	static hkThreadMemory_s0108_7b00& getInstance();                // TlsGetValue(g_hkThreadMemoryTls_s0108_7b00), defined below
-	static void replaceInstance(hkThreadMemory_s0108_7b00* t);      // 0x0107DBD0
-	hkThreadMemory_s0108_7b00(hkMemory_s0108_7b00* m, int n);                  // 0x0107D7E0
-	void removeReference();                              // 0x0107D790
-	virtual ~hkThreadMemory_s0108_7b00();                           // slot 0
-	virtual void releaseCachedMemory();                  // slot 1 (0x0107D740)
-};
 
 template <typename T>
 class hkArray_s0108_7b00
@@ -5445,7 +5410,7 @@ class hkArray_s0108_7b00
 	~hkArray_s0108_7b00()
 	{
 		if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
-			hkThreadMemory_s0108_7b00::getInstance().deallocateChunk(m_data, (m_capacityAndFlags & CAPACITY_MASK) * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+			hkThreadMemory::getInstance().deallocateChunk(m_data, (m_capacityAndFlags & CAPACITY_MASK) * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
 	}
 	void pushBack(const T& t)
 	{
@@ -5481,9 +5446,9 @@ class hkTransform_s0108_7b00
 	void setMulInverseMul(const hkTransform_s0108_7b00& a, const hkTransform_s0108_7b00& b); // 0x010810F0
 };
 
-inline hkThreadMemory_s0108_7b00& hkThreadMemory_s0108_7b00::getInstance()
+inline hkThreadMemory& hkThreadMemory::getInstance()
 {
-	return *(hkThreadMemory_s0108_7b00*)TlsGetValue(g_hkThreadMemoryTls_s0108_7b00);
+	return *(hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls_s0108_7b00);
 }
 
 
@@ -5895,9 +5860,9 @@ void hkWorldObject_s0108_7b00::copyProperties(const hkWorldObject_s0108_7b00* ot
     if ((m_properties.m_capacityAndFlags & 0x3fffffff) < other->m_properties.m_size)
     {
         if ((m_properties.m_capacityAndFlags & 0x80000000) == 0)
-            hkThreadMemory_s0108_7b00::getInstance().deallocateChunk(m_properties.m_data,
+            hkThreadMemory::getInstance().deallocateChunk(m_properties.m_data,
                 (m_properties.m_capacityAndFlags & 0x3fffffff) * (int)sizeof(hkProperty_s0108_7b00), HK_MEMORY_CLASS_ARRAY);
-        m_properties.m_data = (hkProperty_s0108_7b00*)hkThreadMemory_s0108_7b00::getInstance().allocateChunk(
+        m_properties.m_data = (hkProperty_s0108_7b00*)hkThreadMemory::getInstance().allocateChunk(
                 other->m_properties.m_size * (int)sizeof(hkProperty_s0108_7b00), HK_MEMORY_CLASS_ARRAY);
         m_properties.m_capacityAndFlags = (m_properties.m_capacityAndFlags & 0x40000000) | other->m_properties.m_size;
     }
@@ -8671,7 +8636,7 @@ void hkIntArray_b2f0n::pushBack(int32_t value)
 void hkIntArray_b2f0n::deallocate()
 {
     if (m_capacityAndFlags < 0) return;
-    hkThreadMemory_s0108_b2f0* mem = (hkThreadMemory_s0108_b2f0*)TlsGetValue(g_hkThreadMemoryTls_s0108_b2f0);
+    hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls_s0108_b2f0);
     mem->deallocateChunk(m_data, (uint32_t)(m_capacityAndFlags & 0x3fffffff) * 4u, 0x14);
 }
 
@@ -9965,7 +9930,6 @@ extern "C" char g_14a195c[];
 extern "C" char g_13ef094[];
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue_fb10(unsigned long);
 extern unsigned long g_hkThreadMemoryTls_fb10;
-class hkThreadMemoryFb10 { public: void deallocateChunk(void*, int, int); };
 class hkMemoryFb10 { public: static hkMemoryFb10* s_instance; void deallocateChunk(void*, int, int); void* allocateChunk(int, int); };
 struct hkStiffSpringChainDataFb10 {
     void* m_vptr; uint16_t m_memSizeAndFlags; uint16_t m_referenceCount;
@@ -9991,7 +9955,7 @@ void* hkStiffSpringChainDataFb10::scalarDeletingDtor(unsigned int flags)
     m_vptr = g_14a195c;
     _ReadWriteBarrier();
     if ((m_atoms.m_capacityAndFlags & 0x80000000u) == 0) {
-        hkThreadMemoryFb10* tm = (hkThreadMemoryFb10*)TlsGetValue_fb10(g_hkThreadMemoryTls_fb10);
+        hkThreadMemory* tm = (hkThreadMemory*)TlsGetValue_fb10(g_hkThreadMemoryTls_fb10);
         tm->deallocateChunk((void*)m_atoms.m_data, (m_atoms.m_capacityAndFlags & 0x3fffffff) * 0x30, 0x14);
     }
     m_vptr = g_13ef094;

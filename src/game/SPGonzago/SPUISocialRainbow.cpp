@@ -31,16 +31,19 @@ using EA::UTFWin::Image;
 #include "EA/UTFWin/IRenderable.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/COM/IUnknown32.h"
+namespace EA { namespace UTFWin { class RenderContext; }}
+class IProv;
+class cRender2D;
+class cWrap;
+cRender2D * BeginRender(EA::UTFWin::RenderContext *, IProv *, cWrap **);
 using EA::COM::IUnknown32;
 struct Batch2D;
 struct IRenderMode;
 struct Rec20;
 extern "C" Rec20* uninitialized_copy_Rec20(Rec20 const*, Rec20 const*, Rec20*) throw(...);  // 0x00951bb0
 class IProv;
-class RenderContext;
 class cRender2D;
 class cWrap;
-cRender2D* BeginRender(RenderContext*, IProv*, cWrap**);  // 0x00828e30
 struct F4;
 struct UIWindowInterface;
 void SetWindowRotation(UIWindowInterface*, F4 const*);  // 0x00808230
@@ -1194,7 +1197,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
         RenderCtx* pCtx = pMessage->mpRenderContext;
 
         if (!mpArcRenderable) {
-            mpArcRenderable = (IRenderable*)BeginRender((RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpArcRenderable));
+            mpArcRenderable = (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpArcRenderable));
             sBltTileCircular(*(EA::UTFWin::Draw2D*)mpArcRenderable, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
                          mArcAngleFrom, mArcAngleTo, mpImageBarBackground, 0.1f);
             EndRender(pCtx, mpArcRenderable);
@@ -1204,7 +1207,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
         if (mbFull) {
             if (!mpFullBarRenderable) {
                 IRenderable* pBatch =
-                    (IRenderable*)BeginRender((RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpFullBarRenderable));
+                    (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpFullBarRenderable));
                 sBltTileCircular(*(EA::UTFWin::Draw2D*)pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
                              mArcAngleFrom, mArcAngleTo, mpImageBarHighlight, 0.1f);
                 sBltTileCircular(*(EA::UTFWin::Draw2D*)pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
@@ -1238,7 +1241,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
                     }
                     void* pBatch;
                     if (bArcChanged) {
-                        pBatch = (IRenderable*)BeginRender((RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&side.mpDraw));
+                        pBatch = (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&side.mpDraw));
                     } else {
                         pBatch = pCtx->Begin2D(0);
                     }
@@ -1260,7 +1263,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
                 mpSegmentsRenderable = 0;
                 pOld->Release();
             }
-            void* pBatch = (IRenderable*)BeginRender((RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpSegmentsRenderable));
+            void* pBatch = (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpSegmentsRenderable));
 
             float fLow = mArcAngleFrom < mArcAngleTo ? mArcAngleFrom : mArcAngleTo;
             float fCount = (float)(mSegmentCount * 2);

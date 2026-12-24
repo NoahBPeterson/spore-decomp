@@ -14,11 +14,11 @@
 #include "cSPUIPropertyLayout.h"
 #include "SP/cTribe.h"
 #include "EA/COM/IRefCount.h"
-using EA::COM::IRefCount;
+using SP::cPropertyList;
 using EA::Variant;
 struct cAnimationTimer {                            // cSPUIAnimator::cAnimationTimer, 8 bytes
     virtual void TimerSlot0();
-    IRefCount* mpTimeFunction;                      // AutoRefCount<cISPUIBehaviorTimeFunction>
+    SP::cPropertyList* mpTimeFunction;                      // AutoRefCount<cISPUIBehaviorTimeFunction>
     ~cAnimationTimer() { if (mpTimeFunction) mpTimeFunction->Release(); }
 };
 #include "EA/UTFWin/IWindow.h"
@@ -26,6 +26,7 @@ using EA::UTFWin::IWindow;
 #include "EA/UTFWin/IShader.h"
 #include "SP/GameMode.h"
 #include "sse_helpers.h"
+#include "SP/SPUISpaceFuncs.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern wchar_t gEmptyWString[2];                                    // 0x01667bac
@@ -44,35 +45,32 @@ struct __declspec(align(64)) cAnimation {           // cSPUIAnimator::cAnimation
     ~cAnimation() {}
 };
 struct cSPUIAnimationSequence_s00e2_8f40 {
-    void AppendAnimation(cAnimation& anim, IRefCount* obj, unsigned int type);   // 0x007f8fd0
+    void AppendAnimation(cAnimation& anim, SP::cPropertyList* obj, unsigned int type);   // 0x007f8fd0
 };
 class cSPUIAnimator_s00e2_8f40 { public:
-    void AddAnimation(cAnimation& anim, IRefCount* obj, unsigned int type);   // 0x007f8d10
-    void RemoveAnimation(IRefCount* obj, unsigned int type);                  // 0x007f6210
+    void AddAnimation(cAnimation& anim, SP::cPropertyList* obj, unsigned int type);   // 0x007f8d10
+    void RemoveAnimation(SP::cPropertyList* obj, unsigned int type);                  // 0x007f6210
 };
 enum eInterpolationType { kInterpolationLinear = 0 };
-typedef void (*AnimSetterFn)(IRefCount*, Variant&, const Variant&, const Variant&, float);
-typedef void (*AnimGetterFn)(IRefCount*, Variant&, Variant&);
-typedef bool (*AnimEventFn)(IRefCount*, Variant&, int);
+typedef void (*AnimSetterFn)(SP::cPropertyList*, Variant&, const Variant&, const Variant&, float);
+typedef void (*AnimGetterFn)(SP::cPropertyList*, Variant&, Variant&);
+typedef bool (*AnimEventFn)(SP::cPropertyList*, Variant&, int);
 extern "C" cAnimationTimer SPUICreateAnimationTimerInterpolation(float start, float duration, eInterpolationType type); // 0x007f7eb0
 cAnimationTimer SPUICreateAnimationTimerRamp(float a, float b, float c);                                   // 0x007f6040
-cAnimation SPUICreateObjectAnimation(IRefCount* obj, const Variant& a, AnimSetterFn setter, AnimGetterFn getter,
+cAnimation SPUICreateObjectAnimation(SP::cPropertyList* obj, const Variant& a, AnimSetterFn setter, AnimGetterFn getter,
                                      const cAnimationTimer& timer, const Variant& b, const Variant& c,
                                      AnimEventFn event);                                                    // 0x007f7740
 cAnimation SPUICreateAnimationSequence(cSPUIAnimationSequence_s00e2_8f40** ppSequence);                               // 0x007f9340
-void ProgressBar_SetColorParam(IRefCount*, Variant&, const Variant&, const Variant&, float);   // 0x00e28c40
-void ProgressBar_GetColorParam(IRefCount*, Variant&, Variant&);                               // 0x00e28d60
-void ProgressBar_SetFloatParam(IRefCount*, Variant&, const Variant&, const Variant&, float);   // 0x00e28b20
-void ProgressBar_GetFloatParam(IRefCount*, Variant&, Variant&);                               // 0x00e28be0
+void ProgressBar_SetColorParam(SP::cPropertyList*, Variant&, const Variant&, const Variant&, float);   // 0x00e28c40
+void ProgressBar_GetColorParam(SP::cPropertyList*, Variant&, Variant&);                               // 0x00e28d60
+void ProgressBar_SetFloatParam(SP::cPropertyList*, Variant&, const Variant&, const Variant&, float);   // 0x00e28b20
+void ProgressBar_GetFloatParam(SP::cPropertyList*, Variant&, Variant&);                               // 0x00e28be0
 struct Rectangle { float x1, y1, x2, y2; };
 struct ColorRGB { float r, g, b; };
-class cSPUIMaterialWinProc : public IRefCount { public:
+class cSPUIMaterialWinProc : public SP::cPropertyList { public:
     bool FindParameter(uint32_t id, unsigned int* pIndex, unsigned int* pType, unsigned int* pCount); // 0x0082f5c0
     void SetParameters(const float* values, unsigned int index, unsigned int count);                  // 0x0082e380
     void SetParameter(float value, unsigned int index);                                               // 0x0082e340
-};
-class cSPUILayout_s00e2_8f40 { public:
-    IWindow* FindWindowByID(uint32_t id, bool recursive);           // 0x008105b0
 };
 struct ScreenInfo {                                                 // 32 bytes, copied by value
     int mField0;
@@ -130,8 +128,8 @@ class cSPUINewProgressBar_s00e2_8f40 {
 public:
     void* vftable;
     int mnRefCount;
-    cSPUILayout_s00e2_8f40* mGlobalUILayout;                   // +0x08 AutoRefCount<cSPUILayout>
-    IRefCount* mTuningProps;                        // +0x0c
+    cSPUILayout* mGlobalUILayout;                   // +0x08 AutoRefCount<cSPUILayout>
+    SP::cPropertyList* mTuningProps;                        // +0x0c
     cSPUIAnimator_s00e2_8f40* mpAnimator;                      // +0x10
     unsigned int mNumFramesPerLevel[5];             // +0x14
     float mfCachedProgress;                         // +0x28
@@ -289,7 +287,6 @@ virtual void A7();
     virtual int Slot20();                                          // +0x20
 };
 extern "C" IAudioSystem* __cdecl GetSystemAT();                    // 0x00a206f0 (EA::Audio::GetSystemAT)
-void __cdecl KillSetiEffects(uint32_t id, int arg);                // 0x00435ed0 (callee-scored PDB name)
 void __cdecl GetLevelAndFrame(float progress, const unsigned int* framesPerLevel, unsigned int* outLevel,
                               unsigned int* outFrame, float* outFraction);   // 0x00e28920
 struct TunedShade { uint32_t mPad[3]; uint32_t mValue; };
@@ -304,7 +301,7 @@ public:
     void* vftable;
     int mnRefCount;
     cSPUILayout_s00e2_9c80* mGlobalUILayout;                   // +0x08 AutoRefCount<cSPUILayout>
-    IRefCount* mTuningProps;                        // +0x0c
+    SP::cPropertyList* mTuningProps;                        // +0x0c
     cSPUIAnimator_s00e2_9c80* mpAnimator;                      // +0x10
     unsigned int mNumFramesPerLevel[5];             // +0x14
     float mfCachedProgress;                         // +0x28
@@ -329,12 +326,12 @@ virtual void  M1c();
 virtual void  M20();
 virtual void  M24();
     virtual void  M28();
-    virtual void  AddProperty(const void* owner, uint32_t id, IRefCount** out);   // +0x2c
-    virtual bool  GetPropertyList(uint32_t id, IRefCount** out);                  // +0x30
+    virtual void  AddProperty(const void* owner, uint32_t id, SP::cPropertyList** out);   // +0x2c
+    virtual bool  GetPropertyList(uint32_t id, SP::cPropertyList** out);                  // +0x30
 };
 IPropertyManager* PropertyManager();                                   // 0x67de30
 struct cPropertyListCopier {
-    void  do_copy(IRefCount* src);                            // 0x6237d0
+    void  do_copy(SP::cPropertyList* src);                            // 0x6237d0
 };
 extern cPropertyListCopier gPropertyListCopier;                        // 0x15a55e8
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);   // 0xf473a0
@@ -708,7 +705,7 @@ void SP::cSPUINewProgressBar_s00e2_9c80::Init()
     IPropertyManager* pm = PropertyManager();
 
     if (mTuningProps) {
-        IRefCount* old = mTuningProps;
+        SP::cPropertyList* old = mTuningProps;
         mTuningProps = 0;
         old->Release();
     }
@@ -847,7 +844,7 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
             sound.mC = gSoundForward.mC;
         }
         IAudioSystem* audio = GetSystemAT();
-        KillSetiEffects(sound.mId, audio ? audio->Slot20() : 0);
+        RecordEvent2(sound.mId, audio ? audio->Slot20() : 0);
         mfCachedProgress = progress;
         mCachedLevel = level;
     }

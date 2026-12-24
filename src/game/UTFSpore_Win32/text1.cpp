@@ -22,6 +22,8 @@
 #include "EA/UTFWin/WindowMgr.h"
 #include "EA/UTFWin/WindowNode.h"
 #include "EA/UTFWin/cDropShadowDescriptor.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server* GetServer(); } }  // 0x00883860
 struct UIMessage;
@@ -443,7 +445,6 @@ extern "C" void  FUN_007f8f00(void);          // animator stop
 extern "C" void  FUN_007f83e0(void);          // animator ctor
 extern "C" void  FUN_008324d0(void);
 extern "C" void  FUN_008326c0(void);
-extern "C" void* FUN_00883860(void);
 extern "C" void  FUN_0093a560(void);          // Stopwatch ctor
 extern "C" void  FUN_00b5f950(void);          // AutoRefCount::operator=
 
@@ -661,7 +662,7 @@ void Subtitles::Clear()
         mpWindow = 0;
         t->Release();
     }
-    ((SubSrv*)FUN_00883860())->Post(static_cast<SubtitlesListener*>(this), 0x61dd1b7, -9999);
+    ((SubSrv*)EA::Messaging::GetServer())->Post(static_cast<SubtitlesListener*>(this), 0x61dd1b7, -9999);
 }
 
 // @ 0x008328b0
@@ -671,7 +672,7 @@ bool SubtitlesMsg::HandleMessage(int msgId, void* msg)
         if (*(void**)((char*)msg + 8) != (char*)this - 8)
             return false;
         ((VFv)FUN_008326c0)((char*)this - 8);
-        void* srv = FUN_00883860();
+        void* srv = EA::Messaging::GetServer();
         ((void (__thiscall*)(void*, int, void*, int, int))VT(srv)[0x18 / 4])
             (srv, 0x61dd1b7, msg, 0, 0);
     }

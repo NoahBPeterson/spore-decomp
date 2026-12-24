@@ -18,6 +18,7 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #include <intrin.h>
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "rw/graphics/CompiledState.h"
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 namespace rw { namespace graphics { class Raster; } }
@@ -301,11 +302,6 @@ int g_lastFace = -1;                          // 0x015b1538
 int g_lastKey = -1;                           // 0x015b153c
 namespace rw {
 namespace graphics {
-class CompiledState_s00fa_f4e0
-{
-public:
-    void Dispatch();                                    // 0x011ee580
-};
 }
 }
 namespace rw {
@@ -313,15 +309,15 @@ namespace graphics {
 class RasterState
 {
 public:
-    void Assign(CompiledState_s00fa_f4e0* state, int index, int value);   // 0x00fc27e0
-    CompiledState_s00fa_f4e0* mpState;     // +0x00
+    void Assign(rw::graphics::CompiledState* state, int index, int value);   // 0x00fc27e0
+    rw::graphics::CompiledState* mpState;     // +0x00
     int            mIndex;      // +0x04
     int            mValue;      // +0x08
     int            mCached;     // +0x0c
 };
 }
 }
-using rw::graphics::CompiledState_s00fa_f4e0;
+using rw::graphics::CompiledState;
 using rw::graphics::RasterState;
 struct cRibbonFaceVertex           // 0x14
 {
@@ -741,7 +737,7 @@ void cTerrainSphereQuad::FUN_00faf4e0(int key, RasterState* states, int flag)
     int entry = *(int*)((char*)table + 0x5c + key * 4);
     if (entry == 0)
         return;
-    CompiledState_s00fa_f4e0* pState = *(CompiledState_s00fa_f4e0**)(entry + 4);
+    rw::graphics::CompiledState* pState = *(rw::graphics::CompiledState**)(entry + 4);
     if (pState == 0)
         return;
 

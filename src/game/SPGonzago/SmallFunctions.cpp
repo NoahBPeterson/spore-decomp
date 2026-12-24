@@ -1,5 +1,6 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
+#include "SP/cSPUIEventLog.h"
 struct Node;
 struct ProfileParent {  // defined in SPEngine/SPLoadSaveHelp.cpp
     bool AddChild(unsigned int, void const*, wchar_t const*);  // 0x00695b40
@@ -3898,9 +3899,8 @@ extern "C" void* FUN_00dd1ca0() throw(...) { return &g_016a0810; }
 
 // @ 0x00dd5a10
 #pragma pack(push, 1)
-struct cSPUIEventLog_s00dd_5a10 { char pad0[0x54]; float fa; float fb; void SetPosition(float a0, float a1); };
 #pragma pack(pop)
-void cSPUIEventLog_s00dd_5a10::SetPosition(float a0, float a1) { fa = a0; fb = a1; }
+void SP::cSPUIEventLog::SetPosition(float a0, float a1) { mLogOffset[0] = a0; mLogOffset[1] = a1; }
 
 // @ 0x00de46c0
 extern "C" void* FUN_00de46c0(VObj* const& p) throw(...) {

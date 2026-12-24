@@ -5,6 +5,11 @@
 #include "SP/cGameData.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "sse_helpers.h"
+#include "EA/Random/RandomLinearCongruential.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/GonzagoAccessor.h"
+void ScaleColorForKind(int, float, float, float, float *, float *, float *);
+void __stdcall drainNouns_7a40_s6b90(void *);
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 using SP::cGameData;
@@ -143,9 +148,7 @@ struct SpeedLimits_s00ce6960 {
 
 // ---- items moved from slice s00cedff0
 extern "C" void  FUN_00ac7ab0();
-extern "C" void *FUN_00b3d2b0();
 extern "C" void  FUN_0093aa70();
-extern "C" void  FUN_00ac7a40();
 extern "C" char  g_sMathRandom;             // 0x01601760
 extern "C" char  g_dat015816b8;             // 0x015816b8
 extern "C" char  g_1478220[];               // 0x01478220
@@ -157,10 +160,7 @@ extern "C" float g_169cc1c;  extern "C" float g_169cc24;  extern "C" float g_169
 extern "C" float g_169cc2c;  extern "C" float g_169cc30;  extern "C" float g_169cc34;
 extern "C" float g_169cc38;  extern "C" float g_169cc3c;  extern "C" float g_1488874;
 extern "C" float g_13eb960;
-extern "C" void *FUN_00b3d2c0();
-extern "C" void *FUN_00b3d300();
 extern "C" void *FUN_00b25ca0();
-extern "C" void  FUN_004e7460();
 extern "C" char  FUN_007f2240();
 extern "C" float g_169cc0c;  extern "C" float g_169cc58;
 
@@ -199,7 +199,6 @@ struct VecObj_s00cee340 {
     void **mpBegin;   // +0x04
     void **mpEnd;     // +0x08
 };
-struct RngT_s00cee340 { u32 FUN_00a68fb0(u32 n); };
 
 struct Obj290_s00cee290 {
     u8  m_pad00[0x1c];
@@ -531,7 +530,7 @@ void __fastcall FUN_00cee2c0(BundleObj_s00cee2c0 *o, void *edx, void *obj, u32 a
     o->m_field20 = b;
     o->m_field1c = a;
     if (c > 0.0f) {
-        ((void(__thiscall *)(void *, float, BundleObj_s00cee2c0 *, u32))FUN_00ac7ab0)(FUN_00b3d2b0(), c, o, d);
+        ((void(__thiscall *)(void *, float, BundleObj_s00cee2c0 *, u32))FUN_00ac7ab0)(SP::BundleManager(), c, o, d);
     }
 }
 
@@ -550,7 +549,7 @@ void *__fastcall FUN_00cee340(VecObj_s00cee340 *v, void *edx)
     (void)edx;
 
     if (v->mpBegin != v->mpEnd) {
-        i = ((RngT_s00cee340*)(&g_sMathRandom))->FUN_00a68fb0((u32)(((u8 *)v->mpEnd - (u8 *)v->mpBegin) >> 2));
+        i = ((EA::Random::RandomLinearCongruential*)(&g_sMathRandom))->RandomUint32Uniform((u32)(((u8 *)v->mpEnd - (u8 *)v->mpBegin) >> 2));
         return v->mpBegin[i];
     }
     return 0;
@@ -683,8 +682,8 @@ void __fastcall FUN_00cee7e0(VecObj18_s00cee7e0 *o, void *edx)
     void *r;
     (void)edx;
 
-    r = FUN_00b3d2b0();
-    ((void(__thiscall *)(void *, void *))FUN_00ac7a40)(r, o);
+    r = SP::BundleManager();
+    ((void(__thiscall *)(void *, void *))drainNouns_7a40_s6b90)(r, o);
     if (o->m_owner18) {
         void *p = o->m_owner18;
         o->m_owner18 = 0;
@@ -833,7 +832,7 @@ float __stdcall FUN_00ceeb80(float a, float b, float c)
 // @ 0x00ceec10
 void __stdcall FUN_00ceec10(u32 a1, float a2, float a3, float a4, u32 a5, u32 a6, u32 a7)
 {
-    ((void(__cdecl *)(u32, float, float, float, u32, u32, u32))FUN_004e7460)
+    ((void(__cdecl *)(u32, float, float, float, u32, u32, u32))ScaleColorForKind)
             (a1, a2, a3, a4, a5, a6, a7);
 }
 
@@ -882,7 +881,7 @@ double __stdcall FUN_00ceee30(void *city, void *b)
     if (*(u8 *)((u8 *)b + 0x89) == 0) {
         u32 u4 = ((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city);
         u32 u5 = ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b);
-        void *rm = FUN_00b3d2c0();
+        void *rm = SP::RelationshipManager();
         int r = ((RelMgrT_s00ceee30*)rm)->FUN_00d00a70(u5, u4, 1);
         if (r <= 1)
             return 0.0;
@@ -899,7 +898,7 @@ double __stdcall FUN_00ceee30(void *city, void *b)
     }
 
     {
-        int r = ((RelMgrT_s00ceee30*)(FUN_00b3d2c0()))->FUN_00d00a70(((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city), ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b), 1);
+        int r = ((RelMgrT_s00ceee30*)(SP::RelationshipManager()))->FUN_00d00a70(((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city), ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b), 1);
         if (r >= 3)
             return 1.0;
         if (*(u8 *)((u8 *)b + 0x89) == 0 || r != 2)
@@ -912,9 +911,9 @@ double __stdcall FUN_00ceee30(void *city, void *b)
         }
 
         {
-            float f = ((RelMgrT_s00ceee30*)(FUN_00b3d2c0()))->FUN_00d00a10(((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city), ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b), 1);
+            float f = ((RelMgrT_s00ceee30*)(SP::RelationshipManager()))->FUN_00d00a10(((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city), ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b), 1);
 
-            void *nm = FUN_00b3d300();
+            void *nm = SP::NounManager();
             void **list = (void **)((void *(__thiscall *)(void *))FUN_00b25ca0)(nm);
             void **begin = (void **)list[0];
             void **end = (void **)list[1];
@@ -926,7 +925,7 @@ double __stdcall FUN_00ceee30(void *city, void *b)
                 u32 a = ((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city);
                 u32 bb = ((u32(__thiscall *)(void *))(*(void ***)pi)[0x4c / 4])(pi);
                 if (bb != a && pi != b && *(u8 *)((u8 *)pi + 0x8a) == 0) {
-                    double f2 = ((RelMgrT_s00ceee30*)(FUN_00b3d2c0()))->FUN_00d00a10(((u32(__thiscall *)(void *))(*(void ***)pi)[0x4c / 4])(pi), ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b), 1);
+                    double f2 = ((RelMgrT_s00ceee30*)(SP::RelationshipManager()))->FUN_00d00a10(((u32(__thiscall *)(void *))(*(void ***)pi)[0x4c / 4])(pi), ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b), 1);
                     if ((double)f < f2)
                         return 0.0;
                 }

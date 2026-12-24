@@ -21,6 +21,12 @@ extern "C" char gCreatureAbilityVtable[]; // 0x013ef094
 #include <string.h>
 #include <stddef.h>
 #include <math.h>
+struct Vec3Vec;
+void ScaleVec3Vec(float, Vec3Vec *);
+namespace EA { namespace ArgScript { class cBlockCommandBase; }}
+namespace EA { namespace Swarm { void RegisterPathCommand(EA::ArgScript::cBlockCommandBase *, int, bool *, int); }}
+struct Elem1CVec;
+void * Elem1C_write_vector(void *, Elem1CVec *);
 namespace EA {
 namespace Swarm {
 struct cEffectsParser_s00a6_dfc0 {  // defined in Swarm/EffectsParser.cpp
@@ -1491,7 +1497,6 @@ struct IStream_s00f52df0 {
 bool WriteUint16(IStream_s00f52df0* s, const uint16_t* p, uint32_t count, int endian);  // 0x0093a9d0
 bool WriteUint32(IStream_s00f52df0* s, const uint32_t* p, uint32_t count, int endian);  // 0x0093aa70
 bool WriteUint64(IStream_s00f52df0* s, const uint64_t* p, uint32_t count, int endian);  // 0x0093ab10
-bool WriteBool8(IStream_s00f52df0* s, const bool* p, uint32_t count);                   // 0x0093a9a0
 
 struct Vec2 { float x, y; };
 struct FloatVector { float* mpBegin; float* mpEnd; float* mpCapacity; uint32_t mAllocator[2]; };  // 0x14 bytes
@@ -1508,7 +1513,6 @@ struct SubH { uint32_t d[5]; };                                        // 0x14 b
 IStream_s00f52df0* WriteFloatVector(IStream_s00f52df0* s, const FloatVector* v);           // 0x007d0250
 IStream_s00f52df0* WriteSubA(IStream_s00f52df0* s, const SubA* v);                         // 0x007ec580
 void     WriteSubB(IStream_s00f52df0* s, const SubB* v);                         // 0x00a85a20
-IStream_s00f52df0* WriteSubC(IStream_s00f52df0* s, const SubC* v);                         // 0x00a99290
 IStream_s00f52df0* WriteSubD(IStream_s00f52df0* s, const SubD* v);                         // 0x00a871e0
 void     WriteSubF(IStream_s00f52df0* s, const SubF* v);                         // 0x00a7a3b0
 IStream_s00f52df0* WriteSubG(IStream_s00f52df0* s, const SubG* v);                         // 0x00a7a450
@@ -1568,7 +1572,7 @@ inline void PutU32(IStream_s00f52df0* s, uint32_t v) { WriteUint32(s, &v, 1, 0);
 inline void PutF32(IStream_s00f52df0* s, float v) { WriteUint32(s, (const uint32_t*)&v, 1, 0); }
 inline void PutU16(IStream_s00f52df0* s, uint16_t v) { WriteUint16(s, &v, 1, 0); }
 inline void PutU64(IStream_s00f52df0* s, uint64_t v) { WriteUint64(s, &v, 1, 0); }
-inline void PutBool(IStream_s00f52df0* s, bool v) { WriteBool8(s, &v, 1); }
+inline void PutBool(IStream_s00f52df0* s, bool v) { EA::IO::StreamWrite((EA::IO::IStream *)s, &v, 1); }
 
 // @ 0x00f52df0
 void WriteSettings(IStream_s00f52df0* s, const Settings* o)
@@ -1621,7 +1625,7 @@ void WriteSettings(IStream_s00f52df0* s, const Settings* o)
     PutF32(s, o->f158);
     PutF32(s, o->f15c);
     PutF32(s, o->f160);
-    WriteSubC(s, &o->sub164);
+    Elem1C_write_vector(s, (Elem1CVec *)&o->sub164);
     PutBool(s, o->b178);
     PutBool(s, o->b179);
     PutBool(s, o->b17a);
@@ -2192,7 +2196,6 @@ struct Vc_s00f54ef0 {
 struct C_0083c780_s00f54ef0 { void FUN_0083c780(unsigned int, unsigned int); };
 struct C_0083c800_s00f54ef0 { void FUN_0083c800(); };
 struct C_00fd9450_s00f54ef0 { void FUN_00fd9450(unsigned int); };
-extern "C" int __cdecl FUN_00a7a8d0(...);
 extern "C" int __cdecl FUN_00f473a0(...);
 extern "C" unsigned char
     g_0148e938[], g_0148e950[], g_0148e968[], g_0148e980[], g_0148e998[], g_0148e9b0[],
@@ -2935,7 +2938,7 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     t1587 = (int)(t1002 + (int)660);
     t1588 = (int)(t1002 + (int)705);
     t1589 = (int)(t1002 + (int)704);
-    FUN_00a7a8d0((unsigned int)(t1002), (unsigned int)(t1589), (unsigned int)(t1588), (unsigned int)(t1587));
+    EA::Swarm::RegisterPathCommand((EA::ArgScript::cBlockCommandBase *)((unsigned int)(t1002)), (unsigned int)(t1589), (bool *)((unsigned int)(t1588)), (unsigned int)(t1587));
     return;
 }
 #undef il2c_vc0
@@ -3593,7 +3596,6 @@ void WalkCommand::Execute(Arguments& args)
 
 // ==================== migrated command family from slice s00f56950 ====================
 extern "C" void FUN_00f52b80_00f52b80(void*, void*, void*);       // 0x00f52b80
-extern "C" void FUN_007ecc30_007ecc30(float, void*);              // 0x007ecc30
 extern "C" char g_0148e910[];                                      // 0x0148e910 (vtable)
 
 namespace Mig569e0 {
@@ -3735,7 +3737,7 @@ void BoxColorCommand::Execute(Arguments569e0& args)
         mState->mBoxColor.push_back(mParser->GetVector2(argv[i]));
     const char* s = args[0];
     if (strstr(s, "255"))
-        FUN_007ecc30_007ecc30(0.00392156862745098f, &mState->mBoxColor);
+        ScaleVec3Vec(0.00392156862745098f, (Vec3Vec *)&mState->mBoxColor);
     mState->mFlags |= 0x40000000;
     args.HasFlag("orient");
 }
@@ -3867,7 +3869,6 @@ struct Il2cVc_s00f57ba0 {
     virtual int s35(int);
 };
 struct C_00454cb0_s00f57ba0 { void FUN_00454cb0(unsigned int, unsigned int); };
-struct C_00838020_s00f57ba0 { int FUN_00838020(unsigned int, unsigned int, unsigned int); };
 struct C_00a6f090_s00f57ba0 { int FUN_00a6f090(unsigned int, unsigned int, unsigned int); };
 struct C_00f53420_s00f57ba0 { void FUN_00f53420(); };
 struct C_00f53590_s00f57ba0 { int FUN_00f53590(); };
@@ -3901,7 +3902,7 @@ extern "C" void __fastcall FUN_00f57ba0(char* self, int edx_unused, int a4)
     t1003 = (int)((int)&v_l620);
     t1005 = (int)((int)(self));
     t1006 = (int)((int)(a4));
-    t1009 = (int)((C_00838020_s00f57ba0*)(t1006))->FUN_00838020((unsigned int)(t1003), (unsigned int)((int)1), (unsigned int)((int)3));
+    t1009 = (int)((EA::ArgScript::cArguments*)(t1006))->MainArguments((int *)((unsigned int)(t1003)), (unsigned int)((int)1), (unsigned int)((int)3));
     t1010 = (int)(t1009);
     t1011 = (int)(*(int*)((char*)(t1010)));
     t1012 = (int)(t1011);

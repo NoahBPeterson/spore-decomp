@@ -215,9 +215,7 @@ struct EntryVec
         else DoInsertValue(e, &t);
     }
 };
-struct Server;
-struct Connector { void Init(Server* s, void* h, const char* name, int n); };   // Connector::Init 0x4db620
-Server* GetServer();   // EA::Messaging::GetServer 0x883860
+struct Connector { void Init(EA::Messaging::Server* s, void* h, const char* name, int n); };   // Connector::Init 0x4db620
 struct Dispatcher { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
 virtual void v5();
 virtual void v6();
@@ -389,6 +387,9 @@ public:
 // ---- items of slice s0107d6a0 end
 
 #include <math.h>
+#include "EA/Messaging/Server.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 #pragma intrinsic(sqrt)
 struct Vec3_0107bf40 {
     float x, y, z;
@@ -627,7 +628,7 @@ void cWalkAroundInputStrategy_s0107_c4b0::Init()
     { BoolVec v; MakeB(v); b.AddTransition(3, 3, 0x3ff, 0x3ea, -1, 0, 0x6493c83, 0, 3, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
     { BoolVec v; MakeB(v); b.AddTransition(-1, 10, 0x3ff, -1717986926, -1, 0, 0x274847c, 0x29a, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
 
-    Server* srv = GetServer();
+    EA::Messaging::Server* srv = EA::Messaging::GetServer();
     Connector* c = (Connector*)((char*)this + 0x108);
     c->Init(srv, this ? (char*)this + 0x48 : 0, g_ConnName, 0x15);
     EntryVec vec = { 0, 0, 0 };

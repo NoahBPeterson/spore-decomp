@@ -15,6 +15,10 @@ extern "C" char g_1436ab8[];
 #include <intrin.h>
 #include <new>
 #include <string.h>
+struct AutoRefObj;
+AutoRefObj * Fn8def80(AutoRefObj *, AutoRefObj *, AutoRefObj *);
+bool LanguageEquals(void const *, wchar_t const *);
+namespace EA { namespace Text { void StackAllocatorCoreFree(void *, void *); }}
 void operator delete[](void*);  // 0x00f47380
 void operator delete(void*);    // 0x00f47380
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
@@ -34,7 +38,6 @@ namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(.
 
 extern "C" void RBTreeInsert_009216a0(void*, void*, void*, int) throw(...);             // 0x009216a0
 extern "C" void* Fn921440(void*, void*, void*, int);                      // 0x00921440
-extern "C" void FUN_0089ed40();                                          // 0x0089ed40
 struct V_008de1c0;                                                       // defined in _at_008de1c0.cpp
 void FUN_008de1c0(int a, V_008de1c0* p);                                 // 0x008de1c0
 struct RBNode;                                                           // defined in red_black_tree.cpp
@@ -699,16 +702,10 @@ extern "C" AutoRefObj* AutoRefMoveBackward(AutoRefObj* first, AutoRefObj* last, 
 
 // ---- items of slice s008e0eb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  __cdecl EAOperatorDelete(void* p);                        // 0x00F47380
-extern "C" bool  __cdecl Fn6ab760(void* pDst, const wchar_t* pSrc);         // 0x006AB760
 #pragma intrinsic(_InterlockedExchangeAdd, _ReadWriteBarrier)
 #pragma intrinsic(_InterlockedIncrement)
 namespace EA {
 namespace Thread {
-class Mutex_s008e_0eb0 { public:
-    char mData[0x30];
-    void Lock(const char* pName);   // 0x009221B0
-    int  Unlock();                  // 0x00922270
-};  // namespace Thread
 }
 }
 namespace EA {
@@ -848,7 +845,7 @@ class Manager_s008e_0eb0 { public:
     HashTable_s008e_0eb0 mTypenameMap;             // +0xb0
     uint8  _padC0[0x20];                // +0xd4
     HashTable_s008e_0eb0 mKeyNameMap;              // +0xf4
-    Thread::Mutex_s008e_0eb0 mNameMutex;           // +0x118
+    EA::Thread::Mutex mNameMutex;           // +0x118
     uint8  _pad148[0x20];               // +0x148
     Compressor* mpCompressorBegin;      // +0x168
     Compressor* mpCompressorEnd;        // +0x16c
@@ -867,7 +864,7 @@ namespace EA {
 namespace ResourceMan {
 struct InternalDatabaseList_s008e_0eb0 {
     uint8       _pad00[0x10];
-    Thread::Mutex_s008e_0eb0 mMutex;        // +0x10
+    EA::Thread::Mutex mMutex;        // +0x10
     uint8       _pad40[0x30];
     void**      mpVecBegin;      // +0x40
     void**      mpVecEnd;        // +0x44
@@ -975,12 +972,11 @@ struct InsertVectorAllocator {
     virtual void  Deallocate(void* p, unsigned size);                // +0x0c
 };
 InsertRefElement* InsertUninitCopy(InsertRefElement* first, InsertRefElement* last, InsertRefElement* dest);   // 0x007992e0
-void InsertDestroyMoved(InsertRefElement* first, InsertRefElement* last, InsertRefElement* dest);   // 0x008def80
 void InsertCopyBackward(InsertRefElement* first, InsertRefElement* last, InsertRefElement* destEnd);   // 0x00799e00
 static __forceinline InsertRefElement* InsertUninitMove(InsertRefElement* first, InsertRefElement* last, InsertRefElement* dest)
 {
     InsertRefElement* const result = InsertUninitCopy(first, last, dest);
-    InsertDestroyMoved(first, last, dest);
+    Fn8def80((AutoRefObj *)first, (AutoRefObj *)last, (AutoRefObj *)dest);
     return result;
 }
 struct InsertRefVector {
@@ -1551,7 +1547,7 @@ EA::ResourceMan::DatabaseListImpl::DatabaseListImpl(EA::Allocator::ICoreAllocato
     mpCoreAllocator = alloc;
     mpName = 0;
     mFixedAlloc.ctor(0xc, 0, 0xc8, 0, 0,
-                     reinterpret_cast<void*>(FUN_008de1c0), reinterpret_cast<void*>(FUN_0089ed40), reinterpret_cast<int>(a));
+                     reinterpret_cast<void*>(FUN_008de1c0), reinterpret_cast<void*>(EA::Text::StackAllocatorCoreFree), reinterpret_cast<int>(a));
 }
 
 // @ 0x008de940
@@ -3282,7 +3278,7 @@ bool ManagerImpl::SetKeyName(EA::ResourceMan::Key* pKey, const wchar_t* pName)
 // @ 0x008e14e0
 bool EA::ResourceMan::Manager_s008e_0eb0::ForgetKeyName(Key_s008e_0eb0* pKey)
 {
-    mNameMutex.Lock(reinterpret_cast<const char*>(g_1436ab8));
+    mNameMutex.Lock(*(const unsigned int*)(reinterpret_cast<const char*>(g_1436ab8)));
 
     void* pFound[2];
     mKeyNameMap.findKey(pFound, pKey);
@@ -3300,7 +3296,7 @@ bool EA::ResourceMan::Manager_s008e_0eb0::ForgetKeyName(Key_s008e_0eb0* pKey)
 // @ 0x008e1560
 bool EA::ResourceMan::Manager_s008e_0eb0::SetTypename(uint32 nType, const wchar_t* pName)
 {
-    mNameMutex.Lock(reinterpret_cast<const char*>(g_1436ab8));
+    mNameMutex.Lock(*(const unsigned int*)(reinterpret_cast<const char*>(g_1436ab8)));
 
     void* pFound[2];
     mTypenameMap.findU32(pFound, &nType);
@@ -3317,7 +3313,7 @@ bool EA::ResourceMan::Manager_s008e_0eb0::SetTypename(uint32 nType, const wchar_
         return true;
     }
 
-    bool bOk = Fn6ab760(reinterpret_cast<uint8*>(pFound[0]) + 4, pName);
+    bool bOk = LanguageEquals(reinterpret_cast<uint8*>(pFound[0]) + 4, pName);
     mNameMutex.Unlock();
     return bOk;
 }
@@ -3325,7 +3321,7 @@ bool EA::ResourceMan::Manager_s008e_0eb0::SetTypename(uint32 nType, const wchar_
 // @ 0x008e1610
 bool EA::ResourceMan::Manager_s008e_0eb0::ResetTypename(uint32 nType, const wchar_t* pName)
 {
-    mNameMutex.Lock(reinterpret_cast<const char*>(g_1436ab8));
+    mNameMutex.Lock(*(const unsigned int*)(reinterpret_cast<const char*>(g_1436ab8)));
 
     void* pFound[2];
     mTypenameMap.findU32(pFound, &nType);

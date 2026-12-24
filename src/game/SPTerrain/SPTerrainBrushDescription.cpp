@@ -10,6 +10,7 @@
 #include "EA/IO/IStream.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "sse_helpers.h"
+#include "EA/IO/StreamAdapter.h"
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Swarm {
 struct cEffectsParser {  // defined in SPEngine/SPAppCloudDescription.cpp
@@ -93,12 +94,10 @@ extern "C" void* g15b09a0;       // 0x015b09a0
 extern "C" void* g15b09a4;       // 0x015b09a4
 extern "C" void* g15b09a8;       // 0x015b09a8
 extern "C" char kGroupBrushCmdVtbl[];     // 0x0148deb0
-struct Stream_s00f4adf0;
-void ReadRaw8_s00f4adf0(Stream_s00f4adf0* s, void* dst, int a, int b);  // 0x0093a800
-void ReadInt32_s00f4adf0(Stream_s00f4adf0* s, void* dst, int a, int b); // 0x0093a780
-void ReadByte_s00f4adf0(Stream_s00f4adf0* s, void* dst, int a);         // 0x0093a6c0
-void ReadBool_s00f4adf0(Stream_s00f4adf0* s, void* dst);                // 0x0093ac80
-void ReadFloat2_s00f4adf0(Stream_s00f4adf0* s, void* dst);              // 0x007d27d0
+void ReadRaw8_s00f4adf0(EA::IO::IStream* s, void* dst, int a, int b);  // 0x0093a800
+void ReadInt32_s00f4adf0(EA::IO::IStream* s, void* dst, int a, int b); // 0x0093a780
+void ReadBool_s00f4adf0(EA::IO::IStream* s, void* dst);                // 0x0093ac80
+void ReadFloat2_s00f4adf0(EA::IO::IStream* s, void* dst);              // 0x007d27d0
 
 struct BrushString {
     typedef uint32 size_type;
@@ -445,12 +444,6 @@ struct cCmdBase_s00f4ac10 {
 };
 struct cGroupBrushCommand_s00f4ac10 : cCmdBase_s00f4ac10 {
     cGroupBrushCommand_s00f4ac10() { vtbl = &kGroupBrushCmdVtbl; }
-};
-struct Stream_s00f4adf0 {
-    virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
-    virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
-    virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11();
-    virtual void Read(void* dst, int size);    // slot 12 (0x30)
 };
 
 // @ 0x00f48b00
@@ -1170,12 +1163,12 @@ void SWARM_TerrainBrushAddCommands(Registrar_s00f4ac10* groups, Registrar_s00f4a
 }
 
 // @ 0x00f4adf0
-void ReadTerrainBrushDesc(Stream_s00f4adf0* stream, int, void* obj)
+void ReadTerrainBrushDesc(EA::IO::IStream* stream, int, void* obj)
 {
     char* p = (char*)obj;
     stream->Read(p + 0x08, 0x0c);
     ReadRaw8_s00f4adf0(stream, p + 0x18, 1, 0);
-    ReadByte_s00f4adf0(stream, p + 0x20, 1);
+    EA::IO::ReadBytes(stream, p + 0x20, 1);
     ReadBool_s00f4adf0(stream, p + 0x21);
     ReadInt32_s00f4adf0(stream, p + 0x24, 1, 0);
     ReadInt32_s00f4adf0(stream, p + 0x28, 1, 0);
@@ -1193,21 +1186,21 @@ void ReadTerrainBrushDesc(Stream_s00f4adf0* stream, int, void* obj)
     ReadInt32_s00f4adf0(stream, p + 0x7c, 1, 0);
     ReadBool_s00f4adf0(stream, p + 0x80);
     ReadBool_s00f4adf0(stream, p + 0x81);
-    ReadByte_s00f4adf0(stream, p + 0x82, 1);
-    ReadByte_s00f4adf0(stream, p + 0x83, 1);
+    EA::IO::ReadBytes(stream, p + 0x82, 1);
+    EA::IO::ReadBytes(stream, p + 0x83, 1);
     ReadInt32_s00f4adf0(stream, p + 0x84, 1, 0);
     ReadFloat2_s00f4adf0(stream, p + 0x88);
     ReadInt32_s00f4adf0(stream, p + 0x9c, 1, 0);
-    ReadByte_s00f4adf0(stream, p + 0xa0, 1);
+    EA::IO::ReadBytes(stream, p + 0xa0, 1);
     ReadInt32_s00f4adf0(stream, p + 0xa4, 1, 0);
     ReadInt32_s00f4adf0(stream, p + 0xa8, 1, 0);
-    ReadByte_s00f4adf0(stream, p + 0xac, 1);
+    EA::IO::ReadBytes(stream, p + 0xac, 1);
     ReadInt32_s00f4adf0(stream, p + 0xb0, 1, 0);
     ReadInt32_s00f4adf0(stream, p + 0xb4, 1, 0);
-    ReadByte_s00f4adf0(stream, p + 0xb8, 1);
+    EA::IO::ReadBytes(stream, p + 0xb8, 1);
     ReadInt32_s00f4adf0(stream, p + 0xbc, 1, 0);
     ReadInt32_s00f4adf0(stream, p + 0xc0, 1, 0);
-    ReadByte_s00f4adf0(stream, p + 0xc4, 1);
+    EA::IO::ReadBytes(stream, p + 0xc4, 1);
     ReadInt32_s00f4adf0(stream, p + 0xc8, 1, 0);
     ReadInt32_s00f4adf0(stream, p + 0xcc, 1, 0);
     ReadBool_s00f4adf0(stream, p + 0xd0);

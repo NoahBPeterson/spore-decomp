@@ -18,6 +18,7 @@ extern "C" char g_146fbf0[];
 extern "C" char g_16e0d08[];
 
 #include "SPGonzago/SPMissionTypes.h"
+#include "SP/cSPUIEventLog.h"
 namespace SP {
 struct cSPUICommScreen {  // defined in SPGonzago/SPUICommScreen.cpp
     void FUN_00dd27c0();  // 0x00dd27c0
@@ -261,14 +262,11 @@ ePlanetClueType cSPMission_s00c44f10::GetPlanetClueType() const
 
 // @ 0x00c44f20
 namespace SP { class cSPUIEventLog; cSPUIEventLog* __cdecl EventLog(); }  // 0x00b3d3e0
-struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
-    void RemoveEvent(unsigned int, char);  // 0x00dd6d10
-};
 namespace SP {
 void cSPMission::ValidateProgressEvent()
 {
     if (mProgressEventID != 0xffffffff) {
-        ((::cSPUIEventLog_s00dd_6a70*)EventLog())->RemoveEvent(mProgressEventID, 1);
+        ((::SP::cSPUIEventLog*)EventLog())->RemoveEvent(mProgressEventID, 1);
         mProgressEventID = 0xffffffff;
     }
 }

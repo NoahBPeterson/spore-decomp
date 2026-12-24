@@ -45,6 +45,12 @@ typedef SP::cRenderTargetRectID RectID;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef SP::cThumbnailManager::cGameThumbJobInfo cGameThumbJobInfo;
 #include "EA/Messaging/IHandlerRC.h"
+#include "SP/cIPropertyManager.h"
+#include "EA/Messaging/Server.h"
+#include "rw/graphics/GlobalState.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cIModelManager.h"
+void pushShaderDataNull();
 void FUN_00777c10();  // 0x00777c10
 void* SP_GetSaveArea(unsigned int);  // 0x006b1f90
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -773,15 +779,6 @@ struct App {
     virtual void v13();
     virtual FitDevice_s007b_6570* f20();
 };
-struct MsgSrv {
-    virtual void v00();
-    virtual void v01();
-    virtual void v02();
-    virtual void v03();
-    virtual void v04();
-    virtual void f5(int id, void* msg, int z);
-    virtual void f6(int a, int b, int c, int d);
-};
 struct Mgr67dd50 {
     virtual void v00();
     virtual void v01();
@@ -950,7 +947,6 @@ GfxA*      __cdecl Gfx_67dd40();
 GfxB*      __cdecl Gfx_67ddb0();
 void*      __cdecl Gfx_67dda0();
 App*       __cdecl SP_App();                 // 0x67dd10
-MsgSrv*    __cdecl SP_MessageServer();       // 0x67dcc0
 
 Mgr67dd50* __cdecl Mgr_67dd50();
 void __cdecl shader(int id, const void* data, int on);   // 0x777ae0
@@ -1348,10 +1344,6 @@ void RawVec::push_back(Pair2* p)
         DoInsertValue(e, p);
     }
 }
-struct ShutdownViewer {
-    void Destroy1();                    // 007c3ba0
-    void Destroy2();                    // 007c4000
-};
 struct PostFilterVec {
     void* b; void* e; void* c;
     void erase(void* first, void* last);   // 00d018d0
@@ -1368,7 +1360,7 @@ struct cJobPostFilter {
     char pad1[0x24 - 0x1c];
     PostFilterVec m_vec;                // +0x24
     char pad2[0x38 - 0x30];
-    ShutdownViewer* m_viewer;           // +0x38
+    SP::cViewer* m_viewer;           // +0x38
     char pad3[0x80 - 0x3c];
     bool m_flag;                        // +0x80
     bool m_b81;                         // +0x81
@@ -1556,17 +1548,13 @@ struct TerrainFilter {
     virtual void Release();             // vtable +4
     void InnerTeardown();               // 007b9620
 };
-struct Viewer {
-    void Destroy1();                    // 007c3ba0
-    void Destroy2();                    // 007c4000
-};
 struct TerrainMgr {
     char pad0[0x10d1];
     bool m_terrainFilterInitialized;    // +0x10d1
     TerrainFilter* m_filter0;           // +0x10d4
     TerrainFilter* m_filter1;           // +0x10d8
     TerrainFilter* m_filter2;           // +0x10dc
-    Viewer* m_viewer;                   // +0x10e0
+    SP::cViewer* m_viewer;                   // +0x10e0
     void Teardown();
 };
 // ---- items of slice s007b97d0 end
@@ -1673,13 +1661,6 @@ struct DilatePropertyList {
     bool GetDescription(uint32_t id);                          // 0x6a25a0
 };
 extern DilatePropertyList* g_sAppPropertiesDilate;             // 0x15fd918
-struct IDilatePropertyManager {
-    virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3(); virtual void slot_4();
-    virtual void slot_5(); virtual void slot_6(); virtual void slot_7(); virtual void slot_8(); virtual void slot_9();
-    virtual void slot_10();
-    virtual bool GetPropertyList(uint32_t id, uint32_t group, ScopedRef<DilatePropertyList>* out); // slot 11 (+0x2c)
-};
-IDilatePropertyManager* __cdecl DilatePropertyManager();       // 0x67de30
 struct DilatePostMsg;
 struct DilateFilterChain;
 struct IDilateLayerMgr {
@@ -2119,16 +2100,6 @@ struct Obj90 {
     virtual void v1();
     virtual void v2();
 };
-struct MessageServer_s007b_ced0 {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-    virtual void Send(int a, int b, int c, int d);            // +0x18
-};
-MessageServer_s007b_ced0* __cdecl SP_MessageServer_s007b_ced0();          // 0x0067dcc0
 struct DilateMsg {
     char pad[8];
     int m8;                                        // +0x08
@@ -2412,8 +2383,6 @@ struct cSporeManager2  // FUN_0067dd50's return value: slot 30 (0x78) takes the 
     virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
     virtual void Dispatch(void* handle);  // slot 30
 };
-cModelManager* GetModelManager();     // 0x67dd80
-cMessageServer* GetMessageServer();   // 0x67dcc0
 cSporeManager1* GetManager1();        // 0x67dd40
 cSporeManager2* GetManager2();        // 0x67dd50
 template <class T> struct RefPtrL  // an AutoRefCount-style local
@@ -2475,7 +2444,6 @@ struct cRTTManager
 };
 struct cThumbEffect;
 struct cThumbTarget;
-struct cCaptureCtx;
 struct cPaletteRequest;
 struct cPaletteImageRequest;
 class cThumbnailManager_s007b_de20 : public cIThumbnailManager, public IHandler
@@ -2514,8 +2482,8 @@ public:
     {
         ((::SP::cThumbnailManager*)this)->InitPostProcessEffect(a, (::SP::cThumbnailManager::cFilterChainJob*)e, one != 0, noAA, ::cSPVector2(v.x, v.y), v.z);
     }
-    void CapturePaletteThumbnail(cCaptureCtx* ctx, cPaletteRequest* req);  // 0x7be430
-    void CapturePaletteImageThumbnail(cCaptureCtx* ctx, cPaletteImageRequest* req);  // 0x7bea00
+    void CapturePaletteThumbnail(SP::cIModelWorld* ctx, cPaletteRequest* req);  // 0x7be430
+    void CapturePaletteImageThumbnail(SP::cIModelWorld* ctx, cPaletteImageRequest* req);  // 0x7bea00
     void FUN_007b9e80();                                                   // 0x7b9e80
 };
 static inline void ReleaseJob(cFilterChainJob_s007b_de20*& slot)
@@ -2549,8 +2517,8 @@ static inline void ShutdownFilter(cFilterChainJob_s007b_de20*& slot)
 }
 bool cThumbnailManager_s007b_de20::Shutdown()
 {
-    GetModelManager()->UnregisterModelType(0x247d6adu);
-    cMessageServer* ms = GetMessageServer();
+    SP::ModelManager()->RemoveModelWorld(0x247d6adu);
+    cMessageServer* ms = (cMessageServer *)SP::EventLog();
     if (ms)
     {
         ms->UnregisterHandler(static_cast<IHandler*>(this), 0x1c913db, -10000);
@@ -2847,16 +2815,6 @@ struct cPaletteThumbnailJob_s007b_edb0 { void Shutdown(); };
 struct cEditorThumbnailJob_s007b_edb0  { void Shutdown(); };
 struct cCSAThumbnailJob_s007b_edb0     { void Shutdown(); };
 struct cGameThumbnailJob_s007b_edb0    { void Shutdown(); };
-struct MessageServer_s007b_edb0 {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-    virtual void v10();
-    virtual void Call14(int a, int b, int c);                 // +0x14
-    virtual void Post(int a, int b, int c, int d);              // +0x18
-};
-MessageServer_s007b_edb0* __cdecl SP_MessageServer_s007b_edb0();          // 0x0067dcc0
 struct RTTFree {
 virtual void v00();
 virtual void v04();
@@ -3114,9 +3072,7 @@ extern __declspec(align(16)) float g_transformBuffer[16]; // 0x16fa4f0
 extern uint32_t g_renderStateDirty;                    // 0x16fa38c
 extern int32_t  g_activeTexStageAO;                    // 0x16f9218
 extern int32_t  g_activeBlendModeAO;                   // 0x16f923c
-extern "C" int  GetBlendMode();                        // 0x011f13a0
 extern "C" void SetBlendMode(int);                     // 0x011f1340
-extern "C" void PushNullShaderData();                  // 0x00777bf0
 extern "C" void __fastcall PushShaderDataState(void* state); // 0x007789d0
 extern "C" void StreamMeshToRw(void*, void*, void*, void*, int, void*); // 0x0072ace0
 extern "C" void* GetCursorManager();                   // 0x0067dd50
@@ -3297,10 +3253,6 @@ namespace AO {
 ILayerManager* LayerManager();                                  // 0x0067DD50
 }
 namespace AO {
-struct Property {
-    float* GetValueFloat();                                    // 0x0041EA70
-    int*   GetValueInt();                                      // 0x0041E990
-};
 struct PropertyList {
     virtual void slot_00();
     virtual int Release();                                     // +0x04
@@ -3308,7 +3260,7 @@ struct PropertyList {
     virtual void slot_05(); virtual void slot_06();
     virtual bool HasProperty(uint32_t id);                     // +0x1C
     virtual void slot_08(); virtual void slot_09();
-    virtual Property* GetProperty(uint32_t id);                // +0x28
+    virtual EA::Variant* GetProperty(uint32_t id);                // +0x28
 };
 struct PropertyListPtr {
     PropertyList* mpObject;
@@ -3452,11 +3404,11 @@ struct BoundingBox { cSPVector3 mMin; cSPVector3 mMax; };
 inline float Length(float x, float y, float z) { return sqrtf(x * x + y * y + z * z); }
 inline void GetPropFloat(PropertyList* pl, uint32_t id, float& dst)
 {
-    if (pl->HasProperty(id)) dst = *pl->GetProperty(id)->GetValueFloat();
+    if (pl->HasProperty(id)) dst = *pl->GetProperty(id)->GetFloat();
 }
 inline void GetPropInt(PropertyList* pl, uint32_t id, int& dst)
 {
-    if (pl->HasProperty(id)) dst = *pl->GetProperty(id)->GetValueInt();
+    if (pl->HasProperty(id)) dst = *pl->GetProperty(id)->GetInt();
 }
 }
 inline void* operator new(size_t size, const char* name, int a, int b, int c, int d)
@@ -4491,14 +4443,14 @@ void SP::cThumbnailManager::cAmbOccJob::DrawAOMeshes(SP::cViewer* pViewer, const
     identity.SetIdentity();
     reinterpret_cast<IdentityRows&>(g_transformBuffer) = identity;
 
-    const int blendMode = GetBlendMode();
+    const int blendMode = rw::graphics::GlobalState::GetBlendMode();
     SetBlendMode(0x10002);
     const unsigned int zWrite = g_activeTexStageAO;
     const unsigned int zTest = g_activeBlendModeAO == 4;
     SetZTest(false);
     SetZWrite(0);
 
-    PushNullShaderData();
+    pushShaderDataNull();
     SP::RenderViewer* const viewer = reinterpret_cast<SP::RenderViewer*>(pViewer);
     viewer->SetRaster(const_cast<SP::cRenderTargetRectID*>(&rectID), true);
     if (viewer->Update()) {
@@ -5255,7 +5207,7 @@ void ThumbA::Run6570(int a1, int a2, int* a3, int a4)
     viewer->F3c20(col);
     viewer->F3c50(7);
     m->f8 = SP_App()->f20()->f7();
-    SP_MessageServer()->f5(0x12d74a2, m, 0);
+    SP::MessageServer()->MessageSend(0x12d74a2, m, 0);
     Obj14* p = p14;
     ViewerRef ctx = { (int)viewer, 0, 0, 0 };
     p->o->f3(a1, a2, &ctx, a4);
@@ -5336,7 +5288,7 @@ void ThumbD::Run6980(int a, int b, int c, int d)
         return;
     }
     if (msgArg != 0)
-        SP_MessageServer()->f6(msgId, msgArg, 0, 0);
+        SP::MessageServer()->MessagePost(msgId, (EA::Messaging::IMessageRC *)msgArg, 0, 0);
 }
 
 // @ 0x007b6a90
@@ -5945,7 +5897,7 @@ void cJobPostFilter::Init(bool b)
     if (m_flag)
         return;
     cViewer_s007b_87f0* v = NewViewer();
-    m_viewer = (ShutdownViewer*)v;
+    m_viewer = (SP::cViewer*)v;
     v->Init(0);
     ((cViewer_s007b_87f0*)m_viewer)->Fn3cc0(0);
     m_b81 = b;
@@ -5967,7 +5919,7 @@ void cJobPostFilter::Init(int a, const int* p, const int* q, bool b)
     if (m_flag)
         return;
     cViewer_s007b_87f0* v = NewViewer();
-    m_viewer = (ShutdownViewer*)v;
+    m_viewer = (SP::cViewer*)v;
     v->Init(0);
     ((cViewer_s007b_87f0*)m_viewer)->Fn3cc0(0);
     int* me = (int*)this;
@@ -5995,10 +5947,10 @@ void cJobPostFilter::Shutdown()
     if (!m_flag)
         return;
     if (m_viewer) {
-        m_viewer->Destroy1();
-        ShutdownViewer* v = m_viewer;
+        m_viewer->Shutdown();
+        SP::cViewer* v = m_viewer;
         if (v) {
-            v->Destroy2();
+            v->~cViewer();
             operator delete[](v);
         }
         m_viewer = 0;
@@ -6144,10 +6096,10 @@ void TerrainMgr::Teardown()
 {
     if (!m_terrainFilterInitialized)
         return;
-    m_viewer->Destroy1();
-    Viewer* v = m_viewer;
+    m_viewer->Shutdown();
+    SP::cViewer* v = m_viewer;
     if (v) {
-        v->Destroy2();
+        v->~cViewer();
         operator delete[](v);
     }
     m_viewer = 0;
@@ -6832,9 +6784,9 @@ void DilateThumbnailMgr::DilateStart(DilateReq* req)
     float half = 0.5f;
 
     ScopedRef<DilatePropertyList> propList(0);
-    IDilatePropertyManager* pm = DilatePropertyManager();
+    SP::cIPropertyManager* pm = SP::PropertyManager();
     propList.reset();
-    if (pm->GetPropertyList(propListID, 0x40200100, &propList)) {
+    if (pm->GetPropertyList(propListID, 0x40200100, (SP::cPropertyList **)&propList)) {
         one = DilatePropGetFloat(propList.mpObject->GetProperty(0x26cabbf));
         zero = DilatePropGetFloat(propList.mpObject->GetProperty(0x26dc91e));
         half = DilatePropGetFloat(propList.mpObject->GetProperty(0x27c7387));
@@ -7028,7 +6980,7 @@ void cThumbnailManager_s007b_ced0::DilateWithoutAODone(DilateMsg* msg)
     int u = msg->m8;
     msg->mJob->Shutdown();
     mCurrentlyCapturingAO = false;
-    SP_MessageServer_s007b_ced0()->Send(u, 0, 0, 0);
+    SP::MessageServer()->MessagePost(u, 0, 0, 0);
 }
 
 // @ 0x007bd500
@@ -7038,7 +6990,7 @@ void __stdcall PaletteJobInfo_Shutdown(cPaletteJobInfo* pInfo)
     int msgId = pInfo->mRectId0;
     postLayer->Shutdown();
     postLayer->Release();
-    SP_MessageServer_s007b_ced0()->Send(msgId, 0, 0, 0);
+    SP::MessageServer()->MessagePost(msgId, 0, 0, 0);
 }
 
 // @ 0x007bd540
@@ -7269,7 +7221,7 @@ void __fastcall FUN_007bdde0(void* p)
 }
 
 // @ 0x007be430
-void cThumbnailManager_s007b_de20::CapturePaletteThumbnail(cCaptureCtx* ctx, cPaletteRequest* req)
+void cThumbnailManager_s007b_de20::CapturePaletteThumbnail(SP::cIModelWorld* ctx, cPaletteRequest* req)
 {
     bool hasDesc = g_sAppProperties_s007b_de20->GetDescription(0x5cb6033);
     SetupThumbnailRTTs(req->m08, 1);
@@ -7363,7 +7315,7 @@ void cThumbnailManager_s007b_de20::CapturePaletteThumbnail(cCaptureCtx* ctx, cPa
 }
 
 // @ 0x007bea00
-void cThumbnailManager_s007b_de20::CapturePaletteImageThumbnail(cCaptureCtx* ctx, cPaletteImageRequest* req)
+void cThumbnailManager_s007b_de20::CapturePaletteImageThumbnail(SP::cIModelWorld* ctx, cPaletteImageRequest* req)
 {
     SetupThumbnailRTTs(req->m08, 1);
 
@@ -7593,7 +7545,7 @@ void cThumbnailManager_s007b_edb0::ThumbnailDone(DoneMsg_s007b_edb0* msg)
     case 0: ((cPaletteThumbnailJob_s007b_edb0*)msg->mJob)->Shutdown(); break;
     case 3: ((cGameThumbnailJob_s007b_edb0*)msg->mJob)->Shutdown();
     }
-    SP_MessageServer_s007b_edb0()->Call14(u, 0, 0);
+    SP::MessageServer()->MessageSend(u, 0, 0);
     RTTFree* r = (RTTFree*)FUN_0067dda0_s007b_edb0();
     if (mThumbRectID.mAllocID != invalidID)
         r->Free(mThumbRectID.mPageID, mThumbRectID.mAllocID);
@@ -7685,7 +7637,7 @@ void cThumbnailManager_s007b_edb0::DispatchCaptureDone(CaptureDoneMsg* msg)
     }
 
     if (!posted)
-        SP_MessageServer_s007b_edb0()->Post(notifyId, 0, 0, 0);
+        SP::MessageServer()->MessagePost(notifyId, 0, 0, 0);
 
     out->Release();
 }
@@ -7747,7 +7699,7 @@ void SP::cTestScript::HandleMessage(void* a, void* b, void* c, void* stats)
         _mm_store_ps(&g_transformBuffer[8], r2);
         _mm_store_ps(&g_transformBuffer[12], r3);
 
-        int savedBlend = GetBlendMode();
+        int savedBlend = rw::graphics::GlobalState::GetBlendMode();
         SetBlendMode(0x10002);
         int savedTexStage = g_activeTexStageAO;
         bool was4 = (g_activeBlendModeAO == 4);
@@ -7763,7 +7715,7 @@ void SP::cTestScript::HandleMessage(void* a, void* b, void* c, void* stats)
             reachedEnd = true;
         }
 
-        PushNullShaderData();
+        pushShaderDataNull();
         mpViewer->SetRaster(&mRect64, true);
         if (mpViewer->Update()) {
             if (mIndex70 == 0)
@@ -7790,7 +7742,7 @@ void SP::cTestScript::HandleMessage(void* a, void* b, void* c, void* stats)
                 _mm_store_ps(&g_transformBuffer[12], _mm_load_ps(&mat[12]));
                 g_transformType = 2;
                 g_currentTransform = g_transformBuffer;
-                PushNullShaderData();
+                pushShaderDataNull();
                 int key = i;
                 int meshId = mMap34[&key];
                 void* state = mpShaderStates[meshId];
@@ -7894,10 +7846,10 @@ bool cThumbnailManagerAO::CaptureAmbientOcclusionB(RectID* shadowRect, IModelWor
     propList = 0;
     if (propManager->GetPropertyList(propListID, 0x40200100, propList)) {
         if (propList->HasProperty(0x4ee8a87)) propList->GetProperty(0x4ee8a87);
-        if (propList->HasProperty(0x4efaf18)) mode = *propList->GetProperty(0x4efaf18)->GetValueInt();
+        if (propList->HasProperty(0x4efaf18)) mode = *propList->GetProperty(0x4efaf18)->GetInt();
         if (propList->HasProperty(0x4efbdc8)) propList->GetProperty(0x4efbdc8);
-        if (propList->HasProperty(0x4efd359)) flipPeriod = *propList->GetProperty(0x4efd359)->GetValueInt();
-        if (propList->HasProperty(0x5b99de4)) passCount = *propList->GetProperty(0x5b99de4)->GetValueInt();
+        if (propList->HasProperty(0x4efd359)) flipPeriod = *propList->GetProperty(0x4efd359)->GetInt();
+        if (propList->HasProperty(0x5b99de4)) passCount = *propList->GetProperty(0x5b99de4)->GetInt();
     }
 
     mAmbOccGatherViewer->SetRenderMode(0, 0);

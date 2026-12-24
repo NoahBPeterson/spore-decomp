@@ -1522,7 +1522,6 @@ template <class R, class A, class B> static inline R VCall2_0069f1d0(void* o, in
 #define VC1(R, A, o, s, a)       VCall1_0069f1d0<R, A>(o, s, a)
 #define VC2(R, A, B, o, s, a, b) VCall2_0069f1d0<R, A, B>(o, s, a, b)
 
-extern "C" void FUN_0093a780(void* io, void* p, int n, int f);
 
 struct SRef_0069f1d0 {   // intrusive ref: AddRef = vslot 0, Release = vslot 1
     void* p;
@@ -1568,7 +1567,7 @@ struct LoadSerializer_0069f1d0 {
 };
 static inline void ReadI32_0069f1d0(void* stream, void* dst)
 {
-    FUN_0093a780(VC0(void*, VC0(void*, stream, 8), 6), dst, 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream *)(VC0(void*, VC0(void*, stream, 8), 6)), (int32_t *)dst, 1, 0);
 }
 
 // @ 0x0069f1d0

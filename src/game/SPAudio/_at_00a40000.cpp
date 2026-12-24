@@ -1,3 +1,4 @@
+#include "EA/Audio/Eapd/t_atom.h"
 // src/game/SPAudio/_at_00a40000.cpp -- migrated from slice(s) s00a4d340, s00a49670, s00a488d0, s00a478b0, s00a469b0, s00a459d0, s00a41c40, s00a40cd0 by tools/migrate/rewrite.py
 // Object file: SPAudio/_at_00a40000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -248,43 +249,12 @@ struct ErrObj : ErrBase {
 // ---- items of slice s00a459d0 end
 
 // ---- items of slice s00a469b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_symbol {
-    uint32_t    mHash;   // +0
-    const char* mpName;  // +4
-};
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-struct t_atom {          // 12 bytes
-    int32_t a_type;
-    union {
-        float    w_float;
-        int32_t  w_index;
-        t_symbol w_symbol;
-    } a_w;
-};
-}
-}
-}
 // ---- items of slice s00a469b0 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 namespace EA { namespace Audio { namespace Eapd { void atom_string(const t_atom* a, char* buf, int bufsize); }}}  // 0x00a469b0 (stays in the slice: not this object's)
 
 // ---- items of slice s00a478b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace EA {
-namespace Audio {
-namespace Eapd {
-inline bool operator==(const t_symbol& a, const t_symbol& b) { return a.mHash == b.mHash; }
-}
-}
-}
 namespace EA {
 namespace Audio {
 namespace Eapd {
@@ -389,18 +359,6 @@ extern t_symbol s_symbol;      // 0x1675894
 namespace EA {
 namespace Audio {
 namespace Eapd {
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 extern "C" void  class_addfloat(t_pd* x, float f) throw(...);                                   // 0x00a48910
 }
 }
@@ -460,30 +418,6 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 extern const float  gTickScale;     // 0x145440c  (sched_tick's clamp constant)
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 }
 }
 }
@@ -738,12 +672,6 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 extern "C" t_rtext* glist_findrtext_00a4efb0(t_glist* x, t_text* y) throw(...);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 }
 }
 }

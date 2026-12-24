@@ -7,6 +7,7 @@
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/Accessor.h"
 #include "EA/Swarm/cTransform.h"
+float * cConfigManagerUnnamedBE0(float *, void *);
 void AbilityRegister();  // 0x007d7f40
 void InitSplitModelDescriptions();  // 0x007e09a0
 using EA::Random::RandomLinearCongruential;
@@ -22,7 +23,6 @@ float kGroundCoverSpawnProb = 0.1f; // 0x0153d638
 uint32_t gGroundCoverConfigStamp = 0; // 0x01636c20
 uint32_t kGroundCoverFilterMask = 14; // 0x0153d634
 
-extern "C" float* SampleEffectBox(float* out, float* params);                    // 0x007cdbe0
 extern "C" float* FUN_00a816d0() throw(...);                                            // 0x00a816d0
 extern "C" float* FUN_00a817c0(float* out, float* params, float rad) throw(...);  // 0x00a817c0
 extern "C" double EvalGroundCoverHeight(float* v);                               // 0x007cdb90
@@ -348,7 +348,7 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
         } else if (sys->mSpawnRadius < 0.0f) {
             float* v;
             if ((sys->mFlags >> 4 & 1) == 0)
-                v = SampleEffectBox(&cx, emitter->mSpawnParams);
+                v = cConfigManagerUnnamedBE0(&cx, emitter->mSpawnParams);
             else
                 v = FUN_00a816d0();
             pos[0] = v[0]; pos[1] = v[1]; pos[2] = v[2];

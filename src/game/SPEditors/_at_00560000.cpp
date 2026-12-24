@@ -6,6 +6,7 @@
 #include "SP/cJob.h"
 #include "SP/cISPObjectTemplateDB.h"
 #include "SP/cSPObjectTemplateDB.h"
+#include "SP/EditorUtils/ExportContainers.h"
 
 // ---- items of slice s005609a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
@@ -72,7 +73,6 @@ inline void* operator new(unsigned int, void* p) { return p; }
 template <int N> inline void ScratchSlots() { uint32_t s[N]; }
 
 extern "C" void EASTL_allocator_deallocate(void* p);                 // 0x00f47380
-void* FUN_0042dee0(void* a, int size, int align, int flags);
 void FUN_00511f70(void* first, void* last, void* dst);
 void RBTreeInsert(void* node, void* where, void* anchor, int side);  // 0x009216a0
 
@@ -260,7 +260,6 @@ struct DequeIter_00569eb0 {
 // s00566970. Each slice reproduces its own copy of the EASTL layers (the copies differ in members and in the
 // scratch slots they leave), so each lives in its own namespace.
 // ---------------------------------------------------------------------------
-void* EASTL_Allocate(void* pAllocator, size_t n, size_t alignment, int flags); // 0x42dee0
 
 namespace m46 {
 namespace eastl {
@@ -3218,7 +3217,7 @@ void Vec12Stub::DoInsertValue(void* pos, int n_, void* value)
         const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
         const unsigned nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         const unsigned nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-        E12* const pNewData = nNewSize ? (E12*)FUN_0042dee0(&((e12_567a90::Vec12*)this)->mAllocator, nNewSize * sizeof(E12), 4, 0) : 0;
+        E12* const pNewData = nNewSize ? (E12*)EASTL_Allocate(&((e12_567a90::Vec12*)this)->mAllocator, nNewSize * sizeof(E12), 4, 0) : 0;
         E12* pNewEnd = e12_567a90::UninitCopyPtr(mpBegin, position, pNewData);
         e12_567a90::ScratchSlots<8>();
         e12_567a90::uninitialized_fill_n_ptr(pNewEnd, n, *(E12*)value);
@@ -3292,7 +3291,7 @@ void Vec8Stub::InsertOne(void* pos, void* value)
     } else {
         const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
         const unsigned nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        S8* const pNewData = nNewSize ? (S8*)FUN_0042dee0(&((s8_567e70::VecS8*)this)->mAllocator, nNewSize * sizeof(S8), 4, 0) : 0;
+        S8* const pNewData = nNewSize ? (S8*)EASTL_Allocate(&((s8_567e70::VecS8*)this)->mAllocator, nNewSize * sizeof(S8), 4, 0) : 0;
         S8* pNewEnd = s8_567e70::UninitCopyPtr(mpBegin, position, pNewData);
         ::new((void*)pNewEnd) S8(*(const S8*)value);
         pNewEnd = s8_567e70::UninitCopyPtr(position, mpEnd, ++pNewEnd);
@@ -3456,7 +3455,7 @@ void VecRangeStub::RangeCtor(int* first, int* last, int flag) {
     if (n == 0)
         mem = 0;
     else
-        mem = (int*)FUN_0042dee0((char*)dst + 0xc, n << 2, 4, 0);
+        mem = (int*)EASTL_Allocate((char*)dst + 0xc, n << 2, 4, 0);
     dst[0] = (int)mem;
     dst[2] = (int)mem + n * 4;
     dst[1] = dst[2];
@@ -3482,7 +3481,6 @@ Elem10_568840* FUN_00568840(Elem10_568840* first, Elem10_568840* last, const __i
 }
 
 // ---- EASTL instantiations migrated from slice s00569690 ----
-void* EASTL_Allocate(void* pAllocator, size_t n, size_t alignment, int flags); // 0x42dee0
 namespace s69_ {
 namespace e {
 

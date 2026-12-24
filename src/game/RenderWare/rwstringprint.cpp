@@ -3,6 +3,11 @@
 #include <string.h>
 #include "types.h"
 #include <new>
+namespace rw { namespace core { namespace stdc { unsigned short * CopyAtoW(unsigned short *, char const *); }}}
+namespace rw { namespace core { namespace stdc { char * ConvertIToA(unsigned int, char *, int); }}}
+void ConvertfToALow(char *, double, unsigned int);
+void ConvertfToAHigh(char *, double, unsigned int);
+namespace rw { namespace core { namespace stdc { char * ConvertU32ToStr(unsigned int, char *, int); }}}
 
 typedef unsigned int        u32;
 typedef signed   int        i32;
@@ -17,9 +22,7 @@ void ConvertDtoA(double value, double* mantissa, int* exp10);          // 0x011e
 int  ConvertfToA(char* out, double value, unsigned int decimals);      // 0x011e8f10
 void ConvertfToALow(char* out, double value, unsigned int decimals);  // 0x011e9090
 void ConvertfToAHigh(char* out, double value, unsigned int decimals); // 0x011e9100
-void ConvertIToA(int value, char* out, int base);    // 0x011ed0f0
 void ConvertGtoA(char* out, double value, int width, char upper);     // 0x011e91a0
-unsigned short* __cdecl BuildWideString(unsigned short* out, const char* src);   // 0x011ed270
 
 // ---------------------------------------------------------------------------
 // double / float to ASCII
@@ -195,7 +198,7 @@ void ConvertfToALow(char* out, double value, unsigned int decimals)
         p[1] = 0;
         return;
     }
-    ConvertIToA(exp10, p, 10);
+    rw::core::stdc::ConvertIToA(exp10, p, 10);
 }
 
 // @ 0x011e9100
@@ -215,7 +218,7 @@ void ConvertfToAHigh(char* out, double value, unsigned int decimals)
         p[1] = 0;
         return;
     }
-    ConvertIToA(exp10, p, 10);
+    rw::core::stdc::ConvertIToA(exp10, p, 10);
 }
 
 // @ 0x011e9170
@@ -273,7 +276,7 @@ void ConvertGtoA(char* out, double value, int width, char upper)
         p[1] = 0;
         return;
     }
-    ConvertIToA(exp10, p, 10);
+    rw::core::stdc::ConvertIToA(exp10, p, 10);
 }
 
 // ---------------------------------------------------------------------------
@@ -349,7 +352,7 @@ char* EmitStr(char* dst, const void* src, unsigned int* limit, int* width, char 
     {
         char nullText[] = "(null)";
         unsigned short wideNull[7];
-        const void* const converted = BuildWideString(wideNull, nullText);
+        const void* const converted = rw::core::stdc::CopyAtoW(wideNull, nullText);
         if (src == 0)
             src = converted;
         const unsigned short* text = (const unsigned short*)src;
@@ -403,7 +406,7 @@ char* EmitStrPadded(char* dst, const void* src, int pad, unsigned int* limit, in
     {
         char nullText[] = "(null)";
         unsigned short wideNull[7];
-        const void* const converted = BuildWideString(wideNull, nullText);
+        const void* const converted = rw::core::stdc::CopyAtoW(wideNull, nullText);
         if (src == 0)
             src = converted;
         length = WideLength_s011e9400((const unsigned short*)src);
@@ -456,13 +459,11 @@ char* EmitStrPadded(char* dst, const void* src, int pad, unsigned int* limit, in
 
 // ---- out-of-slice callees (real addresses) ---------------------------------
 int  __cdecl StringLength(const char* s);              // 0x011e8c40  rw::core::stdc::StringLength
-u16* __cdecl AnsiToWide(u16* dst, const char* src);    // 0x011ed270  narrow -> wide copy
 
 // The RenderWare stdc numeric writers are real named functions at fixed addresses; declaring
 // them in their true namespace lets the equivalence resolver bind the call to the original.
 namespace rw { namespace core { namespace stdc {
 
-int  __cdecl ConvertIToA(i32 value, char* out, int base);                 // 0x011ed0f0
 void __cdecl ConvertI64ToA(u32 lo, u32 hi, char* out, int base, int caps); // 0x011ed190
 void __cdecl ConvertfToA(char* out, double value, int prec);             // 0x011e8f10
 void __cdecl ConvertDtoA(char* out, double value, int prec);             // 0x011e8c90 (split helper)
@@ -471,10 +472,7 @@ void __cdecl ConvertDtoA(char* out, double value, int prec);             // 0x01
 
 // The %e/%E/%g/%G writers and the raw 64-bit stream formatter are unnamed in the image; they
 // are addressed by the hex forms the resolver recognises.
-void __cdecl f_011e9090(char* out, double value, int prec);   // 0x011e9090  %e
-void __cdecl f_011e9100(char* out, double value, int prec);   // 0x011e9100  %E
 void __cdecl f_011e91a0(char* out, double value, int mode);   // 0x011e91a0  %g/%G
-void __cdecl f_011ed230(u32 value, char* out, int base);      // 0x011ed230  %x/%X raw
 
 // The "(null)" literal the reference writers substitute for a null source
 // (three dwords loaded from 0x0149c914).
@@ -512,7 +510,7 @@ char* EmitStrPadded(char* dst, const void* src, int pad, unsigned int* limit, in
     {
         char nullText[] = "(null)";
         unsigned short wideNull[7];
-        const void* const converted = AnsiToWide(wideNull, nullText);
+        const void* const converted = rw::core::stdc::CopyAtoW(wideNull, nullText);
         if (src == 0)
             src = converted;
         length = WideLength_s011e94f0((const unsigned short*)src);
@@ -579,7 +577,7 @@ char* EmitStr(char* dst, const void* src, int* width, char wide)
     {
         char nullText[] = "(null)";
         unsigned short wideNull[7];
-        const void* const converted = AnsiToWide(wideNull, nullText);
+        const void* const converted = rw::core::stdc::CopyAtoW(wideNull, nullText);
         if (src == 0)
             src = converted;
         const unsigned short* text = (const unsigned short*)src;
@@ -630,7 +628,7 @@ char* EmitStrPadRight(char* dst, const void* src, int pad, int* width, char wide
     {
         char nullText[] = "(null)";
         unsigned short wideNull[7];
-        const void* const converted = AnsiToWide(wideNull, nullText);
+        const void* const converted = rw::core::stdc::CopyAtoW(wideNull, nullText);
         if (src == 0)
             src = converted;
         length = WideLength_s011e96d0((const unsigned short*)src);
@@ -689,7 +687,7 @@ char* EmitStrZeroPad(char* dst, const void* src, int pad, int* width, char wide,
     {
         char nullText[] = "(null)";
         unsigned short wideNull[7];
-        const void* const converted = AnsiToWide(wideNull, nullText);
+        const void* const converted = rw::core::stdc::CopyAtoW(wideNull, nullText);
         if (src == 0)
             src = converted;
         length = WideLength_s011e97a0((const unsigned short*)src);
@@ -977,7 +975,7 @@ int __cdecl VsnprintfCore(char* dst, const char* fmt, u32* fpargs)
                 cslot += 8;
                 slots += 2;
             } else {
-                f_011ed230(slots[0], numbuf, 16);
+                rw::core::stdc::ConvertU32ToStr(slots[0], numbuf, 16);
                 cslot += 4;
                 slots += 1;
             }
@@ -997,7 +995,7 @@ int __cdecl VsnprintfCore(char* dst, const char* fmt, u32* fpargs)
                 cslot += 8;
                 slots += 2;
             } else {
-                f_011ed230(slots[0], numbuf, 16);
+                rw::core::stdc::ConvertU32ToStr(slots[0], numbuf, 16);
                 cslot += 4;
                 slots += 1;
             }
@@ -1013,14 +1011,14 @@ int __cdecl VsnprintfCore(char* dst, const char* fmt, u32* fpargs)
         }
 
         case 'e': {
-            f_011e9090(dst, *(double*)(slots), haveField ? padWidth : 0);
+            ConvertfToALow(dst, *(double*)(slots), haveField ? padWidth : 0);
             cslot += 8;
             slots += 2;
             break;
         }
 
         case 'E': {
-            f_011e9100(dst, *(double*)(slots), haveField ? padWidth : 0);
+            ConvertfToAHigh(dst, *(double*)(slots), haveField ? padWidth : 0);
             cslot += 8;
             slots += 2;
             break;
@@ -1036,7 +1034,7 @@ int __cdecl VsnprintfCore(char* dst, const char* fmt, u32* fpargs)
 
         case 'p': {
             char* numbuf = dst;
-            f_011ed230((u32)slots[0], numbuf, 16);
+            rw::core::stdc::ConvertU32ToStr((u32)slots[0], numbuf, 16);
             int n = StringLength(numbuf);
             cslot += 4;
             slots += 1;

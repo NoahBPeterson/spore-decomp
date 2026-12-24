@@ -197,7 +197,6 @@ float kFXRandThreshold = 0.2f;          // 0x015B0EE8 (0.5 random split)
 float kFXHeightCutoff = 0.5f;           // 0x01471064 (height test for the emit map)
 float kFXSampleEpsilon = 30.0f;          // 0x015B0EEC (radius epsilon of the sample jitter)
 extern "C" uint32_t kSurfacePinFlags;       // 0x015B0EE4 (surface record flag mask)
-extern "C" double FUN_007d45d0(float lo, float hi);
 namespace EA {
 namespace Random {
 class RandomLinearCongruential_s00f7_4fe0 { };   // 0x009360d0
@@ -2778,6 +2777,7 @@ static __forceinline void InitCurveLimits(const EA::Swarm::cParticlesDescription
 
 // ---- items of slice s00f765a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "sse_helpers.h"
+#include "EA/Swarm/SerializeHelpers.h"
 
 struct il2c_gm0_s00f765a0
 {
@@ -2862,9 +2862,9 @@ bool UpdateParticle(cParticle* particle, float dt, const cParticlesDescription* 
             }
         }
 
-        particle->mColor.x = (float)FUN_007d45d0(1.0f, desc->mColorVary[0]);
-        particle->mColor.y = (float)FUN_007d45d0(1.0f, desc->mColorVary[1]);
-        particle->mColor.z = (float)FUN_007d45d0(1.0f, desc->mColorVary[2]);
+        particle->mColor.x = (float)RandomRange(1.0f, desc->mColorVary[0]);
+        particle->mColor.y = (float)RandomRange(1.0f, desc->mColorVary[1]);
+        particle->mColor.z = (float)RandomRange(1.0f, desc->mColorVary[2]);
 
         if (effect->mEmitColorMap != 0) {
             Vector3 p = particle->mBase.mPosition;

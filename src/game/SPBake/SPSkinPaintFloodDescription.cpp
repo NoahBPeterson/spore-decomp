@@ -12,6 +12,7 @@
 #include "EA/ArgScript/cState.h"
 #include "cSPTransform.h"
 #include "sse_helpers.h"
+#include "EA/IO/StreamAdapter.h"
 namespace EA { namespace IO { struct IStream; } }
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 extern "C" bool NotEqual(void const*, void const*) throw(...);  // 0x0041dd90
@@ -89,14 +90,10 @@ struct cDescription_s0053_4cf0 { virtual ~cDescription_s0053_4cf0(); int mnRefCo
 bool Read(EA::IO::IStream* s, cPaintVarEvalList_s0053_4cf0* list);          // @ 0x53a6d0
 bool Write(EA::IO::IStream* s, const cPaintVarEvalList_s0053_4cf0* list);   // @ 0x53a930
 }
-bool ReadBool(EA::IO::IStream* s, bool* p);                                   // @ 0x93ac80
-bool ReadUInt8(EA::IO::IStream* s, uint8_t* p, size_t n);                     // @ 0x93a6c0
-bool ReadInt32(EA::IO::IStream* s, int32_t* p, size_t n, int endian);         // @ 0x93a780
-bool WriteUInt8(EA::IO::IStream* s, const uint8_t* p, size_t n);              // @ 0x93a9a0
 bool WriteUInt32(EA::IO::IStream* s, const uint32_t* p, size_t n, int endian);// @ 0x93aa70
 bool ReadVector3(EA::IO::IStream* s, cSPVector3_s0053_4cf0* p);               // @ 0x698140
 bool WriteVector3(EA::IO::IStream* s, const cSPVector3_s0053_4cf0* p);        // @ 0x6980e0
-inline bool Write(EA::IO::IStream* s, uint8_t v) { uint8_t t = v; return WriteUInt8(s, &t, 1); }
+inline bool Write(EA::IO::IStream* s, uint8_t v) { uint8_t t = v; return EA::IO::StreamWrite(s, &t, 1); }
 inline bool Write(EA::IO::IStream* s, bool v) { return Write(s, (uint8_t)(v ? 1 : 0)); }
 inline bool Write(EA::IO::IStream* s, int32_t v) { uint32_t t = v; return WriteUInt32(s, &t, 1, 0); }
 
@@ -413,12 +410,12 @@ namespace nSPSkinner {
 void Read(EA::IO::IStream* s, int version, cSPSkinPaintFloodDescription_s0053_4cf0* d)
 {
     Read(s, &d->mEvalList);
-    ReadBool(s, &d->mHairFaceCamera);
+    EA::IO::ReadBool8(s, &d->mHairFaceCamera);
     ReadVector3(s, &d->mUserColorHSV);
-    ReadInt32(s, &d->mUserColorIndex, 1, 0);
-    ReadUInt8(s, (uint8_t*)&d->mBlendModes[0], 1);
-    ReadUInt8(s, (uint8_t*)&d->mBlendModes[1], 1);
-    ReadUInt8(s, (uint8_t*)&d->mBlendModes[2], 1);
+    EA::IO::ReadInt32(s, &d->mUserColorIndex, 1, 0);
+    EA::IO::ReadBytes(s, (uint8_t*)&d->mBlendModes[0], 1);
+    EA::IO::ReadBytes(s, (uint8_t*)&d->mBlendModes[1], 1);
+    EA::IO::ReadBytes(s, (uint8_t*)&d->mBlendModes[2], 1);
 }
 }  // namespace nSPSkinner
 

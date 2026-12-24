@@ -13,7 +13,7 @@
 ../src/game/SPEditors/SPUIFeedEdit.cpp  @FUN_0065d9f0@12  0065d9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?UnloadLayout@cSPUIFeedEdit@SP@@QAEXXZ  0065e0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?push_back@AssetVec@@QAEXXZ  0065e6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_0065e9e0@@YAXPAUcSPUIFeedEdit_s0065e9e0@@H_N@Z  0065e9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_0065e9e0@@YAXPAVcSPUIFeedEdit@SP@@H_N@Z  0065e9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?Handler@CallbackObj@@QAEXHH@Z  0065ef10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?Init@cSPUIFeedEdit@SP@@QAEXPAVIWindow@UTFWin@EA@@@Z  0065f700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed29b0@@YAPAHPAH00@Z  00ed29b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -85,7 +85,7 @@
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?ClearTwo@ScnRecBody@@QAEXH@Z  00ed3920  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?DeselectTwo@ScnRecBody@@QAEXH@Z  00ed39a0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?ChooseSubCategory@ScnRecBody@@QAEXPAXH@Z  00ed3b20  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?ProcessMessage@ScnRec@@QAE_NIPAUAny@@@Z  00ed4200  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?ProcessMessage@ScnRec@@QAE_NIPAVIWindow@UTFWin@EA@@@Z  00ed4200  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?f@Obj4730@@QAEXPAUVec_ed4730@@@Z  00ed4730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed48a0@@YADPAXPAH@Z  00ed48a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?Find@RecordMap@@QAEPAURecord@@PAH@Z  00ed37c0  /O2 /MD /Gy /TP /Isrc/game/include

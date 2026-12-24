@@ -10,7 +10,6 @@ extern "C" void FUN_00bca960();
 extern "C" void FUN_00c2e4e0();
 extern "C" void FUN_00c43790();
 extern "C" void FUN_00c6c390();
-extern "C" void FUN_00c843f0();
 extern "C" void FUN_00c85460();
 extern "C" void FUN_00c86560();
 extern "C" char g_14734f8[] = "mStar2";
@@ -58,6 +57,11 @@ extern "C" char g_1579e2c[];
 #include "SP/cIModelWorld.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cILocomotion.h"
+struct IHost;
+struct IRelease;
+bool ReleaseAndRegister(IHost *, IRelease **);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cVarListSerializer;
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
@@ -159,9 +163,7 @@ struct cSolarSystem {
     cSolarSystem();
 };
 }
-struct PropertyList;
-extern PropertyList** gStarProperties; // 0x01694c54
-void __cdecl ReadFloat(PropertyList* pl, unsigned int id, float* out); // 0x0040cf10
+extern SP::cPropertyList** gStarProperties; // 0x01694c54
 // ---- items of slice s00c84120 end
 
 // ---- items of slice s01351ae0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -639,18 +641,6 @@ extern Vec3c kAxisX;                                       // 0x01579d4c (1,0,0)
 extern Vec3c kAxisZ;                                       // 0x01579d58 (0,0,1)
 struct Property : EA::Variant {
 };
-struct PropertyList {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-    virtual bool GetProperty(uint32_t id, Property** out);       // slot 9 (+0x24)
-};
 
 bool  __cdecl IsGasType(int t);                                  // 0x00c8b450
 __forceinline float CachedStarValue(int t)
@@ -667,8 +657,8 @@ __forceinline float CachedStarValue(int t)
             case 2: case 3: v = 100.0f; break;
             case 4: case 5: case 6: {
                 Property* pr;
-                PropertyList* pl = gStarProperties[t];
-                if (pl && pl->GetProperty(0x383cd6f, &pr) && pr->mTypeId == 0xd)
+                SP::cPropertyList* pl = gStarProperties[t];
+                if (pl && pl->GetProperty(0x383cd6f, (const EA::Variant **)&pr) && pr->mTypeId == 0xd)
                     v = *pr->GetFloat();
                 break;
             }
@@ -897,23 +887,6 @@ struct StarPropertyVector                            // EA vector<RefPtr<Propert
         }
     }
 };
-class PropertyManager_s00c8_5a30
-{
-public:
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-    virtual void GetProperty(uint32_t propertyId, uint32_t tableId, RefPtrProperty* out);  // +0x2c
-};
-PropertyManager_s00c8_5a30* __cdecl SP_PropertyManager();   // 0x0067de30
 struct cSPMatrix3_s00c8_5a30 { void Assign(const void* pSource); };          // 0x0041cb40
 class cViewer_s00c8_5a30 : public SP::cViewer
 {
@@ -1133,10 +1106,8 @@ public:
     int  GetEntityType();               // 0x00c70880
     void SetPlanetVisibility(int vis);  // 0x00c719d0
 };
-bool PlanetIsMarkedForRemoval(cPlanet_s00c8_6aa0* pPlanet);  // 0x00c83e40
 struct cProperty_s00c8_6aa0 : EA::Variant {
 };
-VObj174*     SP_PropertyManager_s00c8_6aa0();                       // 0x0067de30
 class cSolarSystem_s00c8_6aa0 {
 public:
     char        pad00[0x0c];
@@ -1562,7 +1533,7 @@ float __cdecl GetStarRadius(int type)
     case 4:
     case 5:
     case 6:
-        ReadFloat(gStarProperties[type], 0x383cd6f, &result);
+        SP::GetFloatProperty(gStarProperties[type], 0x383cd6f, *(float*)&result);
         break;
     case 1:
         result = gCase1;
@@ -2310,18 +2281,18 @@ void cSolarSystem_s00c8_5a30::UpdateBodies(float value)
 // @ 0x00c86640
 void SP::cSolarSystem::InitTuning()
 {
-    PropertyManager_s00c8_5a30* pManager = SP_PropertyManager();
+    SP::cIPropertyManager* pManager = SP::PropertyManager();
     if (gStarPropertySlots.mpBegin == gStarPropertySlots.mpEnd) {
         gStarPropertySlots.resize(13);
         gStarPropertySlots.mpBegin[4].release();
-        pManager->GetProperty(0x4c66e1e4, 0x74d2735b, &gStarPropertySlots.mpBegin[4]);
+        pManager->GetPropertyList(0x4c66e1e4, 0x74d2735b, (SP::cPropertyList **)&gStarPropertySlots.mpBegin[4]);
         gStarPropertySlots.mpBegin[5].release();
-        pManager->GetProperty(0x4c66e1ec, 0x74d2735b, &gStarPropertySlots.mpBegin[5]);
+        pManager->GetPropertyList(0x4c66e1ec, 0x74d2735b, (SP::cPropertyList **)&gStarPropertySlots.mpBegin[5]);
         gStarPropertySlots.mpBegin[6].release();
-        pManager->GetProperty(0x4c66e1ee, 0x74d2735b, &gStarPropertySlots.mpBegin[6]);
+        pManager->GetPropertyList(0x4c66e1ee, 0x74d2735b, (SP::cPropertyList **)&gStarPropertySlots.mpBegin[6]);
     }
     if (!gDefaultStarProperty.mpObject)
-        pManager->GetProperty(0x1106d054, 0x2ae0c7e, &gDefaultStarProperty);
+        pManager->GetPropertyList(0x1106d054, 0x2ae0c7e, (SP::cPropertyList **)&gDefaultStarProperty);
 }
 
 // @ 0x00c86760
@@ -2427,7 +2398,7 @@ void cSolarSystem_s00c8_6aa0::ActivateGraphics(bool activate)
         float fValue = 1.0f;
         if (GetUniverseContext() == 0) {
             VObj174* pPropList = 0;
-            VObj174* pPropertyManager = SP_PropertyManager_s00c8_6aa0();
+            VObj174* pPropertyManager = (VObj174 *)SP::PropertyManager();
             if (pPropList) { VObj174* pOld = pPropList; pPropList = 0; pOld->Release(); }
             pPropertyManager->v02c(0x272ddeda, 0x2ae0c7e, &pPropList);
             if (pPropList) {
@@ -2446,7 +2417,7 @@ void cSolarSystem_s00c8_6aa0::ActivateGraphics(bool activate)
                 } else {
                     int t = pPlanet->mp13c->m28;
                     if (t != 0 && t != 1) {
-                        vis = PlanetIsMarkedForRemoval(pPlanet) ? 2 : 3;
+                        vis = Execute((cPlanet *)pPlanet) ? 2 : 3;
                     } else {
                         vis = 2;
                     }
@@ -2596,7 +2567,7 @@ void FUN_013526b0(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)FUN_00c843f0;
+    d.mFn24 = (void*)ReleaseAndRegister;
     d.mFn28 = (void*)FUN_00bca960;
     d.mFn2C = (void*)FUN_00c2e4e0;
     d.mFn30 = (void*)ClearBuffer;
@@ -2610,7 +2581,7 @@ void FUN_013526b0(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)FUN_00c843f0;
+    d.mFn24 = (void*)ReleaseAndRegister;
     d.mFn28 = (void*)FUN_00bca960;
     d.mFn2C = (void*)FUN_00c2e4e0;
     d.mFn30 = (void*)ClearBuffer;

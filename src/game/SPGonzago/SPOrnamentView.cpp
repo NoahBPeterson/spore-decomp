@@ -517,7 +517,6 @@ extern "C" char g_01460670[];              // vftable for cHitSphereView        
 extern "C" char g_01460920[];              // vftable for cSolarHitSphereView      0x01460920
 extern "C" char g_014867ac[];              // vftable for cInteractableObjectView  0x014867ac
 extern "C" u32 g_016c53b8;                 // hit-sphere resource handle          0x016c53b8
-void* __cdecl FUN_00b3d240();              // 0x00b3d240
 void* __cdecl FUN_00b3d520(void*, void*);  // 0x00b3d520 (GonzagoModelWorld 2-arg)
 const u32 kKeyHitSphereView   = 0x02e71a5a;
 const u32 kKeySolarHitSphere  = 0x032f9777;
@@ -1411,7 +1410,7 @@ cSolarHitSphereView* cSolarHitSphereView::MakeView(void* gameData)
     void* sub = (void*)VC1(void*, gameData, 0xc, u32, kKeySolarHitSphere);
     if (sub == 0)
         return p;
-    void* h = FUN_00b3d240();
+    void* h = SP::GameViewManager();
     void* world = (void*)VC0(void*, h, 0x70);
     cHitSphereWorld* r =
         (cHitSphereWorld*)VC3(void*, world, 0xc, u32, 0x2e81370, u32, g_016c53b8, u32, 0x10);

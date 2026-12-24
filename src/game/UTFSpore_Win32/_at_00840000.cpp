@@ -9,6 +9,8 @@
 #include "EA/Messaging/IHandler.h"
 #include "EA/AutoRefCount.h"
 #include "eastl/string.h"
+namespace EA { namespace ResourceMan { class Manager; }}
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 using EA::AutoRefCount;
 namespace EA {
 namespace ArgScript {
@@ -185,7 +187,6 @@ class cParser { public:
 };
 }
 }
-void* ObjectErrorSingleton();       // 0x008de1a0
 void* __fastcall cCommandBase_ctor(void* p);   // 0x0083c800 (thiscall, no stack arguments)
 struct IncludeRecord {
     void*    mvftable;     // +0x00
@@ -555,7 +556,7 @@ void operator delete(void* p, const char* name, int flags, unsigned debugFlags, 
 char __cdecl FUN_008476b0(void* a1, void* a2)
 {
     bool result = false;
-    IncludeDatabase* database = ((IncludeResourceManager*)ObjectErrorSingleton())->FindDatabase(((IncludeContext*)a2));
+    IncludeDatabase* database = ((IncludeResourceManager*)EA::ResourceMan::GetManager())->FindDatabase(((IncludeContext*)a2));
     IncludeFileRef file;
     if (database && database->OpenRecord(((IncludeContext*)a2), &file.mpObject, 1, 6, 1, 0)) {
         void* stream = file.mpObject->GetStream();
@@ -589,7 +590,7 @@ void __fastcall FUN_00847810(void* this_, void* dummy, EA::ArgScript::cArguments
     typedef void  (__thiscall *PFN_0)(void*);
 
     char const* const const* mainArgs = args->MainArguments(1);
-    void* err = ObjectErrorSingleton();
+    void* err = EA::ResourceMan::GetManager();
     string16W str;
     str.sprintf((const wchar_t*)&gLocalizedStringFmt, mainArgs[0]);
 

@@ -5,7 +5,6 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_00acdff0();
 extern "C" void FUN_00b1e500();
-extern "C" void FUN_00cd7d10();
 extern "C" void FUN_00d3d420();
 extern "C" char g_13ec458[];
 extern "C" char g_1478bac[];
@@ -20,6 +19,8 @@ extern "C" char g_1478bbc[];
 #include "SP/cCity.h"
 #include "SP/cGameData.h"
 #include "SP/cPlanet.h"
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT * CreateGameDataVector();
 
 // unnamed retail callees and globals (address in the comment)
 float gField169d388 = 0.0f;                              // 0x0169d388
@@ -573,7 +574,7 @@ cCity_s00cf_eeb0* FindTargetCity(int kind, cGameData_s00cf_eeb0* source)
     struct CityDataList { void* pad0; CityPtrVector mData; };
     int count = 0;
     cGameNounManager_s00cf_eeb0* pManager = NounManager();
-    CityDataList* pList = (CityDataList*)pManager->FUN_00b21340((int)FUN_00cd7d10, (int)FUN_00d3d420, (int)FUN_00acdff0, (int)FUN_00b1e500, 0x018c43e8);
+    CityDataList* pList = (CityDataList*)pManager->FUN_00b21340((int)CreateGameDataVector, (int)FUN_00d3d420, (int)FUN_00acdff0, (int)FUN_00b1e500, 0x018c43e8);
     CityPtrVector* pNouns = &pList->mData;
     int n = (int)(pNouns->mpEnd - pNouns->mpBegin);
     for (int i = 0; i < n; i++) {

@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <intrin.h>
+double ReadDouble(char const *);
 
 // Self-contained stand-ins for the EAText/EASTL types the BmpFont functions
 // below use.  The vendored EAWebKit headers are not part of the src/game build,
@@ -689,7 +690,6 @@ namespace RT2 {
 using namespace EA::Text;
 
 char* Stristr(const char* s1, const char* s2);                // 0x0092cc00
-double Atof(const char* p);                                   // 0x00692700
 inline double AtofInline(const char* p, char** pEnd) { return strtod(p, pEnd); }
 
 typedef eastl::hash_map_s00886ad0<GlyphId, GlyphMetrics, eastl::hash<uint32_t>, eastl::equal_to_s00887530<GlyphId>,
@@ -1194,31 +1194,31 @@ bool RBmpFont::ReadBmpFontInfo(EA::IO::IStream* pStream)
                 }
             }
             else if(_stricmp(sBuffer8.c_str(), "HAdvanceXMax") == 0)
-                mFontMetrics.mfHAdvanceXMax = (float)Atof(pData8);
+                mFontMetrics.mfHAdvanceXMax = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "VAdvanceYMax") == 0)
-                mFontMetrics.mfVAdvanceYMax = (float)Atof(pData8);
+                mFontMetrics.mfVAdvanceYMax = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "Ascent") == 0)
-                mFontMetrics.mfAscent = (float)Atof(pData8);
+                mFontMetrics.mfAscent = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "Descent") == 0)
-                mFontMetrics.mfDescent = (float)Atof(pData8);
+                mFontMetrics.mfDescent = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "Leading") == 0)
-                mFontMetrics.mfLeading = (float)Atof(pData8);
+                mFontMetrics.mfLeading = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "Baseline") == 0)
-                mFontMetrics.mfBaseline = (float)Atof(pData8);
+                mFontMetrics.mfBaseline = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "LineHeight") == 0)
-                mFontMetrics.mfLineHeight = (float)Atof(pData8);
+                mFontMetrics.mfLineHeight = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "XHeight") == 0)
-                mFontMetrics.mfXHeight = (float)Atof(pData8);
+                mFontMetrics.mfXHeight = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "CapsHeight") == 0)
-                mFontMetrics.mfCapsHeight = (float)Atof(pData8);
+                mFontMetrics.mfCapsHeight = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "UnderlinePosition") == 0)
-                mFontMetrics.mfUnderlinePosition = (float)Atof(pData8);
+                mFontMetrics.mfUnderlinePosition = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "UnderlineThickness") == 0)
-                mFontMetrics.mfUnderlineThickness = (float)Atof(pData8);
+                mFontMetrics.mfUnderlineThickness = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "StrikethroughPosition") == 0)
-                mFontMetrics.mfLinethroughPosition = (float)Atof(pData8);
+                mFontMetrics.mfLinethroughPosition = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "StrikethroughThickness") == 0)
-                mFontMetrics.mfLinethroughThickness = (float)Atof(pData8);
+                mFontMetrics.mfLinethroughThickness = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "GlyphMetricsMap") == 0)
             {
                 bool bShouldReadAnotherLine;

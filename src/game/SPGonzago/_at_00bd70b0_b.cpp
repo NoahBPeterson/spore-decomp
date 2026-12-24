@@ -59,13 +59,12 @@ struct IMessageNoun {
     virtual ICheatHandler* QueryInterface(uint32_t id);     // +0xb8
 };
 
-extern "C" void* __cdecl FUN_00b3d300();
 
 // Stand-in for 0x00bd7400 (source in SPCity.cpp): retail passes the object in eax, which cl
 // only does for a static function it can see.
 static __declspec(noinline) void FUN_00bd7400(IMessageNoun* pMessage)
 {
-    ICheatManager* pManager = (ICheatManager*)FUN_00b3d300();
+    ICheatManager* pManager = (ICheatManager*)SP::NounManager();
     ICheatHandler* pNoun = pManager->CreateNoun(0x2a37e35);
     float* pPosition = pMessage->GetPosition();
     float* pOrientation = pMessage->GetOrientation();
@@ -75,7 +74,6 @@ static __declspec(noinline) void FUN_00bd7400(IMessageNoun* pMessage)
 
 void FUN_00bd7640(int, int);
 
-extern "C" void* __cdecl FUN_00b3d300();
 
 // Each row is written by an inlined Set: that keeps the sixteen stores in retail's order.
 struct Row4 {
@@ -99,7 +97,6 @@ Mat4* FUN_00bd7270(Mat4* m, const Quat4* q)
     return m;
 }
 
-extern "C" void* __cdecl FUN_00b3d300();
 
 // @ 0x00bd78e0 — reset the "Cheat Object" scratch string.
 
@@ -141,7 +138,6 @@ void Sim::FUN_00bd75f0(IMessageNoun* pMessage)
 // @ 0x00bd7640 — cheat-message dispatch (position/state commands).
 void __cdecl FUN_00bd7640(int param_1, int param_2);
 
-extern "C" void* __cdecl FUN_00b3d300();
 
 // @ 0x00bd7a80 — this-adjusting thunk (returns this+0xc8, or 0).
 

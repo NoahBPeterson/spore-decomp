@@ -51,6 +51,14 @@ using SP::cSPGameDataUFO;
 #include "SP/DirtyState.h"
 #include "SP/cTerrainEditor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Messaging/Server.h"
+#include "Simulator/Serialization.h"
+#include "SP/GameNounManagerHelpers.h"
+#include "SP/EditorAccessors.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 using SP::cTerrainEditor;
 struct DirtyStateKey;
@@ -308,7 +316,6 @@ struct cVarListSerializer_s0104_bcc0 {
     bool Serialize(cOutStream* s);                               // 0x00692900
 };
 void* __cdecl GetUniverseContext();                           // 0x01021080
-void* __cdecl EA_Messaging_GetServer();                       // 0x00883860
 bool  __cdecl IsHostileToAll(void* p);                        // 0x0102c600
 void* __cdecl FUN_00b67740(void* p);                          // 0x00b67740
 bool  __fastcall FUN_00bfc480(void* self);                    // 0x00bfc480
@@ -1101,7 +1108,6 @@ struct cVec14 {
 
 // ---- items of slice s01050bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int   __cdecl FUN_0102aec0(void* pTool, float* pA, float* pB);            // 0x0102aec0  IsNearbyObject
-extern "C" void* __cdecl FUN_01021300(void);                 // 0x01021300  cSPLivingUniverse::GetPlayerEmpire
 extern "C" void* __cdecl FUN_01021080(void);                 // 0x01021080  cSPLivingUniverse::GetUniverseContext
 extern "C" void* __cdecl FUN_01021260(void);                 // 0x01021260  GetActivePlanet
 extern "C" int   __cdecl FUN_004eb930(const void* a, const void* b);                 // 0x004eb930
@@ -1289,16 +1295,6 @@ virtual void v24();
 virtual void v28();
     virtual bool CreateVisualEffect(uint32_t instanceID, uint32_t groupID, IVisualEffect** dst); // +0x2c
 };
-struct IMessageManager {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-    virtual void PostMSG(uint32_t messageID, void* pData, void* p2, int p3);  // +0x18
-};
-IMessageManager* MessageManager();          // 0x0067dcc0
 struct cSpatialObjectI {   // cSpatialObject vtable view
 virtual void v00();
 virtual void v04();
@@ -1436,7 +1432,6 @@ struct cSpeciesManager {
     cPlantProfile* GetPlantProfile(const ResourceKey& key);   // 0x004df440
     cPlantProfile* GetProfile(const ResourceKey& key);        // 0x004df550
 };
-cSpeciesManager* SpeciesManager();          // 0x00401090
 struct cSpeciesPool {
     cPlantProfile* Pick(uint32_t id);                       // 0x00ac10a0
 };
@@ -1634,7 +1629,6 @@ extern "C" void FUN_00ac8750() throw(...);
 extern "C" void FUN_00ac8780() throw(...);
 extern "C" void FUN_00ac88f0() throw(...);
 void FUN_00ae3310();
-void FUN_00ae3470();
 extern "C" void FUN_00b6f550() throw(...);
 extern "C" void FUN_00bca7e0() throw(...);
 extern "C" void FUN_00bca960() throw(...);
@@ -1723,7 +1717,7 @@ void SP::cSPEditorVerbIconTray_s0104_bcc0::Register()
     void* self;
     if (this != 0) self = (void*)&mSelfObj1c;
     else self = 0;
-    cMessagingServer* server = (cMessagingServer*)EA_Messaging_GetServer();
+    cMessagingServer* server = (cMessagingServer*)EA::Messaging::GetServer();
     mpServer = server;
     mpSelf = self;
     mpEvents = gVerbEventIDs;
@@ -2954,7 +2948,6 @@ struct il2c_vc0_s0104_f250 {
     virtual void s2();
     virtual void s3(int);
 };
-extern "C" int __cdecl FUN_00921580(unsigned int);
 struct C_0104ef30_s0104_f250 { void FUN_0104ef30(unsigned int); };
 extern "C" int __fastcall FUN_0104f250(char* self, int edx_unused)
 {
@@ -2975,7 +2968,7 @@ extern "C" int __fastcall FUN_0104f250(char* self, int edx_unused)
         do {
             t1007 = (int)(*(int*)((char*)(t1004) + 16));
             ((il2c_vc0_s0104_f250*)(t1007))->s3((int)((int)1));
-            t1015 = (int)FUN_00921580((unsigned int)(t1004));
+            t1015 = (int)RBTreeIncrement((RBNode *)((unsigned int)(t1004)));
             t1004 = (int)(t1015);
         } while (t1004 != t1006);
     }
@@ -3234,8 +3227,6 @@ struct il2c_vc4_s0104_fa90 { virtual void s0(); virtual int s1(); };
 extern "C" unsigned char g_01654c05[];
 struct C_00a1ad60_s0104_fa90 { int FUN_00a1ad60(); };
 extern "C" int __stdcall FUN_00b3d390(unsigned int);
-extern "C" int __cdecl FUN_00b5b800(...);
-struct C_00bc3170_s0104_fa90 { void FUN_00bc3170(); };
 struct C_00ff4540_s0104_fa90 { void FUN_00ff4540(unsigned int); };
 extern "C" int __cdecl FUN_00ffbe50_s0104_fa90(...);
 extern "C" int __cdecl FUN_01002bd0_s0104_fa90(...);
@@ -3320,8 +3311,8 @@ extern "C" bool __stdcall FUN_0104fa90(int a4)
         }
         t1048 = (int)(t1001 + (int)200);
         *(unsigned char*)((char*)(t1001) + 128) = (unsigned char)((int)0);
-        ((C_00bc3170_s0104_fa90*)(t1048))->FUN_00bc3170();
-        t1052 = (int)FUN_00b5b800();
+        ((SP::cSPTimer*)(t1048))->Reset();
+        t1052 = (int)SP::GetCurrentGameMode();
         if (t1052 == (int)g_01654c05) {
             t1055 = (int)FUN_00ffbe50_s0104_fa90();
             t1058 = (int)(t1055);
@@ -3899,7 +3890,7 @@ float __fastcall FUN_01050a60(cSPToolManager_s0105_0070* self)
 // @ 0x01050bb0
 uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* pTool, float* pPos, uint32_t p3)
 {
-    void* pEmpire = FUN_01021300();
+    void* pEmpire = SP::GetPlayerEmpire();
     if (pEmpire == 0) return 0;
     cSpaceGame* pInv = (cSpaceGame*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
 
@@ -4036,7 +4027,7 @@ uint8_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolUpdate(cSPToolData* p
     if (pTool->m080 == 0 && ((tHost*)((char*)pTool + 0xc8))->FUN_00feba90() == 0)
         return result;
 
-    void* pEmpire = FUN_01021300();
+    void* pEmpire = SP::GetPlayerEmpire();
     if (pEmpire == 0) return result;
 
     if (((tHost*)pTool)->FUN_0104cb70() != 0) {
@@ -4253,7 +4244,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         PlantProfileArray smallPlants(level, 0);
         PlantProfileArray mediumPlants(level, 0);
         PlantProfileArray largePlants(level, 0);
-        cSpeciesManager* species = SpeciesManager();
+        cSpeciesManager* species = (cSpeciesManager *)SP::GetSpeciesManagerInstance();
         species->GetMatchingPlantProfiles(smallPlants, level, 0x37148141);
         species->GetMatchingPlantProfiles(mediumPlants, level, 0xb8669ec9);
         species->GetMatchingPlantProfiles(largePlants, level, 0xbcd73e89);
@@ -4302,7 +4293,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     case 0x06117665:
     {
         if (GameModeState()->IsInEditor()) {
-            MessageManager()->PostMSG(0x06117665, 0, 0, 0);
+            SP::MessageServer()->MessagePost(0x06117665, 0, 0, 0);
             return true;
         }
         AppModeSpace()->SetMode(0);
@@ -4462,13 +4453,13 @@ void FUN_013ac650()
     g_015b8850 = PropDesc("mCurrentAmmoCount", 0x0385030du, 124, (fp)(void (__cdecl*)())&Info_AddOffset,
         (fp)(void (__cdecl*)())&Simulator::ReadInt32, (fp)(void (__cdecl*)())&WriteUint32Value, (fp)(void (__cdecl*)())&ParseLong, (fp)(void (__cdecl*)())&FormatUInt32, (fp)(void (__cdecl*)())&SP::AlwaysTrue, (fp)(void (__cdecl*)())&Simulator::ToXmlInt32);
     g_015b888c = PropDesc("mRechargeTimer", 0x0385031du, 136, (fp)(void (__cdecl*)())&Info_AddOffset,
-        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+        (fp)&Simulator::ReadTimer, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b88c8 = PropDesc("mAutoFireTimer", 0x03850360u, 168, (fp)(void (__cdecl*)())&Info_AddOffset,
-        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+        (fp)&Simulator::ReadTimer, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b8904 = PropDesc("mChargeTimer", 0x03850362u, 200, (fp)(void (__cdecl*)())&Info_AddOffset,
-        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+        (fp)&Simulator::ReadTimer, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b8940 = PropDesc("mMissCheckTimer", 0x03850364u, 232, (fp)(void (__cdecl*)())&Info_AddOffset,
-        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+        (fp)&Simulator::ReadTimer, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b897c = PropDesc("mpToolOwner", 0x03850690u, 276, (fp)(void (__cdecl*)())&Info_AddOffset,
         (fp)&FUN_00bdc650, (fp)&FUN_00bdd350, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00b6f550, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b89b8 = PropDesc("mpToolTarget", 0x038506b6u, 280, (fp)(void (__cdecl*)())&Info_AddOffset,

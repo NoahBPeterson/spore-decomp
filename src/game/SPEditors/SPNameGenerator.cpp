@@ -26,6 +26,12 @@ extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);   // 0x01
 #include "SP/cIPropertyManager.h"
 #include "SP/cPropertyList.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "eastl/map.h"
+bool HasEntry(int, int, int);
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
 
 // ---- items of slice s005e9440 begin (TODO(rewrite): local stubs, replace by canonical classes)
 // EASTL's deallocator is retail's global operator delete[] (0x00f47380)
@@ -301,21 +307,13 @@ void vector_s005e_9440<T, A>::DoInsertFromIterator(iterator position, const T* f
 }
 }
 namespace eastl {
-struct rbtree_node_base_s005e_9440 {
-  rbtree_node_base_s005e_9440* mpNodeRight;
-  rbtree_node_base_s005e_9440* mpNodeLeft;
-  rbtree_node_base_s005e_9440* mpNodeParent;
-  char mColor;
-};
 }
 namespace eastl {
 enum RBTreeSide { kRBTreeSideLeft, kRBTreeSideRight };
 }
-eastl::rbtree_node_base_s005e_9440* RBTreeIncrement(const eastl::rbtree_node_base_s005e_9440* pNode);  // 0x00921580
-eastl::rbtree_node_base_s005e_9440* RBTreeDecrement(const eastl::rbtree_node_base_s005e_9440* pNode);  // 0x009215c0
 extern "C" void RBTreeInsert_009216a0(void* pNode, void* pNodeParent, void* pNodeAnchor, int insertionSide);  // 0x009216a0
 namespace eastl {
-template <typename V> struct rbtree_node_s005e_9440 : public rbtree_node_base_s005e_9440 { V mValue; };
+template <typename V> struct rbtree_node_s005e_9440 : public eastl::rbtree_node_base { V mValue; };
 }
 namespace eastl {
 template <typename V> struct rbtree_iterator_s005e_9440 {
@@ -324,7 +322,7 @@ template <typename V> struct rbtree_iterator_s005e_9440 {
   explicit rbtree_iterator_s005e_9440(const rbtree_node_s005e_9440<V>* p) : mpNode((rbtree_node_s005e_9440<V>*)p) {}
   rbtree_iterator_s005e_9440(const rbtree_iterator_s005e_9440& x) : mpNode(x.mpNode) {}
   rbtree_iterator_s005e_9440& operator++() {
-    mpNode = (rbtree_node_s005e_9440<V>*)RBTreeIncrement(mpNode);
+    mpNode = (rbtree_node_s005e_9440<V>*)RBTreeIncrement((RBNode *)mpNode);
     return *this;
   }
 };
@@ -339,7 +337,7 @@ class rbtree_s005e_9440 {
   typedef K key_type;
   typedef E extract_key;
   C mCompare;
-  rbtree_node_base_s005e_9440 mAnchor;
+  eastl::rbtree_node_base mAnchor;
   size_t mnSize;
   allocator_s005e_9440 mAllocator;
 
@@ -394,7 +392,7 @@ template <typename K, typename V, typename C, typename E>
 typename rbtree_s005e_9440<K, V, C, E>::iterator rbtree_s005e_9440<K, V, C, E>::lower_bound(const key_type& key) {
   extract_key extractKey;
   node_type* pCurrent = (node_type*)mAnchor.mpNodeParent;
-  rbtree_node_base_s005e_9440* pRangeEnd = &mAnchor;
+  eastl::rbtree_node_base* pRangeEnd = &mAnchor;
   while (pCurrent) {
     if (!mCompare(extractKey(pCurrent->mValue), key)) {
       pRangeEnd = pCurrent;
@@ -441,7 +439,7 @@ rbtree_s005e_9440<K, V, C, E>::DoInsertValue(const value_type& value, true_type)
   pParent = pLowerBound;
   if (bValueLessThanNode) {
     if (pLowerBound != (node_type*)mAnchor.mpNodeLeft)
-      pLowerBound = (node_type*)RBTreeDecrement(pLowerBound);
+      pLowerBound = (node_type*)eastl::RBTreeDecrement(pLowerBound);
     else {
       const iterator itResult(DoInsertValueImpl(pLowerBound, value, false));
       return pair_s005e_9440<iterator, bool>(itResult, true);
@@ -619,10 +617,7 @@ void  WStr_Format(WStr*, const wchar_t*, ...);                  // 0041e050
 void  WStr_Format2(WStr*, const wchar_t*, ...);                 // 004e0850
 const wchar_t* eastl_search(const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*);   // 005e8ff0
 void  ConvertToString16(WStr* dst, NStr* src);                  // 0093c6d0
-struct RandomLCG {
-    uint Uniform(uint n);   // 0x00a68fb0
-};
-extern RandomLCG gMathRandom;                                   // 01601760
+extern EA::Random::RandomLinearCongruential gMathRandom;                                   // 01601760
 extern WStr gDefaultName;                                       // 015f0a1c (begin) / 015f0a20 (end)
 struct ResKey { uint instance, type, group; };
 int  OpenRecordAsStream(const ResKey* key, void** stream);      // 00686490
@@ -654,7 +649,6 @@ struct cSPNameGenerator {
     void  LoadPropertyKey(void* props, uint id, WStrVec* out);
 };
 struct NameFlagsObj { char pad[0x24]; uint flags; };
-bool CheckFlag(void* a1, uint id, int a6);                      // 005e8e20
 void ReserveLists(void* a1, int a2, int* count, void** data);   // 006a0ae0 (cdecl)
 struct U16Pair { ushort first, second; };
 struct MapVal { char data[0x28]; MapVal(const MapVal&); };       // 005ea8f0
@@ -667,8 +661,6 @@ struct MapIter { MapNode* node; MapIter() {} MapIter(MapNode* n) : node(n) {} };
 struct InsertResult { MapNode* node; bool inserted; };
 struct UniqueKeysTag {};   // eastl::true_type (has_unique_keys)
 // RBTreeInsert (0x009216a0) is declared above as RBTreeInsert_009216a0 (C linkage).
-MapNode* RBTreeDecrement(MapNode*);                                            // 009215c0
-MapNode* RBTreeIncrement(MapNode*);                                            // 00921580
 static inline bool KeyLess(const U16Pair& a, const U16Pair& b)
 {
     return a.first < b.first || (!(b.first < a.first) && a.second < b.second);
@@ -740,10 +732,8 @@ struct StrSet {  // eastl::set<wstring>, anchor at +4, size at +0x14
 struct Random { uint32_t pad; };
 extern Random g_MathRandom;  // @ 0x01601760
 uint32_t RandomWeightedChoice(Random* r, uint32_t n, const float* w);  // @ 0x005e8ec0 (cdecl)
-struct RandomLCG_s005e_c030 { uint32_t Uniform(uint32_t n); };                      // @ 0x00a68fb0
-extern RandomLCG_s005e_c030 g_MathRandomLCG;                                       // @ 0x01601760
+extern EA::Random::RandomLinearCongruential g_MathRandomLCG;                                       // @ 0x01601760
 struct NodeBase : eastl::rbtree_node_base {};
-void* RBTreeIncrement(void* n);  // @ 0x00921580
 struct SpVecW {  // vector<wchar_t, sp_vector_allocator> (0x14 bytes)
   wchar_t* b; wchar_t* e; wchar_t* c; uint32_t alloc, pad;
   void DoInsertValue(wchar_t* pos, const wchar_t& v);  // @ 0x005e9a00
@@ -1163,7 +1153,7 @@ template eastl::VectorBase_s005e_8470<uint16_t>::VectorBase_s005e_8470(size_t, c
 void RandomizeDigits(eastl::wstring_s005e_8470& s) {
   bool bFirst = true;
   for (int pos = s.find_s005e_8470(L'#'); pos != -1; pos = s.find_s005e_8470(L'#')) {
-    s[pos] = (wchar_t)(L'0' + (bFirst ? (bFirst = false, gMathRandom.Uniform(9) + 1) : gMathRandom.Uniform(10)));
+    s[pos] = (wchar_t)(L'0' + (bFirst ? (bFirst = false, gMathRandom.RandomUint32Uniform(9) + 1) : gMathRandom.RandomUint32Uniform(10)));
   }
 }
 
@@ -1201,7 +1191,7 @@ template <typename K, typename V, typename C, typename E> typename rbtree_s005e_
 {
   extract_key extractKey;
   node_type* pCurrent = (node_type*)mAnchor.mpNodeParent;
-  rbtree_node_base_s005e_9440* pRangeEnd = &mAnchor;
+  eastl::rbtree_node_base* pRangeEnd = &mAnchor;
   while (pCurrent) {
     if (!mCompare(extractKey(pCurrent->mValue), key)) {
       pRangeEnd = pCurrent;
@@ -1414,9 +1404,9 @@ void cSPNameGenerator::LoadAll(void* obj, void* a1, int a2, int a3, int a4, void
     ReserveLists(a1, a2, &counts[0], &data[0]);
     ReserveLists(a1, a3, &counts[1], &data[1]);
     ReserveLists(a1, a4, &counts[2], &data[2]);
-    if (CheckFlag(a1, 0x6664a3f, a6))
+    if (HasEntry((int)a1, 0x6664a3f, a6))
         ((NameFlagsObj*)obj)->flags |= 1;
-    if (CheckFlag(a1, 0x6664a52, a6))
+    if (HasEntry((int)a1, 0x6664a52, a6))
         ((NameFlagsObj*)obj)->flags |= 2;
     char* dst = (char*)a5;
     for (int k = 0; k < 3; k++) {
@@ -1448,7 +1438,7 @@ WStr* cSPNameGenerator::CreateRandomCompoundName(WStr* ret, void* data, NameList
                         return ret;
                     }
                 } else {
-                    uint idx = gMathRandom.Uniform((uint)(L->v.e - L->v.b));
+                    uint idx = gMathRandom.RandomUint32Uniform((uint)(L->v.e - L->v.b));
                     WStr* s = &L->v.b[idx];
                     if (s != &parts[i])
                         parts[i].assign(s->b, s->e);
@@ -1557,9 +1547,9 @@ WStr* cSPNameGenerator::CreateRandomName(WStr* ret, WStrVec* names, bool allowDu
     do {
         uint cnt = (uint)(names->e - b);
         uint idx;
-        if ((uintptr_t)b == 0x101) idx = gMathRandom.Uniform(cnt);
-        else if ((uintptr_t)b == 0x203) idx = gMathRandom.Uniform(cnt);
-        else idx = gMathRandom.Uniform(cnt);
+        if ((uintptr_t)b == 0x101) idx = gMathRandom.RandomUint32Uniform(cnt);
+        else if ((uintptr_t)b == 0x203) idx = gMathRandom.RandomUint32Uniform(cnt);
+        else idx = gMathRandom.RandomUint32Uniform(cnt);
         b = names->b;
         elem = &b[idx];
         StrIter it;
@@ -1645,7 +1635,7 @@ InsertResult* U16Map::DoInsertValue(InsertResult* ret, const MapValueType* v, Un
     MapNode* pParent = pLowerBound;
     if (bValueLessThanNode) {
         if (pLowerBound != anchorLeft)
-            pLowerBound = RBTreeDecrement(pLowerBound);
+            pLowerBound = (MapNode *)(eastl::RBTreeDecrement((const eastl::rbtree_node_base *)pLowerBound));
         else {
             MapNode* n;
             DoInsertValueImpl(&n, pLowerBound, v, false);
@@ -1724,7 +1714,7 @@ MapNode** U16Map::insert(MapNode** ret, MapIter position, const MapValueType* v,
 {
     if (position.node != anchorRight && position.node != anchor()) {
         MapIter itNext(position);
-        itNext.node = RBTreeIncrement(itNext.node);
+        itNext.node = (MapNode *)(RBTreeIncrement((RBNode *)itNext.node));
         const bool bPositionLessThanValue = KeyLess(position.node->value.key, v->key);
         if (bPositionLessThanValue) {
             const bool bValueLessThanNext = KeyLessOOL(v->key, itNext.node->value.key);
@@ -1843,7 +1833,7 @@ void cSPNameGenerator_s005e_c030::FUN_005ec130(StrVec* names, NameGenData* data)
       p1 = ch;
     }
   }
-  for (eastl::rbtree_node_base* n = counts.anchor.mpNodeLeft; n != &counts.anchor; n = (eastl::rbtree_node_base*)RBTreeIncrement(n)) {
+  for (eastl::rbtree_node_base* n = counts.anchor.mpNodeLeft; n != &counts.anchor; n = (eastl::rbtree_node_base*)RBTreeIncrement((RBNode *)n)) {
     CountNode18* cn = (CountNode18*)n;
     Key2 k2 = cn->key.k2;
     int cnt = cn->count;
@@ -1955,7 +1945,7 @@ void* cSPNameGenerator_s005e_cf80::PickName(void* outRaw, void* a, void* b, void
   } while (!accepted);
   if (!accepted) {
     uint32_t fcnt = fallback->e - fallback->b;
-    uint32_t idx = g_MathRandomLCG.Uniform(fcnt);
+    uint32_t idx = g_MathRandomLCG.RandomUint32Uniform(fcnt);
     WStr_s005e_c030* f = &fallback->b[idx];
     if (f != &str) str.assign(f->b, f->e);
   }

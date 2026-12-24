@@ -40,6 +40,7 @@ static const float gMinusOneFloat = -1.0f;                                      
 #include "SP/cTerrainEditor.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
+#include "SP/cSPIdentity.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct BannerList {  // defined in SPGonzago/_at_00ba6750_b.cpp
     int FUN_00ba6dc0(unsigned int);  // 0x00ba6dc0
@@ -71,6 +72,7 @@ namespace SP {
 struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetNearClip(float);  // 0x007c4ba0
     void SetFarClip(float);  // 0x007c4bc0
+    void SetBasisPtr(void*);  // 0x007c4d00
 }; }
 namespace EA { namespace Random {
 struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
@@ -79,9 +81,6 @@ struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
 }; } }
 struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
     void Build(float*);  // 0x006b9440
-};
-struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void SetBasisPtr(void*);  // 0x007c4d00
 };
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
@@ -286,7 +285,6 @@ struct SceneKey {
 int __cdecl GetUniverseContext();                                    // 0x1021080
 uint32_t __cdecl GetPaletteItemPriority();                          // 0x00641770
 extern "C" bool __cdecl FUN_00b6e250() throw(...);                                         // 0x00b6e250
-uint32_t __cdecl FUN_00b6f0d0(uint32_t id);                          // 0x00b6f0d0
 struct GameNounManagerObj {
 };
 struct CivModeStrategyObj {
@@ -1454,7 +1452,7 @@ uint32_t cMilitaryAttackCityOrder::GetMissionKey()
     if (mMode == 1)
         return (mBanner_88 == 2) ? 0xfffff045u : (0xff577f34u + 0xfffff045u);
     if (mBanner_88 != 0xff576f79u && FUN_00b6e250())
-        return FUN_00b6f0d0(mBanner_88);
+        return SP::cSPIdentity::GetPackARGBFromColorID(mBanner_88);
     return 0xff576f79u;
 }
 
@@ -3391,7 +3389,7 @@ void cInterfaceState::UpdateTransition(unsigned int nElapsed, cViewer_s00dd_fbe0
     ((rw::math::fpu::Matrix33Template<float, 0>*)&xform.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(gIdentityRotation)));
     if (gInterfaceNotifier != nullptr)
         gInterfaceNotifier->OnTransform(&xform);
-    ((cViewerOps*)pViewer)->SetBasisPtr(&xform);
+    ((SP::cViewer*)pViewer)->SetBasisPtr(&xform);
 
     float fCurrent = mfValue28;
     if (fCurrent == -1.0f && mfValue2c > 0.0f) {

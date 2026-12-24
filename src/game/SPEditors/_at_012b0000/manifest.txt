@@ -1,33 +1,33 @@
 # source  symbol  va  flags
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b05d0@@YAXXZ  012b05d0  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b05f0@@YAXXZ  012b05f0  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b0c30@@YAXXZ  012b0c30  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b0c50@@YAXXZ  012b0c50  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b1290@@YAXXZ  012b1290  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b12b0@@YAXXZ  012b12b0  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b1920@@YAXXZ  012b1920  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b1940@@YAXXZ  012b1940  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b1fb0@@YAXXZ  012b1fb0  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b1fd0@@YAXXZ  012b1fd0  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b2640@@YAXXZ  012b2640  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b2660@@YAXXZ  012b2660  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b2cd0@@YAXXZ  012b2cd0  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b2cf0@@YAXXZ  012b2cf0  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b3360@@YAXXZ  012b3360  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b3380@@YAXXZ  012b3380  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b39f0@@YAXXZ  012b39f0  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b3a10@@YAXXZ  012b3a10  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b4050@@YAXXZ  012b4050  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b4070@@YAXXZ  012b4070  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b46e0@@YAXXZ  012b46e0  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b4700@@YAXXZ  012b4700  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?CrossGameData_InitProps@@YAXXZ  012b4a70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b4f40@@YAXXZ  012b4f40  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b4f60@@YAXXZ  012b4f60  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b55b0@@YAXXZ  012b55b0  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b55d0@@YAXXZ  012b55d0  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b5940@@YAXXZ  012b5940  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b5960@@YAXXZ  012b5960  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b5980@@YAXXZ  012b5980  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b5c70@@YAXXZ  012b5c70  /O2 /MD /Gy /EHsc /TP
-../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b5c90@@YAXXZ  012b5c90  /O2 /MD /Gy /EHsc /TP
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b05d0@@YAXXZ  012b05d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b05f0@@YAXXZ  012b05f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b0c30@@YAXXZ  012b0c30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b0c50@@YAXXZ  012b0c50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b1290@@YAXXZ  012b1290  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b12b0@@YAXXZ  012b12b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b1920@@YAXXZ  012b1920  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b1940@@YAXXZ  012b1940  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b1fb0@@YAXXZ  012b1fb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b1fd0@@YAXXZ  012b1fd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b2640@@YAXXZ  012b2640  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b2660@@YAXXZ  012b2660  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b2cd0@@YAXXZ  012b2cd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b2cf0@@YAXXZ  012b2cf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b3360@@YAXXZ  012b3360  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b3380@@YAXXZ  012b3380  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b39f0@@YAXXZ  012b39f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b3a10@@YAXXZ  012b3a10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b4050@@YAXXZ  012b4050  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b4070@@YAXXZ  012b4070  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b46e0@@YAXXZ  012b46e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b4700@@YAXXZ  012b4700  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?CrossGameData_InitProps@@YAXXZ  012b4a70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b4f40@@YAXXZ  012b4f40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b4f60@@YAXXZ  012b4f60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b55b0@@YAXXZ  012b55b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b55d0@@YAXXZ  012b55d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b5940@@YAXXZ  012b5940  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b5960@@YAXXZ  012b5960  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b5980@@YAXXZ  012b5980  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b5c70@@YAXXZ  012b5c70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_012b0000.cpp  ?FUN_012b5c90@@YAXXZ  012b5c90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

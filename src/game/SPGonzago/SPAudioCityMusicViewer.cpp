@@ -7,6 +7,7 @@
 #include <new>
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
+#include "SP/Accessor.h"
 struct cCityMusicNoteEditor {  // defined in SPGonzago/SPHerdEffects.cpp
     void SetSoundProperty(bool);  // 0x00ea3040
 };
@@ -757,16 +758,13 @@ struct PulseVec_s00ea_4cb0 {
     void erase(PulseRef_s00ea_4cb0* first, PulseRef_s00ea_4cb0* last);                 // 0x00e25bd0
 };
 
-struct cCityMusicNoteEditor_s00ea_4cb0 {
-    void FUN_00ea3f10();                          // 0x00ea3f10
-};
 
 struct Viewer_s00ea_4cb0 {
     char mPad00[0x18];
     int  mCount18;                                // +0x18
     char mPad1c[0xd8 - 0x1c];
     void* mpMusic;                                // +0xd8
-    cCityMusicNoteEditor_s00ea_4cb0* mpNoteEditor; // +0xdc
+    SP::Audio::cCityMusicNoteEditor* mpNoteEditor; // +0xdc
     PulseVec_s00ea_4cb0 mPulses;                  // +0xe0
     void Refresh();                               // 0x00ea4610
     void Follow();
@@ -813,7 +811,7 @@ void Viewer_s00ea_4cb0::Follow()
         v.mpBegin[i] = pNew;
     }
 
-    mpNoteEditor->FUN_00ea3f10();
+    mpNoteEditor->ReloadConfig();
     Refresh();
 }
 
@@ -871,19 +869,13 @@ bool Viewer_s00ea_4e60::FUN_00ea4e60(int id, void* arg)
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_148730c[];
 
-struct IRefCounted_s00ea_4f00 {
-    virtual void v00();                 // +0x00
-    virtual void AddRef();              // +0x04
-    virtual void Release();             // +0x08
-    bool IsActive();                    // 0x00810070 (plain member: retail calls it directly)
-};
 
 struct NoteEditor_s00ea_4f00 {
     char mPad00[0x14];
-    IRefCounted_s00ea_4f00* mpMusic;    // +0x14
+    cSPUILayout* mpMusic;    // +0x14
     char mPad18[0x54 - 0x18];
     bool mbFlag;                        // +0x54
-    bool SetMusic(IRefCounted_s00ea_4f00* pMusic, bool bFlag);   // 0x00ea4250
+    bool SetMusic(cSPUILayout* pMusic, bool bFlag);   // 0x00ea4250
 };
 
 struct MessageServer_s00ea_4f00 {
@@ -899,11 +891,10 @@ struct MessageServer_s00ea_4f00 {
     virtual void AddListener(void* pHandler, unsigned nMessage); // +0x24
 };
 
-void* MessageServerInstance();          // 0x0067dcc0
 
 struct Viewer_s00ea_4f00 {
     char mPad00[0xd8];
-    IRefCounted_s00ea_4f00* mpMusic;    // +0xd8
+    cSPUILayout* mpMusic;    // +0xd8
     NoteEditor_s00ea_4f00*  mpNoteEditor; // +0xdc
     char mPadE0[0xf8 - 0xe0];
     void*        mpListenerServer;      // +0xf8
@@ -913,15 +904,15 @@ struct Viewer_s00ea_4f00 {
     unsigned     mnListenerIndex;       // +0x108
     void Follow();                      // 0x00ea4cb0
     void SetActive(bool bActive);       // 0x00ea4330
-    bool SetMusic(IRefCounted_s00ea_4f00* pMusic);
+    bool SetMusic(cSPUILayout* pMusic);
 };
 // ---- items moved from slice s00ea4f00 end
 
 // @ 0x00ea4f00
-bool Viewer_s00ea_4f00::SetMusic(IRefCounted_s00ea_4f00* pMusic)
+bool Viewer_s00ea_4f00::SetMusic(cSPUILayout* pMusic)
 {
     bool bResult = false;
-    IRefCounted_s00ea_4f00* pOld = mpMusic;
+    cSPUILayout* pOld = mpMusic;
     if (pMusic != pOld) {
         if (pMusic)
             pMusic->AddRef();
@@ -930,7 +921,7 @@ bool Viewer_s00ea_4f00::SetMusic(IRefCounted_s00ea_4f00* pMusic)
             pOld->Release();
     }
     if (mpNoteEditor->SetMusic(pMusic, false)) {
-        MessageServer_s00ea_4f00* pServer = (MessageServer_s00ea_4f00*)MessageServerInstance();
+        MessageServer_s00ea_4f00* pServer = (MessageServer_s00ea_4f00*)SP::MessageServer();
         mpListenerServer = pServer;
         mpListenerOwner = this;
         mnListenerIds = (int)g_148730c;
@@ -941,7 +932,7 @@ bool Viewer_s00ea_4f00::SetMusic(IRefCounted_s00ea_4f00* pMusic)
                 pServer->AddListener(this, *(const unsigned*)((int)g_148730c + i));
         }
         Follow();
-        SetActive(mpMusic->IsActive());
+        SetActive(mpMusic->IsVisible());
         bResult = true;
     }
     return bResult;

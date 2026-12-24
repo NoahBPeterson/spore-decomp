@@ -18,6 +18,15 @@ typedef unsigned int (__cdecl* ReadTicksLow)(void);
 // Shared Havok 3.1 base declarations (hkVector4, hkTransform_s010e0000, hkCdBody_s010e0000, hkBool_s010e0000, hkArray, HK_TIMER_* ...).
 // Included before the local HK_TIMER_COMMAND macro so the file's own timer spelling stays in effect.
 #include "_at_010e0000/hk31_b005_mig.h"
+class hkCdBodyPairCollector_s010e0000;
+class hkCdBody_s010e0000;
+struct hkCollisionInput_s010e0000;
+void migBvTreeStaticGetPenetrations(hkCdBody_s010e0000 const &, hkCdBody_s010e0000 const &, hkCollisionInput_s010e0000 const &, hkCdBodyPairCollector_s010e0000 &);
+namespace hkMath { float atan2fApproximation(float, float); }
+class hkCdBody_s010e0000;
+class hkCdPointCollector_s010e0000;
+struct hkCollisionInput_s010e0000;
+void migBvTreeStaticGetClosestPoints(hkCdBody_s010e0000 const &, hkCdBody_s010e0000 const &, hkCollisionInput_s010e0000 const &, hkCdPointCollector_s010e0000 &);
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
@@ -916,8 +925,6 @@ hkCollisionAgent* hkShapeCollectionAgent::createListBAgent(const hkCdBody_s010e0
 void HK_CALL hkBvTreeAgent_flippedStaticGetPenetrations(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010e0000&, hkCdBodyPairCollector_s010e0000&);          // 0x010E15A0
 void HK_CALL hkBvTreeAgent_flippedStaticGetClosestPoints(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010e0000&, hkCdPointCollector_s010e0000&);           // 0x010E15E0
 void HK_CALL hkBvTreeAgent_flippedStaticLinearCast(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkLinearCastCollisionInput&, hkCdPointCollector_s010e0000&, hkCdPointCollector_s010e0000*);   // 0x010E1620
-void HK_CALL hkBvTreeAgent_staticGetPenetrations(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010e0000&, hkCdBodyPairCollector_s010e0000&);                // 0x010E5130
-void HK_CALL hkBvTreeAgent_staticGetClosestPoints(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010e0000&, hkCdPointCollector_s010e0000&);                  // 0x010E4D50
 hkCollisionAgent* HK_CALL hkBvTreeStreamAgent_createBvTreeShapeAgent(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010e0000&, hkContactMgr*);       // 0x010CEEA0
 hkCollisionAgent* HK_CALL hkBvTreeStreamAgent_createShapeBvAgent(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010e0000&, hkContactMgr*);          // 0x010CEB50
 enum { HK_SHAPE_ANY = -1, HK_SHAPE_CONVEX_TYPE = 1, HK_SHAPE_BV_TREE_TYPE = 0x18 };
@@ -935,16 +942,16 @@ void hkBvTreeAgent::registerPredictiveAgent(hkCollisionDispatcher_s010e0000* dis
 	dispatcher->registerCollisionAgent(funcs, HK_SHAPE_BV_TREE_TYPE, HK_SHAPE_CONVEX_TYPE);
 
 	funcs.m_createFunc = hkBvTreeStreamAgent_createShapeBvAgent;
-	funcs.m_getPenetrationsFunc = hkBvTreeAgent_staticGetPenetrations;
-	funcs.m_getClosestPointFunc = hkBvTreeAgent_staticGetClosestPoints;
+	funcs.m_getPenetrationsFunc = migBvTreeStaticGetPenetrations;
+	funcs.m_getClosestPointFunc = migBvTreeStaticGetClosestPoints;
 	funcs.m_linearCastFunc = hkMoppAgent::staticLinearCast;
 	funcs.m_isFlipped = hkBool_s010e0000(false);
 	funcs.m_isPredictive = hkBool_s010e0000(true);
 	dispatcher->registerCollisionAgent(funcs, HK_SHAPE_CONVEX_TYPE, HK_SHAPE_BV_TREE_TYPE);
 
 	funcs.m_createFunc = hkMoppAgent::createBvBvAgent;
-	funcs.m_getPenetrationsFunc = hkBvTreeAgent_staticGetPenetrations;
-	funcs.m_getClosestPointFunc = hkBvTreeAgent_staticGetClosestPoints;
+	funcs.m_getPenetrationsFunc = migBvTreeStaticGetPenetrations;
+	funcs.m_getClosestPointFunc = migBvTreeStaticGetClosestPoints;
 	funcs.m_linearCastFunc = hkMoppAgent::staticLinearCast;
 	funcs.m_isFlipped = hkBool_s010e0000(false);
 	funcs.m_isPredictive = hkBool_s010e0000(true);
@@ -1107,16 +1114,16 @@ void hkBvTreeAgent::registerAgent(hkCollisionDispatcher_s010e0000* dispatcher)
 	dispatcher->registerCollisionAgent(funcs, HK_SHAPE_BV_TREE_TYPE, HK_SHAPE_ANY);
 
 	funcs.m_createFunc = hkBvTreeAgent::createShapeBvAgent;
-	funcs.m_getPenetrationsFunc = hkBvTreeAgent_staticGetPenetrations;
-	funcs.m_getClosestPointFunc = hkBvTreeAgent_staticGetClosestPoints;
+	funcs.m_getPenetrationsFunc = migBvTreeStaticGetPenetrations;
+	funcs.m_getClosestPointFunc = migBvTreeStaticGetClosestPoints;
 	funcs.m_linearCastFunc = hkMoppAgent::staticLinearCast;
 	funcs.m_isFlipped = hkBool_s010e0000(false);
 	funcs.m_isPredictive = hkBool_s010e0000(false);
 	dispatcher->registerCollisionAgent(funcs, HK_SHAPE_ANY, HK_SHAPE_BV_TREE_TYPE);
 
 	funcs.m_createFunc = hkMoppAgent::createBvBvAgent;
-	funcs.m_getPenetrationsFunc = hkBvTreeAgent_staticGetPenetrations;
-	funcs.m_getClosestPointFunc = hkBvTreeAgent_staticGetClosestPoints;
+	funcs.m_getPenetrationsFunc = migBvTreeStaticGetPenetrations;
+	funcs.m_getClosestPointFunc = migBvTreeStaticGetClosestPoints;
 	funcs.m_linearCastFunc = hkMoppAgent::staticLinearCast;
 	funcs.m_isFlipped = hkBool_s010e0000(false);
 	funcs.m_isPredictive = hkBool_s010e0000(true);
@@ -4884,7 +4891,6 @@ extern "C" void hkBallSocketBuildJacobian(const hkVector4_s010eee10& pivotA, con
                                           const hkConstraintQueryIn_s010eee10& in, hkConstraintQueryOut_s010eee10& out);  // 0x010AB2D0
 namespace hkMath_s010eee10
 {
-	float atan2fApproximation(float x, float y);   // 0x0120ADB0
 }
 class hkRagdollConstraintData_s010eee10
 {
@@ -4995,7 +5001,7 @@ void hkRagdollConstraintData_s010eee10::buildJacobian(const hkConstraintQueryIn_
 
 		const float d1 = hkStoreF((c1z * planeAxisAinWorld.z + c1y * planeAxisAinWorld.y) + c1x * planeAxisAinWorld.x);
 		const float d2 = hkStoreF((planeAxisAinWorld.x * c2.x + planeAxisAinWorld.z * c2.z) + planeAxisAinWorld.y * c2.y);
-		info.m_computedAngle = hkMath_s010eee10::atan2fApproximation(d1, d2);
+		info.m_computedAngle = hkMath::atan2fApproximation(d1, d2);
 		info.m_constrainedDofW = twist_axis_ws;
 		info.m_tau = (sqrt((hkX87Real)tauMax) * in.m_tau) * tauMax;
 		hk1dAngularLimitBuildJacobian(info, in, out);
@@ -5220,7 +5226,6 @@ namespace hkInternalConstraintUtils_s010ef580
 }
 namespace hkMath_s010ef580
 {
-	float atan2fApproximation(float x, float y);   // 0x0120ADB0
 }
 class hkRagdollConstraintData_s010ef580
 {
@@ -5413,7 +5418,7 @@ void hkPoweredRagdollConstraintData_s010ef580::buildJacobian(const hkConstraintQ
 
 		const float d1 = (float)((c1y * planeAxisAinWorld.y + planeAxisAinWorld.z * c1z) + c1x * planeAxisAinWorld.x);
 		const float d2 = (planeAxisAinWorld.x * c2.x + planeAxisAinWorld.y * c2.y) + planeAxisAinWorld.z * c2.z;
-		info.m_computedAngle = hkMath_s010ef580::atan2fApproximation(d1, d2);
+		info.m_computedAngle = hkMath::atan2fApproximation(d1, d2);
 		info.m_constrainedDofW = twist_axis_ws;
 		info.m_tau = ((m_angularLimitsTauFactor * in.m_tau) * tauMax) * tauMax;
 		hk1dAngularLimitBuildJacobian(info, in, out);

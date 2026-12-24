@@ -24,6 +24,7 @@
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/Variant.h"
+bool CreateTempFileW(wchar_t *, wchar_t const *, wchar_t const *, wchar_t const *);
 struct cFeedManager_s00a9_adf0 {  // defined in Swarm/SmallFunctions.cpp
     bool CheckA();  // 0x00a9adf0
 };
@@ -217,8 +218,6 @@ struct String8Tmp {
 };
 }
 }
-extern "C" bool __cdecl CreateTempFileW(wchar_t* path, const wchar_t* dir, const wchar_t* prefix,
-                                        const wchar_t* suffix);  // 0x00932580
 namespace SP {
 namespace Pollen {
 extern "C" wchar_t* PTR_DAT_01520730;                            // temp-file prefix
@@ -1406,7 +1405,6 @@ struct IMessageServer {
     virtual int slot18(); virtual int slot1c(); virtual int slot20();
     virtual bool AddListener(void* listener, uint32_t id);          // 0x24
 };
-IMessageServer* GetMessageServer();   // SP::MessageServer 0x0067dcc0
 
 struct IMsgObj {
     virtual int slot00(); virtual int slot04(); virtual int slot08(); virtual int slot0c();
@@ -1465,7 +1463,7 @@ void cAssetCache::Init(cPollinator_s0061_4050* pollinator)
         gPFRecordReadFactory = f;
         mgr->RegisterFactory(true, gPFRecordReadFactory.p, 0);
     }
-    IMessageServer* ms = GetMessageServer();
+    IMessageServer* ms = (mig_00614050::IMessageServer *)SP::MessageServer();
     mpServer = ms;
     mpSelf = this;
     mpMessages = &kPollenMessages;
@@ -1521,14 +1519,14 @@ bool cAssetCache::HandleMessage(uint32_t id, void* msg)
                             r.ok = true;
                             r.lo = lo;
                             r.hi = hi;
-                            GetMessageServer()->PostMessage(0x9818ab6c, &r, 0);
+                            SP::MessageServer()->MessageSend(0x9818ab6c, &r, 0);
                             return false;
                         }
                     }
                     r.ok = false;
                     r.lo = lo;
                     r.hi = (uint32_t)(v >> 32);
-                    GetMessageServer()->PostMessage(0x9818ab6c, &r, 0);
+                    SP::MessageServer()->MessageSend(0x9818ab6c, &r, 0);
                 }
             }
         }

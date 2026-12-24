@@ -1,3 +1,4 @@
+#include "EA/Audio/Eapd/t_symbol.h"
 // src/game/SPAudio/eapdtext.cpp -- migrated from slice(s) s00a50150, s00a510e0, s00a4f1e0 by tools/migrate/rewrite.py
 // Object file: SPAudio/eapdtext.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -10,6 +11,29 @@
 #include <string.h>
 #include "EA/Variant.h"
 #include <stdarg.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_atom; }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_binbuf; }}}
+namespace EA { namespace Audio { namespace Eapd { void binbuf_add(EA::Audio::Eapd::t_binbuf *, int, EA::Audio::Eapd::t_atom const *); }}}
+namespace EA { namespace Audio { namespace Eapd { class _outlet; }}}
+namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet *, float); }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_text; }}}
+namespace EA { namespace Audio { namespace Eapd { void glist_retext(EA::Audio::Eapd::t_glist *, EA::Audio::Eapd::t_text *); }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_atom; }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_gatom; }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; }}}
+namespace EA { namespace Audio { namespace Eapd { void gatom_param(EA::Audio::Eapd::t_gatom *, EA::Audio::Eapd::t_symbol, int, EA::Audio::Eapd::t_atom *); }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_gatom; }}}
+namespace EA { namespace Audio { namespace Eapd { void gatom_properties(EA::Audio::Eapd::t_gatom *); }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; }}}
+namespace EA { namespace Audio { namespace Eapd { void canvas_deletelinesforio(EA::Audio::Eapd::t_glist *, void *, void *, void *); }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; }}}
+namespace EA { namespace Audio { namespace Eapd { void canvas_fixlinesfor(EA::Audio::Eapd::t_glist *, void *); }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; }}}
+namespace EA { namespace Audio { namespace Eapd { EA::Audio::Eapd::t_class * class_new(EA::Audio::Eapd::t_symbol, void *, void *, int, int, int); }}}
+namespace EA { namespace Audio { namespace Eapd { class _class; }}}
+namespace EA { namespace Audio { namespace Eapd { void gfxstub_new(EA::Audio::Eapd::_class **, void *, char const *); }}}
 extern "C" void FUN_00a4a470(void* gl) throw(...);  // 0x00a4a470 canvas_setcurrent
 extern "C" void FUN_00a4a480(void* gl) throw(...);  // 0x00a4a480 canvas_unsetcurrent
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
@@ -59,12 +83,9 @@ struct t_object_s00a4f620 {
 
 extern "C" int g_167545c;
 
-extern "C" void __cdecl FUN_00a49570(void* to, float f);
 
 // callees shared by 0x00a4f7e0 and 0x00a4f840
-extern "C" void FUN_00a471a0(void*, void*, void*);
 
-extern "C" void FUN_00a4d3e0(void*, void*);
 
 struct t_atom_s00a4f840 { int a_type; int a_w; int a_pad; };
 
@@ -85,7 +106,7 @@ extern "C" void __cdecl FUN_00a4f620(t_object_s00a4f620* x, float f)
     t_outlet_s00a4f620* o = x->mpOutlet;
     if (++g_167545c < 1000) {
         for (t_outconnect_s00a4f620* oc = o->o_connections; oc; oc = oc->oc_next) {
-            FUN_00a49570(oc->oc_to, f);
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet *)oc->oc_to, f);
         }
     }
     --g_167545c;
@@ -94,8 +115,8 @@ extern "C" void __cdecl FUN_00a4f620(t_object_s00a4f620* x, float f)
 // @ 0x00a4f7e0
 void FUN_00a4f7e0(void* param1, void* param2, void* param3, void* param4, void* param5)
 {
-    FUN_00a471a0(*(void**)((char*)param1 + 8), param4, param5);
-    FUN_00a4d3e0(*(void**)((char*)param1 + 48), param1);
+    EA::Audio::Eapd::binbuf_add((EA::Audio::Eapd::t_binbuf *)(*(void**)((char*)param1 + 8)), (int)param4, (const EA::Audio::Eapd::t_atom *)param5);
+    EA::Audio::Eapd::glist_retext((EA::Audio::Eapd::t_glist *)(*(void**)((char*)param1 + 48)), (EA::Audio::Eapd::t_text *)param1);
 }
 
 // @ 0x00a4f840
@@ -104,8 +125,8 @@ extern "C" void __cdecl FUN_00a4f840(t_text_s00a4f840* x)
     t_atom_s00a4f840 a;
     a.a_type = 4;
     a.a_w = 0;
-    FUN_00a471a0(x->te_binbuf, (void*)1, &a);
-    FUN_00a4d3e0(x->te_glist, x);
+    EA::Audio::Eapd::binbuf_add((EA::Audio::Eapd::t_binbuf *)x->te_binbuf, (int)((void*)1), (const EA::Audio::Eapd::t_atom *)&a);
+    EA::Audio::Eapd::glist_retext((EA::Audio::Eapd::t_glist *)x->te_glist, (EA::Audio::Eapd::t_text *)x);
 }
 
 namespace EA {
@@ -137,10 +158,6 @@ enum {
     T_ATOM    = 3
 };
 
-struct t_symbol {
-    uint32_t    mHash;     // +0x00
-    const char* mpName;    // +0x04
-};
 
 struct t_symret : t_symbol {
     t_symret() {}
@@ -363,8 +380,6 @@ extern "C" void      FUN_00a4c690(t_gobj* obj, t_glist* gl, int flag) throw(...)
 void      canvas_startmotion(t_glist* gl);                                   // 0x00a4d230
 void      canvas_resortinlets(t_glist* gl);                                  // 0x00a4d4d0
 void      canvas_resortoutlets(t_glist* gl);                                 // 0x00a4d6a0
-void      canvas_fixlinesfor(t_glist* gl, t_text* x);                        // 0x00a4b400
-void      canvas_deletelinesforio(t_glist* gl, t_text* x, t_inlet* in, t_outlet* out); // 0x00a4b2f0
 void      canvas_restoreconnections(t_glist* gl);                            // 0x00a4e320
 void      canvas_updatewindowlist();                                         // 0x00a4c140
 extern "C" int       canvas_isopen(t_glist* gl) throw(...);                                 // 0x00a4ad50
@@ -389,7 +404,6 @@ int       sys_hostfontsize(int font);                                        // 
 void      sys_gui(const char* fmt, ...);                                     // 0x00c2e4e0
 void      sys_queuegui(void* client, t_glist* glist, void* fn);              // 0x00c2e4e0
 void      sys_unqueuegui(void* x);
-void      gfxstub_new(void* key, void* arg, const char* s);                  // 0x00a4c470
 void      gfxstub_deleteforkey(void* key);                                   // 0x00a4c170
 
 extern "C" void      clock_free(void* c) throw(...);                                               // 0x00a49260
@@ -947,13 +961,13 @@ void gatom_param(t_gatom* x, t_symbol, int argc, t_atom* argv)
     if (!*symfrom.mpName && *x->a_symfrom.mpName) {
         inlet_new(x, x, s_, s_);
     } else if (*symfrom.mpName && !*x->a_symfrom.mpName && x->te_inlet) {
-        canvas_deletelinesforio(x->a_glist, x, x->te_inlet, 0);
+        EA::Audio::Eapd::canvas_deletelinesforio(x->a_glist, x, x->te_inlet, 0);
         inlet_free(x->te_inlet);
     }
     if (!*symto.mpName && *x->a_symto.mpName) {
         outlet_new(x, s_);
     } else if (*symto.mpName && !*x->a_symto.mpName && x->te_outlet) {
-        canvas_deletelinesforio(x->a_glist, x, 0, x->te_outlet);
+        EA::Audio::Eapd::canvas_deletelinesforio(x->a_glist, x, 0, x->te_outlet);
         outlet_free(x->te_outlet);
     }
 
@@ -1082,7 +1096,7 @@ void gatom_properties(t_gatom* x)
     sprintf(buf, "pdtk_gatom_dialog %%s %d %g %g %d %s %s %s\n",
             x->te_width, x->a_draglo, x->a_draghi, x->a_wherelabel,
             NameOf(gatom_escapit(x->a_label)), pSymFrom, pSymTo);
-    gfxstub_new(x, x, buf);
+    EA::Audio::Eapd::gfxstub_new((EA::Audio::Eapd::_class **)x, x, buf);
 }
 
 static __forceinline int MaxInt(int a, int b) { return a > b ? a : b; }
@@ -1344,7 +1358,6 @@ void text_setto(t_text* x, t_glist* glist, const char* buf, int bufsize)
 // class registration (g_text_setup)
 extern t_class* spMessageClass;       // 0x016754fc
 extern t_class* spMessresponderClass; // 0x016754f8
-t_class* class_new(t_symbol name, void* newmethod, void* freemethod, int size, int flags, ...);
 bool     class_addbang(t_class* c, void* fn);
 bool     class_doaddfloat(t_class* c, void* fn);
 bool     class_addsymbol(t_class* c, void* fn);
@@ -1360,9 +1373,7 @@ void     messresponder_bang();
 void     messresponder_float();
 void     messresponder_list();     // 0x00a4f690
 void     messresponder_anything(); // 0x00a4f6c0
-void     FUN_00a503a0();  // gatom_param, 0x00a503a0
 extern "C" char g_01554380[]; // gatom_widgetbehavior, 0x01554380
-void     FUN_00a50a40();  // gatom_properties, 0x00a50a40
 
 // @ 0x00a516e0
 bool g_text_setup()
@@ -1371,10 +1382,10 @@ bool g_text_setup()
     t_symbol* s;
     bool ok = true;
     s = gensym(&tmp, "text");
-    gpTextClass = class_new(*s, 0, 0, 0x28, 0xb, 0);
+    gpTextClass = EA::Audio::Eapd::class_new(*s, 0, 0, 0x28, 0xb, 0);
     ok &= (gpTextClass != 0);
     s = gensym(&tmp, "message");
-    spMessageClass = class_new(*s, 0, (void*)clock_free_msg, 0x38, 3, 0);
+    spMessageClass = EA::Audio::Eapd::class_new(*s, 0, (void*)clock_free_msg, 0x38, 3, 0);
     ok &= (spMessageClass != 0);
     ok &= class_addbang(spMessageClass, (void*)message_bang);
     ok &= class_doaddfloat(spMessageClass, (void*)message_float);
@@ -1398,7 +1409,7 @@ bool g_text_setup()
     s = gensym(&tmp, "adddollsym");
     ok &= class_addmethod(spMessageClass, (void*)message_adddollsym, *s, 2, 0);
     s = gensym(&tmp, "messresponder");
-    spMessresponderClass = class_new(*s, 0, 0, 0x28, 1, 0);
+    spMessresponderClass = EA::Audio::Eapd::class_new(*s, 0, 0, 0x28, 1, 0);
     ok &= (spMessresponderClass != 0);
     ok &= class_addbang(spMessresponderClass, (void*)messresponder_bang);
     ok &= class_doaddfloat(spMessresponderClass, (void*)messresponder_float);
@@ -1406,7 +1417,7 @@ bool g_text_setup()
     ok &= class_addlist(spMessresponderClass, (void*)messresponder_list);
     ok &= class_addanything(spMessresponderClass, (void*)messresponder_anything);
     s = gensym(&tmp, "gatom");
-    gpGatomClass = class_new(*s, 0, (void*)gatom_free, 0x90, 0xb, 0);
+    gpGatomClass = EA::Audio::Eapd::class_new(*s, 0, (void*)gatom_free, 0x90, 0xb, 0);
     ok &= (gpGatomClass != 0);
     ok &= class_addbang(gpGatomClass, (void*)gatom_bang);
     ok &= class_doaddfloat(gpGatomClass, (void*)gatom_float);
@@ -1416,9 +1427,9 @@ bool g_text_setup()
     s = gensym(&tmp, "click");
     ok &= class_addalias(gpGatomClass, (void*)gatom_click, *s, 1, 1, 1, 1, 1, 0);
     s = gensym(&tmp, "param");
-    ok &= class_addmethod(gpGatomClass, (void*)FUN_00a503a0, *s, 9, 0);
+    ok &= class_addmethod(gpGatomClass, (void*)EA::Audio::Eapd::gatom_param, *s, 9, 0);
     class_setwidget(gpGatomClass, (t_widgetbehavior*)g_01554380);
-    new_anything(gpGatomClass, (void*)FUN_00a50a40);
+    new_anything(gpGatomClass, (void*)EA::Audio::Eapd::gatom_properties);
     return ok;
 }
 
@@ -1454,7 +1465,7 @@ void text_displace(t_text* x, t_glist* glist, int dx, int dy)
         t_rtext* y = glist_findrtext_00a4efb0(glist, x);
         rtext_displace(y, dx, dy);
         text_drawborder(x, glist, rtext_gettag(y), rtext_width(y), rtext_height(y), 0);
-        canvas_fixlinesfor(glist_getcanvas(glist), x);
+        EA::Audio::Eapd::canvas_fixlinesfor(glist_getcanvas(glist), x);
     }
 }
 

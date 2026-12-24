@@ -2,6 +2,7 @@
 #include "types.h"
 #include <stddef.h>
 #include "SP/cGameNounManager.h"
+#include "SP/GonzagoSystems.h"
 
 void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 void  operator delete[](void* p);                                                                            // 0x00f47380
@@ -241,7 +242,7 @@ struct SgVec3 {
 
 struct SgModel;
 
-namespace SP { void*     __cdecl ObstacleManager(); }                                          // 0x00b3d3c0
+namespace SP {  }                                          // 0x00b3d3c0
 
 struct SgObstacleMgr {
     uint64_t FUN_00b72410(uint32_t a, uint32_t b);                         // 0x00b72410 (ret 8)

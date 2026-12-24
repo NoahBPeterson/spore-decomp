@@ -24,6 +24,7 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cSPUIEventLog.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct MissionWideString;
@@ -41,9 +42,6 @@ struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpecie
 }; }
 struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
     unsigned int SortBanners();  // 0x00b8de30
-};
-struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
-    bool ModifyEventText(unsigned int, wchar_t const*);  // 0x00dd6df0
 };
 class Key;
 struct cKey3;
@@ -1806,7 +1804,7 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
             WStr text;
             ((::cSPMission_s00c4_7a10*)mi)->GetText((MissionWideString*)(0x959d4317), (int)(&text));
             void* ev = GetEventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-            ((::cSPUIEventLog_s00dd_6a70*)GetEventLog())->ModifyEventText((unsigned int)(ev), (wchar_t const*)(text.mpBegin));
+            ((::SP::cSPUIEventLog*)GetEventLog())->ModifyEventText((unsigned int)(ev), (wchar_t const*)(text.mpBegin));
             ((::O_00c48e50*)mi)->push((unsigned int)(ev));
         }
         break;

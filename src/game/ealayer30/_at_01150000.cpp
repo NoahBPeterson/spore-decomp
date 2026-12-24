@@ -7,11 +7,11 @@
 #include <xmmintrin.h>
 #include <intrin.h>
 #include "sse_helpers.h"
+double iat_floor(double);
 
 #define NOINLINE __declspec(noinline)
 
 extern "C" double __cdecl fabs(double);
-extern "C" double __cdecl iat_floor(double);            // 0x011e0906
 #pragma intrinsic(fabs)
 extern "C" void* __cdecl memset(void* dst, int value, unsigned size);  // 0x011e073e
 #pragma function(memset)

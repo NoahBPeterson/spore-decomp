@@ -36,8 +36,7 @@ namespace SP {
 int GetEltCount(const cMeshData* meshData, tMDElementClass eltClass);                                  // 0x0071dd80
 // Index of the first element array matching every given field (kMDSemanticNA, number -1, kMDDataTypeNA and
 // kMDElementClassNA match anything), -1 if none.
-int FindEltArrayIndex(const cMeshData* meshData, tMDSemantic semantic, int number, tMDDataType type,
-                      tMDElementClass eltClass);                                                       // 0x0071ddc0
+int FindEltArrayIndex(const cMeshData* meshData, tMDSemantic semantic, int number, tMDDataType type, tMDElementClass eltClass); // 0x0071ddc0
 // Index of the format entry of section `section` whose element array is eltArray, -1 if none.
 int GetFormatIndex(const cMeshData* meshData, int section, int eltArray);                              // 0x0071e040
 // Appends to out the indices of the primitives of section `section` with type primType and subset `subset`

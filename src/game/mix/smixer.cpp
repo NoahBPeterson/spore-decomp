@@ -4,6 +4,10 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+struct MpegDecoderState_s01159630;
+void * MpegBase_Init(MpegDecoderState_s01159630 *, int, int);
+namespace rw { namespace audio { namespace core { struct MpegListNode; }}}
+namespace rw { namespace audio { namespace core { void MpegList_Insert(void **, rw::audio::core::MpegListNode *); }}}
 using rw::audio::core::System;
 
 // unnamed retail callees and globals (address in the comment)
@@ -46,8 +50,6 @@ extern "C" uint8_t g_16e7c23;     // 0x16e7c23  per-voice flag byte
 struct MixInstanceInit {     // argument block for a decoder factory
     int p4, p5, p7, p8, p9, p10, voice, flag, p11, out;
 };
-void  FUN_011596d0(void*, void*);                  // 0x11596d0
-void  FUN_01159630(void*, int, int);               // 0x1159630
 typedef int (__cdecl *MixDecodeFn)(void*, void*);
 
 
@@ -99,7 +101,7 @@ extern "C" void MIX_playinit(int voice, int fmt, int a3, int a4, int a5, int a6,
         *(uint8_t*)((char*)v->p48 + 0x1a) = a12;
         ((MixDecodeFn)g_16e8088[sel])(v->p48, &init);
         v->f44 = init.out;
-        FUN_011596d0(&v->p40, v->p48);
+        rw::audio::core::MpegList_Insert(&v->p40, (rw::audio::core::MpegListNode *)v->p48);
     }
 
     if (a6 != 0) {
@@ -110,8 +112,8 @@ extern "C" void MIX_playinit(int voice, int fmt, int a3, int a4, int a5, int a6,
         *(int*)((char*)ts + 4) = 0;
         *(uint16_t*)((char*)v->p4c + 0x18) = 200;
         *(uint8_t*)((char*)v->p4c + 0x1a) = a12;
-        FUN_01159630(v->p4c, a6, voice);
-        FUN_011596d0(&v->p40, v->p4c);
+        MpegBase_Init((MpegDecoderState_s01159630 *)v->p4c, a6, voice);
+        rw::audio::core::MpegList_Insert(&v->p40, (rw::audio::core::MpegListNode *)v->p4c);
     }
     v->state = 1;
 }

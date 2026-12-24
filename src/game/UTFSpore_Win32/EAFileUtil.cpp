@@ -10,13 +10,13 @@
 #include <direct.h>
 #include <sys/stat.h>
 #include <wchar.h>
+#include "rw/core/filesys/DeviceDriver.h"
+int GetTempDirectoryPath(wchar_t *);
 extern "C" bool EnsureTrailingPathSeparator(unsigned short*, int) throw(...);  // 0x0092fe00
 
 // Helpers the bodies below call, declared the way the rest of this translation unit declares them.
 int Snprintf16(short* out, unsigned int count, const wchar_t* fmt, ...);   // 0x00939a30
 extern "C" __declspec(dllimport) __int64 __cdecl _time64(__int64*);         // CRT
-int __cdecl FUN_00932190(wchar_t* out);                                    // 0x00932190
-bool __cdecl FUN_009322e0(const wchar_t* path);                            // 0x009322e0
 void __cdecl FUN_00930dd0(const wchar_t* path, const wchar_t** outDir,
                           const wchar_t** outName, const wchar_t** outExt); // 0x00930dd0
 uint32_t __cdecl RemoveDirectoryRecursive(const wchar_t* path, char recursive); // 0x00932890
@@ -443,7 +443,7 @@ bool CreateTempFileW(wchar_t* path, const wchar_t* dir, const wchar_t* prefix, c
         suffix = L".tmp";
     if (dir == 0) {
         wchar_t tmp[260];
-        if (FUN_00932190(tmp) == 0)
+        if (GetTempDirectoryPath(tmp) == 0)
             return false;
         dir = tmp;
     }
@@ -592,7 +592,7 @@ bool CreateDirectoryPath(const wchar_t* path)
 
     bool result = true;
     if (p == pDir && *p != 0) {
-        result = FUN_009322e0(buf);
+        result = DirectoryCreate(buf);
         if (!result)
             return result;
     }
@@ -604,7 +604,7 @@ bool CreateDirectoryPath(const wchar_t* path)
             *f = L'\\';
             if (f >= pEnd)
                 return result;
-            if (!FUN_009322e0(buf)) {
+            if (!DirectoryCreate(buf)) {
                 result = false;
                 for (; f > p; f--) {
                     if (*f == L'\\') {

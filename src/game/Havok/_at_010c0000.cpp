@@ -1582,10 +1582,6 @@ extern "C" char g_14a2888[];   // hkCapsuleShape vtable
 extern "C" char g_13ef094[];   // hkReferencedObject vtable
 extern "C" char g_14a27e0[];   // "TtrcConvexVert"
 
-class hkThreadMemory_s010c19a0 { public:
-    void* allocateChunk(int nbytes, int alignment);                    // 0x0107daa0
-    void  deallocateChunk(void* p, int nbytes, int alignment) throw(); // 0x0107db10
-};
 
 struct __declspec(align(16)) hkVector4_s010c19a0
 {
@@ -1877,10 +1873,10 @@ static __forceinline void AssignArray_s010c19a0(hkArray_s010c19a0<T>& out, const
     {
         if ((out.m_capacityAndFlags & 0x80000000) == 0)
         {
-            hkThreadMemory_s010c19a0* const memory = (hkThreadMemory_s010c19a0*)TlsGetValue(g_hkThreadMemoryTls);
+            hkThreadMemory* const memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
             memory->deallocateChunk(out.m_data, out.getCapacity() * (int)sizeof(T), 0x14);
         }
-        hkThreadMemory_s010c19a0* const memory = (hkThreadMemory_s010c19a0*)TlsGetValue(g_hkThreadMemoryTls);
+        hkThreadMemory* const memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
         out.m_data = (T*)memory->allocateChunk(in.m_size * (int)sizeof(T), 0x14);
         out.m_capacityAndFlags = (out.m_capacityAndFlags & 0x40000000) | in.m_size;
     }
@@ -1912,12 +1908,12 @@ hkConvexVerticesShape_s010c19a0::~hkConvexVerticesShape_s010c19a0()
 {
     if ((m_planeEquations.m_capacityAndFlags & 0x80000000) == 0)
     {
-        hkThreadMemory_s010c19a0* mem = (hkThreadMemory_s010c19a0*)TlsGetValue(g_hkThreadMemoryTls);
+        hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
         mem->deallocateChunk(m_planeEquations.m_data, m_planeEquations.getCapacity() * 16, 0x14);
     }
     if ((m_rotatedVertices.m_capacityAndFlags & 0x80000000) == 0)
     {
-        hkThreadMemory_s010c19a0* mem = (hkThreadMemory_s010c19a0*)TlsGetValue(g_hkThreadMemoryTls);
+        hkThreadMemory* mem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
         mem->deallocateChunk(m_rotatedVertices.m_data, m_rotatedVertices.getCapacity() * 0x30, 0x14);
     }
     *(void**)this = g_13ef094;
@@ -5488,7 +5484,6 @@ public:
     virtual void* allocate(int size, int alignment);                  // +0x10
     virtual void  deallocate(void* ptr, int size, int alignment);     // +0x14
 };
-class hkThreadMemory_s010cfcf0 { public: void deallocateChunk(void* data, int size, int alignment); };  // 0x0107db10
 struct hkRefObject_s010cfcf0
 {
     void*    m_vtable;     // +0x00
@@ -5577,7 +5572,7 @@ void* hkAgentWrapper::FUN_010cfdb0(unsigned char flags)
     }
 
     {
-        hkThreadMemory_s010cfcf0* threadMemory = (hkThreadMemory_s010cfcf0*)TlsGetValue(g_hkThreadMemoryTls);
+        hkThreadMemory* threadMemory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
         threadMemory->deallocateChunk(object->m_data0c,
                                       (object->m_flags14 & 0x3fffffff) << 1, 0x14);
     }

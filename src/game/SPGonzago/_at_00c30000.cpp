@@ -82,6 +82,8 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cGameNounManager.h"
 #include "Simulator/cSpatialObject.h"
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT * CreateGameDataVector();
 struct IStreamB;
 class cGameData_s00b2_5c30;
 struct FieldVec;
@@ -352,7 +354,6 @@ struct C0EB0EA0 { void* Ctor(); };           // 0x00eb0ea0 cPlayerCityMusic ctor
 struct C0EAB410 { void* Ctor(uint32_t kind); }; // 0x00eab410 ctor
 struct C0C35320 { }; // 0x00c35320
 struct C0B7F1F0 { void* Build(); };          // 0x00b7f1f0 BuildSurfaceOrientation
-struct TagTarget { uint32_t Tag(void* obj, void* global, const wchar_t* name); }; // 0x00695b40
 struct FF367E0 {
     void Apply(void* obj);
 };
@@ -538,7 +539,6 @@ float  __cdecl GetPropFloat(void* src, u32 key, float def);
 u32    __cdecl FUN_00cee370();                 // 0x00cee370
 u8     __cdecl FUN_00c0c0e0();                 // 0x00c0c0e0
 u8     __cdecl FUN_00c0b7c0(u32 obj);          // 0x00c0b7c0
-extern "C" void   __cdecl CreateGameDataVector() throw(...);
 extern "C" void   __cdecl Fn_00d3d420() throw(...);
 extern "C" void   __cdecl FUN_00b1e500() throw(...);
 struct GDVec {
@@ -1033,7 +1033,7 @@ bool cGameBundle::IsState234()
 extern "C" bool FUN_00c35d90(void* self, void** obj) throw(...)
 {
     if (*obj)
-        ((TagTarget*)self)->Tag(*obj, &g_p15816b8, g_wcGameBundleContainer);
+        ((ProfileParent*)self)->AddChild((unsigned int)*obj, &g_p15816b8, g_wcGameBundleContainer);
     return true;
 }
 

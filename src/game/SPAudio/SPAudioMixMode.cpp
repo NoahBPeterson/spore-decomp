@@ -16,6 +16,15 @@
 #include "SP/cObstacleManager.h"
 #include "SP/cGameNounManager.h"
 #include "SP/GameNounManagerHelpers.h"
+#include "EA/Messaging/Server.h"
+#include "cSPVector3.h"
+#include "SP/GonzagoAccessor.h"
+#include "SP/GlobalProperty.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
+bool IsMixModeInactive(void *);
+bool Ability_7020(void *);
+namespace SP { void * TribeModeStrategy(); }
 struct cSPVector3;
 struct VPlanet {  // defined in SPGonzago/_at_00c709d0_b.cpp
     float FUN_00c709d0();  // 0x00c709d0
@@ -97,8 +106,6 @@ extern "C" char kDefaultPosX;                                                   
 extern "C" char kDefaultPosY;                                                         // 0x016c6ae0
 extern "C" char kDefaultPosZ;                                                         // 0x016c6ae4
 
-struct Server;
-Server* GetServer();                                                                  // 0x00883860
 extern "C" float VectorLength(float v) throw(...);                                                          // 0x0040ae50
 u32   GetEditorSurfaceType(float h);                                                  // 0x00576550
 void* GetActivePlanet();                                                              // 0x01021260
@@ -401,7 +408,7 @@ void cMixMode::ConfigurePrimitive()
 // @ 0x00a16e70
 bool PrimBase::Shutdown()
 {
-    Server* s = GetServer();
+    EA::Messaging::Server* s = EA::Messaging::GetServer();
     if (s != 0) {
         void* payload = this ? (char*)this + 4 : 0;
         ((void (__thiscall*)(void*, void*, u32, int))((*(void***)s)[0x2c / 4]))(
@@ -1046,20 +1053,11 @@ void Prim::Update11(float dt, u32 id)
 // Recurring engine entry points (the original VAs):
 //   0x00a16ed0  PrimBase::SetValue(this, float, int) (0x00a16f00 HandleMessage, 0x00a16f60 Init)
 //   0x0067dcc0  SP::MessageServer() -> server with Post(+0x20) and Send(+0x2c)
-void* __cdecl AppForAudio();                                          // 0x0067dd10
 void* __cdecl SpaceGameGet();                                         // 0x01002bd0
-void* __cdecl MsgServerForAudio();                                    // 0x0067dcc0
 void* __cdecl GetUFOSimulator();                                      // 0x00ffbe50
-void* __cdecl NounMgrForAudio();                                      // 0x00b3d300
-void* __cdecl GameTimeManager();                                      // 0x00b3d380
-void* __cdecl cTribeModeStrategy_Instance();                          // 0x00cd40b0
 void* __cdecl cCivModeStrategy_Get();                                 // 0x00cf74c0
-void* __cdecl AudioSysForAudio();                                     // 0x0067cb00
 void* __cdecl AppSimContext();                                        // 0x01021260
-void* __cdecl PlanetModelForAudio();                                  // 0x00b3d350
-void* __cdecl TerraformingManager();                                  // 0x00b3d430
 void* __cdecl ActivePlanet();                                         // 0x01021260
-void  __cdecl SetNamedFloat(u32 tag, float v);                        // 0x005ca880
 extern "C" float kF1;                                                // 0x01470f1c (2.0f)
 extern "C" float kF2;                                                // 0x013f4fd0
 extern "C" float kFa;                                                // 0x013eb95c (3.0f)
@@ -1130,7 +1128,7 @@ void __fastcall F_ea663f0(PrimBase* self, void* /*edx*/, float value, u32 id)
 {
     self->SetValue(value, (int)id);
 
-    AppStateObj_s00ea63f0* app = (AppStateObj_s00ea63f0*)AppForAudio();
+    AppStateObj_s00ea63f0* app = (AppStateObj_s00ea63f0*)SP::App();
     if (app->GetState() != 0x1654c05)
         return;
 
@@ -1162,7 +1160,7 @@ bool __fastcall Ability_6610(PrimBase* self, void* /*edx*/)
 {
     if (!self->Init())
         return false;
-    MsgServer_s00ea63f0* s = (MsgServer_s00ea63f0*)MsgServerForAudio();
+    MsgServer_s00ea63f0* s = (MsgServer_s00ea63f0*)SP::MessageServer();
     if (s == 0)
         return true;
     void* payload = self ? (char*)self + 4 : 0;
@@ -1174,7 +1172,7 @@ bool __fastcall Ability_6610(PrimBase* self, void* /*edx*/)
 // unregister the handler, then Shutdown
 bool __fastcall Ability_6660(PrimBase* self, void* /*edx*/)
 {
-    MsgServer_s00ea63f0* s = (MsgServer_s00ea63f0*)MsgServerForAudio();
+    MsgServer_s00ea63f0* s = (MsgServer_s00ea63f0*)SP::MessageServer();
     if (s != 0)
     {
         void* payload = self ? (char*)self + 4 : 0;
@@ -1197,9 +1195,8 @@ char __fastcall Ability_66a0(void* self, void* /*edx*/, u32 id, float* value)
 
 // @ 0x00ea6760
 // "the camera is close to the planet's model"
-struct Vec3_s00ea63f0 { float x, y, z; };
 struct ViewerObj_s00ea63f0 {
-    void GetCameraLocationInfo(Vec3_s00ea63f0* out, int a, int b, int c); // 0x007c3d30
+    void GetCameraLocationInfo(cSPVector3* out, int a, int b, int c); // 0x007c3d30
 };
 struct ViewObj_s00ea63f0 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -1222,7 +1219,7 @@ void __fastcall Ability_6760(PrimBase* self, void* /*edx*/, float value, u32 id)
 {
     self->SetValue(value, (int)id);
 
-    AppViewObj_s00ea63f0* app = (AppViewObj_s00ea63f0*)AppForAudio();
+    AppViewObj_s00ea63f0* app = (AppViewObj_s00ea63f0*)SP::App();
     ViewObj_s00ea63f0* view = (ViewObj_s00ea63f0*)app->GetView();
     if (view == 0)
         return;
@@ -1230,11 +1227,11 @@ void __fastcall Ability_6760(PrimBase* self, void* /*edx*/, float value, u32 id)
     if (viewer == 0)
         return;
 
-    Vec3_s00ea63f0 v;
+    cSPVector3 v;
     viewer->GetCameraLocationInfo(&v, 0, 0, 0);
     float d2 = v.x * v.x + v.z * v.z + v.y * v.y;
 
-    void* pm = PlanetModelForAudio();
+    void* pm = SP::PlanetModel();
     void* q = *(void**)((char*)pm + 0x24);
     if (q == 0)
         return;
@@ -1285,7 +1282,7 @@ bool __fastcall Ability_6ae0(PrimBase* self, void* /*edx*/)
     if (!self->Init())
         return false;
     void* payload = self ? (char*)self + 4 : 0;
-    MsgServer_s00ea63f0* s = (MsgServer_s00ea63f0*)MsgServerForAudio();
+    MsgServer_s00ea63f0* s = (MsgServer_s00ea63f0*)SP::MessageServer();
     s->Post(payload, 0x248975f);
     return true;
 }
@@ -1294,7 +1291,7 @@ bool __fastcall Ability_6ae0(PrimBase* self, void* /*edx*/)
 bool __fastcall Ability_6b20(PrimBase* self, void* /*edx*/)
 {
     void* payload = self ? (char*)self + 4 : 0;
-    MsgServer_s00ea63f0* s = (MsgServer_s00ea63f0*)MsgServerForAudio();
+    MsgServer_s00ea63f0* s = (MsgServer_s00ea63f0*)SP::MessageServer();
     s->Send(payload, 0x248975f, 0xffffd8f1);
     return self->ShutdownHandler();
 }
@@ -1336,7 +1333,7 @@ void __fastcall Ability_6c40(PrimBase* self, void* /*edx*/, float value, u32 id)
     case 1:
     {
         void* field = *(void**)((char*)planet + 0x13c);
-        void* tm = TerraformingManager();
+        void* tm = SP::TerraformingManager();
         if (tm == 0 || ((TerraObj_s00ea63f0*)tm)->F670(field) != 0)
         {
             if (*(u32*)((char*)field + 0xd0) != *(u32*)((char*)field + 0xd4))
@@ -1365,7 +1362,7 @@ struct GameTime_s00ea63f0 {
 };
 void __fastcall Ability_6dd0(PrimBase* self, void* /*edx*/, float value, u32 id)
 {
-    GameTime_s00ea63f0* g = (GameTime_s00ea63f0*)GameTimeManager();
+    GameTime_s00ea63f0* g = (GameTime_s00ea63f0*)SP::GameTimeManager();
     if (g == 0)
         return;
     if ((g->m48 & 1) != 0)
@@ -1462,12 +1459,12 @@ void __fastcall Ability_7190(PrimBase* self, void* /*edx*/, float value, u32 id)
     struct Tribe2 : Pad, Sub {};
 
     float r = kFf;
-    void* app = AppForAudio();
+    void* app = SP::App();
     if (((AppVtbl_s00ea63f0*)app)->GetState() == 0x1654c02)
     {
-        if (((Tribe2*)cTribeModeStrategy_Instance())->Has())
+        if (((Tribe2*)SP::TribeModeStrategy())->Has())
         {
-            r = ((Tribe2*)cTribeModeStrategy_Instance())->Get()->Value();
+            r = ((Tribe2*)SP::TribeModeStrategy())->Get()->Value();
             COMMIT(self, r);
             return;
         }
@@ -1511,11 +1508,11 @@ void __fastcall Ability_72a0(PrimBase* self, void* /*edx*/, float value, u32 id)
     self->SetValue(value, (int)id);
 
     float r = 0.0f;
-    void* app = AppForAudio();
+    void* app = SP::App();
     u32 st = ((AppVtbl_s00ea63f0*)app)->GetState();
     if (st == 0x1654c04 || st == 0x1654c05)
     {
-        void* n = NounMgrForAudio();
+        void* n = SP::NounManager();
         if (((NounMgr_s00ea63f0*)n)->Query() != 0)
             r = kFg;
     }
@@ -1549,7 +1546,7 @@ void __fastcall Ability_7870(PrimBase* self, void* /*edx*/, float value, u32 id)
 {
     self->SetValue(value, (int)id);
 
-    void* app = AppForAudio();
+    void* app = SP::App();
     void* a = ((AppVtbl_s00ea63f0*)app)->GetObj();
     if (a != 0)
     {
@@ -1570,14 +1567,14 @@ void __fastcall Ability_79a0(PrimBase* self, void* /*edx*/, float value, u32 id)
 {
     self->SetValue(value, (int)id);
 
-    void* n = NounMgrForAudio();
+    void* n = SP::NounManager();
     if (n != 0)
     {
         void* av = ((NounMgr_s00ea63f0*)n)->GetAv();
         if (av != 0)
         {
             void* r = ((Av_s00ea63f0*)av)->m.Get();
-            void* sys = AudioSysForAudio();
+            void* sys = SP::AudioSystem();
             COMMIT(self, (float)(((AudioSys_s00ea63f0*)sys)->Get()->Query(r) == 3));
         }
     }
@@ -1587,7 +1584,7 @@ void __fastcall Ability_79a0(PrimBase* self, void* /*edx*/, float value, u32 id)
 bool __fastcall Ability_7ab0(PrimBase* self, void* /*edx*/)
 {
     void* payload = self ? (char*)self + 4 : 0;
-    MsgServer_s00ea63f0* s = (MsgServer_s00ea63f0*)MsgServerForAudio();
+    MsgServer_s00ea63f0* s = (MsgServer_s00ea63f0*)SP::MessageServer();
     s->Post(payload, 0x553fe73);
     return self->Init();
 }
@@ -1596,7 +1593,7 @@ bool __fastcall Ability_7ab0(PrimBase* self, void* /*edx*/)
 bool __fastcall Ability_7ae0(PrimBase* self, void* /*edx*/)
 {
     void* payload = self ? (char*)self + 4 : 0;
-    MsgServer_s00ea63f0* s = (MsgServer_s00ea63f0*)MsgServerForAudio();
+    MsgServer_s00ea63f0* s = (MsgServer_s00ea63f0*)SP::MessageServer();
     s->Send(payload, 0x553fe73, 0xffffd8f1);
     return self->ShutdownHandler();
 }
@@ -1704,9 +1701,9 @@ void __fastcall Ability_7f70(PrimBase* self, void* /*edx*/, float value, u32 id)
         {
             out = ((UfoData_s00ea63f0*)o)->GetA();
             float* v = ((UfoData_s00ea63f0*)o)->GetB();
-            SetNamedFloat(0x41543a2d, v[0]);
-            SetNamedFloat(0x41543a2c, v[1]);
-            SetNamedFloat(0x41543a2f, v[2]);
+            SetGlobalProperty(0x41543a2d, v[0]);
+            SetGlobalProperty(0x41543a2c, v[1]);
+            SetGlobalProperty(0x41543a2f, v[2]);
         }
     }
     COMMIT(self, out);
@@ -1876,7 +1873,6 @@ struct cAudioSystem_s00ea8160 {
     virtual void SetObject(void* o);        // +0x28
 };
 cAudioAT* __cdecl GetSysAT();               // 0x00a206f0
-cAudioSystem_s00ea8160* __cdecl AudioSysForSetup();  // 0x0067cb00
 
 struct AudioSetup {
     uint32_t pad00[3];
@@ -1891,7 +1887,7 @@ struct AudioSetup {
 bool AudioSetup::Setup()
 {
     cAudioAT* at = GetSysAT();
-    cAudioSystem_s00ea8160* sys = AudioSysForSetup();
+    cAudioSystem_s00ea8160* sys = (cAudioSystem_s00ea8160 *)SP::AudioSystem();
     if (at != 0 && sys != 0) {
         if (mMixMgr) {
             mMixMgr->Shutdown();
@@ -1983,8 +1979,6 @@ struct MsgServerIface {
     virtual void m6(); virtual void m7();
     virtual void Send20(void* self, int id);         // +0x20
 };
-extern MsgServerIface* FUN_0067dcc0();       // 0x0067dcc0
-extern MsgServerIface* FUN_00883860();       // 0x00883860
 
 // @ 0x00ea8a90
 bool AudioSetup::FUN_00ea8a90(int id, int unused)
@@ -1992,7 +1986,7 @@ bool AudioSetup::FUN_00ea8a90(int id, int unused)
     bool ok = (id == 0x0578f803);
     if (ok) {
         Setup();
-        MsgServerIface* m = FUN_0067dcc0();
+        MsgServerIface* m = (MsgServerIface *)SP::MessageServer();
         m->Send14(0x07c7686f, 0, 0);
     }
     return ok;
@@ -2001,7 +1995,7 @@ bool AudioSetup::FUN_00ea8a90(int id, int unused)
 // @ 0x00ea8ad0
 bool AudioSetup::FUN_00ea8ad0()
 {
-    MsgServerIface* m = FUN_0067dcc0();
+    MsgServerIface* m = (MsgServerIface *)SP::MessageServer();
     m->Send20(this, 0x0578f803);
     return Setup();
 }
@@ -2014,7 +2008,6 @@ struct ManagerIface {
     virtual void m0(); virtual void m1(); virtual void m2();
     virtual void V0c(void* outField, void** outObj, int a, int b, int c, int d); // +0xc
 };
-extern ManagerIface* FUN_0067dcd0();         // 0x0067dcd0
 
 struct AudioObj {
     virtual void a0();  virtual void a1();  virtual void a2();  virtual void a3();
@@ -2043,7 +2036,7 @@ struct AudioObj {
 bool AudioObj::FUN_00ea8ed0()
 {
     SetVolume(0.0f);
-    MsgServerIface* server = FUN_00883860();
+    MsgServerIface* server = (MsgServerIface *)EA::Messaging::GetServer();
     if (server != 0) {
         // EA::Messaging::IHandlerRC is a secondary base of the audio-listener receiver at +0x04;
         // Send20 is Server::AddHandler(IHandlerRC*, id) at vtable slot 8 (+0x20).
@@ -2060,7 +2053,7 @@ bool AudioObj::FUN_00ea8ed0()
     }
 
     void* local = 0;
-    ManagerIface* mgr = FUN_0067dcd0();
+    ManagerIface* mgr = (ManagerIface *)SP::ResourceManager();
     if (local != 0) {
         void* tmp = local;
         local = 0;
@@ -2134,13 +2127,11 @@ struct cTribe_s00ea8160 {
 struct cRelationshipManager_s00ea8160 {
     float RelationshipBetween(void* a, void* b, void* c);   // 0x00d00d60
 };
-cRelationshipManager_s00ea8160* __cdecl GetRelMgr();        // 0x00b3d2c0
 
 struct cGameNounManager_s00ea8160 {
     int* GetGameDataVector(void (*a)(), void (*b)(), void (*c)(), void (*d)(), const void* tag); // 0x00b21340
     cTribe_s00ea8160* GetPlayerTribe();         // 0x00bfc5f0
 };
-cGameNounManager_s00ea8160* __cdecl GetNounMgr();          // 0x00b3d300
 
 // Ability object returned by the 0xea7040 lookup (position sub-object at +0x120).
 struct AbilityA {
@@ -2163,8 +2154,6 @@ struct AbilityB : IAbilityB {
 };
 AbilityA* __cdecl Ability_7040(int* vec, float* pos, int id);   // 0x00ea7040
 AbilityB* __cdecl Ability_5440(int* vec, float* pos, int id);   // 0x00ea5440
-extern "C" void FUN_00ea7020();                 // 0x00ea7020
-extern "C" void FUN_00ea5420();                 // 0x00ea5420
 
 extern "C" const char g_18c43e8[];
 struct Vector3_00ea8af0 {
@@ -2189,11 +2178,11 @@ void AudioObj::FUN_00ea8af0(float f, int a)
         pos[1] = p[1];
         pos[2] = p[2];
 
-        cGameNounManager_s00ea8160* nm = GetNounMgr();
+        cGameNounManager_s00ea8160* nm = (cGameNounManager_s00ea8160 *)SP::NounManager();
         int* vec = nm->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420,
                                          FUN_00acdff0, FUN_00b1e500,
                                          g_18c43e8);
-        AbilityA* ab = Ability_7040(vec + 1, pos, (int)FUN_00ea7020);
+        AbilityA* ab = Ability_7040(vec + 1, pos, (int)Ability_7020);
         if (ab != 0) {
             float* q = ab->mPos.GetPos();
             volume = (Vector3_00ea8af0(q) - Vector3_00ea8af0(pos)).Length();
@@ -2210,8 +2199,8 @@ void AudioObj::FUN_00ea8c30(float f, int a)
     if (GetAppObj()->GetLocation() != (const void*)&g_Mode2)
         return;
 
-    cGameNounManager_s00ea8160* nm = GetNounMgr();
-    cRelationshipManager_s00ea8160* rel = GetRelMgr();
+    cGameNounManager_s00ea8160* nm = (cGameNounManager_s00ea8160 *)SP::NounManager();
+    cRelationshipManager_s00ea8160* rel = (cRelationshipManager_s00ea8160 *)SP::RelationshipManager();
     if (nm == 0 || rel == 0)
         return;
 
@@ -2224,7 +2213,7 @@ void AudioObj::FUN_00ea8c30(float f, int a)
     int* vec = nm->GetGameDataVector(FUN_00cd7d10, FUN_00d3d420,
                                      FUN_00bf6e00, FUN_00b1e500,
                                      (const void*)0x01e4daae);
-    AbilityB* ab = Ability_5440(vec + 1, pos, (int)FUN_00ea5420);
+    AbilityB* ab = Ability_5440(vec + 1, pos, (int)IsMixModeInactive);
     cTribe_s00ea8160* owner = nm->GetPlayerTribe();
     if (ab == 0 || owner == 0)
         return;

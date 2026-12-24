@@ -13,6 +13,9 @@ extern "C" char vtbl_SlotMessage[];          // 0x013eb844 slot message vtable
 #include <intrin.h>
 #include "SP/Accessor.h"
 #include "SP/SlotMessage.h"
+#include "EA/Messaging/Server.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 void operator delete[](void*);  // 0x00f47380
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -55,20 +58,6 @@ struct IAppViewer {
     virtual void SetMainViewer(void*);  // 0x18
 };
 
-struct IMessageServer {
-    virtual void Slot00();
-    virtual void Slot04();
-    virtual void Slot08();
-    virtual void Slot0c();
-    virtual void Slot10();
-    virtual void PostMessage(int id, void* msg, int flags); // 0x14
-    virtual void Slot18();
-    virtual void Slot1c();
-    virtual void AddHandler(void* handler, int id);         // 0x20
-    virtual void Slot24();
-    virtual void Slot28();
-    virtual void RemoveHandler(void* handler, int id, int prio); // 0x2c
-};
 
 struct ICheatManager {
     virtual void Slot00();
@@ -126,7 +115,6 @@ struct CheatCmd : CmdBase {
     }
 };
 
-IMessageServer* GetModeMessageServer(); // 0x00883860
 IAppViewer* CreateCameraManager();      // 0x007c7700
 void ErrorNoSuchMode(const char* fmt);
 void* AppModeInfoUninitializedCopy(void* first, void* last, void* dest); // 0x007d8890
@@ -304,11 +292,11 @@ bool SP::cApp::Init()
             new (ALLOC_NAME, 0, 0, 0, 0) CheatCmd(this);
         }
         IHandlerRC* handler = reinterpret_cast<IHandlerRC*>(&mHandlerVtbl);
-        IMessageServer* server = (IMessageServer*)SP::MessageServer();
+        EA::Messaging::Server* server = (EA::Messaging::Server*)SP::MessageServer();
         server->AddHandler(handler, 0xd3c602);
-        server = (IMessageServer*)SP::MessageServer();
+        server = (EA::Messaging::Server*)SP::MessageServer();
         server->AddHandler(handler, 0xe11332);
-        server = (IMessageServer*)SP::MessageServer();
+        server = (EA::Messaging::Server*)SP::MessageServer();
         server->AddHandler(handler, 0xe11333);
         return true;
     }
@@ -518,13 +506,13 @@ bool SP::cApp::SwitchMode()
         return false;
     IAppMode* const mode = ((ModeVector_007d8470<cAppModeInfo>&)mAppModesBegin)[index].mpMode;
     mode->OnExit();
-    IMessageServer* const server = GetModeMessageServer();
+    EA::Messaging::Server* const server = EA::Messaging::GetServer();
     if (server) {
         Message_007d8470 message;
         message.mData[0].mUint32 = 0;
         message.mData[1].mUint32 = ((ModeVector_007d8470<cAppModeInfo>&)mAppModesBegin)[mModeIndex].mID;
-        server->PostMessage(0x212d3e7, &message, 0);
-        server->PostMessage(0x22d1adc, &message, 0);
+        server->MessageSend(0x212d3e7, &message, 0);
+        server->MessageSend(0x22d1adc, &message, 0);
     }
     mModeIndex = -1;
     return true;
@@ -565,19 +553,19 @@ void SP::cApp::ApplyAppMode(int index)
             previous = Modes_007d85b0(this)[mModeIndex].mID;
         }
         mModeIndex = index;
-        IMessageServer* const server = GetModeMessageServer();
+        EA::Messaging::Server* const server = EA::Messaging::GetServer();
         if (server) {
             ModeMessage_007d85b0 message;
             message.mMessage.mData[0].mUint32 = Modes_007d85b0(this)[mModeIndex].mID;
             message.mMessage.mData[1].mUint32 = previous;
-            server->PostMessage(0x212d3e7, &message.mMessage, 0);
+            server->MessageSend(0x212d3e7, &message.mMessage, 0);
         }
         Modes_007d85b0(this)[mModeIndex].mpMode->OnEnter();
         if (server) {
             ModeMessage_007d85b0 message;
             message.mMessage.mData[0].mUint32 = Modes_007d85b0(this)[mModeIndex].mID;
             message.mMessage.mData[1].mUint32 = previous;
-            server->PostMessage(0x22d1adc, &message.mMessage, 0);
+            server->MessageSend(0x22d1adc, &message.mMessage, 0);
         }
     }
 }
@@ -843,11 +831,11 @@ bool SP::cApp::Shutdown()
         return false;
     mInitialized = false;
     IHandlerRC* handler = reinterpret_cast<IHandlerRC*>(&mHandlerVtbl);
-    IMessageServer* server = (IMessageServer*)SP::MessageServer();
+    EA::Messaging::Server* server = (EA::Messaging::Server*)SP::MessageServer();
     server->RemoveHandler(handler, 0xd3c602, 0xffffd8f1);
-    server = (IMessageServer*)SP::MessageServer();
+    server = (EA::Messaging::Server*)SP::MessageServer();
     server->RemoveHandler(handler, 0xe11332, 0xffffd8f1);
-    server = (IMessageServer*)SP::MessageServer();
+    server = (EA::Messaging::Server*)SP::MessageServer();
     server->RemoveHandler(handler, 0xe11333, 0xffffd8f1);
     if (mModeIndex >= 0)
         reinterpret_cast<void(__thiscall*)(void*)>(mIAppVtbl[0x1c / 4])(this);

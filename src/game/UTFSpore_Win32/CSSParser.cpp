@@ -14,6 +14,8 @@
 #include "EA/XHTML/Style/Stylesheet.h"
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
+namespace EA { namespace XHTML { namespace Style { unsigned int MakeColor(unsigned char, unsigned char, unsigned char, unsigned char); }}}
+void __fastcall Fn8e2ed0(void *);
 namespace EA {
 namespace Allocator {
 struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocator.cpp
@@ -23,7 +25,6 @@ struct wstring {  // defined in SPBake/SPEditorValidity.cpp
     void push_back(wchar_t);  // 0x004f6510
 };
 unsigned int AppendWide(void*, unsigned short const*, unsigned int);  // 0x0092cb90
-void __fastcall Fn8e2ed0(void*);  // 0x008e2ed0
 
 extern "C" {
 size_t __cdecl wcslen(const wchar_t*);
@@ -2664,7 +2665,6 @@ Property5* CreatePropertyFunc_f5(StackAllocator5*, Setter5, float);
 Property5* CreatePropertyFunc_u5(StackAllocator5*, Setter5, unsigned);
 Property5* CreatePropertyFunc_L5(StackAllocator5*, Setter5, Length5);
 Property5* CreatePropertyFunc_v5(StackAllocator5*, Setter5);
-uint32_t MakeColor5(uint32_t a, uint32_t r, uint32_t g, uint32_t b);  // 0x008f2ce0
 
 // Clamp one rgb() channel into 0..255 before the byte conversion.
 static __forceinline float ClampChannel5(float v) {
@@ -2801,7 +2801,7 @@ bool Parser55::MatchColor(unsigned* pColor)
         return false;
     }
 
-    *pColor = MakeColor5(0xff, (unsigned char)ClampChannel5(channels[0]),
+    *pColor = EA::XHTML::Style::MakeColor(0xff, (unsigned char)ClampChannel5(channels[0]),
                          (unsigned char)ClampChannel5(channels[1]),
                          (unsigned char)ClampChannel5(channels[2]));
     return true;
@@ -3962,7 +3962,6 @@ extern "C" wchar16 gEmptyString[1];   // 0x01667bac
 extern "C" wchar16 gEmptyStringEnd;   // 0x01667bae
 extern "C" const char gPropertyTable[];  // 0x0154d020
 extern "C" const wchar16 gImportant[];   // 0x01439bd0
-void __fastcall Fn8e2ed0(void* pThis);   // 0x008e2ed0
 extern "C" int wcscmp(const wchar16* a, const wchar16* b);
 
 enum Units85 {

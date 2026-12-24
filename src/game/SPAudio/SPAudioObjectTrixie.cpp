@@ -10,6 +10,7 @@
 #include "EA/Audio/Eapd/EapdClass.h"
 #include "EA/Audio/Eapd/SymbolManager.h"
 #include <intrin.h>
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void *, unsigned int); }}}
 struct XmlReader_s0090_0690 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     int Name();  // 0x00900690
 };
@@ -603,7 +604,6 @@ struct Obj28_00a3fdc0 {
     void Fwd_00a3fd70();                        // 0xa3fd70 (__thiscall, no args)
 };
 
-extern void Fun_00a49650(void* a, int b);       // 0xa49650 (__cdecl, 2 args)
 
 struct Holder_00a3fdc0 {
     char pad_0x28[0x28];
@@ -614,7 +614,7 @@ struct Holder_00a3fdc0 {
 // @ 0x00a3fdc0
 void FUN_00a3fdc0(Holder_00a3fdc0* p) {
     ((Obj28_00a3fdc0*)p->f28)->Fwd_00a3fd70();
-    Fun_00a49650(p->f28, 0x34);
+    EA::Audio::Eapd::freebytes(p->f28, 0x34);
 }
 
 static __forceinline TrackEntry* UninitMoveTrackEntries(TrackEntry* first, TrackEntry* last, TrackEntry* dest)

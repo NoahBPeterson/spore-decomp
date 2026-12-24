@@ -12,6 +12,7 @@
 #include "SP/cSPEditorPaintTheme.h"
 #include "EA/Stopwatch.h"
 #include "Spui/cSPUICursorManager.h"
+#include "eastl/map.h"
 struct IItem;
 struct Params;
 struct T12;
@@ -760,23 +761,22 @@ struct Key3 {
     }
 };
 struct Entry { uint32_t a, b, c, d; };
-struct RBNode { RBNode* right; RBNode* left; RBNode* parent; uint32_t color; };
 namespace eastl {
-RBNode* RBTreeIncrement(RBNode*);
-void RBTreeErase(RBNode*, RBNode*);
-void RBTreeInsert(RBNode*, RBNode*, RBNode*, int);
+eastl::rbtree_node_base* RBTreeIncrement(eastl::rbtree_node_base*);
+void RBTreeErase(eastl::rbtree_node_base*, eastl::rbtree_node_base*);
+void RBTreeInsert(eastl::rbtree_node_base*, eastl::rbtree_node_base*, eastl::rbtree_node_base*, int);
 }
 struct Tag {};
-struct Iter { RBNode* n; Iter() {} Iter(const Iter& o) : n(o.n) {} };
-struct EvNode : RBNode { uint32_t key; RCRef val; };
+struct Iter { eastl::rbtree_node_base* n; Iter() {} Iter(const Iter& o) : n(o.n) {} };
+struct EvNode : eastl::rbtree_node_base { uint32_t key; RCRef val; };
 struct EvTree {
-    uint32_t first; RBNode anchor; uint32_t size; uint32_t alloc;
+    uint32_t first; eastl::rbtree_node_base anchor; uint32_t size; uint32_t alloc;
     Iter find(const uint32_t& k);
-    void DoNukeSubtree(RBNode* n);
+    void DoNukeSubtree(eastl::rbtree_node_base* n);
 };
-struct KNode : RBNode { Key3 key; RCRef val; };
+struct KNode : eastl::rbtree_node_base { Key3 key; RCRef val; };
 struct KTree {
-    uint32_t first; RBNode anchor; uint32_t size; uint32_t alloc;
+    uint32_t first; eastl::rbtree_node_base anchor; uint32_t size; uint32_t alloc;
     Iter find(const Key3& k);
     void erase(Iter* out, KNode* n);
     void DoNuke(KNode* n);
@@ -952,15 +952,15 @@ __declspec(noinline) void* __stdcall AllocKVNode(const KV* src) {
 
 // @ 0x642c10
 RCObj* Hub::FindA(uint32_t k) {
-    RBNode* n = AT(EvTree, 0x10).find(k).n;
-    if (n != (RBNode*)&AT(char, 0x14)) return ((EvNode*)n)->val.mp;
+    eastl::rbtree_node_base* n = AT(EvTree, 0x10).find(k).n;
+    if (n != (eastl::rbtree_node_base*)&AT(char, 0x14)) return ((EvNode*)n)->val.mp;
     return 0;
 }
 
 // @ 0x642c40
 RCObj* Hub::FindB(uint32_t k) {
-    RBNode* n = AT(EvTree, 0x2c).find(k).n;
-    if (n != (RBNode*)&AT(char, 0x30)) return ((EvNode*)n)->val.mp;
+    eastl::rbtree_node_base* n = AT(EvTree, 0x2c).find(k).n;
+    if (n != (eastl::rbtree_node_base*)&AT(char, 0x30)) return ((EvNode*)n)->val.mp;
     return 0;
 }
 
@@ -1035,7 +1035,7 @@ int Hub::PendingCount() {
 // @ 0x643080
 void KTree::erase(Iter* out, KNode* n) {
     --size;
-    RBNode* nx = eastl::RBTreeIncrement(n);
+    eastl::rbtree_node_base* nx = eastl::RBTreeIncrement(n);
     eastl::RBTreeErase(n, &anchor);
     if (n->val.mp) n->val.mp->Release();
     EASTL_allocator_deallocate(n);
@@ -1056,21 +1056,21 @@ void PoolList::erase(LNode** out, LIter pos) {
 
 // ---- hinted map insert (slice s00642530) -----------------------------------
 struct KVHintIter {
-    RBNode* mpNode;
-    explicit KVHintIter(RBNode* p) : mpNode(p) {}
+    eastl::rbtree_node_base* mpNode;
+    explicit KVHintIter(eastl::rbtree_node_base* p) : mpNode(p) {}
     KVHintIter(const KVHintIter& x) : mpNode(x.mpNode) {}
     KVHintIter& operator++() { mpNode = eastl::RBTreeIncrement(mpNode); return *this; }
 };
 struct KVHintResult { KVHintIter first; bool second; };
 struct KVHintMap {
-    uint32_t mCompare; RBNode mAnchor; uint32_t mnSize; uint32_t mAllocator;
-    RBNode* DoCreateNode(const KV& value);                                          // 0x006429d0
-    KVHintIter DoInsertNode(RBNode* pParent, const KV& value, bool bForceToLeft);   // 0x00642a30
+    uint32_t mCompare; eastl::rbtree_node_base mAnchor; uint32_t mnSize; uint32_t mAllocator;
+    eastl::rbtree_node_base* DoCreateNode(const KV& value);                                          // 0x006429d0
+    KVHintIter DoInsertNode(eastl::rbtree_node_base* pParent, const KV& value, bool bForceToLeft);   // 0x00642a30
     KVHintResult DoInsertUnique(const KV& value, Tag);                              // 0x00642b00
     KVHintIter DoInsertValue(KVHintIter position, const KV& value, Tag);            // 0x006433a0
-    __forceinline KVHintIter InsertToLeft(RBNode* pParent, const KV& value)
+    __forceinline KVHintIter InsertToLeft(eastl::rbtree_node_base* pParent, const KV& value)
     {
-        RBNode* const pNodeNew = DoCreateNode(value);
+        eastl::rbtree_node_base* const pNodeNew = DoCreateNode(value);
         eastl::RBTreeInsert(pNodeNew, pParent, &mAnchor, 0);
         ++mnSize;
         return KVHintIter(pNodeNew);
@@ -1085,7 +1085,7 @@ struct HubB {
 void Hub::Remove(const Key3* k) {
     KTree& t = AT(KTree, 0x48);
     Iter it = t.find(*k);
-    if (it.n != (RBNode*)&AT(char, 0x4c)) {
+    if (it.n != (eastl::rbtree_node_base*)&AT(char, 0x4c)) {
         KNode* n = (KNode*)it.n;
         n->val.mp->v2();
         Iter r;
@@ -1308,24 +1308,24 @@ static inline Iter* ZeroVal_00643ac0(RCRef* r, Iter* out) {
     r->mp = 0;
     return out;
 }
-static inline RBNode* EndNode_00643ac0(RBNode* a) {
+static inline eastl::rbtree_node_base* EndNode_00643ac0(eastl::rbtree_node_base* a) {
     Iter e; e.n = a;
     return e.n;
 }
 struct KVMap {
-    uint32_t first; RBNode anchor; uint32_t size; uint32_t alloc;
+    uint32_t first; eastl::rbtree_node_base anchor; uint32_t size; uint32_t alloc;
     Iter lower_bound(const Key3* k);
     RCRef* operator_idx(const Key3* k);
     void DoInsertValueHint(Iter* out, Iter hint, const KV* kv, Tag);
     void DoInsertValueHint_00643ac0(Iter* out, Iter hint, const KV* kv, Tag);
     Iter DoInsertValueHintK(Iter hint, const KV* kv, Tag);
-    void DoInsertValueImpl(Iter* out, RBNode* parent, const KV* kv, Tag);   // 0x00642a30
+    void DoInsertValueImpl(Iter* out, eastl::rbtree_node_base* parent, const KV* kv, Tag);   // 0x00642a30
     void DoInsertValue(Iter* out, const KV* kv, Tag);   // 0x00642b00
 };
 
 // @ 0x00643ac0
 RCRef* KVMap::operator_idx(const Key3* k) {
-    RBNode* n;
+    eastl::rbtree_node_base* n;
     {
         Iter it = lower_bound(k);
         n = it.n;
@@ -1360,9 +1360,9 @@ Profiler_s00644040* GetProfiler();                                              
 typedef VecT<Entry> VecE;
 template <> void VecT<Entry>::Reserve(uint32_t n);                       // 0x00642c70
 template <> void VecT<Entry>::DoInsertValue(Entry* pos, const Entry& v); // 0x006431b0
-struct UUNode : RBNode { uint32_t key; uint32_t val; };
+struct UUNode : eastl::rbtree_node_base { uint32_t key; uint32_t val; };
 struct MapUU {
-    uint32_t first; RBNode anchor; uint32_t size; uint32_t alloc;
+    uint32_t first; eastl::rbtree_node_base anchor; uint32_t size; uint32_t alloc;
     Iter DoInsertValueHint(Iter hint, const uint32_t* kv, Tag);
     uint32_t* operator_idx(const uint32_t* k);
 };
@@ -1433,19 +1433,19 @@ void Hub3::ClearAll() {
         RemoveHandler(h, AT(uint32_t, 0x68), AT(uint32_t, 0x6c), AT(uint32_t, 0x70), AT(uint32_t, 0x74));
     }
     EvTree* t0 = &AT(EvTree, 0x10);
-    t0->DoNukeSubtree(t0->anchor.parent);
-    t0->anchor.left = &t0->anchor;
-    t0->anchor.parent = 0;
-    *(uint8_t*)&t0->anchor.color = 0;
+    t0->DoNukeSubtree(t0->anchor.mpNodeParent);
+    t0->anchor.mpNodeLeft = &t0->anchor;
+    t0->anchor.mpNodeParent = 0;
+    *(uint8_t*)&t0->anchor.mColor = 0;
     t0->size = 0;
-    t0->anchor.right = &t0->anchor;
+    t0->anchor.mpNodeRight = &t0->anchor;
     EvTree* t1 = &AT(EvTree, 0x2c);
-    t1->DoNukeSubtree(t1->anchor.parent);
-    t1->anchor.parent = 0;
-    *(uint8_t*)&t1->anchor.color = 0;
+    t1->DoNukeSubtree(t1->anchor.mpNodeParent);
+    t1->anchor.mpNodeParent = 0;
+    *(uint8_t*)&t1->anchor.mColor = 0;
     t1->size = 0;
-    t1->anchor.left = &t1->anchor;
-    t1->anchor.right = &t1->anchor;
+    t1->anchor.mpNodeLeft = &t1->anchor;
+    t1->anchor.mpNodeRight = &t1->anchor;
     ((HubC*)this)->Clear();
 }
 
@@ -1507,7 +1507,7 @@ void Hub3::AddResource(const Key3* key, RCObj* obj) {
         ResourceRef resource(obj);
         uint32_t type = resource.mp->v9();
         Iter it = AT(EvTree, 0x2c).find(type);
-        if (it.n != (RBNode*)&AT(char, 0x30))
+        if (it.n != (eastl::rbtree_node_base*)&AT(char, 0x30))
         {
             const ConvertResourceFn pConvert = (ConvertResourceFn)((EvNode*)it.n)->val.mp;
             resource = pConvert(resource.mp);
@@ -1521,9 +1521,9 @@ void Hub3::AddResource(const Key3* key, RCObj* obj) {
 // @ 0x00643f70
 void Hub3::Request(const Entry* e, char flag) {
     RCObj* obj = 0;
-    if (AT(KTree, 0x48).find(*(const Key3*)e).n == (RBNode*)&AT(char, 0x4c)) {
+    if (AT(KTree, 0x48).find(*(const Key3*)e).n == (eastl::rbtree_node_base*)&AT(char, 0x4c)) {
         Iter it2 = AT(KTree, 0xa14).find(*(const Key3*)e);
-        if (it2.n != (RBNode*)&AT(char, 0xa18)) {
+        if (it2.n != (eastl::rbtree_node_base*)&AT(char, 0xa18)) {
             RCObj* o = ((KNode*)it2.n)->val.mp;
             if (o) {
                 o->v20();
@@ -1580,7 +1580,7 @@ void Hub3::Update(VecT<Key3>* out) {
                     ++skipped;
                 } else {
                     Iter it = AT(KTree, 0x48).find(*k);
-                    if (it.n == (RBNode*)&AT(char, 0x4c)) {
+                    if (it.n == (eastl::rbtree_node_base*)&AT(char, 0x4c)) {
                         AddResource(k, o);
                         if (out) out->push_back(*k);
                     }
@@ -1608,7 +1608,7 @@ void Hub3::Update(VecT<Key3>* out) {
             o->v17(e);
             if (o->v18()) {
                 Iter it = AT(KTree, 0x48).find(*(Key3*)e);
-                if (it.n == (RBNode*)&AT(char, 0x4c)) {
+                if (it.n == (eastl::rbtree_node_base*)&AT(char, 0x4c)) {
                     AddResource((Key3*)e, o);
                     if (out) out->push_back(*(Key3*)e);
                 }
@@ -1628,7 +1628,7 @@ void Hub3::Update(VecT<Key3>* out) {
 // @ 0x006442e0
 bool Hub3::Want(const Key3* k) {
     Iter it = AT(KTree, 0x48).find(*k);
-    if (it.n != (RBNode*)&AT(char, 0x4c)) return true;
+    if (it.n != (eastl::rbtree_node_base*)&AT(char, 0x4c)) return true;
     PoolList& l = AT(PoolList, 0x8c);
     for (LNode* p = l.next; p != (LNode*)&l; p = p->next) {
         if (p->val.mp && p->key.a == k->a && p->key.b == k->b && p->key.c == k->c) return true;
@@ -1696,10 +1696,10 @@ void Hub3::Load2(VecT<Key3>* src) {
     Entry* e = tmp.mpBegin;
     while (n > 0) {
         Iter it = AT(KTree, 0x48).find(*(Key3*)e);
-        if (it.n == (RBNode*)&AT(char, 0x4c)) {
+        if (it.n == (eastl::rbtree_node_base*)&AT(char, 0x4c)) {
             Iter it2 = AT(KTree, 0xa14).find(*(Key3*)e);
             RCObj* o;
-            if (it2.n == (RBNode*)&AT(char, 0xa18) || (o = ((KNode*)it2.n)->val.mp) == 0) {
+            if (it2.n == (eastl::rbtree_node_base*)&AT(char, 0xa18) || (o = ((KNode*)it2.n)->val.mp) == 0) {
                 v.push_back(*e);
             } else {
                 o->v20();

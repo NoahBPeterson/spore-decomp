@@ -127,6 +127,7 @@ public:
 };
 template<class T> T* hkSingleton<T>::ms_instance = 0;
 #include "_at_01070000_thread_memory.h"
+unsigned __int64 hkGetCurrentThreadId();
 // ---- items of slice s0107d6a0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -1283,7 +1284,6 @@ extern "C"
 extern void (__cdecl* g_alignedFree_15b9a38)(void*);
 // ---- items of slice s0107f4a0 end
 
-extern hkUint64_s0107 hkGetCurrentThreadId_s0107();   // 0x01080cc0
 
 // @ 0x0107f4a0
 void hkArrayUtil_s0107::_reserveExactly(void* array, int newCapacity, int elemSize)
@@ -1431,7 +1431,7 @@ void hkCriticalSection_s0107::enter()
 			EnterCriticalSection(m_cs);
 		}
 	}
-	m_owner = hkGetCurrentThreadId_s0107();
+	m_owner = hkGetCurrentThreadId();
 }
 
 // @ 0x0107f910

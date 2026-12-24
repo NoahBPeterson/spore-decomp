@@ -7,8 +7,9 @@
 #include <string.h>
 #include "EA/Audio/Eapd/SymbolManager.h"
 #include "EA/Audio/Eapd/EapdClass.h"
+namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
+namespace EA { namespace Audio { namespace Eapd { bool class_addanything(EA::Audio::Eapd::t_class *, void *); }}}
 struct S_00a47f90;
-extern "C" bool FUN_00a47f90(S_00a47f90*, void*) throw(...);  // 0x00a47f90
 namespace EA { namespace Audio { namespace Eapd { struct t_gobj; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void pd_free(EA::Audio::Eapd::t_gobj*) throw(...); } } }  // 0x00a493d0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
@@ -368,7 +369,7 @@ bool g_guiconnect_setup()
     s = gensym(&tmp, "guiconnect");
     spGuiconnectClass = class_new(*s, 0, (void*)guiconnect_unlink, 0x3c, 1, 0);
     ok &= spGuiconnectClass != 0;
-    ok &= FUN_00a47f90((S_00a47f90*)spGuiconnectClass, (void*)guiconnect_anything);
+    ok &= EA::Audio::Eapd::class_addanything((EA::Audio::Eapd::t_class *)((S_00a47f90*)spGuiconnectClass), (void*)guiconnect_anything);
     s = gensym(&tmp, "signoff");
     ok &= EA::Audio::Eapd::class_addmethod(spGuiconnectClass, (void*)guiconnect_signoff, *s, 0);
     guiconnectlist = 0;

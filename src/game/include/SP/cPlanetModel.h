@@ -177,7 +177,7 @@ class cPlanetModel : public EA::Messaging::IHandlerRC /* +0x0 */, public SP::cGo
   void MarkObstacle(cSPVector3 const &, float, unsigned int);            // dev only
   bool FinishLoadGeneratedPlanet();                                      // dev only
   cSPVector3 DirectionToSurfacePosition(cSPVector3 const &, float) const; // dev only
-  cSPVector3 DirectionToSurfaceOrWaterPosition(cSPVector3 const &) const; // dev only
+  cSPVector3 DirectionToSurfaceOrWaterPosition(cSPVector3 const &) const; // 0x00b81630
   cSPVector3 MakeRandomWorldPosition() const;                            // dev only
   cSPVector3 PositionFromOffsetAngle(cSPVector3 const &, float, float) const; // dev only
   cSPVector3 PositionOnArc(cSPVector3 const &, cSPVector3 const &, float) const; // dev only

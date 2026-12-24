@@ -31,6 +31,9 @@
 #include <math.h>
 #include "cSPUIAnimator.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "Spui/SPUIHelpers.h"
+#include "SP/EditorAccessors.h"
+unsigned int ColorRGBAToU32(float const *);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
     AutoRefCount* AsPPTypeParam();  // 0x00a16f40
@@ -49,8 +52,7 @@ void UpdateMouseFocus(int);  // 0x00804f50
 using SP::cPropertyList;
 
 // ---- items of slice s00656310 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int __cdecl GetSetting3();   // 0x00401030
-static inline void* SP_AssetBrowser() { return (void*)GetSetting3(); }
+static inline void* SP_AssetBrowser() { return (void*)SP::AssetBrowser(); }
 namespace SP { namespace Pollen { class IAuthManager; IAuthManager* __cdecl AuthManager(); } }
 static inline void* SP_AuthManager() { return SP::Pollen::AuthManager(); }
 static inline void* SP_MessageServer() { return SP::MessageServer(); }
@@ -207,15 +209,14 @@ struct AssetViewS68 {
 // ---- items of slice s0065a070 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl GetSystemAT() throw(...);
 void __cdecl SetGlobalProperty(int key, float v);   // 0x005ca880
-namespace SPUIHelpers { void  __cdecl SetWindowRotation(void* w, void* v); }
-namespace SPUIHelpers { void* __cdecl CreateWindowFromResource(const void* key, float a, float b, void* parent); }
+namespace SPUIHelpers {  }
+namespace SPUIHelpers {  }
 bool __cdecl WalkAll(UIWindowInterface* w);  // 0x008050b0
 extern "C" void  __cdecl cSPUISpace_KillSetiEffects(int state, int key);
 namespace SP { float __cdecl GetPropertyFloat(cPropertyList const* list, unsigned int key, float def); }  // 0x004e1c70
 class cEAWString16;
 bool __cdecl GetTimeStringStub(__int64 time, cEAWString16* out);  // 0x005cd340
 inline int   vci1(void* p, int o, int a) { return (*(int(__thiscall**)(void*, int))((char*)*(void**)p + o))(p, a); }
-extern "C" unsigned __cdecl ColorRGBAToU32(const void* c);
 void __cdecl SetWindowOffset(UIWindowInterface* w, float a, float b);  // 0x008082f0
 void __cdecl SetWindowScaleXY(UIWindowInterface* w, float a, float b);  // 0x00808190
 namespace SP { namespace Pollen { int __cdecl GetAssetState(EA::ResourceMan::Key const& key); } }  // 0x00552300
@@ -1330,7 +1331,6 @@ extern "C" unsigned char g_015fa018[];
 struct C_00659340_s006593c0 { int FUN_00659340(); };
 struct C_00810090_s006593c0 { int FUN_00810090(unsigned int, unsigned int); };
 struct C_00811ad0_s006593c0 { int FUN_00811ad0(unsigned int); };
-struct C_008121b0_s006593c0 { void FUN_008121b0(unsigned int, unsigned int, unsigned int); };
 extern "C" void __cdecl FUN_0103a330(...);
 // ---- items of slice s006593c0 end
 
@@ -1573,7 +1573,7 @@ extern "C" void __fastcall FUN_006593c0(char* self, int edx_unused)
                 t1181 = (int)(t1171 - (int)1);
                 *(int*)g_015f9f40 = (int)(t1181);
                 t1182 = (int)(*(int*)((char*)(t1003) + 32));
-                ((C_008121b0_s006593c0*)(t1182))->FUN_008121b0((unsigned int)(t1004), (unsigned int)(t1004), (unsigned int)((int)95787258));
+                ((cSPUILayout*)(t1182))->SetParentWin((EA::UTFWin::IWindow *)((unsigned int)(t1004)), (unsigned int)(t1004), (unsigned int)((int)95787258));
                 t1186 = (int)(*(int*)((char*)(t1003) + 32));
                 t1005 = (int)((C_00810090_s006593c0*)(t1186))->FUN_00810090((unsigned int)(t1004), (unsigned int)(t1004));
                 t1189 = (int)(*(int*)((char*)(t1003) + 32));
@@ -2216,7 +2216,7 @@ void cSPUIAssetView_s0065_a070::Update(unsigned int dt, bool b)
                 __forceinline Vec2_a990(float a, float b) : x(a), y(b) {}
                 __forceinline Vec2_a990(const Vec2_a990& o) : x(o.x), y(o.y) {}
             };
-            void* w = ((void*(__cdecl*)(const EA::ResourceMan::Key&, Vec2_a990, void*))&SPUIHelpers::CreateWindowFromResource)(
+            void* w = ((void*(__cdecl*)(const EA::ResourceMan::Key&, Vec2_a990, void*))&CreateImageWindow)(
                 EA::ResourceMan::Key(0x2692833b, 0x2f7d0004, 0x11c0bde), Vec2_a990(0.0f, 0.0f), ((AutoRefHelper*)&mWinRoot)->get());
             ((AutoRefWin_s0065_a070*)&mWinGameplayName)->Assign(w);
             vc2_s0065_a070(gnr.get(), 0x7c, 0x10, 1);
@@ -2228,7 +2228,7 @@ void cSPUIAssetView_s0065_a070::Update(unsigned int dt, bool b)
             float f = (float)(unsigned long long)el * 0.002f;
             float v[4];
             v[0] = 0.0f; v[1] = 0.0f; v[2] = 1.0f; v[3] = -f;
-            SPUIHelpers::SetWindowRotation(gnr.get(), v);
+            SetWindowRotation((UIWindowInterface *)gnr.get(), (const F4 *)v);
         }
     }
 

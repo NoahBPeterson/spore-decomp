@@ -22,6 +22,7 @@ namespace EA { namespace ResourceMan { class Key; } }
 namespace EA { struct Variant; }
 namespace EA { namespace UTFWin { class IWindow; } }
 namespace SP { namespace Feed { struct FeedDescription; } }
+namespace SP { struct cTransactionResultMessage; }
 namespace SP { namespace Pollen { class cAssetDirectory; class cITransaction; } }
 
 namespace SP {
@@ -66,7 +67,10 @@ class cPollinator : public EA::Messaging::IHandler /* +0x0 */ {
   void SubscribeToFeed(char const *);                                    // 0x00610780
   void UnsubscribeToFeed(char const *);                                  // 0x00610810
   void CancelTransactions(unsigned int);                                 // 0x00611170, protected
-  void HandleTransactionResult(void *);                                  // 0x006111c0, protected
+  void HandleTransactionResult(SP::cTransactionResultMessage *);         // 0x006111c0, protected
+  void PostGetAssetFeed(void *, void *);                                 // 0x006103d0
+  void PostGetAssetFeedEx(void *, void *);                               // 0x00610c20
+  void ProcessTransactionTick();                                         // 0x00612270
   void CancelAllTransactions();                                          // 0x00611540
   eastl::vector<SP::Feed::FeedDescription, eastl::sp_vector_allocator> const & MySporecasts(); // dev only
   eastl::vector<SP::Feed::FeedDescription, eastl::sp_vector_allocator> const & MySubscriptions(); // dev only

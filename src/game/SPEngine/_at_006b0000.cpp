@@ -399,12 +399,7 @@ Matrix3* __cdecl FUN_006ba620(Matrix3* dst, const float* other);
 // The transform callee sits in another translation unit in the original build, so callers see only
 // its prototype: declared opaque here so the compiler keeps `this`/`other` in callee-saved registers.
 Matrix3* __cdecl FUN_006ba620_ext(Matrix3* dst, const float* other);
-struct PropList {
-    void Set(int, int);
-    void SetInt(int, int);
-    void SetFloat(int, float);
-};
-extern PropList* g_appProperties;   // 0x15fd918
+extern SP::cDirectPropertyList* g_appProperties;   // 0x15fd918
 struct MatOwner {
     void SetA(int, float);
     void SetB(int, int);
@@ -1216,15 +1211,15 @@ LogManager::LogManager(void* p)
 // @ 0x006bae50
 extern "C" void __cdecl FUN_006bae50(void) throw(...)
 {
-    PropList* p = g_appProperties;
-    p->Set(2, 1);
-    p->Set(3, 1);
-    p->Set(4, 1);
-    p->Set(5, 1);
-    p->Set(6, 1);
-    p->Set(0xb, 1);
-    p->SetInt(0x1c, 0x800);
-    p->SetFloat(0x1d, 3.0f);
+    SP::cDirectPropertyList* p = g_appProperties;
+    p->SetBoolProperty(2, 1);
+    p->SetBoolProperty(3, 1);
+    p->SetBoolProperty(4, 1);
+    p->SetBoolProperty(5, 1);
+    p->SetBoolProperty(6, 1);
+    p->SetBoolProperty(0xb, 1);
+    p->SetIntProperty(0x1c, 0x800);
+    p->SetFloatProperty(0x1d, 3.0f);
 }
 
 // @ 0x006bb0b0

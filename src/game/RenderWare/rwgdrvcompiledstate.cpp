@@ -10,6 +10,8 @@
 #include "rw/graphics/CompiledState.h"
 #include "rw/graphics/EmbeddedState.h"
 #include "RwRGBARealTag.h"
+#include "rw/graphics/ActiveState.h"
+#include "rw/graphics/GlobalState.h"
 
 typedef unsigned char  byte;
 typedef unsigned char  u8;
@@ -66,11 +68,8 @@ extern "C" unsigned char rwgD3D9BitShiftTable[256];   // 0x016fa3c0, filled by D
 
 // ---------------------------------------------------------------- engine calls
 void __cdecl SetTexture(u32 stage, u32 tex);              // 0x11f1280
-void __cdecl FindLights();                                // 0x11f1130
-void __cdecl CheckUVMapping();                            // 0x11f1210
 void __cdecl D3D9VertexShaderChange(void* shader);        // 0x11f7830
 void __cdecl VertexDescriptorChange(void* vd);            // 0x006dd2a0
-void __cdecl GlobalState_D3D9InitializeBitShiftTable();   // 0x011f13c0
 void* __cdecl FUN_011f34a0(void* loc, u32 count, u32 zero);   // 0x011f34a0
 u32 __cdecl Device_D3D9GetMaxSamplerStage(u32 fmt);            // 0x011f8400
 
@@ -503,7 +502,7 @@ const unsigned char* rw::graphics::CompiledState::D3D9SoftStateDispatch(const un
             uVar8 >>= 1;
             lp++;
         } while (0x3f < uVar8);
-        FindLights();
+        rw::graphics::ActiveState::FindLights();
         local &= 0xffffc03f;
         if (local == 0)
             return (const unsigned char*)p;
@@ -519,7 +518,7 @@ const unsigned char* rw::graphics::CompiledState::D3D9SoftStateDispatch(const un
         } while (i < 0x11);
         p = (float*)((u8*)p + 0x11);
         if ((g_softStateUpdated & 0x8000) != 0)
-            CheckUVMapping();
+            rw::graphics::ActiveState::CheckUVMapping();
         local &= 0xffff7fff;
         if (local == 0)
             return (const unsigned char*)p;
@@ -1095,7 +1094,7 @@ u32* __cdecl CompiledState_D3D9GetResourceDescriptor(void* out, const State_s011
 // @ 0x011eef30
 rw::graphics::CompiledState* __cdecl CompiledState_D3D9Initialize(rw::graphics::CompiledState** pcs, const State_s011eec00* s, const State_s011eec00* base)
 {
-    GlobalState_D3D9InitializeBitShiftTable();
+    rw::graphics::GlobalState::D3D9InitializeBitShiftTable();
     rw::graphics::CompiledState* cs = *pcs;
     union { V4 t; struct { u32* cur; u32 z[3]; } loc; u32 w[8]; } tmp;   // 32-byte descriptor scratch (written by GetResourceDescriptor)
     cs->m_instancedSize = *CompiledState_D3D9GetResourceDescriptor(&tmp, s, base);

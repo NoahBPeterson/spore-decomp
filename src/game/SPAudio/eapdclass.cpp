@@ -6,6 +6,7 @@
 #include <stdarg.h>
 #include <string.h>
 #include "EA/Audio/Eapd/EapdClass.h"
+namespace EA { namespace Audio { namespace Eapd { void * resizebytes(void *, unsigned int, unsigned int, char const *); }}}
 void NoOp();  // 0x00c2e4e0
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
 extern "C" bool pd_bind(void*, ::EA::Audio::Eapd::t_symbol) throw(...);  // 0x00a67620
@@ -176,7 +177,6 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* resizebytes(void* p, int oldsize, int newsize, const char* tag);    // 0x00a49670
 }
 }
 }
@@ -282,7 +282,7 @@ bool class_addmethod(t_class* c, void* fn, t_symbol name, const int* types)
 
     if (c && fn) {
         int size = c->c_nmethod * (int)sizeof(t_methodentry);
-        t_methodentry* p = (t_methodentry*)resizebytes(c->c_methods, size,
+        t_methodentry* p = (t_methodentry*)EA::Audio::Eapd::resizebytes(c->c_methods, size,
                                                        size + (int)sizeof(t_methodentry),
                                                        "EAPd/t_methodentry");
         if (p) {

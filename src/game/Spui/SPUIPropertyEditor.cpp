@@ -39,6 +39,8 @@
 #include <stddef.h>
 #include <wchar.h>
 #include <intrin.h>
+namespace EA { namespace ResourceMan { class Key; }}
+bool SPKeyFromNameW(EA::ResourceMan::Key *, wchar_t const *, unsigned int, unsigned int);
 namespace EA { namespace Messaging { class Server; } }
 namespace SP {
 EA::Messaging::Server* MessageServer();  // 0x0067dcc0
@@ -80,7 +82,6 @@ extern const wchar_t kBtnTextB[];                                       // 0x013
 
 double __cdecl StrtodW(const wchar_t* s, wchar_t** end);                // 0x0092ddc0
 float __cdecl ParseFloatW(const wchar_t* s);                            // 0x00671b80
-Key* SPKeyFromName(Key* out, const wchar_t* name, unsigned type, unsigned group);  // 0x0068d840
 EA::UTFWinControls::IWinButton* CreateDefaultButton(int a, int b, int c);          // 0x009671c0
 EA::UTFWinControls::IWinTextEdit* CreateWinTextEdit();                  // 0x0098c110 (WinTextEdit ctor + IWinTextEdit subobject)
 void* __cdecl EASTL_allocator_allocate(size_t n, const char* name, int flags, int a, const char* file, int line);
@@ -616,13 +617,6 @@ struct RefCountBase {
   virtual int Release();
 };
 
-struct LayoutStorage {
-  void* mVftable;
-  int mRefCount;
-  uint32_t mResourceKey[3];
-  void* mObjectCollection;
-  LayoutStorage() throw();  // 0x00810000
-};
 
 struct RehashPolicyInit {
   float mfMaxLoadFactor;
@@ -674,7 +668,7 @@ struct PropertyUIInit : public WinProcBase, public RefCountBase {
   float mFloatIncrement;
   uint32_t mIntIncrement;
   bool returnPressed;
-  LayoutStorage mLayout;
+  cSPUILayout mLayout;
   void* mEditorDialog;
   void* mChooserDialog;
   void* mHolderWindow;
@@ -928,8 +922,6 @@ extern "C" void* g_013f662c[];                // property-filter vtable
 extern "C" void* g_013eb394[];                // IMsgHandler vtable
 void* __cdecl Alloc81(unsigned int size, const char* name, int, int, int, int);  // 0x00f473a0
 void __cdecl Dealloc81(void* p);              // 0x00f47380
-void* __cdecl GetMsgServer81();               // 0x0067dcc0
-void* __cdecl GetPropMgr81();                 // 0x0067de30
 struct Svc81;
 Svc81* __cdecl GetObjSvc81();                  // 0x008de1a0
 struct WStr81 { wchar_t* b; wchar_t* e; wchar_t* cap; };
@@ -1095,7 +1087,7 @@ void SP::cPropertyUI::ReloadPropResource()
       *(void* volatile*)&vt = g_01452a38;
     }
   };
-  void* ms = GetMsgServer81();
+  void* ms = SP::MessageServer();
   MsgL81* m = new MsgL81;
   if (m) {
     VC081(void, m, 4);
@@ -1340,7 +1332,7 @@ void PUI81::ProcessToggleButton81(EA::UTFWin::IWindow* w)
   else
     id = iw->GetID();
   ARC81 prop;
-  PropMgr81* pm = (PropMgr81*)GetPropMgr81();
+  PropMgr81* pm = (PropMgr81*)SP::PropertyManager();
   pm->GetPropList(mCurrentInstanceID, mCurrentGroupID, (void**)prop.Out());
   Variant81* v = (Variant81*)((PL81*)prop.p)->GetItem(id);
   uint16_t ty = v->typeId;
@@ -1385,7 +1377,7 @@ void SP::cPropertyUI::ModifyResourceKey(EA::UTFWin::IWindow* window, bool bArray
     textEdit = QueryWinInterface<EA::UTFWinControls::IWinTextEdit>(window, kIIDWinTextEdit);
     text = textEdit->GetText();
     Key key;
-    SPKeyFromName(&key, text.c_str(), 0, 0);
+    SPKeyFromNameW(&key, text.c_str(), 0, 0);
     propList->SetProperty(win->GetId(), MakeInlineVariant(kPropTypeKey, key));
   } else {
     Key* pValue = AsPropertyVariant(propList->GetProperty(win->GetId()))->GetDataPointer<Key>();
@@ -1395,7 +1387,7 @@ void SP::cPropertyUI::ModifyResourceKey(EA::UTFWin::IWindow* window, bool bArray
         childWindow = NodeToWindow(it);
         textEdit = QueryWinInterface<EA::UTFWinControls::IWinTextEdit>(childWindow, kIIDWinTextEdit);
         text = textEdit->GetText();
-        SPKeyFromName(&pValue[idx++], text.c_str(), 0, 0);
+        SPKeyFromNameW(&pValue[idx++], text.c_str(), 0, 0);
       }
     }
     propList->SetProperty(win->GetId(), MakeKeyPtrVariant(pValue));
@@ -1964,7 +1956,7 @@ void SP::cPropertyUI::SavePropFile()
           textEdit = InterfaceCast<EA::UTFWinControls::IWinTextEdit, kIIDWinTextEdit>(window);
           text = textEdit->GetText();
           Key key;
-          SPKeyFromName(&key, text.c_str(), 0, 0);
+          SPKeyFromNameW(&key, text.c_str(), 0, 0);
           int za2 = static_cast<int>(id);
           int za3 = static_cast<int>(id);
           if (za2 & 0x100)
@@ -2160,7 +2152,7 @@ void SP::cPropertyUI::SavePropFile()
               childWindow = NodeToWindow(c);
               textEdit = InterfaceCast<EA::UTFWinControls::IWinTextEdit, kIIDWinTextEdit>(childWindow);
               text = textEdit->GetText();
-              SPKeyFromName(p, text.c_str(), 0, 0);
+              SPKeyFromNameW(p, text.c_str(), 0, 0);
               ++p;
             }
           }

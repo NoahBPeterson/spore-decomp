@@ -22,6 +22,8 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Variant.h"
 #include "Simulator/cSpatialObject.h"
+namespace EA { namespace ResourceMan { class Manager; }}
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cSPVector3_s0049_cfd0;
@@ -417,7 +419,6 @@ struct IPropertyMgr {
     virtual void f8();                           // +0x08
     virtual bool Get2(void* a, void* b, int, int, int, int);   // +0x0c
 };
-void* GetEapdObjectError();                      // 0x008de1a0 (cdecl)
 void  PropertyPairRead(void* a, void* b, void* c);       // 0x00eed0b0 (cdecl)
 inline bool ReadFloat(SP::cPropertyList const* list, uint32_t id, float& value)
 {
@@ -940,7 +941,7 @@ void SP::Audio::cPlayerCityMusic::FUN_00eac530()
 {
     PropertyPairRead(&mp108, &m160.m10, &m160.m14);
 
-    IPropertyMgr* mgr = (IPropertyMgr*)GetEapdObjectError();
+    IPropertyMgr* mgr = (IPropertyMgr*)EA::ResourceMan::GetManager();
     if (mp11c != 0) {
         SP::cPropertyList* old = mp11c;
         mp11c = 0;

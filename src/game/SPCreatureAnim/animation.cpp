@@ -12,6 +12,13 @@
 #include <intrin.h>
 #include <math.h>
 #include <new>
+#include "EA/Hash/HashString.h"
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+struct Track;
+bool EvaluateTrack(float, int, Track *, unsigned int *, int *);
+struct CreatureEffectContext;
+void RefreshCreatureEffects(CreatureEffectContext *);
 void operator delete[](void*);  // 0x00f47380
 int BehaviorLookup(unsigned int*);  // 0x009fc310
 void FUN_009cd930(char*, float*);  // 0x009cd930
@@ -688,12 +695,6 @@ struct S9a1b00 {
 };
 struct S9a3c40 { void f(void*); };
 struct S9a1770 { void f(int); };
-struct S99f0b0 {
-  void f();                                                      // 0x99f0b0
-};
-struct S9c4cc0 {
-  void f();                                                      // 0x9c4cc0
-};
 struct S9a35b0 { void f(); };
 // ---- items of slice s009a2c90 end
 
@@ -723,11 +724,6 @@ cSPVector3 nSPCreatureAnim::QuatRotate(const cSPQuaternion& q, const cSPVector3&
   return cSPVector3(g_two * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x,
                     g_two * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y,
                     g_two * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
-}
-
-namespace nSPCreatureAnim {
-// Rotates v by the inverse of the unit quaternion q.
-cSPVector3 QuatRotateInverse(const cSPQuaternion& q, const cSPVector3& v);
 }
 
 // @ 0x0099c310
@@ -955,7 +951,6 @@ extern "C" void FUN_0099c9f0(int self, int* cur, int* outPrev, int* outNext, int
 // Declarations the functions below use (from _at_00990000.cpp).
 struct AddRefHelper { void addref(); };
 
-struct ReleaseHelper { void release(); };
 
 struct IntrusivePtr_s0099cab0 { void* mpPtr; IntrusivePtr_s0099cab0* assign(void* p); };
 
@@ -965,7 +960,7 @@ IntrusivePtr_s0099cab0* IntrusivePtr_s0099cab0::assign(void* p) {
   if (p != old) {
     if (p != 0) ((AddRefHelper*)p)->addref();
     mpPtr = p;
-    if (old != 0) ((ReleaseHelper*)old)->release();
+    if (old != 0) ((nSPCreatureAnim::creature_instance_data*)old)->Release();
   }
   return this;
 }
@@ -2777,7 +2772,6 @@ struct AnimRec2_s009a1670 {
 };
 int FUN_009a15a0(float unused, float f, AnimRec2_s009a1670* rec, uint16_t tag, uint maxv,
                  uint* arr, Vec8_s009a1670* out);             // 0x009a15a0
-extern "C" void FUN_0099f970(float f, int idx, void* rec, void* p, int zero);  // 0x0099f970
 
 // Declarations the functions below use (from _at_009a0000.cpp).
 struct AnimEntry {                                   // 0x20 bytes
@@ -2866,7 +2860,7 @@ void FUN_009a1670(int* obj, float f, char p3, char p4, uint p5, uint p6, uint p7
                              (uint*)sl[0x77], outv);
         if (p3 != 0 && (((lo & p7) != 0) || ((hi & p8) != 0))) {
           sl[0x6f] = sl[4];
-          FUN_0099f970(f, r, (void*)*sl, sl + 1, 0);
+          EvaluateTrack(f, r, (Track *)((void*)*sl), (unsigned int *)(sl + 1), 0);
         }
       }
       off += 0x1f0;
@@ -2937,7 +2931,6 @@ SlotObj* FUN_009a1960(SlotObj* first, SlotObj* last, SlotObj* dest) {
 }
 
 // Declarations the functions below use (from _at_009a0000.cpp).
-void FUN_009a80e0(void*);
 
 struct Vec8b_s009a1770 {                 // renamed from Vec8b: SPGraphicsLightingManager defines that one
   U64Pair* mpBegin;    // +0
@@ -2953,7 +2946,7 @@ struct Vec8b_s009a1770 {                 // renamed from Vec8b: SPGraphicsLighti
 void FUN_009a1ad0(char* obj) {
   obj[0xac] = 0;
   ((Vec8b_s009a1770*)(obj + 0xc8))->resize(0);
-  FUN_009a80e0(obj);
+  RefreshCreatureEffects((CreatureEffectContext *)obj);
 }
 
 // @ 0x009a1b00  destroy a slot range
@@ -3439,7 +3432,7 @@ __declspec(noinline) bool FUN_009a2cc0(void* self_, int p2) {
   S9a2cc0Obj* self = (S9a2cc0Obj*)self_;
   self->fieldAc = 0;
   self->fieldC8.f(0);
-  FUN_009a80e0(self);
+  RefreshCreatureEffects((CreatureEffectContext *)self);
   if (self->field00 != 0) {
     self->field0c = p2;
     self->field10 = g_15504e0;
@@ -3615,7 +3608,7 @@ __declspec(noinline) void nSPCreatureAnim::SAnim::Reset(char clearInstances)
   if (self->p04) {
     void* p = self->p04;
     self->p04 = 0;
-    ((S9c4cc0*)p)->f();
+    ((nSPCreatureAnim::creature_instance_data*)p)->Release();
   }
   if (self->p08) {
     RefBlock* p = self->p08;
@@ -3723,7 +3716,7 @@ __declspec(noinline) bool S9a3220::f(void* p1, void* p2, int p3) {
   if (p2 != oldData) {
     if (p2) ((SAddRef_s009a3220*)p2)->f();
     self->data = p2;
-    if (oldData) ((S9c4cc0*)oldData)->f();
+    if (oldData) ((nSPCreatureAnim::creature_instance_data*)oldData)->Release();
   }
   SAnimSrc* src = self->src;
   float f = src ? (src->f120 - 1.0f) * src->f11c : 0.0f;
@@ -3786,7 +3779,7 @@ __declspec(noinline) bool S9a3220::f(void* p1, void* p2, int p3) {
       if (nrec != oldRec) {
         if (nrec) nrec->f30 += 1;
         self->rec = nrec;
-        if (oldRec) ((S99f0b0*)oldRec)->f();
+        if (oldRec) ((nSPCreatureAnim::RefBlock*)oldRec)->Release();
       }
     }
     int temp;
@@ -3798,7 +3791,7 @@ __declspec(noinline) bool S9a3220::f(void* p1, void* p2, int p3) {
     if ((SBindRec*)p3 != oldRec) {
       ((SBindRec*)p3)->f30 += 1;
       self->rec = (SBindRec*)p3;
-      if (oldRec) ((S99f0b0*)oldRec)->f();
+      if (oldRec) ((nSPCreatureAnim::RefBlock*)oldRec)->Release();
     }
   }
   return true;
@@ -3842,8 +3835,8 @@ __declspec(noinline) void S9a35b0::f()
   ((S9a1b00*)sub)->f(*(int*)sub, *(int*)(sub + 4));
   int v2 = *(int*)sub;
   if (v2 && *(int*)(v2 - 4)) operator delete[]((void*)v2);
-  if (*(int*)(self + 8)) ((S99f0b0*)*(int*)(self + 8))->f();
-  if (*(int*)(self + 4)) ((S9c4cc0*)*(int*)(self + 4))->f();
+  if (*(int*)(self + 8)) ((nSPCreatureAnim::RefBlock*)*(int*)(self + 8))->Release();
+  if (*(int*)(self + 4)) ((nSPCreatureAnim::creature_instance_data*)*(int*)(self + 4))->Release();
   if (*(int*)self) ((S99d060*)*(int*)self)->f();
 }
 
@@ -3987,11 +3980,9 @@ extern AnimTree_s009a3c80* g_animTreeA;         // 0x166c058
 extern AnimTree_s009a3c80* g_animTreeB;         // 0x166c05c
 extern AnimCacheMgr_s009a3c80* g_animCacheMgr;  // 0x166c084
 extern unsigned g_animByteCount;                // 0x166c060
-extern "C" AnimNode_s009a3c80* __cdecl FUN_00921580(AnimNode_s009a3c80*);
 extern "C" void __cdecl FUN_00921880(AnimNode_s009a3c80*, AnimNode_s009a3c80*);
 extern "C" bool __cdecl FUN_009a38f0(void*, unsigned, void**);
 extern "C" void* __cdecl FUN_0099efd0(const char*, int);
-extern "C" unsigned __cdecl FUN_00932e80(const char*, unsigned, int);
 extern "C" void __cdecl FUN_009a9b70(void*, unsigned, char*, int);
 extern "C" bool __cdecl FUN_009a1ee0(AnimRecord_s009a3c80*, CreatureStatic_s009a3c80*, void*);  // 0x9a1ee0
 
@@ -4024,7 +4015,7 @@ unsigned FUN_009a3f50(int key, unsigned limit)
             while (node != head) {
                 if (node->mpOwner == (void*)key) {
                     g_animTreeB->mnSize -= 1;
-                    AnimNodeB_s009a3c80* next = (AnimNodeB_s009a3c80*)FUN_00921580(node);
+                    AnimNodeB_s009a3c80* next = (AnimNodeB_s009a3c80*)RBTreeIncrement((RBNode *)node);
                     FUN_00921880(node, (AnimNode_s009a3c80*)head);
                     if (node->mpValue != 0)
                         ((AnimBindRec_s009a3c80*)node->mpValue)->Release();
@@ -4036,7 +4027,7 @@ unsigned FUN_009a3f50(int key, unsigned limit)
                         break;
                     node = next;
                 } else {
-                    node = (AnimNodeB_s009a3c80*)FUN_00921580(node);
+                    node = (AnimNodeB_s009a3c80*)RBTreeIncrement((RBNode *)node);
                 }
             }
         }
@@ -4051,7 +4042,7 @@ unsigned FUN_009a4020(int data, unsigned limit)
     struct E {
         static __forceinline AnimNodeB_s009a3c80* EraseB(AnimTree_s009a3c80* tree, AnimNodeB_s009a3c80* node) {
             tree->mnSize -= 1;
-            AnimNodeB_s009a3c80* next = (AnimNodeB_s009a3c80*)FUN_00921580(node);
+            AnimNodeB_s009a3c80* next = (AnimNodeB_s009a3c80*)RBTreeIncrement((RBNode *)node);
             FUN_00921880(node, (AnimNode_s009a3c80*)&tree->mAnchor);
             if (node->mpValue != 0)
                 ((AnimBindRec_s009a3c80*)node->mpValue)->Release();
@@ -4062,7 +4053,7 @@ unsigned FUN_009a4020(int data, unsigned limit)
         }
         static __forceinline AnimNodeA_s009a3c80* EraseA(AnimTree_s009a3c80* tree, AnimNodeA_s009a3c80* node) {
             tree->mnSize -= 1;
-            AnimNodeA_s009a3c80* next = (AnimNodeA_s009a3c80*)FUN_00921580((AnimNode_s009a3c80*)node);
+            AnimNodeA_s009a3c80* next = (AnimNodeA_s009a3c80*)RBTreeIncrement((RBNode *)((AnimNode_s009a3c80*)node));
             FUN_00921880((AnimNode_s009a3c80*)node, (AnimNode_s009a3c80*)&tree->mAnchor);
             if (node->mpValue != 0)
                 ((AnimStatic_s009a3c80*)node->mpValue)->Release();
@@ -4085,7 +4076,7 @@ unsigned FUN_009a4020(int data, unsigned limit)
                     if (count == limit)
                         break;
                 } else {
-                    node = (AnimNodeB_s009a3c80*)FUN_00921580(node);
+                    node = (AnimNodeB_s009a3c80*)RBTreeIncrement((RBNode *)node);
                 }
             }
         }
@@ -4102,7 +4093,7 @@ unsigned FUN_009a4020(int data, unsigned limit)
                     if (count == limit)
                         break;
                 } else {
-                    node = (AnimNodeA_s009a3c80*)FUN_00921580((AnimNode_s009a3c80*)node);
+                    node = (AnimNodeA_s009a3c80*)RBTreeIncrement((RBNode *)((AnimNode_s009a3c80*)node));
                 }
             }
         }
@@ -4118,7 +4109,7 @@ int FUN_009a4430(char* filename, int hash, char* name)
     if (hash == 0) {
         if (filename != 0) {
             FUN_009a9b70(filename, 0x200, buffer, 0);
-            hash = (int)FUN_00932e80(buffer, 0x811c9dc5, 1);
+            hash = (int)EA::Hash::FNV1_String8(buffer, 0x811c9dc5, 1);
         }
     }
     if (hash == 0 && filename == 0)

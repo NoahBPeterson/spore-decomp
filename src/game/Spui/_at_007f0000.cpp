@@ -287,6 +287,7 @@ class cSPUIBehaviorTimeFunctionDampedPeriodic : public cSPUIBehaviorTimeFunction
 
 // ---- items of slices s007f2340, s007f5300, s007f5410 begin
 #include "sse_helpers.h"
+bool AnimatorAdvance(int, int, int, int);
 #define VTOBJ(p) (*(void***)(p))
 
 typedef void   (__thiscall *FV0)(void*);
@@ -764,7 +765,6 @@ bool Obj::M5A60(void* ctx)
 }
 
 extern "C" char g_13f6400[], g_13f63fc[], g_141542c[];
-extern "C" void FUN_007f9230();
 struct Seq_007f9340 {
     void* mpVtbl; int m4, m8, mC, m10; int m14, m18;
     Seq_007f9340() : mpVtbl(g_141542c), m4(0), m8(0), mC(0), m10(0) {}
@@ -784,7 +784,7 @@ void* SPUICreateAnimationSequence(Factory_007f9340* p, Seq_007f9340** out)
     Seq_007f9340* obj = new("UI/cSPUIAnimationSequence", 0, 0, 0, 0) Seq_007f9340;
     p->mpSeq = obj;
     if (out != 0) *out = obj;
-    p->mpFn = (void*)FUN_007f9230;
+    p->mpFn = (void*)AnimatorAdvance;
     return p;
 }
 

@@ -1673,7 +1673,6 @@ struct C9A30 {
 // ---- items of slice s006e8f90 end
 
 // ---- items of slice s006eae40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cViewerOps { void SetBasisPtr(void* basis); };   // 0x007c4d00 (this = the viewer in ecx)
 extern "C" int  g_16f921c; extern int g_16f9244; extern int g_16f9240;  // 0x016f921c
 static inline Vec3 MakeV3(float c) { Vec3 v; v.x = c; v.y = c; v.z = c; return v; }
 struct E7 {
@@ -5235,7 +5234,7 @@ void CEM7::UpdateCameraView(int a, uint flags)
     char* self = (char*)this;
     void* cam = *(void**)(self + 0xc);
     if (cam == 0 || ((int(__thiscall*)(void*))VFN(cam, 0x3c))(cam) == 0) {
-        ((cViewerOps*)*(void**)(self + 4))->SetBasisPtr((void*)a);
+        ((SP::cViewer*)*(void**)(self + 4))->SetBasisPtr((void*)a);
         return;
     }
     float v[3];

@@ -18,6 +18,7 @@
 #include "SP/cShaderDataCustom.h"
 #include "SP/cViewer.h"
 #include "rw/math/fpu/VectorTemplates.h"
+void BeginThumbRenderPass();
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
@@ -31,7 +32,6 @@ using SP::cViewer;
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 void __cdecl operator delete[](void* p) throw();                  // 0x00f47380 (EA::Allocator::global delete[])
 extern "C" void* __cdecl GetTextureManager();                     // 0x0067dd60
-void __cdecl FUN_00761dc0();                                      // 0x00761dc0 (_at_00760000.cpp)
 struct cSPTransform; // 0x007c40f0 cViewer::GetTransform arg
 
 // Real names of the accessors defined in SPAccessor.cpp (extern "C").
@@ -1178,7 +1178,7 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
     if (!((ViewerFn*)viewer)->Update())
         return;
 
-    FUN_00761dc0();
+    BeginThumbRenderPass();
     void* mgr = SP::MaterialManager();
     EmbeddedState* st = VC(mgr, 0x28, FnMat28, (int)mode)->mpState;
 
@@ -2464,8 +2464,6 @@ struct FilterChainMsgSink_s006f9cf0 {
 struct MessageServerCall_s006f9cf0 { int FUN_0067dcc0(); };
 struct FilterDtor_s006f9cf0 { void FUN_006f51b0(); };
 struct DescVecErase_s006f9cf0 { int FUN_006f9a50(unsigned int, unsigned int); };
-struct ViewerRelease_s006f9cf0 { int FUN_007c3ba0(); };
-struct ViewerDestroy_s006f9cf0 { void FUN_007c4000(); };
 
 struct EvChain {
   char pad0[0x120];
@@ -2551,41 +2549,41 @@ extern "C" bool __fastcall FUN_006f9cf0(char* self, int edx_unused)
     ((DescVecErase_s006f9cf0*)(descVec))->FUN_006f9a50((unsigned int)(descBegin), (unsigned int)(descEnd));
     viewer0 = (int)(*(int*)((char*)(selfInt) + 372));
     if (viewer0 != (int)0) {
-        ((ViewerRelease_s006f9cf0*)(viewer0))->FUN_007c3ba0();
+        ((SP::cViewer*)(viewer0))->Shutdown();
         viewer0Again = (int)(*(int*)((char*)(selfInt) + 372));
         if (viewer0Again != (int)0) {
             viewer0Dtor = (int)(viewer0Again);
-            ((ViewerDestroy_s006f9cf0*)(viewer0Dtor))->FUN_007c4000();
+            ((SP::cViewer*)(viewer0Dtor))->~cViewer();
             operator delete[]((void*)(viewer0Again));
         }
     }
     viewer1 = (int)(*(int*)((char*)(selfInt) + 376));
     if (viewer1 != (int)0) {
-        ((ViewerRelease_s006f9cf0*)(viewer1))->FUN_007c3ba0();
+        ((SP::cViewer*)(viewer1))->Shutdown();
         viewer1Again = (int)(*(int*)((char*)(selfInt) + 376));
         if (viewer1Again != (int)0) {
             viewer1Dtor = (int)(viewer1Again);
-            ((ViewerDestroy_s006f9cf0*)(viewer1Dtor))->FUN_007c4000();
+            ((SP::cViewer*)(viewer1Dtor))->~cViewer();
             operator delete[]((void*)(viewer1Again));
         }
     }
     viewer2 = (int)(*(int*)((char*)(selfInt) + 380));
     if (viewer2 != (int)0) {
-        ((ViewerRelease_s006f9cf0*)(viewer2))->FUN_007c3ba0();
+        ((SP::cViewer*)(viewer2))->Shutdown();
         viewer2Again = (int)(*(int*)((char*)(selfInt) + 380));
         if (viewer2Again != (int)0) {
             viewer2Dtor = (int)(viewer2Again);
-            ((ViewerDestroy_s006f9cf0*)(viewer2Dtor))->FUN_007c4000();
+            ((SP::cViewer*)(viewer2Dtor))->~cViewer();
             operator delete[]((void*)(viewer2Again));
         }
     }
     viewer3 = (int)(*(int*)((char*)(selfInt) + 384));
     if (viewer3 != (int)0) {
-        ((ViewerRelease_s006f9cf0*)(viewer3))->FUN_007c3ba0();
+        ((SP::cViewer*)(viewer3))->Shutdown();
         viewer3Again = (int)(*(int*)((char*)(selfInt) + 384));
         if (viewer3Again != (int)0) {
             viewer3Dtor = (int)(viewer3Again);
-            ((ViewerDestroy_s006f9cf0*)(viewer3Dtor))->FUN_007c4000();
+            ((SP::cViewer*)(viewer3Dtor))->~cViewer();
             operator delete[]((void*)(viewer3Again));
         }
     }

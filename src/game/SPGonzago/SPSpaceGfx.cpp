@@ -26,6 +26,9 @@
 #include "SP/cGonzagoTimer.h"
 #include "cSPVector3.h"
 #include "sse_helpers.h"
+#include "SP/cIPropertyManager.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "SP/GameNounManagerHelpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGonzagoTimer;
 namespace SP { class cSPPaletteItem; }
@@ -118,29 +121,6 @@ virtual void _v3c();
     virtual void Apply(int a, void* p, int b);         // +0x44
 };
 struct PositionOwner_s0103_6830 { Vector3* __thiscall FUN_00c8b360(); };
-struct cEffectsManager {
-virtual void _v00();
-virtual void _v04();
-virtual void _v08();
-virtual void _v0c();
-virtual void _v10();
-virtual void _v14();
-virtual void _v18();
-virtual void _v1c();
-virtual void _v20();
-virtual void _v24();
-virtual void _v28();
-virtual void _v2c();
-virtual void _v30();
-virtual void _v34();
-virtual void _v38();
-virtual void _v3c();
-virtual void _v40();
-virtual void _v44();
-virtual void _v48();
-virtual void _v4c();
-    virtual void ReleaseEffect(uint32_t id);           // +0x50
-};
 struct RBNode;
 struct ColonyMap {
     uint32_t mu00;       // +0x00
@@ -246,7 +226,6 @@ public:
     void* mp13c;                                       // +0x13c
 };
 extern "C" Vector3* FUN_00c8b360(void* p);                 // 0x00c8b360  return &p->mPosition
-cEffectsManager* EffectsManagerPtr();                  // 0x0067ddd0  SP::EffectsManager()
 namespace SP { float sCalcTiltAlpha(); }                                  // 0x01036610  SP::sCalcTiltAlpha
 void  FUN_010367e0(void* p, int flag);                 // 0x010367e0
 void  FUN_007c3ba0(void* p);                           // 0x007c3ba0
@@ -783,10 +762,6 @@ struct PropertyList {
   PV_s0103_5900(2) PV_s0103_5900(3) PV_s0103_5900(4) PV_s0103_5900(5) PV_s0103_5900(6) PV_s0103_5900(7) PV_s0103_5900(8)
   virtual bool GetProperty(uint32_t id, Property** out);   // 0x24
 };
-struct PropertyManagerT {
-  PV_s0103_5900(0) PV_s0103_5900(1) PV_s0103_5900(2) PV_s0103_5900(3) PV_s0103_5900(4) PV_s0103_5900(5) PV_s0103_5900(6) PV_s0103_5900(7) PV_s0103_5900(8) PV_s0103_5900(9) PV_s0103_5900(10)
-  virtual void GetPropertyList(uint32_t group, uint32_t id, PropertyList** out);   // 0x2c
-};
 struct EffectsManagerT {
   PV_s0103_5900(0) PV_s0103_5900(1) PV_s0103_5900(2) PV_s0103_5900(3) PV_s0103_5900(4) PV_s0103_5900(5) PV_s0103_5900(6) PV_s0103_5900(7) PV_s0103_5900(8) PV_s0103_5900(9) PV_s0103_5900(10) PV_s0103_5900(11) PV_s0103_5900(12) PV_s0103_5900(13) PV_s0103_5900(14) PV_s0103_5900(15) PV_s0103_5900(16) PV_s0103_5900(17) PV_s0103_5900(18)
   virtual World* Create(uint32_t id, int flags);           // 0x4c
@@ -799,7 +774,6 @@ struct AppT {
 };
 struct PhysWorld {
 };
-PropertyManagerT* PropertyManager();      // 0x0067de30
 namespace SP { World* CreateEffectsRenderer() throw(...); }                        // 0x006eea10
 extern "C" void GetPropertyAsVector3(PropertyList* props, uint32_t id, cSPVector3* out) throw(...);   // 0x006a1110
 extern "C" { PhysWorld g_15b7844; }            // 0x015b7844
@@ -1097,7 +1071,7 @@ void cSPSpaceGfx_s0103_5900::InitForGame()
     return;
   mInitedForGame = true;
 
-  PropertyManager()->GetPropertyList(0xa0cb680a, 0x2ae0c7e, mProps.AsPPTypeParam());
+  SP::PropertyManager()->GetPropertyList(0xa0cb680a, 0x2ae0c7e, (SP::cPropertyList **)mProps.AsPPTypeParam());
   InitSub();
   ((SP::cViewer*)&g_15b7844)->Init(false);
   ((SP::cViewer*)&g_15b79b8)->Init(false);
@@ -1249,15 +1223,6 @@ struct Prop_s01035900 { virtual void p00(); virtual void Release(); virtual void
                         virtual void p20();
                         virtual bool GetProp(int id, void* out);                // +0x24
 };
-struct PropMgr2_s01035900 { virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
-                            virtual void p10(); virtual void p14(); virtual void p18(); virtual void p1c();
-                            virtual void p20(); virtual void p24(); virtual void p28();
-                            virtual bool Get(int a, int b, void** out);           // +0x2c
-                            virtual void p30(); virtual void p34(); virtual void p38(); virtual void p3c();
-                            virtual void p40(); virtual void p44(); virtual void p48(); virtual void* GetAppValue(); // +0x50
-                            virtual void p54(); virtual void p58(); virtual void p5c();
-                            virtual void Register(int a, int b, int c, int d);     // +0x4c
-                            virtual void Set(int id); };                           // +0x50
 struct AppRoot_s01035900 { virtual void a00(); virtual void a04(); virtual void a08(); virtual void a0c();
                            virtual void a10(); virtual void a14(); virtual void a18(); virtual void a1c();
                            virtual void a20(); virtual void a24(); virtual void a28(); virtual void a2c();
@@ -1302,8 +1267,6 @@ struct RenderMgr_s01035900 {
 extern RenderMgr_s01035900* FUN_00b3d470();                                 // 0x00b3d470
 extern AppRoot_s01035900* SP_App();                                         // 0x67dd10
 extern void* FUN_0067dd50();                                                // 0x67dd50 -> render-window mgr
-extern PropMgr2_s01035900* SP_PropertyManager();                            // 0x67de30
-extern int   FUN_01021230();                                                // 0x01021230
 extern int   cStar_GetSolarSystem(int star);                                // 0x00c8b770
 extern void  cSolarSystem_ActivateGraphics(int ss, int on);                 // 0x00c86c70
 struct RenderMgrApi_s01035900 { int Setup(int a, int b); };                 // 0x01034950
@@ -1642,8 +1605,6 @@ void TObj::F_01034880()
 
 extern int   FUN_01021080();                                                // 0x01021080 (GetUniverseContext)
 struct SimPlanetX_s01035900 { int GetNameRow(bool a); };                    // 0x00c707f0 (ret 4)
-extern int   SP_GetCurrentGameMode();                                       // 0x00b5b800
-struct VariantX_s01035900 { float* GetFloat(); };                           // 0x0041ea70
 extern float  s_fConst90;                                                   // 0x13ec4d8
 extern float  s_fDegToRad;                                                  // 0x14998dc
 extern void*  s_pTreeRoot;                                                  // 0x15b7840
@@ -1686,7 +1647,7 @@ void FUN_010361c0()
         return;
     }
 
-    int star = FUN_01021230();
+    int star = SP::GetActiveStarID();
     if (star != 0) {
         int ss = ((cStar_s01035900*)star)->GetSolarSystem();
         if (ss != 0)
@@ -1712,7 +1673,7 @@ void FUN_010362e0()
         r->mpA88->Act(1);
         r->mpA98->Act(2);
     }
-    int star = FUN_01021230();
+    int star = SP::GetActiveStarID();
     if (star != 0) {
         int ss = ((cStar_s01035900*)star)->GetSolarSystem();
         if (ss != 0)
@@ -1738,7 +1699,7 @@ void cSPSpaceGfx::FUN_010363a0()
 
     FUN_00b3d470()->mpA9c->Act9(2);
 
-    if (SP_GetCurrentGameMode() == GAME_MODE_TAG)
+    if (SP::GetCurrentGameMode() == GAME_MODE_TAG)
         return;
     FUN_010361c0();
 }
@@ -1746,7 +1707,7 @@ void cSPSpaceGfx::FUN_010363a0()
 // @ 0x010364b0
 void cSPSpaceGfx::FUN_010364b0()
 {
-    if (SP_GetCurrentGameMode() != GAME_MODE_TAG)
+    if (SP::GetCurrentGameMode() != GAME_MODE_TAG)
         FUN_010362e0();
 
     ((WinMgr_s01035900*)FUN_0067dd50())->Do(5);
@@ -1807,28 +1768,28 @@ float FUN_01036610()
         return 1.0f;
 
     Prop_s01035900* prop = 0;
-    PropMgr2_s01035900* pm = SP_PropertyManager();
+    SP::cIPropertyManager* pm = SP::PropertyManager();
     if (prop != 0) {
         prop = 0;
         prop->Release();
     }
-    pm->Get(0x521d0174, 0x2ae0c7e, (void**)&prop);
+    pm->GetPropertyList(0x521d0174, 0x2ae0c7e, (SP::cPropertyList **)((void**)&prop));
     if (prop == 0)
         return 1.0f;
 
     float a = 0.0f, b = 0.0f, c = 1.0f;
     void* out;
     if (prop->GetProp(0x195a040, &out) && out != 0)
-        a = *((VariantX_s01035900*)out)->GetFloat();
+        a = *((EA::Variant*)out)->GetFloat();
 
     if (prop->GetProp(0x195a041, &out) && out != 0)
-        b = *((VariantX_s01035900*)out)->GetFloat();
+        b = *((EA::Variant*)out)->GetFloat();
 
     a = (s_fConst90 - a) * s_fDegToRad;
     b = (s_fConst90 - b) * s_fDegToRad;
 
     if (prop->GetProp(0x195a042, &out) && out != 0)
-        c = *((VariantX_s01035900*)out)->GetFloat();
+        c = *((EA::Variant*)out)->GetFloat();
 
     float t = (*(float*)(obj + 0x70) - a) * c;
     t = t / (b - a);
@@ -2265,17 +2226,17 @@ void cSPSpaceGfx::ShutdownForGame()
     ((cEffectFull*)mpSolarBackgroundRenderer)->_v0cStop(2);
     ((cEffectFull*)mpMoneyEffectPlanet)->_v0cStop(2);
 
-    EffectsManagerPtr()->ReleaseEffect(0x17f40c9);
+    SP::EffectsManager()->RemoveWorld(0x17f40c9);
     if (mpGalaxyEffectsWorld != 0) { void* p = mpGalaxyEffectsWorld; mpGalaxyEffectsWorld = 0; ((cEffectByName*)p)->_v04release(); }
-    EffectsManagerPtr()->ReleaseEffect(0x17f40c7);
+    SP::EffectsManager()->RemoveWorld(0x17f40c7);
     if (mpTrailEffectsWorld != 0) { void* p = mpTrailEffectsWorld; mpTrailEffectsWorld = 0; ((cEffectByName*)p)->_v04release(); }
-    EffectsManagerPtr()->ReleaseEffect(0x17f40c8);
+    SP::EffectsManager()->RemoveWorld(0x17f40c8);
     if (mpPtolemaicEffectsWorld != 0) { void* p = mpPtolemaicEffectsWorld; mpPtolemaicEffectsWorld = 0; ((cEffectByName*)p)->_v04release(); }
-    EffectsManagerPtr()->ReleaseEffect(0x26f8fcb);
+    SP::EffectsManager()->RemoveWorld(0x26f8fcb);
     if (mpPtolemaicEffectsRenderer != 0) { void* p = mpPtolemaicEffectsRenderer; mpPtolemaicEffectsRenderer = 0; ((cEffectByName*)p)->_v04release(); }
-    EffectsManagerPtr()->ReleaseEffect(0x284e479);
+    SP::EffectsManager()->RemoveWorld(0x284e479);
     if (mpSolarBackgroundRenderer != 0) { void* p = mpSolarBackgroundRenderer; mpSolarBackgroundRenderer = 0; ((cEffectByName*)p)->_v04release(); }
-    EffectsManagerPtr()->ReleaseEffect(0x67247e6);
+    SP::EffectsManager()->RemoveWorld(0x67247e6);
     if (mpMoneyEffectPlanet != 0) { void* p = mpMoneyEffectPlanet; mpMoneyEffectPlanet = 0; ((cEffectByName*)p)->_v04release(); }
 
     if (mpSolarBackgroundEffectsWorld != 0) {

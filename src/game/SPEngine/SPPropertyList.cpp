@@ -24,6 +24,8 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/Accessor.h"
+#include "SP/cSPEditorBlockCollision.h"
+unsigned int * Memset32(unsigned int *, unsigned int, int);
 using EA::Variant;
 namespace EA { struct Variant; }
 struct CSink {  // defined in SPEngine/_at_006b0000.cpp
@@ -1935,15 +1937,9 @@ struct TypeKeyFilter : IKeyFilter {
     TypeKeyFilter(uint32_t t) : mnType(t) {}
 };
 
-struct cAssetDirectory_s0061_4050 {
-    char pad[0];
-    bool GetLocalKey(u64 id, ResourceKey* out);                 // 0x0054e460
-    bool HasAsset(u64 id);                                      // 0x0054e740
-    bool GetServerId(const ResourceKey* key, u64* out, bool b); // 0x0054e530
-};
 struct cPollinator_s0061_4050 {
     char pad[0x58];
-    cAssetDirectory_s0061_4050* mpAssetDirectory;
+    SP::Pollen::PollinatorAssetDirectory* mpAssetDirectory;
 };
 cPollinator_s0061_4050* GetPollinator();   // 0x0067cb30
 
@@ -2065,7 +2061,7 @@ void cAssetCache::LoadAll()
                     u64 key1;
                     u64 key2;
                     ResourceKey lk = { 0, 0, 0 };
-                    if (mpPollinator->mpAssetDirectory->GetLocalKey(a->GetId(), &lk) &&
+                    if (mpPollinator->mpAssetDirectory->GetLocalKey(a->GetId(), (EA::ResourceMan::Key *)&lk) &&
                         GetManager()->GetResource(&lk, 0, 0, 0, 0, 0)) {
                         key1 = a->GetId();
                         *mMap.operator_index(key1) = a;
@@ -2746,7 +2742,6 @@ void SP::VariantMap::ClearMapOnly()
 
 extern "C" int __cdecl FUN_00612b20(...);                          // 0x00612b20
 struct C_00685a30_s006a2b20 { void FUN_00685a30(unsigned int, unsigned int); }; // 0x00685a30
-extern "C" void __cdecl FUN_0092cb00(...);                         // 0x0092cb00
 
 // @ 0x006a2b20
 extern "C" int __fastcall FUN_006a2b20(char* self, int edx_unused)
@@ -2770,7 +2765,7 @@ extern "C" int __fastcall FUN_006a2b20(char* self, int edx_unused)
     t1003 = (int)((int)(self));
     t1004 = (int)(*(int*)((char*)(t1003) + 56));
     t1005 = (int)(*(int*)((char*)(t1003) + 60));
-    FUN_0092cb00((unsigned int)(t1005), (unsigned int)((int)0), (unsigned int)(t1004));
+    Memset32((unsigned int *)((unsigned int)(t1005)), (unsigned int)((int)0), (unsigned int)(t1004));
     t1012 = (int)(t1003 + (int)24);
     t1010 = (int)(*(int*)((char*)(t1012)));
     t1011 = (int)(*(int*)((char*)(t1012) + 4));
@@ -2986,12 +2981,8 @@ struct il2c_vc0_s006a30c0 {
 
 extern "C" unsigned char g_015fd918[];                               // 0x015fd918
 struct C_0041e920_s006a30c0 { int FUN_0041e920(); };                 // 0x0041e920
-struct C_0041e990_s006a30c0 { int FUN_0041e990(); };                 // 0x0041e990
-struct C_0041ea70_s006a30c0 { int FUN_0041ea70(); };                 // 0x0041ea70
 struct C_0067de30_s006a30c0 { int FUN_0067de30(); };                 // 0x0067de30
 struct C_006a17e0_s006a30c0 { int FUN_006a17e0(unsigned int, unsigned int); }; // 0x006a17e0
-struct C_006a1880_s006a30c0 { int FUN_006a1880(unsigned int, unsigned int); }; // 0x006a1880
-struct C_006a1910_s006a30c0 { int FUN_006a1910(unsigned int, float); };       // 0x006a1910
 struct C_006a2e20_s006a30c0 { int FUN_006a2e20(unsigned int, unsigned int); }; // 0x006a2e20
 
 // @ 0x006a30c0
@@ -3040,10 +3031,10 @@ extern "C" void __fastcall FUN_006a30c0(char* self, int edx_unused, int a4, int 
             t13 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1009) + 16) & t1013);
             if (t13 == (unsigned char)0) {
                 t1024 = (int)((int)(a8));
-                t1025 = (int)((C_0041e990_s006a30c0*)(t1024))->FUN_0041e990();
+                t1025 = (int)((EA::Variant*)(t1024))->GetInt();
                 t1028 = (int)(*(int*)((char*)(t1025)));
                 t1029 = (int)((int)(*(int*)g_015fd918));
-                ((C_006a1880_s006a30c0*)(t1029))->FUN_006a1880((unsigned int)(t1001), (unsigned int)(t1028));
+                ((SP::cDirectPropertyList*)(t1029))->SetIntProperty((unsigned int)(t1001), (unsigned int)(t1028));
                 return;
             }
         }
@@ -3055,9 +3046,9 @@ extern "C" void __fastcall FUN_006a30c0(char* self, int edx_unused, int a4, int 
             return;
         }
         t1034 = (int)((int)(a8));
-        t1035 = (int)((C_0041ea70_s006a30c0*)(t1034))->FUN_0041ea70();
+        t1035 = (int)((EA::Variant*)(t1034))->GetFloat();
         t1038 = (int)((int)(*(int*)g_015fd918));
-        ((C_006a1910_s006a30c0*)(t1038))->FUN_006a1910((unsigned int)(t1001), (float)(*(float*)((char*)(t1035))));
+        ((SP::cDirectPropertyList*)(t1038))->SetFloatProperty((unsigned int)(t1001), (float)(*(float*)((char*)(t1035))));
         return;
     }
     t1043 = (int)((int)(a8));
@@ -3106,7 +3097,6 @@ void SP::cDirectPropertyList::GetPropertyIDs(eastl::vector<unsigned int, eastl::
 void* EASTL_allocator_allocate_006a84f0(uint32_t size, const char* name, int flags, int debugFlags, const char* file, int line); // 0x00f473a0
 void  EASTL_allocator_deallocate_006a84f0(void* p);                                                                             // 0x00f47380
 void relocateA_006a84f0(void* first, void* last, void* dest);
-void relocateB_006a84f0(void* first, void* last, void* dest);
 
 struct PVec_s006a84f0 {
     char* mpBegin;      // +0
@@ -3126,7 +3116,7 @@ void PVec_s006a84f0::reserve(uint32_t n)
     char* pEnd   = mpEnd;
     char* pBegin = mpBegin;
     relocateA_006a84f0(pBegin, pEnd, pNewData);
-    relocateB_006a84f0(pBegin, pEnd, pNewData);
+    DestructRange((PropPair *)pBegin, (PropPair *)pEnd, (PropPair *)pNewData);
     if (mpBegin)
         EASTL_allocator_deallocate_006a84f0(mpBegin);
 

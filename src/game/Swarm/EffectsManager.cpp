@@ -12,6 +12,9 @@
 #include "types.h"
 #include <new>
 #include "assign_vector_range.h"
+void InitializeSwarmFactories();
+void InitMaterialTable();
+void InitMapInfoTable();
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
@@ -1414,7 +1417,6 @@ extern "C" void FUN_00abd940();
 
 extern "C" void FUN_00a859f0();
 
-extern "C" void FUN_00abe370();
 
 extern "C" void FUN_00abcdf0();
 
@@ -1426,9 +1428,7 @@ extern "C" void FUN_00a938d0();
 
 extern "C" void FUN_00abb5b0();
 
-extern "C" void FUN_00a78c10();
 
-extern "C" void FUN_00a78560();
 
 // @ 0x00a6c750
 void __cdecl InitEffectsSubsystem()
@@ -1440,14 +1440,14 @@ void __cdecl InitEffectsSubsystem()
     FUN_00a871b0();
     FUN_00abd940();
     FUN_00a859f0();
-    FUN_00abe370();
+    InitializeSwarmFactories();
     FUN_00abcdf0();
     FUN_00abe7d0();
     FUN_00a984f0();
     FUN_00a938d0();
     FUN_00abb5b0();
-    FUN_00a78c10();
-    FUN_00a78560();
+    InitMaterialTable();
+    InitMapInfoTable();
 }
 
 // @ 0x00a6c8f0

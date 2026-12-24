@@ -3,6 +3,8 @@
 // with their address so they cannot collide with a class from a canonical header.  Each function keeps its marker.
 
 #include <intrin.h>
+bool InitOSGlobalSystem();
+bool InitXInputFunctions();
 
 typedef unsigned int uint32_t;
 typedef unsigned short uint16_t;
@@ -235,9 +237,7 @@ extern "C" int atexit(void (__cdecl*)());
 extern "C" void __declspec(dllimport) __stdcall InitializeCriticalSection(void* cs);
 extern "C" int __declspec(dllimport) __stdcall TlsAlloc();
 extern "C" __declspec(dllimport) int __stdcall WSAStartup(uint16_t ver, void* data);
-extern int InitXInputFunctions();
 extern void* __cdecl GetDefaultAllocator0();
-extern void InitOSGlobalSystem();
 extern int FUN_00957a60(void* a, void* b);
 extern int FUN_00957880(void* a, void* b);
 extern void FUN_009577b0(void);

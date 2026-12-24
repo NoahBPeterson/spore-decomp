@@ -534,13 +534,7 @@ void            __cdecl SPUIFrameCallbackA();              // 0x00e21700
 // ---- items of slice s00e21880 end
 
 // ---- items of slice s00e22860 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cVec2 {
-    cVec2() {}
-    cVec2(float ax, float ay) : x(ax), y(ay) {}
-    cVec2(const cVec2& other) : x(other.x), y(other.y) {}
-    float x;                       // 0x00
-    float y;                       // 0x04
-};
+#include "Spui/cVec2.h"
 struct cSPUIWindow;
 struct cSPUILayout_s00e2_2860 {
     u8           mPad0000[0x18];

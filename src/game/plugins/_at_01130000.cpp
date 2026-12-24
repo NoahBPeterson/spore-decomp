@@ -27,6 +27,8 @@ extern "C" int strcmp(const char*, const char*);
 #include <xmmintrin.h>
 #include <math.h>
 #include <string.h>
+struct Row;
+void NegateRows(Row *);
 void operator delete[](void*);  // 0x00f47380
 void NoOp();  // 0x00c2e4e0
 
@@ -1812,7 +1814,6 @@ bool FUN_0113c9d0(uint8_t* p)
 
 // ---- s01133a80: collection / decoder helpers -------------------------------
 extern "C" void __cdecl FUN_01134200(float* dst, float* src, float scale, int count); // 0x01134200
-struct System_s01133a80 { void Free(void* p, int flags); };  // 0x0112c850
 struct CollNode_s01133a80 { CollNode_s01133a80* pnext; CollNode_s01133a80* pprev; int data; };
 struct CollBlock_s01133a80 { CollBlock_s01133a80* pnext; int count; };
 struct Collection_s01133a80 {
@@ -1830,7 +1831,7 @@ struct Collection_s01133a80 {
 // @ 0x01133ea0
 void __fastcall FUN_01133ea0(int p)
 {
-    ((System_s01133a80*)*(void**)(p + 0xc))->Free((void*)p, 0);
+    ((rw::audio::core::System*)*(void**)(p + 0xc))->Free((void*)p, 0);
 }
 
 // @ 0x01134260
@@ -2450,7 +2451,6 @@ extern "C" const float g_14cb460[32];      // 0x014cb460
 extern "C" const uint8_t g_14cbcd0[];      // 0x014cbcd0
 extern "C" const float g_14cc17c[];        // 0x014cc17c
 extern "C" void __cdecl FUN_01165fa0(char*, char*);  // 0x01165fa0
-extern "C" void __cdecl FUN_011675c0(char*);         // 0x011675c0
 extern "C" void __cdecl FUN_0116ff30(char*, char*);  // 0x0116ff30
 extern "C" void __cdecl operator_delete(void* p);    // 0x00f47380
 
@@ -2772,7 +2772,7 @@ int Layer3DecObj_s01135a30::FUN_01136460(int arg1)
                             o->m2f8 = o->m2f4;
                             base->FUN_011467f0((int)uVar5, local_3f44, pcVar2);
                             o->m80 = o->m7c;
-                            FUN_011675c0(pcVar2); FUN_0116ff30(pcVar2, local_3f38[2]);
+                            NegateRows((Row *)pcVar2); FUN_0116ff30(pcVar2, local_3f38[2]);
                             iVar4 = local_3f24[uVar5]; local_3f28 = local_3f38[2]; local_3f3c = 0x12;
                             do {
                                 base->FUN_01148050((int)uVar5, iVar4, local_3f28);

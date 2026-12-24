@@ -16,8 +16,15 @@
 #include <xmmintrin.h>
 #include <new>
 #include "SP/EditorBaseHelpers.h"
+#include "SPGonzago/LayoutTables.h"
+#include "SP/GonzagoSystems.h"
+bool LanguageEquals(void const *, wchar_t const *);
+void CallHolder18();
+void DestroyVarList();
+namespace SP { void * TribeModeStrategy(); }
+void ShutdownBackgroundSimulator();
+void StartBackgroundSim();
 void operator delete[](void*);  // 0x00f47380
-bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 
 // unnamed retail callees and globals (address in the comment)
@@ -137,7 +144,7 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
             if (!VFN(d2, 0x10, bool(__thiscall*)(void*, const wchar_t*, void*))(d2, t2, &str2))
                 return result;
         }
-        if (FUN_006ab760(&str2, L"1"))
+        if (LanguageEquals(&str2, L"1"))
             out->append(s.mpBegin + idx[1] + 1);
         else
             out->append(s.mpBegin + idx[2] + 1);
@@ -929,7 +936,6 @@ struct Obj_s00b328e0 {
     void FUN_00bc8040();
     void FUN_00bc8200();
     void FUN_00bc83f0();
-    void FUN_00bcb700();
     void FUN_00c2e4e0();
     void FUN_00cd56e0();
     void FUN_00cf8fd0();
@@ -950,7 +956,6 @@ struct Obj_s00b328e0 {
 Obj_s00b328e0* FUN_0067caa0();                             // 0x0067caa0
 Obj_s00b328e0* FUN_0067dcc0();                             // 0x0067dcc0
 Obj_s00b328e0* FUN_00b3d240();
-Obj_s00b328e0* FUN_00b3d260();
 Obj_s00b328e0* FUN_00b3d290();
 Obj_s00b328e0* FUN_00b3d2a0();
 Obj_s00b328e0* FUN_00b3d2b0();
@@ -973,11 +978,8 @@ Obj_s00b328e0* FUN_00b3d490();
 Obj_s00b328e0* FUN_00b3d4a0();
 Obj_s00b328e0* FUN_00b3d4c0();
 Obj_s00b328e0* FUN_00bc8000();
-Obj_s00b328e0* FUN_00af13b0();
 void FUN_00ba51f0();
 void FUN_00e3c760();
-void FUN_00bcb700();
-void FUN_01022460();
 void FUN_01021960(int mode);
 void FUN_010219b0(int a, int b);
 struct Window_s00b328e0 {
@@ -1224,7 +1226,6 @@ extern float DAT_01461154;
 extern float DAT_013f51ac;
 
 namespace ns00b328e0 {
-Obj_s00b328e0* FUN_00b3d260();
 }
 
 namespace ns00b328e0 {
@@ -1268,7 +1269,7 @@ void ns00b328e0::FUN_00b32aa0()
     FUN_00b3d360()->FUN_00b7dec0();
     FUN_00b3d290()->FUN_00ac4f50();
     FUN_00b3d290()->FUN_00ac1500();
-    vcall0_s328(FUN_00b3d260(), 0x30);
+    vcall0_s328(SP::BehaviorManager(), 0x30);
     FUN_00b3d4a0()->FUN_00aeb700();
     FUN_00b3d3b0()->FUN_00b2f710();
     FUN_00b3d3c0()->FUN_00b79a50();
@@ -1298,17 +1299,17 @@ void FUN_00b32b20()
     FUN_00b3d440()->FUN_00b0c190(1);
     FUN_00b3d350()->FUN_00b8d2f0();
 
-    FUN_01022460();
+    ShutdownBackgroundSimulator();
     FUN_01021960(-1);
     FUN_010219b0(0, 0);
 
     FUN_00b3d2a0()->FUN_00ba70b0();
     FUN_00bc8000()->FUN_00bc8040();
-    FUN_00af13b0()->FUN_00af0f30();
+    CreateLayoutManager()->ClearBucketChains();
     FUN_00b3d2a0()->FUN_00bad810();
     FUN_00b3d2a0()->FUN_00bb8b20();
     FUN_00b3d2a0()->FUN_00bb7620();
-    FUN_00bcb700();
+    DestroyVarList();
     FUN_00b3d340()->FUN_00b267c0(0);
 }
 
@@ -1357,7 +1358,6 @@ void __cdecl FUN_00b32c60(void*);
 void __cdecl FUN_006b2350();
 void __cdecl FUN_006ad800(int);
 void __cdecl FUN_00bca6f0();
-void* __cdecl FUN_00b3d250();
 void* __cdecl FUN_00b3d4f0();
 void* __cdecl FUN_00b3d4b0();
 void* __cdecl FUN_00b3d470();
@@ -1367,7 +1367,6 @@ void* __cdecl FUN_00fd9c60();
 void __cdecl FUN_00d00440();
 void __cdecl FUN_00e15b60();
 void __cdecl FUN_00b5a390();
-void __cdecl FUN_00b18dd0();
 extern "C" int __cdecl FUN_00b32890(int);                  // 0x00b32890
 extern void* g_015e4ef0;                                   // 0x015e4ef0
 static bool IsFrontState_s00b335d0(int v)
@@ -1403,7 +1402,7 @@ void ns00b328e0::FUN_00b32c60(int mode)
     FUN_00b3d360()->FUN_00b7dec0();
     FUN_00b3d290()->FUN_00ac4f50();
     FUN_00b3d290()->FUN_00ac1500();
-    vcall0_s328(FUN_00b3d260(), 0x30);
+    vcall0_s328(SP::BehaviorManager(), 0x30);
     FUN_00b3d4a0()->FUN_00aeb700();
     FUN_00b3d3b0()->FUN_00b2f710();
     FUN_00b3d3c0()->FUN_00b79a50();
@@ -1458,7 +1457,6 @@ Obj_s00b328e0* FUN_00b3d4c0();
 }
 
 namespace ns00b328e0 {
-Obj_s00b328e0* FUN_00af13b0();
 }
 
 namespace ns00b328e0 {
@@ -1470,11 +1468,9 @@ void FUN_00e3c760();
 }
 
 namespace ns00b328e0 {
-void FUN_00bcb700();
 }
 
 namespace ns00b328e0 {
-void FUN_01022460();
 }
 
 namespace ns00b328e0 {
@@ -1506,13 +1502,13 @@ void ns00b328e0::FUN_00b32ce0()
     FUN_00b3d4c0()->FUN_00ba3310();
     FUN_00b3d440()->FUN_00b0c190(1);
     FUN_00b3d350()->FUN_00b8d2f0();
-    FUN_01022460();
+    ShutdownBackgroundSimulator();
     FUN_01021960(-1);
     FUN_010219b0(0, 0);
     FUN_00b3d2a0()->FUN_00ba70b0();
     FUN_00bc8000()->FUN_00bc8040();
-    FUN_00af13b0()->FUN_00af0f30();
-    FUN_00bcb700();
+    CreateLayoutManager()->ClearBucketChains();
+    DestroyVarList();
 }
 
 // Declarations the functions below use (from _at_00b30000.cpp).
@@ -1549,7 +1545,6 @@ void FUN_00bcb6c0();
 }
 
 namespace ns00b328e0 {
-void FUN_01022580();
 }
 
 namespace ns00b328e0 {
@@ -1576,7 +1571,7 @@ void ns00b328e0::FUN_00b32dd0(u32_s00b328e0 mode)
 {
     FUN_00bcb6c0();
     FUN_00b3d2a0()->FUN_00ba8160(mode);
-    FUN_01022580();
+    StartBackgroundSim();
     FUN_00b3d4a0()->FUN_00aeb680(mode);
     if (mode != kMode10) FUN_00b3d480()->FUN_00ad2560(mode);
     FUN_00b3d400()->FUN_00e15a10(mode);
@@ -1585,7 +1580,7 @@ void ns00b328e0::FUN_00b32dd0(u32_s00b328e0 mode)
     FUN_00b3d420()->FUN_00b90480();
     vcall0_s328(gLayoutMgr_s00b328e0, 0x50);
     FUN_00bc8000()->FUN_00bc8200();
-    FUN_00af13b0()->FUN_00af1020();
+    CreateLayoutManager()->BuildTables();
 }
 
 // Declarations the functions below use (from _at_00b30000.cpp).
@@ -1640,7 +1635,7 @@ void FUN_00b32f60(int mode);
 // @ 0x00b32f60
 void ns00b328e0::FUN_00b32f60(int mode)
 {
-    FUN_01022580();
+    StartBackgroundSim();
     u32_s00b328e0 mapped;
     switch (mode) {
     case kMode00: mapped = kMode01; break;
@@ -1714,7 +1709,6 @@ Obj_s00b328e0* FUN_00cd3440();
 }
 
 namespace ns00b328e0 {
-Obj_s00b328e0* FUN_00cd40b0();
 }
 
 namespace ns00b328e0 {
@@ -1737,7 +1731,7 @@ void FUN_00b33130(int mode);
 void ns00b328e0::FUN_00b33130(int mode)
 {
     FUN_00b3d3e0()->FUN_00dd6d70();
-    if (mode != kMode05) FUN_01022580();
+    if (mode != kMode05) StartBackgroundSim();
     FUN_00b3d290()->FUN_00ac1500();
     FUN_00b3d440()->FUN_00b0c520((u32_s00b328e0)mode);
     FUN_00b3d430()->FUN_00bc20e0((u32_s00b328e0)mode);
@@ -1758,7 +1752,7 @@ void ns00b328e0::FUN_00b33130(int mode)
         FUN_00b3d310()->FUN_00b3d7a0();
         FUN_00b3d3c0()->FUN_00b79aa0();
         Obj_s00b328e0* owner = FUN_00cd3440();
-        Obj_s00b328e0* strategy = FUN_00cd40b0();
+        Obj_s00b328e0* strategy = (ns00b328e0::Obj_s00b328e0 *)SP::TribeModeStrategy();
         if (owner == 0 && strategy != 0) strategy->FUN_00cd56e0();
         break;
     }
@@ -1829,14 +1823,14 @@ void ns00b328e0::FUN_00b33350(int mode)
         FUN_00b3d440()->FUN_00b0c190(1); break;
     case 3: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15: break;
     }
-    FUN_01022460();
+    ShutdownBackgroundSimulator();
     switch (mode) {
     case kMode01: case kMode02: case kMode04:
         FUN_01021960(-1); FUN_010219b0(0, 0); break;
     }
     vcall0_s328(FUN_00b3d2a0(), 0x50);
     FUN_00bc8000()->FUN_00bc8200();
-    FUN_00af13b0()->FUN_00af1020();
+    CreateLayoutManager()->BuildTables();
 }
 
 // Declarations the functions below use (from _at_00b30000.cpp).
@@ -1853,7 +1847,7 @@ void ns00b328e0::FUN_00b334e0()
     FUN_00b3d420()->FUN_00b90480();
     vcall0_s328(gLayoutMgr_s00b328e0, 0x50);
     FUN_00bc8000()->FUN_00bc8200();
-    FUN_00af13b0()->FUN_00af1020();
+    CreateLayoutManager()->BuildTables();
 }
 
 // Declarations the functions below use (from _at_00b30000.cpp).
@@ -1926,7 +1920,7 @@ void __cdecl FUN_00b33970(void* from, void* to)
     FUN_00b328e0(to);
     ((SingletonOps_s00b335d0*)FUN_00b3d410())->FUN_00e44200(0);
     ((SingletonOps_s00b335d0*)FUN_00b3d3c0())->FUN_00b72640(to);
-    TCV_s00b335d0(FUN_00b18dd0)(FUN_00b3d250());
+    TCV_s00b335d0(CallHolder18)(SP::GameInputManager());
     if (fromv == -1)
         FUN_00b338f0();
     if (f1c) {

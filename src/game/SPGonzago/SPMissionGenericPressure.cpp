@@ -227,15 +227,12 @@ struct cPropertyList_s00c5_62b0 : VPad<9, IEmpty> {
     virtual cProperty* GetPropertyRef(uint32_t key);                    // 0x28
 };
 }
-struct cSPUIEventLog {
-    bool EventDoNotAddToHistory(uint32_t id, uint32_t unused);   // 0x00dd67d0
-};
 namespace SP {
 ::SP::cSPUIEventLog* __cdecl EventLog();                     // 0x00b3d3e0
 namespace {
-inline ::cSPUIEventLog* EventLogGlobal()
+inline SP::cSPUIEventLog* EventLogGlobal()
 {
-    return (::cSPUIEventLog*)SP::EventLog();
+    return (SP::cSPUIEventLog*)SP::EventLog();
 }
 }
 }

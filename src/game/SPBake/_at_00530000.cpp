@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include "sse_helpers.h"
+#include "SP/EditorUtils/ExportContainers.h"
+float Fract(float, float *);
 
 // ---- items of slice s00532f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef int ptrdiff_t;
@@ -11,7 +13,6 @@ template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0xf473a0
 inline void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, name, flags, debugFlags, file, line); }
-void* EASTL_Allocate(void* pAllocator, size_t n, size_t alignment, size_t offset); // 0x42dee0
 struct Vector3T {                               // rw::math::fpu::Vector3Template<float,0>
     float x, y, z;
     Vector3T() {}
@@ -260,7 +261,6 @@ void cFlagHolder::ClearFlag(int)
 // ---- items of slice s00533dc0 begin (local stand-ins suffixed _s533dc0 to stay distinct from the headers)
 #include <new>
 typedef unsigned int size_t;
-void* EASTL_Allocate(void* allocator, size_t size, int align, int flags);   // 0x0042dee0
 
 // 0x005348e0 colour packing; the round-to-nearest step is the vetted SseRoundToInt.
 inline uint8_t PackComponent_s533dc0(float v)
@@ -441,7 +441,6 @@ extern Vector2_s533dc0 gDefaultSampleST;                        // 0x015e1820
 struct PaintValues { float v[19]; };                            // nSPSkinner paint variable values
 extern const PaintValues kDefaultPaintValues;                   // 0x013f2720
 
-float FracPart(float x, float* pInt);                           // 0x004fa520
 cSPVector3_s53x_s533dc0* HSVToRGB(cSPVector3_s53x_s533dc0* result, cSPVector3_s53x_s533dc0 hsv); // 0x0052a030
 
 __forceinline float clamp_unit_s533dc0(float x)
@@ -640,7 +639,7 @@ void cDistributeEffect_s533dc0::RebuildSamples(uint32_t, uint32_t, uint32_t)
                     ->Apply(values.v, 0.0f, pos[*i0], normals[*i1], *i0);
 
                 float intPart;
-                float hue = FracPart(values.v[7] / 360.0f, &intPart) * 360.0f;
+                float hue = Fract(values.v[7] / 360.0f, &intPart) * 360.0f;
                 float sat = clamp_unit_s533dc0(values.v[8]);
                 float val = values.v[9];
                 Vector4_s533dc0 tintColor(values.v[13], values.v[14] * values.v[6], values.v[11],
@@ -1823,7 +1822,6 @@ bool Obj::FUN_0053f960(int* out, int a, int b, int c, int d)
 } // namespace ns53f960
 
 namespace ns535d00 {
-void* EASTL_Allocate(void* allocator, size_t size, int align, int flags);
 struct Elem16 { uint32_t d[4]; };
 struct Vec16 {
     Elem16* mpBegin;
@@ -2022,7 +2020,6 @@ inline void* operator new(size_t size, const char* name, int flags, unsigned deb
 { return operator new[](size, name, flags, debugFlags, file, line); }
 void operator delete(void* p, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 template <int N> inline void ScratchSlots() { uint32_t s[N]; }
-void* EASTL_Allocate(void* allocator, size_t size, int align, int flags);
 void* GetPaintSystem();
 struct cPaintSystem_s53x { bool IsPaused(); };
 struct cSPTransform_s53x {

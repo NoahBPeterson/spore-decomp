@@ -14,6 +14,13 @@
 #include "SP/StrWriter.h"
 #include "SP/cJob.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Messaging/Server.h"
+#include "SP/EditorUtils/ExportContainers.h"
+#include "SP/PropertyHelpers.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct TextureRefPtr;
 struct ByteVector {  // defined in SPGonzago/_at_00426430.cpp
@@ -881,7 +888,6 @@ struct ElemPair {
 };
 ElemPair* __cdecl MoveRangePair1(ElemPair* first, ElemPair* pos, ElemPair* dest);       // 0x00424340
 ElemPair* __cdecl MoveRangePair2(ElemPair* first, ElemPair* last, ElemPair* dest);      // 0x00512000
-void* __cdecl AllocatorAllocate7640(Allocator_s0042_7640* alloc, uint32_t size, uint32_t align, uint32_t offset);  // 0x0042dee0
 struct TagA_s0042_7c70 { char c; TagA_s0042_7c70() : c(0) {} };
 struct TagB_s0042_7c70 { char c; TagB_s0042_7c70() : c(0) {} };
 struct TagC_s0042_7c70 { char c; TagC_s0042_7c70() : c(0) {} };
@@ -1059,13 +1065,6 @@ struct IService {
     virtual void v10();
     virtual bool Resolve(uint32_t a, uint32_t b, void* out);
 };
-struct IMessageBus {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void Send(uint32_t id, const void* msg, int flags);
-};
-IService* __cdecl GetService();                                                       // 0x0067de30
-IMessageBus* __cdecl GetMessageBus();                                                 // 0x0067dcc0
-bool __cdecl GetArrayProperty(IPropertyList* list, uint32_t id, int* count, int** data);  // 0x006a07d0
 struct ParamEntry_s0042_84d0 { uint32_t value; uint32_t tag; };
 struct ParamBlock_s0042_84d0 {
     ParamEntry_s0042_84d0 entry[5]; uint32_t id; uint32_t tail;
@@ -1126,7 +1125,6 @@ struct Updater : MsgBaseA, MsgBaseB {
     void UpdateModels(int); void Dispatch(int); void Handler41A0C0(int);
 };
 struct Elem20_s0042_8900 { uint32_t v[5]; };
-extern Elem20_s0042_8900* __cdecl AllocElems(void* alloc, uint32_t bytes, uint32_t align, uint32_t off);  // 0x0042dee0
 extern Elem20_s0042_8900* __cdecl UninitMove20_8900(Elem20_s0042_8900* first, Elem20_s0042_8900* last, Elem20_s0042_8900* dest);  // 0x0047b3d0
 void __cdecl EASTL_allocator_deallocate_s0042_8900(void* p);
 typedef const bool& TagRef_s0042_8900;
@@ -1173,7 +1171,6 @@ struct PairIB_s0042_90c0 {
     Iter_s0042_90c0 first; bool second;
     PairIB_s0042_90c0(const Iter_s0042_90c0& a, const bool& b) : first(a), second(b) {}
 };
-extern Node_s0042_90c0* __cdecl RBTreeDecrement(Node_s0042_90c0* n);  // 0x009215c0
 __forceinline bool KeyLess_s0042_90c0(const ResKey_s0042_90c0& a, const ResKey_s0042_90c0& b)
 {
     bool r;
@@ -1286,7 +1283,6 @@ struct TagC { char c; TagC() : c(0) {} };
 void MoveImpl(Ret4* out, RcPtr* first, RcPtr* last, RcPtr* dest, Tag t);   // 0x0042E860
 void FillImpl(RcPtr* dest, uint32_t n, const RcPtr* v, Tag t);              // 0x0042E910
 RcPtr* MovePtr(RcPtr* first, RcPtr* last, RcPtr* dest);                     // 0x0042D520
-void* AllocAllocate(void* alloc, uint32_t n, uint32_t align, uint32_t off); // 0x0042DEE0
 struct VecRc {
     RcPtr* mpBegin; RcPtr* mpEnd; RcPtr* mpCapacity; uint32_t alloc;
     RcPtr* MoveA(RcPtr* f0, RcPtr* l0, RcPtr* d0)
@@ -1314,7 +1310,7 @@ struct VecRc {
     { if (p) { if (((int*)p)[-1]) { void* q = p; FreeBlock(q); } } }
     void FillA(RcPtr* first, RcPtr* last, const RcPtr& v) { PadNA220<2>(); for (; first != last; ++first) *first = v; }
     void FillB(RcPtr* first, RcPtr* last, const RcPtr& v) { PadNA220<14>(); for (; first != last; ++first) *first = v; }
-    RcPtr* AllocN(uint32_t n) { return n ? (RcPtr*)AllocAllocate(&alloc, n * 4, 4, 0) : 0; }
+    RcPtr* AllocN(uint32_t n) { return n ? (RcPtr*)EASTL_Allocate(&alloc, n * 4, 4, 0) : 0; }
     void DoInsertValues(RcPtr* position, uint32_t n, const RcPtr& value);
 };
 namespace rc_42a220 {
@@ -2360,7 +2356,6 @@ wchar_t* __cdecl RFindChar(wchar_t* hi, wchar_t* lo, wchar_t c)
 // ---- migrated from slices/s00423960 ----
 namespace mig_s00423960 {
 struct Allocator { const char* mpName; };
-void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align, uint32_t offset);  // 0x0042dee0
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
 
 struct AtomicRefCounted { int vtable; volatile long mnRefCount; void AddRef() { _InterlockedIncrement(&mnRefCount); } };   // count at +4, atomic
@@ -2427,7 +2422,7 @@ struct AtomicPtrVector
 // @ 0x00423ef0
 AtomicPtrObj* AtomicPtrVector::DoAllocateAndCopy(uint32_t n, AtomicPtrObj* first, AtomicPtrObj* last)
 {
-    AtomicPtrObj* result = n ? (AtomicPtrObj*)AllocatorAllocate(&mAllocator, n * 4, 4, 0) : 0;
+    AtomicPtrObj* result = n ? (AtomicPtrObj*)EASTL_Allocate(&mAllocator, n * 4, 4, 0) : 0;
     ScratchSlots<13>();
     UninitializedCopyAtomic((int)first, (int)last, (int)result);
     return result;
@@ -2440,7 +2435,6 @@ namespace mig_s00424010 {
 void __cdecl EASTL_allocator_deallocate(void* p);                                  // 0x00f47380
 
 struct Alloc { int unused; };
-void* __cdecl AllocatorAllocate(Alloc* a, unsigned size, unsigned align, unsigned off);   // 0x0042dee0
 
 // ============================================================================= 24-byte records
 struct Vector3_s00424010 { float x, y, z; Vector3_s00424010(const Vector3_s00424010& o); };                     // 0x004098a0
@@ -2528,7 +2522,7 @@ void Vec24::DoInsertValue(Elem24* position, const Elem24& value)
     } else {
         const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
         const unsigned nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        Elem24* const pNewData = nNewSize ? (Elem24*)AllocatorAllocate(&alloc, nNewSize * sizeof(Elem24), 4, 0) : 0;
+        Elem24* const pNewData = nNewSize ? (Elem24*)EASTL_Allocate(&alloc, nNewSize * sizeof(Elem24), 4, 0) : 0;
         Elem24* pNewEnd = UninitCopy24(mpBegin, position, pNewData);
         PLACE_NEW_s00424010(pNewEnd) Elem24(value);
         ++pNewEnd;
@@ -2606,7 +2600,7 @@ void RefVec::DoInsertValue(Ref* pos, const Ref& v)
     } else {
         unsigned w0 = (unsigned)(mpEnd - mpBegin);
         unsigned e2 = (w0 > 0) ? w0 * 2 : 1;
-        Ref* out = e2 ? (Ref*)AllocatorAllocate(&alloc, e2 * 4, 4, 0) : 0;
+        Ref* out = e2 ? (Ref*)EASTL_Allocate(&alloc, e2 * 4, 4, 0) : 0;
         Ref* g1 = RefVec_Move(mpBegin, pos, out);
         PLACE_NEW_s00424010(g1) Ref(v);
         ++g1;
@@ -2684,7 +2678,6 @@ struct CopyBackwardAlgo
     }
 };
 
-void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align, uint32_t offset);  // 0x0042dee0
 void  __cdecl AllocatorDeallocate(void* block);                                                    // 0x00f47380
 
 // ---------------------------------------------------------------------------------------------
@@ -2740,7 +2733,7 @@ void Vec124::DoInsertValue(Elem124* pos, const Elem124* value)
         ScratchSlots<24>();
         uint32_t prevCount = mEnd - mBegin;                 // current size
         uint32_t newCount = prevCount > 0 ? prevCount * 2 : 1;
-        Elem124* result = newCount ? (Elem124*)AllocatorAllocate(&mAllocator, newCount * sizeof(Elem124), 4, 0) : 0;  // new buffer
+        Elem124* result = newCount ? (Elem124*)EASTL_Allocate(&mAllocator, newCount * sizeof(Elem124), 4, 0) : 0;  // new buffer
         Elem124* nCount = MoveRange124(mBegin, pos, result);   // running end of the new buffer
         PLACE_NEW_s004248c0(nCount) Elem124(*value);
         nCount = nCount + 1;
@@ -2755,7 +2748,7 @@ void Vec124::DoInsertValue(Elem124* pos, const Elem124* value)
 // @ 0x00424ba0
 Elem124* Vec124::DoAllocateAndCopy(uint32_t n, Elem124* first, Elem124* last)
 {
-    Elem124* result = n ? (Elem124*)AllocatorAllocate(&mAllocator, n * sizeof(Elem124), 4, 0) : 0;
+    Elem124* result = n ? (Elem124*)EASTL_Allocate(&mAllocator, n * sizeof(Elem124), 4, 0) : 0;
     ScratchSlots<17>();
     UninitializedCopy124(first, last, result);
     return result;
@@ -2832,7 +2825,7 @@ void Vec32::DoInsertValue(Elem32* pos, const Elem32* value)
         ScratchSlots<15>();
         uint32_t prevCount = mEnd - mBegin;                 // current size
         uint32_t newCount = prevCount > 0 ? prevCount * 2 : 1;
-        Elem32* result = newCount ? (Elem32*)AllocatorAllocate(&mAllocator, newCount * sizeof(Elem32), 4, 0) : 0;  // new buffer
+        Elem32* result = newCount ? (Elem32*)EASTL_Allocate(&mAllocator, newCount * sizeof(Elem32), 4, 0) : 0;  // new buffer
         Elem32* nCount = MoveRange32(mBegin, pos, result);   // running end of the new buffer
         PLACE_NEW_s004248c0(nCount) Elem32(*value);
         nCount = nCount + 1;
@@ -2888,7 +2881,7 @@ struct RefNodeList
 // @ 0x004251b0
 RefNode* RefNodeList::DoCreateNode(const RefNode* src)
 {
-    RefNode* node = (RefNode*)AllocatorAllocate(&mAllocator, sizeof(RefNode), 8, 0);
+    RefNode* node = (RefNode*)EASTL_Allocate(&mAllocator, sizeof(RefNode), 8, 0);
     PLACE_NEW_s004248c0(node) RefNode(*src);
     node->mpNext = 0;
     return node;
@@ -2907,7 +2900,6 @@ struct __declspec(align(8)) HashNode {
     HashNode* next;
 };
 
-extern void* AllocateRaw(void* alloc, unsigned size, unsigned align, unsigned offset);  // 0x0042dee0
 extern void EASTL_allocator_deallocate(void* p); // 0x00f47380
 
 struct HashTable {
@@ -2927,7 +2919,7 @@ struct HashTable {
 // @ 0x00425240
 HashNode* HashTable::DoAllocateNode(const Key16& v)
 {
-    HashNode* p = (HashNode*)AllocateRaw(&allocator, sizeof(HashNode), 8, 0);
+    HashNode* p = (HashNode*)EASTL_Allocate(&allocator, sizeof(HashNode), 8, 0);
     PLACE_NEW_s00425240(&p->value) Key16(v);
     p->next = 0;
     return p;
@@ -3141,7 +3133,6 @@ void PtrVector::Free()
 namespace mig_s00425a80 {
 struct Allocator { const char* mpName; };
 
-void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align, uint32_t offset);  // 0x0042dee0
 void  __cdecl AllocatorDeallocate(void* block);                                                    // 0x00f47380
 
 // ---------------------------------------------------------------------------
@@ -3175,7 +3166,7 @@ struct Vec12 {
 
     inline Rec12* DoAllocate(uint32_t n) {
         uint32_t reserved[16];   // unused stack slots of the original's inlined allocator layers
-        return n ? (Rec12*)AllocatorAllocate(&mAllocator, n * sizeof(Rec12), 4, 0) : 0;
+        return n ? (Rec12*)EASTL_Allocate(&mAllocator, n * sizeof(Rec12), 4, 0) : 0;
     }
     static inline void FreeBlock(void* q) { AllocatorDeallocate(q); }
     inline void deallocate(void* p, uint32_t n) {
@@ -3258,7 +3249,7 @@ struct Vec56 {
 
     inline Rec56* DoAllocate(uint32_t n) {
         uint32_t reserved[28];   // unused stack slots of the original's inlined allocator layers
-        return n ? (Rec56*)AllocatorAllocate(&mAllocator, n * sizeof(Rec56), 4, 0) : 0;
+        return n ? (Rec56*)EASTL_Allocate(&mAllocator, n * sizeof(Rec56), 4, 0) : 0;
     }
     inline void deallocate(void* p, uint32_t n) {
         if (p != mpFixedBuffer) {
@@ -3410,7 +3401,6 @@ PtrHashtable::PtrHashtable(const PtrHashtable& x)
 // ---- migrated from slices/s00426430 ----
 #pragma function(memcpy)
 namespace mig_s00426430 {
-void* __cdecl AllocatorAllocate(void* alloc, uint32_t size, uint32_t align, uint32_t flags);  // 0x0042dee0
 void  __cdecl AllocatorDeallocate(void* block);                                               // 0x00f47380
 
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
@@ -3454,7 +3444,7 @@ struct RefPairTable
 // @ 0x004265b0
 RefPairNode* RefPairTable::DoAllocateNode(const RefPairValue& v)
 {
-    RefPairNode* pNode = (RefPairNode*)AllocatorAllocate(&mAllocator, sizeof(RefPairNode), 4, 0);
+    RefPairNode* pNode = (RefPairNode*)EASTL_Allocate(&mAllocator, sizeof(RefPairNode), 4, 0);
     ::new (pNode) RefPairNode(v);
     pNode->mpNext = 0;
     return pNode;
@@ -3541,7 +3531,7 @@ struct ByteVector
     char* mCapacity;
     ArrayAllocator mAllocator;   // +0x0c
 
-    char* DoAllocate(uint32_t n) { return n ? (char*)AllocatorAllocate(&mAllocator, n, 1, 0) : 0; }
+    char* DoAllocate(uint32_t n) { return n ? (char*)EASTL_Allocate(&mAllocator, n, 1, 0) : 0; }
     void DoFree(char* p, uint32_t n)
     {
         if (p)
@@ -3574,7 +3564,7 @@ void ByteVector::DoInsertValue(char* position, const char* value)
     {
         const uint32_t nPrevSize = mEnd - mBegin;
         const uint32_t nNewSize = nPrevSize ? nPrevSize * 2 : 1;
-        char* const pNewData = nNewSize ? (char*)AllocatorAllocate(&mAllocator, nNewSize, 1, 0) : 0;
+        char* const pNewData = nNewSize ? (char*)EASTL_Allocate(&mAllocator, nNewSize, 1, 0) : 0;
         char* pNewEnd = UninitializedMove(mBegin, position, pNewData);
         ::new (pNewEnd) char(*value);
         ++pNewEnd;
@@ -3719,7 +3709,6 @@ int* SortedVector::InsertHint(int* position, const int* key)
 
 // ---- migrated from slices/s00426d90 ----
 namespace mig_s00426d90 {
-void* __cdecl AllocatorAllocate(void* alloc, uint size, uint align, uint offset);   // 0x0042dee0
 
 // ---------------------------------------------------------------------------
 // eastl helpers
@@ -3852,7 +3841,7 @@ struct Elem24Vector {
     uint    mAllocator;
 
     inline uint GetNewCapacity(uint currentCapacity) { return (currentCapacity > 0) ? (2 * currentCapacity) : 1; }
-    inline Elem24* DoAllocate(uint n) { return n ? (Elem24*)AllocatorAllocate(&mAllocator, n * sizeof(Elem24), 4, 0) : 0; }
+    inline Elem24* DoAllocate(uint n) { return n ? (Elem24*)EASTL_Allocate(&mAllocator, n * sizeof(Elem24), 4, 0) : 0; }
     inline void DoFree(Elem24* p, uint n) { if (p) sAllocator.deallocate(p, n * sizeof(Elem24)); }
 
     void    __thiscall Insert(Elem24* position, const Elem24& value);
@@ -3907,7 +3896,7 @@ struct Elem16Vector {
     Elem16* mCapEnd;
     uint    mAllocator;
 
-    inline Elem16* DoAllocate(uint n) { return n ? (Elem16*)AllocatorAllocate(&mAllocator, n * sizeof(Elem16), 4, 0) : 0; }
+    inline Elem16* DoAllocate(uint n) { return n ? (Elem16*)EASTL_Allocate(&mAllocator, n * sizeof(Elem16), 4, 0) : 0; }
     Elem16* __thiscall AllocateAndCopy(uint n, Elem16* first, Elem16* last);
 };
 
@@ -4026,7 +4015,7 @@ void VecPair::DoInsertValue(ElemPair* position, const ElemPair* value)
     } else {
         const uint32_t nPrevSize = (uint32_t)(mEnd - mBegin);
         const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        ElemPair* const pNewData = nNewSize ? (ElemPair*)AllocatorAllocate7640(&mAllocator, nNewSize * sizeof(ElemPair), 4, 0) : 0;
+        ElemPair* const pNewData = nNewSize ? (ElemPair*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(ElemPair), 4, 0) : 0;
         ElemPair* pNewEnd = MoveRangePair1(mBegin, position, pNewData);
         ::new ((void*)pNewEnd) ElemPairX(*(const ElemPairX*)value);
         ++pNewEnd;
@@ -4105,7 +4094,7 @@ void VecV3::DoInsertValue(ElemV3* pos, const ElemV3* value)
     {
         uint32_t prevCount = mEnd - mBegin;
         uint32_t newCount = prevCount > 0 ? prevCount * 2 : 1;
-        ElemV3* result = newCount ? (ElemV3*)AllocatorAllocate7640(&mAllocator, newCount * sizeof(ElemV3), 4, 0) : 0;
+        ElemV3* result = newCount ? (ElemV3*)EASTL_Allocate(&mAllocator, newCount * sizeof(ElemV3), 4, 0) : 0;
         ElemV3* nCount = MoveRangeV3a(mBegin, pos, result);
         new (nCount) ElemV3(*value);
         nCount = nCount + 1;
@@ -4177,7 +4166,7 @@ void __thiscall PtrVector_s0042_81d0::Insert(uint32_t* pos, const uint32_t* valu
     } else {
         uint b = mEnd - mBegin;
         uint aa = b > 0 ? b * 2 : 1;
-        uint32_t* ret = aa ? (uint32_t*)RcVecImpl::AllocAllocate(&mAllocator, aa * 4, 4, 0) : 0;
+        uint32_t* ret = aa ? (uint32_t*)EASTL_Allocate(&mAllocator, aa * 4, 4, 0) : 0;
         uint32_t* i = UninitCopy_s0042_81d0(mBegin, pos, ret);
         new (i) uint32_t(*value);
         ++i;
@@ -4200,7 +4189,7 @@ void __cdecl CallHandlerC(int arg, HandlerC* obj)
 bool __thiscall HandlerC::Run(int)
 {
     mFired = true;
-    GetMessageBus()->Send(0x29D3C4C, 0, 0);
+    SP::MessageServer()->MessageSend(0x29D3C4C, 0, 0);
     return true;
 }
 
@@ -4218,8 +4207,8 @@ bool __thiscall HandlerD::Run(int)
     Ref<IPropertySource> source;
     uint32_t key = SetByte1(mKind, 0x71);
 
-    if (GetService()->Resolve(mObject, mKind, list.Out())) {
-        if (GetService()->Resolve(mObject, key, source.Out())) {
+    if (SP::PropertyManager()->GetPropertyList(mObject, mKind, (SP::cPropertyList **)list.Out())) {
+        if (SP::PropertyManager()->GetPropertyList(mObject, key, (SP::cPropertyList **)source.Out())) {
             IPropertyInfo* info = source->GetInfo(0xF9EFBB);
             if (info->type == 0x20)
                 list->SetProperty(0xF9EFC1, info);
@@ -4227,7 +4216,7 @@ bool __thiscall HandlerD::Run(int)
             list->SetProperty(0x3704E56, &Variant_s0042_84d0(&one));
             int count;
             int* data;
-            if (!GetArrayProperty(list.operator->(), 0x60CBBEF, &count, &data)) {
+            if (!SP::GetPropertyAsInt32Array((const SP::cPropertyList *)list.operator->(), 0x60CBBEF, &count, &data)) {
                 count = 0;
                 data = 0;
             }
@@ -4251,7 +4240,7 @@ bool __thiscall HandlerD::Run(int)
             msg.SetParam(0, 0xB1B104);
             msg.SetParam(1, mKind);
             msg.SetParam(2, mObject);
-            GetMessageBus()->Send(kBehaviorMsgId_s0042_84d0, &msg, 0);
+            SP::MessageServer()->MessageSend(kBehaviorMsgId_s0042_84d0, &msg, 0);
             DestroyMessage(&msg);
         }
     }
@@ -4287,7 +4276,7 @@ void Vec20::DoInsertValue(Elem20_s0042_8900* position, const Elem20_s0042_8900& 
     } else {
         const uint32_t prev = (uint32_t)(mEnd - mBegin);
         const uint32_t newSize = prev > 0 ? prev * 2 : 1;
-        Elem20_s0042_8900* pNewData = newSize ? AllocElems(&mAlloc, newSize * 20, 4, 0) : 0;
+        Elem20_s0042_8900* pNewData = (Elem20_s0042_8900 *)(newSize ? EASTL_Allocate(&mAlloc, newSize * 20, 4, 0) : 0);
         Elem20_s0042_8900* pNewEnd = UninitMove20_8900(mBegin, position, pNewData);
         new(pNewEnd) Elem20_s0042_8900(value);
         ++pNewEnd;
@@ -4417,7 +4406,7 @@ PairIB_s0042_90c0 Tree::DoInsertValue(const ResKey_s0042_90c0& value, const True
     Node_s0042_90c0* pParent = pLowerBound;
     if (bValueLessThanNode) {
         if (pLowerBound != mAnchor.left)
-            pLowerBound = RBTreeDecrement(pLowerBound);
+            pLowerBound = (Node_s0042_90c0 *)(eastl::RBTreeDecrement((const eastl::rbtree_node_base *)pLowerBound));
         else
         { Iter_s0042_90c0 itA = DoInsertValueImpl(pLowerBound, value, false); return PairIB_s0042_90c0(itA, true); }
     }
@@ -4760,7 +4749,6 @@ float* __cdecl FillN(float* first, uint32_t n, const float* pValue);  // moved t
 // ---- migrated from slices/s0042b600: lifted byte-exact vector insert ----
 namespace mig_s0042b600 {
 struct C_0042cbf0 { void FUN_0042cbf0_s0042b600(unsigned int); };
-extern "C" int __cdecl FUN_0042dee0(...);
 extern "C" void __cdecl FUN_0042df50(...);
 extern "C" int __cdecl FUN_0042dff0(...);
 extern "C" void __cdecl FUN_0042f020(...);
@@ -5311,7 +5299,6 @@ struct Iter30_s0042d560 {
     Iter30_s0042d560& Advance(int n);
 };
 
-void* __cdecl AllocateRaw(void* alloc, unsigned size, unsigned align, unsigned offset);   // 0x0042DEE0
 
 struct Deque30_s0042d560 {
     Item30_s0042d560** ptrArray;
@@ -5571,8 +5558,6 @@ struct AtomicPtr4_s0042e860 {
 };
 struct PairRec_s0042e860 { int mKey; AtomicPtr4_s0042e860 mPtr; };
 struct OwnerRef_s0042e860 { IRefCounted_s0042e860* mp; ~OwnerRef_s0042e860() { if (mp) mp->Release(); } };
-struct StringRec_s0042e860 { uint32_t pad[4]; StringRec_s0042e860(const StringRec_s0042e860&); };
-void* __cdecl AllocatorAllocate(void* allocator, unsigned int size, unsigned int align, unsigned int offset);  // 0x0042DEE0
 void __cdecl EastlDeallocate(void* p);  // 0x00F47380
 template<class T> inline bool NotEqual(const T& a, const T& b) { return a != b; }
 template<class T> inline T& Deref(T* p) { return *p; }
@@ -5611,32 +5596,32 @@ Elem32_s0042e860* __cdecl DestroyElem32Range(Elem32_s0042e860* first, Elem32_s00
     return dest;
 }
 
-void __cdecl Callee42F490(StringRec_s0042e860* p, StringRec_s0042e860 a, StringRec_s0042e860 b, StringRec_s0042e860 c);  // 0x0042F490
-void __cdecl Callee42F4E0(StringRec_s0042e860* p, StringRec_s0042e860 a, StringRec_s0042e860 b, StringRec_s0042e860 c);  // 0x0042F4E0
-inline void FwdA0_s0042e860(StringRec_s0042e860* p, StringRec_s0042e860 a, StringRec_s0042e860 b, StringRec_s0042e860 c) { Callee42F490(p, a, b, c); }
-inline void FwdA1_s0042e860(StringRec_s0042e860* p, StringRec_s0042e860 a, StringRec_s0042e860 b, StringRec_s0042e860 c) { FwdA0_s0042e860(p, a, b, c); }
-inline void FwdA2_s0042e860(StringRec_s0042e860* p, StringRec_s0042e860 a, StringRec_s0042e860 b, StringRec_s0042e860 c) { FwdA1_s0042e860(p, a, b, c); }
-inline void FwdA3_s0042e860(StringRec_s0042e860* p, StringRec_s0042e860 a, StringRec_s0042e860 b, StringRec_s0042e860 c) { FwdA2_s0042e860(p, a, b, c); }
-inline void FwdA4_s0042e860(StringRec_s0042e860* p, StringRec_s0042e860 a, StringRec_s0042e860 b, StringRec_s0042e860 c) { FwdA3_s0042e860(p, a, b, c); }
-inline void FwdA5_s0042e860(StringRec_s0042e860* p, StringRec_s0042e860 a, StringRec_s0042e860 b, StringRec_s0042e860 c) { FwdA4_s0042e860(p, a, b, c); }
-inline void FwdA6_s0042e860(StringRec_s0042e860* p, StringRec_s0042e860 a, StringRec_s0042e860 b, StringRec_s0042e860 c) { FwdA5_s0042e860(p, a, b, c); }
-inline void FwdB0_s0042e860(StringRec_s0042e860* p, StringRec_s0042e860 a, StringRec_s0042e860 b, StringRec_s0042e860 c) { Callee42F4E0(p, a, b, c); }
-inline void FwdB1_s0042e860(StringRec_s0042e860* p, StringRec_s0042e860 a, StringRec_s0042e860 b, StringRec_s0042e860 c) { FwdB0_s0042e860(p, a, b, c); }
-inline void FwdB2_s0042e860(StringRec_s0042e860* p, StringRec_s0042e860 a, StringRec_s0042e860 b, StringRec_s0042e860 c) { FwdB1_s0042e860(p, a, b, c); }
-inline void FwdB3_s0042e860(StringRec_s0042e860* p, StringRec_s0042e860 a, StringRec_s0042e860 b, StringRec_s0042e860 c) { FwdB2_s0042e860(p, a, b, c); }
-inline void FwdB4_s0042e860(StringRec_s0042e860* p, StringRec_s0042e860 a, StringRec_s0042e860 b, StringRec_s0042e860 c) { FwdB3_s0042e860(p, a, b, c); }
-inline void FwdB5_s0042e860(StringRec_s0042e860* p, StringRec_s0042e860 a, StringRec_s0042e860 b, StringRec_s0042e860 c) { FwdB4_s0042e860(p, a, b, c); }
-inline void FwdB6_s0042e860(StringRec_s0042e860* p, StringRec_s0042e860 a, StringRec_s0042e860 b, StringRec_s0042e860 c) { FwdB5_s0042e860(p, a, b, c); }
+void __cdecl Callee42F490(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c);  // 0x0042F490
+void __cdecl Callee42F4E0(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c);  // 0x0042F4E0
+inline void FwdA0_s0042e860(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c) { Callee42F490(p, a, b, c); }
+inline void FwdA1_s0042e860(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c) { FwdA0_s0042e860(p, a, b, c); }
+inline void FwdA2_s0042e860(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c) { FwdA1_s0042e860(p, a, b, c); }
+inline void FwdA3_s0042e860(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c) { FwdA2_s0042e860(p, a, b, c); }
+inline void FwdA4_s0042e860(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c) { FwdA3_s0042e860(p, a, b, c); }
+inline void FwdA5_s0042e860(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c) { FwdA4_s0042e860(p, a, b, c); }
+inline void FwdA6_s0042e860(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c) { FwdA5_s0042e860(p, a, b, c); }
+inline void FwdB0_s0042e860(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c) { Callee42F4E0(p, a, b, c); }
+inline void FwdB1_s0042e860(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c) { FwdB0_s0042e860(p, a, b, c); }
+inline void FwdB2_s0042e860(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c) { FwdB1_s0042e860(p, a, b, c); }
+inline void FwdB3_s0042e860(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c) { FwdB2_s0042e860(p, a, b, c); }
+inline void FwdB4_s0042e860(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c) { FwdB3_s0042e860(p, a, b, c); }
+inline void FwdB5_s0042e860(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c) { FwdB4_s0042e860(p, a, b, c); }
+inline void FwdB6_s0042e860(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c) { FwdB5_s0042e860(p, a, b, c); }
 
 // @ 0x0042ea00
-StringRec_s0042e860* __cdecl ForwardStringRecs3(StringRec_s0042e860* p, StringRec_s0042e860 a, StringRec_s0042e860 b, StringRec_s0042e860 c)
+EditorSlotDequeIterator* __cdecl ForwardStringRecs3(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c)
 {
     FwdA6_s0042e860(p, a, b, c);
     return p;
 }
 
 // @ 0x0042ea50
-StringRec_s0042e860* __cdecl ForwardStringRecs3b(StringRec_s0042e860* p, StringRec_s0042e860 a, StringRec_s0042e860 b, StringRec_s0042e860 c)
+EditorSlotDequeIterator* __cdecl ForwardStringRecs3b(EditorSlotDequeIterator* p, EditorSlotDequeIterator a, EditorSlotDequeIterator b, EditorSlotDequeIterator c)
 {
     FwdB6_s0042e860(p, a, b, c);
     return p;
@@ -5691,7 +5676,6 @@ AtomicPtr_s0042e860* __cdecl CopyAssignAtomicBackward(AtomicPtr_s0042e860* first
 
 // ---- migrated from slices/s0042eba0: lifted byte-exact insert ----
 namespace mig_s0042eba0 {
-extern "C" int __cdecl FUN_0042dee0(...);
 extern "C" void __cdecl FUN_0042ec30(...);
 #pragma pack(push, 1)
 struct Fr0_s0042eba0 {
@@ -5715,7 +5699,7 @@ struct D_s0042eba0 { int FUN_0042eba0(int a4, int a8, int a12); };
 int D_s0042eba0::FUN_0042eba0(int a4, int a8, int a12)
 {
     Fr0_s0042eba0 fb;
-    fb.v_l8 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 << 3), (unsigned int)4, (unsigned int)0) : 0);
+    fb.v_l8 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)(a4 << 3), (unsigned int)4, (unsigned int)0) : 0);
     fb.v_l64 = fb.v_l8;
     fb.v_l60 = a12;
     fb.v_l56 = a8;
@@ -5902,7 +5886,6 @@ MergeElem_s0042f160* MergeRanges(const MergeElem_s0042f160* first1, const MergeE
     return CopyElems(first2, last2, CopyElems(first1, last1, result));
 }
 
-void* AllocatorAllocate(Alloc_s0042f160* a, uint32_t size, uint32_t align, uint32_t offset);  // 0x0042dee0
 uint32_t* UninitializedCopy(uint32_t* first, uint32_t* last, uint32_t* dest);                 // 0x00511f70
 struct UIntVectorBase_s0042f160 {
     uint32_t* mpBegin;
@@ -5916,7 +5899,7 @@ struct UIntVectorBase_s0042f160 {
 UIntVectorBase_s0042f160::UIntVectorBase_s0042f160(uint32_t n, const Alloc_s0042f160& a)
 {
     mAllocator = a;
-    mpBegin = n ? (uint32_t*)AllocatorAllocate(&mAllocator, n * 4, 4, 0) : 0;
+    mpBegin = n ? (uint32_t*)EASTL_Allocate(&mAllocator, n * 4, 4, 0) : 0;
     mpEnd = mpBegin;
     mpCapacity = mpBegin + n;
 }

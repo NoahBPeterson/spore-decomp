@@ -6,6 +6,8 @@
 #include "game/types.h"
 #include "SP/cDirectPropertyList.h"
 #include <math.h>
+struct Registrar_s00f4ac10;
+void SWARM_TerrainBrushAddCommands(Registrar_s00f4ac10 *, Registrar_s00f4ac10 *);
 
 // ---- items of slice s00fc10d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 char  __cdecl FUN_0075e620_dummy();
@@ -123,7 +125,6 @@ struct CSwarmCommandSet_00fc19a0 {
     int mField18;           // +0x18
     int mField1c;           // +0x1c
 };
-void __cdecl SWARM_TerrainBrushAddCommands();     // 0x00f4ac10
 void __cdecl FUN_00f4b0c0();                      // 0x00f4b0c0
 extern "C" void __cdecl FUN_00f49020() throw(...);                      // 0x00f49020
 extern "C" void __cdecl SWARM_TerrainScriptAddCommands() throw(...);    // 0x00f94d00

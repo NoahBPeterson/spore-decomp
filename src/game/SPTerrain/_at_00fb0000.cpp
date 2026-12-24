@@ -3,6 +3,7 @@
 #include <math.h>
 #include <string.h>
 #include "sse_helpers.h"
+#include "rw/graphics/CompiledState.h"
 
 // Functions whose source lives in other slices (kept as markers until moved):
 // @ 0x00fb06b0
@@ -957,7 +958,6 @@ struct cSPVector2_s00fb6630 { float x, y; };
 // ---------------------------------------------------------------------------
 // rw::graphics state objects (external translation units)
 // ---------------------------------------------------------------------------
-class CompiledState_s00fb6630 { public: void Dispatch(); };                     // 0x11ee580
 
 class RasterState
 {
@@ -1190,7 +1190,7 @@ int cTerrainSphereQuad_s00fb6630::DispatchA(int viewer, DispatchStats* stats, in
                 rasters[1].Assign(st, 1, *(uint32_t*)*(void**)(vr + 0xc));
                 rasters[2].Assign(st, 2, mSphere->GetQuadKeyX(mFace));
                 rasters[3].Assign(st, 3, *(uint32_t*)g_pTextureInstance);
-                ((CompiledState_s00fb6630*)st)->Dispatch();
+                ((rw::graphics::CompiledState*)st)->Dispatch();
             }
         }
     }
@@ -1226,7 +1226,7 @@ int cTerrainSphereQuad_s00fb6630::DispatchC(int viewer, DispatchStats* stats, in
                 char* vr = (char*)mSphere->GetInfo() + 0x2f4;
                 rasters[0].Assign(st, 0, *(uint32_t*)g_pTextureInstance);
                 rasters[1].Assign(st, 1, *(uint32_t*)*(void**)(vr + 0x30));
-                ((CompiledState_s00fb6630*)st)->Dispatch();
+                ((rw::graphics::CompiledState*)st)->Dispatch();
             }
         }
     }
@@ -1263,7 +1263,7 @@ int cTerrainSphereQuad_s00fb6630::DispatchD(int viewer, DispatchStats* stats, in
                 rasters[0].Assign(st, 0, mSphere->GetQuadKeyB(mFace));
                 rasters[1].Assign(st, 1, mSphere->GetQuadKeyA(mFace));
                 rasters[2].Assign(st, 2, mSphere->GetQuadKeyX(mFace));
-                ((CompiledState_s00fb6630*)st)->Dispatch();
+                ((rw::graphics::CompiledState*)st)->Dispatch();
             }
         }
     }

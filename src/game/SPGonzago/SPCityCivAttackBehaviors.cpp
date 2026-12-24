@@ -32,6 +32,10 @@ using SP::cSPTimer;
 #include "eastl/allocator.h"
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct Planet_s0102_97e0_fp;
+bool IsPlanetAttackableByPlayer(Planet_s0102_97e0_fp *);
+struct SlotIter;
+int SlotDistance(SlotIter, SlotIter);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using eastl::sp_vector_allocator;
@@ -712,7 +716,6 @@ struct SlotIter_s00d5_6630 {
     void increment();                      // 0x00abe9b0
 };
 static const uint32_t kSlotEmpty = 0x3fffffff;
-int __cdecl SlotDistance(SlotIter_s00d5_6630 first, SlotIter_s00d5_6630 last);   // 0x00abea00
 struct SlotBlock { SlotEntry_s00d5_6630 mEntries[128]; };
 struct SlotVector_s00d5_6630 {
     SlotBlock** mpBegin;                   // +0x00
@@ -1071,7 +1074,6 @@ namespace SP {
 void ClearAllTargets(cSlotVector* pAgents);                         // 0x00d54c10
 }
 namespace SP {
-bool IsPlanetAttackableByPlayer(const void* pTarget);               // 0x01029950
 }
 namespace SP {
 bool IsMissionOfTypeActiveAtPlanet(cPlanet_s00d5_6c30__action* pPlanet);               // 0x0102ae60
@@ -1762,7 +1764,7 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
     }
 
     bool bAttack = false;
-    if (IsPlanetAttackableByPlayer(pTarget))
+    if (IsPlanetAttackableByPlayer((Planet_s0102_97e0_fp *)pTarget))
         bAttack = true;
     bool bMission = false;
     if (IsMissionOfTypeActiveAtPlanet(cSPLivingUniverse::GetActivePlanet()))

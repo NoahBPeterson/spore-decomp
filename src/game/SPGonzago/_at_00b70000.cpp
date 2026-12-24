@@ -6345,7 +6345,7 @@ ObstacleMultimap::InsertResult ObstacleMultimap::Insert(int* key, int unused)
 }
 
 // @ 0x00b79740
-void* cObstacleManager::Construct()
+void* SP::cObstacleManager::Construct()
 {
     int one;
 
@@ -6449,7 +6449,7 @@ void Sub::Detach()
 }
 
 // @ 0x00b79aa0
-void cObstacleManager::Destroy()
+void SP::cObstacleManager::Destroy()
 {
     ObstacleMultimap* p = &mObstacleMap;
     ObstacleMultimap* q = &mRemovedObstacleMap;
@@ -6524,7 +6524,7 @@ void cObstacleManager::Destroy()
 }
 
 // @ 0x00b79c30
-void cObstacleManager::Query(ObstaclePoint* dir, PointerVec* out, unsigned mask, float radius, char flag, ObstaclePoint* p7)
+void SP::cObstacleManager::Query(ObstaclePoint* dir, PointerVec* out, unsigned mask, float radius, char flag, ObstaclePoint* p7)
 {
     if (mpHierGrid->mGrids.empty())
         return;
@@ -6587,7 +6587,7 @@ void cObstacleManager::Query(ObstaclePoint* dir, PointerVec* out, unsigned mask,
 }
 
 // @ 0x00b79e50
-int cObstacleManager::Count(ObstaclePoint* dir, float radius, char filter)
+int SP::cObstacleManager::Count(ObstaclePoint* dir, float radius, char filter)
 {
     int count = 0;
     int i = 0;
@@ -6637,7 +6637,7 @@ int cObstacleManager::Count(ObstaclePoint* dir, float radius, char filter)
 }
 
 // @ 0x00b7a1d0
-void cObstacleManager::QueryNear(ObstaclePoint* dir, float radius, unsigned mask, PointerVec* out)
+void SP::cObstacleManager::QueryNear(ObstaclePoint* dir, float radius, unsigned mask, PointerVec* out)
 {
     if (mpHierGrid->mGrids.empty())
         return;

@@ -10,8 +10,10 @@
 #include <intrin.h>
 #include "SP/cDirectPropertyList.h"
 #include "rw/math/vpu/Vector3.h"
-namespace Simulator { class ISerializerWriteStream; }
-namespace Simulator { bool WriteInt32x3(Simulator::ISerializerWriteStream*, void*); }  // 0x00ac88c0
+#include "SP/EditorBaseHelpers.h"
+#include "Simulator/Serialization.h"
+namespace Simulator {  }
+namespace Simulator { bool WriteInt32x3(ISerializer*, void*); }  // 0x00ac88c0
 struct ISerializer;
 bool WriteUint32Value(ISerializer*, unsigned int const*);  // 0x00572840
 void FormatVector4(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00695040
@@ -152,7 +154,6 @@ namespace Simulator {
 class ISerializerReadStream;
 }
 namespace Simulator {
-class ISerializerWriteStream;
 }
 namespace Simulator {
 struct Attribute;
@@ -161,7 +162,7 @@ namespace Simulator {
 typedef bool  (*ReadFunction_t)(ISerializerReadStream*, void*);
 }
 namespace Simulator {
-typedef bool  (*WriteFunction_t)(ISerializerWriteStream*, void*);
+typedef bool  (*WriteFunction_t)(ISerializer*, void*);
 }
 namespace Simulator {
 typedef void  (*ReadTextFunction_t)(const string8_s0131_c960&, void*);
@@ -227,10 +228,9 @@ struct Attribute
 };
 }
 namespace Simulator {
-bool Readv3(ISerializerReadStream* pStream, void* pData);      // 0x00b6e3a0
 }
 namespace Simulator {
-bool Writev3(ISerializerWriteStream* pStream, void* pData);    // 0x00ac88c0
+bool Writev3(ISerializer* pStream, void* pData);    // 0x00ac88c0
 }
 namespace Simulator {
 void ReadTextv3(const string8_s0131_c960& text, void* pData);             // 0x006930f0
@@ -242,13 +242,11 @@ namespace Simulator {
 bool Validv3();                                                // 0x00b1fbf0
 }
 namespace Simulator {
-bool ToXmlv3(void* pData, const char* pName, int depth);       // 0x00acbba0
 }
 namespace Simulator {
-bool Readv4(ISerializerReadStream* pStream, void* pData);      // 0x00ae33d0
 }
 namespace Simulator {
-bool Writev4(ISerializerWriteStream* pStream, void* pData);    // 0x00ae3400
+bool Writev4(ISerializer* pStream, void* pData);    // 0x00ae3400
 }
 namespace Simulator {
 void ReadTextv4(const string8_s0131_c960& text, void* pData);             // 0x00693120
@@ -260,13 +258,11 @@ namespace Simulator {
 bool Validv4();                                                // 0x00b1fbf0
 }
 namespace Simulator {
-bool ToXmlv4(void* pData, const char* pName, int depth);       // 0x00ae5700
 }
 namespace Simulator {
-bool Readf(ISerializerReadStream* pStream, void* pData);       // 0x00572810
 }
 namespace Simulator {
-extern "C" bool FUN_00ac88f0(ISerializerWriteStream* pStream, void* pData) throw(...);     // 0x00ac88f0
+extern "C" bool FUN_00ac88f0(ISerializer* pStream, void* pData) throw(...);     // 0x00ac88f0
 }
 namespace Simulator {
 void ReadTextf(const string8_s0131_c960& text, void* pData);              // 0x006930b0
@@ -278,13 +274,12 @@ namespace Simulator {
 bool Validf();                                                 // 0x00b1fbf0
 }
 namespace Simulator {
-bool ToXmlf(void* pData, const char* pName, int depth);        // 0x00acbb80
 }
 namespace Simulator {
 extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);       // 0x00ac8750
 }
 namespace Simulator {
-extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);     // 0x00ac8780
+extern "C" bool FUN_00ac8780(ISerializer* pStream, void* pData) throw(...);     // 0x00ac8780
 }
 namespace Simulator {
 void ReadTextb(const string8_s0131_c960& text, void* pData);              // 0x00693090
@@ -296,13 +291,11 @@ namespace Simulator {
 bool Validb();                                                 // 0x00b1fbf0
 }
 namespace Simulator {
-bool ToXmlb(void* pData, const char* pName, int depth);        // 0x0057ce00
 }
 namespace Simulator {
-bool Readn(ISerializerReadStream* pStream, void* pData);       // 0x00572810
 }
 namespace Simulator {
-bool Writen(ISerializerWriteStream* pStream, void* pData);     // 0x00572840
+bool Writen(ISerializer* pStream, void* pData);     // 0x00572840
 }
 namespace Simulator {
 void ReadTextn(const string8_s0131_c960& text, void* pData);              // 0x00692ff0
@@ -314,7 +307,6 @@ namespace Simulator {
 bool Validn();                                                 // 0x00b1fbf0
 }
 namespace Simulator {
-bool ToXmln(void* pData, const char* pName, int depth);        // 0x0057cde0
 }
 namespace Simulator {
 struct AttrSlot { uint32_t d[15]; };
@@ -323,19 +315,19 @@ namespace Simulator {
 extern AttrSlot GameTerrainCursor_sAttributes[12];   // 0x01568e18
 }
 namespace Simulator {
-#define V3_ATTR Readv3, Writev3, ReadTextv3, WriteTextv3, Validv3, ToXmlv3
+#define V3_ATTR Simulator::ReadInt32x3, Writev3, ReadTextv3, WriteTextv3, Validv3, Simulator::ToXmlInt32x3
 }
 namespace Simulator {
-#define V4_ATTR Readv4, Writev4, ReadTextv4, WriteTextv4, Validv4, ToXmlv4
+#define V4_ATTR Simulator::ReadInt32x4, Writev4, ReadTextv4, WriteTextv4, Validv4, Simulator::ToXmlKeyList
 }
 namespace Simulator {
-#define F_ATTR  Readf, FUN_00ac88f0, ReadTextf, WriteTextf, Validf, ToXmlf
+#define F_ATTR  Simulator::ReadInt32, FUN_00ac88f0, ReadTextf, WriteTextf, Validf, Simulator::ToXmlFloat
 }
 namespace Simulator {
-#define B_ATTR  FUN_00ac8750, FUN_00ac8780, ReadTextb, WriteTextb, Validb, ToXmlb
+#define B_ATTR  FUN_00ac8750, FUN_00ac8780, ReadTextb, WriteTextb, Validb, Simulator::ToXmlBool
 }
 namespace Simulator {
-#define N_ATTR  Readn, Writen, ReadTextn, WriteTextn, Validn, ToXmln
+#define N_ATTR  Simulator::ReadInt32, Writen, ReadTextn, WriteTextn, Validn, Simulator::ToXmlInt32
 }
 // ---- items of slice s0131c960 end
 
@@ -416,18 +408,18 @@ void cGameTerrainCursor::func9Ch_(bool b, void* obj)
 namespace Simulator {
 void InitGameTerrainCursorAttributes()
 {
-    { Attribute a("mPosition", 0x25b303f, 0x108, Readv3, Writev3, ReadTextv3, WriteTextv3, Validv3, ToXmlv3); *(Attribute*)&GameTerrainCursor_sAttributes[0] = a; }
-    { Attribute a("mAnchorPosition", 0x25b3040, 0x114, Readv3, Writev3, ReadTextv3, WriteTextv3, Validv3, ToXmlv3); *(Attribute*)&GameTerrainCursor_sAttributes[1] = a; }
-    { Attribute a("mDiagonalPosition1", 0x25b3041, 0x120, Readv3, Writev3, ReadTextv3, WriteTextv3, Validv3, ToXmlv3); *(Attribute*)&GameTerrainCursor_sAttributes[2] = a; }
-    { Attribute a("mDiagonalPosition2", 0x25b3042, 0x12c, Readv3, Writev3, ReadTextv3, WriteTextv3, Validv3, ToXmlv3); *(Attribute*)&GameTerrainCursor_sAttributes[3] = a; }
-    { Attribute a("mOrientation", 0x25b3043, 0x138, Readv4, Writev4, ReadTextv4, WriteTextv4, Validv4, ToXmlv4); *(Attribute*)&GameTerrainCursor_sAttributes[4] = a; }
-    { Attribute a("mRadius", 0x25b3044, 0x148, Readf, FUN_00ac88f0, ReadTextf, WriteTextf, Validf, ToXmlf); *(Attribute*)&GameTerrainCursor_sAttributes[5] = a; }
-    { Attribute a("mAlpha", 0x25b3045, 0x14c, Readf, FUN_00ac88f0, ReadTextf, WriteTextf, Validf, ToXmlf); *(Attribute*)&GameTerrainCursor_sAttributes[6] = a; }
-    { Attribute a("mIsVisible", 0x25b3046, 0x159, FUN_00ac8750, FUN_00ac8780, ReadTextb, WriteTextb, Validb, ToXmlb); *(Attribute*)&GameTerrainCursor_sAttributes[7] = a; }
-    { Attribute a("mSelectedObjectCount", 0x25b3047, 0x15c, Readn, Writen, ReadTextn, WriteTextn, Validn, ToXmln); *(Attribute*)&GameTerrainCursor_sAttributes[8] = a; }
-    { Attribute a("mIsFactoryObject", 0x25b3048, 0x15a, FUN_00ac8750, FUN_00ac8780, ReadTextb, WriteTextb, Validb, ToXmlb); *(Attribute*)&GameTerrainCursor_sAttributes[9] = a; }
-    { Attribute a("mRectangleSelect", 0x25b3049, 0x150, FUN_00ac8750, FUN_00ac8780, ReadTextb, WriteTextb, Validb, ToXmlb); *(Attribute*)&GameTerrainCursor_sAttributes[10] = a; }
-    { Attribute a("mAnchorValid", 0x25b3050, 0x160, FUN_00ac8750, FUN_00ac8780, ReadTextb, WriteTextb, Validb, ToXmlb); *(Attribute*)&GameTerrainCursor_sAttributes[11] = a; }
+    { Attribute a("mPosition", 0x25b303f, 0x108, Simulator::ReadInt32x3, Writev3, ReadTextv3, WriteTextv3, Validv3, Simulator::ToXmlInt32x3); *(Attribute*)&GameTerrainCursor_sAttributes[0] = a; }
+    { Attribute a("mAnchorPosition", 0x25b3040, 0x114, Simulator::ReadInt32x3, Writev3, ReadTextv3, WriteTextv3, Validv3, Simulator::ToXmlInt32x3); *(Attribute*)&GameTerrainCursor_sAttributes[1] = a; }
+    { Attribute a("mDiagonalPosition1", 0x25b3041, 0x120, Simulator::ReadInt32x3, Writev3, ReadTextv3, WriteTextv3, Validv3, Simulator::ToXmlInt32x3); *(Attribute*)&GameTerrainCursor_sAttributes[2] = a; }
+    { Attribute a("mDiagonalPosition2", 0x25b3042, 0x12c, Simulator::ReadInt32x3, Writev3, ReadTextv3, WriteTextv3, Validv3, Simulator::ToXmlInt32x3); *(Attribute*)&GameTerrainCursor_sAttributes[3] = a; }
+    { Attribute a("mOrientation", 0x25b3043, 0x138, Simulator::ReadInt32x4, Writev4, ReadTextv4, WriteTextv4, Validv4, Simulator::ToXmlKeyList); *(Attribute*)&GameTerrainCursor_sAttributes[4] = a; }
+    { Attribute a("mRadius", 0x25b3044, 0x148, Simulator::ReadInt32, FUN_00ac88f0, ReadTextf, WriteTextf, Validf, Simulator::ToXmlFloat); *(Attribute*)&GameTerrainCursor_sAttributes[5] = a; }
+    { Attribute a("mAlpha", 0x25b3045, 0x14c, Simulator::ReadInt32, FUN_00ac88f0, ReadTextf, WriteTextf, Validf, Simulator::ToXmlFloat); *(Attribute*)&GameTerrainCursor_sAttributes[6] = a; }
+    { Attribute a("mIsVisible", 0x25b3046, 0x159, FUN_00ac8750, FUN_00ac8780, ReadTextb, WriteTextb, Validb, Simulator::ToXmlBool); *(Attribute*)&GameTerrainCursor_sAttributes[7] = a; }
+    { Attribute a("mSelectedObjectCount", 0x25b3047, 0x15c, Simulator::ReadInt32, Writen, ReadTextn, WriteTextn, Validn, Simulator::ToXmlInt32); *(Attribute*)&GameTerrainCursor_sAttributes[8] = a; }
+    { Attribute a("mIsFactoryObject", 0x25b3048, 0x15a, FUN_00ac8750, FUN_00ac8780, ReadTextb, WriteTextb, Validb, Simulator::ToXmlBool); *(Attribute*)&GameTerrainCursor_sAttributes[9] = a; }
+    { Attribute a("mRectangleSelect", 0x25b3049, 0x150, FUN_00ac8750, FUN_00ac8780, ReadTextb, WriteTextb, Validb, Simulator::ToXmlBool); *(Attribute*)&GameTerrainCursor_sAttributes[10] = a; }
+    { Attribute a("mAnchorValid", 0x25b3050, 0x160, FUN_00ac8750, FUN_00ac8780, ReadTextb, WriteTextb, Validb, Simulator::ToXmlBool); *(Attribute*)&GameTerrainCursor_sAttributes[11] = a; }
 }
 }  // namespace Simulator
 

@@ -25,6 +25,11 @@
 #include "SP/GameNounManagerHelpers.h"
 #include "eastl/deque.h"
 #include "eastl/string.h"
+bool LanguageEquals(void const *, wchar_t const *);
+namespace EA { namespace Text { class FontServer; }}
+namespace EA { namespace Text { EA::Text::FontServer * GetFontServer(bool); }}
+struct FontSet_s008985b0;
+void GetMaxFontMetrics(FontSet_s008985b0 *, float *, float *);
 struct Batch2D;
 struct IRenderMode;
 struct WindowIface_s0095_fa40 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -60,7 +65,6 @@ struct Clipboard_s0092_abb0 {  // defined in UTFSpore_Win32/EAClipboard.cpp
 unsigned int* UpperBound(unsigned int*, unsigned int*, unsigned int const*);  // 0x009212c0
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
-bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
 double iat_floor(double);  // 0x011e0906
 
 // These three scan helpers are spelled void-returning above (they discard the SnapIndex
@@ -169,8 +173,6 @@ struct FontServerVtbl {
 };
 
 TextStyleMgr* GetStyleManager(bool create);                                                                    // 0x00885bd0
-FontServerVtbl* GetFontServer(bool create);                                                                    // 0x00885a60
-void GetMaxFontMetrics(void* fonts, float* ascent, float* descent);                                            // 0x008985b0
 int LineLayoutHitTest(LineLayout* layout, float x, float y, int a, int b, int* out, int c);                     // 0x00897e00
 
 }  // namespace Text
@@ -1500,7 +1502,7 @@ void EA::UTFWinControls::TextEditIface::SetBordersImpl(float* r)
 void EA::UTFWinControls::TextEditIface::SetTextImpl(const wchar_t* str, bool undoable)
 {
     WinTextEdit* w = Owner();
-    if (FUN_006ab760(&w->mText, str))
+    if (LanguageEquals(&w->mText, str))
         return;
     unsigned len = static_cast<unsigned>(wcslen(str));
     AsIWinTextEdit()->Replace(0, 0xffffffffu, str, len, undoable);
@@ -3370,13 +3372,13 @@ void EA::UTFWinControls::WinTextEdit::SetTextStyle(uint32_t id)
             actual = *style;
         else
             actual = EA::Text::TextStyle();
-        EA::Text::FontServerVtbl* fs = EA::Text::GetFontServer(true);
+        EA::Text::FontServerVtbl* fs = (EA::Text::FontServerVtbl *)(EA::Text::GetFontServer(true));
         if (fs) {
             FontSelectionTree fonts;
             if (fs->GetFonts(&actual, &fonts, 0xffffffffu, 0xffff, 0xffffffffu, 1)) {
                 float fTop = 0.0f;
                 float fBottom = 0.0f;
-                EA::Text::GetMaxFontMetrics(&fonts, &fTop, &fBottom);
+                GetMaxFontMetrics((FontSet_s008985b0 *)&fonts, &fTop, &fBottom);
                 mLineHeight = SseTruncToInt(fTop - fBottom);
             }
         }

@@ -31,6 +31,7 @@
 #include "EA/Text/AnalysisInfo.h"
 #include "EA/Text/GlyphLayoutInfo.h"
 #include "EA/Text/GlyphInfo.h"
+namespace EA { namespace Text { unsigned int __stdcall ComputeStyleHash(void const *); }}
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct DocX {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     int LookupStyle();  // 0x008e24a0
@@ -523,7 +524,6 @@ void CreateAttributeStyleFn(unsigned int propId, unsigned int attrValue,
                             EA::XHTML::Style::PropertyList* pOut,
                             int flag, void* pListener);  // 0x008f8cb0 (CSSParser::ParsePropertyByID, cdecl)
 EA::XHTML::DOM::DocumentSelectionHost* Page_GetSelectionInterface(EA::XHTML::DOM::Document* pDoc);  // 0x008e2810
-unsigned int __stdcall ComputeStyleHash(const EA::Text::TextStyle* pStyle);                                  // 0x00894440
 bool TextStyle_Equals(const EA::Text::TextStyle* a, const EA::Text::TextStyle* b);                 // 0x008942a0
 EA::XHTML::Layout::TextStyleHashNode* TextStyle_CopyCtor(void* pDst,
                                                          const EA::Text::TextStyle* pSrc);         // 0x008945a0
@@ -601,14 +601,6 @@ inline const unsigned int& RefMax(const unsigned int& x, const unsigned int& y)
 // _at_008eb250_b.cpp, so defining EA::XHTML::Layout::Page::SetSelectionRange here
 // would duplicate the symbol at link time.  The field offsets below are the
 // retail ones (also relaid into Page.h at the same offsets).
-struct Page_s008eba20 {
-    uint32_t mPadding[0x26c / 4];             // +0x000 .. +0x26b
-    unsigned int mCursorPos;                  // +0x26c
-    unsigned int mAnchorPos;                  // +0x270
-    unsigned int mSelectionStart;             // +0x274
-    unsigned int mSelectionEnd;               // +0x278
-    void SetSelectionRange(unsigned int a, unsigned int b);   // 0x008eba20
-};
 
 }  // namespace
 
@@ -730,7 +722,7 @@ void EA::XHTML::Layout::Page::ImageRequestCallback(const EA::XHTML::Resource::Jo
 }
 
 // @ 0x008eba20
-void Page_s008eba20::SetSelectionRange(unsigned int a, unsigned int b)
+void EA::XHTML::Layout::Page::SetSelectionRange(unsigned int a, unsigned int b)
 {
     mCursorPos = a;
     mAnchorPos = b;
@@ -781,7 +773,7 @@ void EA::XHTML::Layout::TextStyleHashtable::DoRehash(unsigned int nNewBucketCoun
     for (unsigned int i = 0; i < mnBucketCount; i++) {
         TextStyleHashNode* pNode = mpBuckets[i];
         while (pNode) {
-            unsigned int h = ComputeStyleHash(&pNode->mStyle);
+            unsigned int h = EA::Text::ComputeStyleHash(&pNode->mStyle);
             mpBuckets[i] = pNode->mpNext;
             pNode->mpNext = pBucketsNew[h % nNewBucketCount];
             pBucketsNew[h % nNewBucketCount] = pNode;
@@ -954,15 +946,12 @@ void EA::XHTML::Layout::Page::CreateAttributeStyles(const EA::XHTML::DOM::Elemen
 }
 
 namespace EA { namespace XHTML { namespace Layout {
-struct Page_s008e_b250 {
-    void ImageRequestCallback(int* pMsg);  // 0x008eb980
-};
 }}}
 
 // @ 0x008ec010
-extern "C" void ImageRequestCallbackThunk(int* pMsg, EA::XHTML::Layout::Page_s008e_b250* pPage) throw(...)
+extern "C" void ImageRequestCallbackThunk(int* pMsg, EA::XHTML::Layout::Page* pPage) throw(...)
 {
-    pPage->ImageRequestCallback(pMsg);
+    pPage->ImageRequestCallback((const EA::XHTML::Resource::JobInfo *)pMsg);
 }
 
 extern "C" unsigned char g_013ebb38[];  // 0x013ebb38 - EASTL allocator.h path
@@ -1083,7 +1072,7 @@ EA::XHTML::Layout::TextStyleHashtable::find(const EA::Text::TextStyle* pStyle)
 void EA::XHTML::Layout::TextStyleHashtable::Find(TextStyleHashIter* pOut,
                                                  const EA::Text::TextStyle* pStyle)
 {
-    unsigned int h = ComputeStyleHash(pStyle);
+    unsigned int h = EA::Text::ComputeStyleHash(pStyle);
     unsigned int bucket = h % mnBucketCount;
     TextStyleHashNode* pNode = FindNodeInBucket(mpBuckets[bucket], pStyle, h);
     if (pNode) {
@@ -1099,7 +1088,7 @@ void EA::XHTML::Layout::TextStyleHashtable::Find(TextStyleHashIter* pOut,
 void EA::XHTML::Layout::TextStyleHashtable::DoInsertValue(TextStyleHashInsertResult* pOut,
                                                           const EA::Text::TextStyle* pStyle, UniqueTag)
 {
-    unsigned int h = ComputeStyleHash(pStyle);
+    unsigned int h = EA::Text::ComputeStyleHash(pStyle);
     unsigned int bucket = h % mnBucketCount;
     TextStyleHashNode* pNode = FindNodeInBucket(mpBuckets[bucket], pStyle, h);
     if (pNode) {

@@ -47,6 +47,7 @@ extern const unsigned int kPhotoModeMessageIds[13] = {
 #include "SP/cJob.h"
 #include "SP/cTextureInstance.h"
 #include "rw/graphics/Raster.h"
+bool CreateDirectoryPath(wchar_t const *);
 namespace SP {
 struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
     void AutoTest(unsigned int, int);  // 0x00676e90
@@ -435,7 +436,6 @@ virtual void s21();
     virtual void Commit();                                                               // +0x58
 };
 extern "C" IAudioSystemAT* GetSystemAT() throw(...);   // 0x00A206F0
-void FUN_00932960(const wchar_t* p);   // 0x00932960 (cdecl)
 namespace eastl {
 template <typename ForwardIterator, typename T>
 void replace(ForwardIterator first, ForwardIterator last, const T& old_value, const T& new_value)
@@ -541,11 +541,6 @@ virtual void s25();
 
 // ---- items of slice s0063f740 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* gAppProperties2;                                // 0x015FD918
-struct cString_s0063_f740 {  // 0x006B5060 / 0x006B5240
-    char pad[0x14];
-    cString_s0063_f740();
-    ~cString_s0063_f740();
-};
 struct CAchievementController { };   // 0x00676E90
 extern "C" CAchievementController* GetController_00675250() throw(...);                      // 0x00675250
 struct cSPPlayModeSubModePhoto_s0063_f740 {
@@ -894,7 +889,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::DefaultPathB()
     ISaveArea* sa = (ISaveArea*)SP_GetSaveArea(0x11ac196);
     if (sa && sa->GetTypeID() == 0x34728492)
         path = sa->GetPath();
-    FUN_00932960(path);
+    CreateDirectoryPath(path);
 }
 
 // @ 0x0063ee30
@@ -1229,7 +1224,7 @@ bool SP::cSPPlayModeSubModePhoto::SendEmailInfoToServer()
 // @ 0x0063fd20
 void cSPPlayModeSubModePhoto_s0063_f740::SendPhoto()
 {
-    cString_s0063_f740 s;
+    SP::cString s;
     if (!((SP::cSPPlayModeSubModePhoto*)this)->SendEmailInfoToServer()) {
         ((cSPPlayModeSubModePhoto_s0063_e880*)this)->CloseSendPhotoWindow();
         UIHints()->SetEnabled(0, 1);

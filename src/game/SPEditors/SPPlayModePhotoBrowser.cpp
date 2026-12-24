@@ -35,6 +35,9 @@
 #include "SP/SPUILayoutHelpers.h"
 #include "Spui/cUIHints.h"
 #include "SP/EditorBaseHelpers.h"
+bool CreateDirectoryPath(wchar_t const *);
+namespace SP { namespace Pollen { class IAuthManager; }}
+namespace SP { namespace Pollen { SP::Pollen::IAuthManager * AuthManager(); }}
 using EA::IO::FileStream;
 struct IP_005c8480;
 struct cSPUITooltipWinProc_s0063_4490_b;
@@ -268,7 +271,6 @@ struct AuthManager {
     virtual AuthUser* GetUser();                                 // +0x30
 };
 void*    __fastcall GetImageFromRaster(void* self, void* edx, void* raster); // 0x006300d0
-AuthManager* GetAuthManager();                                   // 0x00607a60 SP::Pollen::GetAuthManager
 void     __cdecl SPUIHelpers_BeginModal(void* w, int a, int b);  // 0x008099a0
 struct IImageRef { virtual void AddRef(); virtual void Release(); };
 struct ImageRef {                                                // EA::AutoRefCount<EA::UTFWin::Image>
@@ -1284,7 +1286,7 @@ void SP::cSPPlayModePhotoBrowser::ShowSendEmailWindow()
         ((cUIHints*)FUN_0067cac0())->SetEnabled(0, 1);
     }
 
-    AuthManager* authManager = GetAuthManager();
+    AuthManager* authManager = (AuthManager *)SP::Pollen::AuthManager();
     wstring16_s0063_2780 name16;
     FUN_006b8f00(authManager->GetUser()->mpBegin, (int*)&name16);
     ((EditorWindow*)mUI->FindEditorUIWindow(0x4581d50))->SetCaption(name16.mpBegin);
@@ -1429,7 +1431,6 @@ struct CStr8 {                              // eastl::string (char), retail layo
     CStr8 substr(unsigned position, unsigned n) const;                // 0x006082a0
     unsigned find_last_of(const char* set, unsigned position) const;  // 0x0091bec0
 };
-extern "C" void __cdecl FUN_00932960(const wchar_t* path);                                     // 0x00932960 Directory::CreatePath
 extern "C" void __cdecl FUN_0062ffd0(void* first, void* last, void* result);                   // 0x0062ffd0 move down
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 extern const wchar_t g_013fe62c[] = L"BackUp\\";         // 0x013fe62c  L"BackUp\\"
@@ -1706,7 +1707,7 @@ void SP::cSPPlayModePhotoBrowser::MovePhoto(unsigned int idx)
     SaveArea* database = GetSaveArea(0x11ac196);
     WStr_Format(&destination, database->GetPath());
     destination.append(g_013fe62c);
-    FUN_00932960(destination.mpBegin);
+    CreateDirectoryPath(destination.mpBegin);
     cPlayModePhoto* photo = mPhotos.mpBegin[idx].mpObject;
     if (((cSPPlayModePhotoBrowser_s0063_2780*)this)->GetCreatureNameFromPhotoGUID(photo->photo_guid, &photo_creaturename)) {
         WStr_Format(&sourceFullpath, database->GetPath());

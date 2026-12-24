@@ -62,7 +62,6 @@ extern "C" void  FUN_0093a560(void);          // Stopwatch ctor
 extern "C" void  FUN_007f83e0(void);          // animator ctor
 extern "C" void  FUN_009634c0(void);          // IWinProc::GetEventMask
 extern "C" void  FUN_00963780(void);          // IWinProc::HandleUIMessage
-extern "C" void  FUN_00963db0(void);          // FadeEffect ctor
 extern "C" void  FUN_00980420(void);          // Navigator dtor
 extern "C" void  FUN_00951330(void);          // MultiHeapObject::operator delete
 extern "C" void  FUN_00f47380(void);          // EASTL allocator deallocate
@@ -70,10 +69,7 @@ extern "C" void  FUN_00b5f950(void);          // AutoRefCount::operator=
 extern "C" void* FUN_009512c0(void);
 extern "C" void* FUN_009512d0(void);
 extern "C" void  FUN_00962a10(void);          // Window::Window
-extern "C" void* FUN_0067dd10(void);          // SP::App
-extern "C" void* FUN_0067ddd0(void);          // SP::EffectsManager
 extern "C" void* FUN_0067dd60(void);
-extern "C" void* FUN_00883860(void);          // EA::Messaging::GetServer
 extern "C" void* FUN_00957510(void);
 extern "C" void __fastcall FUN_007c4730(void* camera, int, float x, float y, float* origin, float* dir);   // GetWorldRayFromScreenCoords
 extern "C" void  FUN_007c3c90(void);
@@ -468,6 +464,17 @@ struct SubSrv {
 
 // ---------------------------------------------------------------- s008337d0 / s00834a00 externs and stand-ins
 #include "EA/COM/InterfaceId.h"
+#include "cSPUIAnimator.h"
+#include "cSPUILayout.h"
+#include "EA/COM/IRefCount.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/AllocAligned.h"
+#include "SP/Accessor.h"
+struct UIWindowInterface;
+void AnchorWindowToScreen(float *, UIWindowInterface *, int, UIWindowInterface *);
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
+void * __fastcall FadeEffect_Ctor(void *);
 extern "C" void  FUN_007f8c20(void);   // cSPUIAnimator dtor
 extern "C" void  FUN_007f63b0(void);   // cSPUIAnimator::Update
 extern "C" void  FUN_007f6340(void);   // cSPUIAnimator::Empty
@@ -483,7 +490,6 @@ extern "C" void  FUN_008339a0(void);
 extern "C" void  FUN_00834220(void);
 extern "C" void  FUN_00834660(void);
 extern "C" void  FUN_008105b0(void);   // FindWindowByID
-extern "C" void  FUN_008070d0(void);   // AnchorWindowToScreen
 extern "C" void  FUN_00807340(void);   // AnchorWindowToWindow
 extern "C" void* FUN_00957f30(void);   // UTFWin::GetManager
 
@@ -496,7 +502,6 @@ extern "C" void  FUN_008833a20(void);
 extern "C" void  FUN_0088333b0(void);  // UI::Image::Image(small)
 extern "C" void  FUN_0088332a0(void);  // GetWidth
 extern "C" void  FUN_0088332d0(void);  // GetHeight
-extern "C" void* FUN_00883860(void);   // GetServer
 extern "C" void  FUN_008052f0(void* window); // 0x008052f0
 extern "C" void  FUN_00805300(void* window); // 0x00805300
 
@@ -791,64 +796,32 @@ struct il2c_vc17 {
     virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
     virtual void s30(); virtual void s31(int, int);
 };
-struct C_007f6340 { int FUN_007f6340(); };
-struct C_007f63b0 { void FUN_007f63b0(); };
 extern "C" void __cdecl FUN_00808d20(...);
-struct C_008105b0 { int FUN_008105b0(unsigned int, unsigned int); };
 struct C_00834660 { void FUN_00834660(unsigned char); };
 struct C_00834730 { void FUN_00834730(unsigned int, float, float, unsigned int); };
 struct C_008347f0 { void FUN_008347f0(unsigned int, float, float); };
 
 // ---------------------------------------------------------------- s00834a00 stand-ins for the text-zoom animators
-struct ZoomWin {
-    virtual void v00();            // +0x00  AddRef
-    virtual void v04();            // +0x04  Release
-    virtual void v08(); virtual void v0c(); virtual ZoomWin* v10(); virtual void v14();
-    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
-    virtual void v28(); virtual void v2c(); virtual unsigned int v30(); virtual void v34();
-    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
-    virtual void v48(); virtual void v4c(unsigned int, unsigned int); virtual void v50();
-    virtual void v54(); virtual void v58(); virtual void v5c(unsigned int); virtual void v60();
-    virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70();
-    virtual void v74(); virtual void v78(); virtual void v7c(unsigned int, unsigned int); virtual void v80(unsigned int);
-    virtual void v84(unsigned int); virtual void v88(); virtual void v8c(); virtual void v90();
-    virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0();
-    virtual void va4(); virtual void va8(); virtual void vac(unsigned int); virtual void vb0();
-    virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0();
-    virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0();
-    virtual void vd4(); virtual void vd8(void*); virtual void vdc(); virtual void ve0(unsigned int);
-    virtual void ve4(); virtual void ve8(); virtual void vec(); virtual void vf0();
-    virtual void vf4(); virtual void vf8(); virtual void vfc(); virtual void v100();
-    virtual void v104(void*); virtual void v108(void*);
-};
 struct Key3 { unsigned int instance, type, group; };
 extern Key3 g_emptyKey_s00834a00;   // 0x0164F240  the empty key
 extern Key3 g_loadKey_s00834a00;    // 0x0164F234  the key the layout loads when none is given
-struct UILayout {
-    unsigned char d[0x18];
-    bool Init(const Key3* key, bool one, unsigned int id);                // 0x008120D0  ret 0xc
-    bool SetParentWin(ZoomWin* parent, bool one, unsigned int id);        // 0x008121B0  ret 0xc
-    ZoomWin* FindWindowByID(unsigned int id, int zero);                   // 0x008105B0  ret 8
-};
 struct WinRef {
-    ZoomWin* p;
-    WinRef& Assign(ZoomWin* w);                                           // 0x00B5F950  AutoRefCount::operator=
+    EA::UTFWin::IWindow* p;
+    WinRef& Assign(EA::UTFWin::IWindow* w);                                           // 0x00B5F950  AutoRefCount::operator=
 };
 struct WinText {
     unsigned char pad[0x20c];
-    ZoomWin mIface;                                                       // +0x20c
+    EA::UTFWin::IWindow mIface;                                                       // +0x20c
     WinText* Construct();                                                 // 0x00989000
 };
 struct UIManager {
-    ZoomWin* GetWorldMainWindow();                                        // 0x00810620
+    EA::UTFWin::IWindow* GetWorldMainWindow();                                        // 0x00810620
 };
 UIManager* __stdcall GetUIManager(unsigned int id);                       // 0x0080FEE0
-void* __cdecl AllocAligned(int size, int align, const char* name, void* heap);   // 0x009512D0
 bool FUN_004eb930(const Key3& a, const Key3& b);                          // 0x004EB930
 extern "C" float __cdecl FUN_00805080(void);
 extern "C" void  __cdecl FUN_00805ea0(void);
 extern "C" void  __cdecl FUN_006237d0(void);
-extern "C" void* __cdecl FUN_0067de30(void);
 extern "C" bool  __cdecl FUN_00805150(int, int);
 extern "C" void  __cdecl FUN_00834730(void*, unsigned int, unsigned int, unsigned int);
 extern "C" void  __cdecl FUN_008347f0(void*, unsigned int, unsigned int);
@@ -862,22 +835,22 @@ struct TextZoomName_s00834a00 {
     char pad0[0xc];
     unsigned char mProc[4];            // +0x0c  message handler sub-object
     unsigned char animator[0x20];      // +0x10  cSPUIAnimator (updated/cleared)
-    UILayout layout;                   // +0x30  cSPUILayout
+    cSPUILayout layout;                   // +0x30  cSPUILayout
     Key3 mKey;                         // +0x48  (resource key of the loaded layout)
     unsigned int savedParam;           // +0x54
     float width;                       // +0x58
     float height;                      // +0x5c
     unsigned char b60;                 // +0x60
     char pad61[3];
-    ZoomWin* winA;                     // +0x64
-    ZoomWin* winB;                     // +0x68
+    EA::UTFWin::IWindow* winA;                     // +0x64
+    EA::UTFWin::IWindow* winB;                     // +0x68
     WinRef winC;                       // +0x6c
-    ZoomWin* winD;                     // +0x70
+    EA::UTFWin::IWindow* winD;                     // +0x70
     unsigned int field74;              // +0x74
 
     void Deactivate(unsigned int param);                     // 0x00834c60  ret 4
     void Shutdown();                                         // 0x00834e30  ret
-    bool SetTargetWindow(ZoomWin* src, ZoomWin* parent, ZoomWin* props, unsigned int param,
+    bool SetTargetWindow(EA::UTFWin::IWindow* src, EA::UTFWin::IWindow* parent, EA::UTFWin::IWindow* props, unsigned int param,
                          Key3 key);                          // 0x00834fa0  ret 0x1c
 };
 
@@ -973,13 +946,13 @@ void cSPUISwarmEffect::PositionSwarm(void* window)
         (window, scratch, (r[2] - r[0]) * 0.5f, (r[3] - r[1]) * 0.5f);
     float f1 = q[0];
     float f2 = q[1];
-    void* app = FUN_0067dd10();
+    void* app = SP::App();
     void* viewer = ((VFi)VT(app)[0x50 / 4])(app);
     float a[3];
     float b[3];
     void* camera = ((VFi)VT(viewer)[0x1c / 4])(viewer);
     FUN_007c4730(camera, 0, f1, f2, a, b);
-    app = FUN_0067dd10();
+    app = SP::App();
     viewer = ((VFi)VT(app)[0x50 / 4])(app);
     void* r2 = ((VFi)VT(viewer)[0x1c / 4])(viewer);
     float d = ((float (__thiscall*)(void*))FUN_007c3c90)(r2) + 10.0f;
@@ -1006,11 +979,11 @@ void cSPUISwarmEffect::PositionSwarm(void* window)
 // @ 0x00833080
 void cSPUISwarmEffect::ApplyVisibility(void* p, float t)
 {
-    if (FUN_0067ddd0() == 0)
+    if (SP::EffectsManager() == 0)
         return;
     if (t > 0.5f && mpVisualEffect == 0) {
         if (mpEffectProp != 0) {
-            void* mgr = FUN_0067ddd0();
+            void* mgr = SP::EffectsManager();
             char ok = ((char (__thiscall*)(void*, void*, int, void**))VT(mgr)[0x2c / 4])
                 (mgr, mpEffectProp, 0, &mpVisualEffect);
             if (ok != 0) {
@@ -1029,7 +1002,7 @@ void cSPUISwarmEffect::ApplyVisibility(void* p, float t)
 // @ 0x00833110
 cSPUISwarmEffect::cSPUISwarmEffect()
 {
-    ((VFv)FUN_00963db0)(this);
+    ((VFv)FadeEffect_Ctor)(this);
     *(void* volatile*)((char*)this + 0x00) = &g_vtblSwarm0;
     *(void* volatile*)((char*)this + 0x04) = &g_vtblSwarm4;
     *(void* volatile*)((char*)this + 0x0c) = &g_vtblSwarmC;
@@ -1049,7 +1022,7 @@ void cSPUISwarmEffect::DoMessage(int event, void* msg)
 {
     int code = *(int*)((char*)msg + 8);
     if (code == 0x12) {
-        if (mpVisualEffect != 0 && FUN_0067ddd0() != 0)
+        if (mpVisualEffect != 0 && SP::EffectsManager() != 0)
             ((Fx_s008331a0*)mpVisualEffect)->Stop(0);
         mpVisualEffect = 0;
     } else if (code == 0x10 || code == 0x15 || code == 0x10002) {
@@ -1146,7 +1119,7 @@ void TextZoomName::Recalc()
 
     float screenRect[4];
     ((void (__cdecl*)(float*, IWinZ*, int))FUN_00808d20)(screenRect, anchorTo, 0);
-    ((void (__cdecl*)(float*, IWinZ*, int, int))FUN_008070d0)(screenRect, win, anchor | 0x200, 0);
+    ((void (__cdecl*)(float*, IWinZ*, int, int))AnchorWindowToScreen)(screenRect, win, anchor | 0x200, 0);
 
     const float* r = win->GetArea();
     float rect[4];
@@ -1249,7 +1222,7 @@ void TextZoomName::SetActive(char active)
         if (b60 != 0)
             return;
         void* listener = this ? (char*)this + 8 : 0;
-        void* srv = FUN_00883860();
+        void* srv = EA::Messaging::GetServer();
         ((void (__thiscall*)(void*, void*, int))VT(srv)[0x20 / 4])(srv, listener, 0x61dd1b7);
         void* m = ((void* (__cdecl*)(int, const void*, int, int, int, int))FUN_00f473a0)
             (0x40, (const void*)g_13f6b3c, 0, 0, 0, 0);
@@ -1265,14 +1238,14 @@ void TextZoomName::SetActive(char active)
             msg = 0;
         }
         *(void**)((char*)msg + 8) = this;
-        srv = FUN_00883860();
+        srv = EA::Messaging::GetServer();
         ((void (__thiscall*)(void*, int, void*, int, int))VT(srv)[0x18 / 4])
             (srv, 0x61dd1b7, msg, 0, 0);
         b60 = 1;
     } else {
         if (b60 != 0) {
             void* listener = this ? (char*)this + 8 : 0;
-            void* srv = FUN_00883860();
+            void* srv = EA::Messaging::GetServer();
             ((void (__thiscall*)(void*, void*, int, int))VT(srv)[0x2c / 4])
                 (srv, listener, 0x61dd1b7, -9999);
             b60 = 0;
@@ -1299,22 +1272,21 @@ struct WindowAnimation {
     WindowAnimation(const WindowAnimation& x);
     virtual ~WindowAnimation() {}
 };
-struct Window_s00834730;
 AnimationTimer __cdecl CreateSmoothRamp(float fDuration, float fStart, float fEnd, float fDelay, float fScale);          // 0x007f60d0
-WindowAnimation __cdecl CreateShadeAnimation(Window_s00834730* pWindow, unsigned nShade, const AnimationTimer& timer); // 0x007f7530
+WindowAnimation __cdecl CreateShadeAnimation(EA::COM::IRefCount* pWindow, unsigned nShade, const AnimationTimer& timer); // 0x007f7530
 struct Animator {
     int mnData[8];
-    void AddAnimation(const WindowAnimation& animation, Window_s00834730* pWindow, unsigned nID);                      // 0x007f8d10
+    void AddAnimation(const WindowAnimation& animation, EA::COM::IRefCount* pWindow, unsigned nID);                      // 0x007f8d10
 };
 struct ZoomText {
     int      mnData00[4];
     Animator mAnimator;             // +0x10
     void SetActive(bool bActive);                                   // 0x00834660
-    void StartFade(Window_s00834730* pWindow, float fDuration, float fDelay, unsigned nShade);
+    void StartFade(EA::COM::IRefCount* pWindow, float fDuration, float fDelay, unsigned nShade);
 };
 
 // @ 0x00834730
-void ZoomText::StartFade(Window_s00834730* pWindow, float fDuration, float fDelay, unsigned nShade)
+void ZoomText::StartFade(EA::COM::IRefCount* pWindow, float fDuration, float fDelay, unsigned nShade)
 {
     const AnimationTimer timer(CreateSmoothRamp(fDuration, 0.0f, 0.0f, fDelay, 0.0f));
     const WindowAnimation animation(CreateShadeAnimation(pWindow, nShade, timer));
@@ -1383,7 +1355,7 @@ bool TextZoomMsg::HandleMessage(int msgId, void* msg)
             char e = ((char (__thiscall*)(void*))FUN_007f6340)(anim);
             ((void (__thiscall*)(void*, bool))FUN_00834660)(owner, e == 0);
         }
-        ((IServer_834990*)FUN_00883860())->Post(0x61dd1b7, msg, 0, 0);
+        ((IServer_834990*)EA::Messaging::GetServer())->Post(0x61dd1b7, msg, 0, 0);
     }
     return true;
 }
@@ -1450,15 +1422,15 @@ extern "C" bool __fastcall FUN_00834a00(char* self, int edx_unused, int a4)
                 ((C_00834730*)(int)self)->FUN_00834730((unsigned int)t1017, 0.15f, (float)0, (unsigned int)0);
                 ((C_00834730*)(int)self)->FUN_00834730((unsigned int)t1010, 0.15f, (float)0, (unsigned int)255);
                 ((C_008347f0*)(int)self)->FUN_008347f0((unsigned int)t1010, 0.15f, (float)0);
-                t1145 = (int)((C_008105b0*)((int)self + 48))->FUN_008105b0((unsigned int)103211960, (unsigned int)0);
+                t1145 = (int)((cSPUILayout*)((int)self + 48))->FindWindowByID((unsigned int)103211960, (unsigned int)0);
                 if (t1145 != 0) {
                     ((il2c_vc17*)t1145)->s31(1, 1);
                     ((C_00834730*)(int)self)->FUN_00834730((unsigned int)t1145, 0.15f, (float)0, (unsigned int)255);
                 }
                 if ((unsigned char)*(unsigned char*)((char*)(int)self + 96) != (unsigned char)0) {
                     t1159 = (int)self + 16;
-                    ((C_007f63b0*)t1159)->FUN_007f63b0();
-                    ((C_00834660*)(int)self)->FUN_00834660((unsigned char)(unsigned char)((int)(unsigned char)(int)((C_007f6340*)t1159)->FUN_007f6340() == 0));
+                    ((cSPUIAnimator*)t1159)->Update();
+                    ((C_00834660*)(int)self)->FUN_00834660((unsigned char)(unsigned char)((int)(unsigned char)(int)((cSPUIAnimator*)t1159)->Empty() == 0));
                 }
             }
             return (bool)true;
@@ -1560,7 +1532,7 @@ void TextZoomName_s00834a00::Shutdown()
         (*(void (**)(void*))(*(unsigned int**)dead + (0x04 / 4)))(dead);
     }
     if (self->b60 != 0) {
-        void* const srv = FUN_0067de30();
+        void* const srv = SP::PropertyManager();
         (*(void (**)(void*, char*, unsigned int, unsigned int))(*(unsigned int**)srv + (0x2c / 4)))(
             srv, (char*)self + 8, 0x61dd1b7, 0xffffd8f1);
         self->b60 = 0;
@@ -1591,13 +1563,13 @@ bool TextZoomProc::OnMessage(unsigned int sender, unsigned int msg)
 }
 
 // @ 0x00834fa0
-bool TextZoomName_s00834a00::SetTargetWindow(ZoomWin* src, ZoomWin* parent, ZoomWin* props, unsigned int param,
+bool TextZoomName_s00834a00::SetTargetWindow(EA::UTFWin::IWindow* src, EA::UTFWin::IWindow* parent, EA::UTFWin::IWindow* props, unsigned int param,
                                              Key3 key)
 {
     if (src == 0) {
         return false;
     }
-    if (src->v10()->v10() == 0) {
+    if (src->GetParent()->GetParent() == 0) {
         return false;
     }
     if (winB == src && (key.instance != g_emptyKey_s00834a00.instance || key.type != g_emptyKey_s00834a00.type ||
@@ -1609,66 +1581,66 @@ bool TextZoomName_s00834a00::SetTargetWindow(ZoomWin* src, ZoomWin* parent, Zoom
 
     Shutdown();
 
-    ZoomWin* oldB = winB;
+    EA::UTFWin::IWindow* oldB = winB;
     if (src != oldB) {
-        src->v00();
+        src->AddRef();
         winB = src;
         if (oldB != 0) {
-            oldB->v04();
+            oldB->Release();
         }
     }
-    field74 = winB->v10()->v30();
+    field74 = winB->GetParent()->GetShadeColor();
 
-    WinText* created = (WinText*)AllocAligned(0x834, 4, "UI/cSPUITextZoom", FUN_009512c0());
+    WinText* created = (WinText*)AllocAligned(0x834, 4, "UI/cSPUITextZoom", (EA::Allocator::ICoreAllocator *)FUN_009512c0());
     if (created != 0) {
         created = created->Construct();
     }
-    ZoomWin* winText = created != 0 ? &created->mIface : 0;
-    ZoomWin* oldA = winA;
+    EA::UTFWin::IWindow* winText = created != 0 ? &created->mIface : 0;
+    EA::UTFWin::IWindow* oldA = winA;
     if (winText != oldA) {
         if (winText != 0) {
-            winText->v00();
+            winText->AddRef();
         }
         winA = winText;
         if (oldA != 0) {
-            oldA->v04();
+            oldA->Release();
         }
     }
 
-    ZoomWin* a = winA->v10();
-    ZoomWin* oldC = winC.p;
+    EA::UTFWin::IWindow* a = winA->GetParent();
+    EA::UTFWin::IWindow* oldC = winC.p;
     if (parent != oldC) {
         if (parent != 0) {
-            parent->v00();
+            parent->AddRef();
         }
         winC.p = parent;
         if (oldC != 0) {
-            oldC->v04();
+            oldC->Release();
         }
     }
     if (winC.p == 0) {
         winC.Assign(GetUIManager(0x5b598f6)->GetWorldMainWindow());
     }
-    winC.p->vd8(a);
-    a->v7c(1, 0);
-    a->v7c(0x10, 1);
+    winC.p->ChildAdd(a);
+    a->SetFlag(1, 0);
+    a->SetFlag(0x10, 1);
 
     if (winD != 0) {
-        winD->v108(mProc);
+        winD->RemoveProc((EA::UTFWin::IWinProc *)mProc);
     }
-    ZoomWin* oldD = winD;
+    EA::UTFWin::IWindow* oldD = winD;
     if (props != oldD) {
         if (props != 0) {
-            props->v00();
+            props->AddRef();
         }
         winD = props;
         if (oldD != 0) {
-            oldD->v04();
+            oldD->Release();
         }
     }
     savedParam = param;
     if (winD != 0) {
-        winD->v104(mProc);
+        winD->AddProc((EA::UTFWin::IWinProc *)mProc);
     }
 
     Key3 loadKey = key;
@@ -1676,7 +1648,7 @@ bool TextZoomName_s00834a00::SetTargetWindow(ZoomWin* src, ZoomWin* parent, Zoom
         key.group == g_emptyKey_s00834a00.group) {
         loadKey = g_loadKey_s00834a00;
     }
-    if (layout.Init(&loadKey, true, 0x5b598fa)) {
+    if (layout.Init(*(const EA::ResourceMan::Key*)&loadKey, true, 0x5b598fa)) {
         mKey.instance = loadKey.instance;
         mKey.type = loadKey.type;
         mKey.group = loadKey.group;
@@ -1688,9 +1660,9 @@ bool TextZoomName_s00834a00::SetTargetWindow(ZoomWin* src, ZoomWin* parent, Zoom
     if (mKey.instance != g_emptyKey_s00834a00.instance || mKey.type != g_emptyKey_s00834a00.type || mKey.group != g_emptyKey_s00834a00.group) {
         layout.SetParentWin(winC.p, true, 0x5b598fa);
     }
-    ZoomWin* sub = layout.FindWindowByID(0x626e3b8, 0);
+    EA::UTFWin::IWindow* sub = layout.FindWindowByID(0x626e3b8, 0);
     if (sub != 0) {
-        sub->v7c(1, 0);
+        sub->SetFlag(1, 0);
     }
     return true;
 }

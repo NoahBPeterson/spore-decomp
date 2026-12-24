@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "SP/NoOp.h"
+int Wrapper790(char *, unsigned int, char const *, ...);
 
 // Retail's empty function at 0x00c2e4e0 is the shared NoOp (a single `ret`).
 // Call it through a printf-shaped pointer so the (ignored) debug-print arguments
@@ -11,7 +12,6 @@
 #define FUN_00c2e4e0 ((void (__cdecl*)(const char*, ...))&NoOp)
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" int    FUN_011ea790(char* buf, unsigned int n, const char* fmt, ...); // snprintf
 extern "C" size_t FUN_011e8c40(const char* s);                                // strlen
 
 // ---- items of slice s00fc8450 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -89,7 +89,6 @@ public:
 };
 }
 }
-extern "C" int    FUN_011ea790(char* buf, unsigned int n, const char* fmt, ...); // snprintf
 extern "C" size_t FUN_011e8c40(const char* s);                                // strlen
 static const int32_t kWaitForCompletion = -1;  // 0x149184c
 using rw::core::filesys::AsyncOp_s00fc_8450;
@@ -128,10 +127,10 @@ void rw::movie::EventLogger::Dump()
         {
             LOG_LINE("\n%s", kDashesNL);
 
-            FUN_011ea790(buffer, 0x100, "EventTag %d is a duration event\n", tag);
+            Wrapper790(buffer, 0x100, "EventTag %d is a duration event\n", tag);
             LOG_LINE("%s\n", buffer);
 
-            FUN_011ea790(buffer, 0x100, ",%s \n", mEventList[tag]->mMessage);
+            Wrapper790(buffer, 0x100, ",%s \n", mEventList[tag]->mMessage);
             LOG_LINE("%s", buffer);
 
             float minDur = 1000000.0f;
@@ -152,7 +151,7 @@ void rw::movie::EventLogger::Dump()
                 }
             }
 
-            FUN_011ea790(buffer, 0x100,
+            Wrapper790(buffer, 0x100,
                          "NumberEvents: %5d, TotalDuration: %12.4f ms\nAve: %12.4f ms = %6.2f Hz\n"
                          "Min: %12.4f ms = %6.2f Hz\nMax: %12.4f ms = %6.2f Hz\n",
                          count, (double)total, (double)(total / count),
@@ -164,7 +163,7 @@ void rw::movie::EventLogger::Dump()
         }
         else
         {
-            FUN_011ea790(buffer, 0x100, "EventTag %d is not a duration event \n", tag);
+            Wrapper790(buffer, 0x100, "EventTag %d is not a duration event \n", tag);
             LOG_LINE("%s", buffer);
         }
     }
@@ -176,13 +175,13 @@ void rw::movie::EventLogger::Dump()
     for (unsigned int i = 0; i < mEntryPos; ++i)
     {
         if (mEntriesList[i].isDurationEvent)
-            FUN_011ea790(buffer, 0x100, "<%12.4f : %12.4f> = %12.4f: %s%d\n",
+            Wrapper790(buffer, 0x100, "<%12.4f : %12.4f> = %12.4f: %s%d\n",
                          (double)mEntriesList[i].timeStart, (double)mEntriesList[i].timeStop,
                          (double)(mEntriesList[i].timeStop - mEntriesList[i].timeStart),
                          mEventList[mEntriesList[i].event->mTag]->mMessage,
                          mEntriesList[i].eventContext);
         else
-            FUN_011ea790(buffer, 0x100, "%12.4f: %s%d\n", (double)mEntriesList[i].timeStamp,
+            Wrapper790(buffer, 0x100, "%12.4f: %s%d\n", (double)mEntriesList[i].timeStamp,
                          mEventList[mEntriesList[i].event->mTag]->mMessage,
                          mEntriesList[i].eventContext);
         LOG_LINE("%s", buffer);
@@ -198,7 +197,7 @@ void rw::movie::EventLogger::Dump()
     {
         LOG_LINE("\n%s", kDashes);
 
-        FUN_011ea790(buffer, 0x100, ",%s \n", mEventList[tag]->mMessage);
+        Wrapper790(buffer, 0x100, ",%s \n", mEventList[tag]->mMessage);
         LOG_LINE("%s", buffer);
 
         for (unsigned int i = 0; i < mEntryPos; ++i)
@@ -207,7 +206,7 @@ void rw::movie::EventLogger::Dump()
             {
                 if (mEntriesList[i].isDurationEvent)
                 {
-                    FUN_011ea790(buffer, 0x100, "%04d, %12.4f -> %12.4f = %12.4f,\n",
+                    Wrapper790(buffer, 0x100, "%04d, %12.4f -> %12.4f = %12.4f,\n",
                                  mEntriesList[i].eventContext, (double)mEntriesList[i].timeStart,
                                  (double)mEntriesList[i].timeStop,
                                  (double)(mEntriesList[i].timeStop - mEntriesList[i].timeStart));
@@ -217,7 +216,7 @@ void rw::movie::EventLogger::Dump()
                 }
                 else
                 {
-                    FUN_011ea790(buffer, 0x100, "%04d, %12.4f,\n", mEntriesList[i].eventContext,
+                    Wrapper790(buffer, 0x100, "%04d, %12.4f,\n", mEntriesList[i].eventContext,
                                  (double)mEntriesList[i].timeStamp);
                     FUN_00c2e4e0("%s", buffer);
                     op.Write(handle, buffer, pos, FUN_011e8c40(buffer), 0, 0, 0);

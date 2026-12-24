@@ -35,6 +35,9 @@ extern "C" char g_146dfc8[];
 using SP::cGameData;
 #include "cSPUIPropertyLayout.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
+struct MissionThing;
+float __stdcall GetFactor_c44d00(MissionThing *, bool const *);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cTribe;
@@ -501,7 +504,6 @@ extern "C" int   __cdecl FUN_01021080();
 struct FnCe6950 {
     int f();   // 0x00ce6950 cStarRecordRef::GetCommContext, thiscall
 };
-extern "C" float __stdcall FUN_00c44d00(int a, int b);   // 0x00c44d00, ret 8, no this
 extern "C" int   __fastcall FUN_00bb9ae0x(int p);
 extern "C" int   __fastcall FUN_00801920(int p);
 extern "C" int   __fastcall FUN_00b8dab0x(int p);
@@ -594,22 +596,17 @@ class cMission
 // ---- items of slice s00c4dbf0 end
 
 // ---- items of slice s00c44940 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Point3_s00c4_4940 {
-    float x, y, z;
-
-    Point3_s00c4_4940(const Point3_s00c4_4940& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct PointVector_s00c4_4940 {
-    Point3_s00c4_4940* mpBegin;     // +0x0
-    Point3_s00c4_4940* mpEnd;       // +0x4
-    Point3_s00c4_4940* mpCapacity;  // +0x8
+    cSPVector3* mpBegin;     // +0x0
+    cSPVector3* mpEnd;       // +0x4
+    cSPVector3* mpCapacity;  // +0x8
 
-    void DoInsertValue(Point3_s00c4_4940* position, const Point3_s00c4_4940& value);  // 0x004b5ad0
+    void DoInsertValue(cSPVector3* position, const cSPVector3& value);  // 0x004b5ad0
 
-    void push_back(const Point3_s00c4_4940& value)
+    void push_back(const cSPVector3& value)
     {
         if (mpEnd < mpCapacity)
-            ::new (mpEnd++) Point3_s00c4_4940(value);
+            ::new (mpEnd++) cSPVector3(value);
         else
             DoInsertValue(mpEnd, value);
     }
@@ -618,7 +615,7 @@ extern "C" PointVector_s00c4_4940 g_PointList_s00c4_4940;  // 0x0168e81c
 // ---- items of slice s00c44940 end
 
 // @ 0x00c44940
-void AddPoint_s00c4_4940(Point3_s00c4_4940 p)
+void AddPoint_s00c4_4940(cSPVector3 p)
 {
     g_PointList_s00c4_4940.push_back(p);
 }
@@ -936,7 +933,7 @@ struct cToolScore_s00c4_e280 {
 // @ 0x00c4e280
 float cToolScore_s00c4_e280::FUN_00c4e280(cPlanetRec_s00c4_e280* planet, int a3)
 {
-    float r = FUN_00c44d00((int)planet, a3);
+    float r = GetFactor_c44d00((MissionThing *)((int)planet), (const bool *)a3);
     if (0.0f >= r)
         return r;
     cNoun_s00c4_e280* noun = planet->FUN_00b8de30();

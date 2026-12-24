@@ -11,6 +11,10 @@
 #include "EA/Text/TextStyle.h"
 #include <string.h>
 #include <wchar.h>
+namespace EA { namespace Text { struct IFontCompareTarget; }}
+int CompareFontCallback(EA::Text::IFontCompareTarget *, int, int, int);
+namespace s008d0c10 { void * FF_New_sfntClass(int, short, int, int, int, int, int *); }
+short * StrIStrW(short *, short *);
 
 // ---- items of slice s00890010 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -606,11 +610,9 @@ extern "C" int __fastcall FUN_008919c0(char* self, int edx_unused, int a4)
 
 // ---- items of slice s00891b10 ----
 extern "C" short __cdecl FUN_008b6870(int band, char* key);                              // 0x008b6870
-extern "C" int  __cdecl FUN_008d0c10(int res, unsigned short idx, int size, int band, void* a, void* b, char* key); // 0x008d0c10
 extern "C" int  __cdecl FUN_008bfac0(int res, int face, char* key);                               // 0x008bfac0
 extern "C" void __cdecl FUN_008c1e20(int obj, int a, int b, char* key);                           // 0x008c1e20
 extern "C" void __cdecl FUN_0093c950(int src, int a, int b, wchar_t* dst, int* len, int c);       // 0x0093c950
-extern "C" int  __cdecl FUN_0092cc90(wchar_t* a, wchar_t* b);                                     // 0x0092cc90
 extern "C" unsigned short __cdecl FUN_008c2070_s00891b10(int obj, int a, char* key);               // 0x008c2070
 extern "C" void* __fastcall FUN_00885d30(void* self, int edx_unused, void* a);                    // 0x00885d30
 extern "C" void __fastcall FUN_00886a10(void* self, int edx_unused, void* a, void* b);            // 0x00886a10
@@ -672,7 +674,7 @@ bool Panel_s00891b10::OpenInternal(int size)
 {
     short idx = FUN_008b6870(mBand154, mName160);
     if (idx != -1) {
-    mFace158 = (FaceInfo_s00891b10*)FUN_008d0c10(mRes150, idx, size, mBand154, 0, 0, mName160);
+    mFace158 = (FaceInfo_s00891b10*)s008d0c10::FF_New_sfntClass(mRes150, idx, size, mBand154, 0, 0, (int *)mName160);
     if (!mFace158 || size >= mFace158->mCount) return false;
 
     mFont15c = (FontInfo_s00891b10*)FUN_008bfac0(mRes150, (int)mFace158, mName160);
@@ -702,17 +704,17 @@ bool Panel_s00891b10::OpenInternal(int size)
     mName48[len] = 0;
 
     mF88 = 0.0f;
-    if (FUN_0092cc90(buf, g_142eb00))
+    if (StrIStrW((short *)buf, (short *)g_142eb00))
         mType8c = 2;
     else
-        mType8c = FUN_0092cc90(buf, g_142eaf0) != 0;
-    if (FUN_0092cc90(buf, g_142eae4))
+        mType8c = StrIStrW((short *)buf, (short *)g_142eaf0) != 0;
+    if (StrIStrW((short *)buf, (short *)g_142eae4))
         mF90 = g_142eae0;
     else
         mF90 = g_13f0e84;
     mF94 = g_1485720;
     mFlag98 = mFont15c->mFlag5c != 0;
-    mFlag9c = FUN_0092cc90(buf, g_142eacc) != 0;
+    mFlag9c = StrIStrW((short *)buf, (short *)g_142eacc) != 0;
     mFlagA0 = 0;
     mFont15c->mFlag48 = (mFlagA4 == 0);
     FUN_0088b640(this);
@@ -729,7 +731,6 @@ bool Panel_s00891b10::OpenInternal(int size)
 // ---- items of slice s00892030 ----
 extern "C" int   __cdecl FUN_008d11f0_panel(char* name);                              // 0x008d11f0
 extern "C" void* __cdecl FUN_008cc4b0(int res, void* obj, void* cb, void* nameRes, void* name); // 0x008cc4b0
-extern "C" void  FUN_00890f60();                                                // 0x00890f60 CompareFontCallback
 
 struct Doc_s00892030 {
     virtual void* f0();       // +0x00
@@ -774,7 +775,7 @@ bool Panel_s00892030::Attach(Doc_s00892030* src, int mode)
     if (mDoc == 0 && src != 0 && src->f10() != 0) {
         mRes150 = FUN_008d11f0_panel(mName160);
         if (mRes150 != 0) {
-            mBand154 = (int)FUN_008cc4b0(mRes150, src, (void*)FUN_00890f60, src->f1c(), mName160);
+            mBand154 = (int)FUN_008cc4b0(mRes150, src, (void*)CompareFontCallback, src->f1c(), mName160);
             if (mBand154 != 0 && OpenInternal(mode)) {
                 mDoc = src;
                 src->f4();

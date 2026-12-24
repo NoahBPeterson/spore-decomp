@@ -3,6 +3,9 @@
 
 #include "game/types.h"
 #include <string.h>
+namespace s008cef90 { struct Rec; }
+namespace s008cef90 { void FF_SortMapRecords(s008cef90::Rec *, int); }
+int util_FixDiv(unsigned int, unsigned int);
 struct GlyphClass;
 void glyph_CloseContour(GlyphClass*);  // 0x008afde0
 struct GlyphClass;
@@ -2389,10 +2392,8 @@ extern "C" int16 BuildPFRMetricsEtc(PFRClass* o)
 // Declarations used by tsi_NewPFRClass (0x008b5190).
 struct PFRKern_s008b5190;
 extern "C" uint16 ReadInt16(InputStream* in);                                     // 0x008cc190
-extern "C" int    util_FixDiv(int a, int b);                                       // 0x008d16d0
 void  SetupTCB(PFRClass* pfr);                                                     // 0x008b1cd0
 void  FUN_008b15b0(PFRClass* pfr, uint8** cursor, uint32 flags, uint32 n);         // 0x008b15b0
-extern "C" void FUN_008cfac0(void* p, uint32 count);                               // 0x008cfac0
 PFRKern_s008b5190* New_pfrkernClass(tsiMemObject* mem, uint8* data, uint32 size);  // 0x008b14b0
 
 struct KernEntry_s008b5190 { uint16 w0, w1; int rest; };            // 8 bytes
@@ -2779,7 +2780,7 @@ PFRClass* tsi_NewPFRClass(tsiMemObject* mem, InputStream* in, int fontIndex)
                 pfr->glyphExists = FUN_008b1c70(pfr, w0, &outLo);
                 *(uint32*)e = ((uint32)(uint16)outHi << 16) | (uint16)outLo;
             }
-            FUN_008cfac0(t->entries, t->count);
+            s008cef90::FF_SortMapRecords((s008cef90::Rec *)t->entries, t->count);
         }
         BuildPFRMetricsEtc(pfr);
         tsi_DeAllocMem(mem, pfr->pAuxData);

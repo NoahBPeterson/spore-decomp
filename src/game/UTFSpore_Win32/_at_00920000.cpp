@@ -14,6 +14,11 @@ extern "C" __declspec(dllimport) int __cdecl strcmp(const char*, const char*);
 #include <new>
 #include <string.h>
 #include <intrin.h>
+#include "EA/Thread/Semaphore.h"
+#include "EA/IO/FileUtil.h"
+bool LanguageEquals(void const *, wchar_t const *);
+namespace EA { namespace Thread { void SetCurrentThreadHandle(void *, bool); }}
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 struct S_00672750 {  // defined in SPEditors/MoreSmallFunctions.cpp
     S_00672750& f(wchar_t const*, wchar_t const*);  // 0x00672750
 };
@@ -1159,7 +1164,6 @@ struct Thread_s00922500 {
     void* Start2(void*, void*, const ThreadParameters_s00922500*, void*);  // 0x009231a0
 };
 unsigned GetThreadTime();                   // 0x0094d340
-void ThreadSleep(unsigned*);                 // 0x00921df0
 extern "C" __declspec(dllimport) int __stdcall ResumeThread(void*); // kernel32
 extern "C" __declspec(dllimport) unsigned long __cdecl _beginthreadex(void*, unsigned,
     unsigned (__stdcall*)(void*), void*, unsigned, unsigned*);
@@ -1209,13 +1213,6 @@ struct EAMutexData_s009215c0 {
     unsigned char    mbIntraProcess; // +0x24
     void*            mThreadId;      // +0x28
 };
-struct EASemaphoreData_s009215c0 {
-    void* mhSemaphore;       // +0
-    int   mnCount;           // +4
-    int   mnCancelCount;     // +8
-    bool  mbIntraProcess;    // +0xc
-    __declspec(noinline) ~EASemaphoreData_s009215c0(); // 0x00922610
-};
 template <typename T>
 class AtomicInt_s009215c0 {
 public:
@@ -1225,7 +1222,7 @@ public:
 };
 class Semaphore_s009215c0 {
 public:
-    EASemaphoreData_s009215c0 mSemaphoreData;  // +0, size 0x10
+    EA::Thread::Semaphore mSemaphoreData;  // +0, size 0x10
     __declspec(noinline) Semaphore_s009215c0(const SemaphoreParameters*, bool); // 0x00922820 (dev spelling)
     Semaphore_s009215c0(int, bool);    // 0x00922820
     Semaphore_s009215c0(int);          // 0x00922880
@@ -1409,7 +1406,7 @@ Thread_s00922500::Status Thread_s00922500::WaitForEnd(const unsigned& timeout, i
     while (mpData == 0) {
         while ((mpData == 0 || mpData->mhThread == 0) && GetThreadTime() < timeout) {
             unsigned ms = 1;
-            ThreadSleep(&ms);
+            EA::Thread::ThreadSleep(*(const unsigned int*)&ms);
         }
         if (mpData == 0)
             return kStatusNone;
@@ -1565,7 +1562,6 @@ void __fastcall FUN_00922e10(void** p)
 
 // ---- thread entry helpers (SEH name/exception support) ----
 extern "C" __declspec(dllimport) void __stdcall RaiseException(DWORD_0092, DWORD_0092, DWORD_0092, const DWORD_0092*);
-void SetCurrentThreadHandle(void*, bool);  // 0x00921c50
 #define EXCEPTION_CONTINUE_EXECUTION_0092 (-1)
 
 // @ 0x00922e30
@@ -1574,7 +1570,7 @@ unsigned __stdcall EAThreadEntryPlain(void* arg)
     EAThreadDynamicData_s00922500* p = (EAThreadDynamicData_s00922500*)arg;
     void* pfn = p->mpStartContext0;
     void* pctx = p->mpStartContext1;
-    SetCurrentThreadHandle(p->mpStartContext2, false);
+    EA::Thread::SetCurrentThreadHandle(p->mpStartContext2, false);
     p->mnStatus = 1;
     if (p->mName[0] != 0) {
         struct { DWORD_0092 a; const char* b; unsigned c; DWORD_0092 d; } info;
@@ -1592,7 +1588,7 @@ unsigned __stdcall EAThreadEntryPlain(void* arg)
     else
         p->mnReturnValue = ((unsigned (__cdecl*)(void*))pfn)(pctx);
     unsigned r = p->mnReturnValue;
-    SetCurrentThreadHandle(0, false);
+    EA::Thread::SetCurrentThreadHandle(0, false);
     p->mnStatus = 2;
     if (_InterlockedDecrement(&p->mnRefCount) == 0)
         FUN_00922da0(p);
@@ -1664,7 +1660,7 @@ unsigned __stdcall EAThreadEntryWrapped(void* arg)
     EAThreadDynamicData_s00922500* p = (EAThreadDynamicData_s00922500*)arg;
     void* pfn = p->mpStartContext0;
     void* pctx = p->mpStartContext1;
-    SetCurrentThreadHandle(p->mpStartContext2, false);
+    EA::Thread::SetCurrentThreadHandle(p->mpStartContext2, false);
     p->mnStatus = 1;
     if (p->mName[0] != 0 && p->mhThread != 0) {
         struct { DWORD_0092 a; const char* b; unsigned c; DWORD_0092 d; } info;
@@ -1682,7 +1678,7 @@ unsigned __stdcall EAThreadEntryWrapped(void* arg)
     else
         p->mnReturnValue = (*(unsigned (__thiscall**)(void*, void*))((char*)*(void**)pfn + 4))(pfn, pctx);
     unsigned r = p->mnReturnValue;
-    SetCurrentThreadHandle(0, false);
+    EA::Thread::SetCurrentThreadHandle(0, false);
     p->mnStatus = 2;
     if (_InterlockedDecrement(&p->mnRefCount) == 0)
         FUN_00922da0(p);
@@ -3319,7 +3315,6 @@ struct il2c_vc2_s00929000 {
     virtual void s0(); virtual void s1(); virtual void s2();
 };
 struct C_00928f00_s00929000 { void FUN_00928f00(unsigned int, unsigned int, unsigned int); };
-int __cdecl FUN_00931fd0_mig(...);
 
 // @ 0x00929000  lifted from the byte-exact slice
 bool __fastcall FUN_00929000_mig(char* self, int edx_unused)
@@ -3354,7 +3349,7 @@ bool __fastcall FUN_00929000_mig(char* self, int edx_unused)
     int t1036 = t1002;
     ((C_00928f00_s00929000*)t1036)->FUN_00928f00((unsigned int)t1035, 260, (unsigned int)t1034);
     int t1040 = (int)&v_l520;
-    FUN_00931fd0_mig((unsigned int)t1040);
+    EA::IO::File::Remove((const wchar_t *)((unsigned int)t1040));
     return true;
 }
 
@@ -3994,7 +3989,6 @@ extern "C" __declspec(dllimport) long __stdcall DefWindowProcA_s0092abb0(void*, 
 extern "C" __declspec(dllimport) HMODULE_s0092abb0 __stdcall GetModuleHandleW_s0092abb0(const wchar_t*);
 extern "C" __declspec(dllimport) FARPROC_s0092abb0 __stdcall GetProcAddress_s0092abb0(HMODULE_s0092abb0, const char*);
 extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wchar_t*);
-bool __cdecl FUN_006ab760(void*, const wchar_t*);
 void operator_delete___s0092abb0(void*);
 extern wchar_t g_empty1600_s0092abb0[];
 
@@ -4067,7 +4061,7 @@ unsigned CommandLine_s0092abb0::FindArgument(const wchar_t* arg, bool exact, boo
             WString_s0092abb0* cur = (WString_s0092abb0*)((char*)mStringArray.mpBegin + (start << 4));
             if (sub) {
                 if (exact) {
-                    if (FUN_006ab760(cur, arg)) { result = (unsigned)start; break; }
+                    if (LanguageEquals(cur, arg)) { result = (unsigned)start; break; }
                 } else if (((WString*)cur)->find(arg, 0) != (unsigned)-1) {
                     result = (unsigned)start; break;
                 }

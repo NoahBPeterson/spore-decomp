@@ -6,6 +6,10 @@
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/ResourceMan/PFRecordRead.h"
 #include "EA/ResourceMan/Key.h"
+#include "SP/cPropertyList.h"
+#include "SP/EditorUtils/ExportContainers.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
 
 // ---- items of slice s005580e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
@@ -794,7 +798,6 @@ void PollenRecordTable_s554690::DoRehash(unsigned n)
 }
 
 // ---- items of slice s005550a0 / s005554e0 begin ----
-extern "C" int __cdecl FUN_0042dee0(...);
 struct C_00454cb0 { void FUN_00454cb0(unsigned int, unsigned int); };
 struct C_0047d390 { void FUN_0047d390(unsigned int, unsigned int); };
 struct C_00530670 { int FUN_00530670(); };
@@ -937,7 +940,7 @@ void D_005550a0::FUN_005550a0(int a4, int a8, int a12)
         v_l40_h = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 4);
         v_l48 = (int)(int)((unsigned int)v_l40_h > (unsigned int)0 ? v_l40_h << 1 : 1);
         v_l32_p = (int)(int)((unsigned int)v_l48 > (unsigned int)(v_l40_h + a8) ? v_l48 : v_l40_h + a8);
-        v_l44_f = (int)(int)(v_l32_p != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l32_p << 4), (unsigned int)4, (unsigned int)0) : 0);
+        v_l44_f = (int)(int)(v_l32_p != 0 ? (int)(int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)(v_l32_p << 4), (unsigned int)4, (unsigned int)0) : 0);
         v_l36_c = (int)(int)FUN_005554e0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l44_f);
         v_l212 = v_l36_c;
         v_l208 = v_l212;
@@ -1043,15 +1046,6 @@ public:
 };
 
 class Property_s555cc0;
-class cPropertyList_s555cc0 {
-public:
-    virtual int AddRef();
-    virtual int Release();
-    virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20();
-    virtual bool GetProperty(uint32_t id, Property_s555cc0** pOut);
-};
 class Property_s555cc0 {
 public:
     virtual void v00();
@@ -1065,12 +1059,11 @@ public:
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28();
-    virtual bool GetPropertyList(uint32_t instance, uint32_t group, cPropertyList_s555cc0** dst);
-    virtual void GetGlobalProperty(uint32_t id, cPropertyList_s555cc0** dst);
+    virtual bool GetPropertyList(uint32_t instance, uint32_t group, SP::cPropertyList** dst);
+    virtual void GetGlobalProperty(uint32_t id, SP::cPropertyList** dst);
 };
-IPropManager_s555cc0* PropertyManager();
-bool GetPropertyAsKeyInstance(cPropertyList_s555cc0* pProp, uint32_t id, uint32_t* pOut);
-bool GetPropertyVector(cPropertyList_s555cc0* pProp, uint32_t id, uint32_t* pCount, void** pData);
+bool GetPropertyAsKeyInstance(SP::cPropertyList* pProp, uint32_t id, uint32_t* pOut);
+bool GetPropertyVector(SP::cPropertyList* pProp, uint32_t id, uint32_t* pCount, void** pData);
 
 class ResourceObject_s555cc0 {
 public:
@@ -1164,8 +1157,8 @@ Meta_s555cc0* GetModelMeta(Key* key)
 uint32_t GetPartPropertyId(uint32_t instance)
 {
     uint32_t result = 0;
-    AutoRef_s555cc0<cPropertyList_s555cc0> pProp;
-    if (PropertyManager()->GetPropertyList(instance, 0xf865c777, pProp.AsPPTypeParam()))
+    AutoRef_s555cc0<SP::cPropertyList> pProp;
+    if (SP::PropertyManager()->GetPropertyList(instance, 0xf865c777, pProp.AsPPTypeParam()))
         GetPropertyAsKeyInstance(pProp.get(), 0x54d95164, &result);
     return result;
 }
@@ -1173,8 +1166,8 @@ uint32_t GetPartPropertyId(uint32_t instance)
 // @ 0x00555e80
 void GetPartPropertyVector(uint32_t instance, SimpleVectorU32_s555cc0* pOut)
 {
-    AutoRef_s555cc0<cPropertyList_s555cc0> prop;
-    if (PropertyManager()->GetPropertyList(instance, 0xf865c777, prop.AsPPTypeParam())) {
+    AutoRef_s555cc0<SP::cPropertyList> prop;
+    if (SP::PropertyManager()->GetPropertyList(instance, 0xf865c777, prop.AsPPTypeParam())) {
         int count;
         void* pData;
         pData = 0;

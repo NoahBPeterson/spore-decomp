@@ -4,6 +4,7 @@
 // Built with VC .NET 2003 (cl 13.10): flags /vc71 /O2 /MD /Gy /EHsc /TP.
 #include <stdio.h>
 #include <string.h>
+char * rw__graphics__D3D9TextCopy(char *, char const *);
 
 typedef unsigned char  byte;
 typedef unsigned short u16;
@@ -57,7 +58,6 @@ extern byte*    g_170ed58;        // current entry
 extern unsigned g_16f8cf8;        // timestamp/counter
 
 // ---- callees -----------------------------------------------------------------
-char* __cdecl D3D9TextCopy(char* dst, const char* src);                                 // 0x011fd6d0
 int   __cdecl FUN_011fcd10(int* a, int* b);                                             // 0x011fcd10
 int   __cdecl FUN_011e1fd4(const char* src, int len, void* defs, void* inc,
                            const char* fn, const char* profile, int flags,
@@ -91,26 +91,26 @@ void FUN_011f6370(int base)
 // ===========================================================================
 char* FUN_011f63b0(char* dest, unsigned mask, unsigned numTex, unsigned texMask)
 {
-    dest = D3D9TextCopy(dest, "\nstruct PS_IN\n{\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "\nstruct PS_IN\n{\n");
     if (mask & 2)
-        dest = D3D9TextCopy(dest, "float4 position :POSITION0;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 position :POSITION0;\n");
     if (mask & 4)
-        dest = D3D9TextCopy(dest, "float3 normal :NORMAL0;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float3 normal :NORMAL0;\n");
     if (mask & 8)
-        dest = D3D9TextCopy(dest, "float3 tangent :TANGENT0;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float3 tangent :TANGENT0;\n");
     if (mask & 0x10)
-        dest = D3D9TextCopy(dest, "float3 binormal :BINORMAL0;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float3 binormal :BINORMAL0;\n");
     if (mask & 0x20)
-        dest = D3D9TextCopy(dest, "float4 color :COLOR0;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color :COLOR0;\n");
     if (mask & 0x140)
-        dest = D3D9TextCopy(dest, "float4 specularAndFog :COLOR1;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 specularAndFog :COLOR1;\n");
     for (byte i = 0; i < numTex; ++i) {
         if (texMask & (1 << (i + 6)))
             dest += sprintf(dest, "float4 texcoord%d :TEXCOORD%d;\n", i, i);
     }
     if ((byte)mask & 0x80)
-        dest = D3D9TextCopy(dest, "int4 indices :BLENDINDICES0;\n");
-    dest = D3D9TextCopy(dest, "};\n\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "int4 indices :BLENDINDICES0;\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "};\n\n");
     return dest;
 }
 
@@ -119,18 +119,18 @@ char* FUN_011f63b0(char* dest, unsigned mask, unsigned numTex, unsigned texMask)
 // ===========================================================================
 char* FUN_011f64c0(char* dest, unsigned mask)
 {
-    dest = D3D9TextCopy(dest, "struct PS_CURRENT\n{\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "struct PS_CURRENT\n{\n");
     if (mask & 2)
-        dest = D3D9TextCopy(dest, "float4 color;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color;\n");
     if (mask & 4)
-        dest = D3D9TextCopy(dest, "float4 color1;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color1;\n");
     if (mask & 8)
-        dest = D3D9TextCopy(dest, "float4 color2;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color2;\n");
     if (mask & 0x10)
-        dest = D3D9TextCopy(dest, "float4 color3;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color3;\n");
     if (mask & 0x20)
-        dest = D3D9TextCopy(dest, "float depth;\n");
-    dest = D3D9TextCopy(dest, "};\n\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float depth;\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "};\n\n");
     return dest;
 }
 
@@ -139,18 +139,18 @@ char* FUN_011f64c0(char* dest, unsigned mask)
 // ===========================================================================
 char* FUN_011f6550(char* dest, unsigned mask)
 {
-    dest = D3D9TextCopy(dest, "struct PS_OUT\n{\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "struct PS_OUT\n{\n");
     if (mask & 2)
-        dest = D3D9TextCopy(dest, "float4 color :COLOR0;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color :COLOR0;\n");
     if (mask & 4)
-        dest = D3D9TextCopy(dest, "float4 color1 :COLOR1;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color1 :COLOR1;\n");
     if (mask & 8)
-        dest = D3D9TextCopy(dest, "float4 color2 :COLOR2;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color2 :COLOR2;\n");
     if (mask & 0x10)
-        dest = D3D9TextCopy(dest, "float4 color3 :COLOR3;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float4 color3 :COLOR3;\n");
     if (mask & 0x20)
-        dest = D3D9TextCopy(dest, "float depth :DEPTH;\n");
-    dest = D3D9TextCopy(dest, "};\n\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "float depth :DEPTH;\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "};\n\n");
     return dest;
 }
 
@@ -159,17 +159,17 @@ char* FUN_011f6550(char* dest, unsigned mask)
 // ===========================================================================
 char* FUN_011f65e0(char* dest, unsigned mask)
 {
-    dest = D3D9TextCopy(dest, "\n");
+    dest = rw__graphics__D3D9TextCopy(dest, "\n");
     if (mask & 2)
-        dest = D3D9TextCopy(dest, "Out.color = Current.color;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "Out.color = Current.color;\n");
     if (mask & 4)
-        dest = D3D9TextCopy(dest, "Out.color1 = Current.color1;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "Out.color1 = Current.color1;\n");
     if (mask & 8)
-        dest = D3D9TextCopy(dest, "Out.color2 = Current.color2;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "Out.color2 = Current.color2;\n");
     if (mask & 0x10)
-        dest = D3D9TextCopy(dest, "Out.color3 = Current.color3;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "Out.color3 = Current.color3;\n");
     if (mask & 0x20)
-        dest = D3D9TextCopy(dest, "Out.depth = Current.depth;\n");
+        dest = rw__graphics__D3D9TextCopy(dest, "Out.depth = Current.depth;\n");
     return dest;
 }
 
@@ -476,7 +476,7 @@ char* FUN_011f69a0(int desc)
     dest = FUN_011f63b0(dest, inputMask2, maxId, inputMask);
     dest = FUN_011f64c0(dest, currentMask);
     dest = FUN_011f6550(dest, currentMask);
-    dest = D3D9TextCopy(dest, g_15d07d4);
+    dest = rw__graphics__D3D9TextCopy(dest, g_15d07d4);
 
     {
         byte* pEffect = (byte*)(desc + 0x11);
@@ -501,7 +501,7 @@ char* FUN_011f69a0(int desc)
     }
 
     dest = FUN_011f65e0(dest, currentMask);
-    dest = D3D9TextCopy(dest, g_15d07d0);
+    dest = rw__graphics__D3D9TextCopy(dest, g_15d07d0);
     *dest = 0;
 
     unsigned ver = 0;

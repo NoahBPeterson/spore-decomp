@@ -27,6 +27,8 @@ extern "C" char g_149c590[];
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/cTerrainEditor.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cGameTimeManager.h"
+#include "EA/Messaging/Server.h"
 struct IP_005c8480;
 struct V_005c8480 {  // defined in SPEditors/SmallFunctions.cpp
     void f(IP_005c8480*, IP_005c8480 const&);  // 0x005c8480
@@ -1809,16 +1811,6 @@ struct il2c_vc9_s01077470 {  // s25 is vtable slot 25 (+0x64)
 };
 
 // ---- items of slice s01077360 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct MsgServer_s01077360 {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void Send_18(unsigned int id, int a, int b, int c);
-};
-MsgServer_s01077360* MessageServer_s01077360();
 
 struct Event_s01077360 {
     char mPad[0x18];
@@ -1837,10 +1829,6 @@ struct Trading_s01077360 {
     unsigned char m111;
 };
 
-struct GameTime_s01077360 {
-    void DecPauseGate(unsigned int tag);
-};
-GameTime_s01077360* GameTimeManager_s01077360();
 
 struct InputMgr_s01077360 {
     char mPad[0x110];
@@ -1877,12 +1865,12 @@ bool Trading_s01077360::Handle(unsigned int id, Event_s01077360* ev)
     switch (id) {
     case 0xf46092c1:
         if (ev && ev->mTarget == gTarget_s01077360) {
-            MessageServer_s01077360()->Send_18(0x6567e1d, 0, 0, 0);
+            SP::MessageServer()->MessagePost(0x6567e1d, 0, 0, 0);
         }
         break;
     case 0x6567e1d: {
         ((Trading_s01077360*)((char*)this - 0xc))->Deactivate();
-        GameTime_s01077360* gt = GameTimeManager_s01077360();
+        SP::cGameTimeManager* gt = SP::GameTimeManager();
         gt->DecPauseGate(0x4d02e35);
         InputMgr_s01077360* input = GameInputManager_s01077360();
         input->m110--;

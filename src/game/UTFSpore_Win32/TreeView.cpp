@@ -747,10 +747,6 @@ struct AnimatedIconPtr {
     void* mpObject;
     AnimatedIconPtr() : mpObject(0) {}
 };
-struct AnimatedIconStopwatch {
-    char pad[0x18];
-    AnimatedIconStopwatch(int units, bool start);   // 0x0093a560
-};
 struct AnimatedIconSequencer {
     char pad[0x60];
     AnimatedIconSequencer();                        // 0x00804e20
@@ -775,7 +771,7 @@ public:
     int                   m244;             // +0x244
     AnimatedIconPtr       mpIcon;           // +0x248
     int                   m24c;             // +0x24c
-    AnimatedIconStopwatch mStopwatch;       // +0x250
+    EA::Stopwatch mStopwatch;       // +0x250
     AnimatedIconSequencer mSequencer;       // +0x268
 
     virtual void v0();

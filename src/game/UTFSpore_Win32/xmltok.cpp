@@ -20,6 +20,8 @@
 #include "expat/xmltok.h"
 #include "expat/xmltok_impl.h"
 #include "expat/ascii.h"
+struct NormalScanner;
+int normalScanAttsBody(NormalScanner *, unsigned char const *, unsigned char const *, unsigned char const **);
 
 // unnamed retail callees and globals (address in the comment)
 extern const unsigned char namePages[256];      // 0x143b428
@@ -224,8 +226,6 @@ struct NormalScanner {
 };
 extern "C" int normal_scanComment(NormalScanner*, const byte* cur,
                                   const byte* end, const byte** out); // 0x0090cb20
-extern "C" int normal_scanAtts(NormalScanner*, const byte* cur,
-                               const byte* end, const byte** out);    // 0x0090cdd0
 int normalScanCdataBody(NormalScanner* s, const byte* begin, const byte* end, const byte** out);
 int normalScanEndTagBody(NormalScanner* s, const byte* cur, const byte* end, const byte** out);
 int normalScanHexCharRef(NormalScanner* s, const byte* cur, const byte* end, const byte** out);
@@ -957,7 +957,7 @@ int normalScanText(NormalScanner* s, const byte* cur, const byte* end, const byt
         cur += 4;
         break;
     case 0x0f:
-        return normal_scanAtts(s, cur, end, out);
+        return normalScanAttsBody(s, cur, end, out);
     case 0x10: {
         int c2;
         int i;

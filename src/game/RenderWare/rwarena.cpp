@@ -8,6 +8,13 @@
 //     external arenas +0x08, subreferences +0x0c, atom table +0x10, atom callback +0x14,
 //     iterator +0x1c, base +0x20, size +0x24, extra size +0x28, alignment +0x2c.
 #include <string.h>
+void rw_register_section_fixups();
+void rw_register_section_writers();
+struct ArenaSection_s011e4a20;
+struct Arena_s011e4a20;
+unsigned int rw_ArenaSectionManifest_Fixup(ArenaSection_s011e4a20 *, Arena_s011e4a20 *);
+unsigned int * rw_ArenaTypeRegistry_Open(int, int);
+void * rw_atom_singleton_get();
 
 // FNV-1a style integer hash and its seed (RW4 core, shared with the arena hash maps).
 unsigned int rw_HashUInt(unsigned int nValue, unsigned int nSeed);   // 0x011e4540
@@ -432,7 +439,6 @@ struct Adder {};
 using namespace rw::core::arena;
 
 // ------------------------------------------------------------------ helpers defined elsewhere
-AtomSingleton* rw_atom_singleton_get();                             // 0x011e58c0
 unsigned int rw_sections_size_from(void* pSections);                // 0x011e5090
 unsigned int rw_section_manifest_walk(ArenaSectionManifest_s011e2b30* pManifest, unsigned int nSize,
                                       ArenaIterator_s011e2b30* pIterator);    // 0x011e5170
@@ -763,7 +769,7 @@ ArenaIterator_s011e2b30::ArenaIterator_s011e2b30()
     for (unsigned int i = 0; i < 4; ++i)
         mResourceDescriptor[i] = SizeAndAlignment_s011e2b30();
 
-    mpAtomSingleton = rw_atom_singleton_get();
+    mpAtomSingleton = (rw::core::arena::AtomSingleton *)rw_atom_singleton_get();
     mSubreferences.Init(mpAtomSingleton);
     mn124 = 0;
     mn128 = 0;
@@ -916,7 +922,7 @@ unsigned int Arena_s011e2b30::UnfixNext(ArenaIterator_s011e2b30* pIterator)
     {
         union { void* m_slots[4]; } memory;
         ResourceDescriptor_s011e2b30 size(SizeAndAlignment_s011e2b30(0, 1));
-        rw_atom_table_walk((BaseResources_s011e2b30*)&memory, &pIterator->mAtomTable, rw_atom_singleton_get(), &size);
+        rw_atom_table_walk((BaseResources_s011e2b30*)&memory, &pIterator->mAtomTable, (rw::core::arena::AtomSingleton *)rw_atom_singleton_get(), &size);
         pIterator->mpArena->AddObject((BaseResources_s011e2b30*)&memory, 0x10010, &size);
         pAtoms = memory.m_slots[0];
         pIterator->mbArenaLocalAtomTableAdded = true;
@@ -1182,7 +1188,6 @@ struct ArenaHdr7 { unsigned int v[7]; };
 struct ArenaDesc8 { unsigned int v[8]; };
 extern ArenaHdr7 g_14f6450;                                                 // 0x014f6450 (arena file header template)
 extern "C" int   FUN_011e5090(unsigned int id);                             // 0x011e5090
-void  rw_ArenaSectionManifest_Fixup(int* pManifest, ArenaIterator_s011e2b30* pIt);     // 0x011e52b0
 void* rw_ArenaTypeRegistry_Find(void* pRegistry, int id);                    // 0x011eb0a0
 extern "C" unsigned int* __cdecl FUN_011e3190(unsigned int* pOut, unsigned int a2, int a3,
                                               unsigned int a4, unsigned int a5, int* a6, int* a7);  // 0x011e3190 (Arena_s011e2b30::GetResourceDescriptor)
@@ -1241,7 +1246,7 @@ int __cdecl FUN_011e3c70(Arena_s011e2b30* pArena, ArenaIterator_s011e2b30* pIt,
     ArenaManager mgr;
     void* pRegistry = *(void**)mgr.Data();
     *pManifest = (int)rw_ArenaTypeRegistry_Find(pRegistry, nTypeId);
-    rw_ArenaSectionManifest_Fixup(pManifest, pIt);
+    rw_ArenaSectionManifest_Fixup((ArenaSection_s011e4a20 *)pManifest, (Arena_s011e4a20 *)pIt);
     return 1;
 }
 
@@ -1427,8 +1432,6 @@ extern ArenaDataFn g_arenaMgrData; // 0x0140a57c  (pointer to ArenaManager::Data
 extern "C" void FUN_012057f0(void);   // 0x012057f0
 extern "C" void FUN_011eb0d0(void);   // 0x011eb0d0
 extern "C" void FUN_011fb220(void);   // 0x011fb220
-extern "C" void FUN_011e57b0(void);   // 0x011e57b0
-extern "C" void FUN_011e5750(void);   // 0x011e5750
 extern "C" void FUN_011eac80(void);   // 0x011eac80
 extern "C" void FUN_011eb080(void);   // 0x011eb080
 extern "C" void FUN_013cb3b0(void);   // 0x013cb3b0
@@ -1444,7 +1447,6 @@ struct ArenaTypeRegistryRef {
     void* Find(int id);   // 0x011eb0a0
     void* Add(int id);    // 0x011eb110
 };
-extern ArenaTypeRegistryRef* rw_ArenaTypeRegistry_Open2(unsigned int a, unsigned int b);   // 0x011eb0e0
 void AddResourceToArena(unsigned int* pArena, const unsigned int* pDesc,
                         unsigned int a3, const unsigned int* pSize);
 
@@ -1471,15 +1473,15 @@ void __cdecl rwArenaOpen(unsigned int param_1, unsigned int param_2, unsigned in
 {
     ArenaMgrData()[1] = pArenaList;
     unsigned int* pMgr = ArenaMgrData();
-    pMgr[0] = (unsigned int)rw_ArenaTypeRegistry_Open2(param_1, param_2);
+    pMgr[0] = (unsigned int)rw_ArenaTypeRegistry_Open(param_1, param_2);
 
     RegisterBaseType(0);
     RegisterBaseType(0x10000);
     RegisterBaseType(0x10002);
 
     rw_RegisterBaseResourceTypes();
-    FUN_011e57b0();
-    FUN_011e5750();
+    rw_register_section_writers();
+    rw_register_section_fixups();
     FUN_011eac80();
     FUN_011eb080();
 

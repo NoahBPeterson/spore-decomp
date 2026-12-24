@@ -37,7 +37,6 @@ using SP::cSolarSystem;
 #include "SP/SlotMessage.h"
 #include "SP/cObstacleManager.h"
 #include "SP/cSPUIEventLog.h"
-struct cSPUIEventLog { cFeedbackEvent* GetEventInstanceID(uint32_t, uint32_t); };  // global; retail symbol ?GetEventInstanceID@cSPUIEventLog@@
 #include "SP/cCivilization.h"
 #include "SP/cTerrainEditor.h"
 #include "SP/cVarListSerializer.h"
@@ -6043,7 +6042,7 @@ void SP::cSPSimulatorSpaceGame_s0100_9df0::UpdateUFOEvents(u32 nDeltaTime)
                 } else if (0.0f >= pInventory->mValue540) {
                     cMessageServer* pMessages = GetMessageServer();
 
-                    if (((::cSPUIEventLog*)pMessages)->GetEventInstanceID(0x9d507ccb, 0) == 0)
+                    if (((SP::cSPUIEventLog*)pMessages)->GetEventInstanceID(0x9d507ccb, 0) == 0)
                         pMessages->Post(0x9d507ccb, 0x131a9f54u, 0, 0, 1, 0);
                 }
             }

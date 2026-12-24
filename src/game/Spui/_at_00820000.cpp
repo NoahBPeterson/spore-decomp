@@ -25,6 +25,7 @@ using EA::UTFWin::RenderContext;
 typedef SP::Audio::cCityMusicNoteEditor::Msg Msg;
 #include "SP/SPEditorManipulationUtilities.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/XML/TokenIOContext.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef D961::Value Value;
 struct CM {  // defined in UTFSpore_Win32/Types.cpp
@@ -991,7 +992,6 @@ struct Stream {
   virtual void Release();
   Stream* Ctor(void*, void*, void*);          // 0x93c270
 };
-struct DispObj { void Dispose(); };           // 0x903120
 struct Q4 { int a, b, c, d; };
 struct LayoutMgr {
   Q4 q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15;
@@ -1149,10 +1149,10 @@ extern "C" bool __cdecl LayerProc1(char* p) throw(...)
       *(Stream**)(p + 0x18) = s;
       if (old) old->Release();
     }
-    DispObj* q = *(DispObj**)(p + 0x20);
+    EA::XML::TokenIOContext* q = *(EA::XML::TokenIOContext**)(p + 0x20);
     *(void**)(p + 0x1c) = 0;
     if (q) {
-      q->Dispose();
+      q->~TokenIOContext();
       operator delete[](q);
     }
     *(void**)(p + 0x20) = 0;
