@@ -22,8 +22,8 @@ extern const char* kCommandName;                            // 0x015825e0
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
-struct Quat;
 struct Vec3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quat;
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
 };
@@ -102,24 +102,20 @@ struct cArguments;
 struct cArgumentSpec {
     uint8_t mPad00[0xc8];                                   // +0x00 .. +0xc7
 
-    void  Init(bool bFlag);                                 // 0x0083a9f0
     void  Done();                                           // 0x00405050
     const char* HelpString(const char* pName, int32_t nFlags);   // 0x0083a2f0
 };
 struct cArguments {
     uint8_t mPad00[0x40];                                   // +0x00 .. +0x3f
 
-    void  Init();                                           // 0x00837ff0
     void  Done();                                           // 0x00837fa0
     void  SplitIntoArguments(const wchar_t* pText);         // 0x008383c0
-    void* MainArguments(int32_t nMin);                      // 0x00838320
-    void* MainArguments(void** ppOut, int32_t nA, int32_t nB);   // 0x00838020
 };
 struct cMetaCommandBase {
+    cMetaCommandBase();                                     // 0x0083c840
     void* mpVTable;                                         // +0x00
     uint8_t mPad004[0x0c];                                  // +0x04 .. +0x0f
 
-    void Init();                                            // 0x0083c840
     void Done();                                            // 0x0083c7c0
 };
 struct cParser {
@@ -266,7 +262,7 @@ struct cCameraOrientation : Vector4 {
 // @ 0x00d144d0
 void cCommandGameplayMarker::SetFromArguments(cArguments* pArguments)
 {
-    void** __restrict pArgs = (void**)pArguments->MainArguments(3);
+    void** __restrict pArgs = (void**)((const EA::ArgScript::cArguments*)pArguments)->MainArguments(3);
     cCameraCtl* pCamera = (cCameraCtl*)SP::ActiveGameCamera();
     if (!pCamera)
         return;
@@ -312,7 +308,7 @@ bool cCommandGameplayMarkerTemplate::Parse(const wchar_t** ppArguments)
 
     mArguments.SplitIntoArguments(*ppArguments);
     void* pUnused = 0;
-    const wchar_t** pArgs = (const wchar_t**)mArguments.MainArguments(&pUnused, 2, 2);
+    const wchar_t** pArgs = (const wchar_t**)((const EA::ArgScript::cArguments*)&mArguments)->MainArguments((int*)&pUnused, 2, 2);
 
     if (ascii_stricmp((const char*)pArgs[0], "triggerSourceFromDefinition") == 0) {
         mpParser->v094(pArgs[1]);
@@ -477,10 +473,10 @@ void cCommandGameplayMarkerTemplate::UpdateMarker(cArguments* pArguments)
 // @ 0x00d14e50
 void* cCommandGameplayMarker::Init()
 {
-    ((cMetaCommandBase*)this)->Init();
+    ((cMetaCommandBase*)this)->cMetaCommandBase::cMetaCommandBase();
     mpVTable = g_14799b0;
-    mArgSpec.Init(true);
-    mArguments.Init();
+    ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->EA::ArgScript::cArgumentSpec::cArgumentSpec(true);
+    ((EA::ArgScript::cArguments*)&mArguments)->EA::ArgScript::cArguments::cArguments();
     mpGameplayMarker = 0;
     ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->ConstructSpec("Creates a gameplay marker",
                             "<type:int>", &mType, "type",
