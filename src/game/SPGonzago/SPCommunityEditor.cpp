@@ -615,7 +615,7 @@ virtual void v10();
 virtual void v11();
 virtual void v12();
 virtual void v13();
-    virtual const Vector3* GetCamPos(Vector3* out, int flag);      // 0x38
+    virtual cSPVector3     GetCamPos(int flag, cSPVector3 defaultPosition);   // 0x38
     virtual void           GetCamPos3C(Vector3* out, int flag);    // 0x3c
 };
 class cDisplay {
@@ -3844,6 +3844,7 @@ struct Key2Map {
   int      mSize;                 // +0x14
   Iter_00d0ff80 FindLowerBound(const MapKey2& key);                                              // 0x00d0a630
   Iter_00d0ff80 InsertPair(Iter_00d0ff80 hint, const LinkPair_00d0ff80& val, Tag_00d0ff80 tag);  // 0x00d0d0e0
+  Iter_00d0ff80 End() { return Iter_00d0ff80((MapNodeK2*)&mAnchor); }
   void* GetOrCreate(const MapKey2& key);                                                         // 0x00d0ff80 (ret 4)
 };
 struct cPlanetModel_s00d0_fcc0 {
@@ -5001,26 +5002,33 @@ bool cCommunityEditor_s00d0_91c0::FUN_00d09740(void* obj)
     return (it == end) ? false : true;
 }
 
+static inline float VectorLength(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static inline cSPVector3 Difference(const Vector3& a, const Vector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline cSPVector3 ScaleVector(float s, cSPVector3 v) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+static inline void CopyVector(Vector3& to, const Vector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+
+static inline cSPVector3 NormalizedVector(const Vector3& v)
+{
+    return ScaleVector(1.0f / sqrtf(v.z * v.z + (v.y * v.y + v.x * v.x)), v);
+}
+
+// 0x00d08aa0, inlined here
+static inline void SetCameraTarget(cSPVector3 position, bool snap)
+{
+    if (GetCameraCtl_s00d0_b090())
+        GetCameraCtl_s00d0_b090()->FUN_00b13bb0(&position, snap);
+}
+
 // @ 0x00d09770
 void* cCommunityEditor_s00d0_91c0::FUN_00d09770(int, int)
 {
     if (mpSelectedObject) {
         cCamHost* host = (cCamHost*)NounHost_00b3d240();
-        const Vector3* objPos = mpSelectedObject->GetPosition();
-        Vector3 camBuf = g_Vector3Zero;
-        const Vector3* camPos = host->GetCamPos(&camBuf, 0);
-        float dx = camPos->x - objPos->x;
-        float dy = camPos->y - objPos->y;
-        float dz = camPos->z - objPos->z;
-        float inv = 1.0f / (float)sqrt(dx*dx + dy*dy + dz*dz);
-        mAnchorDir_cc.x = inv * dx;
-        mAnchorDir_cc.y = inv * dy;
-        mAnchorDir_cc.z = inv * dz;
-        const Quaternion* q = mpSelectedObject->GetOrientation();
-        mAnchorQuat.x = q->x;
-        mAnchorQuat.y = q->y;
-        mAnchorQuat.z = q->z;
-        mAnchorQuat.w = q->w;
+        const Vector3* position = mpSelectedObject->GetPosition();
+        cSPVector3 toCamera = Difference(host->GetCamPos(0, g_Vector3Zero), *position);
+        CopyVector(toCamera, NormalizedVector(toCamera));
+        mAnchorDir_cc = toCamera;
+        mAnchorQuat = *mpSelectedObject->GetOrientation();
     }
     return 0;
 }
@@ -5069,25 +5077,16 @@ const Vector3* cCommunityEditor_s00d0_91c0::GetCommunityCenter()
 void cCommunityEditor_s00d0_91c0::CameraTrackMouse(cSpatialObject* obj)
 {
     cCamHost* host = (cCamHost*)NounHost_00b3d240();
-    Vector3 buf;
-    host->GetCamPos3C(&buf, 1);
+    Vector3 target;
+    host->GetCamPos3C(&target, 1);
     if (obj) {
-        cSpatialObject* r = (cSpatialObject*)obj->Cast0C(0x01186577);
-        if (r) {
-            const Vector3* p = r->GetPosition();
-            buf.x = p->x; buf.y = p->y; buf.z = p->z;
-        }
+        cSpatialObject* object = (cSpatialObject*)obj->Cast0C(0x01186577);
+        if (object)
+            target = *object->GetPosition();
     }
-    const Vector3* center = GetCommunityCenter();
-    float len = (float)sqrt(center->x*center->x + center->y*center->y + center->z*center->z);
-    float inv = 1.0f / (float)sqrt(buf.x*buf.x + buf.y*buf.y + buf.z*buf.z);
-    Vector3 dir;
-    dir.x = (inv * buf.x) * len;
-    dir.y = (inv * buf.y) * len;
-    dir.z = (inv * buf.z) * len;
-    if (CameraCtl_00b3d280()) {
-        CameraCtl_SetDir_00b13bb0(CameraCtl_00b3d280(), &dir, 0);
-    }
+    float height = VectorLength(*GetCommunityCenter());
+    CopyVector(target, ScaleVector(height, ScaleVector(1.0f / VectorLength(target), target)));
+    SetCameraTarget(target, false);
 }
 
 // @ 0x00d09ad0
@@ -5760,22 +5759,16 @@ float cCommunityEditor_s00d0_b090::GetDefaultCameraDistance()
 // @ 0x00d0b3b0
 void cCommunityEditor_s00d0_b090::SetDefaultCamera(bool b)
 {
-    const Vector3* center = GetCommunityCenter();
-    Vector3 pos = *center;
-    if (GetCameraCtl_s00d0_b090()) {
-        GetCameraCtl_s00d0_b090()->FUN_00b13bb0(&pos, b);
-    }
+    SetCameraTarget(*GetCommunityCenter(), b);
     cCameraCtl* cam = GetCameraCtl_s00d0_b090();
     if (cam) {
-        Vector3 angles;
-        Quaternion q1, q2;
-        cam->GetAnglesB(&angles.x, &q1.x, &q2.x);
-        float phi = FUN_00bcea30(id("CommunityEditor"), 0, id("CameraDefaultPhi"), 0.8f);
-        float dist = GetDefaultCameraDistance();
-        cam->FUN_00b10340(angles.x, phi, dist);
+        float theta, phi, distance;
+        cam->GetAnglesB(&theta, &phi, &distance);
+        phi = FUN_00bcea30(id("CommunityEditor"), 0, id("CameraDefaultPhi"), 0.8f);
+        cam->FUN_00b10340(theta, phi, GetDefaultCameraDistance());
         if (b) {
-            cam->GetAnglesA(&angles.x, &q1.x, &q2.x);
-            cam->FUN_00b10540(angles.x, angles.y, angles.z);
+            cam->GetAnglesA(&theta, &phi, &distance);
+            cam->FUN_00b10540(theta, phi, distance);
         }
     }
 }
@@ -6798,7 +6791,7 @@ void* Key2Map::GetOrCreate(const MapKey2& key)
     Iter_00d0ff80 it = FindLowerBound(key);
     node = it.mpNode;
   }
-  if (node == (MapNodeK2*)&mAnchor ||
+  if (node == End().mpNode ||
       (key.lo < node->mKey.lo ||
        (!(node->mKey.lo < key.lo) && key.hi < node->mKey.hi))) {
     LinkVal_00d0ff80 val;

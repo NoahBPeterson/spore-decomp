@@ -119,3 +119,5 @@
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?FUN_00aca970@VecCopyStub@@QAEPAHPAH@Z  00aca970  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ??0cGroundLayer@@QAE@XZ  00ac6b90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?FUN_00ac1190@CategoryTemplateLookup_s1190@@QAEPAXI@Z  00ac1190  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?FUN_00ac1a70@@YAHPAUPosObj_s12f0@@PBM1@Z  00ac1a70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?addInterpolated@cGroundLayer_s6b90@@QAEXPAUcSPTransform_s6b90@@M@Z  00ac7680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

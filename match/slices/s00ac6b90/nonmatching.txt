@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ac7680  167  complete; addInterpolated (sqrtf distance + two alpha ramps + push_back/operator=); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest PASS (393 valid, 98.4% cov)

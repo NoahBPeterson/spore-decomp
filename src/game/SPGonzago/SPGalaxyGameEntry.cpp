@@ -990,14 +990,32 @@ void     __cdecl SP_SaveResource(cPropertyList_s00de_5040* pPrefs, void* pArea);
 void*    __cdecl SP_GetSaveArea(uint32_t nId, int32_t nFlags);                    // 0x006b1f90
 struct GuiHandle {
     virtual void h00();
-    virtual void h04();          // +0x04  release
+    virtual void Release();      // +0x04
     virtual void h08();
-    virtual void h0c(int a);     // +0x0c  stop
+    virtual void Stop(int a);    // +0x0c
 };
 struct RefObj2 {
     virtual void r00();
-    virtual void r04();          // +0x04  add reference
-    virtual void r08();          // +0x08  destroy
+    virtual void AddRef();       // +0x04
+    virtual void Release();      // +0x08
+};
+struct PanelKey {
+    uint32_t mnInstance, mnType, mnGroup;
+};
+struct PanelRefPtr {
+    RefObj2* mpObject;
+    PanelRefPtr& operator=(RefObj2* pObject)
+    {
+        if (pObject != mpObject) {
+            RefObj2* const pOld = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
 };
 struct PanelReq {
     uint32_t m00;                // +0x00
@@ -1006,16 +1024,14 @@ struct PanelReq {
     uint32_t m0c;                // +0x0c
     uint8_t  m10;                // +0x10
     uint8_t  mPad11[7];
-    uint32_t m18;                // +0x18
-    uint32_t m1c;                // +0x1c
-    uint32_t m20;                // +0x20
+    PanelKey mKey18;             // +0x18
     uint8_t  m24;                // +0x24
     uint8_t  mPad25[0xb];
     uint32_t m30;                // +0x30
     uint32_t m34;                // +0x34
     uint32_t m38;                // +0x38
     uint32_t m3c;                // +0x3c
-    RefObj2* mpRef;              // +0x40
+    PanelRefPtr mpRef;           // +0x40
     uint32_t m44;                // +0x44
 
     void __thiscall Ctor(void);  // 0x00644b10
@@ -1023,7 +1039,7 @@ struct PanelReq {
 };
 struct GuiPanelMgr {
     char       mPad000[0x1b0];
-    GuiHandle* mpHandle;         // +0x1b0
+    EA::AutoRefCount<GuiHandle> mpHandle;   // +0x1b0
     char       mPad1b4[0x24c - 0x1b4];
     uint8_t    mbDirty;          // +0x24c
 };
@@ -1655,8 +1671,11 @@ virtual void v8();
 class DBCheck {
 public:
     DBCheck();                                                        // 0x0060b220
+    virtual void Slot0(); virtual void Slot4(); virtual void Slot8(); virtual void SlotC();
     virtual void Prepare();                                           // +0x10
+    virtual void Slot14();
     virtual void Show();                                              // +0x18
+    char mData[0x14];
 };
 void* __cdecl EAAllocate(uint32_t size, const char* pFile, int a, int b, int c, int d); // 0x00f473a0
 void* __cdecl FUN_0067dcc0();                          // 0x0067dcc0 -> cMessageServer*
@@ -2159,31 +2178,38 @@ struct cGalaxyGameEntryUIStateMachine {
     void SetupTerrainFromGame(cGameInfo* gameInfo);     // 0x00deb770
     void SetWindowParam(uint32_t id, void* param);      // 0x00e00650
 };
-struct UIBehaviorMessage {
-    void** mpVfptr;             // +0x00
-    uint32_t mnRefCount;        // +0x04
-    const char* mpStateName;    // +0x08
-    uint32_t pad0c;
-    uint32_t mu10;              // +0x10
-    uint32_t pad14[7];
+// UI::BehaviorMessage: five 8-byte data slots and the message ID behind a counted interface.
+struct MessageSlots {
+    union Slot {
+        uint32_t mUint32;
+        const void* mpVoid;
+        float mFloat;
+        uint32_t mWords[2];
+    };
+    Slot mSlots[5];             // +0x08
     uint32_t mnMessageID;       // +0x30
-    uint32_t mu34;              // +0x34
-    uint32_t mu38;              // +0x38
-    uint32_t mu3c;              // +0x3c
-
-    UIBehaviorMessage()
-    {
-        mnMessageID = 0;
-        mpVfptr = vtbl_UI_BehaviorMessage;
-        _InterlockedExchange((volatile long*)&mnRefCount, 0);
-        mpVfptr = vtbl_SlotMessage;
-        mu38 = 0;
-        ((void (__thiscall*)(UIBehaviorMessage*))mpVfptr[1])(this);
-    }
-    void Release()
-    {
-        ((void (__thiscall*)(UIBehaviorMessage*))mpVfptr[2])(this);
-    }
+    uint32_t mnPad34;           // +0x34
+    MessageSlots() : mnMessageID(0) {}
+    void SetID(uint32_t nID) { mnMessageID = nID; }
+    void SetUint32(int i, uint32_t nValue) { mSlots[i].mUint32 = nValue; }
+    void SetPointer(int i, const void* pValue) { mSlots[i].mpVoid = pValue; }
+};
+struct AtomicRefCount {
+    volatile long mnValue;
+    AtomicRefCount(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct CountedMessage {
+    virtual void DeleteThis() = 0;
+    virtual void AddRef();
+    virtual void Release();
+    AtomicRefCount mnRefCount;  // +0x04
+    CountedMessage() : mnRefCount(0) {}
+};
+struct UIBehaviorMessage : MessageSlots, CountedMessage {
+    uint32_t mnFlags;           // +0x38
+    uint32_t mnPad3c;           // +0x3c
+    UIBehaviorMessage() { mnFlags = 0; }
+    virtual void DeleteThis();
 };
 void*  __cdecl NounManager();                      // 0x00b3d300
 void*  __cdecl GetGameMode();                      // 0x00b3d340
@@ -2766,6 +2792,7 @@ struct Hashtable {
     void**   mTable;                  // +0x04
     uint32_t mnBucketCount;           // +0x08
     void*    find_(void* outIter, const void* key);   // 0x00645ed0
+    void* End() const { return mTable[mnBucketCount]; }
 };
 struct HashPair {
     uint32_t key;                     // +0x00
@@ -4221,9 +4248,9 @@ struct cEditorModeUI_s00df_f790 {
     u8  pad80[0x04];
     void* p84;                          // +0x84
     u8  pad88[0x04];
-    int keyA[3];                        // +0x8c
-    int keyB[3];                        // +0x98
-    int keyC[3];                        // +0xa4
+    EA::ResourceMan::Key keyA;                        // +0x8c
+    EA::ResourceMan::Key keyB;                        // +0x98
+    EA::ResourceMan::Key keyC;                        // +0xa4
     u8  padb0[0x10];
     EditorEntry entries[3];             // +0xc0
     WString_s00df_f790 wstr;                       // +0x168
@@ -6813,6 +6840,37 @@ static inline void freeQuery(void* p) {
     if (p != 0 && ((int*)p)[-1] != 0)
         operator_delete_(p);
 }
+struct Array_dfe170 {
+    char* mpBegin;
+    __forceinline void Free() { if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator_delete_(mpBegin); }
+};
+struct Vector_dfe170 {
+    char* mpBegin;
+    char* mpEnd;
+    void DestroyRange(char* first, char* last);                     // 0x00dfb850
+    __forceinline void Free() { DestroyRange(mpBegin, mpEnd); if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator_delete_(mpBegin); }
+};
+struct Payload_dfe170 {
+    char            pad00[0x28];
+    Vector_dfe170   mVector;                                        // +0x28
+    char            pad30[0x20c - 0x30];
+    Array_dfe170    mArray;                                         // +0x20c
+    char            pad210[0x230 - 0x210];
+    Payload_dfe170(const Payload_dfe170& x);                        // 0x00dfdfe0
+    Payload_dfe170& operator=(const Payload_dfe170& x);             // 0x00dfd3a0
+    __forceinline void Destroy() { mArray.Free(); mVector.Free(); }
+};
+inline void* operator new(unsigned, void* p, int) { return p; }
+struct Optional_dfe170 {
+    unsigned mnValue : 31;
+    unsigned mbEmpty : 1;
+    char     mStorage[sizeof(Payload_dfe170)];
+    bool IsEmpty() const { return mbEmpty; }
+    Payload_dfe170*       Value()       { return (Payload_dfe170*)mStorage; }
+    const Payload_dfe170* Value() const { return (const Payload_dfe170*)mStorage; }
+    Optional_dfe170& Assign(const Optional_dfe170& x);
+};
+
 extern void*    g_16a1344_s00df_d5b0;                       // 0x016a1344 kGUI_PanelIDs
 namespace SP {
 namespace FunctionalMatch {
@@ -7000,7 +7058,7 @@ struct CStr {
     uint32_t mField28;
     WStr0dfe mText;                                  // +0x2c
     void Assign(void* o);                            // 0x006b5430 thiscall ret 4
-    void Destroy();                                  // 0x00f280f0 thiscall, ??1CStr@@QAE@XZ
+    void Destroy();                                  // 0x00f280f0 thiscall, ??1CStrQAE@XZ
     CStr* AssignFrom(CStr* other);                   // 0x00dfae00 ret 4
 };
 struct Block32 { uint32_t d[8]; };      // 32 bytes copied as one struct (rep movsd)
@@ -11240,41 +11298,30 @@ bool __cdecl FUN_00de3d00(Layout* layout, u32 id, u32 which)
     return false;
 }
 
-// @ 0x00de3d40
-void __cdecl FUN_00de3d40(Vec3i* out, Vec3iList* list, Vec3i* exclude)
-{
-    s32* base = (s32*)list->mpBegin;
-    s32* end = (s32*)list->mpEnd;
-    if (base != end) {
-        if ((list->mpEnd - list->mpBegin) / 12 == 1) {
-            s32 x = base[0];
-            s32 y = base[1];
-            s32 z = base[2];
-            out->x = x;
-            out->y = y;
-            out->z = z;
-            return;
-        }
-        s32* pCur;
-        u32 i;
-        do {
-            i = ((EA::Random::RandomLinearCongruential*)0x1601760)->RandomUint32Uniform(
-                    (u32)((list->mpEnd - list->mpBegin) / 12));
-            pCur = (s32*)list->mpBegin;
-        } while (pCur[i * 3] == exclude->x &&
-                 pCur[i * 3 + 1] == exclude->y &&
-                 pCur[i * 3 + 2] == exclude->z);
-        s32 x = pCur[i * 3];
-        s32 y = pCur[i * 3 + 1];
-        s32 z = pCur[i * 3 + 2];
-        out->x = x;
-        out->y = y;
-        out->z = z;
-        return;
+struct AssetKey {
+    uint32_t mnInstance;
+    uint32_t mnType;
+    uint32_t mnGroup;
+    AssetKey() : mnInstance(0), mnType(0), mnGroup(0) {}
+    bool operator==(const AssetKey& other) const
+    {
+        return mnInstance == other.mnInstance && mnType == other.mnType && mnGroup == other.mnGroup;
     }
-    out->x = 0;
-    out->y = 0;
-    out->z = 0;
+    bool operator!=(const AssetKey& other) const { return !(*this == other); }
+};
+// @ 0x00de3d40
+AssetKey PickRandomKey(const eastl::vector<AssetKey>& keys, const AssetKey& exclude)
+{
+    if (!keys.empty()) {
+        if (keys.size() == 1)
+            return keys[0];
+        uint32_t i;
+        do {
+            i = ((RandomLinearCongruential*)&gRandom)->RandomUint32Uniform(keys.size());
+        } while (keys[i] == exclude);
+        return keys[i];
+    }
+    return AssetKey();
 }
 
 // @ 0x00de3e00
@@ -12163,43 +12210,24 @@ bool cGalaxyGameEntryImpl::FUN_00de5cb0(unsigned int a)
 }
 
 // @ 0x00de5d00
-void __stdcall FUN_00de5d00(uint32_t a1, uint32_t a2, uint32_t a3, const uint32_t* aIds, uint8_t aFlag, uint32_t a6, RefObj2* aRef)
+void __stdcall FUN_00de5d00(uint32_t a1, uint32_t a2, uint32_t a3, const PanelKey& key, uint8_t aFlag, uint32_t a6, RefObj2* aRef)
 {
-    GuiHandle** ppHandle = &gGuiPanelMgr->mpHandle;
-    if (*ppHandle != 0) {
-        (*ppHandle)->h0c(0);
-        if (*ppHandle != 0) {
-            GuiHandle* pOld = *ppHandle;
-            *ppHandle = 0;
-            pOld->h04();
-        }
+    EA::AutoRefCount<GuiHandle>& handle = gGuiPanelMgr->mpHandle;
+    if (handle) {
+        handle->Stop(0);
+        handle.Reset();
     }
     PanelReq req;
     req.Ctor();
-    req.m00 = a1;
     req.m08 = a3;
-    uint32_t nId0 = aIds[0];
-    uint32_t nId1 = aIds[1];
-    uint32_t nId2 = aIds[2];
-    req.m18 = nId0;
-    req.m1c = nId1;
-    req.m20 = nId2;
+    req.m00 = a1;
     req.m0c = a6;
     req.m38 = a2;
-    req.m10 = 1;
     req.m30 = 0xad0e52;
+    req.mKey18 = key;
     req.m24 = aFlag;
-    // HAND-WRITTEN (not retail): the reference swap follows the shared AssignRef helper.
-    {
-        RefObj2* pOld = req.mpRef;
-        if (aRef != pOld) {
-            if (aRef != 0)
-                aRef->r04();
-            req.mpRef = aRef;
-            if (pOld != 0)
-                pOld->r08();
-        }
-    }
+    req.m10 = 1;
+    req.mpRef = aRef;
     gGuiPanelMgr->mbDirty = 1;
     LaunchPanel(&req);
     req.Dtor();
@@ -13191,34 +13219,38 @@ void cGalaxyGameEntryImpl_PlayOpeningMovie(cGalaxyGameEntryImpl_s00de_a870* self
         ((cMovieSystem*)FUN_0067cb10())->PlayMovie(&movies[pick], &desc);
 }
 
+struct PropsRef_deac20 {
+    AppPropsList* mpObject;
+    PropsRef_deac20(AppPropsList* p) : mpObject(p) { if (mpObject) mpObject->vf0(); }
+    ~PropsRef_deac20() { if (mpObject) mpObject->Release(); }
+};
+struct Watcher_deac20 {
+    bool            mbValue;
+    PropsRef_deac20 mpList;
+    uint32_t        mnID;
+    int             mnCount;
+    Watcher_deac20(AppPropsList* pList, uint32_t id)
+        : mbValue(false), mpList(pList), mnID(id), mnCount(0)
+    {
+        if (pList)
+            ((cWatcherBase*)this)->FUN_00dea7b0((cProperty*)pList);
+        ((cWatcherBase*)this)->FUN_00dea730();
+    }
+    cWatcherBase* Base() { return (cWatcherBase*)this; }
+};
+extern "C" AppPropsList* g_15fd918;                                 // 0x015fd918 app properties
+void __fastcall FUN_00deaad0(cGalaxyGameEntryImpl_s00de_a870* self); // 0x00deaad0 (play the opening movie)
 // @ 0x00deac20
 void __fastcall FUN_00deac20(cGalaxyGameEntryImpl_s00de_a870* self)
 {
-    AppPropsList* pProps = *(AppPropsList**)0x15fd918;
-    FlagPair local;
-    AppPropsList* pKeep = pProps;
-    local.mFlag = 0;
-    local.mp04 = pProps;
-    if (pProps != 0)
-        pProps->vf0();
-    local.mId08 = 0xc14680ef;
-    local.mId0c = 0;
-    if (pKeep != 0)
-        FUN_00dea7b0(&local, pKeep);
-    FUN_00dea730();
-    if (local.mFlag) {
-        cGalaxyGameEntryImpl_PlayOpeningMovie(self);
+    Watcher_deac20 local(g_15fd918, 0xc14680ef);
+    if (local.mbValue) {
+        FUN_00deaad0(self);
         g_kPanelIDs->mn1ec = 2;
     } else {
-        FUN_00dea560();
+        ((cPaintSystem*)self)->FUN_00dea560();
         g_kPanelIDs->mn1ec = 6;
         ((cMessageServer_s00de_a870*)FUN_0067dcc0())->SendMessage(0x66f8f25, 0, 0, 0);
-    }
-    if (pKeep != 0) {
-        AppPropsList* p = *(AppPropsList**)&local.mp04;
-        if (p != 0) {
-            p->Release();
-        }
     }
 }
 
@@ -13324,20 +13356,49 @@ void __fastcall FUN_00deacd0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
     }
 }
 
+// The manager behind 0x00b3d4d0: its game-time simulator is a second base at +4.
+class cSimulatorBase {
+public:
+    virtual void Sim0();
+};
+class cGameTimeSimulator {
+public:
+    virtual void Sim00(); virtual void Sim04(); virtual void Sim08(); virtual void Sim0c(); virtual void Sim10();
+    virtual void Sim14(); virtual void Sim18(); virtual void Sim1c(); virtual void Sim20(); virtual void Sim24();
+    virtual void Sim28(); virtual void Sim2c(); virtual void Sim30(); virtual void Sim34();
+    virtual void Update(int nGameMs, int nRealMs);                    // +0x38
+    void Advance2(float fSeconds) { Update((unsigned int)(fSeconds * 1000.0f), (unsigned int)(fSeconds * 1000.0f)); }
+    void AdvanceMs(int nMs) { Update(nMs, nMs); }
+    void Advance(float fSeconds)
+    {
+        const unsigned int nMs = (unsigned int)(fSeconds * 1000.0f);
+        Update(nMs, nMs);
+    }
+};
+class cTriggerManager : public cSimulatorBase, public cGameTimeSimulator {
+};
+class cTriggerManagerM {
+public:
+    void* mpVtbl;
+    cGameTimeSimulator mSimulator;                                    // +0x04
+};
+inline void AdvanceSimulator(cGameTimeSimulator& sim, float fSeconds)
+{
+    const unsigned int nMs = (unsigned int)(fSeconds * 1000.0f);
+    sim.Update(nMs, nMs);
+}
+inline void AdvanceSimulatorMs(cGameTimeSimulator& sim, const unsigned int& nMs) { sim.Update(nMs, nMs); }
 // @ 0x00deafc0
 void __fastcall FUN_00deafc0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
 {
-    uint32_t oldState;
     FUN_00deacd0(self, dt);
-    oldState = PI(0x1ec);
+    const uint32_t oldState = PI(0x1ec);
     if (!((cMovieSystem*)FUN_0067cb10())->IsMoviePlaying() && oldState == 6) {
         if (!self->mb11) {
             if (FUN_0060b3c0() == 0) {
-                DBCheck* p = (DBCheck*)EAAllocate(0x18, "UI/DBCheck", 0, 0, 0, 0);
-                if (p != 0)
-                    p->DBCheck::DBCheck();
-                p->Prepare();
-                FUN_0060b3e0(p);
+                DBCheck* pCheck = new ("UI/DBCheck", 0, 0, 0, 0) DBCheck();
+                pCheck->Prepare();
+                FUN_0060b3e0(pCheck);
             }
             ((DBCheck*)FUN_0060b3c0())->Show();
             self->mb11 = 1;
@@ -13346,12 +13407,7 @@ void __fastcall FUN_00deafc0(cGalaxyGameEntryImpl_s00de_a870* self, float dt)
             self->mb0d = 1;
         }
     }
-    {
-        void* mgr = FUN_00b3d4d0();
-        int ms = (int)(dt * 1000.0f);
-        typedef void (__thiscall *FNFire)(void*, int, int);
-        ((FNFire)*(void**)(*(char**)mgr + 0x38))((char*)mgr + 4, ms, ms);
-    }
+    ((cTriggerManager*)FUN_00b3d4d0())->Update((unsigned int)(dt * 1000.0f), (unsigned int)(dt * 1000.0f));
 }
 
 // @ 0x00deb0b0
@@ -13612,9 +13668,11 @@ void cGalaxyGameEntryUIStateMachine::SpawnBehaviorMessage(cGameInfo* gameInfo)
     }
 
     UIBehaviorMessage* msg = new ("Simulator", 0, 0, 0, 0) UIBehaviorMessage();
+    if (msg)
+        msg->AddRef();
     msg->mnMessageID = 0x4b719d4;
-    msg->mpStateName = name;
-    msg->mu10 = ((SP::cStarRecord*)gameInfo->GetStarRecord())->GetStarterWorldID();
+    msg->SetPointer(0, name);
+    msg->SetUint32(1, ((SP::cStarRecord*)gameInfo->GetStarRecord())->GetStarterWorldID());
     MessageServer_s00de_b840()->Send2(msg->mnMessageID, msg, 0, 0);
     msg->Release();
 }
@@ -15162,20 +15220,18 @@ char SP::GalaxyUI::FUN_00deee80(int mode)
 {
     if (mode != 0xb && mode != 1) {
         if (gkGUI_PanelIDs->mFlag == 0 &&
-            FUN_00de5cb0(0x26b05664) == 0 &&
+            ((cGalaxyGameEntryImpl*)gkGUI_PanelIDs)->FUN_00de5cb0(0x26b05664) == 0 &&
             mode == 6 &&
             gDAT_16a0f08 != 0)
             return 0;
         {
             GridObj* g = this->mpGrid;
             if (g == 0) return 0;
-            Record*   rec = &this->mRecords[g->mIndex];
-            Hashtable* ht = &rec->mHash;
-            void* end = ht->mTable[ht->mnBucketCount];
+            Record* rec = &this->mRecords[g->mIndex];
+            void* end = rec->mHash.End();
             struct Iter { void* node; void* end; } it;
             uint32_t k = (uint32_t)mode;
-            void* r = ht->find_(&it, &k);
-            if (*(void**)r == end) return 0;
+            if (*(void**)rec->mHash.find_(&it, &k) == end) return 0;
         }
     }
     return 1;
@@ -16169,25 +16225,26 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::PickRandomBuilding()
 void StateMachine::PickRandomVehicle()
 {
     GameEntry_s00df_2d80* p = this->mEntry;
+    int tag;
     switch (p->mA4) {
     case 4:
         switch (p->m90) {
         case 0:
-            ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->PickRandomByMode(0x54045e3, 0x7d433fad, (Key*)&p->m64);
-            return;
+            tag = 0x7d433fad;
+            break;
         case 1:
-            ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->PickRandomByMode(0x54045e3, 0x9ad7d4aa, (Key*)&p->m64);
-            return;
+            tag = 0x9ad7d4aa;
+            break;
         case 2:
-            ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->PickRandomByMode(0x54045e3, 0xf670aa43, (Key*)&p->m64);
-            return;
+            tag = 0xf670aa43;
+            break;
         }
         break;
     case 5:
-        ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->PickRandomByMode(0x54045e3, 0x98e03c0d, (Key*)&p->m64);
-        return;
+        tag = 0x98e03c0d;
+        break;
     }
-    ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->PickRandomByMode(0x54045e3, (int)this, (Key*)&p->m64);
+    ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->PickRandomByMode(0x54045e3, tag, (Key*)&p->m64);
 }
 
 // @ 0x00df2e20
@@ -16942,7 +16999,7 @@ struct cLoadProgressDialog : cDownloadListener, cDownloadAsync {
     virtual int  Release();
 };
 
-// @ 0x00df5940 ??0cLoadProgressDialog@@QAE@XZ
+// @ 0x00df5940 ??0cLoadProgressDialogQAE@XZ
 cLoadProgressDialog::cLoadProgressDialog()
     : mTimerPeriod(2.5f), mbActive(false), mbLatch(false),
       m1c(0.0f), m20(0.0f), mAlpha(1.0f), m28(0.0f), mbPaused(false), mpEntry(0),
@@ -20038,7 +20095,7 @@ struct Vec44_dfcb00 {
     void DoDestroyValues(Elem44_dfcb00* first, Elem44_dfcb00* last);                               // 0x00dfaaf0
     Vec44_dfcb00& operator=(const Vec44_dfcb00& x);
 };
-// @ 0x00dfcb00 ??4Vec44_dfcb00@@QAEAAU0@ABU0@@Z
+// @ 0x00dfcb00 ??4Vec44_dfcb00QAEAAU0@ABU0Z
 Vec44_dfcb00& Vec44_dfcb00::operator=(const Vec44_dfcb00& x)
 {
     if (&x != this) {
@@ -20566,27 +20623,16 @@ UI2::UI2(const UI2& s)
 // @ 0x00dfe170
 void* UI2::F_e170(int* p)
 {
-    if ((*p < 0) && (-1 < *(int*)this)) {
-        int v = *(int*)((char*)this + 0x210);
-        if (v != 0 && *(int*)(v - 4) != 0)
-            operator_delete_((void*)v);
-        ((VecB*)((char*)this + 0x2c))->F_b850(*(unsigned*)((char*)this + 0x2c), *(unsigned*)((char*)this + 0x30));
-        int w = *(int*)((char*)this + 0x2c);
-        if (w != 0 && *(int*)(w - 4) != 0) {
-            operator_delete_((void*)w);
-            *(int*)this = *p;
-            return this;
-        }
-    } else if (-1 < *p) {
-        if (*(int*)this < 0) {
-            if (this != (UI2*)0xfffffffc) {
-                ((TFun2)FUN_e0e0)((char*)this + 4, p + 1);
-                *(int*)this = *p;
-                return this;
-            }
-        } else {
-            ((TFun2)FUN_d3a0)((char*)this + 4, p + 1);
-        }
+    Optional_dfe170& self = *(Optional_dfe170*)this;
+    const Optional_dfe170& x = *(const Optional_dfe170*)p;
+    
+    if (x.IsEmpty() && !self.IsEmpty()) {
+        self.Value()->Destroy();
+    } else if (!(x.IsEmpty())) {
+        if (self.IsEmpty())
+            new (self.Value(), 0) Payload_dfe170(*x.Value());
+        else
+            *self.Value() = *x.Value();
     }
     *(int*)this = *p;
     return this;
@@ -21363,15 +21409,15 @@ void cEditorModeUI_s00df_f790::sub_dffda0()
     void* rm = sub_67dcd0();
     if (local) { void* t = local; local = 0; releaseHandle(t); }
     char ok = ((char (__thiscall*)(void*, void*, void**, int, int, int, int))
-               (*(void***)rm)[3])(rm, keyA, &local, 0, 0, 0, 0);
+               (*(void***)rm)[3])(rm, (int*)&keyA, &local, 0, 0, 0, 0);
     if (ok) {
         PropBaseA22 tmp;
         tmp.sub_f2e7d0();
         tmp.sub_dffa30(*(const PropBaseA22*)local);
         tmp.sub_f2b3d0();
-        ((cRecordMap*)(*(int*)0x16a1344 + 0x3c))->FUN_00de9dc0(keyA);
+        ((cRecordMap*)(*(int*)0x16a1344 + 0x3c))->FUN_00de9dc0((int*)&keyA);
         if (tmp.f175 == 0) {
-            keyC[0] = 0; keyC[1] = 0; keyC[2] = 0;
+            keyC.mInstance = 0; keyC.mType = 0; keyC.mGroup = 0;
             b7c = 1;
             if (wstr.b != wstr.e) { *(u16*)wstr.b = 0; wstr.e = wstr.b; }
             b7f = 1;
@@ -21379,11 +21425,11 @@ void cEditorModeUI_s00df_f790::sub_dffda0()
             b7c = 0;
             b7f = 0;
             if (wstr.b != wstr.e) { *(u16*)wstr.b = 0; wstr.e = wstr.b; }
-            keyC[0] = tmp.blk130[0];
-            keyC[1] = tmp.blk130[1];
-            keyC[2] = tmp.blk130[2];
-            if (!sub_eed920(keyC, &wstr)) {
-                void* prof = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)sub_401090())->GetProfile((*(EA::ResourceMan::Key const*)(keyC)));
+            keyC.mInstance = tmp.blk130[0];
+            keyC.mType = tmp.blk130[1];
+            keyC.mGroup = tmp.blk130[2];
+            if (!sub_eed920((int*)&keyC, &wstr)) {
+                void* prof = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)sub_401090())->GetProfile(keyC);
                 if (prof) ((Species*)prof)->sub_4da330(&wstr);
             }
         }
@@ -21402,13 +21448,13 @@ void cEditorModeUI_s00df_f790::sub_dffda0()
         if (w1) {
             ((void (__thiscall*)(void*, int, int))(*(void***)w1)[0x7c / 4])(w1, 1, 1);
             int k4[4];
-            k4[0] = keyA[0]; k4[1] = 0x2f7d0004; k4[2] = keyA[2]; k4[3] = 0;
+            k4[0] = keyA.mInstance; k4[1] = 0x2f7d0004; k4[2] = keyA.mGroup; k4[3] = 0;
             sub_de3f00(w1, k4, 0);
         }
         void* w2 = ((cSPUILayout*)&layout)->FindWindowByID(0x7ccdc3b, 1);
         if (w2) {
             int k2[3];
-            k2[0] = keyA[0]; k2[1] = 0x30bdee3; k2[2] = keyA[2];
+            k2[0] = keyA.mInstance; k2[1] = 0x30bdee3; k2[2] = keyA.mGroup;
             void* h = 0;
             void* rm2 = sub_67dcd0();
             ((char (__thiscall*)(void*, void*, void**, int, int, int, int))
@@ -21849,32 +21895,37 @@ extern "C" int __fastcall FUN_00dffa30(char* self, int edx_unused, int a4)
     return (int)(t1165);
 }
 
+class cUIResource {
+public:
+    virtual void AddRef();
+    virtual void Release();                                         // +0x04
+};
+class cUIResourceManager {
+public:
+    virtual void Slot0(); virtual void Slot4(); virtual void Slot8();
+    virtual bool GetResource(const EA::ResourceMan::Key& key, cUIResource** ppResource, void* pContext, void* pDatabase,
+                             void* pFactory, const EA::ResourceMan::Key* pKeyActual);   // +0x0c
+};
 // @ 0x00e000a0
 void cEditorModeUI_s00df_f790::sub_e000a0(int* key)
 {
-    void* local = 0;
-    void* rm = sub_67dcd0();
-    if (local) { void* t = local; local = 0; releaseHandle(t); }
-    char ok = ((char (__thiscall*)(void*, void*, void**, int, int, int, int))
-               (*(void***)rm)[3])(rm, key, &local, 0, 0, 0, 0);
-    if (ok) {
-        keyB[0] = key[0];
-        keyB[1] = key[1];
-        keyB[2] = key[2];
-        void* ec = *(void**)(*(int*)0x16c7aa4 + 0x1c);
-        if (!((Eco*)ec)->sub_ec5a60(keyB, 0, 0)) {
-            keyB[0] = 0; keyB[1] = 0; keyB[2] = 0;
-        } else if (((Eco*)ec)->sub_ec4320()) {
+    const EA::ResourceMan::Key& assetKey = *(const EA::ResourceMan::Key*)key;
+    EA::AutoRefCount<cUIResource> resource;
+    if (((cUIResourceManager*)sub_67dcd0())->GetResource(assetKey, resource.AsPPTypeParam(), 0, 0, 0, 0)) {
+        keyB = assetKey;
+        Eco* pEditor = (Eco*)g_pEditorGlobals->mpActive1c;
+        if (!pEditor->sub_ec5a60((int*)&keyB, 0, 0)) {
+            keyB = EA::ResourceMan::Key();
+        } else if (pEditor->sub_ec4320()) {
             ((UI_s00df_a5c0*)this)->FUN_ab20(0);
             prevMode = mode;
             mode = 8;
         } else {
-            keyA[0] = keyB[0]; keyA[1] = keyB[1]; keyA[2] = keyB[2];
-            keyB[0] = 0; keyB[1] = 0; keyB[2] = 0;
-            sub_dffda0();
+            keyA = keyB;
+            keyB = EA::ResourceMan::Key();
+            return sub_dffda0();
         }
     }
-    if (local) { void* t = local; local = 0; releaseHandle(t); }
 }
 
 // @ 0x00e001a0
@@ -21968,19 +22019,19 @@ bool cEditorModeUI_s00df_f790::sub_e002b0(int msg, int* params)
                 if (pm == 1) {
                     mode = 1;
                     b7e = 1;
-                    keyB[0] = 0; keyB[1] = 0; keyB[2] = 0;
+                    keyB.mInstance = 0; keyB.mType = 0; keyB.mGroup = 0;
                 } else if (pm == 9) {
-                    keyA[0] = 0; keyA[1] = 0; keyA[2] = 0;
+                    keyA.mInstance = 0; keyA.mType = 0; keyA.mGroup = 0;
                     mode = 0;
-                    keyB[0] = 0; keyB[1] = 0; keyB[2] = 0;
+                    keyB.mInstance = 0; keyB.mType = 0; keyB.mGroup = 0;
                 }
                 ((UI_s00df_a5c0*)this)->FUN_ab20(1);
                 b7e = 1;
                 return true;
             }
             if (x == 2) {
-                keyA[0] = keyB[0]; keyA[1] = keyB[1]; keyA[2] = keyB[2];
-                keyB[0] = 0; keyB[1] = 0; keyB[2] = 0;
+                keyA.mInstance = keyB.mInstance; keyA.mType = keyB.mType; keyA.mGroup = keyB.mGroup;
+                keyB.mInstance = 0; keyB.mType = 0; keyB.mGroup = 0;
                 mode = prevMode;
                 if (mode == 1) {
                     sub_dffda0();
@@ -21991,7 +22042,7 @@ bool cEditorModeUI_s00df_f790::sub_e002b0(int msg, int* params)
                 }
                 if (mode == 9) {
                     X19* e = (X19*)FUN_00ef19f0();
-                    e->f00 = keyA[0]; e->f04 = keyA[1]; e->f08 = keyA[2];
+                    e->f00 = keyA.mInstance; e->f04 = keyA.mType; e->f08 = keyA.mGroup;
                     e->f18 = 0; e->f1c = 0; e->f20 = 0;
                     ((cBigEditorObject_s00e3_dca0*)sub_b3d410())->Activate(1, (int*)0x1654c10, 1);
                     f28 = 0xa;

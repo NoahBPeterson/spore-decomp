@@ -1730,6 +1730,19 @@ float __cdecl FUN_00ac1970(const float* a, const float* b) {
   return dist;
 }
 
+// x, y, z with the member-wise operators this function was written with
+struct Vec_ac1a70 {
+    float x, y, z;
+    Vec_ac1a70() {}
+    Vec_ac1a70(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec_ac1a70(const Vec_ac1a70& o) : x(o.x), y(o.y), z(o.z) {}
+    float Length() const { return sqrtf(x * x + y * y + z * z); }
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+static inline Vec_ac1a70 operator-(const Vec_ac1a70& a, const Vec_ac1a70& b) { return Vec_ac1a70(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline Vec_ac1a70 operator*(const Vec_ac1a70& a, float s) { return Vec_ac1a70(a.x * s, a.y * s, a.z * s); }
+static inline Vec_ac1a70 Normalized(const Vec_ac1a70& a) { return a * (1.0f / a.Length()); }
+
 // @ 0x00ac1a70
 struct PosObj_s12f0 {
   virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -1744,12 +1757,13 @@ struct PosObj_s12f0 {
   virtual void* GetEntity();           // vtable +0x6c
 };
 int __cdecl FUN_00ac1a70(PosObj_s12f0* obj, const float* a, const float* b) {
-  const float* p = obj->GetPosition();
-  if (5625.0f > ((p[0] - a[0]) * (p[0] - a[0]) + (p[2] - a[2]) * (p[2] - a[2])) + (p[1] - a[1]) * (p[1] - a[1]) ||
-      (p = obj->GetPosition(),
-       5625.0f > ((p[2] - b[2]) * (p[2] - b[2]) + (p[1] - b[1]) * (p[1] - b[1])) + (p[0] - b[0]) * (p[0] - b[0])))
+  if (5625.0f > (*(const Vec_ac1a70*)obj->GetPosition() - *(const Vec_ac1a70*)a).LengthSquared())
     return 1;
-  return 0;
+  const float* p = obj->GetPosition();
+  const float dx = p[0] - b[0], dy = p[1] - b[1], dz = p[2] - b[2];
+  if (!(5625.0f > dx * dx + dy * dy + dz * dz))
+    return 0;
+  return 1;
 }
 
 // @ 0x00ac1b30
@@ -4154,25 +4168,35 @@ cGroundLayer::cGroundLayer()
 {
 }
 
+// x, y, z with member-wise operators
+struct Vec_ac7680 {
+    float x, y, z;
+    Vec_ac7680() {}
+    Vec_ac7680(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Vec_ac7680(const Vec_ac7680& o) { x = o.x; y = o.y; z = o.z; }
+    Vec_ac7680& operator-=(const Vec_ac7680& o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
+    float Length() const { return sqrtf(x * x + y * y + z * z); }
+};
+static inline Vec_ac7680 operator*(const Vec_ac7680& a, float s) { return Vec_ac7680(a.x * s, a.y * s, a.z * s); }
+static inline Vec_ac7680 operator-(const Vec_ac7680& a, const Vec_ac7680& b) { return Vec_ac7680(a.x - b.x, a.y - b.y, a.z - b.z); }
+
+static inline Vec_ac7680 Delta_ac7680(const Vec_ac7680& a, const Vec_ac7680& b) { Vec_ac7680 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+
 // @ 0x00ac7680
 void cGroundLayer_s6b90::addInterpolated(cSPTransform_s6b90* src, float scale)
 {
     if (!flag20)
         return;
-    float dx = src->x - f38;
-    float dy = src->y - f3c;
-    float dz = src->z - f40;
-    float dist = sqrtf(dx * dx + dy * dy + dz * dz);
     float alpha = 1.0f;
-    if (dist > f28)
+    Vec_ac7680 position(*(const Vec_ac7680*)&src->x);
+    const Vec_ac7680 delta = Delta_ac7680(position, *(const Vec_ac7680*)&f38);
+    const float dist = delta.Length();
+    if (dist > f28 || f30 > dist)
         return;
-    if (f30 > dist)
-        return;
-    if (dist > f2c) {
+    if (dist > f2c)
         alpha = 1.0f - (dist - f2c) / (f28 - f2c);
-    } else if (f34 > dist) {
+    else if (f34 > dist)
         alpha = 1.0f - (dist - f30) / (f34 - f30);
-    }
     vec.push_back();
     cSPTransform_s6b90* e = vec.mpEnd - 1;
     *e = *src;

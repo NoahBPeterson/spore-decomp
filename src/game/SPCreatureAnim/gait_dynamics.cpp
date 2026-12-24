@@ -3638,54 +3638,63 @@ void nSPCreatureAnimDynamics::computeAngles(const AnimPhaseData* data)
     }
 }
 
+struct AtlasRecord_9d1b40 { int32_t a, b, index; };
+struct AtlasMatrix_9d1b40 { float m[16]; };
+struct AtlasTable_9d1b40 { uint8_t pad[0x20]; AtlasMatrix_9d1b40* data; };
+struct AtlasEntry_9d1b40 {
+    uint8_t pad[0x60];
+    float weight;
+    AtlasMatrix_9d1b40* a;
+    AtlasMatrix_9d1b40* b;
+};
+struct AtlasSrc_9d1b40 {
+    uint8_t pad00[0x14];
+    AtlasRecord_9d1b40* first;
+    AtlasRecord_9d1b40* last;
+    uint8_t pad1c[0x8c];
+    float weight;
+    AtlasTable_9d1b40* a;
+    AtlasTable_9d1b40* b;
+};
+inline const uint32_t& AtlasMin_9d1b40(const uint32_t& a, const uint32_t& b) { return a < b ? a : b; }
+
 // @ 0x009d1b40
 void Layout::Apply(::Src* s)
 {
-    uint32_t n    = (uint32_t)((int)(s->last - s->first) / 0xc);
-    uint32_t cap  = (uint32_t)(ie - ib);
-    const uint32_t& limit = (cap < n) ? cap : n;
+    AtlasSrc_9d1b40* src = (AtlasSrc_9d1b40*)s;
+    uint32_t n = (uint32_t)(src->last - src->first);
+    uint32_t cap = (uint32_t)(ie - ib);
+    uint32_t limit = AtlasMin_9d1b40(cap, n);
     if (limit == 0)
         return;
 
     int groups = (int)(ge - gb);
-    if (groups <= 0)
-        return;
-
-    int      off = 0;
-    uint32_t idx = 0;
-    do
+    int idx = 0;
+    for (int k = 0; k < groups; ++k)
     {
-        Group_s009d_1b40* g   = (Group_s009d_1b40*)((uint8_t*)gb + off);
-        int    cnt = (int)(g->end - g->items);
-        if (cnt > 0)
+        Group_s009d_1b40& g = gb[k];
+        int cnt = (int)(g.end - g.items);
+        for (int i = 0; i < cnt; ++i, ++idx)
         {
-            int srcOff = 0;
-            int i      = 0;
-            do
+            const int& lim = (const int&)limit;
+            if (idx >= lim)
+                break;
+            AtlasEntry_9d1b40* e = (AtlasEntry_9d1b40*)g.items[i];
+            if (gAtlasOffsetsEnabled != 0 && ((GaitChannel*)s)->ValidBlocks())
             {
-                if ((int)limit <= (int)idx)
-                    break;
-                uint8_t* e = g->items[i];
-                if (gAtlasOffsetsEnabled == 0 || ((GaitChannel*)s)->ValidBlocks() == false)
-                {
-                    *(float*)(e + 0x60) = 0.0f;
-                    *(void**)(e + 0x64) = 0;
-                    *(void**)(e + 0x68) = 0;
-                }
-                else
-                {
-                    *(float*)(e + 0x60) = s->fa8;
-                    int off2 = *(int*)(s->first + srcOff + 8) * 0x40;
-                    *(uint8_t**)(e + 0x64) = *(uint8_t**)((uint8_t*)s->pac + 0x20) + off2;
-                    *(uint8_t**)(e + 0x68) = *(uint8_t**)((uint8_t*)s->pb0 + 0x20) + off2;
-                }
-                srcOff += 0xc;
-                ++idx;
-                ++i;
-            } while (i < cnt);
+                e->weight = src->weight;
+                int ri = src->first[i].index;
+                e->a = src->a->data + ri;
+                e->b = src->b->data + ri;
+            }
+            else
+            {
+                e->weight = 0.0f;
+                e->a = 0;
+                e->b = 0;
+            }
         }
-        off += 0x38;
-    } while (--groups != 0);
+    }
 }
 
 // @ 0x009d1c90

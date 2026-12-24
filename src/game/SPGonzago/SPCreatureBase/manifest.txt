@@ -187,3 +187,10 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c066a0@@YAPAXPADPAPAXMEE@Z  00c066a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?WaitForAnimEventOrEnd@CreatureBase_s00c1_4350@@QAEDHPAIHHH@Z  00c14ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c222f0@cSPCreatureBase_s00c2_2010@@QAEXPAVcSpeciesProfile_s00c2_2010@@@Z  00c222f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?d0c0@CCB_s00c0_ce80@@QAEXI_N@Z  00c0d0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?e2c0@CCM_s00c0_ddb0@@QAE_NH@Z  00c0e2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?IsWithinSight@CreatureBase@@QAE_NABUVector3Ops@@MM@Z  00c11480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c13c60@@YIEPAUCCreature@@PAXPAHEE@Z  00c13c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c197a0@cSPCreatureBase_s00c1_8b40@@QAEXI@Z  00c197a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c19870@CreatureSubView@@QAEPAUVec3f@@PAU2@H@Z  00c19870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?MoveToPointAtSpeed@cSPCreatureBase_s00c1_bad0@@QAEXPAXPAUVec3f@@MM@Z  00c1c1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -2,6 +2,7 @@
 // Object file: Swarm/ParticlesDescription.obj.  Types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include "game/types.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cCommandStateT.h"
@@ -1385,33 +1386,59 @@ extern "C" {
 extern uchar g_alloc_pool[64];
 }
 
+struct ParticlePoolNode { ParticlePoolNode* mpNext; };
+
+struct ParticleRecord {
+    char mState[0x90];
+    int mElementIndex;        // +0x90
+    char mRest[0xc];
+};
+
+// the vectors of GObj that hand out element indices
+struct ParticleFloatVector {
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void resize(int n) { ((D_004c0410*)this)->FUN_004c0410(n); }
+};
+struct ParticleIndexVector {
+    int* mpBegin; int* mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    int& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
+};
+inline ParticleFloatVector& ElementData(GObj* pOwner) { return at<ParticleFloatVector>(pOwner, 0x1e8); }
+inline int& ElementSize(GObj* pOwner) { return at<int>(pOwner, 0x1fc); }
+inline ParticleIndexVector& FreeElements(GObj* pOwner) { return at<ParticleIndexVector>(pOwner, 0x200); }
+
+inline void* AllocateParticle()
+{
+    EA::Allocator::FixedAllocatorBase& pool = *(EA::Allocator::FixedAllocatorBase*)g_alloc_pool;
+    do {
+        if (pool.mpHeadChunk) {
+            void* const pChunk = pool.mpHeadChunk;
+            pool.mpHeadChunk = pool.mpHeadChunk->mpNext;
+            return pChunk;
+        }
+    } while (pool.AddCore(0, 0));
+    return 0;
+}
+
 // @ 0x00aa09e0
 void* GObj::pool_alloc()
 {
-    void* p;
-    uchar ok;
-
-    p = g_free_list;
-    while (p == 0) {
-        ok = (uchar)((PoolAlloc*)g_alloc_pool)->add(0, 0);
-        if (!ok)
-            break;
-        p = g_free_list;
-    }
-    if (p != 0)
-        g_free_list = *(void**)p;
-    void* obj = op_new((int)p, 0, 0xa0);
-    if (at<int>(this, 0x1fc) != 0) {
-        if (at<int>(this, 0x200) != at<int>(this, 0x204)) {
-            at<int>(obj, 0x90) = *(int*)(at<int>(this, 0x204) - 4);
-            at<int>(this, 0x204) -= 4;
-            return obj;
+    ParticleRecord* pParticle = (ParticleRecord*)AllocateParticle();
+    op_new((int)pParticle, 0, sizeof(ParticleRecord));
+    const int elementSize = ElementSize(this);
+    if (elementSize != 0) {
+        if (!FreeElements(this).empty()) {
+            pParticle->mElementIndex = FreeElements(this).back();
+            FreeElements(this).pop_back();
+        } else {
+            pParticle->mElementIndex = ElementData(this).size() / elementSize;
+            ElementData(this).resize(ElementData(this).size() + ElementSize(this));
         }
-        at<int>(obj, 0x90) = (at<int>(this, 0x1ec) - at<int>(this, 0x1e8)) / at<int>(this, 0x1fc);
-        ((D_004c0410*)op(this, 0x1e8))->FUN_004c0410(
-            (at<int>(this, 0x1ec) - at<int>(this, 0x1e8)) + at<int>(this, 0x1fc));
     }
-    return obj;
+    return pParticle;
 }
 
 // Declarations the functions below use (from _at_00aa0000.cpp).

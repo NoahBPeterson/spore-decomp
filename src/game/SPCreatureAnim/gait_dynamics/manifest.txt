@@ -127,3 +127,4 @@
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?SampleBlendPos@RetailDynamicsFoot@nSPCreatureAnim@@QAEPAV?$Vector4Template@M$0A@@fpu@math@rw@@PAV3456@M@Z  009cede0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?WidenTrackWidth@dynamics_walking@nSPCreatureAnim@@QAEXXZ  009d32d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?A270@Anim_s009d_a640@@QAEXXZ  009db270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?Apply@Layout@@QAEXPAUSrc@@@Z  009d1b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

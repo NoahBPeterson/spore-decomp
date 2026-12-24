@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00bcf530 294 regalloc: cBuilding::SetOwnerCity1; complete. cl puts this in ebx and owner in edi (retail this=esi, owner=ebx), which mirrors the prologue and every this-relative field access (424 vs 44
-00bd0390  379  UFOSlice::GetTransformedPosition: complete; flags kept in memory instead of si and the 3x3 transform schedule differs
 00bd0510 1299 complete (70 calls, same order); register allocation (type/src/attacker spill) and frame-slot layout differ
 00bcece0 1531 complete (93 calls vs 93 in the same order; size 1946 vs 1957); frame 0xac vs 0x98 and register assignment (this/owner/src/attacker rotate); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00bcd690 422 complete body; cOwnerT::GetNextWanderNode - game-mode gate (0x01654c02), 0x18-stride wander-node scan with the three distance comparisons and vslot 0x6c callbacks, then the model-key write. Control flow is reconstructed but MSVC orders the callback/compare blocks differently (435 bytes differ). equiv UNSUPPORTED: 0/400 valid (fake-arity=209, fault(read)=189, fault=1) - the harness cannot build the live node graph whose callbacks carry the arity. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

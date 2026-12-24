@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-slices/s00b02830/s00b02830.cpp  ?cFruitGroup_Ctor@@YIPAXPAUcFruitGroup@@@Z  00b02ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

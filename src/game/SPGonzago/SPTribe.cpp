@@ -4607,16 +4607,10 @@ int __fastcall F8e930(Tribe* pSelf, int, int* pArg)
 // @ 0x00c8e990
 uint32_t __fastcall F8e990(Tribe* pSelf)
 {
-    Grid* pGrid = (Grid*)pSelf->mpGrid_18cc;
-    if (pGrid != 0 && pGrid->HasA()) {
-        if (!(pGrid != 0 && pGrid->HasB())) {
-            return 1;
-        }
+    if (GridHasA_8e930((Grid*)pSelf->mpGrid_18cc) && !GridHasB_8e930((Grid*)pSelf->mpGrid_18cc)) {
+        return 1;
     }
-    if (!(pGrid != 0 && pGrid->HasB())) {
-        return 3;
-    }
-    if (pGrid != 0 && pGrid->HasA()) {
+    if (!GridHasB_8e930((Grid*)pSelf->mpGrid_18cc) || GridHasA_8e930((Grid*)pSelf->mpGrid_18cc)) {
         return 3;
     }
     return 2;
@@ -4625,11 +4619,9 @@ uint32_t __fastcall F8e990(Tribe* pSelf)
 // @ 0x00c8e9f0
 uint32_t __fastcall F8e9f0(Tribe* pSelf)
 {
-    Grid* pGrid = (Grid*)pSelf->mpGrid_18cc;
-    if (pGrid != 0 && pGrid->HasB()) {
-        if (pGrid != 0 && pGrid->HasA()) {
+    if (GridHasB_8e930((Grid*)pSelf->mpGrid_18cc)) {
+        if (GridHasA_8e930((Grid*)pSelf->mpGrid_18cc))
             return 0x268f;
-        }
         return 0x268d;
     }
     return 0x268e;
@@ -6061,32 +6053,41 @@ void cTribe_s00c9_0b40::RefreshAreaEffect()
   mAreaEffect_19d4 = body->AddTransform(&t, mEffectId_2d4);
 }
 
+extern "C" char g_1695448[];
+extern "C" char g_15812f0[];
+struct V3_00c91800 : public Vec3 {
+    V3_00c91800() {}
+    V3_00c91800(float px, float py, float pz) { x = px; y = py; z = pz; }
+    V3_00c91800(const Vec3& o) { x = o.x; y = o.y; z = o.z; }
+};
+inline V3_00c91800 operator*(const V3_00c91800& a, float s) { return V3_00c91800(a.x * s, a.y * s, a.z * s); }
+inline V3_00c91800 operator+(const V3_00c91800& a, const V3_00c91800& b) { return V3_00c91800(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline V3_00c91800 Rotate_00c91800(const Vec3& v, const Quaternion* q)
+{
+    V3_00c91800 r;
+    return *(V3_00c91800*)FUN_0059aed0(&r, &v, q);
+}
+inline V3_00c91800& operator+=(V3_00c91800& a, const V3_00c91800& b) { a.x += b.x; a.y += b.y; a.z += b.z; return a; }
 // @ 0x00c91800
 void cToolPlacement::SetPlacementArea(cPlacementArea* area)
 {
-  cTribe_s00c9_0b40* tribe = Tribe();
-  Vec3 right;
-  FUN_0059aed0(&right, (const void*)0x169543c, tribe->GetRotation());
-
-  Vec3 fwd;
-  FUN_0059aed0(&fwd, (const void*)0x1695448, tribe->GetRotation());
-
-  u32 flags = area->mFlags_12c;
-  if (flags == 0)
-    flags = 3;
-  float c = *(float*)0x15812f0;
-  float sx = (flags & 1) ? c : -c;
-  float sz = (flags & 2) ? c : -c;
-
-  cSPVector3 target;
-  target.x = fwd.x * sz + (right.x * sx + mOffset_dc.x);
-  target.y = fwd.y * sz + (right.y * sx + mOffset_dc.y);
-  target.z = fwd.z * sz + (right.z * sx + mOffset_dc.z);
-
-  area->mAnchor_34.SetPosition(target);
-  v30(area);
-  area->mConnected_130 = 1;
-  area->mB_a3 = 0;
+    cTribe_s00c9_0b40* tribe = Tribe();
+    V3_00c91800 tmp;
+    const V3_00c91800 right = *(Vec3*)FUN_0059aed0(&tmp, (const Vec3*)g_169543c, tribe->GetRotation());
+    const V3_00c91800 fwd = *(Vec3*)FUN_0059aed0(&tmp, (const Vec3*)g_1695448, tribe->GetRotation());
+    V3_00c91800 target = mOffset_dc;
+    u32 flags = area->mFlags_12c;
+    if (flags == 0)
+        flags = 3;
+    float c = *(const float*)g_15812f0;
+    float sx = (flags & 1) ? c : -c;
+    float sz = (flags & 2) ? c : -c;
+    target += right * sx;
+    target += fwd * sz;
+    area->mAnchor_34.SetPosition((const cSPVector3&)static_cast<const Vec3&>(target));
+    v30(area);
+    area->mConnected_130 = 1;
+    area->mB_a3 = 0;
 }
 
 // @ 0x00c91970

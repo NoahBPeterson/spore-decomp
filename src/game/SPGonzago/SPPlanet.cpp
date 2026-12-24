@@ -5620,6 +5620,24 @@ cFruitView* cFruitView::ScopedDtor(uint8 del)
     return this;
 }
 
+struct FruitXform_00b02ca0 {
+    uint16 mFlags;
+    uint16 mModificationCount;
+    cSPVector3 mTranslation;
+    float mScale;
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;
+    void Init() { mFlags = 0; mModificationCount = 0; mTranslation.x = g_zero3a[0]; mTranslation.y = g_zero3a[1]; mTranslation.z = g_zero3a[2]; mScale = g_HK_REAL_ONE; mRotation.Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_matrixIdentity); }
+};
+template <int N>
+struct FruitFixedVec_00b02ca0 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    uint32 mAllocator[2];
+    uint32 mOverflow;
+    char mBuffer[N];
+    void Init() { mpEnd = mpBegin = mBuffer; mOverflow = 0; mpCapacity = mpBegin + N; }
+};
 // @ 0x00b02ca0
 void* __fastcall cFruitGroup_Ctor(cFruitGroup* self)
 {
@@ -5631,29 +5649,14 @@ void* __fastcall cFruitGroup_Ctor(cFruitGroup* self)
     self->m4c = -1;
     self->m50 = 0x3a8be428;
     self->m54 = 0;
-    self->m58 = 0;
-    self->f5c = g_zero3a[0];
-    self->f60 = g_zero3a[1];
-    self->f64 = g_zero3a[2];
-    self->f68 = g_HK_REAL_ONE;
-    ((Op_s00b0_2830*)self->mRot)->M1cb40(g_matrixIdentity);
+    ((FruitXform_00b02ca0*)&self->m58)->Init();
     self->m90 = 0;
     self->m94 = 0;
     self->m98 = 0;
     self->m9c = 0;
     self->ma0 = 0;
-    char* p = (char*)&self->mbc;
-    self->ma4 = p;
-    self->ma8 = p;
-    self->mb8 = 0;
-    p += 0xe0;
-    self->mac = p;
-    p = (char*)&self->m1b4;
-    self->m19c = p;
-    self->m1a0 = p;
-    self->m1b0 = 0;
-    p += 0x10;
-    self->m1a4 = p;
+    ((FruitFixedVec_00b02ca0<0xe0>*)&self->ma4)->Init();
+    ((FruitFixedVec_00b02ca0<0x10>*)&self->m19c)->Init();
     self->m1c4 = 0;
     self->m1c8 = 0;
     self->m1cc = 0;
