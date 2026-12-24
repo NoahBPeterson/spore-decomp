@@ -172,11 +172,7 @@ public:
     float my;
     float mz;
 };
-struct cSpeciesKey {
-    uint32_t mnA;
-    uint32_t mnB;
-    uint32_t mnC;
-};
+typedef EA::ResourceMan::Key cSpeciesKey;
 void* operator_new(uint32_t nSize, const char* pName, int32_t nA, int32_t nB,
                    const char* pFile, int32_t nLine);          // 0x00f473a0
 class cTransformNode {
@@ -424,6 +420,29 @@ class cResultOwner {
 public:
     void FUN_00bc8400();                                    // 0x00bc8400
 };
+class cTribeTool_s00c8_ec60 {
+public:
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08();
+    virtual void SetActive(int32_t nA);                     // 0x00c
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual bool IsDestroyed();                             // 0x02c
+};
+class cBundleContainer_s00c8_ec60 : public cTransformNode {
+public:
+    bool WriteBundles(SP::cIObjectDatabaseOStream* pStream);   // 0x00cee3d0
+};
+class cIdentity_s00c8_ec60 : public cTransformNode {
+public:
+    bool WriteNames(SP::cIObjectDatabaseOStream* pStream);     // 0x00b6e2d0
+};
 class cTribe {
 public:
 virtual void v00();
@@ -485,6 +504,8 @@ virtual void vac();
     bool FUN_00c8f730(int32_t nId);
     void ResetDefaultToolPlacement(int32_t nType);
     bool Write(SP::cIObjectDatabaseOStream* pStream);
+    bool WriteGameData(SP::cIObjectDatabaseOStream* pStream);   // 0x00b18590
+    bool WriteCommunity(SP::cIObjectDatabaseOStream* pStream);  // 0x00c005b0
     bool FUN_00c8fa60();
     void FUN_00c8fb50();
 
@@ -493,9 +514,9 @@ virtual void vac();
     uint8_t mPad004[0x11c];                                 // 0x004
     cTransformNode mNode;                                   // 0x120
     uint8_t mPad124[0xe8];                                  // 0x124
-    cTransformNode mNode2;                                  // 0x20c
+    cBundleContainer_s00c8_ec60 mBundles;                   // 0x20c
     uint8_t mPad210[0x20];                                  // 0x210
-    cTransformNode mNode3;                                  // 0x230
+    cIdentity_s00c8_ec60 mIdentity;                         // 0x230
     uint8_t mPad234[0x94];                                  // 0x234
     float mfField2C8;                                       // 0x2c8
     uint8_t mPad2CC[0x68];                                  // 0x2cc
@@ -513,14 +534,13 @@ virtual void vac();
     void** mppToolBegin;                                    // 0x36c
     void** mppToolEnd;                                      // 0x370
     uint8_t mPad374[0x1558];                                // 0x374
-    SP::cSpeciesProfile* mpField18CC;                       // 0x18cc
-    SP::cSpeciesProfile* mpField18D0[13];                                  // 0x18d0
+    SP::cSpeciesProfile* mpSpecies[14];                     // 0x18cc
     cSpeciesKey* mpKeys;                                    // 0x1904
     uint8_t mPad1908[0xbc];                                 // 0x1908
-    cRefCountedNode* mpField19C4;                           // 0x19c4
-    cRefCountedNode* mpField19C8;                           // 0x19c8
-    cRefCountedNode* mpField19CC;                           // 0x19cc
-    cRefCountedNode* mpField19D0;                           // 0x19d0
+    EA::AutoRefCount<cTribeTool_s00c8_ec60> mpField19C4;          // 0x19c4
+    EA::AutoRefCount<cTribeTool_s00c8_ec60> mpField19C8;          // 0x19c8
+    EA::AutoRefCount<cTribeTool_s00c8_ec60> mpField19CC;          // 0x19cc
+    EA::AutoRefCount<cTribeTool_s00c8_ec60> mpField19D0;          // 0x19d0
 };
 class cTool {
 public:
@@ -575,9 +595,6 @@ void* FUN_00ba5df0(void* pKeys, cSpeciesKey* pKey);                 // 0x00ba5df
 void* PlanetModel(void* pOut, const void* pElement, const void* pExtra);   // 0x00b3d350
 void* GetSetting9();                                                // 0x00401090
 bool FUN_00c24560(cCreature* pCreature);                            // 0x00c24560
-bool FUN_00c005b0(cTribe* pTribe, void* pStream);                   // 0x00c005b0
-bool FUN_00b6e2d0(cTransformNode* pNode, void* pStream);            // 0x00b6e2d0
-bool FUN_00cee3d0(cTransformNode* pNode, void* pStream);            // 0x00cee3d0
 float g_fHotSpotValue = 1.0f;
 const char g_szSimulator[] = "Simulator";
 const char g_szAllocatorFile[] =
@@ -5048,12 +5065,8 @@ void cTribe_FUN_00c8efc0(cTribe* pThis)
     }
 
     if (pThis->mpField19C4 != nullptr) {
-        pThis->mpField19C4->v0c(1);
-        if (pThis->mpField19C4 != nullptr) {
-            cRefCountedNode* pNode = pThis->mpField19C4;
-            pThis->mpField19C4 = nullptr;
-            pNode->Release();
-        }
+        pThis->mpField19C4->SetActive(1);
+        pThis->mpField19C4.Reset();
     }
 }
 
@@ -5341,7 +5354,7 @@ void cTribe::FUN_00c8f540(cSPVector3_s00c8_ec60* pPosition, float fRadius, int32
 void cTribe::FUN_00c8f660(int32_t nValue)
 {
     if (nValue > 0) {
-        cTransformNode* pNode = (this != nullptr) ? &mNode2 : nullptr;
+        cTransformNode* pNode = (this != nullptr) ? &mBundles : nullptr;
         uint32_t nId = FUN_00c8e990();
         cValueSink* pSink = (cValueSink*)FUN_00b3d2b0((float)nValue, pNode, nId);
         pSink->FUN_00ac7ab0();
@@ -5349,7 +5362,7 @@ void cTribe::FUN_00c8f660(int32_t nValue)
     }
 
     if (nValue != 0) {
-        cTransformNode* pNode = (this != nullptr) ? &mNode2 : nullptr;
+        cTransformNode* pNode = (this != nullptr) ? &mBundles : nullptr;
         cValueSink* pSink = (cValueSink*)FUN_00b3d2b0((float)-nValue, pNode, 0);
         pSink->FUN_00ac7d10();
     }
@@ -5404,69 +5417,36 @@ void cTribe::ResetDefaultToolPlacement(int32_t nType)
     pNode->FUN_00c8f03c(&aScale);
 }
 
+inline bool WriteUint32(EA::IO::IStream* pStream, uint32_t nValue) { return EA::IO::WriteUint32(pStream, &nValue, 1, 0); }
+
 // @ 0x00c8f820
 bool cTribe::Write(SP::cIObjectDatabaseOStream* pStream)
 {
-    cOutStream* pOut = (cOutStream*)pStream;
-    uint32_t nMagic = 0x4f396a66;
-    EA::IO::WriteUint32(pOut->GetHolder()->GetStream(), &nMagic, 1, 0);
+    WriteUint32(((cOutStream*)pStream)->GetHolder()->GetStream(), 0x4f396a66);
 
-    bool bOk = false;
-    if (FUN_00c005b0(this, pStream)) {
-        if (mNode.Write(pStream)) {
-            if (FUN_00cee3d0(&mNode2, pStream)) {
-                if (FUN_00c005b0(this, pStream)) {
-                    if (FUN_00b6e2d0(&mNode3, pStream))
-                        bOk = true;
-                }
-            }
-        }
-    }
+    const bool bWritten = WriteGameData(pStream) && mNode.Write(pStream) && mBundles.WriteBundles(pStream) &&
+                          WriteCommunity(pStream) && mIdentity.WriteNames(pStream);
 
-    SP::cSpeciesProfile** ppObjects = &mpField18CC;
-    cSpeciesKey* pKeys = mpKeys;
-    for (int32_t i = 0; i < 7; ++i) {
-        SP::cSpeciesProfile* pFirst = ppObjects[i * 2];
-        SP::cSpeciesProfile* pSecond = ppObjects[i * 2 + 1];
-
-        if (pFirst != nullptr)
-            pKeys[i].mnA = pFirst->animatedCreatureKey.mInstance;
+    for (int32_t i = 0; i < 14; ++i) {
+        if (mpSpecies[i])
+            mpKeys[i] = mpSpecies[i]->animatedCreatureKey;
         else
-            pKeys[i].mnA = 0;
-
-        if (pSecond != nullptr) {
-            pKeys[i].mnB = pSecond->animatedCreatureKey.mInstance;
-            pKeys[i].mnC = pSecond->animatedCreatureKey.mType;
-        }
-        else {
-            pKeys[i].mnB = 0;
-            pKeys[i].mnC = 0;
-        }
+            mpKeys[i] = EA::ResourceMan::Key();
     }
 
-    cRefCountedNode** apNodes[4];
-    apNodes[0] = &mpField19C4;
-    apNodes[1] = &mpField19C8;
-    apNodes[2] = &mpField19CC;
-    apNodes[3] = &mpField19D0;
-    for (int32_t i = 0; i < 4; ++i) {
-        cRefCountedNode* pNode = *apNodes[i];
-        if (pNode == nullptr)
-            continue;
-        pNode->v2c();
-        pNode = *apNodes[i];
-        if (pNode == nullptr)
-            continue;
-        *apNodes[i] = nullptr;
-        pNode->Release();
-    }
+    if (mpField19C4 && mpField19C4->IsDestroyed())
+        mpField19C4.Reset();
+    if (mpField19C8 && mpField19C8->IsDestroyed())
+        mpField19C8.Reset();
+    if (mpField19CC && mpField19CC->IsDestroyed())
+        mpField19CC.Reset();
+    if (mpField19D0 && mpField19D0->IsDestroyed())
+        mpField19D0.Reset();
 
-    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)&g_szSimulator, 0x1a80d26);
-    if (bOk) {
-        if (serializer.Serialize(*pStream))
-            return true;
-    }
-
+    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)Simulator::cTribe_sAttributes,
+                                      SP::cVarListSerializer::kSignature);
+    if (bWritten && serializer.Serialize(*pStream))
+        return true;
     return false;
 }
 
@@ -5475,26 +5455,23 @@ bool cTribe::FUN_00c8fa60()
 {
     cSpeciesManager* pManager = (cSpeciesManager*)GetSetting9();
 
-    if (mpField18CC != nullptr)
+    if (mpSpecies[0] != nullptr)
         return true;
 
     cSpeciesKey* pKeys = mpKeys;
     cSpeciesKey aKey;
-    aKey.mnA = 0;
-    aKey.mnB = 0;
-    aKey.mnC = 0;
     if (!pManager->GetReplacementKey(*pKeys, 0xbbaaecee, &aKey))
         return true;
 
     FUN_00ba5df0(mpKeys, &aKey);
     *mpKeys = aKey;
 
-    mpField18CC = pManager->GetProfile(aKey);
+    mpSpecies[0] = pManager->GetProfile(aKey);
 
     for (int32_t i = 1; i < 14; ++i) {
-        if (*(uint32_t*)((uint8_t*)mpKeys + i * 0xc) != 0 && mpField18D0[i - 1] == nullptr) {
-            *(cSpeciesKey*)((uint8_t*)mpKeys + i * 0xc) = *mpKeys;
-            mpField18D0[i - 1] = mpField18CC;
+        if (mpKeys[i].mInstance != 0 && mpSpecies[i] == nullptr) {
+            mpKeys[i] = *mpKeys;
+            mpSpecies[i] = mpSpecies[0];
         }
     }
 
