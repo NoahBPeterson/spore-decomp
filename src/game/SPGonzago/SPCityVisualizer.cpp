@@ -5650,17 +5650,20 @@ virtual void v68();
 virtual void v6c();
     virtual float GetSpeed();                              // +0x70
 };
-struct TribeCreature
+struct TribeCreatureObject
 {
-    char mPad00[0x34];                                     // +0x00
-    TribeVirtualCreature mVirtual;                         // +0x34
+    virtual void v00();
+    char mPad04[0x30];                                     // +0x04
+};
+struct TribeCreature : TribeCreatureObject, TribeVirtualCreature   // TribeVirtualCreature at +0x34
+{
 };
 struct TribeMemberList
 {
     TribeCreature** mpBegin;                               // +0x00
     TribeCreature** mpEnd;                                 // +0x04
-    int Size() const { return (int)(mpEnd - mpBegin); }
-    TribeCreature* operator[](int i) const { return mpBegin[i]; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    TribeCreature* operator[](uint32_t i) const { return mpBegin[i]; }
 };
 struct TribeObject
 {
@@ -5676,6 +5679,7 @@ struct Vec3TrailVector
 
     void erase(Vector3* first, Vector3* last);                   // 0x0050f740
     void DoInsertValue(Vector3* pos, const Vector3* value);      // 0x004b5ad0
+    void clear() { erase(mpBegin, mpEnd); }
     void push_back(const Vector3& value)
     {
         Vector3* end = mpEnd;
@@ -8326,46 +8330,46 @@ void SP::StopAndClearSoundList(SoundHandleList* handles)
     handles->clear();
 }
 
+static inline cSPVector3 Difference(const Vector3& a, const Vector3& b)
+{
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static inline Vector3 Normalized(const Vector3& v)
+{
+    float fLengthSquared = v.x * v.x + v.y * v.y + v.z * v.z;
+    float fLength = sqrtf(fLengthSquared + kTrailNormalizeEpsilon);
+    float fInverseLength = 1.0f / fLength;
+    return cSPVector3(v.x * fInverseLength, v.y * fInverseLength, v.z * fInverseLength);
+}
+static inline cSPVector3 Scaled(const Vector3& v, float scale)
+{
+    return cSPVector3(v.x * scale, v.y * scale, v.z * scale);
+}
+
 // @ 0x00d5ae80
 void TribeTrailOwner::UpdateTrail()
 {
-    float dz = mPreviousPosition.z - mCurrentPosition.z;
-    float dy = mPreviousPosition.y - mCurrentPosition.y;
-    float dx = mPreviousPosition.x - mCurrentPosition.x;
-    if (dz * dz + dy * dy + dx * dx > kTrailMoveThreshold)
+    cSPVector3 moved = Difference(mPreviousPosition, mCurrentPosition);
+    if (moved.x * moved.x + moved.y * moved.y + moved.z * moved.z > kTrailMoveThreshold)
     {
         mPreviousPosition = mCurrentPosition;
-
-        mTrail.erase(mTrail.mpBegin, mTrail.mpEnd);
+        mTrail.clear();
 
         Vector3 ground;
         PlanetModel()->DirectionToSurfacePosition(&ground, &mCurrentPosition);
 
-        TribeMemberList* members = mpTribe->GetMembers();
-        for (uint32_t i = 0; i < (uint32_t)members->Size(); ++i)
+        TribeMemberList& members = *mpTribe->GetMembers();
+        for (uint32_t i = 0; i < members.size(); ++i)
         {
-            TribeCreature* creature = (*members)[i];
-            float speed = creature->mVirtual.GetSpeed();
-            const Vector3* pos = creature->mVirtual.GetPosition();
-
-            float mdz = pos->z - ground.z;
-            float mdy = pos->y - ground.y;
-            float mdx = pos->x - ground.x;
-            float inv = 1.0f / (float)sqrt(mdz * mdz + mdy * mdy + mdx * mdx + kTrailNormalizeEpsilon);
-
-            float vx = (inv * mdx) * speed;
-            float vy = (mdy * inv) * speed;
-            float vz = (mdz * inv) * speed;
-
-            const Vector3* pos2 = creature->mVirtual.GetPosition();
-            Vector3 target;
-            target.x = pos2->x + vx;
-            target.y = pos2->y + vy;
-            target.z = pos2->z + vz;
-
-            Vector3 tmp;
-            Vector3 surface = *PlanetModel()->DirectionToSurfacePosition(&tmp, &target);
-            mTrail.push_back(surface);
+            TribeCreature* creature = members[i];
+            float speed = creature->GetSpeed();
+            cSPVector3 offset = Scaled(Normalized(Difference(*creature->GetPosition(), ground)), speed);
+            const Vector3* position = creature->GetPosition();
+            cSPVector3 sum(position->x + offset.x, position->y + offset.y, position->z + offset.z);
+            cSPVector3 target(sum);
+            cSPVector3 surface;
+            target = static_cast<cSPVector3&>(*PlanetModel()->DirectionToSurfacePosition(&surface, &target));
+            mTrail.push_back(target);
         }
     }
 }
@@ -9753,17 +9757,6 @@ __forceinline ActorVector::~ActorVector()
         it->~CitizenRef();
     if (mpBegin && ((uint*)mpBegin)[-1] != 0)
         operator delete[](mpBegin);
-}
-static inline cSPVector3 Difference(const Vector3& a, const Vector3& b)
-{
-    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
-}
-static inline Vector3 Normalized(const Vector3& v)
-{
-    float fLengthSquared = v.x * v.x + v.y * v.y + v.z * v.z;
-    float fLength = sqrtf(fLengthSquared + kTrailNormalizeEpsilon);
-    float fInverseLength = 1.0f / fLength;
-    return cSPVector3(v.x * fInverseLength, v.y * fInverseLength, v.z * fInverseLength);
 }
 static inline VignetteSlot& GetCenterSlot(cCityVisualizer* pVisualizer) { return pVisualizer->mpVignetteSlots[0]; }
 static inline void AddActor(ActorVector& actors, const CitizenRef& actor) { actors.push_back(actor); }
