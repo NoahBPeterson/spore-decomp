@@ -1078,51 +1078,9 @@ extern RwVector3 kDefaultDir;   // 0x0169a28c
 
 // ---- items of slice s00ca2210 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define SIM_MODE_ADDR ((void*)0x01654c10)
-struct cVehicleState {
-    char  mPad0000[0x5fc];
-    int   mFlags;              // +0x5fc
-};
-struct cToolManager {
-    void  FUN_00c43fe0(void* p);   // 0x00c43fe0
-};
-struct cFlyingLocomotion {
-    cFlyingLocomotion* FUN_00caded0();   // 0x00caded0  (constructor)
-};
-struct cAllocPath {            // 0xd4 bytes
-    void*  mVtbl;              // +0x00
-    char   mPad04[4];
-    void*  mVtbl8;             // +0x08
-    int    mField0c;           // +0x0c
-    void*  mOwner;             // +0x10
-    int    mType;              // +0x14
-    float  mVal18;             // +0x18
-    char   mFlag1c;            // +0x1c
-    char   mFlag1d;            // +0x1d
-    char   mPad1e[0xd4 - 0x1e];
-};
-struct cAllocDriving {         // 0x10 bytes
-    void*  mVtbl;              // +0x00
-    char   mPad04[4];
-    void*  mVtbl8;             // +0x08
-    int    mField0c;           // +0x0c
-};
 struct cVehicle_s00ca_2210 {
-    char            mPad00[0x34];
-    cToolManager    mToolMgr;         // +0x34
-    char            mPad35[0x21c - 0x35];
-    float           m21c;             // +0x21c
-    char            mPad220[0x224 - 0x220];
-    int             m224;             // +0x224
-    char            mPad228[0xaf0 - 0x228];
-    cVehicleState*  mAf0;             // +0xaf0
-    char            mPadAf4[0xb1c - 0xaf4];
-    int             mB1c;             // +0xb1c
-    char            mPadB20[0xd04 - 0xb20];
-    int             mD04;             // +0xd04
-
     bool  FUN_00ca2210(void* p);            // 0x00ca2210 (byte-exact in match/slices/s00ca2210)
     void  CreateDefaultTool(void);          // 0x00ca2ae0
-    void  FUN_00ca2e80(void);               // 0x00ca2e80
 };
 // ---- items of slice s00ca2210 end
 
@@ -2411,9 +2369,12 @@ struct NeighborVector {                                  // eastl::vector<EA::Au
     VehicleSpatial** mpBegin;                            // +0x00
     VehicleSpatial** mpEnd;                              // +0x04
 };
+namespace Simulator { class cFlyLocoPrimaryBase; }
 struct VehicleSpatial {
     const NavigationGoal& GetGoal() const;               // 0x00c41ec0 (SP::cLocomotiveObject)
     const NeighborVector& GetNeighbors() const;          // 0x00c420d0 (SP::cLocomotiveObject)
+    void SetLocomotion(Simulator::cFlyLocoPrimaryBase* locomotion);   // 0x00c421b0 (SP::cLocomotiveObject)
+    void FUN_00c43fe0(void (__cdecl* callback)());       // 0x00c43fe0 (SP::cLocomotiveObject)
     PV8 PV2 PV
     virtual const cSPVector3& GetPosition() const;       // +0x2c
     virtual const Quaternion& GetOrientation() const;    // +0x30
@@ -2467,6 +2428,7 @@ struct VehicleObject : VehicleGameData, VehicleSpatial, VehicleAStarClient {
     cSPVector3 FindNearestReachablePoint(const cSPVector3& center, float maxDistance);   // 0x00ca3770
     void PopToNearestValidSpot();                        // 0x00ca72a0
     bool NeedsPathPlan(const cSPVector3& goal);          // 0x00ca0170
+    void InitLocomotionByPurpose();                      // 0x00ca2e80
     static void DebugChangeWeapons(uint32_t weaponIndex);   // 0x00cac1a0
     void MoveWithinRangeInternal(const cSPVector3& point, float minRange, float maxRange, bool setSpeed);   // 0x00ca81d0
 
@@ -2477,13 +2439,17 @@ struct VehicleObject : VehicleGameData, VehicleSpatial, VehicleAStarClient {
     float mPrMaxRange;                                   // +0x1f8
     uint8_t mPad1FC[0x21c - 0x1fc];
     float mTurnRate;                                     // +0x21c (radians per second)
-    uint8_t mPad220[0x2a4 - 0x220];
+    uint8_t mPad220[4];
+    int mMovementType;                                   // +0x224 (7, 6, 5 for locomotion 0, 1, 2)
+    uint8_t mPad228[0x2a4 - 0x228];
     uint32_t mMoveStatusFlags;                           // +0x2a4
     uint8_t mPad2A8[0x4ec - 0x2a8];
     WaypointVector mPathInQueue;                         // +0x4ec
     uint8_t mPad500[8];
     SP::cCombatant mCombatant;                           // +0x508
-    uint8_t mPad5D0[0xb1c - 0x508 - sizeof(SP::cCombatant)];
+    uint8_t mPad5D0[0xaf0 - 0x508 - sizeof(SP::cCombatant)];
+    cAttachment* mpAttach;                               // +0xaf0
+    uint8_t mPadAF4[0xb1c - 0xaf4];
     int mLocomotion;                                     // +0xb1c
     int mPurpose;                                        // +0xb20
     uint8_t mPadB24[0xb2c - 0xb24];
@@ -2504,7 +2470,9 @@ struct VehicleObject : VehicleGameData, VehicleSpatial, VehicleAStarClient {
     float mAcceptableMinDist;                            // +0xc48
     uint8_t mPadC4C[0xc64 - 0xc4c];
     cSlotVector16 mWeapons;                              // +0xc64
-    uint8_t mPadC70[0xd24 - 0xc70];
+    uint8_t mPadC70[0xd04 - 0xc70];
+    int mFieldD04;                                       // +0xd04
+    uint8_t mPadD08[0xd24 - 0xd08];
     uint32_t mPathCallback;                              // +0xd24
     uint8_t mPadD28[4];
     float mTurnSpeedFloor;                               // +0xd2c
@@ -5525,73 +5493,67 @@ void CStub_s00c9_ef20::CreateDefaultTool()
     }
 }
 
-// @ 0x00ca2e80
-void cVehicle_s00ca_2210::FUN_00ca2e80(void)
-{
-    SP::eGameMode gm = SP::GetCurrentGameMode();
-    bool  flag = (gm == 0x1654c10);
-    float f;
+extern float g_169a268;                                  // 0x0169a268 turn rate, locomotion 0
+extern float g_169a26c;                                  // 0x0169a26c turn rate, locomotion 1
+extern float g_169a270;                                  // 0x0169a270 turn rate, locomotion 0 with mFieldD04 set
+extern "C" void __cdecl FUN_00b493e0();                  // 0x00b493e0
+namespace Simulator {
+class cPathAndTurnLocomotion : public cFlyLocoPrimaryBase, public RefCountVTemplateInt {
+public:
+    cPathAndTurnLocomotion(VehicleObject* vehicle) : mpVehicle(vehicle), mSpeed(0.0f), mbWaiting(false), mField1D(false)
+    {
+        mMode = vehicle->mLocomotion;
+    }
+    virtual void Update();
 
-    switch (mB1c) {
+    VehicleObject* mpVehicle;                            // +0x10
+    int mMode;                                           // +0x14
+    float mSpeed;                                        // +0x18
+    bool mbWaiting;                                      // +0x1c
+    bool mField1D;                                       // +0x1d
+    uint8_t mPad1E[0xd4 - 0x1e];
+};
+class cDrivingLocomotion : public cFlyLocoPrimaryBase, public RefCountVTemplateInt {
+public:
+    cDrivingLocomotion() {}
+    virtual void Update();
+};
+}
+
+// @ 0x00ca2e80
+// Sets the turn rate and creates the locomotion object that moves the vehicle.
+void VehicleObject::InitLocomotionByPurpose()
+{
+    bool adventure = SP::GetCurrentGameMode() == 0x1654c10;
+    float turnRate;
+    switch (mLocomotion) {
     case 1:
-        f = *(float*)0x0169a26c;
-        m224 = 6;
+        turnRate = g_169a26c;
+        mMovementType = 6;
         break;
     case 2:
-        m224 = 5;
-        mToolMgr.FUN_00c43fe0((void*)0x00b493e0);
-        if (flag) {
-            mAf0->mFlags |= 0x20;
-            f = *(float*)0x0157c724;
-        } else {
-            mAf0->mFlags |= 0x20;
-            f = *(float*)0x0169a274;
-        }
+        mMovementType = 5;
+        VehicleSpatial::FUN_00c43fe0(FUN_00b493e0);
+        turnRate = adventure ? kHalfPi : g_RateA;
+        mpAttach->mFlagsView.mFlags |= 0x20;
         break;
     default:
-        m224 = 7;
-        f = mD04 ? *(float*)0x0169a270 : *(float*)0x0169a268;
+        mMovementType = 7;
+        turnRate = mFieldD04 ? g_169a270 : g_169a268;
         break;
     }
 
-    if (flag) {
-        m21c = (*(float*)0x0157c708) * f;
-        if (mB1c == 2) {
-            cFlyingLocomotion* q = (cFlyingLocomotion*)operator new[](0x3c, (const char*)0x01474adc, 0, 0, 0, 0);
-            if (q != 0)
-                ((LocoPart_s00c4_21b0*)&mToolMgr)->SetLocomotion((RefObj3*)(q->FUN_00caded0()));
-            else
-                ((LocoPart_s00c4_21b0*)&mToolMgr)->SetLocomotion((RefObj3*)0);
-            return;
-        }
-    } else {
-        m21c = f;
-        cAllocPath* p = (cAllocPath*)operator new[](0xd4, (const char*)0x01474ab8, 0, 0, 0, 0);
-        if (p != 0) {
-            p->mVtbl   = (void*)0x01474a88;
-            p->mVtbl8  = (void*)0x01475114;
-            p->mField0c = 0;
-            p->mOwner  = this;
-            p->mType   = mB1c;
-            p->mVal18  = 0.0f;
-            p->mFlag1c = 0;
-            p->mFlag1d = 0;
-            ((LocoPart_s00c4_21b0*)&mToolMgr)->SetLocomotion((RefObj3*)p);
-        } else {
-            ((LocoPart_s00c4_21b0*)&mToolMgr)->SetLocomotion((RefObj3*)0);
-        }
-        return;
-    }
+    if (adventure)
+        mTurnRate = gTurnRateScale * turnRate;
+    else
+        mTurnRate = turnRate;
 
-    cAllocDriving* d = (cAllocDriving*)operator new[](0x10, (const char*)0x01474a98, 0, 0, 0, 0);
-    if (d != 0) {
-        d->mVtbl    = (void*)0x01474a34;
-        d->mVtbl8   = (void*)0x01475114;
-        d->mField0c = 0;
-        ((LocoPart_s00c4_21b0*)&mToolMgr)->SetLocomotion((RefObj3*)d);
-    } else {
-        ((LocoPart_s00c4_21b0*)&mToolMgr)->SetLocomotion((RefObj3*)0);
-    }
+    if (!adventure)
+        SetLocomotion(new ("Simulator/cPathAndTurnLocomotion", 0, 0, 0, 0) Simulator::cPathAndTurnLocomotion(this));
+    else if (mLocomotion == 2)
+        SetLocomotion(new ("Simulator/cFlyingLocomotion", 0, 0, 0, 0) Simulator::cFlyingLocomotion_s00ca_ded0);
+    else
+        SetLocomotion(new ("Simulator/cDrivingLocomotion", 0, 0, 0, 0) Simulator::cDrivingLocomotion);
 }
 
 // @ 0x00ca3030
