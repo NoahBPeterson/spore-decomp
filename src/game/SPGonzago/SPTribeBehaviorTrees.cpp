@@ -6807,62 +6807,79 @@ void __cdecl FUN_00d9d570(void* owner)
   ((::cVarListEditor*)*(void**)(self + 0xb4c))->ClearSelection();
 }
 
+struct CombatantPart_d9d5b0 { u8 mPad[4]; };                // SP::cCombatant as a base of the two nouns below
+struct CreatureNoun_d9d5b0 { u8 mPad[0x5a8]; };
+struct CreatureTarget_d9d5b0 : CreatureNoun_d9d5b0, CombatantPart_d9d5b0 {};   // combatant at +0x5a8
+struct BundleNoun_d9d5b0 { u8 mPad[0x34]; };
+struct BundleTarget_d9d5b0 : BundleNoun_d9d5b0, CombatantPart_d9d5b0 {         // combatant at +0x34
+    u8  mPad38[0x12c - 0x38];
+    int mType;                                               // +0x12c
+};
+__forceinline cLocomotiveObject_s00d9_bee0* Locomotion(cSPCreatureBase_s00d9_bee0* c) { return &c->mLoco_c0; }
+
 // @ 0x00d9d5b0
-char FUN_00d9d5b0(cSPCreatureBase_s00d9_bee0* self, CONJURE_FOOD_out* block)
+bool TRIBE_RESET_TOOL_Tick(cSPCreatureBase_s00d9_bee0* self, int, int, int, int, CONJURE_FOOD_out* st)
 {
-    void* h = self->mpTree_b4c->mStimuli_08.Play(0x1000, 0);
-    if (h == 0) { FUN_00da6270((Creature*)self, 0x15); return 0; }
-    int x = (int)FUN_00d994c0(FUN_00d999d0((int)h));
-    if (x == 0) { FUN_00da6270((Creature*)self, 0x15); return 0; }
-    self->FUN_84((void*)(x + 0x5a8), 1, 2);
-    cMemoryBlock* mb = self->mpTree_b4c->mpBlock_600;
-    mb->mpOwner = self;
-    for (u32 i = 0; i < mb->mCount; ++i) {
-        cMemoryBlockSlot* s = &mb->mSlots_20[i];
+    void* stimulus = self->mpTree_b4c->mStimuli_08.Play(0x1000, 0);
+    if (!stimulus) {
+        FUN_00da6270((Creature*)self, 0x15);
+        return false;
+    }
+    CreatureTarget_d9d5b0* target = (CreatureTarget_d9d5b0*)FUN_00d994c0(FUN_00d999d0((int)stimulus));
+    if (!target) {
+        FUN_00da6270((Creature*)self, 0x15);
+        return false;
+    }
+
+    CombatantPart_d9d5b0* targetCombatant = target;
+    self->FUN_84(targetCombatant, 1, 2);
+    cMemoryBlock* order = self->mpTree_b4c->mpBlock_600;
+    order->mpOwner = self;
+    for (u32 i = 0; i < order->mCount; ++i) {
+        cMemoryBlockSlot* s = &order->mSlots_20[i];
         if (s->mbUsed) {
             cSPCreatureBase_s00d9_bee0* other = (cSPCreatureBase_s00d9_bee0*)s->mpObject;
             if (other != self) {
-                cBehaviorTree* t = other->mpTree_b4c;
-                t->PopFront();
-                t->mStimuli_08.ClearAll(0x1d3fbffa, 0x8124080);
+                other->mpTree_b4c->PopFront();
+                other->mpTree_b4c->mStimuli_08.ClearAll(0x1d3fbffa, 0x8124080);
             }
         }
     }
-    cCombatTarget* ct = (cCombatTarget*)self->mCombatPart_34.FUN_00cee330();
-    if (ct == 0) {
-        block->mAnimHandle = self->PlayAnimation(0x2c39200, 1, self->mStealthTime_fc8);
-        block->mState = 1;
-        block->mField_08 = 0;
-        return 1;
+
+    BundleTarget_d9d5b0* bundle = (BundleTarget_d9d5b0*)self->mCombatPart_34.FUN_00cee330();
+    if (!bundle) {
+        st->mAnimHandle = (void*)((::CreatureBase*)self)->PlayAnimation(0x2c39200, true, self->mStealthTime_fc8);
+        st->mState = 1;
+    } else if (bundle->mType != 5) {
+        u32 variant = self->mStealthTime_fc8;
+        CombatantPart_d9d5b0* bundleCombatant = bundle;
+        u32* slot = (u32*)((::Simulator_cCreatureBase*)self)->FindSlotByCombatant((int)bundleCombatant, 0);
+        if (slot)
+            variant = *slot;
+        st->mAnimHandle = (void*)((::CreatureBase*)self)->PlayAnimation(0x4ffb325, true, variant);
+        st->mState = 0;
+    } else {
+        const Vec3* pTargetPos = Locomotion(self->GetTargetAsCreature())->GetPosition();
+        const Vec3* pPos = Locomotion(self)->GetPosition();
+        Vec3 d;
+        d.x = pTargetPos->x - pPos->x;
+        d.y = pTargetPos->y - pPos->y;
+        d.z = pTargetPos->z - pPos->z;
+        float distSq = d.x * d.x;
+        distSq += d.y * d.y;
+        distSq += d.z * d.z;
+        float inv = 1.0f / (float)sqrt(distSq + g_13ec4b8);
+        Vec3 dir;
+        dir.x = inv * d.x;
+        dir.y = inv * d.y;
+        dir.z = inv * d.z;
+        float targetRadius = Locomotion(self->GetTargetAsCreature())->GetRadius();
+        float reach = Locomotion(self)->GetRadius() + targetRadius + g_1485720;
+        ((cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)pTargetPos, (::Vec3f*)&dir, reach, reach);
+        st->mState = 2;
     }
-    if (ct->mType_12c != 5) {
-        u32 mask = self->mStealthTime_fc8;
-        void* slot = self->FindSlotByCombatant((int)((u8*)ct + 0x34), 0);
-        if (slot != 0) mask = *(u32*)slot;
-        block->mAnimHandle = self->PlayAnimation(0x4ffb325, 1, (int)mask);
-        block->mState = 0;
-        block->mField_08 = 0;
-        return 1;
-    }
-    cSPCreatureBase_s00d9_bee0* tgt = self->GetTargetAsCreature();
-    const Vec3* pt = tgt->mLoco_c0.GetPosition();
-    const Vec3* ps = self->mLoco_c0.GetPosition();
-    float d0 = pt->x - ps->x;
-    float d1 = pt->y - ps->y;
-    float d2 = pt->z - ps->z;
-    float inv = 1.0f / ((d2 * d2 + (d1 * d1 + d0 * d0)) + g_13ec4b8);
-    Vec3 nf;
-    nf.x = inv * d0;
-    nf.y = inv * d1;
-    nf.z = inv * d2;
-    cSPCreatureBase_s00d9_bee0* tgt2 = self->GetTargetAsCreature();
-    float r2 = tgt2->mLoco_c0.GetRadius();
-    float r1 = self->mLoco_c0.GetRadius();
-    float spd = (r1 + r2) + g_1485720;
-    ((cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)(pt), (::Vec3f*)(&nf), spd, spd);
-    block->mState = 2;
-    block->mField_08 = 0;
-    return 1;
+    st->mField_08 = 0;
+    return true;
 }
 
 // @ 0x00d9d800
