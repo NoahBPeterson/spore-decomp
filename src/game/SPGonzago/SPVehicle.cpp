@@ -374,6 +374,7 @@ struct cAttachment {
     union {
         cAttachmentChild mChild;            // +0x08
         cAttachmentFlags mFlagsView;        // +0x08
+        Stimuli mStimuli;                   // +0x08 (the object is an SP::cBehaviorTreeData)
     };
 };
 extern "C" {
@@ -424,8 +425,7 @@ struct VehicleFields : VObjStub {  // the vehicle object as these functions see 
     VObjStub* mpB5c;  // +0xb5c
     EA::AutoRefCount<WeaponTool> mpWeapon;  // +0xb60
     EA::AutoRefCount<WeaponTool> mpAuxWeapon;  // +0xb64
-    void** mpB68;  // +0xb68
-    char padb6c[0x10];
+    eastl::vector<SP::tVehicleOrders, eastl::sp_vector_allocator> mOrders;  // +0xb68
     IResIface* mpB7c;  // +0xb7c
     char padb80[0xb8];
     u32 mFlagsC38;  // +0xc38
@@ -455,7 +455,7 @@ typedef char VehicleFields_mpAttach_at_af0[offsetof(VehicleFields, mpAttach) == 
 typedef char VehicleFields_mMode_at_b1c[offsetof(VehicleFields, mMode) == 0xb1c ? 1 : -1];
 typedef char VehicleFields_mStance_at_b24[offsetof(VehicleFields, mStance) == 0xb24 ? 1 : -1];
 typedef char VehicleFields_mpB5c_at_b5c[offsetof(VehicleFields, mpB5c) == 0xb5c ? 1 : -1];
-typedef char VehicleFields_mpB68_at_b68[offsetof(VehicleFields, mpB68) == 0xb68 ? 1 : -1];
+typedef char VehicleFields_mOrders_at_b68[offsetof(VehicleFields, mOrders) == 0xb68 ? 1 : -1];
 typedef char VehicleFields_mpB7c_at_b7c[offsetof(VehicleFields, mpB7c) == 0xb7c ? 1 : -1];
 typedef char VehicleFields_mFlagsC38_at_c38[offsetof(VehicleFields, mFlagsC38) == 0xc38 ? 1 : -1];
 typedef char VehicleFields_mVecC3c_at_c3c[offsetof(VehicleFields, mVecC3c) == 0xc3c ? 1 : -1];
@@ -4133,41 +4133,58 @@ void CStub::FUN_00c9f750(char on)
 }
 
 // @ 0x00c9f7c0
+// Raises the behavior stimulus that belongs to the action of the vehicle's first order.
 void CStub::FUN_00c9f7c0()
 {
-    int p = *(int*)((char*)this + 0xb68);
-    if (p == *(int*)((char*)this + 0xb6c))
+    if (mOrders.empty())
         return;
-    int kind = *(int*)(p + 0x10);
-    Stimuli* eff = (Stimuli*)((char*)*(void**)((char*)this + 0xaf0) + 8);
-    eff->Add(1, 0, kStimulusMaxDuration, 0);
-    switch (kind) {
-    case 1: eff->Add(2, 0, kStimulusMaxDuration, 0); return;
-    case 2: eff->Add(4, 0, kStimulusMaxDuration, 0); return;
-    case 3: eff->Add(0x10, 0, kStimulusMaxDuration, 0); return;
-    case 4: eff->Add(0x20, 0, kStimulusMaxDuration, 0); return;
-    case 5: eff->Add(0x40, 0, kStimulusMaxDuration, 0); return;
-    case 6: eff->Add(0x80, 0, kStimulusMaxDuration, 0); return;
-    case 7: eff->Add(0x100, 0, kStimulusMaxDuration, 0); return;
-    case 8: eff->Add(0x200, 0, kStimulusMaxDuration, 0); return;
-    case 9: eff->Add(0x400, 0, kStimulusMaxDuration, 0); return;
+    int action = mOrders.begin()->mAction;
+    mpAttach->mStimuli.Add(1, 0, kStimulusMaxDuration, 0);
+    switch (action) {
+    case 1:
+        mpAttach->mStimuli.Add(2, 0, kStimulusMaxDuration, 0);
+        break;
+    case 2:
+        mpAttach->mStimuli.Add(4, 0, kStimulusMaxDuration, 0);
+        break;
+    case 3:
+        mpAttach->mStimuli.Add(0x10, 0, kStimulusMaxDuration, 0);
+        break;
+    case 4:
+        mpAttach->mStimuli.Add(0x20, 0, kStimulusMaxDuration, 0);
+        break;
+    case 5:
+        mpAttach->mStimuli.Add(0x40, 0, kStimulusMaxDuration, 0);
+        break;
+    case 7:
+        mpAttach->mStimuli.Add(0x100, 0, kStimulusMaxDuration, 0);
+        break;
+    case 6:
+        mpAttach->mStimuli.Add(0x80, 0, kStimulusMaxDuration, 0);
+        break;
+    case 8:
+        mpAttach->mStimuli.Add(0x200, 0, kStimulusMaxDuration, 0);
+        break;
+    case 9:
+        mpAttach->mStimuli.Add(0x400, 0, kStimulusMaxDuration, 0);
+        break;
     case 10: {
-        eff->Add(0x800, 0, kStimulusMaxDuration, 0);
-        Stimulus* r = eff->Add(0x800, 0, kStimulusMaxDuration, 0);
-        if (r != 0)
-            r->pad0c[0] = 0;
-        return;
+        mpAttach->mStimuli.Add(0x800, 0, kStimulusMaxDuration, 0);
+        Stimulus* stimulus = mpAttach->mStimuli.Add(0x800, 0, kStimulusMaxDuration, 0);
+        if (stimulus)
+            stimulus->pad0c[0] = 0;
+        break;
     }
     case 11: {
-        eff->Add(0x800, 0, kStimulusMaxDuration, 0);
-        Stimulus* r = eff->Add(0x800, 0, kStimulusMaxDuration, 0);
-        if (r != 0)
-            r->pad0c[0] = 1;
-        return;
+        mpAttach->mStimuli.Add(0x800, 0, kStimulusMaxDuration, 0);
+        Stimulus* stimulus = mpAttach->mStimuli.Add(0x800, 0, kStimulusMaxDuration, 0);
+        if (stimulus)
+            stimulus->pad0c[0] = 1;
+        break;
     }
     case 12:
-        eff->Add(0x4000, 0, kStimulusMaxDuration, 0);
-        return;
+        mpAttach->mStimuli.Add(0x4000, 0, kStimulusMaxDuration, 0);
+        break;
     }
 }
 
@@ -4176,7 +4193,7 @@ void CStub_s00c9_ef20::FUN_00c9fa30(void* p)
 {
     if (p == 0)
         return;
-    void** slot = mpB68;
+    void** slot = (void**)&mOrders.begin()->mpTarget;
     void* old = *slot;
     if (p == old)
         return;
