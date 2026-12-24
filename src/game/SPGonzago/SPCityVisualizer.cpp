@@ -1265,7 +1265,18 @@ struct ActionCircleVec {
     SP::cActionCircle* mBegin;                              // +0x00
     SP::cActionCircle* mEnd;                                // +0x04
     SP::cActionCircle* mCap;                                // +0x08
+    uint32_t mAllocator[2];                                 // +0x0c
     SP::cActionCircle* erase(SP::cActionCircle* first, SP::cActionCircle* last);
+    void DoInsertValue(SP::cActionCircle* position, const SP::cActionCircle& value);   // 0x00d5ee20
+    void clear() { erase(mBegin, mEnd); }
+    SP::cActionCircle& back() { return *(mEnd - 1); }
+    __forceinline void push_back()
+    {
+        if (mEnd < mCap)
+            new (mEnd++) SP::cActionCircle();
+        else
+            DoInsertValue(mEnd, SP::cActionCircle());
+    }
 };
 extern "C" SP::cActionCircle* FUN_00d5d530(SP::cActionCircle* first, SP::cActionCircle* last, SP::cActionCircle* result) throw(...); // 0xd5d530
 // ---- items of slice s00d5e730 end
@@ -5779,7 +5790,7 @@ struct City_s00d6_0ce0 {
     void  FUN_00bd9e80(int i);      // ret 4
     u32   GetMembers();             // 0x00c8e810 (as cTribe)
     u32   FUN_00bd8130();           // 0x00bd8130
-    struct Layout* FUN_00bd7f40();  // 0x00bd7f40 (returns this+0x3ec)
+    SP::cActionCircle* FUN_00bd7f40();  // 0x00bd7f40 (returns this+0x3ec)
     Vector3* FUN_00bd9480(Vector3* out);// 0x00bd9480 (ret 4)
     void  FUN_00bd7f70(Vector3* a, Vector3* b);  // 0x00bd7f70 (ret 8)
 };
@@ -5801,6 +5812,11 @@ struct Stage {
 #pragma pack(pop)
 struct VigInfo { u32 id; char pad4; char flag5; char pad6[2]; u32 rest[5]; };
 struct Viz_s00d6_0ce0 {
+    char mPad000[0x220];                        // +0x000
+    ActionCircleVec mSlotCircles;               // +0x220
+    char mPad234[0xaf0 - 0x234];                // +0x234
+    City_s00d6_0ce0* mpCity;                    // +0xaf0
+
     void FUN_00d57940(void* x);                 // ret 4
     void FUN_00d5b8d0();  // 0x00d5b8d0 (Viz::FUN_00d5b8d0)
     void StopVignetteInstance(VigInfo* v);      // 0x00d57f80
@@ -10141,56 +10157,27 @@ void Viz::Update(u64 t)
 // @ 0x00d60ce0
 void Viz_s00d6_0ce0::UpdateSlotCircles()
 {
-    CircleVec* circles = (CircleVec*)((char*)this + 0x220);
-    circles->erase(circles->mpBegin, circles->mpEnd);
+    mSlotCircles.clear();
 
-    Layout* lay = F<City_s00d6_0ce0*>(this, 0xaf0)->FUN_00bd7f40();
-    float base = F<float>(lay, 0x10);
-    int n = (int)((char*)F<void*>(lay, 0x54) - (char*)F<void*>(lay, 0x50)) / 0x18;
+    SP::cActionCircle& layout = *mpCity->FUN_00bd7f40();
+    float defaultRadius = layout.mSlotRadius;
+    for (int i = 0; i < (int)layout.mSlots.size(); ++i) {
+        SP::cGameData* occupant = layout.GetSlot(i)->GetReservingNoun();
+        void* spatial = occupant ? VC1<void*, u32>(occupant, 3, 0x1186577) : 0;
+        float radius = spatial ? VC0<float>(spatial, 29) : defaultRadius;
+        cSPVector3 position = layout.mSlots[i].mPos;
 
-    for (int i = 0; i < n; ++i) {
-        void* slot = lay->SlotAt(i);
-        void* occ = ((SlotElem*)slot)->GetOccupant();
-        float radius;
-        if (occ) {
-            void* item = VC1<void*, u32>(occ, 3, 0x1186577);
-            if (item) radius = VC0<float>(item, 29);
-            else radius = base;
-        } else {
-            radius = base;
-        }
-
-        float* pv = (float*)((char*)F<void*>(lay, 0x50) + i * 0x18 + 0xc);
-        Vector3 pos;
-        pos.x = pv[0];
-        pos.y = pv[1];
-        pos.z = pv[2];
-
-        if (circles->mpEnd < circles->mpCapacity) {
-            ACircle* e = circles->mpEnd;
-            circles->mpEnd = e + 1;
-            if (e) e->ctor();
-        } else {
-            ACircle tmp;
-            tmp.ctor();
-            circles->FUN_00d5ee20(circles->mpEnd, &tmp);
-            tmp.dtor();
-        }
-
-        Vector3 outv;
-        Vector3* ctr = F<City_s00d6_0ce0*>(this, 0xaf0)->FUN_00bd9480(&outv);
-        float dy = ctr->y - pos.y;
-        float dz = ctr->z - pos.z;
-        float dx = ctr->x - pos.x;
-        float inv = 1.0f / sqrtf(dy * dy + dz * dz + dx * dx + g_eps_13ec4b8);
-        Vector3 dir;
-        dir.x = inv * dx;
-        dir.y = inv * dy;
-        dir.z = inv * dz;
-
-        ACircle* last = circles->mpEnd - 1;
-        last->SetAtCenter(&pos, radius, &dir, 0.0f);
-        last->FUN_00afd6d0(g_c1470f1c, 1.0f, 12);
+        mSlotCircles.push_back();
+        Vector3 center;
+        const Vector3& cityCenter = *mpCity->FUN_00bd9480(&center);
+        cSPVector3 offset = Difference(cityCenter, position);
+        float lengthSquared = offset.y * offset.y;
+        lengthSquared += offset.z * offset.z;
+        lengthSquared += offset.x * offset.x;
+        float inverseLength = 1.0f / sqrtf(lengthSquared + kTrailNormalizeEpsilon);
+        cSPVector3 facing(offset.x * inverseLength, offset.y * inverseLength, offset.z * inverseLength);
+        mSlotCircles.back().Init(position, radius, facing, 0.0f);
+        mSlotCircles.back().SetCirclePacking(g_c1470f1c, 1.0f, 12);
     }
 }
 
