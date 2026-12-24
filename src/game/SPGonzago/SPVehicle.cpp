@@ -464,7 +464,6 @@ extern const int kAdventureWeaponByLocomotionTable[];             // 0x01474934 
 extern "C" const int kWeaponByLocomotionTable[];   // 0x01474968 weapon index by locomotion and power
 extern float kMinPowerForWeapon[4];           // 0x0157d288
 // SP::cSPSpaceToolData as a vehicle weapon: the fields a vehicle sets on it.
-namespace SP { struct cSPSpaceToolData_s0104_bcc0 { unsigned int IsInUse(); }; }  // 0x0104bd50, defined in SPGonzago/SPToolManager.cpp
 struct WeaponTool {
     virtual void v00();
     virtual int AddRef();                                    // +0x04
@@ -474,7 +473,7 @@ struct WeaponTool {
     float mRangeMultiplier;  // +0x148
     float mProjectileScale;  // +0x14c
     bool mbGroundToGround;  // +0x150
-    __forceinline bool IsInUse() { return (char)((SP::cSPSpaceToolData_s0104_bcc0*)this)->IsInUse() != 0; }   // 0x0104bd50
+    bool IsInUse();                                          // 0x0104bd50
 };
 struct WeaponToolManager {
     bool CreateToolFromToolID(const EA::ResourceMan::Key& id, WeaponTool** ppTool);   // 0x0104e340
