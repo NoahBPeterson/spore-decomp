@@ -4857,15 +4857,7 @@ static void InitLoc74(Loc74* loc)
 
 // ---- items of slice s00db5e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define G1581270       (*(const u32*)0x01581270)
-#define G1485548       (*(const float*)0x01485548)
-#define G169F3B8       (*(const float*)0x0169f3b8)
-#define G169F3BC       (*(const float*)0x0169f3bc)
-#define G169F3C0       (*(const float*)0x0169f3c0)
-#define G13EB8A0       (*(const float*)0x013eb8a0)
-#define G1485720       (*(const float*)0x01485720)   // _HK_REAL_ONE
-#define G147C21C       (*(const float*)0x0147c21c)
 #define G147C218       (*(const float*)0x0147c218)   // FLT_MAX, initial nearest-spot distance
-#define VTABLE_147C2C4 ((void*)g_147c2c4)
 #define SLIST169B41C   ((void*)0x0169b41c)           // rw::SList singleton
 typedef void   (__thiscall* FnV0)(void*);
 typedef void   (__thiscall* FnV1)(void*, void*);
@@ -4905,10 +4897,7 @@ struct ObjV
     __forceinline void FUN_00cd6980(void* p) { ((::cTribeModeStrategy_s00cd6980*)this)->RaiseEvent((unsigned int)p); }  // 0x00cd6980  SignalTribeEvent
     void  FUN_00aea5d0(void*, void*);            // 0x00aea5d0  DoInsertPtr
     // ctor / dtor helpers
-    void  FUN_00ac14d0();                        // 0x00ac14d0
-    void  FUN_00afba10();                        // 0x00afba10
     void  FUN_00ac5430();                        // 0x00ac5430  base dtor
-    void  FUN_00db5c20(void*, void*);            // 0x00db5c20
 };
 u8    __cdecl FUN_00da7140(void*, void*);                // 0x00da7140  order-node predicate
 extern "C" void* Instance();                                             // 0x00bc30b0
@@ -5108,12 +5097,15 @@ template <class T>
 class AutoRefCount_s00db_6e60 {
 public:
     T* mpObject;                                                 // +0x00
+    AutoRefCount_s00db_6e60() : mpObject(0) {}
     AutoRefCount_s00db_6e60(T* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
     AutoRefCount_s00db_6e60(const AutoRefCount_s00db_6e60& other) : mpObject(other.mpObject)
     {
         if (mpObject) mpObject->AddRef();
     }
     ~AutoRefCount_s00db_6e60() { if (mpObject) mpObject->Release(); }
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
 };
 class cGroupMovement_s00db_6e60;
 class cCurvePoint {                                              // one sample of the group's curve
@@ -5133,6 +5125,7 @@ public:
     cCurvePoint* mpBegin;                                        // +0x00
     cCurvePoint* mpEnd;                                          // +0x04
     cCurvePoint* mpEndOfStorage;                                 // +0x08
+    cCurveVector() : mpBegin(0), mpEnd(0), mpEndOfStorage(0) {}
     void DoInsertValue(cCurvePoint* pos, const cCurvePoint* value);   // 0x00ac45e0 (ret 8)
     __forceinline void push_back(const cCurvePoint& value)
     {
@@ -5165,6 +5158,20 @@ public:
         }
     }
 };
+template <class T, int N>
+class FixedAutoRefVector : public AutoRefVector<T> {             // eastl::fixed_vector<EA::AutoRefCount<T>, N>
+public:
+    uint32_t mPad0c[2];                                          // +0x0c
+    uint32_t mOverflow;                                          // +0x14
+    uint32_t mBuffer[N];                                         // +0x18
+    FixedAutoRefVector()
+    {
+        mpBegin = (AutoRefCount_s00db_6e60<T>*)mBuffer;
+        mpEnd = mpBegin;
+        mpEndOfStorage = mpBegin + N;
+        mOverflow = 0;
+    }
+};
 class cEntityInfo {                                              // what the group knows per member
 public:
     float mDoneTime;                                             // +0x00
@@ -5185,6 +5192,9 @@ public:
 struct cFreeListNode {
     cFreeListNode* mpNext;                                           // +0x00
 };
+struct cEntityKeyHash { };                                       // eastl::hash<cLocomotiveObject*>
+struct cEntityKeyEqual { };                                      // eastl::equal_to<cLocomotiveObject*>
+struct cEntityKeyFunctions : cEntityKeyHash, cEntityKeyEqual { cEntityKeyFunctions() {} };
 class cEntityInfoMap {                                           // eastl::hash_map<cLocomotiveObject*, cEntityInfo>
 public:
     int32_t mnBucketCount;                                       // +0x00
@@ -5198,6 +5208,9 @@ public:
     cFreeListNode* mpPoolEnd;                                        // +0x28
     uint32_t mPad2c;                                             // +0x2c
     cFreeListNode* mpInlineBuckets;                                  // +0x30
+    uint32_t mPad34[(0x138 - 0x34) / 4];                         // +0x34 (the inline nodes and buckets)
+
+    cEntityInfoMap(const cEntityKeyHash& hash = cEntityKeyFunctions(), const cEntityKeyEqual& equal = cEntityKeyFunctions());   // 0x00db5c20
     __forceinline void FUN_005941f0(cInfoNode** buckets, uint32_t bucketCount) { ((C_005941f0*)this)->FUN_005941f0((node_005941f0**)buckets, bucketCount); }  // 0x005941f0
     cMovementIterator find(cLocomotiveObject_s00db_6e60* const& key);       // 0x00db4780 (ret 8)
     cMovementIterator* erase(cMovementIterator* out, cMovementIterator it);               // 0x00db3da0 (ret 0xc)
@@ -5218,6 +5231,7 @@ public:
     tSlot* mpSlotBegin;                                          // +0x50
     uint32_t mSlotCount;                                         // +0x54
     uint32_t mPad58;                                             // +0x58
+    cActionCircle_s00db_6e60();                                  // 0x00afba10
     __forceinline tSlot* SlotAt(uint32_t index) { return (tSlot*)((cActionCircle_s00af_9aa0*)this)->SlotAt(index); }                               // 0x00af9ff0 (ret 4)
 };  // namespace SP
 }
@@ -5225,30 +5239,51 @@ struct Vector3_s00db_6e60 {
     float mX;                                                    // +0x00
     float mY;                                                    // +0x04
     float mZ;                                                    // +0x08
+    Vector3_s00db_6e60() {}
+    Vector3_s00db_6e60(const Vector3_s00db_6e60& v) : mX(v.mX), mY(v.mY), mZ(v.mZ) {}
 };
-class cGroupMovement_s00db_6e60 {                                           // the group object (retail layout)
+extern const Vector3_s00db_6e60 g_169f3b8_s00db_6e60;                             // 0x0169f3b8 (the zero vector)
+class cRefCountedObject_s00db_6e60 {
 public:
     void* mpVtable;                                              // +0x000
-    uint32_t mPad04;                                             // +0x004
+    uint32_t mRefCount;                                          // +0x004
+    cRefCountedObject_s00db_6e60();                              // 0x00ac14d0
+};
+class cGroupMovementHeader_s00db_6e60 : public cRefCountedObject_s00db_6e60 {
+public:
+    cGroupMovementHeader_s00db_6e60() { mpVtable = g_147c2c4; }
+};
+class cGroupMovement_s00db_6e60 : public cGroupMovementHeader_s00db_6e60 {  // the group object (retail layout)
+public:
     cCurveVector mCurve;                                         // +0x008
     uint32_t mPad14[2];                                          // +0x014
-    AutoRefVector<cLocomotiveObject_s00db_6e60> mEntities;                  // +0x01c
-    uint32_t mPad28[(0x54 - 0x28) / 4];                          // +0x028
+    FixedAutoRefVector<cLocomotiveObject_s00db_6e60, 8> mEntities;          // +0x01c
     cEntityInfoMap mInfoMap;                                     // +0x054
-    uint32_t mPad88[(0x18c - 0x88) / 4];                         // +0x088
-    IEffect* mpEffect18c;                                        // +0x18c (an owned reference)
-    IEffect* mpObject;                                           // +0x190 (an owned reference)
+    AutoRefCount_s00db_6e60<IEffect> mpEffect18c;                // +0x18c (an owned reference)
+    AutoRefCount_s00db_6e60<IEffect> mpObject;                   // +0x190 (an owned reference)
     Vector3_s00db_6e60 mGoal;                                               // +0x194
-    uint32_t mPad1a0[(0x1cc - 0x1a0) / 4];                       // +0x1a0
+    Vector3_s00db_6e60 mGoalDirection;                           // +0x1a0
+    float mf1ac;                                                 // +0x1ac
+    float mf1b0;                                                 // +0x1b0
+    float mf1b4;                                                 // +0x1b4
+    float mf1b8;                                                 // +0x1b8
+    float mf1bc;                                                 // +0x1bc
+    float mfRangeSq;                                             // +0x1c0
+    float mf1c4;                                                 // +0x1c4
+    float mf1c8;                                                 // +0x1c8
     int32_t mFlags1cc;                                           // +0x1cc
     bool mbFlag1d0;                                              // +0x1d0
     bool mbFlag1d1;                                              // +0x1d1
     uint8_t mPad1d2[2];                                          // +0x1d2
     SP::cActionCircle_s00db_6e60 mActionCircle;                             // +0x1d4
-    uint32_t mPad230[(0x23c - 0x230) / 4];                       // +0x230
+    uint32_t mPad230[2];                                         // +0x230
+    uint32_t mField238;                                          // +0x238
     bool mbFlag23c;                                              // +0x23c
-    uint32_t mPad240[(0x248 - 0x240) / 4];                       // +0x240
+    uint32_t mField240;                                          // +0x240
+    bool mbFlag244;                                              // +0x244
     uint32_t mSoundId248;                                        // +0x248
+
+    cGroupMovement_s00db_6e60();                                 // 0x00db6c50
 
     void FUN_00db6e60(bool bSkipPoint);                          // 0x00db6e60 (ret 4)
     void FUN_00db6ef0(cLocomotiveObject_s00db_6e60* loco);                  // 0x00db6ef0 (ret 4)
@@ -14966,48 +15001,11 @@ float __cdecl FUN_00db65a0(void* citizen_, void* a2, void* a3, u32 nFlags, char*
 }
 
 // @ 0x00db6c50
-void* __fastcall FUN_00db6c50(void* self_)
+cGroupMovement_s00db_6e60::cGroupMovement_s00db_6e60()
+    : mGoal(g_169f3b8_s00db_6e60), mGoalDirection(g_169f3b8_s00db_6e60), mf1ac(0.0f), mf1b0(0.25f), mf1b4(1.0f),
+      mf1b8(1.0f), mf1bc(1.5f), mfRangeSq(1.0f / 65536.0f), mf1c4(1.0f), mf1c8(0.0f), mFlags1cc(1), mbFlag1d0(true),
+      mbFlag1d1(true), mField238(0), mbFlag23c(true), mField240(0), mbFlag244(false), mSoundId248(0)
 {
-    char* self = (char*)self_;
-    u8    b;
-
-    ((ObjV*)self)->FUN_00ac14d0();
-    *(void**)self = VTABLE_147C2C4;
-    *(u32*)(self + 0x08) = 0;
-    *(u32*)(self + 0x0c) = 0;
-    *(u32*)(self + 0x10) = 0;
-    *(char**)(self + 0x1c) = self + 0x34;
-    *(char**)(self + 0x20) = self + 0x34;
-    *(char**)(self + 0x24) = self + 0x54;
-    *(u32*)(self + 0x30) = 0;
-    ((ObjV*)(self + 0x54))->FUN_00db5c20(&b, &b);
-
-    *(void**)(self + 0x18c) = 0;
-    *(void**)(self + 0x190) = 0;
-    *(float*)(self + 0x194) = G169F3B8;
-    *(float*)(self + 0x198) = G169F3BC;
-    *(float*)(self + 0x19c) = G169F3C0;
-    *(float*)(self + 0x1a0) = G169F3B8;
-    *(float*)(self + 0x1a4) = G169F3BC;
-    *(float*)(self + 0x1a8) = G169F3C0;
-    *(float*)(self + 0x1ac) = 0.0f;
-    *(float*)(self + 0x1b0) = G13EB8A0;
-    *(float*)(self + 0x1b4) = G1485720;
-    *(float*)(self + 0x1b8) = G1485720;
-    *(float*)(self + 0x1bc) = G1485548;
-    *(float*)(self + 0x1c0) = G147C21C;
-    *(float*)(self + 0x1c4) = G1485720;
-    *(float*)(self + 0x1c8) = 0.0f;
-    *(u32*)(self + 0x1cc) = 1;
-    *(u8*)(self + 0x1d0) = 1;
-    *(u8*)(self + 0x1d1) = 1;
-    ((ObjV*)(self + 0x1d4))->FUN_00afba10();
-    *(u32*)(self + 0x238) = 0;
-    *(u32*)(self + 0x240) = 0;
-    *(u8*)(self + 0x244) = 0;
-    *(u32*)(self + 0x248) = 0;
-    *(u8*)(self + 0x23c) = 1;
-    return self_;
 }
 
 // @ 0x00db6db0
