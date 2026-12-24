@@ -23,6 +23,7 @@ struct t_class;                   // opaque
 }
 namespace Eapd {
 struct t_atom { uint a; uint b; };        // 8 bytes
+struct t_menu;
 }
 namespace Eapd {
 struct TX {                       // generic object with the common tail
@@ -46,13 +47,13 @@ extern "C" byte      FUN_00a47f30(t_class* c, void* fn) throw(...);             
 namespace Eapd {
 }
 namespace Eapd {
-void* menu_new(int argc, t_atom* argv);                               // 0x00a618c0
+void* menu_new(void* a1, void* a2, int argc, t_atom* argv);                               // 0x00a618c0
 }
 namespace Eapd {
 void  menu_free(TX* x);                                               // 0x00a619c0
 }
 namespace Eapd {
-int   menu_float(TX* x, float f);                                     // 0x00a619e0
+bool  menu_float(t_menu* x, float f);                                 // 0x00a619e0
 }
 namespace Eapd {
 bool  menu_list(TX* x, t_symbol s, int argc, t_atom* argv);           // 0x00a61ad0

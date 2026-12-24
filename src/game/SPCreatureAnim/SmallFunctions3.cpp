@@ -2,20 +2,28 @@
 #include <new>
 #include "SPCreatureAnim/GaitRecord.h"
 #include "nSPCreatureAnim/GaitDynamics.h"
+#include "cSPTransform.h"
+struct SlotObj { SlotObj* CopyAssign(const SlotObj* o); };                 // 0x009a18a0 (animation.cpp)
+struct S_s009d_9620 { S_s009d_9620& operator=(const S_s009d_9620& o); };   // 0x009d9620 (gait_dynamics.cpp)
+void PopHeapIdx(S_s009d_9620* first, S_s009d_9620* last);                  // 0x009da430
+void PopHeapWord(S_s009d_9620* first, S_s009d_9620* last);                 // 0x009da4f0
+struct Rec44 { Rec44* Assign(const Rec44* src); };                         // 0x009dbfd0 (gait_record.cpp)
+struct Rec58 { Rec58* Assign(const Rec58* src); };                         // 0x009dc050 (gait_record.cpp)
+struct Rec { char d[0x1c]; Rec(const Rec& o) throw(); };                   // 0x00a093b0 (SPCreatureAnimManager.cpp)
 extern "C" int __fastcall FUN_009ce790(char* self, int edx_unused, int a4);  // 0x009ce790
 
 // @ 0x005ae5d0
-struct In_005ae5d0 { unsigned pad[14]; void init(const In_005ae5d0&); };
+struct In_005ae5d0 { unsigned pad[14]; };
 struct El_005ae5d0 { unsigned a; In_005ae5d0 b; };
 extern "C" El_005ae5d0* FUN_005ae5d0(El_005ae5d0* f, El_005ae5d0* l, El_005ae5d0* d) throw(...) {
-    for (; f != l; ++f, ++d) { d->a = f->a; d->b.init(f->b); }
+    for (; f != l; ++f, ++d) { d->a = f->a; ((cSPTransform*)&d->b)->operator=(*(const cSPTransform*)&f->b); }
     return d;
 }
 
 // @ 0x009a1c20
-struct S_009a1c20 { char d[0x1f0]; S_009a1c20& operator=(const S_009a1c20&); };
+struct S_009a1c20 { char d[0x1f0]; };
 extern "C" S_009a1c20* FUN_009a1c20(S_009a1c20* first, S_009a1c20* last, S_009a1c20* dest) throw(...) {
-    for (; first != last; ++first, ++dest) *dest = *first;
+    for (; first != last; ++first, ++dest) ((SlotObj*)dest)->CopyAssign((const SlotObj*)first);
     return dest;
 }
 
@@ -74,9 +82,9 @@ S_009bf5c0* FUN_009bf5c0(S_009bf5c0* first, S_009bf5c0* last, S_009bf5c0* dest) 
 }
 
 // @ 0x009bf600
-struct S_009bf600 { char d[0x10c]; S_009bf600& operator=(const S_009bf600&); };
+struct S_009bf600 { char d[0x10c]; };
 S_009bf600* FUN_009bf600(S_009bf600* first, S_009bf600* last, S_009bf600* dest) {
-    while (last != first) *--dest = *--last;
+    while (last != first) *(Copy108*)--dest = *(const Copy108*)--last;
     return dest;
 }
 
@@ -88,7 +96,7 @@ S_009bf640* FUN_009bf640(S_009bf640* first, S_009bf640* last, S_009bf640* dest) 
 }
 
 // @ 0x009c0d40
-struct S_009c0d40 { char d[0x10c]; void f(int); };
+struct S_009c0d40 { char d[0x10c]; void f(int source) { *(Copy108*)this = *(const Copy108*)source; } };
 void FUN_009c0d40(S_009c0d40* first, S_009c0d40* last, int arg) {
     for (; first != last; ++first) first->f(arg);
 }
@@ -157,31 +165,29 @@ extern "C" R009d7ea0* FUN_009d7ea0(R009d7ea0* r, I009d7ea0 first, I009d7ea0 last
 }
 
 // @ 0x009d9ce0
-struct S_009d9ce0 { char d[0x104]; S_009d9ce0& operator=(const S_009d9ce0&); };
+struct S_009d9ce0 { char d[0x104]; };
 extern "C" S_009d9ce0* FUN_009d9ce0(S_009d9ce0* first, S_009d9ce0* last, S_009d9ce0* dest) throw(...) {
-    for (; first != last; ++first, ++dest) *dest = *first;
+    for (; first != last; ++first, ++dest) *(S_s009d_9620*)dest = *(const S_s009d_9620*)first;
     return dest;
 }
 
 // @ 0x009da730
 struct E009da730 { char p[260]; };
 struct P009da730 { int v; };
-void cb009da730(E009da730*, E009da730*, P009da730);
 extern "C" void FUN_009da730(E009da730* first, E009da730* last, P009da730 pred) throw(...) {
-  for (; last - first > 1; --last) cb009da730(first, last, pred);
+  for (; last - first > 1; --last) ((void (*)(E009da730*, E009da730*, P009da730))(void (*)(S_s009d_9620*, S_s009d_9620*))&PopHeapIdx)(first, last, pred);
 }
 
 // @ 0x009da800
 struct E009da800 { char p[260]; };
 struct P009da800 { int v; };
-void cb009da800(E009da800*, E009da800*, P009da800);
 extern "C" void FUN_009da800(E009da800* first, E009da800* last, P009da800 pred) throw(...) {
-  for (; last - first > 1; --last) cb009da800(first, last, pred);
+  for (; last - first > 1; --last) ((void (*)(E009da800*, E009da800*, P009da800))(void (*)(S_s009d_9620*, S_s009d_9620*))&PopHeapWord)(first, last, pred);
 }
 
 // @ 0x009dc230
 __declspec(noinline) GaitPosKey* CopyPosKeysImpl(GaitPosKey* first, GaitPosKey* last, GaitPosKey* dest) {
-    for (; first != last; ++first, ++dest) *dest = *first;
+    for (; first != last; ++first, ++dest) ((Rec44*)dest)->Assign((const Rec44*)first);
     return dest;
 }
 void __cdecl CopyPosKeys(GaitPosKey* first, GaitPosKey* last, GaitPosKey* dest) {
@@ -191,7 +197,7 @@ void __cdecl CopyPosKeys(GaitPosKey* first, GaitPosKey* last, GaitPosKey* dest) 
 // @ 0x009dc270
 struct S_009dc270 { char d[0x58]; S_009dc270& operator=(const S_009dc270&); };
 __declspec(noinline) S_009dc270* CopyRotKeysImpl(S_009dc270* first, S_009dc270* last, S_009dc270* dest) {
-    for (; first != last; ++first, ++dest) *dest = *first;
+    for (; first != last; ++first, ++dest) ((Rec58*)dest)->Assign((const Rec58*)first);
     return dest;
 }
 void __cdecl CopyRotKeys(GaitRotKey* first, GaitRotKey* last, GaitRotKey* dest) {
@@ -212,7 +218,7 @@ struct I00a09560 { S00a09560* p; S00a09560& operator*() const { return *p; } I00
   bool operator!=(const I00a09560& o) const { return p != o.p; } };
 __declspec(noinline) CursorRec* saUninitCopyImpl(CursorRec* r, I00a09560 first, I00a09560 last, S00a09560* init) {
     r->p = init;
-    for (; first != last; ++first, ++r->p) new (r->p) S00a09560(*first);
+    for (; first != last; ++first, ++r->p) new (r->p) Rec(*(const Rec*)&*first);
     return r;
 }
 

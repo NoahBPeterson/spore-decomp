@@ -12,7 +12,11 @@ extern "C" char g_14a1c08[];
 #include <new>
 #include <intrin.h>
 #include <stddef.h>
-class hkQuaternionOps;
+class hkQuaternionOps {   // defined in Havok/_at_01080000.cpp
+public:
+    void normalize();                  // 0x010821a0
+};
+class hkVector4_s0108_78b0;
 struct hkRotation_s01209f50 {  // defined in Havok/hkRotation.cpp
     void set(hkQuaternionOps const&);  // 0x010824a0
 };
@@ -129,13 +133,15 @@ class hkVector4_s00ae_f610
 { public:
     float x, y, z, w;
     void setMul(const hkVector4_s00ae_f610& a, const hkVector4_s00ae_f610& b);               // quaternion product (0x01082210)
-    void normalize();                                                  // 0x010821a0
+    __forceinline void normalize() { ((hkQuaternionOps*)this)->normalize(); }   // 0x010821a0
     void set(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
 };
 typedef hkVector4_s00ae_f610 hkQuaternion;
+class hkInertiaMatrix;
 class hkRotation_s010a6b50                                                   // 0x30 bytes
 {
 public:
+    void setMulInverse(const hkInertiaMatrix& a, const hkRotation_s010a6b50& b);   // 0x01081f20
     hkVector4_s00ae_f610 m_col[3];
     void set(const hkQuaternion& q);                               // 0x010824a0
     void setTranspose(const hkRotation_s010a6b50& r);                        // 0x01081550
@@ -144,7 +150,10 @@ class hkInertiaMatrix                                                    // 0x30
 {
 public:
     float m_el[12];
-    void setMulInverse(const hkInertiaMatrix& a, const hkRotation_s010a6b50& b);   // 0x01081f20
+    __forceinline void setMulInverse(const hkInertiaMatrix& a, const hkRotation_s010a6b50& b)   // 0x01081f20
+    {
+        ((hkRotation_s010a6b50*)this)->setMulInverse(a, b);
+    }
     void changeBasis(const hkRotation_s010a6b50& r);                         // 0x01082130
 };
 class hkTransform_s0109_8200
@@ -258,10 +267,10 @@ public:
     virtual void applyForce(float deltaTime, const hkVector4_s00ae_f610& force) = 0;         // 28
     hkInt32 m_solverData;                                                     // +0x08
 };
-class hkRigidMotion_s0109_8200 : public hkBoxMotion_s0109_8120
+class hkRigidMotion_s0108_78b0 : public hkBoxMotion_s0109_8120
 {
 public:
-    hkRigidMotion_s0109_8200(const hkVector4_s00ae_f610& position, const hkQuaternion& rotation);   // 0x01088500
+    hkRigidMotion_s0108_78b0(const hkVector4_s0108_78b0& position, const hkQuaternionOps& rotation);   // 0x01088500
     hkUint32  m_pad0c;                    // +0x0c (hkMotionState is 16-aligned)
     hkMotionState_s0109_8200 m_motionState;          // +0x10
     float     m_massInv;                  // +0xc0
@@ -271,7 +280,7 @@ public:
     hkVector4_s00ae_f610 m_linearVelocity;           // +0xd0
     hkVector4_s00ae_f610 m_angularVelocity;          // +0xe0
 };
-class hkBoxMotion : public hkRigidMotion_s0109_8200
+class hkBoxMotion : public hkRigidMotion_s0108_78b0
 {
 public:
     hkBoxMotion(const hkVector4_s00ae_f610& position, const hkQuaternion& rotation);   // 0x01098140
@@ -303,7 +312,7 @@ class hkVector4_s0109_8e50
 { public:
     float x, y, z, w;
     void setMul(const hkVector4_s0109_8e50& a, const hkVector4_s0109_8e50& b);               // quaternion product (0x01082210)
-    void normalize();                                                  // 0x010821a0
+    __forceinline void normalize() { ((hkQuaternionOps*)this)->normalize(); }   // 0x010821a0
     void setRotatedDir(const hkTransform_s0109_8e50& t, const hkVector4_s0109_8e50& v);      // inline in the binary
     void setRotatedInverseDir(const hkTransform_s0109_8e50& t, const hkVector4_s0109_8e50& v);
     void setTransformedPos(const hkTransform_s0109_8e50& t, const hkVector4_s0109_8e50& p);  // 0x01081360
@@ -558,11 +567,11 @@ static __forceinline void hkSetAll(hkVector4_s00ae_f610& v, float s)
     v.w = s;
 }
 
-class hkBoxMotionInline_01098510 : public hkRigidMotion_s0109_8200
+class hkBoxMotionInline_01098510 : public hkRigidMotion_s0108_78b0
 {
 public:
     __forceinline hkBoxMotionInline_01098510(const hkVector4_s00ae_f610& position, const hkQuaternion& rotation)
-        : hkRigidMotion_s0109_8200(position, rotation)
+        : hkRigidMotion_s0108_78b0(*(const hkVector4_s0108_78b0*)&position, *(const hkQuaternionOps*)&rotation)
     {
         hkSetAll(m_inertiaAndMassInv, 1.0f);
         m_particleMinInertiaDiagInv = -1.0f;

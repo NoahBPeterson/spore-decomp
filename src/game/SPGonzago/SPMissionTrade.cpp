@@ -7,6 +7,10 @@
 namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
 namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
 namespace SP { struct cDataSerializerGeneric; }
+namespace eastl { class allocator; template <typename T, typename Allocator> class basic_string; }
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, const unsigned int*);                 // 0x00572840
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);     // 0x00693090
 void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 
 // ---- items of slice s01347830 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -114,6 +118,9 @@ struct Attribute
 };
 }
 namespace Simulator {
+bool ReadInt32(ISerializerReadStream* pStream, void* pData);  // 0x00572810
+}
+namespace Simulator {
 template<typename T> bool Read4(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
@@ -176,11 +183,11 @@ namespace Simulator {
 namespace Simulator {
 void InitTradeOfferAttributes()
 {
-    ADD_TRADE(0, "mTradeState",    0xf38538ad, 0x1f0, Read4<int>, Write4<int>, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, AlwaysValid<int>, Simulator::ToXmlInt32)
-    ADD_TRADE(1, "mTradeItemType", 0xf38538ae, 0x1f4, Read4<int>, Write4<int>, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, AlwaysValid<int>, Simulator::ToXmlInt32)
-    ADD_TRADE(2, "mTradeKind",     0xf38538af, 0x1f8, Read4<int>, Write4<int>, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, AlwaysValid<int>, Simulator::ToXmlInt32)
-    ADD_TRADE(3, "mBoughtItem",    0xf38538b0, 0x1fc, FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, (Simulator::WriteTextFunction_t)&FormatBool8, AlwaysValid<bool>, Simulator::ToXmlBool)
-    ADD_TRADE(4, "mSoldItem",      0xf38538b1, 0x1fd, FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, (Simulator::WriteTextFunction_t)&FormatBool8, AlwaysValid<bool>, Simulator::ToXmlBool)
+    ADD_TRADE(0, "mTradeState",    0xf38538ad, 0x1f0, Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, AlwaysValid<int>, Simulator::ToXmlInt32)
+    ADD_TRADE(1, "mTradeItemType", 0xf38538ae, 0x1f4, Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, AlwaysValid<int>, Simulator::ToXmlInt32)
+    ADD_TRADE(2, "mTradeKind",     0xf38538af, 0x1f8, Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, AlwaysValid<int>, Simulator::ToXmlInt32)
+    ADD_TRADE(3, "mBoughtItem",    0xf38538b0, 0x1fc, FUN_00ac8750, FUN_00ac8780, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatBool8, AlwaysValid<bool>, Simulator::ToXmlBool)
+    ADD_TRADE(4, "mSoldItem",      0xf38538b1, 0x1fd, FUN_00ac8750, FUN_00ac8780, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatBool8, AlwaysValid<bool>, Simulator::ToXmlBool)
 }
 }  // namespace Simulator
 

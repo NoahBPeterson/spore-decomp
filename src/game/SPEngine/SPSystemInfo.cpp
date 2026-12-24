@@ -41,16 +41,18 @@ void __cdecl GetSystemInfo(SystemInfoData*);
 extern uint8_t gSystemInfoCached;
 extern uint8_t DAT_01605d34;
 extern wchar_t gEmptyString16[];
+struct BasicString { BasicString* assign(const char* first, const char* last); };
+struct BasicString8;
+BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);   // 0x00472fe0
 struct EStr {
     const char* mpBegin;
     const char* mpEnd;
     const char* mpCapacity;
     void*       mpAllocator;
     EStr() : mpBegin(((char*)gEmptyString16)), mpEnd(((char*)gEmptyString16)), mpCapacity(((char*)gEmptyString16) + 1) {}
-    EStr *assign(char const *, char const *);           // 0x454cb0
+    EStr *assign(char const *b, char const *e) { return (EStr*)((BasicString*)this)->assign(b, e); }   // 0x454cb0
     EStr& assign(const char*);                        // 0x6a4380
     EStr& append(const char*, const char*);           // 0x455d60
-    EStr& sprintf(const char*, ...);                  // 0x472fe0 (cdecl, this pushed)
     EStr& append_sprintf(const char*, ...);           // 0x5f9450 (cdecl, this pushed)
     EStr& operator=(const EStr& x) { if (&x != this) assign(x.mpBegin, x.mpEnd); return *this; }
 };
@@ -93,9 +95,9 @@ struct MEMSTATEX {
 extern "C" __declspec(dllimport) DWORD __stdcall GetModuleFileNameA(HMODULE, char*, DWORD);
 extern "C" __declspec(dllimport) void* __stdcall LocalAlloc(DWORD, DWORD);
 extern "C" __declspec(dllimport) void* __stdcall LocalFree(void*);
-DWORD __stdcall FUN_GetFileVersionInfoSizeA(const char*, DWORD*);                 // 0x11e170e
-int   __stdcall FUN_GetFileVersionInfoA(const char*, DWORD, DWORD, void*);        // 0x11e1708
-int   __stdcall FUN_VerQueryValueA(const void*, const char*, void**, DWORD*);     // 0x11e1702
+extern "C" DWORD __stdcall GetFileVersionInfoSizeA(const char*, DWORD*);                 // 0x11e170e
+extern "C" int __stdcall GetFileVersionInfoA(const char*, DWORD, DWORD, void*);        // 0x11e1708
+extern "C" int __stdcall VerQueryValueA(const void*, const char*, void**, DWORD*);     // 0x11e1702
 uint8_t* __cdecl StrIStr(uint8_t* hay, uint8_t* needle);                         // 0x92cc00
 float __cdecl GetWindowsCPUSpeed(void);                                           // 0x6b7b90
 bool  __cdecl FUN_006b80e0(void);
@@ -507,7 +509,7 @@ void __cdecl GetSystemInfo(SystemInfoData* out)
         SetStr(out->mComputerName, host);
     len = 0x100;
     if (GetUserNameW(user, &len) > 0)
-        out->mUserName.sprintf("%ls", user);
+        StrSprintf((BasicString8*)&out->mUserName, "%ls", user);
     SetLit(out->mPlatform, "Windows on X86");
 
     OSVI osvi;
@@ -580,15 +582,15 @@ void __cdecl GetSystemInfo(SystemInfoData* out)
         SetStr(out->mModulePath, path);
 
     DWORD dummy;
-    DWORD vsz = FUN_GetFileVersionInfoSizeA(path, &dummy);
+    DWORD vsz = GetFileVersionInfoSizeA(path, &dummy);
     if (vsz > 0) {
         void* data = LocalAlloc(0x40, vsz);
         if (data) {
             void* fixed;
             DWORD flen;
-            if (FUN_GetFileVersionInfoA(path, 0, vsz, data) && FUN_VerQueryValueA(data, "\\", &fixed, &flen)) {
+            if (GetFileVersionInfoA(path, 0, vsz, data) && VerQueryValueA(data, "\\", &fixed, &flen)) {
                 uint16_t* v = (uint16_t*)fixed;
-                out->mFileVersion.sprintf("%u.%u.%u.%u", (unsigned)v[5], (unsigned)v[4], (unsigned)v[7], (unsigned)v[6]);
+                StrSprintf((BasicString8*)&out->mFileVersion, "%u.%u.%u.%u", (unsigned)v[5], (unsigned)v[4], (unsigned)v[7], (unsigned)v[6]);
             }
             LocalFree(data);
         }

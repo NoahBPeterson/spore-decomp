@@ -56,19 +56,19 @@
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00926080@Trace@EA@@YAPAXI@Z  00926080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_009260c0@Trace@EA@@YAXPAX@Z  009260c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00926100@Trace@EA@@YAPAXPAX@Z  00926100  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00926120@Trace@EA@@YAHPAX@Z  00926120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00926140@Trace@EA@@YAHPAX@Z  00926140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?CriticalSectionLock@Trace@EA@@YAHPAX@Z  00926120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?CriticalSectionUnlock@Trace@EA@@YAHPAX@Z  00926140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00926160@Trace@EA@@YAXI@Z  00926160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Hash@C26190@Trace@EA@@QAEHPBD@Z  00926190  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Equal@C26190@Trace@EA@@QAE_NPBD0I@Z  009261f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Find@C26190@Trace@EA@@QAEPAXI@Z  00926300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00926340@Trace@EA@@YAXPAX@Z  00926340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?CriticalSectionDestroy@Trace@EA@@YAXPAX@Z  00926340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?Init@C26190@Trace@EA@@QAEPAU123@IIDDD@Z  00926350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00926410@Allocator@EA@@YIXPAX@Z  00926410  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_009265b0@Allocator@EA@@YI_NPAX@Z  009265b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_00926790@Allocator@EA@@YAHH@Z  00926790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_009267a0@Allocator@EA@@YAIH@Z  009267a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_009267c0@Allocator@EA@@YAHPAH@Z  009267c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?ChunkToMemory@Allocator@EA@@YAHH@Z  00926790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?PadRequest@Allocator@EA@@YAIH@Z  009267a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?PreviousChunk@Allocator@EA@@YAHPAH@Z  009267c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_009267e0@Allocator@EA@@YIIH@Z  009267e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_009267f0@Allocator@EA@@YAHI@Z  009267f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?LockedAligned@cSPMemPool_s00927be0@mig_00927be0@@QAEPAXHHHHHHHH@Z  00928a30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

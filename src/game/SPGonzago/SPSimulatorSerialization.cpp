@@ -12,27 +12,24 @@
 
 // Type-name strings the retail XML writers receive (relocated addresses).
 extern "C" wchar_t g_13f5890[];
-extern "C" wchar_t g_13f58a0[];
+extern wchar_t g_wstrBool[];                 // 0x013f58a0  L"bool"
 extern "C" wchar_t g_13f6230[];
 extern "C" wchar_t g_13f6240[];
 extern "C" wchar_t g_13f3ab0[];
 extern "C" wchar_t g_145a188[];
 extern "C" wchar_t g_145a1a0[];
 extern "C" wchar_t g_145ba2c[];
-extern "C" wchar_t g_145ba48[];
+extern "C" unsigned int DAT_0145ba48[];      // 0x0145ba48  L"EA::ResourceMan::Key"
 extern "C" wchar_t g_1401158[];   // L"uint32_t"
 
 // Typed XML value writers and raw key helpers (no recovered names).
-extern "C" bool FUN_00595320(void* data, const char* name, int flags, const wchar_t* type);
-extern "C" bool FUN_005954f0(void* data, const char* name, int flags, const wchar_t* type);
-extern "C" bool FUN_00ae5360(void* data, const char* name, int flags, const wchar_t* type);
-extern "C" bool FUN_00ae5530(void* data, const char* name, int flags, const wchar_t* type);
 extern "C" void FUN_00ae2ed0(Simulator::ISerializerReadStream* stream, void* data);
 extern "C" void FUN_00ae2e40(Simulator::ISerializerWriteStream* stream, void* data);
-extern "C" void FUN_00b31780(Simulator::ISerializerReadStream* stream, void* data);
 extern "C" void FUN_00b318d0(Simulator::ISerializerWriteStream* stream, void* data);
 
 namespace EA { namespace ResourceMan { class Record; } }
+int* FUN_00b31780(void* stream, int* data);
+namespace s00adf840 { struct Sim { int enterMode(int mode, unsigned char a2, unsigned char a3, unsigned char a4, int a5); }; }  // 0x00adfd60
 
 // XML element writer interface used by ToXmlObjectPtr.
 
@@ -185,7 +182,6 @@ struct cTriggerMgr {
     unsigned char f15f;
     char pad_160[0x1a8 - 0x160];
     unsigned f1a8;
-    int FUN_00adfd60(int a, int b, int c, int d, int e);  // 0x00adfd60
     int PostTrigger(int a1, int a2, int a3, unsigned* a4, int a5, int a6);
 };
 int cTriggerMgr::PostTrigger(int a1, int a2, int a3, unsigned* a4, int a5, int a6)
@@ -202,7 +198,7 @@ int cTriggerMgr::PostTrigger(int a1, int a2, int a3, unsigned* a4, int a5, int a
         f1a8 = (unsigned)p[0] | ((unsigned)p[1] << 8) | ((unsigned)p[2] << 16) | ((unsigned)p[3] << 24);
     }
 
-    return FUN_00adfd60(r, a2, a3, a5, a6);
+    return ((s00adf840::Sim*)this)->enterMode(r, a2, a3, a5, a6);
 }
 
 // @ 0x00ae3310
@@ -272,7 +268,7 @@ extern "C" bool ReadKey_00ae3430(ISerializerReadStream* stream, void* data) thro
 // @ 0x00b26970
 bool ReadGameTime(ISerializerReadStream* stream, void* data)
 {
-    FUN_00b31780(stream, data);
+    FUN_00b31780(stream, (int*)data);
     return true;
 }
 
@@ -512,19 +508,19 @@ bool ToXmlInt32(void* out, const char* name, int flags)
 // @ 0x0057ce00
 bool ToXmlBool(void* out, const char* name, int flags)
 {
-    return ContainerWriter::WriteTypedValue<ContainerWriter::BoolType>(static_cast<ContainerWriter::Writer*>(out), name, reinterpret_cast<const bool*>(flags), g_13f58a0);
+    return ContainerWriter::WriteTypedValue<ContainerWriter::BoolType>(static_cast<ContainerWriter::Writer*>(out), name, reinterpret_cast<const bool*>(flags), g_wstrBool);
 }
 
 // @ 0x00595a50
 bool ToXmlBoolFlag(void* out, const char* name, int flags)
 {
-    return FUN_00595320(out, name, flags, g_13f6230);
+    return ContainerWriter::WriteTypedValue<ContainerWriter::Uint8Type>(static_cast<ContainerWriter::Writer*>(out), name, reinterpret_cast<const unsigned char*>(flags), g_13f6230);
 }
 
 // @ 0x00595a70
 bool ToXmlInt64(void* out, const char* name, int flags)
 {
-    return FUN_005954f0(out, name, flags, g_13f6240);
+    return ContainerWriter::WriteTypedValue<ContainerWriter::Uint64Type>(static_cast<ContainerWriter::Writer*>(out), name, reinterpret_cast<const unsigned __int64*>(flags), g_13f6240);
 }
 
 // @ 0x00acbb80
@@ -548,13 +544,13 @@ bool ToXmlInt32x4(void* out, const char* name, int flags)
 // @ 0x00ae5700
 bool ToXmlKeyList(void* out, const char* name, int flags)
 {
-    return FUN_00ae5360(out, name, flags, g_145ba2c);
+    return ContainerWriter::WriteTypedValue<ContainerWriter::ValueType<float[4]> >(static_cast<ContainerWriter::Writer*>(out), name, reinterpret_cast<const float (*)[4]>(flags), g_145ba2c);
 }
 
 // @ 0x00ae5720
 bool ToXmlResourceKey(void* out, const char* name, int flags)
 {
-    return FUN_00ae5530(out, name, flags, g_145ba48);
+    return ContainerWriter::WriteTypedValue<ContainerWriter::ValueType<unsigned int[3]> >(static_cast<ContainerWriter::Writer*>(out), name, reinterpret_cast<const unsigned int (*)[3]>(flags), (const wchar_t*)DAT_0145ba48);
 }
 
 }  // namespace Simulator

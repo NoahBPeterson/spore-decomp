@@ -54,6 +54,9 @@ struct BoundingBox {  // defined in SPGonzago/SPGonzagoPhysics.cpp
 };
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cLocalInputState;
+class cSPEditorHandle { public: void Shutdown(); };  // 0x0047e2c0
+struct cSPEditorBlock_s004a_7c30;
+void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30* block, unsigned int a, unsigned char b);  // 0x004a7f30
 extern float kMul_13f6a24;
 #pragma intrinsic(fabs)
 
@@ -250,7 +253,7 @@ class cSPEditorHandle_s005a_7d00 : public EA::COM::IUnknown32_s005a_7d00, public
 public:
     cSPEditorHandle_s005a_7d00();
     virtual ~cSPEditorHandle_s005a_7d00();
-    void Shutdown();  // 0x0047e2c0
+    __forceinline void Shutdown() { ((::cSPEditorHandle*)this)->Shutdown(); }
     void Init(void* p, int a, int b, int c);  // 0x0047db30
     char pad[0x10 - 0xc];
     cSPEditorBlock_s005a_7d00* mBlock;     // +0x10
@@ -877,11 +880,18 @@ public:
 };
 struct cEditorModelBase_s005a9bc0;
 typedef eastl::vector_s005a_8d20<EA::AutoRefCount_s005a_8d20<cEditorBlock_s005a9bc0> > BlockList_s005a9bc0;
-void GetBlockPile(cEditorModelBase_s005a9bc0* model, BlockList_s005a9bc0* blocks, int flags);    // 0x0048C790
+extern "C" void FUN_0048c790(int, int, int) throw(...);
+__forceinline void GetBlockPile(cEditorModelBase_s005a9bc0* model, BlockList_s005a9bc0* blocks, int flags)
+{
+    FUN_0048c790((int)model, (int)blocks, flags);
+}
 void SelectBlocks(cEditorModelBase_s005a9bc0* model, BlockList_s005a9bc0* blocks);                // 0x004961D0
 void SnapBlocks(cEditorModelBase_s005a9bc0* model, BlockList_s005a9bc0* blocks);                 // 0x004A8860
 namespace SP { namespace EditorUtils {
-void SetSymmetricBlocksUIState(cEditorModelBase_s005a9bc0* model, BlockList_s005a9bc0* blocks, int state);  // 0x004A7F30
+__forceinline void SetSymmetricBlocksUIState(cEditorModelBase_s005a9bc0* model, BlockList_s005a9bc0* blocks, int state)
+{
+    ::SetSymmetricBlocksUIState((::cSPEditorBlock_s004a_7c30*)model, (unsigned int)blocks, (unsigned char)state);
+}
 }}
 struct cEditorModelBase_s005a9bc0 { char pad_0[0x28]; cEditorBlock_s005a9bc0* mpActiveBlock; };
 class cEditorSelectionHandler_s005a9bc0 {
@@ -1309,6 +1319,16 @@ bool __cdecl F4902c0(Block* b, Handle* h);  // 0x004902c0
 }  // namespace mig5ac950
 
 // ---- support for the functions moved from slice s005ae870 ----
+namespace m00435d40 { class Entity { public: bool HasAnyBlockFlag(); }; }
+namespace mig_0044f240 { class D_0044f240; }
+namespace SP {
+class cSPEditorBlock_s0048_8600;
+class cSPEditorBlock_s0048_a4e0;
+class cSPEditorLimbJoint_s0048_a4e0;
+class cSPEditorLimbStructure_s0048_8600 { public: void BuildLimb(cSPEditorBlock_s0048_8600* block, bool isBase, bool b); };
+class cSPEditorLimbStructure_s0048_9530 { public: void Rebuild(mig_0044f240::D_0044f240* block); };
+class cSPEditorLimbStructure_s0048_a4e0 { public: cSPEditorLimbJoint_s0048_a4e0* FindJoint(cSPEditorBlock_s0048_a4e0* block); };
+}
 namespace mig5ae870 {
 
 
@@ -1317,16 +1337,25 @@ struct cSPEditorHandle_s005ae870 {
 };
 struct cSPEditorLimbStructure_s005ae870 {
     cSPEditorLimbStructure_s005ae870* Ctor();   // 0x00488850
-    void* BuildLimb(void* block, bool isEmpty, void* joint);  // 0x004891a0
-    void* Joints(void* block);   // 0x0048b2c0
-    void* Rebuild(void* block);  // 0x004898a0
+    __forceinline void BuildLimb(void* block, bool isEmpty, void* joint)
+    {
+        ((SP::cSPEditorLimbStructure_s0048_8600*)this)->BuildLimb((SP::cSPEditorBlock_s0048_8600*)block, isEmpty, joint != 0);
+    }
+    __forceinline void* Joints(void* block)
+    {
+        return ((SP::cSPEditorLimbStructure_s0048_a4e0*)this)->FindJoint((SP::cSPEditorBlock_s0048_a4e0*)block);
+    }
+    __forceinline void Rebuild(void* block)
+    {
+        ((SP::cSPEditorLimbStructure_s0048_9530*)this)->Rebuild((mig_0044f240::D_0044f240*)block);
+    }
 };
 struct cSPEditorBlock_s005ae870 {
     char pad0[0x33c];
     cSPEditorBlock_s005ae870* mParentBlock;   // +0x33c
     char pad340[0xa0];
     cSPEditorLimbStructure_s005ae870* mSkinRegion;  // +0x3e0
-    bool HasAnyBlockFlag();   // 0x00435d40
+    __forceinline bool HasAnyBlockFlag() { return ((m00435d40::Entity*)this)->HasAnyBlockFlag(); }
 };
 struct ManipImplA { void* Ctor(); };  // 0x005a8580
 struct ManipImplB { void* Ctor(); };  // 0x005a8e30

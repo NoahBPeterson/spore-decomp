@@ -3,7 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb394[];
+extern "C" void* g_13eb394[];
 extern "C" char g_147f5c4[];
 extern "C" char g_147f5c8[];
 extern "C" char g_147f5d8[];
@@ -46,6 +46,7 @@ struct cStarPickState {  // defined in SPGonzago/_at_00ba0000.cpp
     bool HasKey(cSortTriple const*);  // 0x00ba9f80
 };
 struct cSPUIAssetBrowserLaunch;
+struct Key;
 extern "C" void FUN_0064a990(cSPUIAssetBrowserLaunch*) throw(...);  // 0x0064a990
 extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 
@@ -68,7 +69,8 @@ namespace SP {
 struct IEmpty {};
 }
 namespace SP {
-extern wchar_t gEmptyString16[];                       // 0x01667bac `?gEmptyString16@eastl@@3PA_WA`
+} extern wchar_t gEmptyString16[];  // 0x01667bac
+namespace SP {
 }
 namespace SP {
 void __cdecl FreeArray(void* block);                   // 0x00f47380 operator delete[]
@@ -250,7 +252,9 @@ namespace SP {
 extern "C" void* FUN_006abeb0(uint32_t size) throw(...);                 // 0x006abeb0
 }
 namespace SP {
-void AutoSizeWindowForText(IWinX* pWindow, int a, int b);   // 0x00806600
+} extern "C" void __cdecl AutoSizeWindowForText_00806e40(void* window, int32_t a, int32_t b) throw(...); // 0x00806e40
+namespace SP {
+__forceinline void AutoSizeWindowForText(IWinX* pWindow, int a, int b) { AutoSizeWindowForText_00806e40(pWindow, a, b); }
 }
 namespace SP {
 struct IQueryable {
@@ -312,7 +316,7 @@ public:
 };
 }
 namespace SP {
-extern cDirectPropertyList_s00dd_1280* gAppProperties;             // 0x015fd918
+extern cDirectPropertyList* sAppProperties;                        // 0x015fd918
 }
 namespace SP {
 struct cUIPropertyList {                                // 0x24 bytes, built on the stack
@@ -325,7 +329,7 @@ namespace SP {
 void __fastcall FUN_00644b10(cUIPropertyList* pList);   // ctor
 }
 namespace SP {
-void __fastcall FUN_00644b60(cUIPropertyList* pList);   // dtor
+
 }
 namespace SP {
 }
@@ -394,7 +398,7 @@ void* __cdecl FUN_004df420();                           // 0x004df420
 namespace SP {
 }
 namespace SP {
-struct cEmpire_s00c3_2980 { bool HasCaptainKeyAncestor(int* pKey); };   // 0x00c328c0
+struct cEmpire_s00c3_2980 { bool HasCaptainKeyAncestor(const ::Key& key); };   // 0x00c328c0
 }
 namespace SP {
 struct cStarPickState_s00ba9f80 { };   // 0x00ba9f80
@@ -408,7 +412,7 @@ struct cPlayerProfile {
 };
 }
 namespace SP {
-bool __cdecl FUN_00b5ca70();                            // 0x00b5ca70
+extern "C" bool __cdecl FUN_00b5ca70() throw(...);                            // 0x00b5ca70
 }
 namespace SP {
 struct cObjectTemplateDB : VPad<30, IEmpty> {
@@ -492,7 +496,7 @@ extern char gBanObjectVtbl3[];   // 0x0147ccfc
 namespace SP {
 }
 namespace SP {
-extern char gBanObjectBase1[];   // 0x013eb394
+
 }
 namespace SP {
 }
@@ -520,8 +524,8 @@ extern uint32_t     g_SpyglassTextTarget;                    // 0x015a4bac
 #define PV(n) virtual void pv##n();
 void* __cdecl FUN_0067cab0();                               // 0x0067cab0  cursor table singleton
 extern "C" void* __cdecl FUN_006abeb0(uint32_t size) throw(...);                   // 0x006abeb0  operator new
-void* __cdecl FUN_00bcc330();                                // 0x00bcc330  (callers pass this in ecx)
-extern "C" void  __cdecl AutoSizeWindowForText_00806e40(void* window, int32_t a, int32_t b) throw(...); // 0x00806e40 AutoSizeWindowForText
+
+
 struct TwoRef;
 extern "C" ::cSPUILayout* __fastcall FUN_00810000(void* mem);   // 0x00810000 cSPUILayout::cSPUILayout() (left as FUN_: a real constructor call adds an EH frame retail lacks)
 ::cSPUILayout* g_pSpyglassLayout = 0;                       // 0x015a4bc0
@@ -546,8 +550,11 @@ struct cGameObject {                                          // the caller's ob
 };
 struct cSPCreatureBase_s00e0_94f0 {
 };
-struct cCreatureOrWhatever {                                  // second kind queried by 0x00e09910
+struct cCreatureOrWhatever_s00bc_c330 {
     void* FUN_00bcc330();                                     // 0x00bcc330 (thiscall, returns pointer)
+};
+struct cCreatureOrWhatever {                                  // second kind queried by 0x00e09910
+    __forceinline void* FUN_00bcc330() { return ((cCreatureOrWhatever_s00bc_c330*)this)->FUN_00bcc330(); }
 };
 struct cThirdKindBase {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
@@ -574,7 +581,8 @@ struct TwoRef {                                   // 0x48-byte launch descriptor
     uint8_t  mFlag24;                                         // +0x24
     uint8_t  mPad25[0x23];                                    // +0x25
     void Construct();                                         // 0x00644b10
-    void Destroy();                                           // 0x00644b60
+    void Release2();                                          // 0x00644b60
+    __forceinline void Destroy() { Release2(); }
 };
 template <class T>
 inline void AssignRef(T*& dst, T* src)
@@ -646,8 +654,8 @@ void cUIBanningContent::Init()
 {
     if (!gbBanCursorsRegistered) {
         gbBanCursorsRegistered = true;
-        CursorManager()->AddCursor(0x5ecbdffd, L"cursor-ban-mode", 1, 0, 0);
-        CursorManager()->AddCursor(0xf212a38b, L"cursor-ban-content", 1, 0, 0);
+        ((::CursorTableView*)CursorManager())->AddCursor(0x5ecbdffd, L"cursor-ban-mode", 1, 0, 0);
+        ((::CursorTableView*)CursorManager())->AddCursor(0xf212a38b, L"cursor-ban-content", 1, 0, 0);
     }
     if (!gBanLayout.get()) {
         ::cSPUILayout* pLayout;
@@ -741,7 +749,7 @@ int cUIBanningContent::GetBannabilityState(int* pKey)
         tUiKey* key = &((cPlayerInventory*)pSpaceGame->GetPlayerInventory())->mKey;
         if ((key->mId == (uint32_t)pKey[0] && key->mGroup == (uint32_t)pKey[1] &&
              key->mName == (uint32_t)pKey[2]) ||
-            ((cEmpire_s00c3_2980*)SP::GetPlayerEmpire())->HasCaptainKeyAncestor(pKey))
+            ((cEmpire_s00c3_2980*)SP::GetPlayerEmpire())->HasCaptainKeyAncestor(*(const ::Key*)pKey))
             result = 3;
     }
     if (((cStarPickState*)SP::StarManager())->HasKey((cSortTriple const*)pKey))
@@ -775,7 +783,7 @@ void __fastcall FUN_00dd1670(cBanUiObject* pObject)
         pObject->mpFirst->Release();
     pObject->mpVtbl3 = ((char*)kRefCountBaseVtbl);
 
-    pObject->mpVtbl2 = gBanObjectBase1;
+    pObject->mpVtbl2 = g_13eb394;
     pObject->mpVtbl1 = vtbl_cEditorResource;
 }
 }  // namespace SP
@@ -949,7 +957,7 @@ void cUIBanningContent::ShowConfirmationDialog(IQueryable* pObject)
     if (!pName || pKey[0] == 0)
         return;
 
-    if (((SP::cDirectPropertyList*)gAppProperties)->BoolProp(0x9e076129)) {
+    if (sAppProperties->BoolProp(0x9e076129)) {
         cUIPropertyList list;
         FUN_00644b10(&list);
         list.mPropertyId = 0x578c04fa;
@@ -957,7 +965,7 @@ void cUIBanningContent::ShowConfirmationDialog(IQueryable* pObject)
         list.mKey.mGroup = (uint32_t)pKey[1];
         list.mKey.mName = (uint32_t)pKey[2];
         FUN_0064a990((cSPUIAssetBrowserLaunch*)&list);
-        FUN_00644b60(&list);
+        ((::TwoRef*)&list)->Destroy();
         return;
     }
 
@@ -1107,7 +1115,7 @@ void cFourBaseObject::Destroy()
         ((cRefObject2*)mField18)->Release();
     }
     mField0C = (void*)kRefCountBaseVtbl;
-    mField08 = (void*)g_13eb394;
+    mField08 = g_13eb394;
     mField04 = (void*)vtbl_cEditorResource;
 }
 

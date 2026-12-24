@@ -1,0 +1,11 @@
+{
+  "rw::graphics::Mesh": {
+    "extra_methods": [
+      {
+        "decl": "void SetNumIndices(unsigned int)",
+        "evidence": "out-of-line 0x011f96b0, defined in RenderWare/rwgdrvmesh.cpp and called by SPTerrain/_at_00fa0000.cpp"
+      }
+    ],
+    "evidence": "layout unchanged"
+  }
+}

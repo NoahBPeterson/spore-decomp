@@ -15,7 +15,6 @@
 extern wchar_t gEmptyString16[];
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" const char kAllocNameUI[];
-extern "C" wchar_t gEmptyStringWEnd[];
 struct Str16 {  // defined in SPEditors/MoreSmallFunctions.cpp
     Str16& f(wchar_t const*, wchar_t const*);  // 0x00672750
 };
@@ -26,8 +25,9 @@ struct ResourceRequest_s0083_6480 {  // defined in Spui/SmallFunctions.cpp
 void operator delete[](void*);  // 0x00f47380
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+    void AllocateSelf(unsigned int);  // 0x00429760
 };
-struct string {  // defined in SPGonzago/InteractionAgent.cpp
+struct MapStr {  // defined in SPGonzago/InteractionAgent.cpp
     void set_capacity(unsigned int);  // 0x0047d240
 };
 struct WideFixedBuf {  // defined in SPBake/SPEditorBaker.cpp
@@ -51,7 +51,10 @@ void* operator new[](unsigned int, char const*, int, unsigned int, char const*, 
 const wchar_t* gDataUriPrefix = L"data:";   // 0x01548788
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, size_t);
 void  __cdecl memmove_1(void*, const void*, uint32_t);                     // 0x013cc480 msvcr90!memmove
-void  __cdecl EncodeBase64String(const void* src, void* dst);              // 0x00941a10
+namespace port_00941a10 {  // defined in UTFSpore_Win32/Base64.cpp
+struct String;
+bool __cdecl Base64EncodeString(const String& source, String& dest);
+}
 template <typename T> inline const T& RawFixedMax(const T& a, const T& b) { return (a < b) ? b : a; }
 struct RawFixed {
     uint8_t* mBegin;      // +0x00
@@ -60,7 +63,7 @@ struct RawFixed {
     int      mAllocator;  // +0x0c
     uint8_t* mBuffer;     // +0x10
 
-    void Init(const RawFixed& other);                 // 0x00836850
+    void Init(const RawFixed& other);
     RawFixed& Assign(const void* first, const void* last); // 0x00836910
     void AppendRange(const void* first, const void* last); // 0x0045f430
     RawFixed* AssignCStr(const wchar_t* s);           // 0x008369e0
@@ -83,8 +86,8 @@ struct RawFixed {
     void Construct32(const wchar_t* s);    // 0x006743f0
     void Reset1024(int n);                 // 0x006726f0
     void Reset32(int n);                   // 0x008366e0
-    unsigned FindCh(wchar_t ch, unsigned pos);          // 0x008364c0
-    int      RFindCh(wchar_t ch, int pos);              // 0x00836500
+    unsigned FindCh(wchar_t ch, unsigned pos);
+    int      RFindCh(wchar_t ch, int pos);
     unsigned FindStr(const wchar_t* s, unsigned pos);   // 0x00608340
     void     MakeLower();                               // 0x005e8e80
 };
@@ -123,15 +126,17 @@ static unsigned int CharStrlen(const wchar_t* p) {
     return (unsigned int)(e - p);
 }
 template <typename T> static const T& max_alt(const T& a, const T& b) { return a < b ? b : a; }
+struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
+    void AppendString(const wchar_t* s);  // 0x00599bb0
+};
 struct WString {
     wchar_t* mpBegin;     // +0x00
     wchar_t* mpEnd;       // +0x04
     wchar_t* mpCapacity;  // +0x08
     uint32_t mAllocator;  // +0x0c
 
-    WString& operator+=(const wchar_t* s);                            // 0x00599bb0
-    WString &AppendChar(unsigned int count, unsigned short c);                   // 0x0042d2e0
-    WString* AllocateSelf(uint32_t n);                                // 0x00429760
+    WString& operator+=(const wchar_t* s) { ((UrlString_s0059_9bb0*)this)->AppendString(s); return *this; }
+    WString &append(unsigned int count, unsigned short c);                   // 0x0042d2e0
     WString& operator=(const WString& other);                        // 0x0056e2d0
 
     ~WString() {
@@ -248,6 +253,11 @@ struct MemoryStream {
     virtual void Write(const void* data, unsigned size); // +0x38
     MemoryStream* Construct(void* a, void* b, const char* name);  // 0x0093c270
 };
+namespace eastl {  // defined in SPGonzago/SPCastingManager.cpp
+struct WideFixedStr {
+    void SetCapacity(uint32_t);  // 0x004c29c0
+};
+}
 struct WideString256 {
     wchar_t* mpBegin;      // +0x00
     wchar_t* mpEnd;        // +0x04
@@ -269,7 +279,7 @@ struct WideString256 {
         if ((((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2) && mpBegin && mpBegin != mpBuffer)
             operator delete[](mpBegin);
     }
-    void set_capacity(unsigned n);                       // 0x004c29c0
+    void set_capacity(unsigned n) { ((eastl::WideFixedStr*)this)->SetCapacity(n); }
     void append(unsigned n, wchar_t c);                  // 0x004c1ff0
 };
 struct CharString {
@@ -289,7 +299,10 @@ struct CharString {
     }
     void append(const char* first, const char* last);    // 0x00455d60
 };
-bool __cdecl Base64DecodeString(int* src, int* dst);     // 0x00941af0
+namespace port_00941af0 {  // defined in UTFSpore_Win32/Base64.cpp
+struct String;
+bool __cdecl Base64DecodeString(const String& source, String& dest);
+}
 template <int N>
 struct WideFixed {
     wchar_t* mpBegin;
@@ -305,7 +318,7 @@ struct cDataURI_s0083_7820 {
     WideFixed<1024> mValue;      // +0x58
     bool            mbBase64;    // +0x86c
 
-    cDataURI_s0083_7820(const wchar_t* p);  // 0x008371e0
+    cDataURI_s0083_7820(const wchar_t* p) { ((cDataURI*)this)->cDataURI::cDataURI(p); }
     ~cDataURI_s0083_7820() {
         if ((((int)((char*)mValue.mpCapacity - (char*)mValue.mpBegin) & -2) > 2) &&
             mValue.mpBegin && mValue.mpBegin != mValue.mpBuffer)
@@ -342,8 +355,6 @@ struct CharFixed32 {
     ~CharFixed32() {
         if ((c - a) > 1 && a && a != e) operator delete[](a);
     }
-    void Reserve2(unsigned n);                            // 0x00837230
-    CharFixed32* AppendN(unsigned count, unsigned char ch); // 0x00837270
 };
 struct EStr {
     wchar_t* mpBegin;      // +0x00
@@ -353,7 +364,7 @@ struct EStr {
     wchar_t* mpInline;     // +0x10
     wchar_t  mBuf[0x20];   // +0x14
 
-    EStr* Construct(const wchar_t* src);                  // 0x006743f0
+    EStr* Construct(const unsigned short* src);           // 0x006743f0
     unsigned find(const wchar_t* needle, unsigned pos);   // 0x00608340
     ~EStr() {
         if ((((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2) && mpBegin && mpBegin != mpInline)
@@ -381,8 +392,12 @@ struct cSPUInHandler {
 };
 // ---- items of slice s00837820 end
 
+__forceinline void RawFixed::Init(const RawFixed& other) { ((BoolVec*)this)->Init(*(const BoolVec*)&other); }
+__forceinline unsigned RawFixed::FindCh(wchar_t ch, unsigned pos) { return ((string16*)this)->FindFrom((uint16_t)ch, pos); }
+__forceinline int RawFixed::RFindCh(wchar_t ch, int pos) { return ((string16*)this)->ReverseFind((uint16_t)ch, pos); }
+
 // @ 0x008364c0
-int string16::FindFrom(uint16_t c, uint32_t position)
+__declspec(noinline) int string16::FindFrom(uint16_t c, uint32_t position)
 {
     if (position < (uint32_t)(mpEnd - mpBegin)) {
         const uint16_t* pResult = mpBegin + position;
@@ -393,7 +408,7 @@ int string16::FindFrom(uint16_t c, uint32_t position)
 }
 
 // @ 0x00836500
-int string16::ReverseFind(uint16_t c, uint32_t position)
+__declspec(noinline) int string16::ReverseFind(uint16_t c, uint32_t position)
 {
     const uint32_t nLength = (uint32_t)(mpEnd - mpBegin);
     if (nLength) {
@@ -417,7 +432,7 @@ void BoolVec::ReserveBuffer(uint32_t n)
     } else {
         mpBegin = (uint8_t*)&reinterpret_cast<wchar_t&>(gEmptyString16);
         mpEnd = (uint8_t*)&reinterpret_cast<wchar_t&>(gEmptyString16);
-        mpCapacity = (uint8_t*)&reinterpret_cast<wchar_t&>(gEmptyStringWEnd);
+        mpCapacity = (uint8_t*)((char*)gEmptyString16 + 1);
     }
 }
 
@@ -452,7 +467,7 @@ uint32_t ResFinder::FindByExt(wchar_t* name)
 }
 
 // @ 0x00836850
-BoolVec* BoolVec::Init(const BoolVec& other)
+__declspec(noinline) BoolVec* BoolVec::Init(const BoolVec& other)
 {
     mpBegin = 0;
     mpEnd = mpBegin;
@@ -645,13 +660,13 @@ void RawFixed::Reserve(uint32_t n)
 }
 
 // @ 0x008371e0
-cDataURI::cDataURI(const wchar_t* p)
+__declspec(noinline) cDataURI::cDataURI(const wchar_t* p)
 {
     init(p);
 }
 
 // @ 0x00837230
-void RawFixed::Reserve2(uint32_t n)
+__declspec(noinline) void RawFixed::Reserve2(uint32_t n)
 {
     uint32_t size = (uint32_t)(mEnd - mBegin);
     uint32_t need = max_alt(n, size) + 1;
@@ -661,7 +676,7 @@ void RawFixed::Reserve2(uint32_t n)
 }
 
 // @ 0x00837270
-RawFixed* RawFixed::AppendN(uint32_t count, uint8_t ch)
+__declspec(noinline) RawFixed* RawFixed::AppendN(uint32_t count, uint8_t ch)
 {
     // eastl::basic_string::append(size_type n, value_type c)
     const uint32_t nLength = (uint32_t)(mEnd - mBegin);
@@ -706,7 +721,7 @@ WString* __cdecl PackDataIntoURIString(WString* out, const uint8_t* data, uint32
         out->mpBegin = 0;
         out->mpEnd = 0;
         out->mpCapacity = 0;
-        out->AllocateSelf(1);
+        ((WStr_s0042_92a0*)out)->AllocateSelf(1);
         memcpy(out->mpBegin, ((char*)gEmptyString16), 0);
         out->mpEnd = out->mpBegin;
         *out->mpBegin = 0;
@@ -734,7 +749,7 @@ WString* __cdecl PackDataIntoURIString(WString* out, const uint8_t* data, uint32
         uri += charset;
     }
     if (base64) uri += L";base64";
-    uri.AppendChar(1, L',');
+    uri.append(1, L',');
 
     const uint8_t* p = data;
     uint32_t n = len;
@@ -751,7 +766,7 @@ WString* __cdecl PackDataIntoURIString(WString* out, const uint8_t* data, uint32
         bin.mpEnd = ((char*)gEmptyString16);
         ((Str8*)&bin)->resize(len);
         memcpy(bin.mpBegin, data, len);
-        EncodeBase64String(&bin, &b64);
+        port_00941a10::Base64EncodeString((const port_00941a10::String&)bin, (port_00941a10::String&)b64);
         p = (const uint8_t*)b64.mpBegin;
         n = (uint32_t)(b64.mpEnd - b64.mpBegin);
     }
@@ -764,7 +779,7 @@ WString* __cdecl PackDataIntoURIString(WString* out, const uint8_t* data, uint32
         for (; p < limit; p += 2) {
             uint16_t u = *(const uint16_t*)p;
             if (Unreserved((uint8_t)u)) {
-                uri.AppendChar(1, (wchar_t)u);
+                uri.append(1, (wchar_t)u);
             } else {
                 temp[0] = L'%';
                 temp[1] = HexDigit(u >> 12);
@@ -779,7 +794,7 @@ WString* __cdecl PackDataIntoURIString(WString* out, const uint8_t* data, uint32
         for (; p < end; ++p) {
             uint8_t b = *p;
             if (Unreserved(b)) {
-                uri.AppendChar(1, (wchar_t)(int8_t)b);
+                uri.append(1, (wchar_t)(int8_t)b);
             } else {
                 temp[0] = L'%';
                 temp[1] = HexDigit(b >> 4);
@@ -835,7 +850,7 @@ bool cDataURI_s0083_7820::GetStream(void** out)
     if (mbBase64) {
         CharString encoded;
         unsigned n = (unsigned)(decoded.mpEnd - decoded.mpBegin) + 1;
-        if (n > 1) ((string*)&encoded)->set_capacity(n);
+        if (n > 1) ((MapStr*)&encoded)->set_capacity(n);
         const wchar_t* q = decoded.mpBegin;
         const wchar_t* qe = decoded.mpEnd;
         while (q < qe) {
@@ -848,7 +863,7 @@ bool cDataURI_s0083_7820::GetStream(void** out)
             encoded.append(buf, buf + i);
         }
         CharString plain;
-        if (!Base64DecodeString((int*)&encoded, (int*)&plain)) {
+        if (!port_00941af0::Base64DecodeString((const port_00941af0::String&)encoded, (port_00941af0::String&)plain)) {
             if (stream) stream->Release();
             return false;
         }
@@ -884,7 +899,7 @@ bool cSPUInHandler::ProcessRequest(ResourceRequest* req, int unused)
     if (!mProvider) return false;
 
     EStr uri;
-    uri.Construct(req->mPath);
+    uri.Construct((const unsigned short*)req->mPath);
     if (uri.find(gDataUriPrefix, 0) == 0xffffffffu) {
         mProvider->FinishRequest(req, 3);
         return false;
@@ -902,9 +917,9 @@ bool cSPUInHandler::ProcessRequest(ResourceRequest* req, int unused)
 
     CharFixed32 mime;
     int n = (int)(data.mScheme.mpEnd - data.mScheme.mpBegin);
-    mime.Reserve2((unsigned)n);
+    ((RawFixed*)&mime)->Reserve2((unsigned)n);
     for (int i = 0; i < n; ++i)
-        mime.AppendN(1, (unsigned char)data.mScheme.mpBegin[i]);
+        ((RawFixed*)&mime)->AppendN(1, (unsigned char)data.mScheme.mpBegin[i]);
     ((BasicString*)&req->mMime)->assign(mime.a, mime.a + strlen(mime.a));
 
     mProvider->FinishRequest(req, 2);

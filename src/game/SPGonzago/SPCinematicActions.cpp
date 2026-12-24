@@ -8,20 +8,25 @@
 using EA::COM::IRefCount;
 
 // retail vtables (address in the comment)
-extern char vtbl_App_cLocaleChangeMessage[];     // 0x013eb918
-extern char vtbl_UI_BehaviorMessage[];           // 0x013eb90c
+extern "C" char vtbl_cLocaleChangeMessage[];         // 0x013eb918
+extern "C" char vtbl_UI_BehaviorMessage[];           // 0x013eb90c
 extern "C" char vtbl_SlotMessage[];                  // 0x013eb844
 
 // Reserves N dwords of stack so the frame matches retail (the original inlined temporaries that left these slots).
 template <int N> inline void ReserveStackSlots() { uint32_t slots[N]; }
 struct Elem32 { uint32_t d[8]; ~Elem32(); };      // 0x20-byte element, dtor at 0x005477e0
 struct Elem56 { uint32_t d[14]; ~Elem56(); };     // 0x38-byte element, dtor at 0x00429480
-struct Elem24 { uint32_t d[6]; Elem24 *Destruct(unsigned int flags); };   // 0x18-byte element, deleting-dtor style at 0x00429410
+struct Elem24 { uint32_t d[6]; Elem24 *DeletingDtor(unsigned int flags); };   // 0x18-byte element, deleting-dtor style at 0x00429410
+template <class T> struct PodVec_s0042_73f0;
+struct Block32_s0042_73f0;
+struct Block56_s0042_7440;
+void __fastcall DestroyVector32(PodVec_s0042_73f0<Block32_s0042_73f0>* v);     // 0x004273f0
+void __fastcall DestroyVector56(PodVec_s0042_73f0<Block56_s0042_7440>* v);     // 0x00427440
 struct Elem32Vec {
     Elem32* mBegin;
     Elem32* mEnd;
     Elem32* mCap;
-    void Free();                                   // 0x004273f0
+    void Free() { DestroyVector32((PodVec_s0042_73f0<Block32_s0042_73f0>*)this); }
     static void DestroyRange(Elem32* f, Elem32* l) { ReserveStackSlots<4>(); for (; f < l; ++f) f->~Elem32(); }
     ~Elem32Vec();
 };
@@ -29,7 +34,7 @@ struct Elem56Vec {
     Elem56* mBegin;
     Elem56* mEnd;
     Elem56* mCap;
-    void Free();                                   // 0x00427440
+    void Free() { DestroyVector56((PodVec_s0042_73f0<Block56_s0042_7440>*)this); }
     static void DestroyRange(Elem56* f, Elem56* l) { ReserveStackSlots<9>(); for (; f < l; ++f) f->~Elem56(); }
     ~Elem56Vec();
 };
@@ -38,7 +43,7 @@ struct Elem24Vec2 {
     Elem24* mEnd;
     Elem24* mCap;
     void Free();                                   // 0x004fd940
-    static void DestroyRange(Elem24* f, Elem24* l) { ReserveStackSlots<3>(); for (; f < l; ++f) f->Destruct(0); }
+    static void DestroyRange(Elem24* f, Elem24* l) { ReserveStackSlots<3>(); for (; f < l; ++f) f->DeletingDtor(0); }
     ~Elem24Vec2();
 };
 struct Listener { virtual void v0(); virtual void Release(); };
@@ -77,7 +82,7 @@ void SlotMessage::Destruct()
             ((Slot*)body)[i].listener->Release();
     }
     vptr = vtbl_UI_BehaviorMessage;
-    vptr = vtbl_App_cLocaleChangeMessage;
+    vptr = vtbl_cLocaleChangeMessage;
 }
 
 // @ 0x00421d70

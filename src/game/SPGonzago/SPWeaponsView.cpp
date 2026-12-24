@@ -24,10 +24,12 @@ extern "C" char g_14767d0[];
 #include "SP/cSPSpaceToolData.h"
 #include "SP/cSpatialObject.h"
 #include "Simulator/cSpatialObject.h"
+#include "Simulator/cSpatialObjectView.h"
+#include "SP/MathUtilities.h"
 #include <wchar.h>
 #include <string.h>
-using SP::cDefaultAoEArea;
 using SP::cGameNounManager;
+using SP::cDefaultAoEArea;
 using SP::cSPSpaceToolData;
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -73,6 +75,16 @@ struct cSpaceToolData_s0105_54c0__tools_s0104_bf40 {  // defined in SPGonzago/Sm
 struct cProjectileQuery_s0104_bf50 {  // defined in SPGonzago/SmallFunctions.cpp
     int FUN_0104bf50();  // 0x0104bf50
 };
+struct cSpatialObjectView_s00e9_2ca0 {  // defined in SPGonzago/SPSpatialObjectView.cpp
+    void HandleSimulationUpdate(int a, int b);  // 0x00e92ca0
+};
+struct cDefaultBeamProjectile_s00cb_3cf0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int* GetPoints();  // 0x00cb3cf0
+};
+struct SpaceTool_s0104_bdb0 {  // defined in SPGonzago/SmallFunctions.cpp
+    float Get02();  // 0x0104bdb0
+};
+namespace SP { struct cSPSpaceToolData_s0104_bcc0 { bool IsInContext(); }; }  // 0x0104cb70, SPGonzago/SPToolManager.cpp
 struct Effects {  // defined in SPGonzago/_at_00c80000.cpp
     void StopEffect(int, int);  // 0x00c889c0
 };
@@ -107,7 +119,7 @@ public:
     ~cSpatialObjectView();
     void SetObject(void* pObject);                  // 0x24
     int UpdateState();
-    void HandleSimulationUpdate(int a, int b);
+    __forceinline void HandleSimulationUpdate(int a, int b) { ((cSpatialObjectView_s00e9_2ca0*)this)->HandleSimulationUpdate(a, b); }
     void CreateEffect(uint32_t id, int a);          // wrapper over the effect list
 
     uint8_t mPad04[0x10];           // 0x04
@@ -171,21 +183,15 @@ void UpdateBeamEffect(void* pView, void* pEffect, int a);
 typedef unsigned char u8;
 typedef unsigned int u32;
 typedef unsigned long long u64;
-extern "C" void  __cdecl CivModeStrategy() throw(...);                                         // 0x00cf74c0
-void  __cdecl FUN_00cf74f0();                                         // 0x00cf74f0
-u8    __cdecl FUN_00cf1540();                                         // 0x00cf1540
+namespace SP { extern "C" void* CivModeStrategy() throw(...); }                                 // 0x00cf74c0
 u8    __cdecl FUN_00c8e7c0();                                         // 0x00c8e7c0
 void  __cdecl FUN_00c8b130(u32 kind, int a, int b);                   // 0x00c8b130
 void  __cdecl FUN_00c88a00(u32 a, float b);                           // 0x00c88a00
-void  __cdecl FUN_00c8ad30(int a, int b);                             // 0x00c8ad30
 u32   __cdecl FUN_00c9c2b0();                                         // 0x00c9c2b0
 int   __cdecl FUN_00cb37c0();                                         // 0x00cb37c0
 void  __cdecl FUN_00434040();                                         // 0x00434040
-void  __cdecl FUN_00cb5d80(void* a, void* b);                         // 0x00cb5d80
 void  __cdecl FUN_00cb5450(void* a, void* b);                         // 0x00cb5450
-float __cdecl FUN_0104bdb0();                                         // 0x0104bdb0
-void* __cdecl SP_Matrix3FromFacingAndUp(void* out, void* a, void* b); // 0x0041cb40
-float* __cdecl SP_Matrix3FromQuaternion(void* out, const void* q);    // 0x0059c190
+void  __cdecl FUN_00cb5d80(void* a, void* b);                         // 0x00cb5d80
 void* __cdecl FUN_00b894a0(float* v);                                 // 0x00b894a0
 static inline void* VT_B8_1(void* p, int a) {
     return ((void* (__thiscall*)(void*, int))*((void***)*(void**)p + 0xb8 / 4))(p, a);
@@ -249,7 +255,10 @@ static inline void PM_Construct(void* pm, float* out, float* dir) {
 }
 struct Matrix33 {
     float m[9];
-    void Ctor(const void* init);                     // 0x0041cb40
+    __forceinline void Ctor(const void* init)        // 0x0041cb40
+    {
+        ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)init);
+    }
 };
 struct EffectUpdate {
     Vector3  mPosition;                              // 0x00
@@ -263,8 +272,8 @@ struct cSpatialObject {
     void* mpVtbl;                                    // 0x000
     char  pad004[0x134 - 0x004];
     void* mpSpaceToolData;                           // 0x134  space-tool bound to this object
-    u8    GetEffect(int key);                        // 0x00c88910
-    void* GetEffectObject(int key);                  // 0x00c888e0
+    __forceinline u8 GetEffect(int key) { return ((Simulator::cSpatialObject*)this)->HasEffect(key); }          // 0x00c88910
+    __forceinline void* GetEffectObject(int key) { return ((Simulator::cSpatialObject*)this)->FindEntry(key); } // 0x00c888e0
     u64   FUN_00cb41b0();                            // 0x00cb41b0
     u64   FUN_00cb4340();                            // 0x00cb4340
 };
@@ -286,7 +295,9 @@ struct XformMsg {                                    // what an effect handle's 
     XformMsg();                                      // 0x00434040
 };
 struct cToolInstance {
-    char    pad000[0x544];
+    char    pad000[0x518];
+    void*   mpBeamTool;                              // 0x518
+    char    pad51c[0x544 - 0x51c];
     int     mState;                                  // 0x544  1 = on ground, 2 = in air
     char    pad548[0x58c - 0x548];
     Vector3 mPosition;                               // 0x58c  world position
@@ -330,9 +341,12 @@ struct cSpatialObjectView_s00cc_3220 {
     u8    mFlag3c;                                   // 0x03c
     u8    mFlag3d;                                   // 0x03d
 
-    void  ctor();                                    // 0x00e92af0
-    void  BaseDtor();                                // 0x00e92660
-    void  HandleSimulationUpdate(u32 fbits, u32 p);  // 0x00e92ca0
+    __forceinline void ctor() { ((Simulator::cSpatialObjectView*)this)->Simulator::cSpatialObjectView::cSpatialObjectView(); }  // 0x00e92af0
+    __forceinline void BaseDtor() { ((Simulator::cSpatialObjectView*)this)->~cSpatialObjectView(); }                              // 0x00e92660
+    __forceinline void HandleSimulationUpdate(u32 fbits, u32 p)                       // 0x00e92ca0
+    {
+        ((cSpatialObjectView_s00e9_2ca0*)this)->HandleSimulationUpdate((int)fbits, (int)p);
+    }
 
     void* FUN_00cc36d0(u8 flag);                     // 0x00cc36d0
     void  FUN_00cc3490(u32 fbits, u32 p);            // 0x00cc3490
@@ -345,8 +359,8 @@ struct cProjectileQuery {
 };
 struct cAoEAreaView {                                // SP::cDefaultAoEArea as the view sees it
     u8   FUN_00cb5fe0();                             // 0x00cb5fe0
-    u32  FUN_00cb6020();                             // 0x00cb6020
-    u32  FUN_00cb6060();                             // 0x00cb6060
+    u32   FUN_00cb6020();                             // 0x00cb6020
+    u32   FUN_00cb6060();                             // 0x00cb6060
 };
 extern "C" char GetCreatureColorProperty(void* pObject, void* pOut) throw(...);   // 0x0102c720
 struct cViewSourceData {                             // what an object's Query(0x24270c4 / 0x24270c6) returns
@@ -426,11 +440,24 @@ struct Vector3_s00cc_4270 {
 struct Matrix3 {
     float m[9];
     Matrix3() {}
+    Matrix3(float a, float b, float c, float d, float e, float f, float g, float h, float i)
+    {
+        m[0] = a; m[1] = b; m[2] = c; m[3] = d; m[4] = e; m[5] = f; m[6] = g; m[7] = h; m[8] = i;
+    }
     Matrix3(const Matrix3& o);     // 0x0041cb40 (rw::math::fpu::Matrix33Template copy ctor, out of line)
     static const Matrix3 IDENTITY; // 0x0169b024
 };
-Matrix3& Matrix3FromQuaternion(Matrix3& out, const Quaternion& q);                         // 0x0059c190
-Matrix3& Matrix3FromFacingAndUp(Matrix3& out, const Vector3_s00cc_4270& facing, const Vector3_s00cc_4270& up);   // 0x0069b440
+__forceinline Matrix3& Matrix3FromQuaternion(Matrix3& out, const Quaternion& q)                         // 0x0059c190
+{
+    return *(Matrix3*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&out,
+                                                *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&q);
+}
+__forceinline Matrix3& Matrix3FromFacingAndUp(Matrix3& out, const Vector3_s00cc_4270& facing, const Vector3_s00cc_4270& up)   // 0x0069b440
+{
+    return *(Matrix3*)SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&out,
+                                                 *(const rw::math::fpu::Vector3Template<float, 0>*)&facing,
+                                                 *(const rw::math::fpu::Vector3Template<float, 0>*)&up);
+}
 struct Transform {
     int16_t mnFlags;
     int16_t mnTransformCount;
@@ -488,6 +515,13 @@ class vector_s00cc_4270 { public:
     T& back() const { return *(mpEnd - 1); }
 };
 }
+struct cc4160_vec {
+    float* m_begin;
+    float* m_end;
+    float* m_cap;
+    float* m_alloc;
+    __declspec(noinline) void insert(float* pos, const float* value);
+};
 namespace eastl {
 template <typename T, int nodeCount>
 class fixed_vector_s00cc_4270 { public:
@@ -512,7 +546,10 @@ class fixed_vector_s00cc_4270 { public:
             operator delete[](mpBegin);
     }
     T* data() { return mpBegin; }
-    void DoInsertValue(T* position, const T& value);   // 0x00cc4160 (vector<float, fixed_vector_allocator>)
+    __forceinline void DoInsertValue(T* position, const T& value)   // 0x00cc4160 (vector<float, fixed_vector_allocator>)
+    {
+        ((::cc4160_vec*)this)->insert(position, &value);
+    }
     void push_back(const T& value)
     {
         if (mpEnd < mpCapacity)
@@ -535,7 +572,7 @@ struct cCivModeTribe { bool f1540(); };                    // 0x00cf1540
 }
 namespace SP {
 class cCivModeStrategy { public:
-    static cCivModeStrategy* Get();                        // 0x00cf74c0
+    static __forceinline cCivModeStrategy* Get() { return (cCivModeStrategy*)CivModeStrategy(); }   // 0x00cf74c0
 };
 }
 namespace SP {
@@ -550,7 +587,10 @@ class cDefaultBeamProjectile_s00cc_4270 { public:
     void* mp1e0;                                           // +0x1e0
     eastl::vector_s00cc_4270<Vector3_s00cc_4270> mPoints;                        // +0x1e4
 
-    const eastl::vector_s00cc_4270<Vector3_s00cc_4270>& GetPoints();             // 0x00cb3cf0
+    __forceinline const eastl::vector_s00cc_4270<Vector3_s00cc_4270>& GetPoints()   // 0x00cb3cf0
+    {
+        return *(const eastl::vector_s00cc_4270<Vector3_s00cc_4270>*)((::cDefaultBeamProjectile_s00cb_3cf0*)this)->GetPoints();
+    }
     bool IsHittingPlayer();                                // 0x00cb5b70
 };
 }
@@ -616,7 +656,10 @@ class cSpatialObjectView_s00cc_4270 { public:
     uint32_t pad10[(0x34 - 0x10) / 4];
     int mnTime;                                            // +0x34
 
-    void HandleSimulationUpdate(int unk, int deltaTime);   // 0x00e92ca0
+    __forceinline void HandleSimulationUpdate(int unk, int deltaTime)   // 0x00e92ca0
+    {
+        ((::cSpatialObjectView_s00e9_2ca0*)this)->HandleSimulationUpdate(unk, deltaTime);
+    }
 };
 }
 namespace SP {
@@ -658,15 +701,7 @@ static __forceinline void UpdateEffectRunning(cSpatialObject_s00cc_4270* obj, ui
 // ---- items of slice s00cc4160 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);
-void* EAAllocate(unsigned int size, const char* name, int a, int b, void* alloc, int line);
-void eaFree(void* p);
-struct cc4160_vec {
-    float* m_begin;
-    float* m_end;
-    float* m_cap;
-    float* m_alloc;
-    void insert(float* pos, const float* value);
-};
+extern const char kEaAllocFile[];                    // 0x013ebb38, Swarm/GlobalConstants.cpp
 // ---- items of slice s00cc4160 end
 
 // @ 0x00cc2980
@@ -957,7 +992,7 @@ cSpatialObjectView* __stdcall cCulturalProjectileView::MakeView(void* pObject)
 
 struct CivTool { bool IsActive(); };                    // 0x00cf1540
 struct CivModeState { CivTool* GetTool(); };            // 0x00cf74f0
-CivModeState* __cdecl GetCivModeStrategy();             // 0x00cf74c0
+static __forceinline CivModeState* GetCivModeStrategy() { return (CivModeState*)SP::CivModeStrategy(); }   // 0x00cf74c0
 extern "C" const float gHealthFraction;               // 0x013f999c
 static __forceinline bool IsCivToolActive()
 {
@@ -1027,7 +1062,6 @@ void* __stdcall cResourceProjectileView::MakeView(cSpatialObject* p)
 // @ 0x00cc3490
 void cSpatialObjectView_s00cc_3220::FUN_00cc3490(u32 fbits, u32 p)
 {
-    extern float g_013f999c;
     struct Obj44 {
         virtual void v00() {} virtual void v04() {} virtual void v08() {} virtual void v0c() {}
         virtual void v10() {} virtual void v14() {} virtual void v18() {} virtual void v1c() {}
@@ -1048,7 +1082,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3490(u32 fbits, u32 p)
     Obj44* __restrict h = (Obj44*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0);
     if (!h)
         return;
-    float fr = 1.0f - (float)((cSpatialObject*)r)->FUN_00cb4340() * g_013f999c;
+    float fr = 1.0f - (float)((cSpatialObject*)r)->FUN_00cb4340() * gHealthFraction;
     h->v44(4, &fr, 1);
 }
 
@@ -1108,7 +1142,7 @@ void* cSpatialObjectView_s00cc_3220::FUN_00cc36d0(u8 flag)
         if (r) {
             void* t = ((cSpatialObject*)r)->mpSpaceToolData;
             if (t) {
-                if (((cSPSpaceToolData*)t)->IsInContext())
+                if (((SP::cSPSpaceToolData_s0104_bcc0*)t)->IsInContext())
                     ((Simulator::cSpatialObject*)mpObject)->DestroyAllEffects(0);
             }
         }
@@ -1187,9 +1221,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3950(u32 fbits, u32 f2)
 
     u8 inGame = 0;
     if (SP::GetCurrentGameMode() == SP::kCivMode) {
-        CivModeStrategy();
-        FUN_00cf74f0();
-        if (FUN_00cf1540())
+        if (GetCivModeStrategy()->GetTool()->IsActive())
             inGame = 1;
     }
     if (inGame != mInGameMode) {
@@ -1214,7 +1246,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3950(u32 fbits, u32 f2)
                 EffectUpdate blk;
                 blk.mFlags = 0;
                 blk.mCount = 0;
-                blk.mOrientation.Ctor((void*)0x0169b024);
+                blk.mOrientation.Ctor(&Matrix3::IDENTITY);
                 float out[4];
                 PM_Construct(out, out, tmp);
                 float* surf = (float*)PM_DirToSurface(out, tmp);
@@ -1224,10 +1256,11 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3950(u32 fbits, u32 f2)
                 blk.mFlags |= 4;
                 blk.mCount = (u8)(blk.mCount + 1);
                 float* orient = (float*)PM_BuildSurfaceOrientation(tmp, out);
-                SP_Matrix3FromQuaternion(out, orient);
+                SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)out,
+                                          *(const rw::math::fpu::QuaternionTemplate<float, 0>*)orient);
                 blk.mFlags |= 2;
                 blk.mCount = (u8)(blk.mCount + 1);
-                blk.mScale = FUN_0104bdb0();
+                blk.mScale = ((SpaceTool_s0104_bdb0*)tool->mpBeamTool)->Get02();
                 blk.mCount = (u8)(blk.mCount + 1);
                 if (mModeVariant) {
                     float v[3];
@@ -1250,8 +1283,8 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3950(u32 fbits, u32 f2)
     if (mpObject) {
         cToolInstance* tool = (cToolInstance*)VT_B8_1(mpObject, 0x24270c4);
         if (tool && tool->mState == 1) {
-            FUN_00c8ad30(0x500f162, 0);
-            FUN_00c8ad30(0x6565ae1, 1);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x500f162, 0);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x6565ae1, 1);
         }
     }
 }
@@ -1264,7 +1297,7 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3c30(u32 fbits, u32 f2)
     if (mpObject) {
         cToolInstance* tool = (cToolInstance*)VT_B8_1(mpObject, 0x24270c4);
         if (tool && tool->mState == 2)
-            FUN_00c8ad30(0, 0);
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0, 0);
     }
     if (mpObject)
         VT_B8_1(mpObject, 0x24270c6);
@@ -1299,8 +1332,9 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3c30(u32 fbits, u32 f2)
         blk.mPosition.x = pos[0];
         blk.mPosition.y = pos[1];
         blk.mPosition.z = pos[2];
-        blk.mOrientation.Ctor((void*)0x0169b024);
-        SP_Matrix3FromFacingAndUp(blk.mOrientation.m, off, pos);
+        blk.mOrientation.Ctor(&Matrix3::IDENTITY);
+        SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)blk.mOrientation.m,
+                                   *(const Vector3*)off, *(const Vector3*)pos);
         blk.mFlags |= 2;
         blk.mCount = (u8)(blk.mCount + 1);
         VT_18_1(e2, &blk);
@@ -1309,13 +1343,13 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3c30(u32 fbits, u32 f2)
     void* e3 = ((cSpatialObject*)mpObject)->GetEffectObject(3);
     if (e3) {
         float surf[3];
-        surf[0] = *(float*)0x0169b048;
-        surf[1] = *(float*)0x0169b04c;
-        surf[2] = *(float*)0x0169b050;
+        surf[0] = Vector3_s00cc_4270::ZERO.x;
+        surf[1] = Vector3_s00cc_4270::ZERO.y;
+        surf[2] = Vector3_s00cc_4270::ZERO.z;
         EffectUpdate blk;
         blk.mFlags = 0;
         blk.mCount = 0;
-        blk.mOrientation.Ctor((void*)0x0169b024);
+        blk.mOrientation.Ctor(&Matrix3::IDENTITY);
         float out[4];
         PM_Construct(out, out, surf);
         float* p = (float*)PM_DirToSurface(out, surf);
@@ -1325,7 +1359,8 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3c30(u32 fbits, u32 f2)
         blk.mFlags |= 4;
         blk.mCount = (u8)(blk.mCount + 1);
         float* orient = (float*)PM_BuildSurfaceOrientation(dir, out);
-        SP_Matrix3FromQuaternion(out, orient);
+        SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)out,
+                                          *(const rw::math::fpu::QuaternionTemplate<float, 0>*)orient);
         blk.mFlags |= 2;
         blk.mCount = (u8)(blk.mCount + 1);
         VT_18_1(e3, &blk);
@@ -1354,8 +1389,9 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3f40(u32 fbits, u32 f2)
     blk.mPosition.x = scratch[0];
     blk.mPosition.y = scratch[1];
     blk.mPosition.z = scratch[2];
-    blk.mOrientation.Ctor((void*)0x0169b024);
-    float* q = (float*)SP_Matrix3FromQuaternion(blk.mOrientation.m, scratch + 1);
+    blk.mOrientation.Ctor(&Matrix3::IDENTITY);
+    float* q = (float*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)blk.mOrientation.m,
+                                                 *(const rw::math::fpu::QuaternionTemplate<float, 0>*)(scratch + 1));
     for (int i = 0; i < 9; ++i)
         blk.mOrientation.m[i] = q[i];
     // NOTE: the final scale component comes from the AoE area object (offset not
@@ -1384,7 +1420,7 @@ void cc4160_vec::insert(float* pos, const float* value)
     int newCap = count == 0 ? 1 : count * 2;
     float* dst = 0;
     if (newCap != 0)
-        dst = (float*)EAAllocate((unsigned int)(newCap * 4), "Simulator", 0, 0, (void*)0x13ebb38, 0xd1);
+        dst = (float*)operator new[]((unsigned int)(newCap * 4), "Simulator", 0, 0, kEaAllocFile, 0xd1);
     memcpy(dst, m_begin, (unsigned int)((char*)pos - (char*)m_begin));
     float* p = dst + (pos - m_begin);
     if (p)
@@ -1392,7 +1428,7 @@ void cc4160_vec::insert(float* pos, const float* value)
     float* q = (float*)memcpy(p + 1, pos, (unsigned int)((char*)m_end - (char*)pos));
     float* newEnd = q + (m_end - pos);
     if (m_begin != 0 && m_begin != m_alloc)
-        eaFree(m_begin);
+        operator delete[](m_begin);
     m_begin = dst;
     m_end = newEnd;
     m_cap = dst + newCap;
@@ -1450,7 +1486,7 @@ void cDefaultBeamProjectileView_s00cc_4270::HandleSimulationUpdate(int unk, int 
         beamEffect->SetFloatParams(Swarm::kFloatParamBeamPoints, vertices.data(), n * 3);
         Transform t;
         t.SetOffset(start);
-        t.SetRotation(Matrix3FromFacingAndUp(rot, (end - start).Normalized(), start.Normalized()));
+        t.SetRotation(::Matrix3FromFacingAndUp(rot, (end - start).Normalized(), start.Normalized()));
         beamEffect->SetSourceTransform(t);
         float scale = 1.0f;
         beamEffect->SetVectorParams(Swarm::kVectorParamBeamEnd, &end, 1);
@@ -1467,7 +1503,7 @@ void cDefaultBeamProjectileView_s00cc_4270::HandleSimulationUpdate(int unk, int 
     if (startEffect) {
         Transform t;
         t.SetOffset(start);
-        t.SetRotation(Matrix3FromFacingAndUp(rot, (points[1] - points[0]).Normalized(), start.Normalized()));
+        t.SetRotation(::Matrix3FromFacingAndUp(rot, (points[1] - points[0]).Normalized(), start.Normalized()));
         startEffect->SetSourceTransform(t);
     }
 
@@ -1480,9 +1516,9 @@ void cDefaultBeamProjectileView_s00cc_4270::HandleSimulationUpdate(int unk, int 
         dir = start - end;
     Vector3_s00cc_4270 endFacing = dir.SafeNormalized();
     if (((cDefaultBeamProjectile_s00cb_3d10*)beam)->UseOrientation())
-        Matrix3FromQuaternion(rot, beam->mOrientation);
+        ::Matrix3FromQuaternion(rot, beam->mOrientation);
     else
-        Matrix3FromFacingAndUp(rot, endFacing, start.Normalized());
+        ::Matrix3FromFacingAndUp(rot, endFacing, start.Normalized());
     endTransform.SetRotation(rot);
 
     Swarm::IVisualEffect* effectB = ((Swarm::IVisualEffect*)((Simulator::cSpatialObject*)mpObject)->FindEntry(kBeamEndEffectB));
@@ -1505,7 +1541,7 @@ void cDefaultBeamProjectileView_s00cc_4270::HandleSimulationUpdate(int unk, int 
         if (mpObject->IsEffectRunning(kBeamHitPlayerEffect)) {
             Transform t;
             t.SetOffset(end);
-            t.SetRotation(Matrix3FromFacingAndUp(rot, endFacing, end.Normalized()));
+            t.SetRotation(::Matrix3FromFacingAndUp(rot, endFacing, end.Normalized()));
             hitEffect->SetSourceTransform(t);
         }
     }
@@ -1514,7 +1550,7 @@ void cDefaultBeamProjectileView_s00cc_4270::HandleSimulationUpdate(int unk, int 
         if (mpObject->IsEffectRunning(kBeamEndEffectD)) {
             Transform t;
             t.SetOffset(end);
-            t.SetRotation(Matrix3FromFacingAndUp(rot, endFacing, end.Normalized()));
+            t.SetRotation(::Matrix3FromFacingAndUp(rot, endFacing, end.Normalized()));
             effectD->SetSourceTransform(t);
         }
     }
@@ -1527,5 +1563,5 @@ void cDefaultBeamProjectileView_s00cc_4270::HandleSimulationUpdate(int unk, int 
 }
 }  // namespace SP
 
-// globals this file uses, with the values the game starts with
-float g_013f999c = 0.0005f;  // 0x013f999c
+const Matrix3 Matrix3::IDENTITY(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);  // 0x0169b024
+const Vector3_s00cc_4270 Vector3_s00cc_4270::ZERO;                                      // 0x0169b048, zero

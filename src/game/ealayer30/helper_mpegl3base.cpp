@@ -93,7 +93,7 @@ static __declspec(noinline) void HELPER_Imdct36X1(const float* win, float* out, 
 namespace rw {
 namespace audio {
 namespace core {
-void HELPER_Imdct36X4Implementation(float* in, float* out, const float* tbl);// 0x0116efb0
+__declspec(noinline) void HELPER_Imdct36X4Implementation(float* in, float* out, float* tbl);// 0x0116efb0
 }
 }
 }
@@ -185,7 +185,8 @@ struct SFBandIndex {
     short l[23];
     u8    s[14];
 };
-extern "C" SFBandIndex sfBandIndexLSF[3];   // 0x014da570
+namespace rw { namespace audio { namespace core { extern const short kSfbBounds[]; } } }   // 0x014da570
+#define sfBandIndexLSF ((const SFBandIndex*)rw::audio::core::kSfbBounds)
 struct III_gr_info {                         // 0x18 bytes
     u16  part2_3_length;                     // +0x00 (unused here)
     u16  big_values;                         // +0x02 (unused here)
@@ -275,7 +276,6 @@ extern "C" const short g_spanTable[112] = { 4622, 8218, 4650, 2054, 3082, 4622, 
 struct Cell { float f[8]; };
 struct Row { Cell c[9]; };
 #define NEGATE_CELL(i) r->c[i].f[5] *= -1.0f; r->c[i].f[7] *= -1.0f;
-void* __cdecl MemSet(void* dst, int value, unsigned size);             // 0x011e073e
 extern "C" void* (__cdecl* const g_alloc_016f16ec)(unsigned size);     // 0x016f16ec  block allocator
 extern "C" void  (__cdecl* const g_free_016f16f4)(void* p);            // 0x016f16f4  block release
 struct cHeightCodec {
@@ -370,6 +370,9 @@ static const int16_t KS_DctMatrix[512] = {
     3196, -9101, 13623, -16068, 16069, -13622, 9102, -3195, -3195, 9102, -13622, 16069, -16068, 13623, -9101, 3196,
     1606, -4755, 7723, -10393, 12665, -14448, 15679, -16304, 16305, -15678, 14449, -12664, 10394, -7722, 4756, -1605
 };
+struct cSynthWindow;
+void SetWindow(cSynthWindow* p, int type);                             // 0x01173460
+void Interpolate(int n, const float* in, float* out, int* pos, unsigned* frac, int hi, int lo); // 0x01173770
 namespace Snd {
 static __forceinline __m64 ReverseWords(__m64 q)
 {
@@ -434,12 +437,10 @@ extern "C" void Clear8(void* state) throw(...);                                 
 namespace Snd {
 }
 namespace Snd {
-void FUN_01173460(void* state, int mode);                              // 0x01173460
 }
 namespace Snd {
 }
 namespace Snd {
-int  FUN_01173770(int count, float* dst, float* src, int* num, int* frac, int hi, int lo); // 0x01173770
 }
 namespace Snd {
 int  FUN_01173c10(int count, float* dst, float* src, int* num, int* frac, int hi, int lo); // 0x01173c10
@@ -471,7 +472,7 @@ struct SFBandIndex_s0116dd70 {
     short l[23];      // +0x00
     u8    s[14];      // +0x2e
 };
-extern "C" SFBandIndex_s0116dd70 sfBandIndexLSF_14da570[3];   // 0x014da570
+#define sfBandIndexLSF_14da570 ((const SFBandIndex_s0116dd70*)rw::audio::core::kSfbBounds)
 extern "C" const u8 g_reorderWidths_14cba10[];                // 0x014cba10
 struct III_gr_info_s0116dd70 {
     u8  pad00[0x07];            // +0x00
@@ -507,14 +508,14 @@ public:
 namespace rw {
 namespace audio {
 namespace core {
-extern System_s0116_efb0* g_audioSystem;                    // 0x016e61a8
+class System;
+extern System* gSystem;                                     // 0x016e61a8
 }
 }
 }
 namespace rw {
 namespace audio {
 namespace core {
-void* AudioMemset(void* dst, int c, unsigned n); // 0x011e073e memset
 }
 }
 }
@@ -637,7 +638,7 @@ void CMpegLayer3Base::Imdct36X4(int gr, int ch, float* xr)
         const float* tbl = (const float*)((const uint8_t*)g_imdct36Win + gi->blockType * 0x90);
         for (; flag < 8; flag++) {
             float* p = xr + flag * 0x120 / 4;
-            HELPER_Imdct36X4Implementation(p, tmp, tbl);
+            HELPER_Imdct36X4Implementation(p, tmp, (float*)tbl);
             HELPER_OverlapAddX4(p, tmp, hybrid + flag * 0x120 / 4);
         }
     }
@@ -1221,10 +1222,10 @@ void cHeightCodec::AllocBlocks()
 {
     if (g_compactBlocks != 0) {
         mpData = g_alloc_016f16ec(mBlockCount * 0x480);
-        MemSet(mpData, 0, mBlockCount * 0x480);
+        memset(mpData, 0, mBlockCount * 0x480);
     } else {
         mpData = g_alloc_016f16ec(mBlockCount * 0x900);
-        MemSet(mpData, 0, mBlockCount * 0x900);
+        memset(mpData, 0, mBlockCount * 0x900);
     }
 }
 
@@ -1415,7 +1416,7 @@ namespace Snd {
 void FUN_011685b0(Resampler* self, int* values)
 {
     self->ratio = (float)(values[0] >> 7) / (float)(values[1] >> 8);
-    FUN_01173460(&self->step, 3);
+    ::SetWindow((cSynthWindow*)&self->step, 3);
 }
 }  // namespace Snd
 
@@ -1602,7 +1603,7 @@ void FUN_01168960(Resampler* self, unsigned char flags, int half)
         if ((flags & 2) != 0)
             self->resample = FUN_01173c10;
         else
-            self->resample = FUN_01173770;
+            self->resample = (SndResampleFn)&::Interpolate;
     }
     self->hist[0] = 0.0f;
     self->hist[1] = 0.0f;
@@ -1671,7 +1672,7 @@ void Dct32(int16_t* pColumnA, int16_t* pColumnB, const int16_t* pIn)
 }  // namespace Snd
 
 // @ 0x01169f50
-void Dct32(float *in, float *param_1, float *param_2)
+__declspec(noinline) void Dct32(float *in, float *param_1, float *param_2)
 {
   float fVar1;
   float fVar2;
@@ -1920,13 +1921,13 @@ typedef unsigned int   u32;
 // Externs / callees
 // ---------------------------------------------------------------------------
 extern "C" void  SNDMEMI_alloc(void* p, int size);       // 0x113ec90
-extern "C" void  F_0113f8f0(int bus, int ch, int n);     // 0x113f8f0  bus release
-extern "C" int   F_0113f780(int bus, int ch, int* out, int* count); // 0x113f780  bus acquire
-extern "C" int   F_01140a00(int ch);                     // 0x1140a00  resolve channel
-extern "C" int   F_01140a20(int ch);                     // 0x1140a20  channel index
+void  F_0113f8f0(int bus, int ch, int n);     // 0x113f8f0  bus release
+int   F_0113f780(int bus, int ch, int* out, int* count); // 0x113f780  bus acquire
+int   F_01140a00(int ch);                     // 0x1140a00  resolve channel
+int   F_01140a20(int ch);                     // 0x1140a20  channel index
 extern "C" void* FUN_011402c0(int size);                 // 0x11402c0  operator new(size, tag)
 extern "C" void  FUN_011741b0(void* p);                  // 0x11741b0  operator delete
-extern "C" void  FUN_0116bda0(void);                     // 0x116bda0  reader tell (entry point)
+void* FUN_0116bda0(char*);                               // 0x116bda0  reader tell (entry point)
 extern "C" void  FUN_0116bec0(void);                     // 0x116bec0  reader tell (reverse variant)
 
 // 0x016e817c : int16 -> float conversion routine (set at run time)
@@ -1937,22 +1938,37 @@ extern "C" float g_14d96f0[];                            // 0x014d96f0
 
 // 0x011765b0 / 0x01175ca0 : __thiscall constructors that take the object in ECX and return
 // it, modelled as member functions of an opaque type.
-struct Obj11765b0  { Obj11765b0*  ResetPacket(); };             // 0x11765b0
-struct VoiceStream  { VoiceStream*  ResetPacket(); };             // 0x1175ca0
+struct CBlockCtx;
+CBlockCtx* __fastcall cblock_ctx_init(CBlockCtx* c);            // 0x11765b0
+struct Obj11765b0 {
+    __forceinline Obj11765b0* ResetPacket() { return (Obj11765b0*)cblock_ctx_init((CBlockCtx*)this); }
+};
+struct VoiceStream {
+    VoiceStream*  ResetPacket();                                   // 0x1175ca0
+    int  StartPacket(const unsigned char* data, int total, int bytes);  // 0x1175ce0
+    void SetPositions(int* state, int flags);                     // 0x1175d70
+    int  Read(int* out, int n);                                   // 0x1175da0
+};
 
 // ---------------------------------------------------------------------------
 // The bus/channel object a reader pulls through (+0x1c, +0x28 or +0x34 of the reader).
 // Every method is a __thiscall on the object; only the argument shapes differ.
 // ---------------------------------------------------------------------------
 struct SampleFeeder {
-    int   ReadA(void* out, int n);                       // 0x1175da0  ret 8
-    int   Read(void* out, int n);                       // 0x1175f80  ret 8
-    void  Write(int pos, int bytes, int samples);        // 0x1175f50  ret 0xc
+    __forceinline int ReadA(void* out, int n)            // 0x1175da0  ret 8
+    { return ((VoiceStream*)this)->Read((int*)out, n); }
+    int   Read(float** out, int n);                      // 0x1175f80  ret 8
+    __forceinline int Read(void* out, int n) { return Read((float**)out, n); }
+    int   Write(void* source, int bytes, int samples);   // 0x1175f50  ret 0xc
+    __forceinline void Write(int pos, int bytes, int samples) { Write((void*)pos, bytes, samples); }
     void* Get3(void* out);                               // 0x1175d50  copies 3 dwords, ret 4
-    void  Put(void* in, int a);                          // 0x1175d70  ret 8
+    __forceinline void Put(void* in, int a)              // 0x1175d70  ret 8
+    { ((VoiceStream*)this)->SetPositions((int*)in, a); }
     int   Num(int a);                                    // 0x1175d90  ret 4
-    void  Set(int a, int b, int c);                      // 0x1175ce0  ret 0xc
-    void  SetCoefs(void* in);                                // 0x11761f0  ret 4
+    __forceinline void Set(int a, int b, int c)          // 0x1175ce0  ret 0xc
+    { ((VoiceStream*)this)->StartPacket((const unsigned char*)a, b, c); }
+    void  SetCoefs(const float* in);                     // 0x11761f0  ret 4
+    __forceinline void SetCoefs(void* in) { SetCoefs((const float*)in); }
     void* GetF(void* out);                               // 0x11761d0  ret 4
 };
 
@@ -2015,7 +2031,7 @@ int  Reader_Pull_116c0f0(Reader* r, int n, int* unused, int* buf);
 // ---------------------------------------------------------------------------
 // 0x01169f50  Dct32 -- 32-point DCT, defined in another part of this object.
 // ---------------------------------------------------------------------------
-extern "C" void FUN_01169f50(float* a, float* b, const float* in);   // 0x01169f50 (Snd::Dct32)
+void Dct32(float* in, float* a, float* b);   // 0x01169f50 (Snd::Dct32)
 
 // ===========================================================================
 // 0x0116b1c0  synthesis-filter transform: 18 blocks x (17 complex legs + 1 real leg).
@@ -2035,7 +2051,7 @@ void Reader::FilterTransform(u32 ch, float* out, const float* in)
     float* dst  = out;
     float* coef = g_14d96f0 - off;
 
-    FUN_01169f50(hist + (((n + even) & 0xf) + even * 0x120), base + off, in);   // fills the 16 coefficient windows
+    Dct32(hist + (((n + even) & 0xf) + even * 0x120), base + off, (float*)in);   // fills the 16 coefficient windows
 
     for (int k = 0; k < 16; k++, coef += 0x20, src += 0x10, dst++) {
         float acc = coef[0] * src[0];
@@ -3248,14 +3264,14 @@ void cMpegHybridDecoder::Hybrid(int gr, int ch, float* buf)
     __declspec(align(16)) float tmp[0x240 / 4];
 
     if (mpHybridHistory == 0) {
-        mpHybridHistory = (float*)((rw::audio::core::System*)g_audioSystem)->Alloc(mChannels * 0x900, "MP3HybridHistory", 0x10, 0);
+        mpHybridHistory = (float*)((rw::audio::core::System*)gSystem)->Alloc(mChannels * 0x900, "MP3HybridHistory", 0x10, 0);
         if (mpHybridHistory == 0) {
             // The original stores a zero dword here (the Alloc result was already 0 in EAX);
             // an integer store keeps the same bytes without touching XMM.
             *(unsigned int*)buf = 0;
             return;
         }
-        AudioMemset(mpHybridHistory, 0, mChannels * 0x900);
+        memset(mpHybridHistory, 0, mChannels * 0x900);
     }
     GranuleInfo* gi = &mGranules[gr * 2 + ch];
     float* hist = (float*)((uint8_t*)mpHybridHistory + gr * 0x900);
@@ -3280,7 +3296,7 @@ void cMpegHybridDecoder::Hybrid(int gr, int ch, float* buf)
         const float* tbl = (const float*)((const uint8_t*)g_imdct36WinHybrid + gi->blockType * 0x90);
         for (; flag < 8; flag++) {
             float* p = buf + flag * 0x48;
-            HELPER_Imdct36X4Implementation(p, tmp, tbl);
+            HELPER_Imdct36X4Implementation(p, tmp, (float*)tbl);
             HELPER_OverlapAddX4(p, tmp, hist + flag * 0x48);
         }
     }

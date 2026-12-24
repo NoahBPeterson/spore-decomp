@@ -35,7 +35,7 @@
 #include <string.h>
 extern wchar_t gEmptyString16[];
 extern "C" char vtbl_cEditorResource[];
-extern "C" void* const kRefCountBaseVtbl[];
+extern "C" void* kRefCountBaseVtbl[];
 extern "C" void* kWinProcBaseVtbl[];
 namespace EA { namespace Text { class FontServer; }}
 
@@ -76,8 +76,7 @@ inline unsigned int Lerp(unsigned int c1, unsigned int c2, float t)  // 0x007f5e
 }}}  // namespace EA::UTFWin::Color
 
 
-extern EA::UTFWin::SerTypeInfo* kSerTypeTable[0x1000];  // 0x0154eea0
-extern wchar_t kEmptyString16End;  // 0x01667bae
+extern "C" EA::UTFWin::SerTypeInfo* kSerTypeTable[];  // 0x0154eea0
 
 extern void* kAnimatedIconDrawableVtbl;      // 0x01415350
 extern void* kAnimatedIconDrawableSerVtbl;   // 0x01415338
@@ -188,6 +187,26 @@ struct DrawableOps : public EA::COM::IUnknown32 {
     virtual bool HitTest();                                                                           // +0x14
     virtual bool GetNaturalSize(float* outSize, unsigned int a, unsigned int b);                      // +0x18
 };
+
+}  // namespace UTFWin
+}  // namespace EA
+
+// The render context as UTFSpore_Win32/Render.cpp defines it.
+struct Batch2D;
+struct IRenderMode;
+struct RenderCtx {
+    void End2D();                                        // 0x0095bb20
+    Batch2D* Begin2D(IRenderMode* mode);                 // 0x0095bc10
+};
+
+namespace EA {
+namespace UTFWin {
+
+__forceinline Draw2D& Begin2D(RenderContext* context)
+{
+    return *reinterpret_cast<Draw2D*>(reinterpret_cast<RenderCtx*>(context)->Begin2D(0));
+}
+__forceinline void End2D(RenderContext* context) { reinterpret_cast<RenderCtx*>(context)->End2D(); }
 
 struct WindowOps : public EA::COM::IUnknown32 {
     virtual WindowOps* GetParent();                                 // +0x10 (slot 4)
@@ -682,7 +701,7 @@ struct TreeViewSerPropsTable {
     int mInitFlag;                                  // 0x0154ff0c
     EA::UTFWin::SerPropertyInfo mEntries[9];        // 0x0154ff10 .. 0x0154ffe7
 };
-extern TreeViewSerPropsTable gTreeViewSerProps;     // 0x0154ff0c
+TreeViewSerPropsTable gTreeViewSerProps;            // 0x0154ff0c
 extern EA::UTFWin::SerCustomPropInfo kDrawableCustomProp;   // 0x01418fd8
 extern EA::UTFWin::SerCustomPropInfo kScrollModeCustomProp; // 0x014455f4
 extern EA::UTFWin::SerCustomPropInfo kScrollDrawCustomProp; // 0x01441580
@@ -1159,7 +1178,7 @@ void IWinTreeView::SetExpanderDrawable(EA::UTFWin::DrawableOps* d)
 namespace EA { namespace UTFWinControls {
 void WinTreeView::DrawTreeNode(EA::UTFWin::RenderContext* ctx, TreeNode* node, const EA::RectT<float>* rect)
 {
-    EA::UTFWin::Draw2D& batch = ctx->Begin2D(0);
+    EA::UTFWin::Draw2D& batch = EA::UTFWin::Begin2D(ctx);
     bool hot = (node == mpPickNode && mPickType == 2);
     uint32_t c;
     if (mFlags & 2) {
@@ -1383,7 +1402,7 @@ void TreeExpanderDrawable::CreateRenderables(EA::UTFWin::RenderContext* ctx, con
         kExpanderStatePressed  = 3,
         kExpanderStateExpanded = 8
     };
-    EA::UTFWin::Draw2D& batch = ctx->Begin2D(0);
+    EA::UTFWin::Draw2D& batch = EA::UTFWin::Begin2D(ctx);
     batch.SetColor(0x20000000u);
     batch.Fill(rect->mLeft + 1.0f, rect->mTop + 1.0f, rect->mRight + 1.0f, rect->mBottom + 1.0f);
     uint32_t col;
@@ -1591,7 +1610,7 @@ void EA::UTFWinControls::WinTreeView::DrawTreeLines(EA::UTFWin::RenderContext* p
     float halfLineW = static_cast<float>(iat_floor(lineWidthF * 0.5f));
     float halfRowH = static_cast<float>(iat_floor((bot - rect->mTop) * 0.5f));
     if ((mTreeViewFlags & 1) != 0) {
-        EA::UTFWin::Draw2D& b = pCtx->Begin2D(0);
+        EA::UTFWin::Draw2D& b = EA::UTFWin::Begin2D(pCtx);
         float yStart = rect->mBottom;
         float lastY = yRun;
         float xLeft = lineIndentF - halfLineW;
@@ -1653,7 +1672,7 @@ static inline float RectHeight(const EA::RectT<float>& r) { return r.mBottom - r
 // @ 0x00990a90
 bool EA::UTFWinControls::WinTreeView::OnRebuild(EA::UTFWin::RenderContext* pCtx)
 {
-    EA::UTFWin::Draw2D& b = pCtx->Begin2D(0);
+    EA::UTFWin::Draw2D& b = EA::UTFWin::Begin2D(pCtx);
     EA::RectT<float> rect;
     rect.mLeft = 0.0f;
     rect.mTop = 0.0f;
@@ -1763,7 +1782,7 @@ bool EA::UTFWinControls::WinTreeView::OnRebuild(EA::UTFWin::RenderContext* pCtx)
             ++it;
         }
     }
-    pCtx->End2D();
+    EA::UTFWin::End2D(pCtx);
     return true;
 }
 
@@ -1985,8 +2004,8 @@ EA::UTFWinControls::TreeNode::~TreeNode()
     if (static_cast<int>(uSpan) > 2 && mCaption.mpBegin != 0)
         operator delete[](mCaption.mpBegin);
     DestroyIntrusiveList(&mChildren.mAnchor);
-    mpRefCountVtbl = ((void**)kRefCountBaseVtbl);
-    raw->mpVtbl = ((void**)vtbl_cEditorResource);
+    mpRefCountVtbl = kRefCountBaseVtbl;
+    raw->mpVtbl = vtbl_cEditorResource;
 }
 
 // @ 0x00991470
@@ -2233,7 +2252,7 @@ void* EA::UTFWinControls::BasicFactory_TreeNode::CreateInstance(void* unused, EA
     if (p != 0)
     {
         p->mRefCount = 0;
-        p->mpRefCountVtbl = ((void**)kRefCountBaseVtbl);
+        p->mpRefCountVtbl = kRefCountBaseVtbl;
         p->mSiblingNode.mpPrev = 0;
         p->mSiblingNode.mpNext = 0;
         p->mpTreeView = 0;
@@ -2252,7 +2271,7 @@ void* EA::UTFWinControls::BasicFactory_TreeNode::CreateInstance(void* unused, EA
         _ReadWriteBarrier();
         p->mpCaptionBegin = gEmptyString16;
         p->mpCaptionEnd = gEmptyString16;
-        p->mpCaptionCap = &kEmptyString16End;
+        p->mpCaptionCap = gEmptyString16 + 1;
         _ReadWriteBarrier();
         p->mReserved44 = 0;
         p->mpIcon = 0;
@@ -2265,7 +2284,7 @@ void* EA::UTFWinControls::BasicFactory_TreeNode::CreateInstance(void* unused, EA
 __forceinline EA::UTFWinControls::TreeNode::TreeNode()
 {
     TreeNodeRaw* root = static_cast<TreeNodeRaw*>(static_cast<void*>(this));
-    *(void* volatile*)&root->mpRefCountVtbl = ((void**)kRefCountBaseVtbl);
+    *(void* volatile*)&root->mpRefCountVtbl = kRefCountBaseVtbl;
     mRefCount = 0;
     mpPrev = 0;
     mpNext = 0;
@@ -2280,7 +2299,7 @@ __forceinline EA::UTFWinControls::TreeNode::TreeNode()
     mTextStyle = 0;
     mNodeID = 0;
     mFlags = 2;
-    root->mpCaptionCap = &kEmptyString16End;
+    root->mpCaptionCap = gEmptyString16 + 1;
     root->mpCaptionBegin = gEmptyString16;
     root->mpCaptionEnd = gEmptyString16;
     mReserved44 = 0;

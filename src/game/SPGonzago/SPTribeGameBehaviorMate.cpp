@@ -68,8 +68,11 @@ struct Creature {
 };
 struct OrderMgr {
     void* FirstPending();                        // 0x00bca2c0
-    void* FindNode(int, void*, void*);           // 0x00bca620
     void  Func_bcb480(void*, void*, void*, void*); // 0x00bcb480
+};
+struct cAgentOrder;
+struct cAgentOrderManager {  // defined in SPGonzago/_at_00bc0000.cpp
+    cAgentOrder* FindNode(int, bool (*)(void*, void*), void*);  // 0x00bca620
 };
 struct OrderMgrPlayApi {
 };
@@ -110,7 +113,7 @@ bool TRIBE_MATE_Activate(Creature* self, int, int, int, int, Holder* holder)
 
     void* watched = WatchMemoryBlock((cStimulusContext*)(((Stimuli*)&((OrderMgrPlay*)self->mOrderMgr)->mApi)->Find(0x20000, 0)));
 
-    void* node = ((OrderMgr*)GetOrderManager())->FindNode(0x4e3feef, (void*)&FUN_00d773c0, holder);
+    void* node = ((cAgentOrderManager*)GetOrderManager())->FindNode(0x4e3feef, FUN_00d773c0, holder);
     void* ebp;
     if (node == 0) {
         void* n2 = ((::VignetteList*)GetOrderManager())->Insert((char const*)(0x4e3feef), 2, 0x18eb4b7, (int)("Mate"));

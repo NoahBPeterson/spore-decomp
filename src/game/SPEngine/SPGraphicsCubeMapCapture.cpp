@@ -193,11 +193,12 @@ struct CaptureMsgB : MsgBase {                        // 0x30 bytes
     unsigned pad_2c;
     CaptureMsgB() { mZero = 0; }
 };
+struct RefCountedAt8_s760ea0;
 struct BObjFns {                            // 0x20 bytes (ctor 0x00760c00)
     BObjFns();                              // 0x00760c00
     virtual int AddRef();                             // +0
     virtual int Release();                            // +4
-    void SetLayer(unsigned a, unsigned kind, unsigned c);   // 0x00760fd0
+    void SetLayer(RefCountedAt8_s760ea0* a, unsigned kind, unsigned c);   // 0x00760fd0
 };
 struct CaptureCommand {                               // ctor 0x0076b660 (D660)
     CaptureCommand();                                 // 0x0076b660
@@ -225,14 +226,10 @@ struct IRenderQueue {                                 // FUN_0067dd50
     virtual void s29();
     virtual void Submit(CaptureCommand* cmd, int zero, QueueItem* item);   // +0x78 (slot 30)
 };
-struct IRenderTarget {                                // pOut[i]
-    void SetViewMatrix(const float* m);               // 0x007c4d20
-    void SetViewportRect(int x, int y, int w, int h); // 0x007c5310 (cViewer_SetViewportRect)
-    void Clear(const float* rgba);                    // 0x007c3c20
-};
 struct cViewer_s006e_4210 {                                      // stack object; only the transform is used
     float m[16];
-    float* UpdateTransforms(const float* p);          // 0x006e3000 (returns this)
+    __forceinline float* UpdateTransforms(const float* p)  // 0x006e3000 (returns this)
+    { return (float*)((cViewer*)this)->UpdateTransforms((float*)p); }
 };
 __declspec(noinline) float* Matrix44Multiply(float* out, const float* lhs, const float* rhs);   // 0x006e3f70 (cdecl, returns out)
 template <class T> struct Ref_s006e_4210 {                       // intrusive smart pointer (AddRef on construct)
@@ -261,12 +258,18 @@ void __cdecl operator delete[](void*);   // 0xf47380
 void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0xf473a0
 struct Vec4 { float v[4]; };
 struct CoeffRef { const void* p; int i; };
+namespace rw { namespace graphics {
+class RasterReceiver {
+public:
+    bool FillSpriteTexture(void* pixels, unsigned int bytes, unsigned int level);   // 0x011f0440
+};
+} }
 struct CubeFace {
     char pad[0x12];
     unsigned char face;
-    void __thiscall FillSpriteTexture(void* pixels, unsigned int bytes, int zero);   // 0x11f0440
+    __forceinline void FillSpriteTexture(void* pixels, unsigned int bytes, int zero)   // 0x11f0440
+    { ((rw::graphics::RasterReceiver*)this)->FillSpriteTexture(pixels, bytes, zero); }
 };
-extern void __cdecl PrefilterCube(Vec4* coeffs, int size, int face, void* pixels, float x, float y, float z, int extra);   // 0x6e2b50
 struct VObj { void** vtbl; };
 struct EStr {
     char *b, *e, *c;
@@ -279,7 +282,8 @@ struct EStr {
     }
 };
 extern EStr __cdecl ConvertToString8(int v);                               // 0x93c440
-extern int __cdecl StrSprintf(EStr* self, const char* fmt, ...);           // 0x472fe0
+struct BasicString8;
+BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);  // 0x472fe0
 // ---- items of slice s006e51b0 end
 
 // @ 0x006e2ae0
@@ -374,7 +378,7 @@ void PrefilterCube(rw::math::vpu::Vector4 * dst, int size, int face, unsigned ch
 // Retail fills a stack temporary with the 12 axis components and then copies the whole 4x4 into
 // the viewer, so the w lanes of the viewer get whatever the temporary's w lanes hold -- they are
 // never written (the copy at 0x006e3040 loads the untouched stack slot). EAX holds `this`.
-cViewer* cViewer::UpdateTransforms(float* p)
+__declspec(noinline) cViewer* cViewer::UpdateTransforms(float* p)
 {
     mCameraToWorldTransform.xAxis = AxisVec(p[0], p[1], p[2]);
     mCameraToWorldTransform.yAxis = AxisVec(p[3], p[4], p[5]);
@@ -652,11 +656,11 @@ void SP::CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned 
         float* pM = Matrix44Multiply(R, M, pX);
         memcpy(M, pM, 64);
 
-        IRenderTarget* pTarget = (IRenderTarget*)pOut[face];
-        pTarget->SetViewMatrix(M);
-        pTarget->SetViewportRect(0, 0, pInfo->width, pInfo->height);
+        SP::cViewer* pTarget = (SP::cViewer*)pOut[face];   // pOut[i]
+        pTarget->SetCameraToWorldFromBasis(M);
+        pTarget->SetViewport(0, 0, (unsigned short)pInfo->width, (unsigned short)pInfo->height);
         float clear[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-        pTarget->Clear(clear);
+        pTarget->SetClearColor(*(const cSPColorRGBA*)clear);
 
         Ref_s006e_4210<CaptureMsgA> msgA(new("Graphics", 0, 0, 0, 0) CaptureMsgA);
         msgA->mTarget = (unsigned)pOut[face];
@@ -675,7 +679,7 @@ void SP::CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned 
             unsigned kind = e->kind;
             if (kind != 0x11 && kind != 0x22 && kind != 0x1a &&
                 kind != 0x1f && kind != 0x23 && kind != 0x1e) {
-                fx.p->SetLayer(e->a, kind, e->c);
+                fx.p->SetLayer((RefCountedAt8_s760ea0*)e->a, kind, e->c);
             }
         }
 
@@ -719,7 +723,7 @@ extern "C" void SP_SHFromCubeMap(CubeFace* tex, int size, char dump, const char*
             void* pix = operator new(bytes, "Graphics", 0, 0, 0, 0);
             tex->face = (unsigned char)faceMap[f];
             tex->FillSpriteTexture(pix, bytes, 0);
-            PrefilterCube(coeffs, size, f, pix, x, y, z, extra);
+            SP::PrefilterCube((rw::math::vpu::Vector4*)coeffs, size, f, (const unsigned char*)pix, x, y, z, extra != 0);  // 0x6e2b50
             if (pix) {
                 operator delete[](pix);
             }
@@ -735,7 +739,7 @@ extern "C" void SP_SHFromCubeMap(CubeFace* tex, int size, char dump, const char*
     if (dump) {
         EStr dir = ConvertToString8(FUN_00688cf0(-1));
         EStr path;
-        StrSprintf(&path, "%s%s.txt", dir.b, name);
+        StrSprintf((BasicString8*)&path, "%s%s.txt", dir.b, name);
         void* f = fopen(path.b, "w");
         if (f) {
             fprintf(f, "\n         Lighting Coefficients\n\n");

@@ -29,8 +29,35 @@
 #include "nSPSkinner/cPaintBrushDescription.h"
 #include "nSPSkinner/cPaintSystem.h"
 #include "SP/Accessor.h"
+#include "SPGonzago/GonzagoPhysicsHelpers.h"
 struct IntVec {  // defined in SPGonzago/_at_00420000.cpp
     void PushByte(unsigned int const&);  // 0x00422380
+};
+struct cPaintSystemBusyView {  // defined in SPBake/SPSkinnerPaintSystem.cpp
+    bool IsEffectRunning() const;  // 0x00525a40
+};
+struct RawVec8 {  // defined in SPBake/_at_00450000.cpp
+    void dealloc();  // 0x0045daf0
+};
+namespace mig_s00425240 {
+struct ObjectVector {  // defined in SPGonzago/_at_00420000.cpp
+    void Free();  // 0x00425990
+};
+}
+struct UIntVecOut {  // defined in UTFSpore_Win32/instantiate.cpp
+    unsigned int* mpBegin;
+    unsigned int* mpEnd;
+    unsigned int* mpCapacity;
+    unsigned int mAlloc[2];
+    void push_back(const unsigned int&);  // 0x00454860
+};
+struct Allocator;
+struct ByteBuffer {  // defined in SPGonzago/SPSolarSystem.cpp
+    unsigned char* mpBegin;
+    unsigned char* mpEnd;
+    unsigned char* mpCapacity;
+    unsigned int mAlloc[2];
+    ByteBuffer(unsigned int n, const Allocator* a);  // 0x00423be0
 };
 struct D_004c0410 {  // defined in SPBake/_at_004c0410.cpp
     void FUN_004c0410(int);  // 0x004c0410
@@ -139,14 +166,9 @@ template <class T> void uninitialized_fill_n_ptr(T* p, uint32_t n, const T& valu
 
 struct EmptyAlloc { EmptyAlloc() {} };
 
-struct UIntVectorBase {
-    uint32_t* mpBegin;
-    uint32_t* mpEnd;
-    uint32_t* mpCapacity;
-    uint32_t mAlloc[2];
+struct UIntVectorBase : UIntVecOut {
     UIntVectorBase(uint32_t n, const EmptyAlloc& a);                         // 0x004aa350
     UIntVectorBase(const EmptyAlloc& a);
-    ~UIntVectorBase();                                                      // 0x00425990
 };
 
 struct UIntVector : UIntVectorBase {
@@ -161,8 +183,8 @@ struct UIntVector : UIntVectorBase {
         ScratchSlots<7>();
         for (uint32_t* t11 = mpBegin; t11 < mpEnd; ++t11) {
         }
+        ((mig_s00425240::ObjectVector*)this)->Free();
     }
-    void PushByte(const uint32_t& value);                                  // 0x00454860
     uint32_t& back() { return *(mpEnd - 1); }
     void pop_back() { --mpEnd; }
     uint32_t& operator[](uint32_t i) { return mpBegin[i]; }
@@ -179,6 +201,7 @@ struct OrderVec : UIntVectorBase {
         ScratchSlots<3>();
         for (uint32_t* t11 = mpBegin; t11 < mpEnd; ++t11) {
         }
+        ((mig_s00425240::ObjectVector*)this)->Free();
     }
     uint32_t& operator[](uint32_t i) { return mpBegin[i]; }
 };
@@ -203,18 +226,9 @@ struct IdVector : IdVectorBase {
     uint32_t& operator[](int i) { return mpBegin[i]; }
 };
 
-struct ByteVectorBase {
-    uint8_t* mpBegin;
-    uint8_t* mpEnd;
-    uint8_t* mpCapacity;
-    uint32_t mAlloc[2];
-    ByteVectorBase(uint32_t n, const EmptyAlloc& a);                         // 0x00423be0
-    ByteVectorBase(const EmptyAlloc& a);
-};
-
-struct ByteVector : ByteVectorBase {
+struct ByteVector : ByteBuffer {
     ByteVector(const EmptyAlloc& a = EmptyAlloc());                           // 0x00540470
-    ByteVector(uint32_t n, const uint8_t& value, const EmptyAlloc& a = EmptyAlloc()) : ByteVectorBase(n, a)
+    ByteVector(uint32_t n, const uint8_t& value, const EmptyAlloc& a = EmptyAlloc()) : ByteBuffer(n, (const Allocator*)&a)
     {
         uninitialized_fill_n_ptr<uint8_t>(mpBegin, n, value);
         mpEnd = mpBegin + n;
@@ -330,7 +344,6 @@ struct NearbyVecBase {
     eastl::pair<unsigned int, float>* mpCapacity;
     uint32_t mAlloc[2];
     NearbyVecBase(const EmptyAlloc& a);                                     // 0x00540470
-    ~NearbyVecBase();                                                       // 0x0045daf0
 };
 
 struct NearbyVec : NearbyVecBase {
@@ -340,6 +353,7 @@ struct NearbyVec : NearbyVecBase {
         ScratchSlots<7>();
         for (eastl::pair<unsigned int, float>* t11 = mpBegin; t11 < mpEnd; ++t11) {
         }
+        ((RawVec8*)this)->dealloc();
     }
     void erase(eastl::pair<unsigned int, float>* first, eastl::pair<unsigned int, float>* last); // 0x00530c80
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
@@ -474,9 +488,9 @@ struct EPtr {
 // @ 0x00531470
 bool cSPSkinPaintDistributeEffect::IsRunning()
 {
-    cPaintSystem* pPaint;
+    cPaintSystemBusyView* pPaint;
     uint32_t i;
-    if (mNeedsFirstTick || (pPaint = GetPaintSystem(), pPaint->IsEffectRunning()))
+    if (mNeedsFirstTick || (pPaint = (cPaintSystemBusyView*)GetPaintSystem(), pPaint->IsEffectRunning()))
         return true;
     for (i = 0; i < mEffectsList.size(); ++i) {
         if ((*(EPtr*)mEffectsList.at(i))->IsRunning())
@@ -818,7 +832,7 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
         p6--;
 
         // Flood-fill the neighbourhood within mSpacing as p.
-        t24.PushByte(count);
+        t24.push_back(count);
         memset(p12.mpBegin, 0, p12.size());
         while (!((VectorU32*)&t24)->empty()) {
             uint32_t t = t24.back();
@@ -835,9 +849,9 @@ void cSPSkinPaintDistributeEffect::ApplyEffect(float a, float b_param, cComponen
                      DotInline_AE(y->mNormals[y->mNormalIndices_TV[t * 3 + 2]], n34) > 0.31f)) {
                     p[t] |= 1;
                     p12[t] = 1;
-                    t24.PushByte(y->mNeighborIndices_TE[t * 3] / 3);
-                    t24.PushByte(y->mNeighborIndices_TE[t * 3 + 1] / 3);
-                    t24.PushByte(y->mNeighborIndices_TE[t * 3 + 2] / 3);
+                    t24.push_back(y->mNeighborIndices_TE[t * 3] / 3);
+                    t24.push_back(y->mNeighborIndices_TE[t * 3 + 1] / 3);
+                    t24.push_back(y->mNeighborIndices_TE[t * 3 + 2] / 3);
                 }
             }
         }
@@ -954,7 +968,7 @@ void Fill_s005334d0(void* first, void* last, void* value)
 }
 
 typedef EA::AutoRefCount<cIVisualEffect> EffectRef_s00533500;
-EffectRef_s00533500* CopyEffects_s00533500(EffectRef_s00533500* first, EffectRef_s00533500* last, EffectRef_s00533500* result); // 0x0042f530
+extern "C" EffectRef_s00533500* CopyPtrs_0042f530(EffectRef_s00533500* first, EffectRef_s00533500* last, EffectRef_s00533500* result); // 0x0042f530
 inline void DoDestroyValues_s00533500(EffectRef_s00533500* first, EffectRef_s00533500* last)
 {
     for (; first < last; ++first)
@@ -964,7 +978,7 @@ inline EffectRef_s00533500* Copy_s00533500(EffectRef_s00533500* first, EffectRef
 {
     const bool t38 = false, n12 = false, n21 = false;
     ScratchSlots<2>();
-    return CopyEffects_s00533500(first, last, result);
+    return CopyPtrs_0042f530(first, last, result);
 }
 
 // @ 0x00533500
@@ -981,8 +995,7 @@ cIVisualEffect** PtrVec::erase(cIVisualEffect** first, cIVisualEffect** last)
 // These stand-ins are local to this object file; the canonical eastl headers in the
 // includes above have different names, so no header class is redefined here.
 typedef int ptrdiff_t;
-struct Pair8 { uint32_t a, b; };
-Pair8* LowerBoundPair(Pair8*, Pair8*, const Pair8*);   // @ 0x5701b0
+KeyPair* LowerBoundPair(KeyPair*, KeyPair*, const KeyPair*);   // @ 0x5701b0
 namespace eastl {
 template<typename T1, typename T2> struct pair_s0053_2f80 {
     T1 first;
@@ -1025,8 +1038,8 @@ namespace eastl {
 template<typename It, typename T, typename Compare>
 It lower_bound_s005335b0(It first, It last, const T& value, Compare compare)
 {
-    typedef Pair8* P8Ptr;
-    typedef const Pair8* CP8Ptr;
+    typedef KeyPair* P8Ptr;
+    typedef const KeyPair* CP8Ptr;
     typedef It Iter;
     return Iter(LowerBoundPair(P8Ptr(first), P8Ptr(last), CP8Ptr(&value)));
 }

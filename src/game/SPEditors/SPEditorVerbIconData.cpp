@@ -47,7 +47,7 @@ class cPropertyList_s005e_5470;
 } struct PropertyValue {
   char pad[0x12];
   uint16_t mType;    // +0x12
-  bool* GetBool();   // 0x0041e920
+  __forceinline bool* GetBool() { return ((const EA::Variant*)this)->GetBool(); }
 }; namespace SP { using ::PropertyValue;
 class cPropertyList_s005e_5470 {
  public:
@@ -60,14 +60,6 @@ class cPropertyList_s005e_5470 {
 };
 struct PropKey_s005e_5470 { uint32_t instanceID, typeID, groupID; };
 }
-class cString_s005e_4db0 {
- public:
-  cString_s005e_4db0();
-  cString_s005e_4db0(uint32_t a, uint32_t b, const wchar_t* c);
-  ~cString_s005e_4db0();
-  const wchar_t* GetText() const;
-  uint32_t mData[5];
-};
 namespace EA {
 template <typename T>
 class RefCountVTemplate_s005e_4db0 {
@@ -135,7 +127,7 @@ class cSPEditorVerbIconData_s005e_4db0 : public EA::COM::IUnknown32_s005e_4db0, 
     };
   };
   uint32_t mPad50;       // +0x50
-  cString_s005e_4db0 mName;         // +0x54..0x67
+  SP::cString mName;         // +0x54..0x67
   eastl::wstring mHotKeyString;  // +0x68..0x77
   uint32_t mHotKeyID;    // +0x78
   int mField7c;          // +0x7c
@@ -186,7 +178,7 @@ struct CreatureStats {
 namespace SP {
 extern "C" bool GetPropertyAsKey_006a1250(cPropertyList_s005e_5470* list, uint32_t id, PropKey_s005e_5470* out) throw(...);    // 0x006a1250
 extern "C" bool GetPropertyAsColorRGBA(cPropertyList_s005e_5470* list, uint32_t id, float* out) throw(...);           // 0x006a1200
-extern "C" bool GetPropertyAsText(cPropertyList_s005e_5470* list, uint32_t id, cString_s005e_4db0* out) throw(...);   // 0x006a1360
+extern "C" bool GetPropertyAsText(cPropertyList_s005e_5470* list, uint32_t id, SP::cString* out) throw(...);   // 0x006a1360
 inline void ReadBoolProp(cPropertyList_s005e_5470* list, uint32_t id, bool* out)
 {
   if (list) {
@@ -489,8 +481,8 @@ namespace SP {
 void cSPEditorVerbIconData_s005e_4db0::SetHotKey(uint32_t key)
 {
   mHotKeyID = key;
-  cString_s005e_4db0 first(0x841536d5, key, L"<Key>");
-  cString_s005e_4db0 second(0xd1726890, 0x4dacd21, L"<Key>");
-  mHotKeyString.sprintf(L"%ls: %ls", second.GetText(), first.GetText());
+  SP::cString first(0x841536d5, key, L"<Key>");
+  SP::cString second(0xd1726890, 0x4dacd21, L"<Key>");
+  mHotKeyString.sprintf(L"%ls: %ls", second.c_str(), first.c_str());
 }
 }  // namespace SP

@@ -100,6 +100,7 @@ public:
     bool AnimationFinished(int32_t nFlags);                           // 0x00c123f0
     void PlayAnimation(uint32_t nAnimID, int32_t nLoops, int32_t nFlags);  // 0x00c12190
     cNearNoun* Get();                                                 // 0x00c04590
+    void FUN_00c1b020(int arg);                                       // 0x00c1b020
     void MoveToPointAtSpeed(int nSpeed, const Vector3* pPos, float fRadius, float fArrival);  // 0x00c1c1d0
 
     uint8_t mPad04[0x30];                                             // +0x04 .. +0x33

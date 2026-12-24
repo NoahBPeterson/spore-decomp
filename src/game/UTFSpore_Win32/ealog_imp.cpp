@@ -35,7 +35,16 @@
 #include <windows.h>
 namespace eastl { struct rbtree_node_base; void RBTreeErase(rbtree_node_base*, rbtree_node_base*); }
 struct RBNode; RBNode* RBTreeIncrement(RBNode* n);
-struct BasicString;
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    BasicString* assign(char const* first, char const* last);  // 0x00454cb0
+};
+struct FixedString512 {  // defined in SPEditors/SPCookie.cpp
+    FixedString512& append(char const* first, char const* last);  // 0x0060a150
+};
+struct FixedString2048 {  // defined in UTFSpore_Win32/EATextBmpFont.cpp
+    void reserve(unsigned int n);  // 0x00887090
+};
+struct CommandLine;
 int Vsnprintf8(char *, unsigned int, char const *, char *);
 namespace EA { namespace Trace { struct TempTraceHelperMap_s0092_5770; } }
 struct SL71 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
@@ -58,7 +67,7 @@ namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 namespace EA { namespace Trace { int DisplayTraceDialog(char const*, char const*); } }  // 0x00925100
 void* AppendSprintf(void*, char const*, ...);  // 0x00923dc0
-extern EA::CommandLine* g_15fd920;             // 0x15fd920 CommandLine singleton
+extern CommandLine* gCommandLine;               // 0x015fd920
 extern const unsigned int g_mutexInfiniteWait; // 0x1408228 (holds 0xffffffff)
 void* operator new(size_t n, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 void operator delete(void* p, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f47380
@@ -74,18 +83,16 @@ extern "C" double __cdecl fabs(double);
 #pragma intrinsic(sqrt, fabs)
 
 namespace eastl {
-void FreeWStringBuffer(void* p) throw();   // operator delete(void*)
 struct WStringAllocator {
-    void deallocate(void* p, unsigned n) { FreeWStringBuffer(p); }
+    void deallocate(void* p, unsigned n) { ::operator delete[](p); }
 };
-extern wchar_t gEmptyWString[1];
 struct WString {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     WStringAllocator mAllocator;
 
-    WString() : mpBegin(gEmptyWString), mpEnd(gEmptyWString), mpCapacity(gEmptyWString + 1) {}
+    WString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
     void DoFree(wchar_t* p, unsigned n) { if (p) mAllocator.deallocate(p, n); }
     ~WString() { if ((mpCapacity - mpBegin) > 1) DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin)); }
 
@@ -146,7 +153,6 @@ struct FixedStringPool {
 
 struct FixedString512 : FixedStringRange, FixedStringPool {
     char buffer[512];
-    void assign(const char* first, const char* last);   // 0x60a150
     FixedString512() : FixedStringPool(buffer) {
         mpBegin = mpEnd = buffer;
         mpCapacity = mpBegin + 0x200;
@@ -156,14 +162,13 @@ struct FixedString512 : FixedStringRange, FixedStringPool {
         mpBegin = mpEnd = buffer;
         mpCapacity = mpBegin + 0x200;
         *mpBegin = 0;
-        assign(text, text + strlen(text));
+        ((::FixedString512*)this)->append(text, text + strlen(text));
     }
 };
 
 struct FixedString2048 : FixedStringRange, FixedStringPool {
     char buffer[2048];
     void push_back(char c);                              // 0x00924c60
-    void reserve(unsigned n);                            // 0x00887090
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     FixedString2048() : FixedStringPool(buffer) {
         mpBegin = mpEnd = buffer;
@@ -194,7 +199,6 @@ inline const char* StrEnd(const char* p) {
 }
 
 extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int color) throw(...); // 0x9216a0
-void  eastl_copy_impl(void* first, void* last, void* dest);          // 0x6782c0
 
 struct RBNode {
     RBNode* mpRight;
@@ -229,32 +233,6 @@ struct RBTreeMap {
     RBNode** DoInsertValueImpl(RBNode** out, RBNode* parent, const void* value, char hasParent);
     void     DoInsertValue(RBNode** out, const void* value);
     InsertResult DoInsertValue(const void* value, InsertTag);
-};
-
-// Local helper views for methods not declared on canonical headers or with ITracer-adjusted this
-struct ServerTracer {
-    virtual void t0() = 0;
-    virtual void t1() = 0;
-    virtual void t2() = 0;
-    virtual void t3() = 0;
-    virtual unsigned TraceString(const TraceHelper* sender, const char* msg) = 0;   // +0x10
-    bool  mbIsReporting;           // +4
-    char* mpHeapBuffer;            // +8
-    int   mnHeapBufferSize;        // +0xc
-    int   mLogRecordCounter;       // +0x10
-    ILogReporter** mpReportersBegin;   // +0x14
-    ILogReporter** mpReportersEnd;     // +0x18
-    ILogReporter** mpReportersCap;     // +0x1c
-    int   mAllocatorSlot[2];           // +0x20
-    void* mDefaultFilter;              // +0x28
-    void* mDefaultFormatter;           // +0x2c
-    int   mnRefCount;                  // +0x30
-    char  mMutex[0x30];                // +0x34 EA::Thread::Mutex (raw: its 8-byte alignment would pad the vfptr)
-    EA::Thread::Mutex* M() { return (EA::Thread::Mutex*)mMutex; }
-
-    unsigned TraceVaList(const TraceHelper* sender, const char* fmt, void* ap);     // 0x9234f0
-    unsigned Trace(const TraceHelper* sender, const char* msg);                     // 0x923990
-    bool IsFiltered(const TraceHelper* rec);                                        // 0x923930
 };
 
 // Clean layout structs for ctors/dtors whose canonical headers (IUnknown32.h,
@@ -396,7 +374,6 @@ class LogServerState {
     virtual void* v18();
     char mState[0x90];
     bool mEnabled;                                           // +0x94
-    bool IsFiltered(unsigned int category);                  // 0x923930
     int  ShouldLog(unsigned int category);                   // 0x697b80
 };
 
@@ -406,14 +383,7 @@ class TempTraceHelperMap {
 };
 
 struct ILogManager;
-class ServerBase : public IServer, public ITracer {
- public:
-    char mBaseData[0x60];
-    ServerBase();
-    ~ServerBase();
-};
-
-class TraceServer : public ServerBase {
+class TraceServer : public Server {
  public:
     TraceServer();
     ~TraceServer();
@@ -457,13 +427,10 @@ struct LogReporterScalarDtor_s9242f0 : public LogReporter {
     void* ScalarDeletingDtor(char flags);
 };
 
-// The bootstrap calls SetFlags through an out-of-line (external) definition.
+// The bootstrap calls SetFlags through an external declaration: with the body in sight cl drops an EH state.
 struct LogFormatterFancyFlags_s697c40 {
     void SetFlags(unsigned short flags);  // 0x009233e0
 };
-
-// Out-of-line string assign used by LogReporter::SetName (0x00924010).
-struct EaStringOps_s924010 { BasicString *assign(char const *first, char const *last); };  // 0x00454cb0
 struct LogNameSink6_s924010 { virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3(); virtual void f4(); virtual void f5(); virtual void SetName(const char* name); };
 struct LogNameSink5_s924010 { virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3(); virtual void f4(); virtual void SetName(const char* name); };
 
@@ -477,8 +444,13 @@ struct CopyImpl {
         EA::AutoRefCount<IUnknown32>* dest);
 };
 
+__forceinline void eastl_copy_impl(void* first, void* last, void* dest)
+{
+    CopyImpl::do_copy((const EA::AutoRefCount<IUnknown32>*)first, (const EA::AutoRefCount<IUnknown32>*)last, (EA::AutoRefCount<IUnknown32>*)dest);
+}
+
 // @ 0x006782c0
-EA::AutoRefCount<IUnknown32>* CopyImpl::do_copy(
+__declspec(noinline) EA::AutoRefCount<IUnknown32>* CopyImpl::do_copy(
     const EA::AutoRefCount<IUnknown32>* first,
     const EA::AutoRefCount<IUnknown32>* last,
     EA::AutoRefCount<IUnknown32>* dest)
@@ -509,7 +481,8 @@ namespace EA { namespace Trace {
 int LogServerState::ShouldLog(unsigned int category)
 {
     if (mEnabled) {
-        if (!IsFiltered(category)) return 0;
+        // this is the server's ITracer part (+4)
+        if (!((Server*)((char*)this - 4))->Server::IsFiltered(*(const TraceHelper*)category)) return 0;
     }
     return 1;
 }
@@ -525,8 +498,8 @@ void TraceServer::RefreshAsserts()
         ~AssertLock() { m_->Unlock(); }
     };
     AssertLock lock((EA::Trace::Server*)this);
-    if (g_15fd920 != 0) {
-        if (g_15fd920->FindSwitch(L"noAsserts", 0, 0, 0) != -1)
+    if (gCommandLine != 0) {
+        if (((EA::CommandLine*)gCommandLine)->FindSwitch(L"noAsserts", 0, 0, 0) != -1)
             SetTraceDialogEnabled(false);
     }
     ((EA::Trace::Server*)this)->UpdateLogFilters();
@@ -648,23 +621,23 @@ void EA::Trace::UpdateLogFilters()
 }
 
 // @ 0x009234f0
-unsigned EA::Trace::ServerTracer::TraceVaList(const EA::Trace::TraceHelper* sender, const char* fmt, void* ap)
+int EA::Trace::Server::TraceVaList(const EA::Trace::TraceHelper& sender, const char* fmt, char* ap)
 {
     char buf[256];
     if (fmt == 0) {
         return 0;
     }
-    M()->Lock(g_timeoutP);
+    mMutex.Lock(g_timeoutP);
     if (mbIsReporting) {
-        M()->Unlock();
+        mMutex.Unlock();
         return 0;
     }
     unsigned r = 0;
-    int n = Vsnprintf8(buf, 0x100, fmt, (char *)ap);
+    int n = Vsnprintf8(buf, 0x100, fmt, ap);
     buf[255] = 0;
     if (n >= -1) {
         if (n >= 0 && n < 0x100) {
-            r = TraceString(sender, buf);
+            r = Trace(sender, buf);
         } else {
             if (n >= 0) {
                 int sz = mnHeapBufferSize;
@@ -679,14 +652,14 @@ unsigned EA::Trace::ServerTracer::TraceVaList(const EA::Trace::TraceHelper* send
                     mpHeapBuffer = (char*)operator new[]((unsigned)mnHeapBufferSize, "EATrace/Server/HeapBuffer/char[]", 0, 0, 0, 0);
                 }
             }
-            n = Vsnprintf8(mpHeapBuffer, (size_t)mnHeapBufferSize, fmt, (char *)ap);
+            n = Vsnprintf8(mpHeapBuffer, (size_t)mnHeapBufferSize, fmt, ap);
             mpHeapBuffer[mnHeapBufferSize - 1] = 0;
             if (n >= -1) {
-                r = TraceString(sender, mpHeapBuffer);
+                r = Trace(sender, mpHeapBuffer);
             }
         }
     }
-    M()->Unlock();
+    mMutex.Unlock();
     return r;
 }
 
@@ -797,19 +770,19 @@ unsigned int EA::Trace::Server::EnumerateLogReporters(EA::Trace::ILogReporter **
 }
 
 // @ 0x00923930
-bool EA::Trace::ServerTracer::IsFiltered(const EA::Trace::TraceHelper* rec)
+__declspec(noinline) bool EA::Trace::Server::IsFiltered(const EA::Trace::TraceHelper& rec) const
 {
-    M()->Lock(g_timeoutP);
-    EA::Trace::ILogReporter** it = mpReportersBegin;
-    EA::Trace::ILogReporter** end = mpReportersEnd;
+    const_cast<EA::Thread::Mutex&>(mMutex).Lock(g_timeoutP);
+    EA::AutoRefCount<EA::Trace::ILogReporter>* it = mLogReporters.mpBegin;
+    EA::AutoRefCount<EA::Trace::ILogReporter>* end = mLogReporters.mpEnd;
     while (it != end) {
-        if (!(*it)->IsFiltered(*rec)) {
-            M()->Unlock();
+        if (!it->mpObject->IsFiltered(rec)) {
+            const_cast<EA::Thread::Mutex&>(mMutex).Unlock();
             return false;
         }
         ++it;
     }
-    M()->Unlock();
+    const_cast<EA::Thread::Mutex&>(mMutex).Unlock();
     return true;
 }
 
@@ -824,27 +797,27 @@ inline void EA::Trace::LogRecord::SetRecordInfo(int recordNumber, const char* le
 inline EA::Trace::LogRecord::~LogRecord() {}
 
 // @ 0x00923990
-unsigned EA::Trace::ServerTracer::Trace(const EA::Trace::TraceHelper* sender, const char* msg)
+int EA::Trace::Server::Trace(const EA::Trace::TraceHelper& sender, const char* msg)
 {
     unsigned flags = 0;
     if (msg != 0) {
-        M()->Lock(g_timeoutP);
+        mMutex.Lock(g_timeoutP);
         if (!mbIsReporting) {
             mbIsReporting = true;
             EA::Trace::LogRecord rec;
-            rec.SetTraceHelper(*sender);
-            rec.SetRecordInfo(mLogRecordCounter++, ((EA::Trace::Server*)((char*)this - 4))->GetLevelName(sender->mLevel), msg);
-            EA::Trace::ILogReporter** p = mpReportersBegin;
-            EA::Trace::ILogReporter** end = mpReportersEnd;
+            rec.SetTraceHelper(sender);
+            rec.SetRecordInfo(mLogRecordCounter++, GetLevelName(sender.mLevel), msg);
+            EA::AutoRefCount<EA::Trace::ILogReporter>* p = mLogReporters.mpBegin;
+            EA::AutoRefCount<EA::Trace::ILogReporter>* end = mLogReporters.mpEnd;
             for (; p != end; ++p) {
-                EA::Trace::ILogReporter* rep = *p;
+                EA::Trace::ILogReporter* rep = p->mpObject;
                 if (!rep->IsFiltered(rec)) {
                     flags |= rep->Report(rec);
                 }
             }
             mbIsReporting = false;
         }
-        M()->Unlock();
+        mMutex.Unlock();
     }
     return flags;
 }
@@ -1124,7 +1097,7 @@ namespace EA { namespace Trace { ILogReporter::ILogReporter() {} } }
 // @ 0x00924010
 void EA::Trace::LogReporter::SetName(const char* name)
 {
-    ((EaStringOps_s924010*)&mName)->assign(name, name + strlen(name));
+    ((::BasicString*)&mName)->assign(name, name + strlen(name));
     if (LogNameSink6_s924010* f = (LogNameSink6_s924010*)mFilter.mpObject)
         f->SetName(name);
     if (LogNameSink5_s924010* f = (LogNameSink5_s924010*)mFormatter.mpObject)
@@ -1269,7 +1242,7 @@ void EA::Trace::LogFormatterFancy::SetName(char const * name)
             *p = 0;
             s->mpEnd = s->mpBegin;
         }
-        s->assign(name, name + strlen(name));
+        ((::FixedString512*)s)->append(name, name + strlen(name));
     }
 }
 
@@ -1516,7 +1489,7 @@ bool EA::Trace::Server::SetOutputLevel(char const * name, char const * group, in
 }
 
 // @ 0x00924bd0
-EA::Trace::Server::~Server()
+__declspec(noinline) EA::Trace::Server::~Server()
 {
     operator delete[](mpHeapBuffer);
     mMutex.Lock(g_timeoutP);
@@ -1537,7 +1510,7 @@ void EA::Trace::FixedString2048::push_back(char c)
         unsigned s2 = nSize;
         const unsigned& m2 = (s2 < a) ? a : s2;
         unsigned want = m2 + 1;
-        if (want > nCap) reserve(want);
+        if (want > nCap) ((::FixedString2048*)this)->reserve(want);
     }
     *mpEnd = c;
     ++mpEnd;

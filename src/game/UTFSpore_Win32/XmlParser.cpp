@@ -61,11 +61,15 @@ namespace DOM {
 
 class XmlParser;
 
+}}} struct Element { Element* AppendChild(Element* child); };  // 0x008e4350, UTFSpore_Win32/Element.cpp
+namespace EA { namespace XHTML { namespace DOM {
+
 struct DomElement {
     virtual void Finalize();                    // slot 0 (+0x00)
     void         AppendChild(void* child);      // 0x008e4350
     DomElement*  Parent();                      // 0x00ff0420
 };
+__forceinline void DomElement::AppendChild(void* child) { ((::Element*)this)->AppendChild((::Element*)child); }
 
 }}} struct WideFixedStr {
     wchar_t* mpBegin;
@@ -114,33 +118,16 @@ extern "C" void  FUN_00903370(void* parser, XML_CdataSectionHandler start, XML_C
 extern "C" void  XML_SetExternalEntityRefHandler(void* parser, XML_ExternalEntityRefHandler handler); // 0x009033b0
 extern "C" void  XML_SetSkippedEntityHandler(void* parser, XML_SkippedEntityHandler handler); // 0x009033c0
 
+struct AttrSrc;
+struct DocumentExt {  // defined in UTFSpore_Win32/Document.cpp
+    Der4f* CreateDer4f(wchar_t const*, int, bool);
+    void*  CreateNodeA(const wchar_t* s, int len, bool convert);
+    void*  CreateElement(const wchar_t* name, const AttrSrc* attrs, unsigned nAttrs, bool convert);
+};
 // Declarations the functions below use (from _at_008e0000.cpp).
 // ---- items of slice s008efad0 end
 
 // ---- items of slice s008e5930 begin (lift source stand-ins by address) ----
-struct DocumentExt { Der4f *CreateDer4f(wchar_t const *, int, bool); };
-
-struct FormOps { FormOps *FUN_008e4350(FormOps *); };
-
-extern "C" int __cdecl FUN_00904680(...);
-
-// @ 0x008e5930
-extern "C" void __cdecl FUN_008e5930(int a4, int a8)
-{
-    int t1003;
-    int t1006;
-    int t1010;
-    int t1011;
-    t1003 = (int)(*(int*)((char*)((int)(a4)) + 4));
-    t1006 = (int)((int)(a8));
-    t1010 = (int)wcslen((const wchar_t*)(t1006));
-    t1011 = (int)((DocumentExt*)(t1003))->CreateDer4f((const wchar_t *)((unsigned int)((int)(a8))), (unsigned int)(t1010), (unsigned int)((int)1));
-    ((FormOps*)(((int)(*(int*)((char*)((int)(a4)) + 540)))))->FUN_008e4350((FormOps *)((unsigned int)(t1011)));
-    FUN_00904680((unsigned int)(((int)(*(int*)((char*)((int)(a4)) + 544)))));
-    _ReadWriteBarrier();
-    return;
-}
-
 // Callees defined in other modules (address in the comment).
 namespace EA {
 namespace XHTML {
@@ -149,6 +136,30 @@ namespace DOM {
 __declspec(noinline) wchar_t LookupStandardHTMLEntity(wchar_t const *entity);              // 0x008e5580
 void CommentHandler(void* user, const wchar_t* s);                              // 0x008e5930
 extern "C" void Fn8e5980(void* self, short* p, int n) throw(...);                               // 0x008e5980
+
+}}} // EA::XHTML::DOM
+extern "C" int __cdecl FUN_00904680(...);
+
+// @ 0x008e5930
+void EA::XHTML::DOM::CommentHandler(void* user, const wchar_t* s)
+{
+    int a4 = (int)user;
+    int a8 = (int)s;
+    int t1003;
+    int t1006;
+    int t1010;
+    int t1011;
+    t1003 = (int)(*(int*)((char*)((int)(a4)) + 4));
+    t1006 = (int)((int)(a8));
+    t1010 = (int)wcslen((const wchar_t*)(t1006));
+    t1011 = (int)((DocumentExt*)(t1003))->CreateDer4f((const wchar_t *)((unsigned int)((int)(a8))), (unsigned int)(t1010), (unsigned int)((int)1));
+    ((::Element*)(((int)(*(int*)((char*)((int)(a4)) + 540)))))->AppendChild((::Element*)((unsigned int)(t1011)));
+    FUN_00904680((unsigned int)(((int)(*(int*)((char*)((int)(a4)) + 544)))));
+    _ReadWriteBarrier();
+    return;
+}
+
+namespace EA { namespace XHTML { namespace DOM {
 
 class XmlParser {
 public:
@@ -305,7 +316,7 @@ __declspec(noinline) void XmlParser::FlushText(char trimTrailing)
         begin[n] = 0;
     }
     if (n > 0) {
-        Text* text = mpDocument->CreateText(begin, n, true);
+        Text* text = (Text*)((::DocumentExt*)mpDocument)->CreateNodeA(begin, n, true);
         mpCurrentElement->AppendChild(text);
     }
     if (mTextBuffer.mpBegin != mTextBuffer.mpEnd) {
@@ -335,7 +346,7 @@ int XmlParser::ExternalEntityRefHandler(void* top, void* entity, const char* bas
             _ReadWriteBarrier();
             unsigned int n = static_cast<unsigned int>(self->mTextBuffer.mpEnd - self->mTextBuffer.mpBegin);
             if (n != 0) {
-                Text* text = doc->CreateText(self->mTextBuffer.mpBegin, n, true);
+                Text* text = (Text*)((::DocumentExt*)doc)->CreateNodeA(self->mTextBuffer.mpBegin, n, true);
                 self->mpCurrentElement->AppendChild(text);
             }
             if (self->mTextBuffer.mpBegin != self->mTextBuffer.mpEnd) {
@@ -380,7 +391,7 @@ void XmlParser::StartElementHandler(XmlParser* parser, const wchar_t* name, cons
             _ReadWriteBarrier();
             unsigned int n = static_cast<unsigned int>(parser->mTextBuffer.mpEnd - parser->mTextBuffer.mpBegin);
             if (n != 0) {
-                Text* text = doc->CreateText(parser->mTextBuffer.mpBegin, n, true);
+                Text* text = (Text*)((::DocumentExt*)doc)->CreateNodeA(parser->mTextBuffer.mpBegin, n, true);
                 parser->mpCurrentElement->AppendChild(text);
             }
             if (parser->mTextBuffer.mpBegin != parser->mTextBuffer.mpEnd) {
@@ -396,7 +407,7 @@ void XmlParser::StartElementHandler(XmlParser* parser, const wchar_t* name, cons
         p++;
         count++;
     }
-    Element* elem = doc->CreateElement(name, attrs, static_cast<unsigned int>(count / 2), true);
+    Element* elem = (Element*)((::DocumentExt*)doc)->CreateElement(name, (const AttrSrc*)attrs, static_cast<unsigned int>(count / 2), true);
     if (elem != 0) {
         if (doc->mpDocumentElement == 0)
             doc->SetDocumentElement(elem);

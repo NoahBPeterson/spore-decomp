@@ -73,6 +73,20 @@ namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
+extern wchar_t gEmptyString16[];                                  // 0x01667bac
+#define gEmptyChar (*reinterpret_cast<char*>(gEmptyString16))
+#define gEmptyString reinterpret_cast<char*>(gEmptyString16)
+#define gEmptyString8 reinterpret_cast<char*>(gEmptyString16)
+extern "C" char const kEastlAllocFile[];                          // 0x013ebb38
+extern "C" char g_13f09b4[];                                      // 0x013f09b4 allocation tag
+#define kAllocatorFile kEastlAllocFile
+#define kAllocatorName g_13f09b4
+extern float const g_f1470f1c;                                    // 0x01470f1c
+#define kFloat2 g_f1470f1c
+extern "C" void RBTreeInsert_009216a0(void*, void*, void*, int);  // 0x009216a0
+extern "C" bool CompareStringSlices(const void*, const void*);    // 0x00812210
+namespace Simulator { extern unsigned char gGameModeByte; }       // 0x01654c01
+namespace Simulator { extern int GameData_sInstanceIDGenerator; } // 0x0167be28
 static SP::cGameNounManager& AsGameNounManager(void* p) { return *(SP::cGameNounManager*)p; }
 namespace SP { class cPlanetModel; }
 namespace SP { ::SP::cPlanetModel* PlanetModel(); }  // 0x00b3d350
@@ -215,7 +229,6 @@ inline const void* SerializerOwner(const void* pSelf) { return (const uint32_t*)
 // ---- items of slice s00b1fd50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memset(void*, int, unsigned);
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned);
-extern char gEmptyChar;  // 0x01667bac
 extern char gSigInfo;    // 0x015685a8
 extern void  __cdecl WriteUint32(void* stream, const void* src, int count, int endian);  // 0x0093aa70
 extern void* gArtilleryVtbl;                      // 0x0145dca8
@@ -226,7 +239,6 @@ extern bool __cdecl StringLess(const void*, const void*);               // 0x008
 extern void __cdecl RangeInitialize(void* self, unsigned n);           // 0x00475ab0
 
 extern void* __cdecl FUN_00920090();               // 0x00920090
-extern unsigned g_InstanceIDGen;                   // 0x0167be28
 #pragma intrinsic(memset, memmove, memcpy)
 typedef unsigned int  uint;
 typedef char          va_list;
@@ -421,7 +433,7 @@ virtual void a4();
     char pad[0x540 - 8];
     static cArtilleryProjectile* Create();   // 0xb20660
 };
-struct ArtilleryProjectile { ArtilleryProjectile *Ctor(); };           // 0x00cb6ed0
+struct ArtilleryProjectile { ArtilleryProjectile *ctor(); };           // 0x00cb6ed0
 struct FlushMgr {
     char pad[0xb4];
     RBNode mAnchor;    // +0xb4
@@ -446,9 +458,10 @@ struct cString8 { void RangeInitialize(int n); };   // 0x00475ab0 (thiscall)
 struct String4 {
     void* ctor(void* a, void* b);   // 0xb209f0
 };
-struct NodeDtor { void D(); };   // 0x00a21bf0
+struct NodeDtor_s00a2_1bf0 { void D(); };   // 0x00a21bf0
 extern int __cdecl Vsnprintf8(char* buf, unsigned n, const char* fmt, va_list args);  // 0x00938400
 #define VA_START(ap, v) ((ap) = (va_list)((char*)&(v) + sizeof(v)))
+static __forceinline ByteString& AsByteString(void* p) { return *(ByteString*)p; }
 struct StringC {
     void* ctor(void* a);   // 0xb20b90
 };
@@ -460,7 +473,6 @@ struct StringAlloc {
     char* mpBase;
 
     StringAlloc(const StringAlloc& source);
-    void AllocateBuffer_00b1ffd0(unsigned n);
 
     static char* CopyCharacters(const char* begin, const char* end, char* destination) {
         memcpy(destination, begin, (unsigned)(end - begin));
@@ -469,7 +481,7 @@ struct StringAlloc {
 
     void InitializeRange(const char* begin, const char* end) {
         const unsigned n = (unsigned)(end - begin);
-        AllocateBuffer_00b1ffd0(n + 1);
+        AsByteString(this).allocate(n + 1);
         mpEnd = CopyCharacters(begin, end, mpBegin);
         *mpEnd = 0;
     }
@@ -489,7 +501,7 @@ struct MgrHook { void Mark(void* p); };            // 0x00b201a0
 // ---- items of slice s00b21e60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* vtbl_cVehicleGroupOrder[];    // 0x0145ee58
 extern void* vtbl_cVehicleGroupOrder_1[];  // 0x0145ee44
-extern const float kOne, kFloat2;
+extern const float kOne;
 extern bool __cdecl GetBoolProperty_s00dd_85c0(void* p, unsigned id, bool* out);   // 0x00407190
 
 extern char g_Logger[];              // 0x01568584
@@ -544,7 +556,7 @@ struct ClsKV {
     ~ClsKV() { if (val) val->Release(); }
 };
 struct ClsNode : Node00d0c930 { int key; IRefCount* val; };
-extern void __cdecl RBTreeInsert(Node00d0c930* node, Node00d0c930* parent, Node00d0c930* anchor, int bLeft);
+static __forceinline void RBTreeInsert(Node00d0c930* node, Node00d0c930* parent, Node00d0c930* anchor, int bLeft) { RBTreeInsert_009216a0(node, parent, anchor, bLeft); }
 struct ClassMapValue {                 // pair<const int, AutoRefCount<T>>
     int first;
     EA::AutoRefCount<IRefCount> second;
@@ -622,7 +634,6 @@ struct ClsMap2 {
     uint size;
     ClsIter __thiscall InsertValue(Node00d0c930* pos, ClsKV* v, bool bForceLeft);
 };
-extern void __cdecl RBTreeInsert(Node00d0c930* node, Node00d0c930* parent, Node00d0c930* anchor, int bLeft);
 struct ClsNodeAlloc : Node00d0c930 {
     ClsKVCopy value;
 };
@@ -751,7 +762,7 @@ struct RawVec {
     __declspec(noalias) void __thiscall DoInsertValue(cNoun** pos, cNoun** v);   // 0x00b96600
     ~RawVec() { if (begin && ((int*)begin)[-1]) operator delete[](begin); }
 };
-struct cPropertyList_s00dd_85c0 : SP::cPropertyList {};
+class cPropertyList_s00dd_85c0 : public SP::cPropertyList {};
 struct NounDesc { unsigned id; int pad[2]; cPropertyList_s00dd_85c0* props; };
 struct cNounData {                    // result of Cast(0x1186577)
 virtual void v0();
@@ -777,7 +788,7 @@ virtual void v13();
     char pad72[0x1a];
     float f8c;                        // +0x8c
 };
-extern bool __cdecl GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0* p, unsigned id, bool* out);   // 0x00407190
+extern bool __cdecl GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0* p, unsigned id, bool& out);   // 0x00407190
 struct cSpatialVec { void** begin; void** end; void** cap; cGameObject **__thiscall erase(cGameObject **f, cGameObject **l); void __thiscall DoInsertValue(void** pos, void** v); };
 struct VecHolder { int pad; cSpatialVec vec; };
 #define V4(n) virtual void n##a(); virtual void n##b(); virtual void n##c(); virtual void n##d();
@@ -827,7 +838,7 @@ struct SetMap {
     void __thiscall Erase(Node00d0c930* p);   // 0x009a9600
 };
 extern Node00d0c930 g_ClassRegistry;       // 0x01568550 (anchor of the registry map)
-extern Node00d0c930* __cdecl RBTreeIncrement_s00b2_1e60(Node00d0c930* n);   // 0x00921580
+static __forceinline Node00d0c930* RBTreeIncrement_s00b2_1e60(Node00d0c930* n) { return (Node00d0c930*)RBTreeIncrement((RBNode*)n); }
 static __forceinline void CheckRegistered(SetMap& m)
 {
     for (Node00d0c930* it = m.anchor.left; it != &m.anchor; it = RBTreeIncrement_s00b2_1e60(it)) {
@@ -849,7 +860,7 @@ struct PS_Tree2 {
     void __thiscall Nuke(Node00d0c930* root);   // 0x009a9600
 };
 struct cStarRecordVector_s00ae_6970 {
-    void __thiscall Dtor();   // 0x00ae6970
+    void __thiscall Destroy();   // 0x00ae6970
 };
 struct PS_ListBase {
     void __thiscall Dtor();   // 0x00620230
@@ -946,336 +957,115 @@ class cGameData_s00b2_4740;
 namespace Simulator {
 typedef cGameData_s00b2_4740* (*NounCreateFunction)();
 }
-namespace Simulator {
 void RegisterNounType(uint32_t nounID, uint32_t typeID, const char* name);
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cCheatObject();  // 0xb1e550
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionFetch();  // 0xb1e580
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionHappinessEvent();  // 0xb1fc30
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionMakeAlly();  // 0xb1e5b0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cRaidPlunderEvent();  // 0xb1e5e0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cRaidEvent();  // 0xb1e610
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionColonize();  // 0xb1e640
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionEradicate();  // 0xb1e670
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionExplore();  // 0xb1e6a0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionWar();  // 0xb1e6d0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionScan();  // 0xb1e700
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionTerraform();  // 0xb1e730
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionTrade();  // 0xb1e760
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionTradeRoute();  // 0xb1e790
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionMultiDelivery();  // 0xb1e7c0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionBiosphere();  // 0xb1e7f0
-}
-namespace Simulator {
-cGameData_s00b2_4740* New_cGenericPressureEvent();  // 0xb1e820
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionMultiStep();  // 0xb1e870
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionBalance();  // 0xb1e8a0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionFindAliens();  // 0xb1e8d0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionFlight101();  // 0xb1e900
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionUseTool();  // 0xb1e930
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionStory201();  // 0xb1e960
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionChangeArchetype();  // 0xb1e990
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionTrackBadge();  // 0xb1e9c0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMissionAdventure();  // 0xb1e9f0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cPlayer();  // 0xb1ea20
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMilitaryAttackCityOrder();  // 0xb23740
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cCulturalConvertCityOrder();  // 0xb23770
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cGameTerrainCursor();  // 0xb1ea50
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cBuildingCityHall();  // 0xb1ea80
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cBuildingIndustry();  // 0xb1eab0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cBuildingHouse();  // 0xb1eae0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cBuildingEntertainment();  // 0xb1eb10
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cBuildingScenario();  // 0xb1eb40
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cTurret();  // 0xb1eb70
-}
-namespace Simulator {
-cGameData_s00b2_4740* New_cCelestialBody();  // 0xb1eba0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cGameBundle();  // 0xb1ebd0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cCulturalTarget();  // 0xb1ec00
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cCity();  // 0xb1ec30
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cGameBundleGroundContainer();  // 0xb1ec60
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cVehicle();  // 0xb1ec90
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cVehicleGroupOrder();  // 0xb23180
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cCityWalls();  // 0xb1ecc0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cCityTerritory();  // 0xb1ecf0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cPlaceholderColonyEditorCursorAttachment();  // 0xb1ed20
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cPlanetaryArtifact();  // 0xb1ed50
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cToolObject();  // 0xb1ed80
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cCivilization();  // 0xb1edb0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cCreatureAnimal();  // 0xb1ede0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cCreatureCitizen();  // 0xb1ee10
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cObstacle();  // 0xb1ee40
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cGamePlant();  // 0xb1ee70
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cFruit();  // 0xb1eea0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cFruitGroup();  // 0xb1eed0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cNest();  // 0xb1ef00
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cHerd();  // 0xb1ef30
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cEgg();  // 0xb1ef60
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cInteractiveOrnament();  // 0xb1ef90
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cGameplayMarker();  // 0xb1efc0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cOrnament();  // 0xb1eff0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cAnimalTrap();  // 0xb1f020
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cTotemPole();  // 0xb1f050
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cTribeFoodMat();  // 0xb1f080
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cRock();  // 0xb1f0b0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cCommodityNode();  // 0xb1f0e0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMovableDestructibleOrnament();  // 0xb1f110
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cSolarHitSphere();  // 0xb1f140
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cHitSphere();  // 0xb1f170
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cInterCityRoad();  // 0xb1f1a0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cTribe();  // 0xb1f1d0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cTribeTool();  // 0xb1f200
-}
+void* Create_cCheatObject();  // 0xb1e550
+void* Create_cMissionFetch();  // 0xb1e580
+void* Create_cMissionMakeAlly();  // 0xb1e5b0
+void* Create_cRaidPlunderEvent();  // 0xb1e5e0
+void* Create_cRaidEvent();  // 0xb1e610
+void* Create_cMissionColonize();  // 0xb1e640
+void* Create_cMissionEradicate();  // 0xb1e670
+void* Create_cMissionExplore();  // 0xb1e6a0
+void* Create_cMissionWar();  // 0xb1e6d0
+void* Create_cMissionScan();  // 0xb1e700
+void* Create_cMissionTerraform();  // 0xb1e730
+void* Create_cMissionTrade();  // 0xb1e760
+void* Create_cMissionTradeRoute();  // 0xb1e790
+void* Create_cMissionMultiDelivery();  // 0xb1e7c0
+void* Create_cMissionBiosphere();  // 0xb1e7f0
+void* New_cGenericPressureEvent();  // 0xb1e820
+void* Create_cMissionMultiStep();  // 0xb1e870
+void* Create_cMissionBalance();  // 0xb1e8a0
+void* Create_cMissionFindAliens();  // 0xb1e8d0
+void* Create_cMissionFlight101();  // 0xb1e900
+void* Create_cMissionUseTool();  // 0xb1e930
+void* Create_cMissionStory201();  // 0xb1e960
+void* Create_cMissionChangeArchetype();  // 0xb1e990
+void* Create_cMissionTrackBadge();  // 0xb1e9c0
+void* Create_cMissionAdventure();  // 0xb1e9f0
+void* Create_cPlayer();  // 0xb1ea20
+void* Create_cMilitaryAttackCityOrder();  // 0xb23740
+void* Create_cGameTerrainCursor();  // 0xb1ea50
+void* Create_cBuildingCityHall();  // 0xb1ea80
+void* Create_cBuildingIndustry();  // 0xb1eab0
+void* Create_cBuildingHouse();  // 0xb1eae0
+void* Create_cBuildingEntertainment();  // 0xb1eb10
+void* Create_cBuildingScenario();  // 0xb1eb40
+void* Create_cTurret();  // 0xb1eb70
+void* New_cCelestialBody();  // 0xb1eba0
+void* Create_cGameBundle();  // 0xb1ebd0
+void* Create_cCulturalTarget();  // 0xb1ec00
+void* Create_cCity();  // 0xb1ec30
+void* Create_cGameBundleGroundContainer();  // 0xb1ec60
+void* Create_cVehicle();  // 0xb1ec90
+void* Create_cVehicleGroupOrder();  // 0xb23180
+void* Create_cCityWalls();  // 0xb1ecc0
+void* Create_cCityTerritory();  // 0xb1ecf0
+void* Create_cPlaceholderColonyEditorCursorAttachment();  // 0xb1ed20
+void* Create_cPlanetaryArtifact();  // 0xb1ed50
+void* Create_cToolObject();  // 0xb1ed80
+void* Create_cCivilization();  // 0xb1edb0
+void* Create_cCreatureAnimal();  // 0xb1ede0
+void* Create_cCreatureCitizen();  // 0xb1ee10
+void* Create_cObstacle();  // 0xb1ee40
+void* Create_cGamePlant();  // 0xb1ee70
+void* Create_cFruit();  // 0xb1eea0
+void* Create_cFruitGroup();  // 0xb1eed0
+void* Create_cNest();  // 0xb1ef00
+void* Create_cHerd();  // 0xb1ef30
+void* Create_cEgg();  // 0xb1ef60
+void* Create_cInteractiveOrnament();  // 0xb1ef90
+void* Create_cGameplayMarker();  // 0xb1efc0
+void* Create_cOrnament();  // 0xb1eff0
+void* Create_cAnimalTrap();  // 0xb1f020
+void* Create_cTotemPole();  // 0xb1f050
+void* Create_cTribeFoodMat();  // 0xb1f080
+void* Create_cRock();  // 0xb1f0b0
+void* Create_cCommodityNode();  // 0xb1f0e0
+void* Create_cMovableDestructibleOrnament();  // 0xb1f110
+void* Create_cSolarHitSphere();  // 0xb1f140
+void* Create_cHitSphere();  // 0xb1f170
+void* Create_cInterCityRoad();  // 0xb1f1a0
+void* Create_cTribe();  // 0xb1f1d0
+void* Create_cTribeTool();  // 0xb1f200
 namespace Simulator {
 cGameData_s00b2_4740* Create_cSpear();  // 0xb20660
 }
-namespace Simulator {
-cGameData_s00b2_4740* Create_cArtilleryProjectile();  // 0xb1f230
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cFlakProjectile();  // 0xb1f260
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cDefaultToolProjectile();  // 0xb1f290
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cDeepSpaceProjectile();  // 0xb1f2c0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cSpaceDefenseMissile();  // 0xb1f2f0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cDefaultBeamProjectile();  // 0xb1f320
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cDefaultAoEArea();  // 0xb1f350
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cCulturalProjectile();  // 0xb1f380
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cResourceProjectile();  // 0xb1f3b0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cICBM();  // 0xb1f3e0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cSoundLoopObject();  // 0xb1f410
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cRotationRing();  // 0xb1f440
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cRotationBall();  // 0xb1f470
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cMorphHandle();  // 0xb1f4a0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cTargetMorphHandle();  // 0xb1f4d0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cArrowMorphHandle();  // 0xb1f500
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cSimpleRotationRing();  // 0xb1f530
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cSimpleRotationBall();  // 0xb1f560
-}
-namespace Simulator {
-cGameData_s00b2_4740* New_cPlanet();  // 0xb1f590
-}
-namespace Simulator {
-cGameData_s00b2_4740* New_cVisiblePlanet();  // 0xb1f5d0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cStar();  // 0xb1f610
-}
-namespace Simulator {
-cGameData_s00b2_4740* New_cSolarSystem();  // 0xb1f640
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cSimPlanetLowLOD();  // 0xb1f670
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cEmpire();  // 0xb1f6a0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cSpaceInventory();  // 0xb1f6d0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cPlayerInventory();  // 0xb1f700
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cGameDataUFO();  // 0xb1f730
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cTribeHut();  // 0xb1f760
-}
-namespace Simulator {
-cGameData_s00b2_4740* New_cTribePlanner();  // 0xb1f790
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cCreatureSpeciesMission();  // 0xb1f7c0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cCreatureTutorialMission();  // 0xb1f7f0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cTribeToTribeMission();  // 0xb1f820
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cFindMission();  // 0xb1f850
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cNanoDrone();  // 0xb1f880
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cPlaceableSound();  // 0xb1f8b0
-}
-namespace Simulator {
-cGameData_s00b2_4740* Create_cPlaceableEffect();  // 0xb1f8e0
-}
+void* Create_cFlakProjectile();  // 0xb1f260
+void* Create_cDefaultToolProjectile();  // 0xb1f290
+void* Create_cDeepSpaceProjectile();  // 0xb1f2c0
+void* Create_cSpaceDefenseMissile();  // 0xb1f2f0
+void* Create_cDefaultBeamProjectile();  // 0xb1f320
+void* Create_cDefaultAoEArea();  // 0xb1f350
+void* Create_cCulturalProjectile();  // 0xb1f380
+void* Create_cResourceProjectile();  // 0xb1f3b0
+void* Create_cICBM();  // 0xb1f3e0
+void* Create_cSoundLoopObject();  // 0xb1f410
+void* Create_cRotationRing();  // 0xb1f440
+void* Create_cRotationBall();  // 0xb1f470
+void* Create_cMorphHandle();  // 0xb1f4a0
+void* Create_cTargetMorphHandle();  // 0xb1f4d0
+void* Create_cArrowMorphHandle();  // 0xb1f500
+void* Create_cSimpleRotationRing();  // 0xb1f530
+void* Create_cSimpleRotationBall();  // 0xb1f560
+void* New_cPlanet();  // 0xb1f590
+void* New_cVisiblePlanet();  // 0xb1f5d0
+void* Create_cStar();  // 0xb1f610
+void* New_cSolarSystem();  // 0xb1f640
+void* Create_cSimPlanetLowLOD();  // 0xb1f670
+void* Create_cEmpire();  // 0xb1f6a0
+void* Create_cSpaceInventory();  // 0xb1f6d0
+void* Create_cPlayerInventory();  // 0xb1f700
+void* Create_cGameDataUFO();  // 0xb1f730
+void* Create_cTribeHut();  // 0xb1f760
+void* New_cTribePlanner();  // 0xb1f790
+void* Create_cCreatureSpeciesMission();  // 0xb1f7c0
+void* Create_cCreatureTutorialMission();  // 0xb1f7f0
+void* Create_cTribeToTribeMission();  // 0xb1f820
+void* Create_cFindMission();  // 0xb1f850
+void* Create_cNanoDrone();  // 0xb1f880
+void* Create_cPlaceableSound();  // 0xb1f8b0
+void* Create_cPlaceableEffect();  // 0xb1f8e0
 namespace eastl {
 template <class K, class V>
 struct hash_map_s00b2_4740 {
@@ -1362,7 +1152,8 @@ uint8_t  g_gameModeAssembling;          // 0x01654c01
 uint8_t  g_gameModeAdventuring;         // 0x01654c02
 void     __cdecl FUN_00b215a0();                                    // 0x00b215a0
 void     __cdecl FUN_00c6ace0(void* pNoun, int32_t nMode);          // 0x00c6ace0
-int32_t  __cdecl ClassifyA(void* pObject);                          // 0x00b1fe40
+int __cdecl ClassifyA(IRefObject* p);                               // 0x00b1fe40
+static __forceinline int ClassifyA(void* pObject) { return ClassifyA((IRefObject*)pObject); }
 void     __cdecl rbtree_node_dtor(void* pNode);                     // 0x00d0c930
 class cRefObj {
 public:
@@ -1678,7 +1469,7 @@ public:
         mVec09c.mpEndAlloc = pNull;
     }
 };
-cCulturalConvertCityOrder* FUN_00b23770();      // 0x00b23770
+cCulturalConvertCityOrder* Create_cCulturalConvertCityOrder();      // 0x00b23770
 class cInteractable;
 class cGonzagoSubsystem {
 public:
@@ -1847,7 +1638,6 @@ public:
 // ---- items of slice s00b230b0 end
 
 // ---- items of slice s00b23e60 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char gEmptyString8[1];                                             // 0x01667bac
 extern const char gAllocatorName[];                                       // 0x013ebb38
 void* operator_new(uint32_t nSize, const char* pFile, uint32_t nA,
                    uint32_t nB, const char* pAllocator, uint32_t nLine);  // 0x00f473a0
@@ -1924,7 +1714,7 @@ extern const uint32_t g_timelineEvents[];      // 0x0145f82c (three registered e
 uint32_t g_classRegistryGuard = 0;          // 0x0167c3c0 (one bit per lazily built registry)
 extern "C" unsigned __int64 __rdtsc(void);
 #pragma intrinsic(__rdtsc)
-int   __cdecl FUN_011e07ef(void (__cdecl* pfn)(void));           // 0x011e07ef lib_crt::atexit
+extern "C" int __cdecl atexit(void (__cdecl* pfn)(void));           // 0x011e07ef lib_crt::atexit
 class cGameData_s00b2_5c30;
 struct tGameDataVector {
     uint32_t    mPad00;                 // +0x00
@@ -2149,10 +1939,10 @@ public:
     void Build();                                                // 0x00692850
     uint32_t mVtbl;                                              // +0x00
 };
-extern cRegNode g_classRegistry0;                                // 0x0167c3ac
-extern cRegNode g_classRegistry1;                                // 0x0167c398
-extern cRegNode g_classRegistry2;                                // 0x0167c384
-extern cRegNode g_classRegistry3;                                // 0x0167c370
+cRegNode g_classRegistry0;                                       // 0x0167c3ac
+cRegNode g_classRegistry1;                                       // 0x0167c398
+cRegNode g_classRegistry2;                                       // 0x0167c384
+cRegNode g_classRegistry3;                                       // 0x0167c370
 inline void InitClassRegistry(cRegNode* pNode, uint32_t maskBit, uint32_t vtable,
                               void (__cdecl* pDestructor)())
 {
@@ -2160,7 +1950,7 @@ inline void InitClassRegistry(cRegNode* pNode, uint32_t maskBit, uint32_t vtable
         g_classRegistryGuard |= maskBit;
         pNode->Construct(0);
         pNode->mVtbl = vtable;
-        FUN_011e07ef(pDestructor);
+        atexit(pDestructor);
     }
     if (!pNode->IsRegisteredReal())
         pNode->Build();
@@ -2604,7 +2394,7 @@ SmallObj* __stdcall AllocSmallObj(SmallObj* src)
 }
 
 // @ 0x00b20610
-void __thiscall ByteString::resize(unsigned n)
+__declspec(noinline) void __thiscall ByteString::resize(unsigned n)
 {
     // eastl::basic_string<char>::resize(n, 0) (same shape as string8::Resize0 0x006174e0).
     const unsigned nLength = (unsigned)(mpEnd - mpBegin);
@@ -2625,7 +2415,7 @@ cArtilleryProjectile* __cdecl cArtilleryProjectile::Create()
 {
     cArtilleryProjectile* p = (cArtilleryProjectile*)operator new[](0x540, "Simulator/cSpear", 0, 0, 0, 0);
     if (p) {
-        ((ArtilleryProjectile*)p)->Ctor();
+        ((ArtilleryProjectile*)p)->ctor();
         *(void**)((char*)p + 0x00) = &gArtVtbl0;
         *(void**)((char*)p + 0x04) = &gArtVtbl1;
         *(void**)((char*)p + 0x34) = &gArtVtbl2;
@@ -2714,7 +2504,6 @@ Ht64Iter Ht64::Find(const uint* key)
 
 // eastl string / rb-tree helpers for the map lookup below.
 namespace port_00b20930 {
-__declspec(noinline) int __cdecl Compare(const char* p1, const char* p2, unsigned n);  // 0x005f7870
 template <class T> static inline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
 struct String {
     char* mpBegin;
@@ -2726,7 +2515,7 @@ struct String {
         const int n1 = (int)(pEnd1 - pBegin1);
         const int n2 = (int)(pEnd2 - pBegin2);
         const int nMin = Min(n1, n2);
-        const int nResult = Compare(pBegin1, pBegin2, (unsigned)nMin);
+        const int nResult = eastl::Compare(pBegin1, pBegin2, (unsigned)nMin);
         return nResult ? nResult : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0));
     }
     int compare(const String& x) const { return compare(mpBegin, mpEnd, x.mpBegin, x.mpEnd); }
@@ -2746,8 +2535,7 @@ void __thiscall MapStrFind::Find(void** out, void* key)
 {
     // The rb-tree lookup compares the two eastl strings through the retail StringLess
     // (0x00812210), the same helper the other map lookups in this file call.
-    extern bool __cdecl FUN_00812210(const void* pA, const void* pB);  // 0x00812210
-    const port_00b20930::String& k = *(const port_00b20930::String*)key;
+        const port_00b20930::String& k = *(const port_00b20930::String*)key;
     port_00b20930::Node* pCurrent = ((port_00b20930::Node*)&mAnchor)->mpNodeParent;
     port_00b20930::Node* pRangeEnd = (port_00b20930::Node*)&mAnchor;
     while (pCurrent) {
@@ -2759,7 +2547,7 @@ void __thiscall MapStrFind::Find(void** out, void* key)
         }
     }
     if (pRangeEnd != (port_00b20930::Node*)&mAnchor &&
-        !FUN_00812210(&k, &((port_00b20930::ValueNode*)pRangeEnd)->mKey)) {
+        !CompareStringSlices(&k, &((port_00b20930::ValueNode*)pRangeEnd)->mKey)) {
         *out = pRangeEnd;
         return;
     }
@@ -2806,7 +2594,7 @@ void __stdcall FreeBucketNodes(void** buckets, uint n)
             do {
                 char* cur = p;
                 p = *(char**)(cur + 0x18);
-                ((NodeDtor*)(cur + 8))->D();
+                ((NodeDtor_s00a2_1bf0*)(cur + 8))->D();
                 operator delete[](cur);
             } while (p);
         }
@@ -2898,7 +2686,7 @@ SP::cGameData* SP::cGameNounManager::CreateNoun(EA::COM::ClassId id)
     pAnchor->mpPrev->mpNext = n;
     pAnchor->mpPrev = n;
     if (obj) obj->Release();
-    obj->mID = ++g_InstanceIDGen;
+    obj->mID = ++Simulator::GameData_sInstanceIDGenerator;
     eastl::intrusive_list_node* pHead = &mNouns.mAnchor;
     obj->mpPrev = pHead->mpPrev;
     eastl::intrusive_list_node* pNode = obj;
@@ -3090,9 +2878,6 @@ namespace port_00b214e0 {
 extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
 extern "C" unsigned __cdecl strlen(const char* p);
 #pragma intrinsic(strlen)
-extern const char kAllocatorName[];
-extern const char kAllocatorFile[];
-extern char gEmptyString[2];
 static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
 {
     memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
@@ -3258,12 +3043,9 @@ extern "C" unsigned char g_0164dc58[];
 struct C_006a1c40 { int FUN_006a1c40(); };
 extern "C" void __cdecl FUN_0093c570(...);
 struct C_0093dd80 { void FUN_0093dd80(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
-struct C_00a21bf0 { void FUN_00a21bf0(); };
-struct RefHolder { RefHolder *FUN_00b18490(unsigned int, unsigned int, IRef *); };
+struct RefHolder { RefHolder *Ctor(unsigned int, unsigned int, IRef *); };
 struct C_00b20860 { void FUN_00b20860(unsigned int, unsigned int, unsigned int); };
 struct C_00b20a50 { void FUN_00b20a50(unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_00f47380(...);
-extern "C" int __cdecl FUN_00f473a0(...);
 
 namespace port_00b215a0 {
 // @ 0x00b215a0
@@ -3527,7 +3309,7 @@ int __fastcall FUN_00b215a0(char* self, int edx_unused)
                         t1077 = (int)((int)&v_l60);
                         t1078 = (int)(t1076 | t1071);
                         t1079 = (int)(t1074 | t1075);
-                        ((RefHolder*)(t1077))->FUN_00b18490((unsigned int)(t1053), (unsigned int)(t1071), (IRef *)((unsigned int)(t1029)));
+                        ((RefHolder*)(t1077))->Ctor((unsigned int)(t1053), (unsigned int)(t1071), (IRef *)((unsigned int)(t1029)));
                         t1083 = (int)((*(int*)&v_l112[0]));
                         if (t1083 != 0) {
                             t1086 = (int)((int)&v_l88);
@@ -3563,9 +3345,9 @@ int __fastcall FUN_00b215a0(char* self, int edx_unused)
                         t1107 = (int)((int)&v_l72);
                         ((C_00b20860*)(t1105))->FUN_00b20860((unsigned int)(t1107), (unsigned int)(t1106), (unsigned int)(t1104));
                         t1111 = (int)((int)&v_l16);
-                        ((C_00a21bf0*)(t1111))->FUN_00a21bf0();
+                        ((NodeDtor_s00a2_1bf0*)(t1111))->D();
                         t1115 = (int)((int)&v_l60);
-                        ((C_00a21bf0*)(t1115))->FUN_00a21bf0();
+                        ((NodeDtor_s00a2_1bf0*)(t1115))->D();
                         t1029 = (int)((*(int*)&v_l112[0]));
                         t1017 = 0;
                     }
@@ -3583,7 +3365,7 @@ int __fastcall FUN_00b215a0(char* self, int edx_unused)
     }
     if (t1028 != t1017) {
         if (*(int*)((char*)(t1028) - 4) != t1017) {
-            FUN_00f47380((unsigned int)(t1028));
+            operator delete[]((void*)(t1028));
         }
     }
     t1123 = (int)SP::GetSpeciesManagerInstance();
@@ -3610,7 +3392,7 @@ int __fastcall FUN_00b215a0(char* self, int edx_unused)
             t1134 = (int)((int)&v_l44);
             (*(int*)&v_l112[1]) = (int)(t1132);
             FUN_0093c570((unsigned int)(t1134), (unsigned int)(t1133));
-            t1138 = (int)FUN_00f473a0((unsigned int)((int)56), (unsigned int)((int)g_0145ed5c), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+            t1138 = (int)operator new[](56, (const char*)g_0145ed5c, 0, 0u, 0, 0);
             if (t1138 != 0) {
                 t1141 = (int)(t1138);
                 t1142 = (int)((C_006a1c40*)(t1141))->FUN_006a1c40();
@@ -3697,7 +3479,7 @@ int __fastcall FUN_00b215a0(char* self, int edx_unused)
             t1223 = (int)(t1222 | t1176);
             t1224 = (int)((int)&v_l60);
             t1225 = (int)(t1221);
-            ((RefHolder*)(t1224))->FUN_00b18490((unsigned int)((int)29245838), (unsigned int)(t1221), (IRef *)((unsigned int)(t1220)));
+            ((RefHolder*)(t1224))->Ctor((unsigned int)((int)29245838), (unsigned int)(t1221), (IRef *)((unsigned int)(t1220)));
             t1229 = (int)((*(int*)&v_l60[1]));
             t1230 = (int)((*(int*)&v_l112[1]));
             t1231 = (int)((*(int*)&v_l60[0]));
@@ -3721,15 +3503,15 @@ int __fastcall FUN_00b215a0(char* self, int edx_unused)
             t1241 = (int)((int)&v_l72);
             ((C_00b20860*)(t1239))->FUN_00b20860((unsigned int)(t1241), (unsigned int)(t1240), (unsigned int)(t1238));
             t1245 = (int)((int)&v_l16);
-            ((C_00a21bf0*)(t1245))->FUN_00a21bf0();
+            ((NodeDtor_s00a2_1bf0*)(t1245))->D();
             t1249 = (int)((int)&v_l60);
-            ((C_00a21bf0*)(t1249))->FUN_00a21bf0();
+            ((NodeDtor_s00a2_1bf0*)(t1249))->D();
             t1253 = (int)((*(int*)&v_l44[2]));
             t1128 = (int)((*(int*)&v_l44[0]));
             t1254 = (int)(t1253 - t1128);
             if (t1254 > (int)1) {
                 if (t1128 != 0) {
-                    t1128 = (int)FUN_00f47380((unsigned int)(t1128));
+                    operator delete[]((void*)(t1128));
                 }
             }
             t1127 = *(int*)((char*)(t1127) + 1092);
@@ -3820,7 +3602,7 @@ ClsIter __thiscall ClsMap2::InsertValue(Node00d0c930* pos, ClsKV* v, bool bForce
 }
 
 // @ 0x00b22060
-void __thiscall SPVecP::swap(SPVecP& x)
+__declspec(noinline) void __thiscall SPVecP::swap(SPVecP& x)
 {
     if (&x.alloc == &alloc) {
         void** t;
@@ -3954,11 +3736,11 @@ void __fastcall PaintSystem_DtorBody(void* self)
     At<PS_RenderTreeMember>(self, 0xd0)->Destroy();
     At<PS_IdTreeMember>(self, 0xb4)->Destroy();
     At<PS_IdTreeMember>(self, 0x98)->Destroy();
-    At<cStarRecordVector_s00ae_6970>(self, 0x80)->Dtor();
+    At<cStarRecordVector_s00ae_6970>(self, 0x80)->Destroy();
     At<PS_ListBase>(self, 0x78)->Dtor();
     At<PS_PtrMember>(self, 0x74)->Destroy();
     At<PS_PtrMember>(self, 0x70)->Destroy();
-    At<cStarRecordVector_s00ae_6970>(self, 0x5c)->Dtor();
+    At<cStarRecordVector_s00ae_6970>(self, 0x5c)->Destroy();
     At<PS_PtrMember>(self, 0x58)->Destroy();
     At<PS_PtrMember>(self, 0x54)->Destroy();
     EA::Messaging::Server* h = Fld<EA::Messaging::Server*>(self, 0x40);
@@ -4165,7 +3947,7 @@ cNoun* __thiscall cGameNounManager::CreateAndInit(NounDesc* d, void* a2, void* a
                 bool b = false;
                 unsigned u = 0;
                 float f = kOne;
-                if (GetBoolProperty_s00dd_85c0(d->props, 0x3d08e15, &b)) x->b71 = b;
+                if (GetBoolProperty_s00dd_85c0(d->props, 0x3d08e15, b)) x->b71 = b;
                 if (SP::GetPropertyAsUint32(d->props, 0x93336c12, &u)) x->f58 = u;
                 if (SP::GetFloatProperty(d->props, 0x4a0ca460, f)) x->f8c = f;
             }
@@ -4452,7 +4234,7 @@ void* cGameNounManager_s00b2_30b0::FUN_00b23690(uint32_t nArg)
 }
 
 // @ 0x00b23770
-cCulturalConvertCityOrder* FUN_00b23770()
+cCulturalConvertCityOrder* Create_cCulturalConvertCityOrder()
 {
     return new ("Simulator/cCulturalConvertCityOrder", 0, 0, 0, 0) cCulturalConvertCityOrder;
 }
@@ -4553,7 +4335,6 @@ struct il2c_vc2_b23940 {
 };
 struct il2c_vc3_b23940 { virtual void s0(); };
 struct il2c_vc4_b23940 { virtual void s0(); virtual void s1(); };
-extern "C" unsigned char g_01654c01[];
 extern "C" unsigned char g_01654c02[];
 struct C_00b20c60_b23940 { int FUN_00b20c60(unsigned int); };
 struct C_00b20e40_b23940 { int FUN_00b20e40(unsigned int, unsigned int); };
@@ -4645,7 +4426,7 @@ extern "C" int __fastcall FUN_00b23940(char* self, int edx_unused, int a4, int a
             }
         }
         t1061 = (int)SP::GetCurrentGameMode();
-        if (t1061 == (int)g_01654c01 || t1061 == (int)g_01654c02) {
+        if (t1061 == (int)&Simulator::gGameModeByte || t1061 == (int)g_01654c02) {
             t1064 = (int)(t1011);
             ((C_00c6ace0_b23940*)(t1064))->FUN_00c6ace0((unsigned int)((int)0));
         }
@@ -4748,9 +4529,6 @@ namespace port_00b23c60 {
 extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
 extern "C" unsigned __cdecl strlen(const char* p);
 #pragma intrinsic(strlen)
-extern const char kAllocatorName[];
-extern const char kAllocatorFile[];
-extern char gEmptyString[2];
 static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
 {
     memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
@@ -4805,7 +4583,7 @@ struct Node {
     Node* mpNodeParent;     // +0x08
     char  mColor;           // +0x0c
 };
-void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
+static __forceinline void RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side) { RBTreeInsert_009216a0(pNode, pNodeParent, pNodeAnchor, side); }
 
 struct InsertTag { bool mbUnique; };
 template <class K, class V>
@@ -4893,9 +4671,6 @@ namespace port_00b23e60 {
 extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
 extern "C" unsigned __cdecl strlen(const char* p);
 #pragma intrinsic(strlen)
-extern const char kAllocatorName[];
-extern const char kAllocatorFile[];
-extern char gEmptyString[2];
 static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
 {
     memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
@@ -4950,7 +4725,7 @@ struct Node {
     Node* mpNodeParent;     // +0x08
     char  mColor;           // +0x0c
 };
-void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
+static __forceinline void RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side) { RBTreeInsert_009216a0(pNode, pNodeParent, pNodeAnchor, side); }
 
 struct InsertTag { bool mbUnique; };
 template <class K, class V>
@@ -5049,223 +4824,223 @@ namespace Simulator {
 void NounCreateMap::RegisterNounClasses()
 {
     RegisterNounType(0x2a37e35, 0x2a37e34, "cCheatObject");
-    (*this)[0x2a37e35] = &Create_cCheatObject;
+    (*this)[0x2a37e35] = (NounCreateFunction)&::Create_cCheatObject;
     RegisterNounType(0x2afd284, 0x2afd27e, "cMissionFetch");
-    (*this)[0x2afd284] = &Create_cMissionFetch;
+    (*this)[0x2afd284] = (NounCreateFunction)&::Create_cMissionFetch;
     RegisterNounType(0x4f3bde9, 0x4f3bde8, "cMissionHappinessEvent");
-    (*this)[0x4f3bde9] = &Create_cMissionHappinessEvent;
+    (*this)[0x4f3bde9] = (NounCreateFunction)&::New_cMissionHappinessEvent;
     RegisterNounType(0x4f77499, 0x4f77498, "cMissionMakeAlly");
-    (*this)[0x4f77499] = &Create_cMissionMakeAlly;
+    (*this)[0x4f77499] = (NounCreateFunction)&::Create_cMissionMakeAlly;
     RegisterNounType(0x397bff3, 0x397bff2, "cRaidPlunderEvent");
-    (*this)[0x397bff3] = &Create_cRaidPlunderEvent;
+    (*this)[0x397bff3] = (NounCreateFunction)&::Create_cRaidPlunderEvent;
     RegisterNounType(0x3960c0e, 0x3960c0a, "cRaidEvent");
-    (*this)[0x3960c0e] = &Create_cRaidEvent;
+    (*this)[0x3960c0e] = (NounCreateFunction)&::Create_cRaidEvent;
     RegisterNounType(0x2ba2a0e, 0x2ba2a01, "cMissionColonize");
-    (*this)[0x2ba2a0e] = &Create_cMissionColonize;
+    (*this)[0x2ba2a0e] = (NounCreateFunction)&::Create_cMissionColonize;
     RegisterNounType(0x2f99994, 0x2f9998c, "cMissionEradicate");
-    (*this)[0x2f99994] = &Create_cMissionEradicate;
+    (*this)[0x2f99994] = (NounCreateFunction)&::Create_cMissionEradicate;
     RegisterNounType(0x32a12f1, 0x32a12f0, "cMissionExplore");
-    (*this)[0x32a12f1] = &Create_cMissionExplore;
+    (*this)[0x32a12f1] = (NounCreateFunction)&::Create_cMissionExplore;
     RegisterNounType(0x330fc49, 0x330fc43, "cMissionWar");
-    (*this)[0x330fc49] = &Create_cMissionWar;
+    (*this)[0x330fc49] = (NounCreateFunction)&::Create_cMissionWar;
     RegisterNounType(0x347092d, 0x3470926, "cMissionScan");
-    (*this)[0x347092d] = &Create_cMissionScan;
+    (*this)[0x347092d] = (NounCreateFunction)&::Create_cMissionScan;
     RegisterNounType(0x35988f4, 0x35988ee, "cMissionTerraform");
-    (*this)[0x35988f4] = &Create_cMissionTerraform;
+    (*this)[0x35988f4] = (NounCreateFunction)&::Create_cMissionTerraform;
     RegisterNounType(0x2adedff, 0x2aeefff, "cMissionTrade");
-    (*this)[0x2adedff] = &Create_cMissionTrade;
+    (*this)[0x2adedff] = (NounCreateFunction)&::Create_cMissionTrade;
     RegisterNounType(0x447092d, 0x4470926, "cMissionTradeRoute");
-    (*this)[0x447092d] = &Create_cMissionTradeRoute;
+    (*this)[0x447092d] = (NounCreateFunction)&::Create_cMissionTradeRoute;
     RegisterNounType(0x35ed8f6, 0x35ed8f0, "cMissionMultiDelivery");
-    (*this)[0x35ed8f6] = &Create_cMissionMultiDelivery;
+    (*this)[0x35ed8f6] = (NounCreateFunction)&::Create_cMissionMultiDelivery;
     RegisterNounType(0x437444b, 0x437443d, "cMissionBiosphere");
-    (*this)[0x437444b] = &Create_cMissionBiosphere;
+    (*this)[0x437444b] = (NounCreateFunction)&::Create_cMissionBiosphere;
     RegisterNounType(0x317afcc, 0x317afcb, "cGenericPressureEvent");
-    (*this)[0x317afcc] = &New_cGenericPressureEvent;
+    (*this)[0x317afcc] = (NounCreateFunction)&::New_cGenericPressureEvent;
     RegisterNounType(0x4222283, 0x422227c, "cMissionMultiStep");
-    (*this)[0x4222283] = &Create_cMissionMultiStep;
+    (*this)[0x4222283] = (NounCreateFunction)&::Create_cMissionMultiStep;
     RegisterNounType(0x347092e, 0x3470927, "cMissionBalance");
-    (*this)[0x347092e] = &Create_cMissionBalance;
+    (*this)[0x347092e] = (NounCreateFunction)&::Create_cMissionBalance;
     RegisterNounType(0x347092f, 0x3470928, "cMissionFindAliens");
-    (*this)[0x347092f] = &Create_cMissionFindAliens;
+    (*this)[0x347092f] = (NounCreateFunction)&::Create_cMissionFindAliens;
     RegisterNounType(0x4222284, 0x422227d, "cMissionFlight101");
-    (*this)[0x4222284] = &Create_cMissionFlight101;
+    (*this)[0x4222284] = (NounCreateFunction)&::Create_cMissionFlight101;
     RegisterNounType(0x2adedee, 0x2aeeeee, "cMissionUseTool");
-    (*this)[0x2adedee] = &Create_cMissionUseTool;
+    (*this)[0x2adedee] = (NounCreateFunction)&::Create_cMissionUseTool;
     RegisterNounType(0x4222285, 0x422227e, "cMissionStory201");
-    (*this)[0x4222285] = &Create_cMissionStory201;
+    (*this)[0x4222285] = (NounCreateFunction)&::Create_cMissionStory201;
     RegisterNounType(0x4622285, 0x462227e, "cMissionChangeArchetype");
-    (*this)[0x4622285] = &Create_cMissionChangeArchetype;
+    (*this)[0x4622285] = (NounCreateFunction)&::Create_cMissionChangeArchetype;
     RegisterNounType(0x4633285, 0x463327e, "cMissionTrackBadge");
-    (*this)[0x4633285] = &Create_cMissionTrackBadge;
+    (*this)[0x4633285] = (NounCreateFunction)&::Create_cMissionTrackBadge;
     RegisterNounType(0x46332a5, 0x463329e, "cMissionAdventure");
-    (*this)[0x46332a5] = &Create_cMissionAdventure;
+    (*this)[0x46332a5] = (NounCreateFunction)&::Create_cMissionAdventure;
     RegisterNounType(0x2c21781, 0x2c216ed, "cPlayer");
-    (*this)[0x2c21781] = &Create_cPlayer;
+    (*this)[0x2c21781] = (NounCreateFunction)&::Create_cPlayer;
     RegisterNounType(0x2e9ae6c, 0x2e9ae69, "cMilitaryAttackCityOrder");
-    (*this)[0x2e9ae6c] = &Create_cMilitaryAttackCityOrder;
+    (*this)[0x2e9ae6c] = (NounCreateFunction)&::Create_cMilitaryAttackCityOrder;
     RegisterNounType(0x3df2cc5, 0x3df2cb9, "cCulturalConvertCityOrder");
-    (*this)[0x3df2cc5] = &Create_cCulturalConvertCityOrder;
+    (*this)[0x3df2cc5] = (NounCreateFunction)&::Create_cCulturalConvertCityOrder;
     RegisterNounType(0x18c40bc, 0x14a4edc, "cGameTerrainCursor");
-    (*this)[0x18c40bc] = &Create_cGameTerrainCursor;
+    (*this)[0x18c40bc] = (NounCreateFunction)&::Create_cGameTerrainCursor;
     RegisterNounType(0x18ea1eb, 0x1007ae63, "cBuildingCityHall");
-    (*this)[0x18ea1eb] = &Create_cBuildingCityHall;
+    (*this)[0x18ea1eb] = (NounCreateFunction)&::Create_cBuildingCityHall;
     RegisterNounType(0x18ea2cc, 0xecade42, "cBuildingIndustry");
-    (*this)[0x18ea2cc] = &Create_cBuildingIndustry;
+    (*this)[0x18ea2cc] = (NounCreateFunction)&::Create_cBuildingIndustry;
     RegisterNounType(0x18eb106, 0xff10521, "cBuildingHouse");
-    (*this)[0x18eb106] = &Create_cBuildingHouse;
+    (*this)[0x18eb106] = (NounCreateFunction)&::Create_cBuildingHouse;
     RegisterNounType(0x1a56aba, 0x1a55e4d, "cBuildingEntertainment");
-    (*this)[0x1a56aba] = &Create_cBuildingEntertainment;
+    (*this)[0x1a56aba] = (NounCreateFunction)&::Create_cBuildingEntertainment;
     RegisterNounType(0x70703b3, 0x70704db, "cBuildingScenario");
-    (*this)[0x70703b3] = &Create_cBuildingScenario;
+    (*this)[0x70703b3] = (NounCreateFunction)&::Create_cBuildingScenario;
     RegisterNounType(0x436f342, 0x436f315, "cTurret");
-    (*this)[0x436f342] = &Create_cTurret;
+    (*this)[0x436f342] = (NounCreateFunction)&::Create_cTurret;
     RegisterNounType(0x38cfb6b, 0x38cfb68, "cCelestialBody");
-    (*this)[0x38cfb6b] = &New_cCelestialBody;
+    (*this)[0x38cfb6b] = (NounCreateFunction)&::New_cCelestialBody;
     RegisterNounType(0x18c431c, 0x4ffcdeda, "cGameBundle");
-    (*this)[0x18c431c] = &Create_cGameBundle;
+    (*this)[0x18c431c] = (NounCreateFunction)&::Create_cGameBundle;
     RegisterNounType(0x3d5c325, 0x3d5c477, "cCulturalTarget");
-    (*this)[0x3d5c325] = &Create_cCulturalTarget;
+    (*this)[0x3d5c325] = (NounCreateFunction)&::Create_cCulturalTarget;
     RegisterNounType(0x18c43e8, 0xee9b2232, "cCity");
-    (*this)[0x18c43e8] = &Create_cCity;
+    (*this)[0x18c43e8] = (NounCreateFunction)&::Create_cCity;
     RegisterNounType(0x1906183, 0xeef202b7, "cGameBundleGroundContainer");
-    (*this)[0x1906183] = &Create_cGameBundleGroundContainer;
+    (*this)[0x1906183] = (NounCreateFunction)&::Create_cGameBundleGroundContainer;
     RegisterNounType(0x18c6de8, 0x137e8e0, "cVehicle");
-    (*this)[0x18c6de8] = &Create_cVehicle;
+    (*this)[0x18c6de8] = (NounCreateFunction)&::Create_cVehicle;
     RegisterNounType(0x2e98ab7, 0x2e98ab4, "cVehicleGroupOrder");
-    (*this)[0x2e98ab7] = &Create_cVehicleGroupOrder;
+    (*this)[0x2e98ab7] = (NounCreateFunction)&::Create_cVehicleGroupOrder;
     RegisterNounType(0x18c7c97, 0xed7fc07, "cCityWalls");
-    (*this)[0x18c7c97] = &Create_cCityWalls;
+    (*this)[0x18c7c97] = (NounCreateFunction)&::Create_cCityWalls;
     RegisterNounType(0x244fb08, 0x2450023, "cCityTerritory");
-    (*this)[0x244fb08] = &Create_cCityTerritory;
+    (*this)[0x244fb08] = (NounCreateFunction)&::Create_cCityTerritory;
     RegisterNounType(0x2c5c93a, 0x2c5c935, "cPlaceholderColonyEditorCursorAttachment");
-    (*this)[0x2c5c93a] = &Create_cPlaceholderColonyEditorCursorAttachment;
+    (*this)[0x2c5c93a] = (NounCreateFunction)&::Create_cPlaceholderColonyEditorCursorAttachment;
     RegisterNounType(0x2dd8c42, 0x2dd8c33, "cPlanetaryArtifact");
-    (*this)[0x2dd8c42] = &Create_cPlanetaryArtifact;
+    (*this)[0x2dd8c42] = (NounCreateFunction)&::Create_cPlanetaryArtifact;
     RegisterNounType(0x4e3fab5, 0x4e3faaf, "cToolObject");
-    (*this)[0x4e3fab5] = &Create_cToolObject;
+    (*this)[0x4e3fab5] = (NounCreateFunction)&::Create_cToolObject;
     RegisterNounType(0x18c816a, 0x901f1362, "cCivilization");
-    (*this)[0x18c816a] = &Create_cCivilization;
+    (*this)[0x18c816a] = (NounCreateFunction)&::Create_cCivilization;
     RegisterNounType(0x18eb45e, 0xd0036e08, "cCreatureAnimal");
-    (*this)[0x18eb45e] = &Create_cCreatureAnimal;
+    (*this)[0x18eb45e] = (NounCreateFunction)&::Create_cCreatureAnimal;
     RegisterNounType(0x18eb4b7, 0x4f176642, "cCreatureCitizen");
-    (*this)[0x18eb4b7] = &Create_cCreatureCitizen;
+    (*this)[0x18eb4b7] = (NounCreateFunction)&::Create_cCreatureCitizen;
     RegisterNounType(0x3ed8573, 0x3ed590d, "cObstacle");
-    (*this)[0x3ed8573] = &Create_cObstacle;
+    (*this)[0x3ed8573] = (NounCreateFunction)&::Create_cObstacle;
     RegisterNounType(0x18c84a9, 0xaeb336b4, "cGamePlant");
-    (*this)[0x18c84a9] = &Create_cGamePlant;
+    (*this)[0x18c84a9] = (NounCreateFunction)&::Create_cGamePlant;
     RegisterNounType(0x2c9cc91, 0x2c9cc8e, "cFruit");
-    (*this)[0x2c9cc91] = &Create_cFruit;
+    (*this)[0x2c9cc91] = (NounCreateFunction)&::Create_cFruit;
     RegisterNounType(0x2e96892, 0x2e9688e, "cFruitGroup");
-    (*this)[0x2e96892] = &Create_cFruitGroup;
+    (*this)[0x2e96892] = (NounCreateFunction)&::Create_cFruitGroup;
     RegisterNounType(0x52aa6122, 0x1b92b27, "cNest");
-    (*this)[0x52aa6122] = &Create_cNest;
+    (*this)[0x52aa6122] = (NounCreateFunction)&::Create_cNest;
     RegisterNounType(0x1be418e, 0x52aa6117, "cHerd");
-    (*this)[0x1be418e] = &Create_cHerd;
+    (*this)[0x1be418e] = (NounCreateFunction)&::Create_cHerd;
     RegisterNounType(0x2a034cd, 0x2a0349a, "cEgg");
-    (*this)[0x2a034cd] = &Create_cEgg;
+    (*this)[0x2a034cd] = (NounCreateFunction)&::Create_cEgg;
     RegisterNounType(0x3a2511e, 0x3a25119, "cInteractiveOrnament");
-    (*this)[0x3a2511e] = &Create_cInteractiveOrnament;
+    (*this)[0x3a2511e] = (NounCreateFunction)&::Create_cInteractiveOrnament;
     RegisterNounType(0x36be27e, 0x36be278, "cGameplayMarker");
-    (*this)[0x36be27e] = &Create_cGameplayMarker;
+    (*this)[0x36be27e] = (NounCreateFunction)&::Create_cGameplayMarker;
     RegisterNounType(0x18c88e4, 0x175cdc9, "cOrnament");
-    (*this)[0x18c88e4] = &Create_cOrnament;
+    (*this)[0x18c88e4] = (NounCreateFunction)&::Create_cOrnament;
     RegisterNounType(0x61494be, 0x61494bd, "cAnimalTrap");
-    (*this)[0x61494be] = &Create_cAnimalTrap;
+    (*this)[0x61494be] = (NounCreateFunction)&::Create_cAnimalTrap;
     RegisterNounType(0x55cf865, 0x55cf8e3, "cTotemPole");
-    (*this)[0x55cf865] = &Create_cTotemPole;
+    (*this)[0x55cf865] = (NounCreateFunction)&::Create_cTotemPole;
     RegisterNounType(0x629bafe, 0x629baec, "cTribeFoodMat");
-    (*this)[0x629bafe] = &Create_cTribeFoodMat;
+    (*this)[0x629bafe] = (NounCreateFunction)&::Create_cTribeFoodMat;
     RegisterNounType(0x2a8fb3f, 0x2a8fe3c, "cRock");
-    (*this)[0x2a8fb3f] = &Create_cRock;
+    (*this)[0x2a8fb3f] = (NounCreateFunction)&::Create_cRock;
     RegisterNounType(0x403df5c, 0x403df5f, "cCommodityNode");
-    (*this)[0x403df5c] = &Create_cCommodityNode;
+    (*this)[0x403df5c] = (NounCreateFunction)&::Create_cCommodityNode;
     RegisterNounType(0x283ddb1, 0x283d961, "cMovableDestructibleOrnament");
-    (*this)[0x283ddb1] = &Create_cMovableDestructibleOrnament;
+    (*this)[0x283ddb1] = (NounCreateFunction)&::Create_cMovableDestructibleOrnament;
     RegisterNounType(0x32f9778, 0x32f9777, "cSolarHitSphere");
-    (*this)[0x32f9778] = &Create_cSolarHitSphere;
+    (*this)[0x32f9778] = (NounCreateFunction)&::Create_cSolarHitSphere;
     RegisterNounType(0x2e72cae, 0x2e71a5a, "cHitSphere");
-    (*this)[0x2e72cae] = &Create_cHitSphere;
+    (*this)[0x2e72cae] = (NounCreateFunction)&::Create_cHitSphere;
     RegisterNounType(0x2b8a4e7, 0x2bca14b, "cInterCityRoad");
-    (*this)[0x2b8a4e7] = &Create_cInterCityRoad;
+    (*this)[0x2b8a4e7] = (NounCreateFunction)&::Create_cInterCityRoad;
     RegisterNounType(0x18c6d19, 0x4f396a66, "cTribe");
-    (*this)[0x18c6d19] = &Create_cTribe;
+    (*this)[0x18c6d19] = (NounCreateFunction)&::Create_cTribe;
     RegisterNounType(0x18c8f0c, 0x116d858, "cTribeTool");
-    (*this)[0x18c8f0c] = &Create_cTribeTool;
+    (*this)[0x18c8f0c] = (NounCreateFunction)&::Create_cTribeTool;
     RegisterNounType(0x24270c9, 0x24270c8, "cSpear");
     (*this)[0x24270c9] = &Create_cSpear;
     RegisterNounType(0x18c9380, 0x1428a48, "cArtilleryProjectile");
-    (*this)[0x18c9380] = &Create_cArtilleryProjectile;
+    (*this)[0x18c9380] = (NounCreateFunction)&::cArtilleryProjectile::Create;
     RegisterNounType(0x240e3bf, 0x240e3b7, "cFlakProjectile");
-    (*this)[0x240e3bf] = &Create_cFlakProjectile;
+    (*this)[0x240e3bf] = (NounCreateFunction)&::Create_cFlakProjectile;
     RegisterNounType(0x24270c5, 0x24270c4, "cDefaultToolProjectile");
-    (*this)[0x24270c5] = &Create_cDefaultToolProjectile;
+    (*this)[0x24270c5] = (NounCreateFunction)&::Create_cDefaultToolProjectile;
     RegisterNounType(0x24270c7, 0x24270c6, "cDeepSpaceProjectile");
-    (*this)[0x24270c7] = &Create_cDeepSpaceProjectile;
+    (*this)[0x24270c7] = (NounCreateFunction)&::Create_cDeepSpaceProjectile;
     RegisterNounType(0x244d3c8, 0x244d3c0, "cSpaceDefenseMissile");
-    (*this)[0x244d3c8] = &Create_cSpaceDefenseMissile;
+    (*this)[0x244d3c8] = (NounCreateFunction)&::Create_cSpaceDefenseMissile;
     RegisterNounType(0x24630d7, 0x24630ce, "cDefaultBeamProjectile");
-    (*this)[0x24630d7] = &Create_cDefaultBeamProjectile;
+    (*this)[0x24630d7] = (NounCreateFunction)&::Create_cDefaultBeamProjectile;
     RegisterNounType(0x4167186, 0x4167194, "cDefaultAoEArea");
-    (*this)[0x4167186] = &Create_cDefaultAoEArea;
+    (*this)[0x4167186] = (NounCreateFunction)&::Create_cDefaultAoEArea;
     RegisterNounType(0x4f76f0d, 0x4f76f08, "cCulturalProjectile");
-    (*this)[0x4f76f0d] = &Create_cCulturalProjectile;
+    (*this)[0x4f76f0d] = (NounCreateFunction)&::Create_cCulturalProjectile;
     RegisterNounType(0x5776a2c, 0x5776a28, "cResourceProjectile");
-    (*this)[0x5776a2c] = &Create_cResourceProjectile;
+    (*this)[0x5776a2c] = (NounCreateFunction)&::Create_cResourceProjectile;
     RegisterNounType(0x49cec61, 0x49cec5c, "cICBM");
-    (*this)[0x49cec61] = &Create_cICBM;
+    (*this)[0x49cec61] = (NounCreateFunction)&::Create_cICBM;
     RegisterNounType(0x18eb641, 0x903c3ea3, "cSoundLoopObject");
-    (*this)[0x18eb641] = &Create_cSoundLoopObject;
+    (*this)[0x18eb641] = (NounCreateFunction)&::Create_cSoundLoopObject;
     RegisterNounType(0x2ee8ce8, 0x2ee8eeb, "cRotationRing");
-    (*this)[0x2ee8ce8] = &Create_cRotationRing;
+    (*this)[0x2ee8ce8] = (NounCreateFunction)&::Create_cRotationRing;
     RegisterNounType(0x7292112, 0x7292112, "cRotationBall");
-    (*this)[0x7292112] = &Create_cRotationBall;
+    (*this)[0x7292112] = (NounCreateFunction)&::Create_cRotationBall;
     RegisterNounType(0x7a30a12, 0x7a309fb, "cMorphHandle");
-    (*this)[0x7a30a12] = &Create_cMorphHandle;
+    (*this)[0x7a30a12] = (NounCreateFunction)&::Create_cMorphHandle;
     RegisterNounType(0x76f6e64, 0x76c67df, "cTargetMorphHandle");
-    (*this)[0x76f6e64] = &Create_cTargetMorphHandle;
+    (*this)[0x76f6e64] = (NounCreateFunction)&::Create_cTargetMorphHandle;
     RegisterNounType(0x771ad6f, 0x771ad6a, "cArrowMorphHandle");
-    (*this)[0x771ad6f] = &Create_cArrowMorphHandle;
+    (*this)[0x771ad6f] = (NounCreateFunction)&::Create_cArrowMorphHandle;
     RegisterNounType(0x7a81829, 0x7a81824, "cSimpleRotationRing");
-    (*this)[0x7a81829] = &Create_cSimpleRotationRing;
+    (*this)[0x7a81829] = (NounCreateFunction)&::Create_cSimpleRotationRing;
     RegisterNounType(0x7abdd91, 0x7abdd8d, "cSimpleRotationBall");
-    (*this)[0x7abdd91] = &Create_cSimpleRotationBall;
+    (*this)[0x7abdd91] = (NounCreateFunction)&::Create_cSimpleRotationBall;
     RegisterNounType(0x3275728, 0x3275872, "cPlanet");
-    (*this)[0x3275728] = &New_cPlanet;
+    (*this)[0x3275728] = (NounCreateFunction)&::New_cPlanet;
     RegisterNounType(0x44462a6, 0x44462a6, "cVisiblePlanet");
-    (*this)[0x44462a6] = &New_cVisiblePlanet;
+    (*this)[0x44462a6] = (NounCreateFunction)&::New_cVisiblePlanet;
     RegisterNounType(0x355c93a, 0x355c8df, "cStar");
-    (*this)[0x355c93a] = &Create_cStar;
+    (*this)[0x355c93a] = (NounCreateFunction)&::Create_cStar;
     RegisterNounType(0x38cf94c, 0x38cf949, "cSolarSystem");
-    (*this)[0x38cf94c] = &New_cSolarSystem;
+    (*this)[0x38cf94c] = (NounCreateFunction)&::New_cSolarSystem;
     RegisterNounType(0x3572e72, 0x3572e6c, "cSimPlanetLowLOD");
-    (*this)[0x3572e72] = &Create_cSimPlanetLowLOD;
+    (*this)[0x3572e72] = (NounCreateFunction)&::Create_cSimPlanetLowLOD;
     RegisterNounType(0x18eb9d2, 0x1805e75, "cEmpire");
-    (*this)[0x18eb9d2] = &Create_cEmpire;
+    (*this)[0x18eb9d2] = (NounCreateFunction)&::Create_cEmpire;
     RegisterNounType(0x21ffa3f, 0xb075dec5, "cSpaceInventory");
-    (*this)[0x21ffa3f] = &Create_cSpaceInventory;
+    (*this)[0x21ffa3f] = (NounCreateFunction)&::Create_cSpaceInventory;
     RegisterNounType(0x2265fdc, 0x9073163b, "cPlayerInventory");
-    (*this)[0x2265fdc] = &Create_cPlayerInventory;
+    (*this)[0x2265fdc] = (NounCreateFunction)&::Create_cPlayerInventory;
     RegisterNounType(0x18ebadc, 0xb033b403, "cGameDataUFO");
-    (*this)[0x18ebadc] = &Create_cGameDataUFO;
+    (*this)[0x18ebadc] = (NounCreateFunction)&::Create_cGameDataUFO;
     RegisterNounType(0x1e4daae, 0xee02c7, "cTribeHut");
-    (*this)[0x1e4daae] = &Create_cTribeHut;
+    (*this)[0x1e4daae] = (NounCreateFunction)&::Create_cTribeHut;
     RegisterNounType(0x3098af98, 0x9098aeb2, "cTribePlanner");
-    (*this)[0x3098af98] = &New_cTribePlanner;
+    (*this)[0x3098af98] = (NounCreateFunction)&::New_cTribePlanner;
     RegisterNounType(0x1406a572, 0x7406a570, "cCreatureSpeciesMission");
-    (*this)[0x1406a572] = &Create_cCreatureSpeciesMission;
+    (*this)[0x1406a572] = (NounCreateFunction)&::Create_cCreatureSpeciesMission;
     RegisterNounType(0x34066dba, 0xd4066db3, "cCreatureTutorialMission");
-    (*this)[0x34066dba] = &Create_cCreatureTutorialMission;
+    (*this)[0x34066dba] = (NounCreateFunction)&::Create_cCreatureTutorialMission;
     RegisterNounType(0x5436411a, 0x34364118, "cTribeToTribeMission");
-    (*this)[0x5436411a] = &Create_cTribeToTribeMission;
+    (*this)[0x5436411a] = (NounCreateFunction)&::Create_cTribeToTribeMission;
     RegisterNounType(0x14d9597f, 0x14d9597c, "cFindMission");
-    (*this)[0x14d9597f] = &Create_cFindMission;
+    (*this)[0x14d9597f] = (NounCreateFunction)&::Create_cFindMission;
     RegisterNounType(0x6ef0f11, 0x6ef0ec9, "cNanoDrone");
-    (*this)[0x6ef0f11] = &Create_cNanoDrone;
+    (*this)[0x6ef0f11] = (NounCreateFunction)&::Create_cNanoDrone;
     RegisterNounType(0x74e0069, 0x74e0069, "cPlaceableSound");
-    (*this)[0x74e0069] = &Create_cPlaceableSound;
+    (*this)[0x74e0069] = (NounCreateFunction)&::Create_cPlaceableSound;
     RegisterNounType(0x7b38ba7, 0x7b38ba7, "cPlaceableEffect");
-    (*this)[0x7b38ba7] = &Create_cPlaceableEffect;
+    (*this)[0x7b38ba7] = (NounCreateFunction)&::Create_cPlaceableEffect;
 }
 }  // namespace Simulator
 
@@ -5539,6 +5314,19 @@ void FormatBool8(eastl::string8&, void*);
 void FormatColorRGB(eastl::string8&, void*);
 namespace SP { struct cDataSerializerGeneric; }
 void* Info_AddOffset(SP::cDataSerializerGeneric*);   // 0x00692ca0
+struct ISerializer;
+struct IRefLite;
+struct ARCObj;
+namespace eastl { class allocator; template <typename T, typename Allocator> class basic_string; }
+bool WriteUint32Value(ISerializer*, unsigned int const*);                  // 0x00572840
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);      // 0x00693090
+void NoOp();                                                               // 0x00c2e4e0
+namespace SP { bool AlwaysTrue(); }                                        // 0x00b1fbf0
+namespace Simulator {
+bool Valid_00b6f550(unsigned int, IRefLite**);                             // 0x00b6f550
+bool Valid_00b6f860(unsigned int, ARCObj**);                               // 0x00b6f860
+}
+
 namespace Simulator {
 
 class ISerializerReadStream;
@@ -5618,8 +5406,7 @@ struct Attribute
 };
 
 // Per-type template instances (folded by the linker to one address each).
-template<typename T> bool Read4(ISerializerReadStream* pStream, void* pData);     // 0x00572810
-template<typename T> bool Write4(ISerializer* pStream, void* pData);   // 0x00572840
+bool ReadInt32(ISerializerReadStream* pStream, void* pData);     // 0x00572810
 template<typename T> void ReadTextInt(const str8_s0131_8c70& text, void* pData);          // 0x00693090
 // 0x00b1fbf0: every instantiation is retail's one `mov al, 1; ret` (identical functions were merged).
 template<typename T> bool AlwaysValid() { return true; }
@@ -5650,9 +5437,7 @@ bool Read_00b0c730(ISerializerReadStream* pStream, void* pData);
 bool Read_00b20510(ISerializerReadStream* pStream, void* pData);
 bool Read_00b20540(ISerializerReadStream* pStream, void* pData);
 bool Read_00b20570(ISerializerReadStream* pStream, void* pData);
-bool Read_00b21e60(ISerializerReadStream* pStream, void* pData);
 bool Read_00b26970(ISerializerReadStream* pStream, void* pData);
-bool Read_00b1fbf0(ISerializerReadStream* pStream, void* pData);
 bool Read_00aca060(ISerializerReadStream* pStream, void* pData);
 bool ReadObjectPtr_4f396a66(ISerializerReadStream* pStream, void* pData);
 bool Read_00acdf10(ISerializerReadStream* pStream, void* pData);
@@ -5675,16 +5460,12 @@ bool Write_00ae3450(ISerializer* pStream, void* pData);
 
 // ReadText callbacks.
 void ReadText_00693150(const str8_s0131_8c70& text, void* pData);
-void ReadText_00c2e4e0(const str8_s0131_8c70& text, void* pData);
 
 // WriteText callbacks.
 
 // Validate callbacks.
-bool Validate_00b6f550();
-bool Validate_00b6f860();
 bool Validate_00b004e0();
 bool Validate_00b00520();
-bool Validate_00b20230();
 bool Validate_00ba7450();
 bool Validate_00d011e0();
 
@@ -5712,26 +5493,26 @@ extern AttrSlot GameSnapshot_sAttributes[7];           // 0x01568b08
 // Class static registered by the cGameNounManager table.
 int GameData_sInstanceIDGenerator = 0;              // 0x0167be28
 
-#define INT_ATTR      Read4<int>, Write4<int>, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, AlwaysValid<int>, Simulator::ToXmlInt32
-#define SHORT_ATTR    Read4<short>, Write4<short>, ReadTextInt<short>, (Simulator::WriteTextFunction_t)&FormatInt32, AlwaysValid<short>, Simulator::ToXmlUint32
+#define INT_ATTR      ReadInt32, (Simulator::WriteFunction_t)&::WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, AlwaysValid<int>, Simulator::ToXmlInt32
+#define SHORT_ATTR    ReadInt32, (Simulator::WriteFunction_t)&::WriteUint32Value, (Simulator::ReadTextFunction_t)&::ParseULong, (Simulator::WriteTextFunction_t)&FormatInt32, AlwaysValid<short>, Simulator::ToXmlUint32
 #define BOOL_ATTR     Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, (Simulator::WriteTextFunction_t)&FormatBool8, AlwaysValid<bool>, ToXml_0057ce00
-#define STATIC_INT_ATTR  Read4<int>, Write4<int>, ReadTextInt<int>, (Simulator::WriteTextFunction_t)&FormatInt32, AlwaysValid<int>
+#define STATIC_INT_ATTR  ReadInt32, (Simulator::WriteFunction_t)&::WriteUint32Value, (Simulator::ReadTextFunction_t)&::ParseULong, (Simulator::WriteTextFunction_t)&FormatInt32, AlwaysValid<int>
 
-#define FLAGS_ATTR    Read_00b00430, Write_00b02570, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, AlwaysValid<int>, Simulator::ToXmlObjectPtr
-#define TREE_OBJ_ATTR Read_00b05de0, Write_00aca730, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00b6f860, ToXml_00c6c390
-#define TREE_OBJ2_ATTR Read_00b05ec0, Write_00aca730, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00b6f860, ToXml_00c6c390
-#define MULTIMAP_ATTR Read_00b05fa0, Write_00b035b0, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00b004e0, ToXml_00d022e0
-#define CLUMP_ATTR    Read_00b0c730, Write_00b02630, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00b00520, ToXml_00b04120
-#define OWNER_ATTR    Read_00aca060, Write_00bca960, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00b6f550, Simulator::ToXmlObjectPtr
-#define AVATAR_ATTR   Read_00b20510, Write_00bca960, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00b6f550, Simulator::ToXmlObjectPtr
-#define AVATARHERD_ATTR Read_00b20540, Write_00bca960, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00b6f550, Simulator::ToXmlObjectPtr
-#define PTRIBE_ATTR   ReadObjectPtr_4f396a66, Write_00bca960, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00b6f550, Simulator::ToXmlObjectPtr
-#define PPLAYER_ATTR  Read_00b20570, Write_00bca960, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00b6f550, Simulator::ToXmlObjectPtr
-#define POSSE_ATTR    Read_00acdf10, Write_00aca730, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00b6f860, ToXml_00c6c390
-#define POLMAP_ATTR   Read_00b21e60, Write_00ba94e0, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00ba7450, ToXml_00baa2b0
-#define NOUNS_ATTR    Read_00b1fbf0, Write_00b1fbf0, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00b20230, Simulator::ToXmlObjectPtr
-#define OBJCOUNT_ATTR Read_00bab620, Write_00ba7590, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00d011e0, ToXml_00fe4be0
-#define TIMESTAMP_ATTR Read_00b26970, Write_00b26990, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, AlwaysValid<int>, Simulator::ToXmlObjectPtr
+#define FLAGS_ATTR    Read_00b00430, Write_00b02570, (Simulator::ReadTextFunction_t)&::NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, AlwaysValid<int>, Simulator::ToXmlObjectPtr
+#define TREE_OBJ_ATTR Read_00b05de0, Write_00aca730, (Simulator::ReadTextFunction_t)&::NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&Simulator::Valid_00b6f860, ToXml_00c6c390
+#define TREE_OBJ2_ATTR Read_00b05ec0, Write_00aca730, (Simulator::ReadTextFunction_t)&::NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&Simulator::Valid_00b6f860, ToXml_00c6c390
+#define MULTIMAP_ATTR Read_00b05fa0, Write_00b035b0, (Simulator::ReadTextFunction_t)&::NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00b004e0, ToXml_00d022e0
+#define CLUMP_ATTR    Read_00b0c730, Write_00b02630, (Simulator::ReadTextFunction_t)&::NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00b00520, ToXml_00b04120
+#define OWNER_ATTR    Read_00aca060, Write_00bca960, (Simulator::ReadTextFunction_t)&::NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr
+#define AVATAR_ATTR   Read_00b20510, Write_00bca960, (Simulator::ReadTextFunction_t)&::NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr
+#define AVATARHERD_ATTR Read_00b20540, Write_00bca960, (Simulator::ReadTextFunction_t)&::NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr
+#define PTRIBE_ATTR   ReadObjectPtr_4f396a66, Write_00bca960, (Simulator::ReadTextFunction_t)&::NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr
+#define PPLAYER_ATTR  Read_00b20570, Write_00bca960, (Simulator::ReadTextFunction_t)&::NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&Simulator::Valid_00b6f550, Simulator::ToXmlObjectPtr
+#define POSSE_ATTR    Read_00acdf10, Write_00aca730, (Simulator::ReadTextFunction_t)&::NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&Simulator::Valid_00b6f860, ToXml_00c6c390
+#define POLMAP_ATTR   (Simulator::ReadFunction_t)&::ReadClassMap, Write_00ba94e0, (Simulator::ReadTextFunction_t)&::NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00ba7450, ToXml_00baa2b0
+#define NOUNS_ATTR    (Simulator::ReadFunction_t)&::SP::AlwaysTrue, Write_00b1fbf0, (Simulator::ReadTextFunction_t)&::NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&::IterateList, Simulator::ToXmlObjectPtr
+#define OBJCOUNT_ATTR Read_00bab620, Write_00ba7590, (Simulator::ReadTextFunction_t)&::NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, Validate_00d011e0, ToXml_00fe4be0
+#define TIMESTAMP_ATTR Read_00b26970, Write_00b26990, (Simulator::ReadTextFunction_t)&::NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, AlwaysValid<int>, Simulator::ToXmlObjectPtr
 #define PLANETKEY_ATTR Read_00ae3430, Write_00ae3450, ReadText_00693150, (Simulator::WriteTextFunction_t)&FormatColorRGB, AlwaysValid<int>, ToXml_00ae5720
 
 #define ADD_FRUIT(IDX, ...)    { Attribute a(__VA_ARGS__); *(Attribute*)&FruitMgr_sAttributes[IDX] = a; }
@@ -5783,3 +5564,42 @@ void InitGameNounManagerExAttributes()
 
 // Globals this file owns
 char gSigInfo;   // 0x015685a8
+
+struct Tree00d0c930 { void Erase(Node00d0c930* n); };          // 0x00d0c930
+struct Node00eb6280;
+struct Tree00eb6280 { void Erase(Node00eb6280* n); };          // 0x00eb6280
+static __forceinline FlushMgr& AsFlushMgr(void* p) { return *(FlushMgr*)p; }
+static __forceinline SPVecP& AsVecP(void* p) { return *(SPVecP*)p; }
+static __forceinline cEAString& AsEAString(void* p) { return *(cEAString*)p; }
+static __forceinline ListSeg& AsListSeg(void* p) { return *(ListSeg*)p; }
+static __forceinline cGameNounManager& AsNounManager(void* p) { return *(cGameNounManager*)p; }
+static __forceinline cGameNounManager_s00b2_5c30& AsNounManager5c30(void* p) { return *(cGameNounManager_s00b2_5c30*)p; }
+static __forceinline Tree00d0c930& AsTree(void* p) { return *(Tree00d0c930*)p; }
+
+// ---- stand-in members that are one retail function: forward to its definition
+__forceinline void cGameNounManager::FlushTemp() { AsFlushMgr(this).Flush(); }
+__forceinline void cGameNounManager_s00b2_3e60::BeginRemovalPass() { AsFlushMgr(this).Flush(); }
+__forceinline void cGameNounManager_s00b2_30b0::Flush() { AsFlushMgr(this).Flush(); }
+__forceinline void cGameNounManager_s00b2_5c30::Flush() { AsFlushMgr(this).Flush(); }
+__forceinline void cGNM2::FlushTemp() { AsFlushMgr(this).Flush(); }
+__forceinline void cEAString::resize(uint32_t nSize) { AsByteString(this).resize(nSize); }
+__forceinline void cEAString::swap(cEAString& pOther) { AsVecP(this).swap(AsVecP(&pOther)); }
+__forceinline void ByteString::changeCapacity(unsigned n) { AsEAString(this).FUN_00b230b0(n); }
+__forceinline void cFlushList::FUN_00b21da0(void* pArg) { AsListSeg(this).FUN_00b21da0(&AsListSeg(pArg)); }
+__forceinline void IMapFn::Fn(void* other) { AsListSeg(this).FUN_00b21da0(&AsListSeg(other)); }
+__forceinline void tRBTree::swap(tRBTree& other) { AsListSeg(this).FUN_00b21da0(&AsListSeg(&other)); }
+__forceinline void cGameNounManager_s00b2_30b0::ValidateClassSets() { AsNounManager5c30(this).ValidateClassSets(); }
+__forceinline void cGameNounManager_s00b2_30b0::ProcessPending() { AsGameNounManager(this).OnIdle(); }
+__forceinline void cGameNounManager_s00b2_5c30::ProcessPending() { AsGameNounManager(this).OnIdle(); }
+__forceinline void cGameNounManager::RemoveNoun(cNoun* n) { AsGameNounManager(this).RemoveNoun((SP::cGameData*)n); }
+__forceinline void cGameNounManager_s00b2_30b0::RemoveNoun(cNoun_s00b2_30b0* pNoun) { AsGameNounManager(this).RemoveNoun((SP::cGameData*)pNoun); }
+__forceinline void cGameNounManager_s00b2_5c30::RemoveNoun(cGameData_s00b2_5c30* pNoun) { AsGameNounManager(this).RemoveNoun((SP::cGameData*)pNoun); }
+__forceinline void cGameNounManager_s00b2_5c30::RemoveNounsOfType(uint32_t classID) { AsNounManager(this).RemoveNounsOfType((int)classID); }
+__forceinline cGameData_s00b2_5c30* cGameNounManager_s00b2_5c30::FindNounByEmpireID(uint32_t civID) { return (cGameData_s00b2_5c30*)AsGameNounManager(this).GetCivilizationById(civID); }
+__forceinline void cGameNounManager_s00b2_5c30::RegisterNounClasses() { ((Simulator::NounCreateMap*)this)->RegisterNounClasses(); }
+__forceinline cNoun_s00b2_30b0* cGameNounManager_s00b2_30b0::CreateNoun(uint32_t nClassId) { return (cNoun_s00b2_30b0*)AsGameNounManager(this).CreateNoun((EA::COM::ClassId)nClassId); }
+__forceinline cNoun_s00b2_30b0* cGameNounManager_s00b2_30b0::CreateAndInit(void* pDesc, void* pA, void* pB, void* pC) { return (cNoun_s00b2_30b0*)AsNounManager(this).CreateAndInit((NounDesc*)pDesc, pA, pB, pC); }
+__forceinline void ClsMap::Erase(Node00d0c930* n) { AsTree(this).Erase(n); }
+__forceinline void PS_Tree::Nuke(Node00d0c930* n) { AsTree(this).Erase(n); }
+__forceinline void tRBTree::FUN_00d0c930(tRBNode* pNode) { AsTree(this).Erase((Node00d0c930*)pNode); }
+__forceinline void TreeNuke::Nuke(RBNode* n) { ((Tree00eb6280*)this)->Erase((Node00eb6280*)n); }

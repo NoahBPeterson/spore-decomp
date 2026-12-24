@@ -62,8 +62,9 @@ struct cCreatureBase {  // defined in SPGonzago/SPCreatureCitizen.cpp
     void* GetActiveTool();  // 0x00c23290
 };
 namespace SP {
+struct Vec3;
 struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
-    SP::Vector3 const* GetPosition();  // 0x00c6acc0
+    SP::Vec3 const* GetPosition();  // 0x00c6acc0
 }; }
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
@@ -165,9 +166,9 @@ struct XComp
 {
     u32 __thiscall Get();           // 0xc04590
 };
-struct XTimeOfDay
+struct cTimeOfDay  // defined in SPGonzago/_at_00bc0000.cpp
 {
-    float __thiscall GetSeconds(u32 pos);   // 0xbc2b30
+    float GetSeconds(void* pos);   // 0xbc2b30
 };
 struct XSpeciesMgr
 {
@@ -275,8 +276,8 @@ bool __cdecl Lookup(void* table, u32 hash, int t, int key, float* out)
 // @ 0x00af0af0
 bool __thiscall LayoutTableManager::LookupA(SP::cSPCreatureBase* entity, int key, float* out)
 {
-    float secs = ((XTimeOfDay*)Instance())->GetSeconds(
-        ((u32)((SP::cNearNoun*)((XComp*)entity)->Get())->GetPosition()));
+    float secs = ((cTimeOfDay*)Instance())->GetSeconds(
+        ((void*)((SP::cNearNoun*)((XComp*)entity)->Get())->GetPosition()));
     float day = *(float*)((char*)Instance() + 0x24);
     float f;
     if (day > g_zero)
@@ -308,7 +309,7 @@ bool __thiscall LayoutTableManager::LookupB(SP::cSPCreatureBase* entity, int key
     u32 local[3];
     void* comp = ((::cCreatureBase*)(void*)((XComp*)entity))->GetActiveTool();
     u32 id = ((VCall1)(*(void***)comp)[0x58 / 4])(comp, local);
-    float secs = ((XTimeOfDay*)Instance())->GetSeconds(id);
+    float secs = ((cTimeOfDay*)Instance())->GetSeconds((void*)id);
     float day = *(float*)((char*)Instance() + 0x24);
     float f;
     if (day > g_zero)
@@ -326,7 +327,7 @@ bool __thiscall LayoutTableManager::LookupC(SP::cTribe* entity, int key, float* 
 {
     void* obj = (char*)entity + 0x120;
     u32 id = ((VCall0)(*(void***)obj)[0x2c / 4])(obj);
-    float secs = ((XTimeOfDay*)Instance())->GetSeconds(id);
+    float secs = ((cTimeOfDay*)Instance())->GetSeconds((void*)id);
     float day = *(float*)((char*)Instance() + 0x24);
     float f;
     if (day > g_zero)

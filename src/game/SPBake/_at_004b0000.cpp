@@ -16,7 +16,28 @@ extern "C" double __cdecl pow(double x, double y);
 #include "cSPVector3.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/Accessor.h"
-struct BasicString;
+#include "EA/Variant.h"
+#include "eastl/map.h"
+typedef EA::Variant EAVariant;   // "Variant" is redefined below
+struct BasicString { char* mpBegin; char* mpEnd; char* mpCapacity; BasicString* assign(const char* first, const char* last); };
+extern float const kOne;
+struct RefCounted;
+struct Counted { int Release(); };
+namespace mig_s00425240 { struct ObjectVector { void Free(); }; }
+template <class T> struct PodVec_s0042_73f0;
+struct Block56_s0042_7440;
+void __fastcall DestroyVector56(PodVec_s0042_73f0<Block56_s0042_7440>* v);
+struct NodeCursor { void* node; NodeCursor* Advance(); };
+namespace eastl {
+rbtree_node_base* RBTreeDecrement(const rbtree_node_base* pNode);
+}
+extern "C" void RBTreeInsert_009216a0(eastl::rbtree_node_base* pNode, eastl::rbtree_node_base* pNodeParent, eastl::rbtree_node_base* pNodeAnchor, int insertionSide);
+struct cResourceBase_s006a_be20 { void* AsInterface(unsigned int type) const; };
+namespace SP {
+bool GetFloatProperty(cPropertyList const* list, unsigned int propertyID, float& result);
+bool GetPropertyAsKeyInstance(cPropertyList const* list, unsigned int key, unsigned int* out);
+}
+bool FUN_006b2000(void* p, char flag);
 unsigned int * Memset32(unsigned int *, unsigned int, int);
 struct cEditorModelRes;
 struct cEditorThumbRes;
@@ -47,7 +68,7 @@ struct AutoRef {
     AutoRef(const AutoRef& other) : mpObject(other.mpObject) { if (mpObject != 0) AddRef(); }
     ~AutoRef() { if (mpObject != 0) Release(); }
 };
-void ConstructArray(AutoRef* dst, unsigned n, const AutoRef* value, bool tag);        // 0x4b2320
+void ConstructArray(RefCounted** p, unsigned int n, RefCounted** src);                // 0x4b2320
 extern "C" int __cdecl FUN_004b2220(int a4, int a8, int a12, int a16);                // 0x4b2220
 void FillAutoRef(AutoRef *first, AutoRef *last, void **value);                    // 0x4b22b0
 extern "C" int __cdecl FUN_004551e0(int a4, int a8, int a12);                          // 0x4551e0
@@ -560,7 +581,7 @@ extern "C" cSPColorRGB_s004b6870 __cdecl FUN_0067fe30(float, float, float);   //
 
 namespace EA { namespace Random { class RandomLinearCongruential; } }
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
-double __cdecl FUN_004b8900(EA::Random::RandomLinearCongruential& rng, double lo, double hi);   // a number in [lo, hi]
+namespace s004b7b80 { double __cdecl FUN_004b8900(EA::Random::RandomLinearCongruential& rng, double lo, double hi); }   // a number in [lo, hi]
 
 namespace eastl {
 class allocator_s004b6870 { public: allocator_s004b6870() {} };
@@ -710,7 +731,7 @@ void ApplySkinPaintThemeToModel(cEditorModelObj* model, void* theme)
             if (i == 0) {
                 if (numValues > 0)
                     model->SetSkinEffect(i, lists[i][0].mEffect);
-                SetSkinColorHSV(model, i, FUN_004b8900(::SP::sMathRandom, 0.0, g_13ec4d4),
+                SetSkinColorHSV(model, i, s004b7b80::FUN_004b8900(::SP::sMathRandom, 0.0, g_13ec4d4),
                                 (float)::SP::sMathRandom.RandomDoubleUniform(), (float)::SP::sMathRandom.RandomDoubleUniform());
             } else {
                 if (numValues > 0)
@@ -795,8 +816,6 @@ extern "C" {
     void* SP_PropertyManager();
     unsigned char SP_GetResourceTypeFromModelType();
     double __fastcall EA_RandomDoubleUniform(void* rng);   // 0x009360d0
-    void  SP_GetPropertyAsKeyInstance(void* list, uint32_t key, uint32_t* out);  // 0x6a12a0
-    bool  SP_GetPropertyT(void* list, uint32_t key, float* out);                 // 0x40cf10
 }
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
 
@@ -821,7 +840,6 @@ struct Color4 {
     Color4(float r_, float g_, float b_, float a_);
 };
 
-extern "C" float g_1485720;   // _HK_REAL_ONE
 extern "C" float g_13ebc4c;   // g_sixtyConst
 extern "C" float g_1471064;   // g_halfConst
 extern "C" float g_13ebca0;   // g_epsilonConst
@@ -857,7 +875,6 @@ struct PropMgr {
     virtual void m10();
     virtual bool GetPropertyList(uint32_t inst, uint32_t group, void** out);
 };
-extern uint32_t g_15d71f8;
 
 struct ItemVec {
     uint32_t** mpBegin;
@@ -998,27 +1015,27 @@ void FUN_004b8180(uint32_t instId, Col3 colA, Col3 colB, ModelTypeObject* owner,
     uint32_t unused0 = 0;
     uint32_t c1Id = 0;
     uint32_t c2Id = 0;
-    float alphaA = g_1485720;
+    float alphaA = kOne;
     float alphaB = g_13ebc4c;
-    float alphaScale = g_1485720;
+    float alphaScale = kOne;
     float t = g_1471064;
     float tHigh = g_1471064;
     float tLow = g_1471064;
 
-    PropList* list = 0;
-    if (SP::PropertyManager()->GetPropertyList(instId, g_15d71f8, (SP::cPropertyList **)((void**)&list))) {
-        SP_GetPropertyAsKeyInstance(list, 0xb0e066a4, &c1Id);
-        SP_GetPropertyAsKeyInstance(list, 0xb0e066a5, &c2Id);
-        SP_GetPropertyAsKeyInstance(list, 0xb0e066a6, &unused0);
-        SP_GetPropertyT(list, 0x562a3b7, &alphaA);
-        SP_GetPropertyT(list, 0x226c551, &alphaB);
-        SP_GetPropertyT(list, 0x55d3d82, &alphaScale);
-        if (SP_GetPropertyT(list, 0x562a106, &t))
-            t = g_1485720 / (t + g_13ebca0);
+    ::SP::cPropertyList* list = 0;
+    if (SP::PropertyManager()->GetPropertyList(instId, g_15d71f8, &list)) {
+        ::SP::GetPropertyAsKeyInstance(list, 0xb0e066a4, &c1Id);
+        ::SP::GetPropertyAsKeyInstance(list, 0xb0e066a5, &c2Id);
+        ::SP::GetPropertyAsKeyInstance(list, 0xb0e066a6, &unused0);
+        ::SP::GetFloatProperty(list, 0x562a3b7, alphaA);
+        ::SP::GetFloatProperty(list, 0x226c551, alphaB);
+        ::SP::GetFloatProperty(list, 0x55d3d82, alphaScale);
+        if (::SP::GetFloatProperty(list, 0x562a106, t))
+            t = kOne / (t + g_13ebca0);
         else
-            SP_GetPropertyT(list, 0x2327a87, &t);
-        SP_GetPropertyT(list, 0x25e49bb, &tHigh);
-        SP_GetPropertyT(list, 0x265fb07, &tLow);
+            ::SP::GetFloatProperty(list, 0x2327a87, t);
+        ::SP::GetFloatProperty(list, 0x25e49bb, tHigh);
+        ::SP::GetFloatProperty(list, 0x265fb07, tLow);
     }
 
     if (self != 0 && owner != 0 && c1Id != 0 && c2Id != 0) {
@@ -1350,7 +1367,7 @@ public:
     ~vector_s8af0()
     {
         destruct(mpBegin, mpEnd);
-        DoFree();
+        ((::mig_s00425240::ObjectVector*)this)->Free();
         ScratchSlots<3>();
     }
     T* begin() { return mpBegin; }
@@ -1373,7 +1390,7 @@ public:
             DoInsertValue(mpEnd, value);
     }
     void DoInsertValue(T* position, const T& value);
-    void DoFree();
+
 };
 }
 
@@ -1525,7 +1542,6 @@ struct sp_vector_allocator_s5690 {
         }
     }
 };
-void* __cdecl allocate_memory(sp_vector_allocator_s5690& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);
 
 template <typename T> struct has_trivial_assign : public false_type {};
 template <typename T> struct is_integral : public false_type {};
@@ -1683,7 +1699,7 @@ struct VectorBase_s5690 {
     ~VectorBase_s5690();
     T* DoAllocate(uint32_t n)
     {
-        return n ? (T*)allocate_memory(mAllocator, n * sizeof(T), 4, 0) : 0;
+        return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0;
     }
     void DoFree(T* p, uint32_t n)
     {
@@ -1848,12 +1864,7 @@ template <typename T1, typename T2> struct pair {
     pair(const T1& x, const T2& y) : first(x), second(y) {}
 };
 
-struct rbtree_node_base_s5690 {
-    rbtree_node_base_s5690* mpNodeRight;
-    rbtree_node_base_s5690* mpNodeLeft;
-    rbtree_node_base_s5690* mpNodeParent;
-    char mColor;
-};
+typedef ::eastl::rbtree_node_base rbtree_node_base_s5690;
 template <typename Value> struct rbtree_node_s5690 : public rbtree_node_base_s5690 {
     Value mValue;
 };
@@ -1868,15 +1879,13 @@ struct rbtree_iterator_s5690 {
     Value& operator*() const { return mpNode->mValue; }
 };
 
-rbtree_node_base_s5690* __cdecl RBTreeDecrement(const rbtree_node_base_s5690* pNode);
-void __cdecl RBTreeInsert(rbtree_node_base_s5690* pNode, rbtree_node_base_s5690* pNodeParent, rbtree_node_base_s5690* pNodeAnchor, int insertionSide);
+using ::eastl::RBTreeDecrement;
 
 enum RBTreeSide { kRBTreeSideLeft, kRBTreeSideRight };
 
 class allocator_s5690 { public:
     void deallocate(void* p, uint32_t n) { void* pBlock = p; ::operator delete[](pBlock); }
 };
-void* __cdecl allocate_memory(allocator_s5690& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);
 
 template <typename Key, typename Value, typename Compare, typename ExtractKey>
 class rbtree_s5690 {
@@ -1911,7 +1920,7 @@ public:
     insert_return_type insert(const value_type& value) { return DoInsertValue(value, true_type()); }
     iterator DoInsertValueImpl(node_type* pNodeParent, const value_type& value, bool bForceToLeft);
     node_type* DoCreateNode(const value_type& value);
-    node_type* DoAllocateNode() { return (node_type*)allocate_memory(mAllocator, sizeof(node_type), 4, 0); }
+    node_type* DoAllocateNode() { return (node_type*)EASTL_Allocate(&mAllocator, sizeof(node_type), 4, 0); }
     void DoFreeNode(node_type* pNode)
     {
         pNode->~node_type();
@@ -1970,7 +1979,7 @@ typename rbtree_s5690<K, V, C, E>::iterator rbtree_s5690<K, V, C, E>::DoInsertVa
         side = kRBTreeSideRight;
 
     node_type* const pNodeNew = DoCreateNode(value);
-    RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
+    ::RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
     mnSize++;
 
     return iterator(pNodeNew);
@@ -2024,7 +2033,7 @@ typename rbtree_s5690<K, V, C, E>::iterator rbtree_s5690<K, V, C, E>::DoInsertVa
     extract_key extractKey;
     if ((position.mpNode != mAnchor.mpNodeRight) && (position.mpNode != &mAnchor)) {
         iterator itNext(position);
-        ++itNext;
+        ((NodeCursor*)&itNext)->Advance();
         if (mCompare(extractKey(*position), extractKey(value))) {
             if (mCompare(extractKey(value), extractKey(*itNext))) {
                 if (position.mpNode->mpNodeRight)
@@ -2087,13 +2096,11 @@ template UIntTree0::iterator UIntTree0::DoInsertValue(UIntTree0::iterator, const
 template UIntTree1::iterator UIntTree1::DoInsertValue(UIntTree1::iterator, const Pair1&, eastl::true_type);
 
 namespace EA {
-struct string8 { char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAllocator;
-    BasicString *assign(char const *first, char const *last); };
+struct string8 : ::BasicString { uint32_t mAllocator; };
 struct Variant_s5690 {
     string8 mString;
     uint16_t mFlags;
     uint16_t mType;
-    void Destruct(bool b);
     void Construct(int type, int kind, const void* p, int size, bool b);
     Variant_s5690& operator=(const string8& s);
 };
@@ -2102,7 +2109,7 @@ struct Variant_s5690 {
 Variant_s5690& Variant_s5690::operator=(const string8& s)
 {
     if (mFlags & 4)
-        Destruct(true);
+        ((EAVariant*)this)->Destruct(true);
     if (false) {
         if (&s != &mString)
             mString.assign(s.mpBegin, s.mpEnd);
@@ -2162,7 +2169,6 @@ struct sp_vector_allocator_s6870 {
         }
     }
 };
-void* __cdecl allocate_memory(sp_vector_allocator_s6870& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);
 
 template <typename T> struct has_trivial_assign : public false_type {};
 template <typename T> struct is_integral : public false_type {};
@@ -2320,7 +2326,7 @@ struct VectorBase_s6870 {
     ~VectorBase_s6870();
     T* DoAllocate(uint32_t n)
     {
-        return n ? (T*)allocate_memory(mAllocator, n * sizeof(T), 4, 0) : 0;
+        return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0;
     }
     void DoFree(T* p, uint32_t n)
     {
@@ -2480,12 +2486,7 @@ template <typename T1, typename T2> struct pair {
     pair(const T1& x, const T2& y) : first(x), second(y) {}
 };
 
-struct rbtree_node_base_s6870 {
-    rbtree_node_base_s6870* mpNodeRight;
-    rbtree_node_base_s6870* mpNodeLeft;
-    rbtree_node_base_s6870* mpNodeParent;
-    char mColor;
-};
+typedef ::eastl::rbtree_node_base rbtree_node_base_s6870;
 template <typename Value> struct rbtree_node_s6870 : public rbtree_node_base_s6870 {
     Value mValue;
 };
@@ -2500,15 +2501,13 @@ struct rbtree_iterator_s6870 {
     Value& operator*() const { return mpNode->mValue; }
 };
 
-rbtree_node_base_s6870* __cdecl RBTreeDecrement(const rbtree_node_base_s6870* pNode);
-void __cdecl RBTreeInsert(rbtree_node_base_s6870* pNode, rbtree_node_base_s6870* pNodeParent, rbtree_node_base_s6870* pNodeAnchor, int insertionSide);
+using ::eastl::RBTreeDecrement;
 
 enum RBTreeSide_s6870 { kRBTreeSideLeft, kRBTreeSideRight };
 
 class allocator_s6870 { public:
     void deallocate(void* p, uint32_t n) { void* pBlock = p; ::operator delete[](pBlock); }
 };
-void* __cdecl allocate_memory(allocator_s6870& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);
 
 template <typename Key, typename Value, typename Compare, typename ExtractKey>
 class rbtree_s6870 {
@@ -2543,7 +2542,7 @@ public:
     insert_return_type insert(const value_type& value) { return DoInsertValue(value, true_type()); }
     iterator DoInsertValueImpl(node_type* pNodeParent, const value_type& value, bool bForceToLeft);
     node_type* DoCreateNode(const value_type& value);
-    node_type* DoAllocateNode() { return (node_type*)allocate_memory(mAllocator, sizeof(node_type), 4, 0); }
+    node_type* DoAllocateNode() { return (node_type*)EASTL_Allocate(&mAllocator, sizeof(node_type), 4, 0); }
     void DoFreeNode(node_type* pNode)
     {
         pNode->~node_type();
@@ -2602,7 +2601,7 @@ typename rbtree_s6870<K, V, C, E>::iterator rbtree_s6870<K, V, C, E>::DoInsertVa
         side = kRBTreeSideRight;
 
     node_type* const pNodeNew = DoCreateNode(value);
-    RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
+    ::RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
     mnSize++;
 
     return iterator(pNodeNew);
@@ -2656,7 +2655,7 @@ typename rbtree_s6870<K, V, C, E>::iterator rbtree_s6870<K, V, C, E>::DoInsertVa
     extract_key extractKey;
     if ((position.mpNode != mAnchor.mpNodeRight) && (position.mpNode != &mAnchor)) {
         iterator itNext(position);
-        ++itNext;
+        ((NodeCursor*)&itNext)->Advance();
         if (mCompare(extractKey(*position), extractKey(value))) {
             if (mCompare(extractKey(value), extractKey(*itNext))) {
                 if (position.mpNode->mpNodeRight)
@@ -2751,7 +2750,6 @@ struct EditorResBase_9960 { void FUN_004329e0_9960(); };
 struct EditorTagged_9960 { void* FUN_00429360_9960(char* pTag); };
 struct cResourceBase_9960;
 class cEditorResource_9960;
-struct cResourceBase_9960 { cResourceBase_9960* AsInterface(int type); };
 extern "C" void* memcpy(void*, const void*, uint32_t);
 inline void* operator new(unsigned int, void* p) { return p; }
 
@@ -2850,7 +2848,7 @@ public:
 cResourceBase_9960* cEditorResource2_9960::AsInterface(int type)
 {
     if (type == 0x3c609f8) return (cResourceBase_9960*)this;
-    return ((cResourceBase_9960*)this)->AsInterface(type);
+    return (cResourceBase_9960*)((cResourceBase_s006a_be20*)this)->AsInterface(type);
 }
 
 }  // namespace s004b9960
@@ -2863,8 +2861,6 @@ extern "C" unsigned char g_013eeda4[];
 struct C_004b1700 { int FUN_004b1700(); };
 struct C_0041e5d0 { void FUN_0041e5d0(); };
 struct Vec140 { void Free(); };
-struct ObjectVector { void FUN_00425990(); };
-struct C_00427440 { void FUN_00427440(); };
 #pragma pack(push, 1)
 struct Fr0_004b9d40 {
     int v_l24;
@@ -2918,28 +2914,28 @@ void D_004b9f70::FUN_004b9f70()
     fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
     for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 56) {
     }
-    ((C_00427440*)fb.v_l24)->FUN_00427440();
+    DestroyVector56((PodVec_s0042_73f0<Block56_s0042_7440>*)fb.v_l24);
     fb.v_l44 = (int)this + 252;
     fb.v_l28 = (int)(int)*(int*)(char*)fb.v_l44;
     for (; (unsigned int)fb.v_l28 < (unsigned int)*(int*)((char*)fb.v_l44 + 4); fb.v_l28 = fb.v_l28 + 4) {
     }
-    ((ObjectVector*)fb.v_l44)->FUN_00425990();
+    ((mig_s00425240::ObjectVector*)fb.v_l44)->Free();
     fb.v_l64 = (int)this + 232;
     fb.v_l48 = (int)(int)*(int*)(char*)fb.v_l64;
     for (; (unsigned int)fb.v_l48 < (unsigned int)*(int*)((char*)fb.v_l64 + 4); fb.v_l48 = fb.v_l48 + 4) {
     }
-    ((ObjectVector*)fb.v_l64)->FUN_00425990();
+    ((mig_s00425240::ObjectVector*)fb.v_l64)->Free();
     fb.v_l84 = (int)this + 212;
     fb.v_l68 = (int)(int)*(int*)(char*)fb.v_l84;
     for (; (unsigned int)fb.v_l68 < (unsigned int)*(int*)((char*)fb.v_l84 + 4); fb.v_l68 = fb.v_l68 + 4) {
     }
-    ((ObjectVector*)fb.v_l84)->FUN_00425990();
+    ((mig_s00425240::ObjectVector*)fb.v_l84)->Free();
     ((C_0041e5d0*)((int)this + 192))->FUN_0041e5d0();
     fb.v_l120 = (int)this + 172;
     fb.v_l104 = (int)(int)*(int*)(char*)fb.v_l120;
     for (; (unsigned int)fb.v_l104 < (unsigned int)*(int*)((char*)fb.v_l120 + 4); fb.v_l104 = fb.v_l104 + 4) {
     }
-    ((ObjectVector*)fb.v_l120)->FUN_00425990();
+    ((mig_s00425240::ObjectVector*)fb.v_l120)->Free();
     fb.v_l140 = (int)this + 152;
     fb.v_l124 = (int)(int)*(int*)(char*)fb.v_l140;
     for (; (unsigned int)fb.v_l124 < (unsigned int)*(int*)((char*)fb.v_l140 + 4); fb.v_l124 = fb.v_l124 + 140) {
@@ -2968,7 +2964,6 @@ extern "C" {
     void* ResourceMgr_ba150();
 }
 extern int DAT_015da860_ba150, DAT_015da864_ba150, DAT_015da868_ba150, DAT_015da86c_ba150;
-struct cResourceBase_s006a_be20 { cResourceBase_s006a_be20* AsInterface(int type); };
 struct Bits128 { int w[4]; };
 void __cdecl CalculateValidity_004f3de0_ba150(void* sret, void* model, Bits128 tests, bool stop);
 class PartObj {
@@ -3016,19 +3011,18 @@ cResourceBase_s006a_be20* cRuntimeCreatureResource_ba150::AsInterface(int type)
 {
     return type == 0x3e1c247
                ? (cResourceBase_s006a_be20*)this
-               : ((cResourceBase_s006a_be20*)this)->AsInterface(type);
+               : (cResourceBase_s006a_be20*)((cResourceBase_s006a_be20*)this)->AsInterface(type);
 }
 
 #pragma pack(push, 1)
 struct Fr0_004bacc0 { int v_l24, v_l20, v_l16, v_l12; int dead0[1]; };
 struct il2c_vc0_bad50 { virtual void s0(); virtual int s1(); };
 struct C_00404f90 { void FUN_00404f90(); };
-struct C_0040f360 { int FUN_0040f360(); };
-struct C_0041e640_bad50 { void FUN_0041e640(); };
-struct C_0041eb80_bad50 { void FUN_0041eb80(); };
 struct Fr0_004bad50 { int dead0[2]; int v_l60; int dead1[13]; };
 struct Fr1_004bad50 { int v_l72; };
 #pragma pack(pop)
+struct C_0041e640_bad50 { void FUN_0041e640(); };
+struct C_0041eb80_bad50 { void FUN_0041eb80(); };
 struct D_004bacc0 { int FUN_004bacc0(); };
 // @ 0x004bacc0
 int D_004bacc0::FUN_004bacc0()
@@ -3063,7 +3057,7 @@ void D_004bad50::FUN_004bad50()
     }
     fa.v_l72 = (int)this + 4;
     if ((int)*(int*)(char*)fa.v_l72 != 0) {
-        ((C_0040f360*)(int)*(int*)(char*)fa.v_l72)->FUN_0040f360();
+        ((Counted*)(int)*(int*)(char*)fa.v_l72)->Release();
     }
     if ((int)*(int*)(char*)(int)this != 0) {
         ((il2c_vc0_bad50*)(int)*(int*)(char*)(int)this)->s1();
@@ -3093,7 +3087,6 @@ extern void MakeBabyRuntimeCreature_afc0(cEditorCreature_afc0* c);
 extern cEditorResource_afc0* InterfaceCast_afc0(IRefCounted_afc0** p);
 extern void SetCachingType_afc0(int, cEditorCreature_afc0* c);
 extern void FUN_006ad010_afc0(cEditorCreature_afc0* c);
-extern void FUN_006b2000_afc0(cEditorCreature_afc0* c, int v);
 extern void* LoadCreatureData_afc0(IRefCounted_afc0** p);
 extern cPropertyList_afc0* g_propertyList_afc0;
 static inline void ReleaseRef_afc0(IRefCounted_afc0* p) { if (p) p->Release(); }
@@ -3170,7 +3163,7 @@ bool FUN_004bafc0(int* param_1, int* param_2) {
             SetCachingType_afc0(0xb, c);
             FUN_006ad010_afc0(c);
             if (g_propertyList_afc0->GetDescription(0x26cd3c9))
-                FUN_006b2000_afc0(c, 1);
+                ::FUN_006b2000(c, 1);
             *param_2 = (int)c;
             ReleaseRef_afc0(local18);
             return true;
@@ -3245,7 +3238,6 @@ struct PartGroupID_s004ba150 {
     uint32_t pad[4];
     uint16_t mnFlags;
     uint16_t mnType;
-    bool* GetValueBool();                                                                // 0x0041e920
 }; namespace s004ba150_cell { using ::PropertyValue;
 class cPropertyList_s004ba150 { public:
     virtual void f00(); virtual void f04(); virtual void f08(); virtual void f0c();
@@ -3258,7 +3250,7 @@ inline bool GetPropertyBool_s004ba150(cPropertyList_s004ba150* pl, uint32_t id, 
 {
     PropertyValue* prop;
     if (pl && pl->GetProperty(id, prop) && prop->mnType == 1) {
-        value = *prop->GetValueBool();
+        value = *((const EAVariant*)prop)->GetBool();
         return true;
     }
     return false;
@@ -3424,9 +3416,7 @@ bool cEditorResource_s004ba150::CreateCellUpgradeCopy(cEditorResource_s004ba150*
 // Globals this file owns
 extern "C" float g_13ec4d4 = 360.0f;   // 0x013ec4d4
 extern "C" float g_15d75f0 = 0;   // 0x015d75f0
-namespace s004b7b80 {
-uint32_t g_15d71f8;   // 0x015d71f8
-}
+extern "C" uint32_t g_15d71f8 = 0;   // 0x015d71f8
 namespace s004ba150_cell {
 Matrix3_s004ba150 kMatrix3Identity_s004ba150;   // 0x015d8364
 }

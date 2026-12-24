@@ -11,6 +11,7 @@
 #include <intrin.h>
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cTelemetryItem.h"
+#include "SP/cTelemetry.h"
 void operator delete[](void*);  // 0x00f47380
 
 // ---- 2D geometry helpers ---------------------------------------------------
@@ -222,12 +223,15 @@ cSharedObject* gSharedObject = 0;  // 0x016e4184
 
 // ---- items of slice s005daff0, port_005db8a0 (editor animation) ---------------
 namespace port_005db8a0 {
+extern float gfPi;                                                  // 0x01518e98
+
 typedef unsigned int size_t;
 extern "C" double __cdecl acos(double);
 #pragma intrinsic(acos)
-extern float gfPi;                                                  // 0x01518e98
 struct Interpolator_s005db8a0 {
-    static void* __cdecl operator new(size_t nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);  // 0x00f473a0
+    static __forceinline void* __cdecl operator new(size_t nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine) {  // 0x00f473a0
+        return ::operator new[](nSize, pName, nFlags, nDebugFlags, pFile, nLine);
+    }
     int   mnType;
     int   mnDuration;
     float mfFrom;
@@ -435,12 +439,14 @@ void Animator::Animate(WindowPtr pWindow, HandlerPtr pHandler, int nEasing, floa
 
 // ---- items of slice s005daff0, port_005db9e0 (channel animation) -------------
 namespace port_005db9e0 {
+using port_005db8a0::gfPi;
 typedef unsigned int size_t;
 extern "C" double __cdecl acos(double);
 #pragma intrinsic(acos)
-extern float gfPi;                                                  // 0x01518e98
 struct Interpolator_s005db9e0 {
-    static void* __cdecl operator new(size_t nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine);  // 0x00f473a0
+    static __forceinline void* __cdecl operator new(size_t nSize, const char* pName, int nFlags, unsigned nDebugFlags, const char* pFile, int nLine) {  // 0x00f473a0
+        return ::operator new[](nSize, pName, nFlags, nDebugFlags, pFile, nLine);
+    }
     int   mnType;
     int   mnDuration;
     float mfFrom;
@@ -540,8 +546,6 @@ namespace SP { extern "C" void* OnlineSystem(); }
 
 // ---- items of slice s005dae60 (editor UI helpers) ----------------------------
 namespace port_005dae60 {
-struct Handler7ebce0 { void f(int); };        // 0x7ebce0
-struct Handler7ec160 { void* f(int, int); };  // 0x7ec160
 
 struct cAppModeEditorBasePhoto {
     void* CreateWidget2(int p2);
@@ -552,13 +556,13 @@ struct cAppModeEditorBasePhoto {
 // @ 0x005dbb50
 void FUN_005dbb50()
 {
-    ((Handler7ebce0*)SP::OnlineSystem())->f(-1);
+    ((SP::cTelemetry*)SP::OnlineSystem())->Flush(-1);
 }
 
 // @ 0x005dbb60
 void* cAppModeEditorBasePhoto::CreateWidget2(int p2)
 {
-    void* o = ((Handler7ec160*)SP::OnlineSystem())->f(5, p2);
+    void* o = ((SP::cTelemetry*)SP::OnlineSystem())->AddStat(5, p2);
     if (o) {
         ((SP::cTelemetryItem*)o)->SetDataSize(2);
         *(uint32_t*)*(uint32_t*)((char*)o + 0xc) = *(uint32_t*)((char*)this + 0x448);
@@ -571,7 +575,7 @@ void* cAppModeEditorBasePhoto::CreateWidget2(int p2)
 // @ 0x005dbbb0
 void cAppModeEditorBasePhoto::FUN_005dbbb0(int p2)
 {
-    void* o = ((Handler7ec160*)SP::OnlineSystem())->f(5, 4);
+    void* o = ((SP::cTelemetry*)SP::OnlineSystem())->AddStat(5, 4);
     if (o) {
         ((SP::cTelemetryItem*)o)->SetDataSize(2);
         *(uint32_t*)*(uint32_t*)((char*)o + 0xc) = *(uint32_t*)((char*)this + 0x448);
@@ -585,7 +589,7 @@ void cAppModeEditorBasePhoto::FUN_005dbbb0(int p2)
 // @ 0x005dbc10
 void cAppModeEditorBasePhoto::CreateEditorWidgets(int p2)
 {
-    void* o = ((Handler7ec160*)SP::OnlineSystem())->f(5, 0);
+    void* o = ((SP::cTelemetry*)SP::OnlineSystem())->AddStat(5, 0);
     if (o) {
         ((SP::cTelemetryItem*)o)->SetDataSize(2);
         *(uint32_t*)*(uint32_t*)((char*)o + 0xc) = *(uint32_t*)((char*)this + 0x448);
@@ -599,9 +603,9 @@ void cAppModeEditorBasePhoto::CreateEditorWidgets(int p2)
 
 // ---- items of slice s005dbc70 (HTTP request constructor) ---------------------
 extern "C" unsigned char g_013eb8a0[];
-extern "C" unsigned char g_013ec480[];
+extern const float kPointTwo;   // 0x013ec480
 extern "C" unsigned char g_013fb19c[];
-extern "C" unsigned char g_01485720[];
+extern float const kOne;        // 0x01485720
 
 // @ 0x005dbc70
 extern "C" int __fastcall FUN_005dbc70(char* self, int edx_unused)
@@ -611,14 +615,14 @@ extern "C" int __fastcall FUN_005dbc70(char* self, int edx_unused)
     int t1003;
     float t1004;
     int t1005;
-    t1000 = (float)((float)(*(float*)g_01485720));
+    t1000 = kOne;
     t1001 = (float)((float)(*(float*)g_013eb8a0));
     t1003 = (int)(self);
     int& t1003_r = t1003;
     *(float*)((char*)(t1003_r) + 16) = t1000;
     *(float*)((char*)(t1003_r) + 20) = t1000;
     *(float*)((char*)(t1003_r) + 28) = t1000;
-    t1004 = (float)((float)(*(float*)g_013ec480));
+    t1004 = kPointTwo;
     t1005 = (int)((int)0);
     *(int*)((char*)(t1003_r)) = (int)((int)g_013fb19c);
     *(float*)((char*)(t1003_r) + 24) = t1001;
@@ -691,7 +695,10 @@ struct IWinProc_s005dbd20 {
 };
 } }
 namespace SP {
-EA::UTFWin::IWindowManager_s005dbd20* WindowManager();   // 0x0067CAA0
+}
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP {
+EA::UTFWin::IWindowMgr* WindowManager();   // 0x0067CAA0
 
 #define PH(n) virtual void ph##n();
 } class cSPEditorMouseListener_s005dbd20 {
@@ -747,8 +754,8 @@ bool cSPEditorKeyWinProc_s005dbd20::HandleUIMessage(EA::UTFWin::IWindow_s005dbd2
 // @ 0x005dbf80
 bool cSPEditorInputWinProc_s005dbd20::HandleUIMessage(EA::UTFWin::IWindow_s005dbd20* pWindow, const EA::UTFWin::Message_s005dbd20& msg)
 {
-    EA::UTFWin::IWindow_s005dbd20* const pCapture = WindowManager()->GetCapture(1);
-    if (WindowManager()->GetCapture(1) != pWindow)
+    EA::UTFWin::IWindow_s005dbd20* const pCapture = ((EA::UTFWin::IWindowManager_s005dbd20*)WindowManager())->GetCapture(1);
+    if (((EA::UTFWin::IWindowManager_s005dbd20*)WindowManager())->GetCapture(1) != pWindow)
         return false;
     switch (msg.eventType) {
     case 1:
@@ -781,8 +788,8 @@ bool cSPEditorInputWinProc_s005dbd20::HandleUIMessage(EA::UTFWin::IWindow_s005db
     case 7:
         if (msg.button == 1000) {
             pCapture->SetFlag(1, false);
-            WindowManager()->SetCapture(1, pWindow);
-            WindowManager()->SetCapture(0, pWindow);
+            ((EA::UTFWin::IWindowManager_s005dbd20*)WindowManager())->SetCapture(1, pWindow);
+            ((EA::UTFWin::IWindowManager_s005dbd20*)WindowManager())->SetCapture(0, pWindow);
             if (!mpListener)
                 return false;
             if (!mpListener->OnMouseUp(msg.button, msg.mouse.x, msg.mouse.y, msg.modifiers))

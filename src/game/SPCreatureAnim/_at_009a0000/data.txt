@@ -1,0 +1,2 @@
+0166c064 gAnimObjectFreeList
+0166c0c8 g_bakedAnimIdCounter

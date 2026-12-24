@@ -10,23 +10,6 @@ extern "C" char g_1467fc0[];
 extern "C" char g_1467fe0[];
 extern "C" char g_14680a4[];
 extern "C" char g_14680b8[];
-extern "C" char g_1468134[];
-extern "C" char g_1468150[];
-extern "C" char g_1468168[];
-extern "C" char g_1468184[];
-extern "C" char g_146819c[];
-extern "C" char g_14681b8[];
-extern "C" char g_14681d8[];
-extern "C" char g_14681f0[];
-extern "C" char g_1468208[];
-extern "C" char g_1468220[];
-extern "C" char g_146823c[];
-extern "C" char g_1468258[];
-extern "C" char g_1468274[];
-extern "C" char g_1468294[];
-extern "C" char g_146837c[];
-extern "C" char g_1468380[];
-extern "C" char g_14683d0[];
 
 #include "game/types.h"
 #include "SP/cBuilding.h"
@@ -55,9 +38,11 @@ extern "C" char g_14683d0[];
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct PairVec;
+struct IRef;
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     void DtorBody();  // 0x00b184c0
+    void SetOwner(IRef* pOwner);  // 0x00b18550
 }; }
 struct CityFlatten {  // defined in SPGonzago/SPCity.cpp
     void Flatten5a4(PairVec*);  // 0x00bdf750
@@ -67,6 +52,25 @@ namespace SP { ::SP::cGameBehaviorManager* BehaviorManager(); }  // 0x00b3d260
 namespace SP { class cStarManager; }
 namespace SP { ::SP::cStarManager* StarManager(); }  // 0x00b3d2a0
 using SP::cGonzagoTimer;
+namespace EA { namespace IO {  // UTFSpore_Win32/EAStreamAdapter.cpp
+class IStream;
+bool ReadInt32(IStream* pStream, int* pData, unsigned int count, int endian);                  // 0x0093a780
+bool WriteUint32(IStream* pStream, const unsigned int* pData, unsigned int count, int endian); // 0x0093aa70
+} }
+namespace SP {
+rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* pOut,
+    const rw::math::fpu::Vector3Template<float, 0>* pVector);  // 0x00449c20
+rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>& matrix,
+    const rw::math::fpu::QuaternionTemplate<float, 0>& quaternion);  // 0x004a9b40
+}
+class cCombatant { public: ~cCombatant(); };                                  // 0x00bfcd00
+struct Ctx { void RefreshTools(); };                                          // 0x00bd0000
+struct cStarManager_s00ba_8830 { int GetEmpireByID(unsigned int nId); };      // 0x00ba9370
+struct TurretOwner_s00bd_15a0 { void ConfigureTurretWeapons(void* pTuning); }; // 0x00bd15a0
+struct RefObj3;
+struct IObj_s00c3_f2d0 { void DoF3d2(RefObj3* pOwner); };                     // 0x00c3f2d0
+struct LocoPart_s00c4_21b0 { void SetLocomotion(RefObj3* pLocomotion); };     // 0x00c421b0
+extern "C" int __fastcall cEmpireGetWeaponryLevel(void* pEmpire);             // 0x00c317a0
 
 // unnamed retail callees and globals (address in the comment)
 extern float gVec3Zero[3];         // 0x0168b66c .. 0x0168b674
@@ -102,21 +106,15 @@ extern char cBuildingScenario_vtable2[];         // 0x01467b58
 extern char cBuildingScenario_vtable3[];         // 0x01467b38
 extern char cBuildingScenario_vtable4[];         // 0x01467ad0
 extern char cBuildingScenario_vtable5[];         // 0x01467aac
-extern "C" void __fastcall ctor_cGonzagoTimer(void* p);      // 0x00b63890
-extern "C" void __fastcall dtor_cBuilding(void* p);          // 0x00bd0dd0
 extern "C" void _ReadWriteBarrier(void);
 extern "C" double  _CIacos(double fValue);
 extern "C" char    Fn_0059ab10(float fValue);                             // 0x0059ab10
-extern "C" char    Fn_00bfc600(void* pThis, void* pEdx);                  // 0x00bfc600
 extern float gAimTurnStep;   // 0x0156d708
 extern float gAimTurnMax;    // 0x0156d70c
 static const float gEffectSize = 6.0f;    // 0x0147b9f0
-extern char  gAppTag[];      // 0x01654c05
 extern char cTurretVtableVtbl8[];   // 0x013ec458 (interim vptr at +0x08)
 extern char cTurretVtable000[];     // 0x01466c50
 extern char cTurretVtable008[];     // 0x01475114 (final vptr at +0x08)
-extern "C" void __fastcall SetGameDataOwner2(void* pThis, void* pEdx, void* pArg); // 0x00b18550
-extern "C" int  __fastcall GetWeaponryLevel(void* pThis, void* pEdx);               // 0x00c317a0
 extern "C" void __fastcall SetEffectId(void* pThis, void* pEdx, int nId);           // 0x00c3f160
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -158,14 +156,8 @@ extern char cBuildingScenario_vtable2[];         // 0x01467b58
 extern char cBuildingScenario_vtable3[];         // 0x01467b38
 extern char cBuildingScenario_vtable4[];         // 0x01467ad0
 extern char cBuildingScenario_vtable5[];         // 0x01467aac
-extern "C" void __fastcall ctor_cGonzagoTimer(void* p);      // 0x00b63890
-extern "C" void __fastcall dtor_cBuilding(void* p);          // 0x00bd0dd0
 void  DestroyRange(void* pFirst, void* pLast);               // 0x00bd17e0
-void  __fastcall Fn_00bd0000(void* pThis, void* pEdx);                 // 0x00bd0000
-void  Fn_00c3f2d0(void* pThis);                                        // 0x00c3f2d0
-void  __fastcall Fn_00c421b0(void* pThis, void* pEdx, void* pArg);     // 0x00c421b0
 void* __fastcall Fn_00bebe10(void* pThis, void* pEdx);                 // 0x00bebe10
-void  __fastcall Fn_00bd15a0(void* pThis, void* pEdx, int n);          // 0x00bd15a0
 extern "C" void _ReadWriteBarrier(void);
 struct cStr8 {
     char* mpBegin;       // +0x00
@@ -185,7 +177,7 @@ struct UIntDeque {
     u32* mpUnused24;     // +0x24
     u32* mpUnused28;     // +0x28
     void Init(u32 nCapacity);   // 0x004ab350
-    void DoPushBackSlow(u32* pValue);     // 0x00502dd0
+    void DoPushBackSlow(const u32& value);     // 0x00502dd0
     void push_back(u32& value) {
         u32* pCur = mpCurrent;
         u32* pNew = pCur + 1;
@@ -194,7 +186,7 @@ struct UIntDeque {
             if (pCur != 0)
                 *pCur = value;
         } else {
-            DoPushBackSlow(&value);
+            DoPushBackSlow(value);
         }
     }
 };
@@ -329,12 +321,10 @@ extern "C" void    SlerpWrap(cQuat4f* pOut, const cQuat4f* pA,
 extern "C" cQuat4f* QuaternionFromFacingAndUp(cQuat4f* pOut,
                                                const cVec3f* pFacing,
                                                const cVec3f* pUp);        // 0x0069b600
-extern "C" char    Fn_00bfc600(void* pThis, void* pEdx);                  // 0x00bfc600
 extern float gAimTurnStep;   // 0x0156d708
 extern float gAimTurnMax;    // 0x0156d70c
 extern u32   gBehaviorId;    // 0x0169ebbc
 // 0x0147b9f0
-extern char  gAppTag[];      // 0x01654c05
 struct cPosObject;
 struct cRefObject;
 struct cPosVtbl {
@@ -442,10 +432,6 @@ struct cNoun { cNounVtbl* mpVtbl; };                                       // +0
 extern char cTurretVtableVtbl8[];   // 0x013ec458 (interim vptr at +0x08)
 extern char cTurretVtable000[];     // 0x01466c50
 extern char cTurretVtable008[];     // 0x01475114 (final vptr at +0x08)
-extern "C" void __fastcall SetGameDataOwner2(void* pThis, void* pEdx, void* pArg); // 0x00b18550
-extern "C" void* __fastcall GetEmpireByID(void* pThis, void* pEdx, u32 nId);        // 0x00ba9370
-extern "C" int  __fastcall GetWeaponryLevel(void* pThis, void* pEdx);               // 0x00c317a0
-extern "C" void* __fastcall CreateNoun(void* pThis, void* pEdx, u32 nId);           // 0x00b20c60
 extern "C" void __fastcall SetEffectId(void* pThis, void* pEdx, int nId);           // 0x00c3f160
 struct cTurretRotator {
     void*  mpVtbl0;    // +0x00
@@ -503,8 +489,6 @@ extern "C" cQuat4f* QuaternionFromFacingAndUp(cQuat4f* pOut,
                                                const cVec3f* pFacing,
                                                const cVec3f* pUp);        // 0x0069b600
 extern u32   gBehaviorId;    // 0x0169ebbc
-extern "C" void* __fastcall GetEmpireByID(void* pThis, void* pEdx, u32 nId);        // 0x00ba9370
-extern "C" void* __fastcall CreateNoun(void* pThis, void* pEdx, u32 nId);           // 0x00b20c60
 
 // ---- items of slice s00bd5ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char  gVarTable_B[];        // 0x0156df10
@@ -512,40 +496,8 @@ extern char  gVarTable_B[];        // 0x0156df10
 typedef unsigned int   uint;
 typedef unsigned short ushort;
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
-struct cVarListSerializer_s00bd_5ea0 {
-  uint32_t mData[645];                                   // size 0xa14
-  void ctor(void* owner, const void* table, uint id);    // 0x00692f90
-  int  Write(void* s);                                   // 0x00692900
-  int  Read(void* s);                                    // 0x00693e10
-  int  GetFields(void* out);                             // 0x00695960
-};
 void  __fastcall FUN_00ac0520(void* p);                      // 0x00ac0520
 extern "C" void  __fastcall FUN_00c8a420(void* p) throw(...);                      // 0x00c8a420
-void  __fastcall FUN_00b184c0(void* p);                      // 0x00b184c0
-void  __cdecl FUN_00f924e0_hack(float v);                    // 0x00f924e0
-void  __cdecl FUN_00c0b9d0_hack(float v);                    // 0x00c0b9d0
-struct IOStream {
-virtual void s00();
-virtual void s01();
-virtual void s02();
-virtual void s03();
-virtual void s04();
-virtual void s05();
-virtual void s06();
-virtual void s07();
-virtual void s08();
-virtual void s09();
-virtual void s10();
-virtual void s11();
-virtual void s12();
-virtual void s13();
-virtual void s14();
-virtual void s15();
-virtual void s16();
-virtual void s17();
-virtual void s18();
-};
-bool __cdecl EA_IO_WriteUint32(IOStream* s, const void* p, int n, int z);  // 0x0093aa70
 struct IRef {
   virtual int AddRef();
   virtual int Release();
@@ -714,10 +666,7 @@ extern "C" char cBuilding_vtable3[];               // 0x01466fc0
 extern "C" char cBuilding_vtable4[];               // 0x01466f58
 extern "C" char cBuilding_vtable5[];               // 0x01466f30
 extern "C" char cPlaceableStructure_baseVtable[];  // 0x01466c14
-extern "C" void __fastcall dtor_cGonzagoTimer(void* p);   // 0x00b638b0
-extern "C" void __fastcall dtor_cCombatant(void* p);      // 0x00bfcd00
 void __fastcall Func_004aa120(void* p);                   // 0x004aa120 (deque<T>::~deque)
-void __cdecl EA_IO_ReadInt32(void* pStream, void* pOut, int nCount, int a4);  // 0x0093a780
 static void FreeArray_bd0dd0(void* p)
 {
     if (p != 0 && ((int*)p)[-1] != 0)
@@ -726,7 +675,7 @@ static void FreeArray_bd0dd0(void* p)
 
 // @ 0x00bd0dd0
 // Simulator::cBuilding::~cBuilding (blanket destructor body).
-void cBuilding::Dtor()
+__declspec(noinline) void cBuilding::Dtor()
 {
     cBuilding* self = this;
     self->mpVtbl0 = (void*)&cBuilding_vtable0;
@@ -736,7 +685,7 @@ void cBuilding::Dtor()
     self->mpVtblCombatant = (void*)&cBuilding_vtable4;
     self->mpVtblPlaceable = (void*)&cBuilding_vtable5;
 
-    dtor_cGonzagoTimer(&self->mTimer3);
+    self->mTimer3.cGonzagoTimer::~cGonzagoTimer();
 
     FreeArray_bd0dd0((void*)self->mF308);
     FreeArray_bd0dd0((void*)self->mF2f4);
@@ -752,8 +701,8 @@ void cBuilding::Dtor()
             operator delete[](pBegin);
     }
 
-    dtor_cGonzagoTimer(&self->mTimer2);
-    dtor_cGonzagoTimer(&self->mTimer1);
+    self->mTimer2.cGonzagoTimer::~cGonzagoTimer();
+    self->mTimer1.cGonzagoTimer::~cGonzagoTimer();
     Func_004aa120(&self->mCoords);
 
     if (self->mF1f0 != 0) {
@@ -766,10 +715,10 @@ void cBuilding::Dtor()
     }
 
     self->mpVtblPlaceable = (void*)&cPlaceableStructure_baseVtable;
-    dtor_cCombatant(&self->mpVtblCombatant);
+    ((cCombatant*)&self->mpVtblCombatant)->~cCombatant();
     FUN_00ac0520(&self->mpVtblInteraction);
     FUN_00c8a420(&self->mpVtblSpatial);
-    FUN_00b184c0(self);
+    ((SP::cGameData_s00b1_81d0*)self)->DtorBody();
 }
 
 // @ 0x00bd1450
@@ -782,7 +731,7 @@ void* cBuildingHouse::Delete(u8 flags)
     mpVtblInteraction = (void*)&cBuildingHouse_vtable3;
     mpVtblCombatant = (void*)&cBuildingHouse_vtable4;
     mpVtblPlaceable = (void*)&cBuildingHouse_vtable5;
-    dtor_cBuilding(this);
+    ((cBuilding*)this)->Dtor();
     if ((flags & 1) != 0)
         operator delete[](this);
     return this;
@@ -812,7 +761,7 @@ unsigned int* __cdecl GetBuildingSingleton()
 struct ByteReaderView_s00bd16d0 {
     virtual void Slot0(); virtual void Slot1(); virtual void Slot2();
     virtual void Slot3(); virtual void Slot4(); virtual void Slot5();
-    virtual void* GetStream(); // +0x18
+    virtual EA::IO::IStream* GetStream(); // +0x18
 };
 struct SaveReaderView_s00bd16d0 {
     virtual void Slot0(); virtual void Slot1(); virtual void Slot2();
@@ -824,7 +773,6 @@ struct SaveReaderView_s00bd16d0 {
 typedef unsigned int cStarRecordPtr_s00bd16d0;
 struct StarDeque {
     void clear(); // 0x00996460
-    void PushBack(cStarRecordPtr_s00bd16d0* value); // 0x00502dd0
     cStarRecordPtr_s00bd16d0** mpMap;          // +0x00
     unsigned int     mnMapSize;                // +0x04
     cStarRecordPtr_s00bd16d0*  mBeginCurrent;  // +0x08
@@ -844,12 +792,12 @@ void __cdecl ReadStarRecordDeque(SaveReaderView_s00bd16d0* reader, StarDeque& de
     target->clear();
     SaveReaderView_s00bd16d0* owner = reader;
     unsigned count = 0;
-    void* stream = owner->GetReader()->GetStream();
-    EA_IO_ReadInt32(stream, &count, 1, 0);
+    EA::IO::IStream* stream = owner->GetReader()->GetStream();
+    EA::IO::ReadInt32(stream, (int*)&count, 1, 0);
     for (unsigned i = 0; i < count; ++i) {
         cStarRecordPtr_s00bd16d0 value;
-        void* stream = owner->GetReader()->GetStream();
-        EA_IO_ReadInt32(stream, &value, 1, 0);
+        EA::IO::IStream* stream = owner->GetReader()->GetStream();
+        EA::IO::ReadInt32(stream, (int*)&value, 1, 0);
         cStarRecordPtr_s00bd16d0* current = target->mEndCurrent;
         cStarRecordPtr_s00bd16d0* next = current + 1;
         if (next != target->mEndNodeEnd) {
@@ -857,7 +805,7 @@ void __cdecl ReadStarRecordDeque(SaveReaderView_s00bd16d0* reader, StarDeque& de
             if (current != 0)
                 *current = value;
         } else {
-            target->PushBack(&value);
+            ((UIntDeque*)target)->DoPushBackSlow(value);
         }
     }
     owner->Finish();
@@ -884,7 +832,7 @@ cBuildingCityHall::cBuildingCityHall()
     _ReadWriteBarrier();
     cGonzagoTimer* pTimer = &mTimerHit;
     mTailVec.mpBegin = 0;
-    ctor_cGonzagoTimer(pTimer);
+    pTimer->cGonzagoTimer::cGonzagoTimer();
 }
 
 // @ 0x00bd1b70
@@ -907,7 +855,7 @@ void* cBuildingIndustry::Delete(u8 flags)
     mpVtblInteraction = (void*)&cBuildingIndustry_vtable3;
     mpVtblCombatant = (void*)&cBuildingIndustry_vtable4;
     mpVtblPlaceable = (void*)&cBuildingIndustry_vtable5;
-    dtor_cBuilding(this);
+    ((cBuilding*)this)->Dtor();
     if ((flags & 1) != 0)
         operator delete[](this);
     return this;
@@ -944,7 +892,7 @@ void* cBuildingEntertainment::Delete(u8 flags)
     mpVtblInteraction = (void*)&cBuildingEntertainment_vtable3;
     mpVtblCombatant = (void*)&cBuildingEntertainment_vtable4;
     mpVtblPlaceable = (void*)&cBuildingEntertainment_vtable5;
-    dtor_cBuilding(this);
+    ((cBuilding*)this)->Dtor();
     if ((flags & 1) != 0)
         operator delete[](this);
     return this;
@@ -966,7 +914,7 @@ void cAimController::Update(cAimUpdateArgs* pArgs)
         return;
     if (pObj->mF684 > 0)
         return;
-    if (Fn_00bfc600(&pObj->mCombatant, 0) != 0)
+    if (((SP::cCombatant*)&pObj->mCombatant)->IsStunned() != 0)
         return;
     if (((SP::cCombatant*)&pObj->mCombatant)->GetDamageState() == 2)
         return;
@@ -1110,7 +1058,7 @@ void cSPCreatureCitizen::Init(cCitizenData* pArg)
     mbFlagDa = 0;
     mbFlagA5 = 1;
 
-    SetGameDataOwner2(this, 0, pArg);
+    ((SP::cGameData_s00b1_81d0*)this)->SetOwner((IRef*)pArg);
 
     {
         cCitizenData* pOld = mpF688;
@@ -1130,7 +1078,7 @@ void cSPCreatureCitizen::Init(cCitizenData* pArg)
         mpVtblSpatial->Fn94(&mpVtblSpatial, 0, pOwner);
     }
 
-    Fn_00bd0000(this, 0);
+    ((Ctx*)this)->RefreshTools();
 
     {
         cListNode* pNew = mpF690;
@@ -1151,11 +1099,11 @@ void cSPCreatureCitizen::Init(cCitizenData* pArg)
     {
         u32 nEmpireId = pArg->mpVtbl->GetEmpireId(pArg, 0);
         void* pStarManager = SP::StarManager();
-        void* pEmpire = GetEmpireByID(pStarManager, 0, nEmpireId);
+        void* pEmpire = (void*)((cStarManager_s00ba_8830*)pStarManager)->GetEmpireByID(nEmpireId);
         if (pEmpire != 0)
-            nLevel = GetWeaponryLevel(pEmpire, 0);
+            nLevel = cEmpireGetWeaponryLevel(pEmpire);
     }
-    Fn_00bd15a0(this, 0, nLevel);
+    ((TurretOwner_s00bd_15a0*)this)->ConfigureTurretWeapons((void*)nLevel);
 
     cBehaviorMgr* pBehaviorMgr = (cBehaviorMgr*)SP::BehaviorManager();
     pBehaviorMgr->mpVtbl->Fn38(pBehaviorMgr, 0, &mBehaviorList);
@@ -1183,13 +1131,12 @@ void cSPCreatureCitizen::Init(cCitizenData* pArg)
             pRotator->mF18.y = gVec3Zero[1];
             pRotator->mF18.z = gVec3Zero[2];
         }
-        Fn_00c421b0(&mpVtblSpatial, 0, pRotator);
+        ((LocoPart_s00c4_21b0*)&mpVtblSpatial)->SetLocomotion((RefObj3*)pRotator);
     }
 
     {
-        void* pNounMgr = SP::NounManager();
         cCitizenData* pRef = 0;
-        cNoun* pNoun = (cNoun*)CreateNoun(pNounMgr, 0, 0x2e72caeu);
+        cNoun* pNoun = (cNoun*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x2e72cae);
         if (pNoun != 0)
             pRef = pNoun->mpVtbl->CreateRef(pNoun, 0, 0x2e71a5au);
 
@@ -1206,7 +1153,7 @@ void cSPCreatureCitizen::Init(cCitizenData* pArg)
 
     if (mpF6a0 != 0)
     {
-        Fn_00c3f2d0(this);
+        ((IObj_s00c3_f2d0*)mpF6a0)->DoF3d2((RefObj3*)this);
         int nEffect = mpVtblSpatial->Fn2c(&mpVtblSpatial, 0, gEffectSize);
         SetEffectId(mpF6a0, 0, nEffect);
     }
@@ -1300,21 +1247,20 @@ void SP::cCelestialBody_s00bd_5ea0::RemoveOwner()
 struct IHolder_bd6230 {
   virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
   virtual void v10(); virtual void v14();
-  virtual IOStream* GetStream();   // +0x18
+  virtual EA::IO::IStream* GetStream();   // +0x18
 };
 struct ISer_bd6230 {
   virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
   virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
   virtual IHolder_bd6230* GetHolder();   // +0x20
 };
-static __forceinline void WriteU32_bd6230(IOStream* s, uint v) { EA_IO_WriteUint32(s, &v, 1, 0); }
+static __forceinline void WriteU32_bd6230(EA::IO::IStream* s, uint v) { EA::IO::WriteUint32(s, &v, 1, 0); }
 // @ 0x00bd6230
 void SP::cCelestialBody_s00bd_5ea0::WriteTagged(void* stream)
 {
-  cVarListSerializer_s00bd_5ea0 s;
   WriteU32_bd6230(((ISer_bd6230*)stream)->GetHolder()->GetStream(), 0x38cfb68);
-  s.ctor(this, gVarTable_B, 0x1a80d26);
-  s.Write(stream);
+  SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)gVarTable_B, 0x1a80d26);
+  serializer.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
 }
 
 // @ 0x00bd6530
@@ -1373,7 +1319,7 @@ void __fastcall cCheatObject_Dtor(cCheatObject* self)
   }
   FUN_00ac0520(it);
   FUN_00c8a420(sp);
-  FUN_00b184c0(self);
+  ((SP::cGameData_s00b1_81d0*)self)->DtorBody();
 }
 
 // ---- migrated from match/slices/s00bd91e0/s00bd91e0.cpp ----
@@ -1448,7 +1394,6 @@ struct cIPropertyManager_s00bda3b0 {
     virtual bool GetPropertyListRaw(unsigned, unsigned, cPropertyList_s00bda3b0**);  // +0x2c
 };
 cIPropertyManager_s00bda3b0* __cdecl PropertyManager_s00bda3b0();     // 0x0067de30
-extern unsigned g_kDefaultPropertyVariant_s00bda3b0;                 // 0x015d9c68
 struct cPropertyListRef_s00bda3b0 {
     cPropertyList_s00bda3b0* mp;
     cPropertyListRef_s00bda3b0() : mp(0) {}
@@ -1463,7 +1408,7 @@ extern "C" char g_156e448[];                                  // 0x0156e448
 struct cBinaryWriter_s00bda190 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14();
-    virtual void* GetRaw();                                   // +0x18
+    virtual EA::IO::IStream* GetRaw();                                   // +0x18
 };
 struct cObjectStream_s00bda190 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -1481,10 +1426,6 @@ struct cAutoRef12_s00bda470 { void* mpFirst; void* mpSecond; unsigned mField08; 
 
 // ---- migration support for 0x00bda500 ----
 struct tCultureTargetInfo_s00bda500 { char mData[0x80]; };
-struct cVarListSerializer_s00bda500 {
-    cVarListSerializer_s00bda500(void*, unsigned, unsigned);  // 0x00692f90
-    int Serialize(void*);                                     // 0x00692900
-};
 const unsigned kSerializerGroup_s00bda500 = (int)g_156e448;
 const unsigned kCultureTargetInfoNote_s00bda500 = 0x01a80d26;
 
@@ -1492,13 +1433,13 @@ const unsigned kCultureTargetInfoNote_s00bda500 = 0x01a80d26;
 void SerializeCultureTargetInfo(cObjectStream_s00bda190* pStream, const cPtrVec_s00bda190* pInfos)
 {
     int nCount = (int)(((char*)pInfos->mpEnd - (char*)pInfos->mpBegin) >> 7);
-    void* pRaw = pStream->GetWriter()->GetRaw();
-    EA_IO_WriteUint32((IOStream*)pRaw, &nCount, 1, 0);
+    EA::IO::IStream* pRaw = pStream->GetWriter()->GetRaw();
+    EA::IO::WriteUint32(pRaw, (const unsigned int*)&nCount, 1, 0);
     tCultureTargetInfo_s00bda500* pIter = (tCultureTargetInfo_s00bda500*)pInfos->mpBegin;
     tCultureTargetInfo_s00bda500* pEnd = (tCultureTargetInfo_s00bda500*)pInfos->mpEnd;
     for (; pIter != pEnd; pIter += 1) {
-        cVarListSerializer_s00bda500 serializer(pIter, kSerializerGroup_s00bda500, kCultureTargetInfoNote_s00bda500);
-        serializer.Serialize(pStream);
+        SP::cVarListSerializer serializer(pIter, (SP::cDataSerializerGeneric*)kSerializerGroup_s00bda500, kCultureTargetInfoNote_s00bda500);
+        serializer.Serialize(*(SP::cIObjectDatabaseOStream*)pStream);
     }
     pStream->Close();
 }
@@ -1521,9 +1462,6 @@ bool WriteTextCultureTargetInfo_s00bda590(cObjectStream_s00bda190* pStream, cons
 }
 
 // ---- migrated from match/slices/s00bdb3b0/s00bdb3b0.cpp ----
-extern int   g_168c3b4;                                      // 0x0168c3b4
-extern float g_168c3b0;                                      // 0x0168c3b0
-extern float g_168c3ac;                                      // 0x0168c3ac
 struct TimerStub_s00bdbe50 {
     unsigned long long FUN_00bc3190();                        // 0x00bc3190
 };
@@ -1538,14 +1476,11 @@ struct CStub_s00bdbe50 {
 
 // ---- migrated from match/slices/s00bdc350/s00bdc350.cpp ----
 // ---- migration support for 0x00bdc4a0 ----
-struct Vector3_s00bdc350 { float x, y, z; };
-struct Quaternion_s00bdc350 { float x, y, z, w; };
-struct Matrix3_s00bdc350 { float m[9]; };
 struct XformMsg_s00bdc350 {
     unsigned short mFlags; short mCount;
-    Vector3_s00bdc350 mPosition; float mScale; Matrix3_s00bdc350 mRotation;
-    void SetPos(const Vector3_s00bdc350& v) { mPosition = v; mFlags |= 4; ++mCount; }
-    void SetRot(const Matrix3_s00bdc350& m) { mRotation = m; mFlags |= 2; ++mCount; }
+    Vector3 mPosition; float mScale; rw::math::fpu::Matrix33Template<float, 0> mRotation;
+    void SetPos(const Vector3& v) { mPosition = v; mFlags |= 4; ++mCount; }
+    void SetRot(const rw::math::fpu::Matrix33Template<float, 0>& m) { mRotation = m; mFlags |= 2; ++mCount; }
 };
 struct IEffect_s00bdc350 {
     virtual void AddRef();                                    // +0x00
@@ -1561,8 +1496,6 @@ struct EffectsMgr_s00bdc350 {
     virtual void v20(); virtual void v24(); virtual void v28();
     virtual bool CreateEffect(unsigned, int, IEffect_s00bdc350**); // +0x2c
 };
-Vector3_s00bdc350 __cdecl normalized_safe_s00bdc350(const Vector3_s00bdc350&);  // 0x00449c20
-Matrix3_s00bdc350& __cdecl QuaternionToMatrix_s00bdc350(Matrix3_s00bdc350&, const Quaternion_s00bdc350&); // 0x004a9b40
 struct SelfB_s00bdc350 {
     char pad00[0x320];
     void* m320;                                               // +0x320
@@ -1590,25 +1523,26 @@ bool SelfB_s00bdc350::FUN_00bdc4a0(char enable)
             }
             if (mgr->CreateEffect(0xc66a87f2, 0, &self->m7d4)) {
                 void* sub = (char*)self->m320 + 0x34;
-                Vector3_s00bdc350* posPtr = ((Vector3_s00bdc350* (__thiscall*)(void*))
+                Vector3* posPtr = ((Vector3* (__thiscall*)(void*))
                                              (*(void***)sub)[0x2c / 4])(sub);
-                Vector3_s00bdc350 pos;
+                Vector3 pos;
                 pos.x = posPtr->x;
                 pos.y = posPtr->y;
                 pos.z = posPtr->z;
                 float scale = *(float*)((char*)((void* (__thiscall*)(void*))
                                    (*(void***)sub)[0x68 / 4])(sub) + 0x14);
-                Vector3_s00bdc350 n = normalized_safe_s00bdc350(pos);
+                Vector3 n;
+                SP::normalized_safe(&n, &pos);
                 pos.x = n.x * scale + pos.x;
                 pos.y = n.y * scale + pos.y;
                 pos.z = n.z * scale + pos.z;
 
                 XformMsg_s00bdc350 msg;
                 msg.SetPos(pos);
-                Quaternion_s00bdc350* q = ((Quaternion_s00bdc350* (__thiscall*)(void*))
+                rw::math::fpu::QuaternionTemplate<float, 0>* q = ((rw::math::fpu::QuaternionTemplate<float, 0>* (__thiscall*)(void*))
                                            (*(void***)sub)[0x30 / 4])(sub);
-                Matrix3_s00bdc350 rot;
-                QuaternionToMatrix_s00bdc350(rot, *q);
+                rw::math::fpu::Matrix33Template<float, 0> rot;
+                SP::QuaternionToMatrix(rot, *q);
                 msg.SetRot(rot);
                 self->m7d4->SetTransform(&msg);
                 self->m7d4->Start(0);
@@ -1654,15 +1588,11 @@ bool __cdecl FUN_00bdc6f0(void* context, Range6f0* range)
 }
 
 // ---- migrated from match/slices/s00bdc800/s00bdc800.cpp ----
-extern "C" char g_13ebc58[];                                  // 0x013ebc58
-extern "C" char g_13eb90c[];                                  // 0x013eb90c
-extern "C" char g_13eb844[];                                  // 0x013eb844
 extern "C" long __stdcall _InterlockedExchange(volatile long*, long);
 struct cMessageServer_s00bdc800 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
     virtual void Post(unsigned, void*, int);                  // +0x14
 };
-extern "C" cMessageServer_s00bdc800* __cdecl MsgServer_s00bdc800();  // 0x0067dcc0
 struct cMsg_s00bdc800 {
     struct VT {
         void* v0;
@@ -1680,11 +1610,6 @@ struct cMsg_s00bdc800 {
 };
 
 // ---- migration support for 0x00bdd120 ----
-extern float g_13eeda0;                                       // 0x013eeda0 (8.0f)
-extern float g_13ec4d0;                                       // 0x013ec4d0
-extern "C" char g_1654c04[];                                  // 0x01654c04 (game-mode token)
-extern "C" void* __cdecl GetCurrentGameMode_s00bdd120();      // 0x00b5b800
-extern "C" void* __cdecl MessageServer_s00bdd120();           // 0x00883860
 struct Vector4_s00bdd120 { float x, y, z, w; };
 struct MessageBasicRC5_s00bdd120 {
     void* mpVtbl;                                             // +0x00

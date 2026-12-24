@@ -19,6 +19,12 @@ extern int32_t g_1488414[];                      // 0x01488414  global property 
 #include "Simulator/Serialization.h"
 void operator delete[](void*);
 #include <string.h>
+namespace SP { bool AlwaysTrue(); }                                  // 0x00b1fbf0
+namespace eastl { class allocator; template <typename T, typename Allocator> class basic_string; }
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
+void NoOp(void);                                                     // 0x00c2e4e0
+void F_01397890_12_2(char const*, void*);                            // 0x00694c80
+inline void ContainerWriter::Free(void* data) { operator delete[](data); }
 extern wchar_t gEmptyString16[];
 extern "C" char vtbl_cEditorResource[];
 extern "C" char g_13ec458[];
@@ -122,7 +128,7 @@ struct Stopwatch160 {
     float    m30;                                // +0x30  (abs +0x190)
     float    m34;                                // +0x34  (abs +0x194)
     void     Start();                            // 0x00435480
-    int64_t  GetElapsedTimeFloat();              // 0x0093a3a0
+    int64_t  GetElapsedTimeFloat() { return ((EA::Stopwatch*)this)->GetElapsedTimeCycles(); }
 };
 struct cCreatureBase {
     char  pad000[0x1e0];
@@ -206,7 +212,7 @@ typedef unsigned char u8;
 typedef unsigned int u32;
 // 0x00a206f0 uses the C-linkage EA::Audio::GetSystemAT declared above
 void  __cdecl PostSoundMessage(unsigned int objectId, unsigned int value);  // 0x00572020
-void  __cdecl RecordEvent2(void* a, void* b);                // 0x00435ed0
+void  __cdecl RecordEvent2(unsigned int a, unsigned int b);  // 0x00435ed0
 void* __stdcall ListErase(void* out, void* a, void* b);         // 0x00973d10
 extern u32  g_tab_1488414[3];      // 0x01488414
 typedef void  (__thiscall *vfn0)(void*);
@@ -387,9 +393,21 @@ struct Vec4f {
     void *mpAlloc;   // +0x0c (fixed allocator payload: SP_STL_Sound)
     void *mpAlloc2;  // +0x10
     void Assign(const Vec4f &src);             // 0x00eae540 (declared, defined elsewhere)
-    void FUN_00b93c60(int count, void *pAlloc);                  // 0x00b93c60 (thiscall, ret 8)
+    void Allocate(int count, void *pAlloc) { ((V_00b93c60*)this)->init(count, (int)pAlloc); }   // 0x00b93c60
+    __declspec(noinline) int DoAssignFromIterator(const void* first, const void* last, const void* owner);  // 0x00eaeef0
 };
 #define Vec4fAssign(pT, pS) ((pT)->Assign(*(pS)))
+struct ResMusic;
+struct MusicStorage {
+    ResMusic* begin;
+    ResMusic* end;
+    ResMusic* limit;
+    unsigned allocator[2];
+    void Reserve(unsigned int n);                                                   // 0x00eb0d60
+    void Destroy();                                                                 // 0x00ead660
+    __declspec(noinline) void* Erase(char* first, char* last);                      // 0x00eb0810
+    __declspec(noinline) void InsertN(char* pos, unsigned int count, void* value);  // 0x00eb0870
+};
 struct ResMusic {
     void *mpVtbl;     // +0x00
     void *mpPad04;    // +0x04
@@ -411,7 +429,6 @@ extern "C" void *memcpy(void *d, const void *s, u32 n);           // 0x011e0744
 // 0x00f473a0 is the C++ operator new[] declared at the top of this file
 extern "C" void *memmove(void *d, const void *s, u32 n);           // via [0x13cc480]
 extern "C" u32   RandomUint32Uniform(void *pRng, u32 range);                 // 0x00a68fb0
-extern "C" u32   RandomUint32WeightedChoice(void *pRng, u32 a, u32 b);       // 0x005e8ec0
 extern "C" void  EA__ConvertToString16(void *pOut, const u16 *pStr, int a);  // 0x0093c5a0
 struct WStringStub { void AssignFrom(const void *pSrc); };  // 0x0056e2d0
 #define eastl_wstring_ctor(pDst, pSrc) ((WStringStub *)(pDst))->AssignFrom(pSrc)
@@ -422,7 +439,7 @@ static inline void CopyVecRaw(Vec4f *pDst, const Vec4f *pSrc)
     pDst->mpEnd   = pSrc->mpEnd;
     pDst->mpCap   = pSrc->mpCap;
 }
-extern char g_13ebcdc[];         // 0x013ebcdc  EA::ResourceMan::cResourceBase vtable
+extern "C" char g_13ebcdc[];     // 0x013ebcdc  EA::ResourceMan::cResourceBase vtable
 extern char g_14884a0[];         // 0x014884a0  cResourceCityMusic vtable
 static __forceinline int *CopyValues(const int *first, const int *last, int *dest)
 {
@@ -431,7 +448,7 @@ static __forceinline int *CopyValues(const int *first, const int *last, int *des
 static __forceinline void CopyVec(Vec4f *pDst, const Vec4f *pSrc)
 {
     const int count = (int *)pSrc->mpEnd - (int *)pSrc->mpBegin;
-    pDst->FUN_00b93c60(count, (void *)&pSrc->mpAlloc);
+    pDst->Allocate(count, (void *)&pSrc->mpAlloc);
     int *const end = CopyValues((const int *)pSrc->mpBegin, (const int *)pSrc->mpEnd, (int *)pDst->mpBegin);
     pDst->mpEnd = end;
 }
@@ -451,9 +468,9 @@ struct ListConstIterator {
     bool operator!=(const ListConstIterator &x) const { return mpNode != x.mpNode; }
 };
 struct ForwardIteratorTag {};
-void __cdecl FUN_00eadb10(ListConstIterator *pIt, int n);                                      // 0x00eadb10  eastl::advance
-int *__cdecl FUN_00eae010(ListConstIterator first, ListConstIterator last, int *dest);         // 0x00eae010  eastl::copy
-int *__cdecl FUN_00eae040(ListConstIterator first, ListConstIterator last, int *destEnd);      // 0x00eae040  eastl::copy_backward
+__declspec(noinline) void __cdecl FUN_00eadb10(void** pIt, int n);              // 0x00eadb10  eastl::advance
+__declspec(noinline) int* __cdecl FUN_00eae010(ListConstIterator first, ListConstIterator last, int* dest);     // 0x00eae010  eastl::copy
+__declspec(noinline) int* __cdecl FUN_00eae040(ListConstIterator first, ListConstIterator last, int* destEnd);  // 0x00eae040  eastl::copy_backward
 static inline u32 Distance(ListConstIterator first, ListConstIterator last)
 {
     u32 n = 0;
@@ -475,7 +492,7 @@ static inline int *CopyNewItems(ListConstIterator first, ListConstIterator last,
 }
 static inline ListConstIterator Next(ListConstIterator it, u32 n)
 {
-    FUN_00eadb10(&it, n);
+    FUN_00eadb10((void**)&it, n);
     return it;
 }
 static inline int *CopyBackward(const int *first, const int *last, int *destEnd)
@@ -490,7 +507,7 @@ struct VecP {
     static int *DoAllocate(u32 n) { return n ? (int *)operator new[](n * sizeof(int), "Simulator", 0, 0, "allocator.h", 0xd1) : 0; }
     static void DoFree(int *p) { if (p) operator delete[](p); }
     static u32 GetNewCapacity(u32 n) { return n > 0 ? 2 * n : 1; }
-    void InsertRange(int *position, ListConstIterator first, ListConstIterator last, ForwardIteratorTag);  // 0x00eaefa0
+    __declspec(noinline) void InsertRange(int *position, ListConstIterator first, ListConstIterator last, ForwardIteratorTag);  // 0x00eaefa0
 };
 struct VecU {                     // 12-byte u32/float vector (begin/end/cap)
     float *mpBegin;               // +0x00
@@ -669,7 +686,7 @@ public:
 };
 class cStopwatch {
 public:
-    void Init(int32_t nCycles, bool bStart);                    // 0x0093a560
+    void Init(int32_t nCycles, bool bStart) { new (this) EA::Stopwatch(nCycles, bStart); }
 
     uint8_t mPad00[0x0c];                                       // 0x00
 };
@@ -965,8 +982,6 @@ struct cPlayerCityMusic_s00ea_ffc0 {
     bool Read(int stream);                                   // 0xeb0a60
 };
 typedef          int   s32;
-void  __fastcall FUN_00eaeef0(void* self, int, void* first, void* last, void* owner);        // 0xeaeef0
-void  __fastcall FUN_00eaefa0(void* self, int, void* a, void* b, void* c, void* d);          // 0xeaefa0
 void* __cdecl    FUN_00eaf410(void* first, void* last, void* dest);                          // 0xeaf410
 void  __fastcall FUN_00eaf510(void* self, int, void* out);                                   // 0xeaf510 AddNote
 void  __fastcall FUN_00eae610(void* self, int, u32 idx);                                     // 0xeae610 RemoveNote
@@ -975,10 +990,7 @@ void  __fastcall FUN_00eb0230(void* self, int, u32 n);                          
 void  __fastcall FUN_00eb1460(void* self, int, u32 count, void* tmp);                        // 0xeb1460
 void  __fastcall FUN_00eb1d70(void* self);                                                   // 0xeb1d70 cResourceCityMusic ctor
 void  __fastcall FUN_00ead6a0(void* self);                                                   // 0xead6a0 cResourceCityMusic dtor
-void  __fastcall FUN_00ead660(void* self);                                                   // 0xead660 cResourceCityMusic vector dtor
-void  __fastcall FUN_00b93c60(void* out, int, u32 n, void* allocator);                       // 0xb93c60
 u32   __fastcall FUN_00a68fb0(void* self, int, u32 n);                                       // 0xa68fb0 RandomUint32Uniform
-u32   __cdecl    FUN_005e8ec0(void* rng, u32 count, u32 hi);                                 // 0x5e8ec0 WeightedChoice
 void  __fastcall FUN_00eadee0(void* self, int, void* first, void* last, void* owner);        // 0xeadee0 cList assign
 void* __fastcall FUN_00973d10(void* head, int, void* a, void* b);                            // 0x973d10 ListErase
 void  __fastcall FUN_00eadab0(void* self, int, u32 count, void* tmp);                        // 0xeadab0
@@ -995,13 +1007,11 @@ void  __cdecl    FUN_00eb0050(void** out, void* sCont, char* sCur, void* sCont2,
 void  __fastcall FUN_00eb0290(void* self, int, u32 n, u32* value);
 void  __fastcall FUN_00eb0460(void* self);
 void  __fastcall FUN_00eb05a0(void* self);
-void* __fastcall FUN_00eb0810(void* vec, int, char* first, char* last);
-void  __fastcall FUN_00eb0870(void* vec, int, void* pos, u32 count, void* value);
 u8    __fastcall FUN_00eb0b70(void* self, int, void* in);
+void  __fastcall FUN_00ead660(void* self);                                                   // 0xead660 cResourceCityMusic vector dtor
+void  __fastcall FUN_00eb0d60(void* vec, int, u32 n);
 void  __fastcall FUN_00eb0c30(void* self);
 void  __fastcall FUN_00eb0c70(void* self);
-void  __fastcall FUN_00eb0d60(void* vec, int, u32 n);
-void  __fastcall FUN_00eb0df0(void* self, int, u32 n);
 // eastl::vector<unsigned int>: the note degrees, pitches and times of one generated melody
 struct NoteVector
 {
@@ -1299,7 +1309,7 @@ inline double RandomDoubleUniform(Random& r, double limit) {
 }
 // @ 0x005e8ec0
 template <typename Random>
-uint32_t RandomUint32WeightedChoice(Random& r, uint32_t nLimit, float weights[]) {
+__declspec(noinline) uint32_t RandomUint32WeightedChoice(Random& r, uint32_t nLimit, float weights[]) {
   if (nLimit >= 2) {
     float weightSum = 0;
     for (uint32_t i = 0; i < nLimit; i++) {
@@ -1570,6 +1580,7 @@ void cPlayerCityMusic_s00ea_d1a0::Reset(char param)
 }
 }}  // namespace SP::Audio
 
+
 // @ 0x00ead660
 void cMusicVec::FUN_00ead660()
 {
@@ -1618,7 +1629,7 @@ void cPlayerCityMusic_s00ea_d1a0::Start(int arg)
         for (unsigned i = 0; i < 0xc; i += 4)
             (*(vfn2)VSLOT(h, 0x24))(h, (int)base, *(int*)((char*)g_tab_1488420 + i));
     }
-    RecordEvent2(mp_108, mp_10c);
+    RecordEvent2((unsigned int)mp_108, (unsigned int)mp_10c);
     (*(vfn1)VSLOT(this, 0x30))(this, arg);
     Reset(1);
 }
@@ -1950,28 +1961,28 @@ void cFloatVec::FUN_00eadf40(float* position, float* value)
 }
 
 // @ 0x00eae010
-int* __cdecl FUN_00eae010(void* first, void* last, int* out)
+int* __cdecl FUN_00eae010(ListConstIterator first, ListConstIterator last, int* out)
 {
-    void* current = first;
+    void* current = first.mpNode;
     do {
-        if (current == last)
+        if (current == last.mpNode)
             break;
         *out++ = ((int*)current)[2];
         current = *(void**)current;
-    } while (current != last);
+    } while (current != last.mpNode);
     return out;
 }
 
 // @ 0x00eae040
-int* __cdecl FUN_00eae040(void* first, void* last, int* out)
+int* __cdecl FUN_00eae040(ListConstIterator first, ListConstIterator last, int* out)
 {
-    void* current = last;
+    void* current = last.mpNode;
     do {
-        if (current == first)
+        if (current == first.mpNode)
             break;
         current = *(void**)((char*)current + 4);
         *--out = ((int*)current)[2];
-    } while (current != first);
+    } while (current != first.mpNode);
     return out;
 }
 
@@ -2311,8 +2322,11 @@ void FixedPitchVector_00eaed40::InsertValues(float* position, unsigned n, const 
 struct C_00b968b0 { int FUN_00b968b0(unsigned int, unsigned int, unsigned int); };  // 0x00b968b0
 
 // @ 0x00eaeef0
-int __fastcall FUN_00eaeef0(char* self, int edx_unused, int a4, int a8, int a12)
+int Vec4f::DoAssignFromIterator(const void* first, const void* last, const void* owner)
 {
+    int self = (int)this;
+    int a4 = (int)first;
+    int a8 = (int)last;
     int t1000;
     int t1005;
     int t1007;
@@ -2542,7 +2556,7 @@ void PlayerMusic::AddNote(u32 *pOut)
     } else {
         u32 lastKey = ((u32 *)pThis->mVec13c.mpEnd)[-1];
         u32 weight = ((u32 *)(void *)((char *)pThis + 0x78))[lastKey];
-        drawn = RandomUint32WeightedChoice(pThis->mRng, 7, weight);
+        drawn = EA::Random::RandomUint32WeightedChoice(*(EA::Random::RandomLinearCongruential*)pThis->mRng, 7, (float*)weight);
     }
     // push the drawn degree onto the degree history
     if (pThis->mVec13c.mpEnd < pThis->mVec13c.mpCap) {
@@ -2819,7 +2833,7 @@ MusicRingCursor* __cdecl FUN_00eb0050(MusicRingCursor* out, MusicRingCursor firs
 // @ 0x00eb0120
 void CityMusic::GenerateMelody()
 {
-    const u32 numNotes = FUN_005e8ec0(mRng, (mMaxNotes - mMinNotes) + 1, mWeightHi) + mMinNotes;
+    const u32 numNotes = EA::Random::RandomUint32WeightedChoice(*(EA::Random::RandomLinearCongruential*)mRng, (mMaxNotes - mMinNotes) + 1, (float*)mWeightHi) + mMinNotes;
     mSomeValue = ((EA::Random::RandomLinearCongruential*)mRng)->RandomUint32Uniform(mVec54.size());
     mVecD.clear();
     mVecB.clear();
@@ -2839,7 +2853,7 @@ void __fastcall FUN_00eb0290(void* self_, int, u32 n, u32* value)
     if ((u32)(self[2] - begin) >> 2 < n)
     {
         u32 tmp[3];
-        FUN_00b93c60(tmp, 0, n, (char*)self_ + 0xc);
+        ((V_00b93c60*)tmp)->init(n, (int)((char*)self_ + 0xc));
         u32 fill = *value;
         u32* nb  = (u32*)tmp[0];
         for (u32 k = n; k != 0; --k)
@@ -2882,13 +2896,13 @@ u8 cPlayerCityMusic_s00eb_0ea0::SaveData(cResourceCityMusic* out_)
     char*      out  = (char*)out_;
     *(u32*)(out + 0x14) = self->mRandomA;
     *(u32*)(out + 0x18) = self->mRandomB;
-    FUN_00eaeef0(out + 0x1c, 0, self->mVecD.mpBegin, self->mVecD.mpEnd, out);
-    FUN_00eaeef0(out + 0x30, 0, self->mVecE.mpBegin, self->mVecE.mpEnd, out);
+    ((Vec4f*)(out + 0x1c))->DoAssignFromIterator(self->mVecD.mpBegin, self->mVecD.mpEnd, out);
+    ((Vec4f*)(out + 0x30))->DoAssignFromIterator(self->mVecE.mpBegin, self->mVecE.mpEnd, out);
     ClearBoolVec((void**)(out + 0x44), (void**)(out + 0x48));
     char* head  = (char*)self + 0x1b8;
     void* head0 = *(void**)head;
-    FUN_00eaefa0(out + 0x44, 0, out + 0x44, head0, head, out);
-    FUN_00eaeef0(out + 0x58, 0, self->mVecCBegin, self->mVecCEnd, out);
+    ((VecP*)(out + 0x44))->InsertRange((int*)(out + 0x44), ListConstIterator((ListNode*)head0), ListConstIterator((ListNode*)head), ForwardIteratorTag());
+    ((Vec4f*)(out + 0x58))->DoAssignFromIterator(self->mVecCBegin, self->mVecCEnd, out);
     return 1;
 }
 
@@ -3065,8 +3079,9 @@ void cPlayerCityMusic_s00ea_ffc0::FUN_00eb05a0()
 }
 
 // @ 0x00eb0810
-void* __fastcall FUN_00eb0810(void* vec, int, char* first, char* last)
+void* MusicStorage::Erase(char* first, char* last)
 {
+    void* vec = this;
     char* end    = *(char**)((char*)vec + 4);
     char* newEnd = (char*)do_copy_Music((ResMusic*)last, (ResMusic*)end, (ResMusic*)first);
     char* oldEnd = *(char**)((char*)vec + 4);
@@ -3077,8 +3092,9 @@ void* __fastcall FUN_00eb0810(void* vec, int, char* first, char* last)
 }
 
 // @ 0x00eb0870
-void __fastcall FUN_00eb0870(void* vec_, int, char* pos, u32 count, void* value)
+void MusicStorage::InsertN(char* pos, u32 count, void* value)
 {
+    void* vec_ = this;
     u32** vec   = (u32**)vec_;
     char* begin = (char*)vec[0];
     char* end   = (char*)vec[1];
@@ -3135,31 +3151,27 @@ void __fastcall FUN_00eb0870(void* vec_, int, char* pos, u32 count, void* value)
     ((cEditorResource_s00ea_d1a0*)local)->FUN_00ead6a0();
 }
 
-extern SP::cDataSerializerGeneric gPlayerCityMusicSerializer; // 0x015a9198
+namespace Simulator { extern AttrSlot cMusicData_sAttributes[8]; }  // 0x015a9198
 
 // @ 0x00eb0a60
 bool cPlayerCityMusic_s00ea_ffc0::Read(int stream)
 {
     if (m10c != 0)
-        Reset(0);
+        ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)this)->Reset(0);
 
     m198.clear();
     m1b8.clear();
     m1cc.clear();
     m1e0.clear();
 
-    SP::cVarListSerializer ser(this, &gPlayerCityMusicSerializer,
+    SP::cVarListSerializer ser(this, (SP::cDataSerializerGeneric*)Simulator::cMusicData_sAttributes,
         SP::cVarListSerializer::kSignature);
     bool ok = ser.Serialize(*reinterpret_cast<SP::cIObjectDatabaseIStream*>(stream));
     FUN_00eb05a0();
     if (m10c != 0)
-        Reset(1);
+        ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)this)->Reset(1);
     return ok;
 }
-
-struct MusicRange {
-    void FUN_00eaeef0(void* first, void* last, void* owner);
-};
 
 struct NoteVector_00eb0b70 {
     int* mpBegin;
@@ -3175,8 +3187,8 @@ u8 __fastcall FUN_00eb0b70(void* self_, int, void* in_)
     ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)self)->Reset(0);
     self->mRandomA = *(u32*)(in + 0x14);
     self->mRandomB = *(u32*)(in + 0x18);
-    ((MusicRange*)((char*)self + 0x1cc))->FUN_00eaeef0( *(void**)(in + 0x1c), *(void**)(in + 0x20), *(void* volatile*)&in_);
-    ((MusicRange*)((char*)self + 0x1e0))->FUN_00eaeef0( *(void**)(in + 0x30), *(void**)(in + 0x34), *(void* volatile*)&in_);
+    ((Vec4f*)((char*)self + 0x1cc))->DoAssignFromIterator( *(void**)(in + 0x1c), *(void**)(in + 0x20), *(void* volatile*)&in_);
+    ((Vec4f*)((char*)self + 0x1e0))->DoAssignFromIterator( *(void**)(in + 0x30), *(void**)(in + 0x34), *(void* volatile*)&in_);
     ((cList*)((char*)self + 0x1b8))->FUN_00eadee0((int*)*(void**)(in + 0x44), (int*)*(void**)(in + 0x48), *(volatile int*)&in_);
     if (((const NoteVector_00eb0b70*)&self->mVecCBegin)->size() == ((const NoteVector_00eb0b70*)(in + 0x58))->size())
         ((IntV*)((char*)self + 0x198))->assign((int const*)(*(void**)(in + 0x58)), (int const*)(*(void**)(in + 0x5c)), *(volatile int*)&in_);
@@ -3256,10 +3268,21 @@ cRingIter cMusicRing::erase(cRingIter aFirst, cRingIter aLast)
 }
 
 // byte-exact source lifted from match/slices/s00eb0d60/s00eb0d60.cpp
-struct C_00ead6a0 { int FUN_00ead6a0(); };                                   // 0x00ead6a0
-struct C_00eb0810 { int FUN_00eb0810(unsigned int, unsigned int); };         // 0x00eb0810
-struct C_00eb0870 { void FUN_00eb0870(unsigned int, unsigned int, unsigned int); }; // 0x00eb0870
-struct C_00eb1d70 { int FUN_00eb1d70(); };                                   // 0x00eb1d70
+
+struct MusicBuffer {
+    MusicStorage entries;
+    ResMusic* first;
+    ResMusic* last;
+    u32 size;
+};
+
+struct MusicCursorArg {
+    MusicBuffer* owner;
+    ResMusic* position;
+    MusicCursorArg(MusicBuffer* b, ResMusic* p) : owner(b), position(p) {}
+    MusicCursorArg(const MusicCursorArg& it) : owner(it.owner), position(it.position) {}
+};
+ResMusic* CopyMusicEntries(MusicCursorArg, MusicCursorArg, ResMusic*); // 0x00eaffc0
 
 // @ 0x00eb0d60
 void __fastcall FUN_00eb0d60(char* self, int edx_unused, int a4)
@@ -3293,48 +3316,24 @@ void __fastcall FUN_00eb0d60(char* self, int edx_unused, int a4)
     t1016 = (int)((int)(a4));
     if ((unsigned int)(t1016) > (unsigned int)(t1017)) {
         t1018 = (int)((int)&v_l108);
-        t1021 = (int)((C_00eb1d70*)(t1018))->FUN_00eb1d70();
+        t1021 = (int)new ((void*)t1018) cResourceCityMusic;
         t1022 = (int)(*(int*)((char*)(t1004) + 4));
         t1023 = (int)(t1022);
         t1024 = (int)(t1023 - (int)*(int*)((char*)(t1004)));
         t1031 = (int)(t1024 / (int)108);
         t1032 = (int)(t1016 - t1031);
         t1033 = (int)(t1004);
-        ((C_00eb0870*)(t1033))->FUN_00eb0870((unsigned int)(t1022), (unsigned int)(t1032), (unsigned int)(t1021));
+        ((MusicStorage*)(t1033))->InsertN((char*)(t1022), (unsigned int)(t1032), (void*)(t1021));
         t1037 = (int)((int)&v_l108);
-        ((C_00ead6a0*)(t1037))->FUN_00ead6a0();
+        ((cEditorResource_s00ea_d1a0*)(t1037))->FUN_00ead6a0();
         return;
     }
     t1045 = (int)(t1016 * (int)108);
     t1046 = (int)(t1045 + t1006);
     t1047 = (int)(t1004);
-    ((C_00eb0810*)(t1047))->FUN_00eb0810((unsigned int)(t1046), (unsigned int)(t1005));
+    ((MusicStorage*)(t1047))->Erase((char*)(t1046), (char*)(t1005));
     return;
 }
-
-struct MusicStorage {
-    ResMusic* begin;
-    ResMusic* end;
-    ResMusic* limit;
-    unsigned allocator[2];
-    void Reserve(u32); // 0x00eb0d60
-    void Destroy(); // 0x00ead660
-};
-
-struct MusicBuffer {
-    MusicStorage entries;
-    ResMusic* first;
-    ResMusic* last;
-    u32 size;
-};
-
-struct MusicCursorArg {
-    MusicBuffer* owner;
-    ResMusic* position;
-    MusicCursorArg(MusicBuffer* b, ResMusic* p) : owner(b), position(p) {}
-    MusicCursorArg(const MusicCursorArg& it) : owner(it.owner), position(it.position) {}
-};
-ResMusic* CopyMusicEntries(MusicCursorArg, MusicCursorArg, ResMusic*); // 0x00eaffc0
 
 // @ 0x00eb0df0
 void __fastcall FUN_00eb0df0(void* self_, int, u32 n)
@@ -3599,29 +3598,22 @@ bool cPlayerCityMusic_s00eb_0ea0::HandleMessage(int32_t nType, cEapdMessage* pMe
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
-void Shared1_00b1fbf0();
 extern "C" void AssignVariantString8(void* dst, void* v) throw(...);  // 0x00694c10
-void Row0_00694c80();
 extern "C" void FUN_00ac87f0() throw(...);
 extern "C" void FUN_00ac87c0() throw(...);
 extern "C" void AssignVariantString8(void* dst, void* v) throw(...);  // 0x00694c10
 void Row1_00694c80();
 extern "C" void FUN_00ac87f0() throw(...);
 extern "C" void FUN_00ac87c0() throw(...);
-void Row2_0103c3a0();
 void Row2_00b1fbf0();
-void Shared3_00c2e4e0();
 extern "C" void fn26ca0(void* a, void* b) throw(...);  // 0x00f26ca0
 void Row2_00eae8a0();
-void Row3_00eafcf0();
 extern "C" void FUN_00c31ca0() throw(...);
 extern "C" void FUN_00c332a0() throw(...);
 extern "C" void FUN_00c33820() throw(...);
 void Row4_00b1fbf0();
-void Row4_00693090();
 void Row5_00b1fbf0();
 void Row5_00693090();
-void Row6_00eafe40();
 void Row6_00b1fbf0();
 // 0x00c761c0 is declared above with C++ linkage next to ISerializer/cVector
 void Row6_00eae9b0();
@@ -3634,14 +3626,14 @@ void Row7_00eaea80();
 namespace Simulator {
 void InitMusicDataAttributes()
 {
-    { Attribute a("mName", 0x511dfb9, 0x178, (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&Row0_00694c80, (Simulator::WriteTextFunction_t)&AssignVariantString8, (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32x4); *(Attribute*)&cMusicData_sAttributes[0] = a; }
-    { Attribute a("mDescription", 0x511dfc3, 0x188, (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&Row1_00694c80, (Simulator::WriteTextFunction_t)&AssignVariantString8, (Simulator::ValidateFunction_t)&Shared1_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32x4); *(Attribute*)&cMusicData_sAttributes[1] = a; }
-    { Attribute a("mVolumes", 0x4d81cfe, 0x198, (Simulator::ReadFunction_t)&FUN_00eae8a0, (Simulator::WriteFunction_t)&fn26ca0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&Row2_00b1fbf0, (Simulator::ToXmlFunction_t)&Row2_0103c3a0); *(Attribute*)&cMusicData_sAttributes[2] = a; }
-    { Attribute a("mAmbienceHistory", 0x4226180, 0x1b8, (Simulator::ReadFunction_t)&FUN_00c33820, (Simulator::WriteFunction_t)&FUN_00c332a0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&FUN_00c31ca0, (Simulator::ToXmlFunction_t)&Row3_00eafcf0); *(Attribute*)&cMusicData_sAttributes[3] = a; }
-    { Attribute a("mRhythm", 0x4226186, 0x1c4, (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&Row4_00693090, (Simulator::WriteTextFunction_t)&FormatInt32, (Simulator::ValidateFunction_t)&Row4_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32); *(Attribute*)&cMusicData_sAttributes[4] = a; }
+    { Attribute a("mName", 0x511dfb9, 0x178, (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&F_01397890_12_2, (Simulator::WriteTextFunction_t)&AssignVariantString8, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32x4); *(Attribute*)&cMusicData_sAttributes[0] = a; }
+    { Attribute a("mDescription", 0x511dfc3, 0x188, (Simulator::ReadFunction_t)&FUN_00ac87c0, (Simulator::WriteFunction_t)&FUN_00ac87f0, (Simulator::ReadTextFunction_t)&Row1_00694c80, (Simulator::WriteTextFunction_t)&AssignVariantString8, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32x4); *(Attribute*)&cMusicData_sAttributes[1] = a; }
+    { Attribute a("mVolumes", 0x4d81cfe, 0x198, (Simulator::ReadFunction_t)&FUN_00eae8a0, (Simulator::WriteFunction_t)&fn26ca0, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&Row2_00b1fbf0, (Simulator::ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::FloatType> > >); *(Attribute*)&cMusicData_sAttributes[2] = a; }
+    { Attribute a("mAmbienceHistory", 0x4226180, 0x1b8, (Simulator::ReadFunction_t)&FUN_00c33820, (Simulator::WriteFunction_t)&FUN_00c332a0, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&FUN_00c31ca0, (Simulator::ToXmlFunction_t)&ContainerWriter::WriteContents<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> >, ContainerWriter::LinkedList<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> >::Element> >); *(Attribute*)&cMusicData_sAttributes[3] = a; }
+    { Attribute a("mRhythm", 0x4226186, 0x1c4, (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatInt32, (Simulator::ValidateFunction_t)&Row4_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32); *(Attribute*)&cMusicData_sAttributes[4] = a; }
     { Attribute a("mInstrument", 0x4226189, 0x1c8, (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&Row5_00693090, (Simulator::WriteTextFunction_t)&FormatInt32, (Simulator::ValidateFunction_t)&Row5_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32); *(Attribute*)&cMusicData_sAttributes[5] = a; }
-    { Attribute a("mNotePitches", 0x4e551ee, 0x1cc, (Simulator::ReadFunction_t)&FUN_00eae9b0, (Simulator::WriteFunction_t)&WriteU32Vector, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&Row6_00b1fbf0, (Simulator::ToXmlFunction_t)&Row6_00eafe40); *(Attribute*)&cMusicData_sAttributes[6] = a; }
-    { Attribute a("mNoteDurations", 0x4f7c02d, 0x1e0, (Simulator::ReadFunction_t)&FUN_00eaea80, (Simulator::WriteFunction_t)&fn26ca0, (Simulator::ReadTextFunction_t)&Shared3_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&Row7_00b1fbf0, (Simulator::ToXmlFunction_t)&Row7_0103c3a0); *(Attribute*)&cMusicData_sAttributes[7] = a; }
+    { Attribute a("mNotePitches", 0x4e551ee, 0x1cc, (Simulator::ReadFunction_t)&FUN_00eae9b0, (Simulator::WriteFunction_t)&WriteU32Vector, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&Row6_00b1fbf0, (Simulator::ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >); *(Attribute*)&cMusicData_sAttributes[6] = a; }
+    { Attribute a("mNoteDurations", 0x4f7c02d, 0x1e0, (Simulator::ReadFunction_t)&FUN_00eaea80, (Simulator::WriteFunction_t)&fn26ca0, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, (Simulator::ValidateFunction_t)&Row7_00b1fbf0, (Simulator::ToXmlFunction_t)&Row7_0103c3a0); *(Attribute*)&cMusicData_sAttributes[7] = a; }
 }
 }  // namespace Simulator
 

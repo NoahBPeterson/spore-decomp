@@ -18,6 +18,9 @@ extern "C" double __cdecl sqrt(double);
 #include "nSPSkinner/cMesh.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/StrWriter.h"
+#include "SP/tMDElementClass.h"
+#include "EA/RefCountTemplate.h"                                                 // Release: 0x00453540
+#include "SPGonzago/VectorOperators.h"
 void operator delete[](void*);
 extern wchar_t gEmptyString16[];
 extern "C" void* const kRefCountBaseVtbl[];
@@ -57,6 +60,63 @@ struct cSPVector3;
 cSPVector3* Cross(cSPVector3*, cSPVector3 const*, cSPVector3 const*);  // 0x0044e460
 
 typedef unsigned int uint;
+
+namespace SP {
+struct cMeshData;
+int GetEltCount(const cMeshData*, tMDElementClass);                           // 0x0071dd80
+}
+namespace Resource_s0040_4660 {
+class ThreadedObject_s0040_4660 {  // defined in SPBake/SPEditorBaker.cpp
+public:
+    virtual ~ThreadedObject_s0040_4660();
+    virtual int AddRef();
+    virtual int Release();                                                    // 0x00404f90
+    volatile long mnRefCount;
+};
+}
+typedef Resource_s0040_4660::ThreadedObject_s0040_4660 SharedResource;
+struct PartTransform {  // defined in SPBake/SPEditorBaker.cpp
+    void Invert();                                                            // 0x0040efa0
+};
+namespace mig_s00425240 {
+struct ObjectVector {  // defined in SPGonzago/_at_00420000.cpp
+    void Free();                                                              // 0x00425990
+};
+}
+typedef mig_s00425240::ObjectVector PointerVector;
+struct RawVec8 {  // defined in SPBake/_at_00450000.cpp
+    void dealloc();                                                           // 0x0045daf0
+};
+namespace mig_s0042dee0 {
+struct IntVector_s00568d10 {  // defined in SPGonzago/SPCinematicManager.cpp
+    unsigned int* AllocCopyB(unsigned int, unsigned int*, unsigned int*);     // 0x0042e5b0
+};
+}
+typedef mig_s0042dee0::IntVector_s00568d10 UIntAllocVector;
+struct Pair8;
+template <class T, int A>
+struct vector {  // defined in SPGonzago/_at_00470000.cpp
+    vector& operator=(const vector&);                                         // 0x00473b00
+};
+struct PairIF;
+template <class T, int A>
+struct vector_s0047_3e40 {  // defined in SPGonzago/_at_00470000.cpp
+    unsigned int size() const;                                                // 0x00474050, 0x004746a0
+    void resize(unsigned int, const T&);                                      // 0x004746c0
+};
+typedef vector_s0047_3e40<unsigned int, 4> UIntVector4;
+typedef vector_s0047_3e40<PairIF, 4> PairVector4;
+namespace eastl {
+template <class First, class Last, class Result>
+Result uninitialized_copy_ptr(First first, Last last, Result result);         // 0x00511f70
+}
+struct Obj {  // defined in SPBake/_at_00540000.cpp
+    void Widen(int*);                                                         // 0x005402c0
+};
+struct VecBase {  // defined in UTFSpore_Win32/_at_00500000.cpp
+    ~VecBase();                                                               // 0x0050f070
+};
+template <int N> struct FixedVector { FixedVector(); };                       // 0x0041cfe0
 typedef rw::math::fpu::Vector2Template<float, 0> Vec2f;
 typedef rw::math::fpu::Vector3Template<float, 0> Vec3f;
 typedef rw::math::fpu::Matrix44Template<float, 0> Matrix44;
@@ -248,6 +308,46 @@ struct RbUIntMap2 : RbTree {
 // ---------------------------------------------------------------------------
 // eastl::vector<unsigned int, sp_vector_allocator>::DoInsertValue (0x004558a0)
 // ---------------------------------------------------------------------------
+struct P2 { int first; int second; };
+struct PairVector {
+    P2*      mpBegin;       // 0x00
+    P2*      mpEnd;         // 0x04
+    P2*      mpCapacity;    // 0x08
+    uint32_t mAlloc;        // 0x0c
+
+    void insert(P2* position, uint32_t n, const P2& value) { ((::VecE8*)this)->DoInsertValuesE8((Elem8*)(position), n, (*(Elem8 const*)&(value))); }
+
+    PairVector& operator=(const PairVector& x);
+    void resize(uint32_t n);
+};
+
+struct T12 { uint32_t a, b, c; };
+struct TripleVector {
+    T12*     mpBegin;
+    T12*     mpEnd;
+    T12*     mpCapacity;
+    uint32_t mAlloc;
+
+    T12* AllocCopy(uint32_t n, const T12* first, const T12* last);            // 0x0056a140
+    TripleVector& operator=(const TripleVector& x);
+};
+
+struct FloatVec : UIntAllocVector {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+
+    FloatVec& operator=(const FloatVec& x);                                   // 0x0050d4e0
+};
+
+struct UIntVecOut {
+    unsigned int* mpBegin;     // +0x00
+    unsigned int* mpEnd;       // +0x04
+    unsigned int* mpCapacity;  // +0x08
+    void push_back(const unsigned int& v);
+    unsigned int* erase(unsigned int* first, unsigned int* last);             // 0x004769b0
+};
+
 struct FixedC {
     int*  mpBegin;          // +0x00
     int*  mpEnd;            // +0x04
@@ -257,7 +357,6 @@ struct FixedC {
     int   mInlineBuf[16];   // +0x18
 
     int* InitFixed(void* p);                                                  // 0x00455cf0
-    void AssignPairs(void* p);                                                // 0x0050d750
 };
 
 template <typename T>
@@ -408,7 +507,6 @@ struct ThreadedObject {
     int  vptr;
     long mnRefCount;
     void AddRef() { _InterlockedIncrement(&mnRefCount); }
-    void Release();                                                           // 0x00404f90
 };
 struct RefObj {
     int vptr;
@@ -418,7 +516,7 @@ template<class T>
 struct HAutoRef {
     T* mp;
     HAutoRef(T* p) : mp(p) { if (mp) mp->AddRef(); }
-    ~HAutoRef() { if (mp) mp->Release(); }
+    ~HAutoRef() { if (mp) ((SharedResource*)mp)->SharedResource::Release(); }
     operator T*() const { return mp; }
 };
 struct VirtualRefPtr {
@@ -427,14 +525,12 @@ struct VirtualRefPtr {
     VirtualRefPtr(RefObj* p);                                                 // 0x0041cc20
     ~VirtualRefPtr();                                                         // 0x004a9b10
 };
-struct TargetObj {
-    void Release();                                                           // 0x00453540
-};
+struct TargetObj;
 struct TargetPtr {
     TargetObj* mp;
     TargetPtr() : mp(0) {}
     TargetPtr(RefObj* p);                                                     // 0x0041ccc0
-    ~TargetPtr() { if (mp) mp->Release(); }
+    ~TargetPtr() { if (mp) ((EA::RefCountTemplate<int>*)mp)->Release(); }
 };
 struct Elem7c {
     cSPTransform  a, b;
@@ -445,7 +541,6 @@ struct Elem7c {
     Elem7c(const cSPTransform& src, RefObj* ref, RefObj* target)
         : b(src), mnIndex(-1), mRef(ref), mTarget(target) {}
     ~Elem7c() { ScratchSlots_00477930<2>(); }
-    void Invert();                                                            // 0x0040efa0
 };
 struct Elem7cVec {
     Elem7c* mpBegin;
@@ -465,9 +560,7 @@ struct DropRange {
     int count; int start;
     DropRange(int c, int s) : count(c), start(s) {}
 };
-struct RangeSink {
-    void Widen(const DropRange& r);                                             // 0x005402c0
-};
+struct RangeSink {};
 struct FixedTransformVec {
     cSPTransform* mpBegin;
     cSPTransform* mpEnd;
@@ -546,9 +639,8 @@ struct HandleState {
     int      mbDone;              // +0x18
     int      mnNext;              // +0x1c
     int  Next() const { return mnNext; }
-    void Finish(EditorHandles* h);                                            // 0x00478260
+    void RegisterX(unsigned int arg);                                         // 0x00478260
 };
-int  CountTarget(ThreadedObject* res, int key);                               // 0x0071dd80
 void InstantiateModel(ThreadedObject* res, Obj70* o70, Obj84* o84, int baseIdx); // 0x004600f0
 void ApplyResource(ThreadedObject* res, ModelObj* m, cSPTransform* xf);       // 0x0045f5e0
 
@@ -569,7 +661,7 @@ struct EditorHandles {
     char              mSinkRest[0x57];  // +0x15d .. +0x1b3
     Elem7cVec         elems;            // +0x1b4
 
-    void SetLastTransform(const cSPTransform& x) { elems.mpEnd[-1].a = x; elems.mpEnd[-1].Invert(); }
+    void SetLastTransform(const cSPTransform& x) { elems.mpEnd[-1].a = x; ((PartTransform*)&elems.mpEnd[-1])->Invert(); }
     void Update(HandleState* st);
 };
 
@@ -581,8 +673,6 @@ extern const signed char gCode3[3];                                           //
 extern const signed char gOff3[3];                                            // 0x013f18d8
 static const float kFloatMax = 3.402823466e+38f;                                                 // 0x013f18c4
 
-void __fastcall VecRelease4(void* member);                                    // 0x00425990
-void __fastcall VecRelease8(void* member);                                    // 0x0045daf0
 void __fastcall VSetDestroy(void* member);                                    // 0x00540520
 void __fastcall VecFDestroy(void* member);                                    // 0x004e1bf0
 void __fastcall Vec24Destroy(void* member);                                   // 0x0041e730
@@ -590,11 +680,8 @@ void __fastcall Vec30Destroy(void* member);                                   //
 void __fastcall ElementDestroyVectors(void* el);                              // 0x00507b30
 void __fastcall Ptr164Destroy(void* obj);                                     // 0x004fdd60
 void __fastcall DestroySubA(void* self);                                      // 0x005156b0
-void __fastcall DestroySubB(void* self);                                      // 0x00425990
 void __fastcall DestroySubC(void* self);                                      // 0x0050ea50
-void __fastcall VectorPushBackU32(void* vec, int unused, const unsigned& v);  // 0x00454860
 
-Vec3f* __cdecl SubV3(Vec3f* out, const Vec3f* a, const Vec3f* b);             // 0x0041db10
 Vec3f* __cdecl AbsV3(Vec3f* out, const Vec3f* in);                            // 0x0050a880
 extern "C" int    __cdecl MaxIndex(const Vec3f* v) throw(...);                                  // 0x004fddb0
 
@@ -618,7 +705,6 @@ struct PairSet {
 
     PairSet(const Alloc& a = Alloc());                                        // 0x00540470
     ~PairSet();                                                               // 0x004cddd0
-    unsigned int size() const;                                                // 0x00474050
     Pair2& operator[](unsigned int i) { return mpBegin[i]; }
     void push_back(const Pair2& v);                                           // 0x005402c0
 };
@@ -682,10 +768,8 @@ struct SkinVecU32 {
     unsigned int size() const { return static_cast<unsigned int>(mpEnd - mpBegin); }
     unsigned int& operator[](unsigned int i) { return mpBegin[i]; }
     const unsigned int& operator[](unsigned int i) const { const unsigned int* p = mpBegin + i; return *p; }
-    unsigned int* erase(unsigned int* first, unsigned int* last);             // 0x004769b0
     void insert(unsigned int* pos, unsigned int n, const unsigned int& value); // 0x004cea40
-    void insert(unsigned int* where, const unsigned int* first, const unsigned int* last); // 0x0050e5c0
-    void push_back(const unsigned int& v);                                    // 0x00454860
+    void insert(int where, int first, int last);                              // 0x0050e5c0
     void resize(unsigned int n)                                               // 0x004cd3c0
     {
         if (n > size()) {
@@ -694,11 +778,10 @@ struct SkinVecU32 {
             unsigned int* pos = mpEnd;
             insert(pos, diff, value);
         } else {
-            erase(mpBegin + n, mpEnd);
+            ((UIntVecOut*)this)->erase(mpBegin + n, mpEnd);
         }
     }
-    void resizeFill(unsigned int n, const int& fill);                         // 0x004746c0
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { ((UIntVecOut*)this)->erase(mpBegin, mpEnd); }
     void Destroy();                                                           // 0x00425990
 };
 
@@ -713,7 +796,6 @@ struct SkinChartPtrVec {
     unsigned int size() const { return static_cast<unsigned int>(mpEnd - mpBegin); }
     SkinChart*& operator[](unsigned int i) { return mpBegin[i]; }
     SkinChart* const& operator[](unsigned int i) const { SkinChart* const* p = mpBegin + i; return *p; }
-    void push_back(SkinChart* const& v);                                      // 0x00454860
     void resize(unsigned int n);                                              // 0x004cd3c0
     void Destroy();                                                           // 0x00425990
 };
@@ -813,18 +895,18 @@ __forceinline void SkinStoreVtable(SkinnerMesh* self, void* vt)
 __forceinline void TouchedRelease4(void* begin, void* end, void* member)
 {
     for (char* p = static_cast<char*>(begin); p < static_cast<char*>(end); p += 4) {}
-    VecRelease4(member);
+    ((PointerVector*)member)->Free();
 }
 __forceinline void TouchedRelease8(void* begin, void* end, void* member)
 {
     for (char* p = static_cast<char*>(begin); p < static_cast<char*>(end); p += 8) {}
-    VecRelease8(member);
+    ((RawVec8*)member)->dealloc();
 }
 
 void SkinnerMesh::AddTriangleToChart(int face, int edge, SkinChart* chart)
 {
     unsigned int faceVal = static_cast<unsigned int>(face);
-    VectorPushBackU32(&chart->tri_idxs, 0, faceVal);
+    ((UIntVecOut*)&chart->tri_idxs)->push_back(faceVal);
     uint32_t idx = static_cast<uint32_t>(face * 3 + edge);
     int c = gCode3[idx % 3];
     int i = gOff3[idx % 3] + static_cast<int>(idx);
@@ -860,9 +942,9 @@ int SkinnerMesh::ComputeTriangleTextureFacing(int face)
     const Vec3f* p0 = base + tab[face * 3];
     const Vec3f* p1 = base + tab[face * 3 + 1];
     const Vec3f* p2 = base + tab[face * 3 + 2];
-    Vec3f d2, d1, cross, abs;
-    SubV3(&d2, p2, p0);
-    SubV3(&d1, p1, p0);
+    Vec3f d2 = *p2 - *p0;
+    Vec3f d1 = *p1 - *p0;
+    Vec3f cross, abs;
     Cross((cSPVector3*)&cross, (cSPVector3 const*)&d1, (cSPVector3 const*)&d2);
     AbsV3(&abs, &cross);
     int idx = MaxIndex(&abs);
@@ -870,33 +952,26 @@ int SkinnerMesh::ComputeTriangleTextureFacing(int face)
     return idx * 2 + (c < 0.0f ? 1 : 0);
 }
 
-struct VecAssignU32 : eastl::vector<unsigned int, eastl::sp_vector_allocator> {
-    VecAssignU32& Assign(const eastl::vector<unsigned int, eastl::sp_vector_allocator>& o); // 0x0050d4e0
-};
 struct VecAssignBVert : eastl::vector<nSPSkinner::cMesh::texture_chart::boundary_vertex, eastl::sp_vector_allocator> {
     VecAssignBVert& Assign(const eastl::vector<nSPSkinner::cMesh::texture_chart::boundary_vertex, eastl::sp_vector_allocator>& o); // 0x0050db60
 };
-struct VecAssignVBVert : eastl::vector<nSPSkinner::cMesh::texture_chart::vbuffer_idxvertex, eastl::sp_vector_allocator> {
-    VecAssignVBVert& Assign(const eastl::vector<nSPSkinner::cMesh::texture_chart::vbuffer_idxvertex, eastl::sp_vector_allocator>& o); // 0x0050dea0
-};
-
 // @ 0x0050a9e0 ??4texture_chart@cMesh@nSPSkinner@@QAEAAU012@ABU012@@Z
 nSPSkinner::cMesh::texture_chart& nSPSkinner::cMesh::texture_chart::operator=(
     const nSPSkinner::cMesh::texture_chart& o)
 {
     iter = o.iter;
     facing = o.facing;
-    static_cast<VecAssignU32*>(&tri_idxs)->Assign(o.tri_idxs);
-    static_cast<VecAssignU32*>(&boundary_te_idxs)->Assign(o.boundary_te_idxs);
-    static_cast<VecAssignU32*>(&boundary_idx_next)->Assign(o.boundary_idx_next);
+    *(FloatVec*)&tri_idxs = *(const FloatVec*)&o.tri_idxs;
+    *(FloatVec*)&boundary_te_idxs = *(const FloatVec*)&o.boundary_te_idxs;
+    *(FloatVec*)&boundary_idx_next = *(const FloatVec*)&o.boundary_idx_next;
     static_cast<VecAssignBVert*>(&boundary_vertices)->Assign(o.boundary_vertices);
     s_min = o.s_min;
     s_max = o.s_max;
     t_min = o.t_min;
     t_max = o.t_max;
     packing_flags = o.packing_flags;
-    static_cast<VecAssignU32*>(&vbuffer_tvidxs)->Assign(o.vbuffer_tvidxs);
-    static_cast<VecAssignVBVert*>(&vbuffer_vertices)->Assign(o.vbuffer_vertices);
+    *(FloatVec*)&vbuffer_tvidxs = *(const FloatVec*)&o.vbuffer_tvidxs;
+    *(TripleVector*)&vbuffer_vertices = *(const TripleVector*)&o.vbuffer_vertices;
     return *this;
 }
 
@@ -910,11 +985,11 @@ struct UVChartCompare {
 };
 
 extern "C" int* Unique(int* first, int* last) throw(...);                     // 0x0050e4b0
+void SortDefault(int* first, int* last);                                      // 0x0050f0d0
+void SortCmp(int* first, int* last, uint8_t cmp);                             // 0x0050ebe0
 namespace eastl {
-void quick_sort(uint32_t* first, uint32_t* last);                             // 0x0050f0d0
-void quick_sort(SkinChart** first, SkinChart** last, UVChartCompare compare); // 0x0050ebe0
-template <class T> inline void sort(T* first, T* last) { quick_sort(first, last); }
-template <class T, class C> inline void sort(T* first, T* last, C compare) { quick_sort(first, last, compare); }
+template <class T> inline void sort(T* first, T* last) { ::SortDefault((int*)first, (int*)last); }
+template <class T, class C> inline void sort(T* first, T* last, C compare) { ::SortCmp((int*)first, (int*)last, *(uint8_t*)&compare); }
 }  // namespace eastl
 
 template <class T>
@@ -949,7 +1024,6 @@ struct AtlasVector : eastl::VectorBase<T, eastl::sp_vector_allocator> {
     void* MoveRange4(void* first, void* last, void* dest);                    // 0x004769b0 helper
     T* DoAllocate(unsigned int n);                                            // 0x004e0880 helper
     T* uninitialized_copy_ptr(T* first, T* last, T* dest);                    // 0x004e0880 helper
-    void DoInsertValue(T* position, const T& value);                          // 0x004558a0
     T* erase(T* first, T* last)
     {
         T* newEnd = (T*)MoveRange4(last, this->mpEnd, first);
@@ -968,7 +1042,7 @@ struct AtlasVector : eastl::VectorBase<T, eastl::sp_vector_allocator> {
         if (this->mpEnd < this->mpCapacity)
             ::new (this->mpEnd++) T(value);
         else
-            DoInsertValue(this->mpEnd, value);
+            ((SpUIntVector*)this)->DoInsertValue((unsigned int*)this->mpEnd, (const unsigned int&)value);
     }
     void clear() { this->erase(this->mpBegin, this->mpEnd); }
 };
@@ -998,7 +1072,6 @@ struct AtlasFixedVector : eastl::fixed_vector<T, N, true> {
         else
             DoInsertValue(this->mpEnd, value);
     }
-    void Destroy();                                                           // 0x0050f070
 };
 
 // ---------------------------------------------------------------------------
@@ -1042,18 +1115,6 @@ inline int* AdjacentFind(int* first, int* last)
     return last;
 }
 
-struct P2 { int first; int second; };
-struct PairVector {
-    P2*      mpBegin;       // 0x00
-    P2*      mpEnd;         // 0x04
-    P2*      mpCapacity;    // 0x08
-    uint32_t mAlloc;        // 0x0c
-
-    void insert(P2* position, uint32_t n, const P2& value) { ((::VecE8*)this)->DoInsertValuesE8((Elem8*)(position), n, (*(Elem8 const*)&(value))); }
-
-    PairVector& operator=(const PairVector& x);
-    void resize(uint32_t n);
-};
 
 P2* __cdecl UninitCopy8(P2* first, P2* last, P2* dest);                       // 0x004d0960
 inline void DoFree8(P2* p, uint32_t n)
@@ -1064,16 +1125,6 @@ inline void DoFree8(P2* p, uint32_t n)
     }
 }
 
-struct T12 { uint32_t a, b, c; };
-struct TripleVector {
-    T12*     mpBegin;
-    T12*     mpEnd;
-    T12*     mpCapacity;
-    uint32_t mAlloc;
-
-    T12* AllocCopy(uint32_t n, const T12* first, const T12* last);            // 0x0056a140
-    TripleVector& operator=(const TripleVector& x);
-};
 
 extern "C" T12* __cdecl FUN_0050eb40(T12* first, T12* last, T12* dest) throw(...);                  // 0x0050eb40
 inline void DoFree12(T12* p)
@@ -1118,7 +1169,7 @@ struct ChartRowVecBase {
     ChartRow* mpEnd;
     ChartRow* mpCapacity;
     uint32_t  mAlloc;
-    ~ChartRowVecBase();                                                       // 0x0050f070
+    ~ChartRowVecBase() { ((VecBase*)this)->~VecBase(); }
 };
 
 template <>
@@ -1130,7 +1181,7 @@ inline AtlasFixedVector<ChartPackingRow, 16>::~AtlasFixedVector()
         reinterpret_cast<FixedVec*>(&p->a)->Destroy();
         DeleteElemConditional(p, 0);
     }
-    this->Destroy();
+    ((VecBase*)this)->~VecBase();
 }
 
 struct ChartRowVector : ChartRowVecBase {
@@ -1142,15 +1193,6 @@ struct ChartRowVector : ChartRowVecBase {
     void push_back(const ChartRow& value);
 };
 
-uint32_t* CopyFloats(const uint32_t* first, const uint32_t* last, uint32_t* result);   // 0x00511f70
-struct FloatVec {
-    uint32_t* mpBegin;
-    uint32_t* mpEnd;
-    uint32_t* mpCapacity;
-
-    FloatVec& operator=(const FloatVec& x);                                   // 0x0050d4e0
-    uint32_t* DoAllocateAndCopy(uint32_t n, uint32_t* first, uint32_t* last); // 0x0042e5b0
-};
 
 extern "C" void QuickSortCmp(int* first, int* last, int n, uint8_t cmp) throw(...);                  // 0x0050f950
 extern "C" void InsertionSortSimpleCmp(int* first, int* last, uint8_t cmp) throw(...);                      // 0x0050fb30
@@ -1219,9 +1261,9 @@ unsigned* RbUIntMap2::find_or_insert(const unsigned* key)
         insert(&out, found, &value);
         found = out;
         for (char* p = static_cast<char*>(scratchB.mpBegin); p < static_cast<char*>(scratchB.mpEnd); p += 8) {}
-        scratchB.Destroy();
+        ((RawVec8*)&scratchB)->dealloc();
         for (char* p = static_cast<char*>(scratchA.mpBegin); p < static_cast<char*>(scratchA.mpEnd); p += 8) {}
-        scratchA.Destroy();
+        ((RawVec8*)&scratchA)->dealloc();
     }
     return found.value() + 1;
 }
@@ -1229,13 +1271,6 @@ unsigned* RbUIntMap2::find_or_insert(const unsigned* key)
 // ---------------------------------------------------------------------------
 // eastl::vector<unsigned int>::push_back (0x00454860)
 // ---------------------------------------------------------------------------
-struct UIntVecOut {
-    unsigned int* mpBegin;     // +0x00
-    unsigned int* mpEnd;       // +0x04
-    unsigned int* mpCapacity;  // +0x08
-    void DoInsertValue(unsigned int* pos, const unsigned int& v);              // 0x004558a0
-    void push_back(const unsigned int& v);
-};
 
 // @ 0x00454860
 void UIntVecOut::push_back(const unsigned int& v)
@@ -1243,7 +1278,7 @@ void UIntVecOut::push_back(const unsigned int& v)
     if (mpEnd < mpCapacity)
         ::new((void*)mpEnd++) unsigned int(v);
     else
-        DoInsertValue(mpEnd, v);
+        ((SpUIntVector*)this)->DoInsertValue(mpEnd, v);
 }
 
 // @ 0x004558a0
@@ -1284,12 +1319,12 @@ int* FixedC::InitFixed(void* p)
     mpBegin = mInlineBuf;
     mpEnd = mpBegin;
     mpCapacity = mpBegin + 16;
-    AssignPairs(p);
+    *(PairVector*)this = *(const PairVector*)p;
     return static_cast<int*>(static_cast<void*>(this));
 }
 
 // Declarations the functions below use (from _at_00455ae0.cpp).
-struct Fr0_00455ae0 {
+struct EraseRangeFrame {
     int v_l28;
     int v_l24;
     int v_l20;
@@ -1308,8 +1343,8 @@ struct D_00455ae0 { int FUN_00455ae0(int a4, int a8); };
 // @ 0x00455ae0
 int D_00455ae0::FUN_00455ae0(int a4, int a8)
 {
-    Fr0_00455ae0 fb;
-    fb.v_l24 = (int)(int)*(int*)((char*)(int)this + 4);
+    EraseRangeFrame fb;
+    fb.v_l24 = *(int*)((char*)this + 4);
     fb.v_l10 = (unsigned char)0;
     fb.v_l9 = (unsigned char)0;
     fb.v_l11 = (unsigned char)0;
@@ -1320,9 +1355,9 @@ int D_00455ae0::FUN_00455ae0(int a4, int a8)
     }
     fb.v_l8 = fb.v_l20;
     fb.v_l28 = fb.v_l8;
-    for (; (unsigned int)fb.v_l28 < (unsigned int)*(int*)((char*)(int)this + 4); fb.v_l28 = fb.v_l28 + 20) {
+    for (; (unsigned int)fb.v_l28 < (unsigned int)*(int*)((char*)this + 4); fb.v_l28 = fb.v_l28 + 20) {
     }
-    *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) - (a8 - a4) / 20 * 20);
+    *(int*)((char*)this + 4) = (int)((int)*(int*)((char*)this + 4) - (a8 - a4) / 20 * 20);
     return a4;
 }
 
@@ -1528,9 +1563,9 @@ void EditorHandles::Update(HandleState* st)
         bool hasRef = a->res[rec] != 0;
         if (bBack == 1) {
             if (hasRef) {
-                int n = CountTarget(a->res[rec], 5);
+                int n = SP::GetEltCount((SP::cMeshData*)(ThreadedObject*)a->res[rec], (SP::tMDElementClass)5);
                 if (n + mnBase > 0x40) {
-                    sink.Widen(DropRange(mnEnd - mnBase, mnBase));
+                    ((Obj*)&sink)->Widen((int*)&DropRange(mnEnd - mnBase, mnBase));
                     ScratchSlots_00477930<2>();
                     mnBase = 0;
                     indexCounts.push_back(model->idx.size());
@@ -1556,7 +1591,7 @@ void EditorHandles::Update(HandleState* st)
         if (res) {
             int uv1 = model->tris.size();
             unsigned r = model->uvs.size();
-            if (bBack == 0 && fixedRef.empty())
+            if (bBack == 0 && ((VectorU32*)&fixedRef)->empty())
                 ApplyResource(res, model, 0);
             else if (bBack == 0)
                 ApplyResource(res, model, &fixedRef.mpBegin[rec]);
@@ -1593,7 +1628,7 @@ void EditorHandles::Update(HandleState* st)
         ((::CallbackRegistry_00475580*)st)->RegisterX((unsigned int)(this));
     } else {
         st->mbDone = 1;
-        st->Finish(this);
+        st->RegisterX((unsigned int)(this));
     }
 }
 
@@ -1639,25 +1674,25 @@ struct AABBDtor {
 static __forceinline void InlineDestroyVec4(SkinVecU32* self)
 {
     for (unsigned int* p = self->mpBegin; p < self->mpEnd; ++p) {}
-    VecRelease4(self);
+    ((PointerVector*)self)->Free();
 }
 
 static __forceinline void InlineDestroyVec4(SkinVecU32Set* self)
 {
     for (unsigned int* p = self->mpBegin; p < self->mpEnd; ++p) {}
-    VecRelease4(self);
+    ((PointerVector*)self)->Free();
 }
 
 static __forceinline void InlineDestroyVec4(SkinChartPtrVec* self)
 {
     for (SkinChart** p = self->mpBegin; p < self->mpEnd; ++p) {}
-    VecRelease4(self);
+    ((PointerVector*)self)->Free();
 }
 
 static __forceinline void InlineDestroyVec8(SkinScratchVec* self)
 {
     for (ScratchInfo* p = self->mpBegin; p < self->mpEnd; ++p) {}
-    VecRelease8(self);
+    ((RawVec8*)self)->dealloc();
 }
 
 // @ 0x00507670
@@ -1697,7 +1732,7 @@ void __fastcall DestroySkinnerMesh(SkinnerMesh* self)
 }
 
 #pragma pack(push, 1)
-struct Fr0_s00507b30 {
+struct DestroyVectorsFrame {
     int v_l124;
     int dead0[3];
     int v_l108;
@@ -1722,37 +1757,37 @@ struct Fr0_s00507b30 {
 // @ 0x00507b30
 void __fastcall DestroyVectors(SkinChart* self)
 {
-    Fr0_s00507b30 fb;
+    DestroyVectorsFrame fb;
     fb.v_l24 = (int)self + 128;
-    fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
+    fb.v_l8 = *(int*)fb.v_l24;
     for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 12) {
     }
     DestroySubA((void*)fb.v_l24);
     fb.v_l44 = (int)self + 108;
-    fb.v_l28 = (int)(int)*(int*)(char*)fb.v_l44;
+    fb.v_l28 = *(int*)fb.v_l44;
     for (; (unsigned int)fb.v_l28 < (unsigned int)*(int*)((char*)fb.v_l44 + 4); fb.v_l28 = fb.v_l28 + 4) {
     }
-    DestroySubB((void*)fb.v_l44);
+    ((PointerVector*)fb.v_l44)->Free();
     fb.v_l64 = (int)self + 68;
-    fb.v_l48 = (int)(int)*(int*)(char*)fb.v_l64;
+    fb.v_l48 = *(int*)fb.v_l64;
     for (; (unsigned int)fb.v_l48 < (unsigned int)*(int*)((char*)fb.v_l64 + 4); fb.v_l48 = fb.v_l48 + 20) {
     }
     DestroySubC((void*)fb.v_l64);
     fb.v_l84 = (int)self + 48;
-    fb.v_l68 = (int)(int)*(int*)(char*)fb.v_l84;
+    fb.v_l68 = *(int*)fb.v_l84;
     for (; (unsigned int)fb.v_l68 < (unsigned int)*(int*)((char*)fb.v_l84 + 4); fb.v_l68 = fb.v_l68 + 4) {
     }
-    DestroySubB((void*)fb.v_l84);
+    ((PointerVector*)fb.v_l84)->Free();
     fb.v_l104 = (int)self + 28;
-    fb.v_l88 = (int)(int)*(int*)(char*)fb.v_l104;
+    fb.v_l88 = *(int*)fb.v_l104;
     for (; (unsigned int)fb.v_l88 < (unsigned int)*(int*)((char*)fb.v_l104 + 4); fb.v_l88 = fb.v_l88 + 4) {
     }
-    DestroySubB((void*)fb.v_l104);
+    ((PointerVector*)fb.v_l104)->Free();
     fb.v_l124 = (int)self + 8;
-    fb.v_l108 = (int)(int)*(int*)(char*)fb.v_l124;
+    fb.v_l108 = *(int*)fb.v_l124;
     for (; (unsigned int)fb.v_l108 < (unsigned int)*(int*)((char*)fb.v_l124 + 4); fb.v_l108 = fb.v_l108 + 4) {
     }
-    DestroySubB((void*)fb.v_l124);
+    ((PointerVector*)fb.v_l124)->Free();
 }
 
 // @ 0x00507c70
@@ -1767,25 +1802,25 @@ SkinnerMesh::SkinnerMesh(const SkinnerMesh& o)
 {
     mVertices = o.mVertices;
     mNormals = o.mNormals;
-    mTextureCoordinates = o.mTextureCoordinates;
+    *(vector<Pair8, 4>*)&mTextureCoordinates = *(const vector<Pair8, 4>*)&o.mTextureCoordinates;
     mTangents = o.mTangents;
-    mVertexIndices = o.mVertexIndices;
-    mNormalIndices = o.mNormalIndices;
-    mTextureIndices = o.mTextureIndices;
-    mNeighborIndices = o.mNeighborIndices;
-    mNonManifoldEdgeIndices = o.mNonManifoldEdgeIndices;
-    mNeighborEdgeBuckets = o.mNeighborEdgeBuckets;
-    mChartIterIDs = o.mChartIterIDs;
-    mChartBoundaryIndices = o.mChartBoundaryIndices;
-    mTCInfos = o.mTCInfos;
-    mTextureCharts = o.mTextureCharts;
+    *(FloatVec*)&mVertexIndices = *(const FloatVec*)&o.mVertexIndices;
+    *(FloatVec*)&mNormalIndices = *(const FloatVec*)&o.mNormalIndices;
+    *(FloatVec*)&mTextureIndices = *(const FloatVec*)&o.mTextureIndices;
+    *(FloatVec*)&mNeighborIndices = *(const FloatVec*)&o.mNeighborIndices;
+    *(FloatVec*)&mNonManifoldEdgeIndices = *(const FloatVec*)&o.mNonManifoldEdgeIndices;
+    *(FloatVec*)&mNeighborEdgeBuckets = *(const FloatVec*)&o.mNeighborEdgeBuckets;
+    *(FloatVec*)&mChartIterIDs = *(const FloatVec*)&o.mChartIterIDs;
+    *(FloatVec*)&mChartBoundaryIndices = *(const FloatVec*)&o.mChartBoundaryIndices;
+    *(PairVector*)&mTCInfos = *(const PairVector*)&o.mTCInfos;
+    *(FloatVec*)&mTextureCharts = *(const FloatVec*)&o.mTextureCharts;
     for (unsigned int i = 0; i < mTextureCharts.size(); ++i) {
         mTextureCharts[i] = new("Skinner", 0, 0, 0, 0) SkinChart(*mTextureCharts[i]);
     }
     mTotalChartVBufferVertices = o.mTotalChartVBufferVertices;
-    mScratch = o.mScratch;
+    *(PairVector*)&mScratch = *(const PairVector*)&o.mScratch;
     mScratchUser = o.mScratchUser;
-    mUserDataT = o.mUserDataT;
+    *(FloatVec*)&mUserDataT = *(const FloatVec*)&o.mUserDataT;
     mCollarIndices.clear();
     ((RangeFreeVector*)&mCutTriangles)->FreeRange();
 }
@@ -1851,7 +1886,7 @@ void SkinnerMesh::DiscoverCharts()
                 pending.push_back(Pair2(otherFace, adjEdge));
             }
         }
-        while (qPos < pending.size()) {
+        while (qPos < ((const PairVector4*)&pending)->size()) {
             unsigned int side;
             Pair2 pair;
             unsigned int a;
@@ -1883,7 +1918,7 @@ void SkinnerMesh::DiscoverCharts()
                 }
             }
         }
-        mTextureCharts.push_back(new("Skinner", 0, 0, 0, 0) SkinChart(*region));
+        ((UIntVecOut*)&mTextureCharts)->push_back((unsigned int)new("Skinner", 0, 0, 0, 0) SkinChart(*region));
         index = index + 1;
     }
     delete region;
@@ -1931,7 +1966,7 @@ inline void SkinChart::RotateBounds()
 }
 inline ChartPackingRow::chart_packing_row()
 {
-    reinterpret_cast<ChartRowBase*>(&a)->ChartRowBase::ChartRowBase();
+    reinterpret_cast<FixedVector<64>*>(&a)->FixedVector<64>::FixedVector();
     w = 0.0f;
     h_max = 0.0f;
     t_squeeze = 0.0f;
@@ -2115,10 +2150,6 @@ void SkinnerMesh::PackAndRescaleCharts(float padding)
     }
 }
 
-struct VecU32OutSize : eastl::vector<unsigned int, eastl::sp_vector_allocator> {
-    unsigned int size_out() const;                                            // 0x004746a0
-};
-
 // @ 0x0050c6c0
 void SkinnerMesh::AppendMesh(const SkinnerMesh& other)
 {
@@ -2165,21 +2196,21 @@ void SkinnerMesh::AppendMesh(const SkinnerMesh& other)
         mNonManifoldEdgeIndices.mpBegin[oldVerts + i] = other.mNonManifoldEdgeIndices[i] + startIdx;
 
     if (!((VectorU32*)&other.mTextureCharts)->empty()) {
-        mChartBoundaryIndices.resizeFill(newTotalIdx, -1);
+        ((UIntVector4*)&mChartBoundaryIndices)->resize(newTotalIdx, 0xffffffffu);
         ScratchSlots<2>();
         mTextureCharts.resize(other.mTextureCharts.size() + cCount);
         for (unsigned j = 0, n = other.mTextureCharts.size(); j < n; j++) {
             SkinChart* c = new("Skinner", 0, 0, 0, 0) SkinChart(*other.mTextureCharts[j]);
-            for (unsigned k = 0; k < static_cast<const VecU32OutSize*>(&c->tri_idxs)->size_out(); k++)
+            for (unsigned k = 0; k < ((const UIntVector4*)&c->tri_idxs)->size(); k++)
                 c->tri_idxs[k] += numTris;
             c->iter = c->iter + cCount;
             mTextureCharts.mpBegin[cCount + j] = c;
         }
         for (unsigned m = 0, n = static_cast<unsigned>(otherIdxCount) / 3; m < n; m++) {
-            mChartIterIDs.push_back(other.mChartIterIDs.mpBegin[m] - cCount);
+            ((UIntVecOut*)&mChartIterIDs)->push_back(other.mChartIterIDs.mpBegin[m] - cCount);
         }
     }
-    mUserDataT.insert(mUserDataT.end(), other.mUserDataT.begin(), other.mUserDataT.end());
+    mUserDataT.insert((int)mUserDataT.end(), (int)other.mUserDataT.begin(), (int)other.mUserDataT.end());
 }
 
 // eastl::vector<float> operator= helpers, as retail's /Od body inlines them
@@ -2221,7 +2252,7 @@ FloatVec& FloatVec::operator=(const FloatVec& x)
     if (&x != this) {
         const uint32_t n = (uint32_t)(x.mpEnd - x.mpBegin);
         if (n > (uint32_t)(mpCapacity - mpBegin)) {
-            uint32_t* const pNewData = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            uint32_t* const pNewData = AllocCopyB(n, x.mpBegin, x.mpEnd);
             fv::ScratchSlots<13>();
             fv::destruct(mpBegin, mpEnd);
             fv::DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
@@ -2229,7 +2260,7 @@ FloatVec& FloatVec::operator=(const FloatVec& x)
             mpCapacity = mpBegin + n;
         } else if (n > (uint32_t)(mpEnd - mpBegin)) {
             fv::copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
-            CopyFloats(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            eastl::uninitialized_copy_ptr(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
             fv::ScratchSlots<17>();
         } else {
             uint32_t* const pNewEnd = fv::copy_ret(x.mpBegin, x.mpEnd, mpBegin);
@@ -2305,31 +2336,31 @@ TripleVector& TripleVector::operator=(const TripleVector& x)
     int v_l88_j;
     int v_l84_m;
     int v_l80;
-    if (((int)&x) != (int)this) {
-        v_l8 = (int)(int)((int)((int)*(int*)((char*)((int)&x) + 4) - (int)*(int*)(char*)((int)&x)) / 12);
-        if ((unsigned int)v_l8 > (unsigned int)(int)((int)(int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 12)) {
-            v_l12_40 = (int)((TripleVector*)(int)this)->AllocCopy(
+    if (&x != this) {
+        v_l8 = (int)((int)((int)x.mpEnd - (int)x.mpBegin) / 12);
+        if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)mpCapacity - (int)mpBegin) / 12)) {
+            v_l12_40 = (int)AllocCopy(
                 (unsigned int)v_l8,
-                (const T12*)(int)*(int*)(char*)((int)&x),
-                (const T12*)(int)*(int*)((char*)((int)&x) + 4));
-            v_l56_j = (int)(int)*(int*)(char*)(int)this;
-            for (; (unsigned int)v_l56_j < (unsigned int)*(int*)((char*)(int)this + 4); v_l56_j = v_l56_j + 12) {
+                x.mpBegin,
+                x.mpEnd);
+            v_l56_j = (int)mpBegin;
+            for (; (unsigned int)v_l56_j < (unsigned int)mpEnd; v_l56_j = v_l56_j + 12) {
             }
-            v_l68 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 12);
-            v_l64_r = (int)(int)*(int*)(char*)(int)this;
+            v_l68 = (int)((int)((int)mpCapacity - (int)mpBegin) / 12);
+            v_l64_r = (int)mpBegin;
             if (v_l64_r != 0) {
                 if ((int)*(int*)((char*)v_l64_r - 4) != 0) {
                     v_l60_g = v_l64_r;
                     operator delete[]((void*)v_l60_g);
                 }
             }
-            *(int*)(char*)(int)this = v_l12_40;
-            *(int*)((char*)(int)this + 8) = (int)(int)(v_l8 * 12 + (int)*(int*)(char*)(int)this);
+            mpBegin = (T12*)(v_l12_40);
+            mpCapacity = (T12*)((int)(v_l8 * 12 + (int)mpBegin));
         } else {
-            if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 12)) {
-                v_l92_h = (int)(int)*(int*)(char*)(int)this;
-                v_l88_j = (int)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 12) * 12) + (int)*(int*)(char*)((int)&x));
-                v_l84_m = (int)(int)*(int*)(char*)((int)&x);
+            if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)mpEnd - (int)mpBegin) / 12)) {
+                v_l92_h = (int)mpBegin;
+                v_l88_j = (int)((int)((int)((int)((int)mpEnd - (int)mpBegin) / 12) * 12) + (int)x.mpBegin);
+                v_l84_m = (int)x.mpBegin;
                 v_l70_i = (unsigned char)0;
                 v_l69_k = (unsigned char)0;
                 v_l71 = (unsigned char)0;
@@ -2339,13 +2370,13 @@ TripleVector& TripleVector::operator=(const TripleVector& x)
                     *(T12*)v_l80 = *(T12*)v_l76_r;
                 }
                 FUN_0050eb40(
-                    (T12*)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 12) * 12) + (int)*(int*)(char*)((int)&x)),
-                    (T12*)(int)*(int*)((char*)((int)&x) + 4),
-                    (T12*)(int)*(int*)((char*)(int)this + 4));
+                    (T12*)((int)((int)((int)((int)mpEnd - (int)mpBegin) / 12) * 12) + (int)x.mpBegin),
+                    x.mpEnd,
+                    mpEnd);
             } else {
-                v_l160_10 = (int)(int)*(int*)(char*)(int)this;
-                v_l156_10 = (int)(int)*(int*)((char*)((int)&x) + 4);
-                v_l152_14 = (int)(int)*(int*)(char*)((int)&x);
+                v_l160_10 = (int)mpBegin;
+                v_l156_10 = (int)x.mpEnd;
+                v_l152_14 = (int)x.mpBegin;
                 v_l138 = (unsigned char)0;
                 v_l137 = (unsigned char)0;
                 v_l139_18 = (unsigned char)0;
@@ -2356,11 +2387,11 @@ TripleVector& TripleVector::operator=(const TripleVector& x)
                 }
                 v_l16_i = v_l148_28;
                 v_l164 = v_l16_i;
-                for (; (unsigned int)v_l164 < (unsigned int)*(int*)((char*)(int)this + 4); v_l164 = v_l164 + 12) {
+                for (; (unsigned int)v_l164 < (unsigned int)mpEnd; v_l164 = v_l164 + 12) {
                 }
             }
         }
-        *(int*)((char*)(int)this + 4) = (int)(int)(v_l8 * 12 + (int)*(int*)(char*)(int)this);
+        mpEnd = (T12*)((int)(v_l8 * 12 + (int)mpBegin));
     }
     return *this;
 }
@@ -2368,9 +2399,8 @@ TripleVector& TripleVector::operator=(const TripleVector& x)
 // ---------------------------------------------------------------------------
 // ChartRowVector destructor (0x0050e290), byte-exact lifted form.
 // ---------------------------------------------------------------------------
-struct C_0050f070 { int FUN_0050f070(); };                                     // 0x0050f070
 #pragma pack(push, 1)
-struct Fr0_0050e290 {
+struct RowVectorDtorFrame {
     int dead0[3];
     int v_l28;
     int v_l24;
@@ -2380,22 +2410,22 @@ struct Fr0_0050e290 {
 #pragma pack(pop)
 __forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) operator delete[]((void*)((unsigned int)(p))); }
 
-struct D_0050e290 { void FUN_0050e290(); };
+struct D_0050e290 : VecBase { void FUN_0050e290(); };
 
 // @ 0x0050e290
 void D_0050e290::FUN_0050e290()
 {
-    Fr0_0050e290 fb;
-    fb.v_l28 = (int)(int)*(int*)((char*)(int)this + 4);
-    fb.v_l24 = (int)(int)*(int*)(char*)(int)this;
+    RowVectorDtorFrame fb;
+    fb.v_l28 = *(int*)((char*)this + 4);
+    fb.v_l24 = *(int*)(int)this;
     for (; (unsigned int)fb.v_l24 < (unsigned int)fb.v_l28; fb.v_l24 = fb.v_l24 + 100) {
-        fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
+        fb.v_l8 = *(int*)fb.v_l24;
         for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 4) {
         }
         ((StrWriter*)fb.v_l24)->Free();
         il2c_d_FUN_00f47380(fb.v_l24, 0);
     }
-    ((C_0050f070*)(int)this)->FUN_0050f070();
+    this->VecBase::~VecBase();
     return;
 }
 
@@ -2436,14 +2466,14 @@ extern "C" int* Unique(int* first, int* last) throw(...)
 }
 
 // @ 0x0050e570
-Vec2f* AddTo2(Vec2f* out, const Vec2f* a)
+cSPVector2& operator+=(cSPVector2& a, const cSPVector2& b)
 {
     Vec2f r;
-    r.x = out->x + a->x;
-    r.y = out->y + a->y;
-    out->x = r.x;
-    out->y = r.y;
-    return out;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    a.x = r.x;
+    a.y = r.y;
+    return a;
 }
 
 // ranges up to this many elements go straight to insertion sort (EASTL kQuickSortLimit)

@@ -65,22 +65,24 @@ struct Mutex
     __declspec(noinline) Mutex* ctor0(int a, char b);   // 0x011ec260
 };
 
-// A counting semaphore.  Init/Wait/Post live out of this file.
-struct Semaphore
+// rw::core::thread::Semaphore and its helpers (rwsemaphore.cpp).
+namespace rw { namespace core { namespace thread {
+class Semaphore
 {
+public:
     int  mHandle;         // +0
     int  mCount;          // +4
     int  mWaiters;        // +8
     char mIntra;          // +0xc
-
-    __declspec(noinline) unsigned char Init(void const *name);   // 0x011ed400
-    __declspec(noinline) unsigned int Wait(unsigned int *timeout);   // 0x011ed470
-    __declspec(noinline) unsigned int Post(int count);      // 0x011ed520
-    __declspec(noinline) Semaphore *ctor0(StreamName const *a, bool b);   // 0x011ed5d0
+    unsigned char Init(void const *name);              // 0x011ed400
+    unsigned int Wait(unsigned int *timeout);          // 0x011ed470
+    unsigned int Post(int count);                      // 0x011ed520
+    Semaphore *ctor0(StreamName const *a, bool b);     // 0x011ed5d0
 };
-
-struct StreamList { void teardown(); };
-
+void __fastcall CloseHandleIfSet(void** handle);       // 0x011ed3f0
+} } }
+using rw::core::thread::Semaphore;
+using rw::core::thread::CloseHandleIfSet;
 // The scheduler condition object: a count @+0, waiter count @+4, spin count @+8,
 // two semaphores @+0xc/@+0x1c and an embedded Mutex @+0x2c.
 struct EAWaitObj
@@ -217,8 +219,8 @@ Mutex* Mutex::ctor0(int a, char b)
 void __fastcall f_011ec2d0(char* self)
 {
     ((Mutex*)(self + 0x2c))->Destroy();
-    ((StreamList*)(self + 0x1c))->teardown();
-    ((StreamList*)(self + 0xc))->teardown();
+    CloseHandleIfSet((void**)(self + 0x1c));
+    CloseHandleIfSet((void**)(self + 0xc));
 }
 
 // @ 0x011ec2f0

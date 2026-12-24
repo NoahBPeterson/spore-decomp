@@ -10,6 +10,7 @@
 #include "SP/cISPCreatureAnimWorld.h"
 #include "SP/cISPPaletteItemUI.h"
 #include "SP/cPropertyList.h"
+#include "SP/cDirectPropertyList.h"
 #include "SP/cSPPaletteInfo.h"
 #include "SP/cSPPaletteItem.h"
 #include "SP/cSPPaletteItemRollover.h"
@@ -266,12 +267,17 @@ void* CreateSwatchCamera();              // 0x005a4150
 namespace SP {
 class cSPPaletteItemRolloverRC {
  public:
-  cSPPaletteItemRolloverRC(bool swatch);  // 0x005ed360
   virtual int AddRef();
   virtual int Release();
   PV(2) PV(3) PV(4) PV(5) PV(6)
   virtual void Initialize();  // +0x1c
-  uint32_t pad[0x31];
+};
+}
+namespace SP {
+class cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/SPPaletteItemRollover.cpp
+ public:
+  cSPPaletteItemRollover_s005e_cf80(bool swatch);  // 0x005ed360
+  uint32_t pad[0x32];
 };
 }
 namespace SP {
@@ -305,21 +311,20 @@ class cRenderMgr { public: int GetRenderer(); };  // 0x006c10e0
 namespace SP {
 extern "C" cRenderMgr* __cdecl Canvas_0067cad0() throw(...);      // 0x0067cad0
 }
-namespace SP {
-class cSPUICursorManager {
- public:
+struct CursorTableView {  // defined in Spui/SPUICursorManager.cpp
   bool AddCursor(unsigned int id, wchar_t const *name, bool a, int b, int c);  // 0x00802050
 };
+namespace SP {
+class cSPUICursorManager;
 }
 namespace SP { class cSPUICursorManager; cSPUICursorManager* CursorManager(); }
 namespace SP {
 struct AppPropertiesData { char pad[0x118]; int mDebugBlock; };
 }
 namespace SP {
-struct AppProperties { char pad[0x3c]; AppPropertiesData* mpData; };
 }
 namespace SP {
-extern AppProperties* sAppProperties;  // 0x015fd918
+extern cDirectPropertyList* sAppProperties;  // 0x015fd918
 }
 namespace SP {
 class cSPSwatchManager : public EA::RefCountTemplate_s005e_f440<int> {
@@ -346,13 +351,13 @@ extern "C++" void RBTreeInsert(eastl::rbtree_node_base_s005e_f440* pNode, eastl:
 namespace SP {
 void cSPSwatchManager::Init()
 {
-  mSwatchRollover = new ("Editor", 0, 0, 0, 0) cSPPaletteItemRolloverRC(true);
+  mSwatchRollover = (cSPPaletteItemRolloverRC*)new ("Editor", 0, 0, 0, 0) cSPPaletteItemRollover_s005e_cf80(true);
   mSwatchRollover->Initialize();
-  mModelRollover = new ("Editor", 0, 0, 0, 0) cSPPaletteItemRolloverRC(true);
+  mModelRollover = (cSPPaletteItemRolloverRC*)new ("Editor", 0, 0, 0, 0) cSPPaletteItemRollover_s005e_cf80(true);
   mModelRollover->Initialize();
   int renderer = Canvas_0067cad0()->GetRenderer();
   mpCreatureAnimWorld = ShadowWorld()->CreateAnimWorld(L"SwatchManager");
-  if (sAppProperties->mpData->mDebugBlock)
+  if (((AppPropertiesData*)sAppProperties->mDirectProps)->mDebugBlock)
     ShadowWorld()->SetDebugFlag(0x4373c4f);
   mpCreatureAnimWorld->Initialize(renderer, true, true, 0, 0);
   mCameraManager = CreateCameraManager();
@@ -361,7 +366,7 @@ void cSPSwatchManager::Init()
     mCameraManager->RegisterCamera(0xfcc521, CreateSwatchCamera);
     mCameraManager->Initialize();
   }
-  SP::CursorManager()->AddCursor(0x648fbf1, L"cursor-grab_open", true, 0, 0);
-  SP::CursorManager()->AddCursor(0x6493807, L"cursor-grab_close", true, 0, 0);
+  ((CursorTableView*)SP::CursorManager())->AddCursor(0x648fbf1, L"cursor-grab_open", true, 0, 0);
+  ((CursorTableView*)SP::CursorManager())->AddCursor(0x6493807, L"cursor-grab_close", true, 0, 0);
 }
 }  // namespace SP

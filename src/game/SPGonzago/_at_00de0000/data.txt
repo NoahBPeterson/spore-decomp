@@ -1,1 +1,2 @@
 015a3b90 gPanelMessageIds
+016a1348 g_CBEnabled

@@ -145,7 +145,7 @@ class cSPPalettePage_s005c_1d70 {
   PV(0)
   virtual int AddRef();
   virtual int Release();
-  void Shutdown();  // FUN_005c7ed0
+  void Shutdown();  // 0x005c7ed0
   char pad04[0x58 - 4];
   uint32_t mSequenceNumber;  // +0x58
   uint32_t mPackID;          // +0x5c
@@ -175,12 +175,13 @@ void* __cdecl operator new(unsigned int, const char*, int, int, int, int);  // 0
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 namespace EA {
 namespace Thread {
-class Mutex_s0093_6090 {
+struct MutexParameters;
+class Mutex_s0092_15c0 {
 public:
-    void Construct(int a, int b);
-    void Destroy();
-    void Lock(const void* name);  // 0x009221b0 (EA::Thread::Mutex::Lock)
-    void Unlock();  // 0x00922270 (EA::Thread::Mutex::Unlock)
+    Mutex_s0092_15c0() {}
+    Mutex_s0092_15c0(const MutexParameters* p, bool bDefault);  // 0x009222a0
+    __forceinline void Construct(int, int) { this->Mutex_s0092_15c0::Mutex_s0092_15c0(0, true); }
+    __forceinline void Destroy() { ((Mutex*)this)->~Mutex(); }  // 0x00922130
     char mData[0x30];
 };
 }
@@ -194,7 +195,7 @@ struct ILibraryCommand {
     virtual bool v11() = 0;                                       // +0x10
     virtual char v14(int) = 0;                                    // +0x14
     virtual char v18(int) = 0;                                    // +0x18
-    virtual int  IsLoaded();                                  // +0x1c
+    virtual int  IsLoaded() = 0;                              // +0x1c
     virtual char CanReload() = 0;                                 // +0x20
     virtual void v24(void*, void*) = 0;                           // +0x24
     virtual void v28() = 0;                                       // +0x28
@@ -263,7 +264,7 @@ public:
     CommandHandlerVector mHandlers;   // +0x1c
     int    m28;             // +0x28
     int    m2c;             // +0x2c
-    Thread::Mutex_s0093_6090 mMutex;   // +0x30
+    Thread::Mutex_s0092_15c0 mMutex;   // +0x30
 
     void Construct(uint32_t a, uint32_t b);
     bool Load();                                  // 0x009365E0
@@ -286,7 +287,7 @@ struct ObjectVector {
     void* mpEnd;     // +0x04
     void* mpCap;     // +0x08
     void erase(void* first, void* last);   // 0x00d018d0 (equiv t2)
-    void Destruct();   // 0x005c7f10 (equiv t3)
+    void DtorSharedLibVec();   // 0x005c7f10 (equiv t3)
     void push_back_impl(void* value);
     void insert_pair(void* pos, void* value);   // 0x009a0c50 (8-byte elements)
     void insert_slot(void* pos, void* value);   // 0x00936a20 (4-byte elements)
@@ -421,7 +422,7 @@ class cSPPalettePage_s005c_7500 : public EA::RefCountVTemplate_s005c_7500<int>, 
  public:
   cSPPalettePage_s005c_7500();
   virtual ~cSPPalettePage_s005c_7500();
-  void Shutdown();  // 0x005c7ed0
+  __declspec(noinline) void Shutdown();  // 0x005c7ed0
   int GetItemIndex(int itemIndex);  // 0x005c7f00
   void ProcessPagePart(const EA::ResourceMan::Key_s005c_7500& pageName,
                        const EA::ResourceMan::Key_s005c_7500& moduleName,
@@ -453,6 +454,8 @@ class cSPPalettePage_s005c_7500 : public EA::RefCountVTemplate_s005c_7500<int>, 
   int mField6c;                // +0x6c
   eastl::sp_vector0<AutoRefCount_s005c_7500<cSPPaletteItem_s005c_7500> > mItems;  // +0x70
 };
+// the palette category shuts its pages down through this retail body (0x005c7ed0)
+inline void cSPPalettePage_s005c_1d70::Shutdown() { ((cSPPalettePage_s005c_7500*)this)->Shutdown(); }
 }
 namespace SP {
 struct SwatchInfo {
@@ -739,11 +742,9 @@ bool EA::SharedLibraryRegistry::RemoveLibrary(EA::SharedLibrary* lib, bool flag)
 // Types of the lifted 0x00936820 implementation (kept machine-shaped: the bytes are the match).
 struct il2c_vc0 { virtual void s0(); virtual void s1(); };
 struct il2c_vc1 { virtual void s0(); virtual void s1(); virtual void s2(); };
-extern "C" unsigned char g_0143e98c[]; // 0x0143e98c, same object as gpRegistryMutexName
-struct C_009221b0 { void FUN_009221b0(unsigned int); };
 
 // @ 0x00936820
-extern "C" int __fastcall FUN_00936820(char* self, int edx_unused, int a4, int a8)
+unsigned int EA::SharedLibraryRegistry::GetLibraries(EA::AutoRefCount<EA::SharedLibrary>* const a4, unsigned int a8)
 {
     int t1004;
     int t1005;
@@ -771,11 +772,11 @@ extern "C" int __fastcall FUN_00936820(char* self, int edx_unused, int a4, int a
     int t1045;
     int t1049;
     int t1054;
-    t1004 = (int)((int)(self));
+    t1004 = (int)this;
     if ((int)(a4) == (int)0) {
         t1005 = (int)(t1004 + (int)32);
         t1006 = (int)(t1005);
-        ((C_009221b0*)(t1006))->FUN_009221b0((unsigned int)((int)g_0143e98c));
+        ((EA::Thread::Mutex*)(t1006))->Lock(*(unsigned int const *)&EA::gpRegistryMutexName);
         t1010 = (int)(*(int*)((char*)(t1004) + 12));
         t1011 = (int)(t1010 - (int)*(int*)((char*)(t1004) + 8));
         t1012 = (int)(t1005);
@@ -787,7 +788,7 @@ extern "C" int __fastcall FUN_00936820(char* self, int edx_unused, int a4, int a
     t1022 = (int)(t1004 + (int)32);
     t1023 = (int)(t1022);
     v_l8 = (int)(t1022);
-    ((C_009221b0*)(t1023))->FUN_009221b0((unsigned int)((int)g_0143e98c));
+    ((EA::Thread::Mutex*)(t1023))->Lock(*(unsigned int const *)&EA::gpRegistryMutexName);
     t1027 = (int)(*(int*)((char*)(t1004) + 12));
     t1028 = (int)(t1027 - (int)*(int*)((char*)(t1004) + 8));
     t1029 = (int)((int)(a8));
@@ -835,7 +836,7 @@ namespace EA {
     void* mpEnd;     // +0x04
     void* mpCap;     // +0x08
     cVectorBase() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    void Destruct();   // 0x005c7f10
+    void DtorSharedLibVec();   // 0x005c7f10
 }; namespace EA { using ::cVectorBase;
 class SharedLibraryRegistry_s009368f0 {
 public:
@@ -843,7 +844,7 @@ public:
     int m04;                                  // +0x04
     cVectorBase mSharedLibraries;  // +0x08
     int m14, m18, m1c;                        // +0x14 .. +0x1c
-    Thread::Mutex_s0093_6090 mMutex;          // +0x20
+    Thread::Mutex_s0092_15c0 mMutex;          // +0x20
     SharedLibraryRegistry_s009368f0();           // 0x009368f0
     void* scalar_deleting_destructor(uint8_t f); // 0x00936920
 };
@@ -860,7 +861,7 @@ void* EA::SharedLibraryRegistry_s009368f0::scalar_deleting_destructor(uint8_t f)
 {
     *(void**)this = (void*)g_143e9d8;
     mMutex.Destroy();
-    mSharedLibraries.Destruct();
+    mSharedLibraries.DtorSharedLibVec();
     if (f & 1)
         EASTL_allocator_deallocate(this);
     return this;

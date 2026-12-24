@@ -1,6 +1,15 @@
 // Functions near 0x004c0410 whose own source file is not known yet.
-struct C_004c10e0 { int FUN_004c10e0(unsigned int, unsigned int, unsigned int); };
-struct C_00514750 { int FUN_00514750(unsigned int, unsigned int); };
+namespace eastl {
+template <class T> class vector_s004c_10e0 {
+public:
+    void DoInsertValues(T* position, unsigned int n, const T& value);
+};
+template <> void vector_s004c_10e0<bool>::DoInsertValues(bool* position, unsigned int n, const bool& value);
+template <class T> class vector_s00513930 {
+public:
+    T* erase(T* first, T* last);
+};
+}
 #pragma pack(push, 1)
 struct Fr0_004c0410 {
     int dead0[4];
@@ -22,9 +31,9 @@ void D_004c0410::FUN_004c0410(int a4)
         fb.v_l5 = (unsigned char)0;
         fb.v_l16 = (int)(int)(a4 - (int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this));
         fb.v_l12 = (int)(int)*(int*)((char*)(int)this + 4);
-        ((C_004c10e0*)(int)this)->FUN_004c10e0((unsigned int)fb.v_l12, (unsigned int)fb.v_l16, (unsigned int)(int)(int)&fb.v_l5);
+        ((eastl::vector_s004c_10e0<bool>*)this)->DoInsertValues((bool*)fb.v_l12, (unsigned int)fb.v_l16, *(const bool*)&fb.v_l5);
     } else {
-        ((C_00514750*)(int)this)->FUN_00514750((unsigned int)(int)((int)*(int*)(char*)(int)this + a4), (unsigned int)(int)*(int*)((char*)(int)this + 4));
+        ((eastl::vector_s00513930<unsigned char>*)this)->erase((unsigned char*)((int)*(int*)(char*)(int)this + a4), (unsigned char*)*(int*)((char*)(int)this + 4));
     }
     return;
 }
@@ -40,9 +49,9 @@ void CmdQueue::ResizeBuffer(unsigned int a4)
         fb.v_l5 = (unsigned char)0;
         fb.v_l16 = (int)(int)(a4 - (int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this));
         fb.v_l12 = (int)(int)*(int*)((char*)(int)this + 4);
-        ((C_004c10e0*)(int)this)->FUN_004c10e0((unsigned int)fb.v_l12, (unsigned int)fb.v_l16, (unsigned int)(int)(int)&fb.v_l5);
+        ((eastl::vector_s004c_10e0<bool>*)this)->DoInsertValues((bool*)fb.v_l12, (unsigned int)fb.v_l16, *(const bool*)&fb.v_l5);
     } else {
-        ((C_00514750*)(int)this)->FUN_00514750((unsigned int)(int)((int)*(int*)(char*)(int)this + a4), (unsigned int)(int)*(int*)((char*)(int)this + 4));
+        ((eastl::vector_s00513930<unsigned char>*)this)->erase((unsigned char*)((int)*(int*)(char*)(int)this + a4), (unsigned char*)*(int*)((char*)(int)this + 4));
     }
     return;
 }
@@ -55,9 +64,9 @@ template <> void SpVector<unsigned char>::resize(unsigned int a4)
         fb.v_l5 = (unsigned char)0;
         fb.v_l16 = (int)(int)(a4 - (int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this));
         fb.v_l12 = (int)(int)*(int*)((char*)(int)this + 4);
-        ((C_004c10e0*)(int)this)->FUN_004c10e0((unsigned int)fb.v_l12, (unsigned int)fb.v_l16, (unsigned int)(int)(int)&fb.v_l5);
+        ((eastl::vector_s004c_10e0<bool>*)this)->DoInsertValues((bool*)fb.v_l12, (unsigned int)fb.v_l16, *(const bool*)&fb.v_l5);
     } else {
-        ((C_00514750*)(int)this)->FUN_00514750((unsigned int)(int)((int)*(int*)(char*)(int)this + a4), (unsigned int)(int)*(int*)((char*)(int)this + 4));
+        ((eastl::vector_s00513930<unsigned char>*)this)->erase((unsigned char*)((int)*(int*)(char*)(int)this + a4), (unsigned char*)*(int*)((char*)(int)this + 4));
     }
     return;
 }
@@ -70,9 +79,9 @@ void VecCallee::resize(int a4)
         fb.v_l5 = (unsigned char)0;
         fb.v_l16 = (int)(int)(a4 - (int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this));
         fb.v_l12 = (int)(int)*(int*)((char*)(int)this + 4);
-        ((C_004c10e0*)(int)this)->FUN_004c10e0((unsigned int)fb.v_l12, (unsigned int)fb.v_l16, (unsigned int)(int)(int)&fb.v_l5);
+        ((eastl::vector_s004c_10e0<bool>*)this)->DoInsertValues((bool*)fb.v_l12, (unsigned int)fb.v_l16, *(const bool*)&fb.v_l5);
     } else {
-        ((C_00514750*)(int)this)->FUN_00514750((unsigned int)(int)((int)*(int*)(char*)(int)this + a4), (unsigned int)(int)*(int*)((char*)(int)this + 4));
+        ((eastl::vector_s00513930<unsigned char>*)this)->erase((unsigned char*)((int)*(int*)(char*)(int)this + a4), (unsigned char*)*(int*)((char*)(int)this + 4));
     }
     return;
 }

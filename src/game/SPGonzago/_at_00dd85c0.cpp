@@ -103,7 +103,8 @@ struct EventNode : rbtree_node_base {
     uint32_t mKey;          // +0x10
     EventSlot mValue;       // +0x14
 };
-rbtree_node_base* RBTreeIncrement_00921580(const rbtree_node_base* pNode);
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode* n);  // 0x00921580
 
 struct EventPair {                // pair<const uint32_t, AutoRefCount<cFeedbackEvent>>
     uint32_t first;
@@ -121,6 +122,9 @@ struct EventMap {
     EventNode** FUN_00dd6f50(EventNode** pOut, rbtree_node_base* pHint, const EventPair* pValue, bool bFlag);  // 0x00dd6f50
 };
 
+struct cSPUIEventLog_s00dd_7970 {  // defined in SPGonzago/SPUIEventLog.cpp
+    void Update(bool bForce);      // 0x00dd7970
+};
 struct cSPUIEventLog {
     uint32_t pad00[8];
     uint32_t mGlobalAlpha;          // +0x20
@@ -139,7 +143,6 @@ struct cSPUIEventLog {
                                int unused, void* userData);
     void Update(int param);                                           // 0x00dd8d80
     void SetVisibility(bool bVisible);                                // 0x00dd8da0
-    void FUN_00dd7970(int param);                                     // 0x00dd7970
 };
 
 class cWindowManager {
@@ -217,7 +220,7 @@ void cSPUIEventLog::SetVisibility(bool bVisible)
             pManager->SetVisible(1, 0);
         }
         for (rbtree_node_base* it = mEvents.mAnchor.mpNodeLeft; it != &mEvents.mAnchor;
-             it = RBTreeIncrement_00921580(it)) {
+             it = (rbtree_node_base*)RBTreeIncrement((RBNode*)it)) {
             cFeedbackEvent* pEvent = ((EventNode*)it)->mValue.mpObject;
             IWindow* pWindow = pEvent->mpItemLayout->FindWindowByID(0x35ee914, true);
             if (pWindow)
@@ -226,7 +229,7 @@ void cSPUIEventLog::SetVisibility(bool bVisible)
     }
     if (mpAnimator) {
         mpAnimator->Update();
-        FUN_00dd7970(1);
+        ((cSPUIEventLog_s00dd_7970*)this)->Update(true);
     }
 }
 

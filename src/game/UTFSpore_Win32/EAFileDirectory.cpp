@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "eastl/string.h"
 #include "EA/DateTime/DateTime.h"
 #include "EA/Allocator/ICoreAllocator.h"
 
@@ -51,7 +52,9 @@ struct WStr6 {
     wchar_t* mpEnd;        // +0x04
     wchar_t* mpCapacity;   // +0x08
     int      mAlloc;       // +0x0c
-    void assign(const wchar_t* b, const wchar_t* e);            // 0x00423650
+    void assign(const wchar_t* b, const wchar_t* e) {           // 0x00423650
+        ((eastl::basic_string<wchar_t>*)this)->assign(b, e);
+    }
     void append(const wchar_t* s);                              // 0x005c3d90
     void insert(wchar_t* p, unsigned n, wchar_t c);
     void insert(wchar_t* p, const wchar_t* first, const wchar_t* last);   // 0x005f7da0
@@ -77,7 +80,7 @@ struct WStr6 {
 extern "C" void     FillN_00674170(wchar_t* p, unsigned n, wchar_t c) throw(...);                         // 0x00674170
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* operator new[](unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-extern const char kStringName[];   // 0x013f2150  "EASTL"
+extern "C" char const kEastlTag[];   // 0x013f2150
 struct ICoreAllocator {
     virtual void  v0();
     virtual void  v1();
@@ -159,7 +162,7 @@ struct Deque {
     void DoReallocPtrArray(unsigned nAdditional, int side);
 };
 static inline const unsigned& max_alt(const unsigned& a, const unsigned& b) { return a < b ? b : a; }
-void EnsureTrailingPathSeparator(wchar_t* path, int len);  // 0x0092fe00
+extern "C" void EnsureTrailingPathSeparator(wchar_t* path, int len);  // 0x0092fe00
 static inline void CopyW(wchar_t* d, const wchar_t* s) {
     do {
     } while ((*d++ = *s++) != 0);
@@ -174,6 +177,7 @@ static __forceinline unsigned StrLen16(const wchar_t* s) {
 // ---- items of slice s0092e3d0 end
 
 // ---- items of slice s0092f220 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct Deque;
 namespace EA {
 namespace IO {
 class DirectoryIterator { public:
@@ -182,6 +186,8 @@ class DirectoryIterator { public:
     unsigned short* mpBaseDirectory;// +8
     uint32_t mBaseDirectoryLength;  // +0xc
 
+    unsigned Read(const wchar_t* dir, ::Deque* list, const wchar_t* pattern, unsigned flags,
+                  unsigned maxCount, bool wantTimes);  // 0x0092ef40
     uint32_t ReadRecursive(const unsigned short* pDir, void* pList, const unsigned short* pFilter,
                            uint32_t flags, char c6, char c7, uint32_t maxDepth, void* p9);
 };  // namespace EA::IO
@@ -347,7 +353,7 @@ __declspec(noinline) void WStr6::insert(wchar_t* p, unsigned n, wchar_t c)
             const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
             const unsigned nOldCapacity = (unsigned)((mpCapacity - mpBegin) - 1);
             const unsigned nLength = MaxAlt0092ea90(GetNewCapacity0092ea90(nOldCapacity), nOldSize + n) + 1;
-            wchar_t* const pNewBegin = (wchar_t*)operator new[](nLength * sizeof(wchar_t), kStringName, 0, 0, kEastlAllocFile, 0xd1);
+            wchar_t* const pNewBegin = (wchar_t*)operator new[](nLength * sizeof(wchar_t), kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
             wchar_t* pNewEnd = UninitializedCopy0092ea90(mpBegin, p, pNewBegin);
             pNewEnd = FillNew0092ea90(pNewEnd, n, c);
             pNewEnd = UninitializedCopy0092ea90(p, mpEnd, pNewEnd);
@@ -427,7 +433,7 @@ __declspec(noinline) void Deque::push_back()
 }
 
 // @ 0x0092ef40
-unsigned __stdcall DirectoryIteratorRead(const wchar_t* dir, Deque* list, const wchar_t* pattern, unsigned char flags, unsigned maxCount, bool wantTimes)
+unsigned DirectoryIterator::Read(const wchar_t* dir, Deque* list, const wchar_t* pattern, unsigned flags, unsigned maxCount, bool wantTimes)
 {
     EntryFindData scratch;
     unsigned n = 0;
@@ -501,7 +507,7 @@ uint32_t DirectoryIterator::ReadRecursive(const unsigned short* pDirU, void* pLi
     }
     if ((flags & 2) != 0 && (c6 != 0 || newIndex > 1)) {
         if (mnListSize < maxDepth) {
-            int n = DirectoryIteratorRead(pDir, list, pFilter, 2, maxDepth - mnListSize, p9 != 0);
+            int n = Read(pDir, list, pFilter, 2, maxDepth - mnListSize, p9 != 0);
             DequeIter it = list->mItEnd;
             it += -n;
             while (it.mpCurrent != list->mItEnd.mpCurrent) {
@@ -530,7 +536,7 @@ uint32_t DirectoryIterator::ReadRecursive(const unsigned short* pDirU, void* pLi
     if (mnListSize < maxDepth) {
         // the directories found here, scanned one by one below
         Deque dirs(list->mpAllocator, list->mpName);
-        DirectoryIteratorRead(pDir, &dirs, 0, 1, 0x100000, p9 != 0);
+        Read(pDir, &dirs, 0, 1, 0x100000, p9 != 0);
         DequeIter it = dirs.mItBegin;
         wchar_t buf[0x100];
         while (it.mpCurrent != dirs.mItEnd.mpCurrent) {

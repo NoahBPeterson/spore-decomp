@@ -6,11 +6,11 @@
 ../src/game/RenderWare/rwfiledevice.cpp  ?unlink@RequestList@@QAEEPAX0@Z  011e5e00  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwfiledevice.cpp  ??0StreamSubObject@@QAE@PAXI@Z  011e5e90  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwfiledevice.cpp  ??1StreamSubObject@@QAE@XZ  011e5f20  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/RenderWare/rwfiledevice.cpp  _FUN_011e5ff0  011e5ff0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwfiledevice.cpp  ?DeviceGetInstance@@YAPAUStreamSync@@PBDH@Z  011e5ff0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwfiledevice.cpp  ?insertRequest@StreamFile@@QAEPAXPAX@Z  011e60b0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwfiledevice.cpp  ?openRecord@StreamFile@@QAEXXZ  011e62b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwfiledevice.cpp  ?queueRequest@StreamFile@@QAEXPAX@Z  011e6340  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/RenderWare/rwfiledevice.cpp  ?StreamImpl_cancelRequest@@YIXPAXH0I@Z  011e6450  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwfiledevice.cpp  ?cancelRequest@StreamFile@@QAEXPAXI@Z  011e6450  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwfiledevice.cpp  ?filesys_create@@YAPAXPAX@Z  011e5cd0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwfiledevice.cpp  ?filesys_destroy@@YAXXZ  011e5d30  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwfiledevice.cpp  ?filesys_init@@YIXPAX@Z  011e5a10  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

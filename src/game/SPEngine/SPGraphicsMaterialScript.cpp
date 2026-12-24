@@ -54,9 +54,9 @@ class cTuningEntryVector {
   cTuningEntry* mpEnd;     // +0x04
   cTuningEntry* mpCap;     // +0x08
 
-  cTuningEntry* EraseRange(cTuningEntry* pFirst, cTuningEntry* pLast);   // 0x01041220
+  __declspec(noinline) cTuningEntry* EraseRange(cTuningEntry* pFirst, cTuningEntry* pLast);   // 0x01041220
   void Insert(cTuningEntry* pPos, const cTuningEntry& value);           // 0x01041280
-  void PushDefault();                                                  // 0x010413b0
+  __declspec(noinline) void PushDefault();                             // 0x010413b0
 
   ~cTuningEntryVector() { FreeBuffer(); }
   void FreeBuffer() {
@@ -277,9 +277,12 @@ struct ShaderInfoVector_s010414c0 {
     ShaderDataInfo_s010414c0* mpBegin;
     ShaderDataInfo_s010414c0* mpEnd;
     ShaderDataInfo_s010414c0* mpCapacity;
-    ShaderDataInfo_s010414c0* erase(ShaderDataInfo_s010414c0* first, ShaderDataInfo_s010414c0* last);   // 0x01041220
+    ShaderDataInfo_s010414c0* erase(ShaderDataInfo_s010414c0* first, ShaderDataInfo_s010414c0* last) {   // 0x01041220
+        return reinterpret_cast<ShaderDataInfo_s010414c0*>(reinterpret_cast<SP::cTuningEntryVector*>(this)->EraseRange(
+            reinterpret_cast<SP::cTuningEntry*>(first), reinterpret_cast<SP::cTuningEntry*>(last)));
+    }
     void reserve(uint32_t n);                                             // 0x01041170
-    void push_back();                                                     // 0x010413b0
+    void push_back() { reinterpret_cast<SP::cTuningEntryVector*>(this)->PushDefault(); }   // 0x010413b0
     void clear() { erase(mpBegin, mpEnd); }
 };
 

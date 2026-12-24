@@ -30,10 +30,11 @@ namespace rw {
 namespace audio {
 namespace core {
 // 0x1146ca0: the inherited base. It installs its own vftable and calls itself this constructor's first callee.
-}}} class CMpegBase {
+}}} struct CMpegBase_s01148050 { int AllocateSynth(int n); };   // 0x1148cf0, cmn/_at_01140000.cpp
+class CMpegBase {
 public:
     virtual ~CMpegBase();                 // vftable at +0x00
-    int AllocateSynth(int n);            // 0x1148cf0
+    __forceinline int AllocateSynth(int n) { return ((CMpegBase_s01148050*)this)->AllocateSynth(n); }
 }; namespace rw { namespace audio { namespace core { using ::CMpegBase;
 
 class CMpegLayer3Base : public CMpegBase {

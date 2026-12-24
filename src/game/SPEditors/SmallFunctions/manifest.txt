@@ -45,7 +45,7 @@
 ../src/game/SPEditors/SmallFunctions.cpp  _FUN_005e1fd0  005e1fd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SmallFunctions.cpp  ?RefreshLevel@PopupCalls@@QAEXXZ  005e2ca0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPEditors/SmallFunctions.cpp  ?Fn2cb0@VerbIcon_s005e_2cb0@@QAEPAURollover@@XZ  005e2cb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEditors/SmallFunctions.cpp  ?SetIgnoreKeyPress@cSPEditorVerbIconTray_s005e_5ee0@@QAEX_N@Z  005e5ee0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SmallFunctions.cpp  ?SetIgnoreKeyPress@cSPEditorVerbIconTray_s005e_5d40@SP@@QAEX_N@Z  005e5ee0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SmallFunctions.cpp  ?SetPlannerMode@cSPSwatch_s005f_21c0@@QAEX_N@Z  005f21c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SmallFunctions.cpp  ?SetShowName@cSPSwatch_s005f_2260@@QAEX_N@Z  005f2260  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SmallFunctions.cpp  ?SetColorId@cSPSwatch_s005f_2270@@QAEXI@Z  005f2270  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

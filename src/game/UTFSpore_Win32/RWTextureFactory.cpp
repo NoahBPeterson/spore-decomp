@@ -19,7 +19,21 @@ struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     char AttachA(void*);  // 0x0087ce00
     void DestroyA();  // 0x0087d070
     int CallA(int);  // 0x0087ced0
+    bool ReadA(int, int, int);  // 0x0087cf00
+    bool ReadB(int, int, int);  // 0x0087d030
+    bool OpenByIdA(int, int*);  // 0x0087d0b0
 };
+Stream* __fastcall Stream_CtorB(Stream* self);  // 0x0087cf40
+struct Locked;  // RenderWare/rwgdrvrast.cpp
+struct Raster_s011e_ec00 {
+    Raster_s011e_ec00* Lock(unsigned int lockFlags, unsigned char level, Locked& locked);  // 0x011ef750
+    Raster_s011e_ec00* Unlock(Locked& locked);                                             // 0x011ef880
+};
+namespace mig_00927be0 {
+struct cSPMemPool_s00927be0 {
+    void* LockedAligned(int, int, int, int, int, int, int, int);  // 0x00928a30
+};
+}
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_13ebcdc[];
@@ -32,7 +46,6 @@ extern "C" long _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long _InterlockedExchange(volatile long*, long);
 extern "C" void* g_16c8b44;
 extern "C" void* FUN_011f0220(void* out, int w, int h, int a, int b, int fmt);   // cdecl, descriptor builder
-extern "C" void* FUN_011efeb0(void* raster, int w, int h, int a, int b, int fmt); // rw::graphics::Raster::Initialize
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
 
 // ---- items of slice s00997f50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -43,7 +56,16 @@ extern "C" char g_14469f0[];
 extern "C" char g_1446a3c[];
 extern "C" long _InterlockedExchange(volatile long*, long);
 extern "C" void* g_16c8b44;
-namespace rw { namespace graphics { struct RasterReceiver { void D3D9ReleaseResources(); }; }} using ::rw::graphics::RasterReceiver;
+namespace rw { namespace graphics {
+struct MemoryResource;
+class RasterReceiver {
+public:
+    void D3D9ReleaseResources();                                                      // 0x011eff60
+    bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level);      // 0x011f0440
+    static RasterReceiver* Initialize(const MemoryResource&, unsigned short, unsigned short,
+                                      unsigned char, int, unsigned int);              // 0x011efeb0
+};
+}} using ::rw::graphics::RasterReceiver;
 struct Mgr   { };
 struct Misc34 {
     int  AsInterface(int iid);     // 0x998100
@@ -59,22 +81,21 @@ struct RWTexFactory {
 };
 #define VF(o, off, sig) ((sig)(*(void***)(o))[(off) / 4])
 extern "C" void* FUN_011f0220(void* out, int w, int h, int a, int b, int fmt);   // cdecl, descriptor builder
-extern "C" void* FUN_011efeb0(void* raster, int w, int h, int a, int b, int fmt); // rw::graphics::Raster::Initialize
 struct ImgInfo { int pad[4]; int w; int h; int bpp; };   // +0x10 w, +0x14 h, +0x18 bpp
-struct ImgReader {
+struct ImgReader : Stream {
     unsigned s[5];
-    char   __thiscall Init(unsigned base, void* info);     // 0x87d0b0
-    char   __thiscall Copy(ImgInfo* img, void* buf, int n);// 0x87cf00
+    char Init(int base, int* info) { return OpenByIdA(base, info); }
+    char Copy(ImgInfo* img, void* buf, int n) { return ReadA((int)img, (int)buf, n); }
 };
 // defined in UTFSpore_Win32/_at_00870000.cpp and SmallFunctions.cpp (C linkage)
 extern "C" Stream* __fastcall Stream_CtorA(Stream* self) throw(...);   // 0x87cde0
 extern "C" void FUN_0087cef0(ImgInfo* img) throw(...);                 // 0x87cef0
 // retail calls this C thunk with the __thiscall register/stack shape (ECX = image reader, img on stack)
-typedef void (__thiscall *FreeImgFn)(ImgReader* self, ImgInfo* img);
-struct ImgWriter {
+typedef void (__thiscall *FreeImgFn)(void* self, ImgInfo* img);
+struct ImgWriter : Stream {
     unsigned s[5];
-    void   __thiscall ctor();                              // 0x87cf40
-    bool   __thiscall Write(void* hdr, void* buf, int n);  // 0x87d030
+    void ctor() { Stream_CtorB(this); }
+    bool Write(void* hdr, void* buf, int n) { return ReadB((int)hdr, (int)buf, n); }
 };
 struct RWTexResource {
     char pad0[4];
@@ -87,12 +108,17 @@ struct RWTexResource {
     unsigned short mH;   // +0x2c
     void InitTextureResources();   // 0x998250
 };
-struct LightMemPool { void* __thiscall LockedAligned(int a, int b, int c, int d, int e, int f, int g, int h); void Release(int); };  // 0x928a30
+struct LightMemPool : mig_00927be0::cSPMemPool_s00927be0 {
+    void Release(int);
+};
 extern "C" LightMemPool* g_memPool_16c8b44;
-struct RasterObj {
-    void*  __thiscall Lock(int mode, int a, void* info);   // 0x11ef750 (Raster*)
-    void   __thiscall Unlock(void* info);                  // 0x11ef880
-    void   __thiscall Destroy();                           // 0x11eff60
+struct RasterObj : Raster_s011e_ec00 {
+    void* Lock(int mode, int a, void* info)
+    {
+        return Raster_s011e_ec00::Lock(mode, a, *(Locked*)info);
+    }
+    void Unlock(void* info) { Raster_s011e_ec00::Unlock(*(Locked*)info); }
+    void Destroy() { ((rw::graphics::RasterReceiver*)this)->D3D9ReleaseResources(); }
 };
 struct PoolMgr { };         // 0x9276c0
 struct WriteHdr {
@@ -105,7 +131,9 @@ struct WriteHdr {
     char pad2[0x2a70 - 0x43c];
 };
 struct TexDesc { int fmt; int pad[2]; unsigned short w; unsigned short h; unsigned char bpp; };
-struct SpriteTex { void __thiscall Fill(void* buf, unsigned size, int a); };   // 0x11f0440
+struct SpriteTex : rw::graphics::RasterReceiver {
+    void Fill(void* buf, unsigned size, int a) { FillSpriteTexture(buf, size, a); }
+};
 // ---- items of slice s00997f50 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -196,16 +224,16 @@ void RWTexResource::InitTextureResources()
 {    if (mReader == 0)
         return;
     ImgReader rd;
-    Stream_CtorA((Stream*)&rd);
+    Stream_CtorA(&rd);
     char ok = 0;
     unsigned base = ((unsigned)VF(mReader, 0x10, int*(__thiscall*)(void*))(mReader)[1]) - 0x2f7d0000;
-    if (!((Stream*)&rd)->AttachA(VF(mReader, 0x18, void*(__thiscall*)(void*))(mReader))) {
-        ((Stream*)&rd)->DestroyA();
+    if (!rd.AttachA(VF(mReader, 0x18, void*(__thiscall*)(void*))(mReader))) {
+        rd.DestroyA();
         return;
     }
     int info;
     if (rd.Init(base, &info)) {
-        ImgInfo* img = ((ImgInfo*)((::Stream*)&rd)->CallA(0));
+        ImgInfo* img = (ImgInfo*)rd.CallA(0);
         if (img) {
             int desc[8];
             FUN_011f0220(desc, mW, mH, 1, 8, 0x15);
@@ -213,7 +241,7 @@ void RWTexResource::InitTextureResources()
             if (mem) {
                 int raster[4];
                 raster[0] = (int)mem; raster[1] = 0; raster[2] = 0; raster[3] = 0;
-                RasterObj* r = (RasterObj*)FUN_011efeb0(raster, mW, mH, 1, 8, 0x15);
+                RasterObj* r = (RasterObj*)((void*(*)(void*, int, int, int, int, int))&rw::graphics::RasterReceiver::Initialize)(raster, mW, mH, 1, 8, 0x15);
                 if (r) {
                     int lk[7];
                     if (r->Lock(2, 0, lk)) {
@@ -225,7 +253,7 @@ void RWTexResource::InitTextureResources()
                     }
                     if (!ok) {
                         r->Destroy();
-                        ((::LightMemPool*)g_memPool_16c8b44)->Release((int)(r));
+                        g_memPool_16c8b44->Release((int)(r));
                     }
                 }
             }
@@ -238,7 +266,7 @@ void RWTexResource::InitTextureResources()
         mReader = 0;
         VF(old, 8, void(__thiscall*)(void*))(old);
     }
-    ((Stream*)&rd)->DestroyA();}
+    rd.DestroyA();}
 
 struct TextureKey_009983d0 {
     unsigned int mInstance;
@@ -286,14 +314,14 @@ struct TextureContainer_009983d0 {
     virtual void Slot2();
     virtual TextureResource_009983d0* GetInterface(unsigned int type);   // +0x0c
 };
-struct ImageReader_009983d0 {
+struct ImageReader_009983d0 : Stream {
     int mData[5];
-    ImageReader_009983d0();   // 0x0087cde0
-    ~ImageReader_009983d0();   // 0x0087d070
-    bool Open(void* stream);   // 0x0087ce00
-    bool ReadHeader(unsigned int type, int* format);   // 0x0087d0b0
-    ImgInfo* GetImage(int level);   // 0x0087ced0
-    void FreeImage(ImgInfo* image);   // 0x0087cef0
+    ImageReader_009983d0() { Stream_CtorA(this); }
+    ~ImageReader_009983d0() { DestroyA(); }
+    char Open(void* stream) { return AttachA(stream); }
+    bool ReadHeader(int type, int* format) { return OpenByIdA(type, format); }
+    ImgInfo* GetImage(int level) { return (ImgInfo*)CallA(level); }
+    void FreeImage(ImgInfo* image) { ((FreeImgFn)&FUN_0087cef0)(this, image); }
 };
 // @ 0x009983d0
 bool EA::UTFWinTools::RWTextureFactory::ReadResource(EA::ResourceMan::Record * reader, EA::ResourceMan::Resource * container, void * a3, unsigned int a4)
@@ -358,8 +386,8 @@ bool EA::UTFWinTools::RWTextureFactory::WriteResource(EA::ResourceMan::Resource 
     hdr.bpp = d->bpp;
     if (d->fmt == 0x15)
         hdr.fmtFlag = 8;
-    ((Stream*)&wr)->AttachB(VF(stream, 0x18, void*(__thiscall*)(void*))(stream));
-    if (((Stream*)&wr)->OpenByIdB(b, 1)) {
+    wr.AttachB(VF(stream, 0x18, void*(__thiscall*)(void*))(stream));
+    if (wr.OpenByIdB(b, 1)) {
         int bits = hdr.bpp * hdr.h * hdr.w;
         unsigned size = bits / 8;
         void* buf = operator new[](size, "UTFWin/RWTextureFactory", 0, 0, 0, 0);
@@ -368,15 +396,15 @@ bool EA::UTFWinTools::RWTextureFactory::WriteResource(EA::ResourceMan::Resource 
         int rb = hdr.bpp * hdr.w;
         bool r = wr.Write(&hdr, buf, rb / 8);
         operator delete[](buf);
-        ((Stream*)&wr)->CloseB();
+        wr.CloseB();
         if (closeIt)
             VF(c, 0x14, void(__thiscall*)(void*))(c);
-        ((Stream*)&wr)->DestroyB();
+        wr.DestroyB();
         return r;
     }
     if (closeIt)
         VF(c, 0x14, void(__thiscall*)(void*))(c);
-    ((Stream*)&wr)->DestroyB();
+    wr.DestroyB();
     return false;
 }
 

@@ -126,11 +126,12 @@ void Write(EA::IO::IStream* s, const cSPSkinPaintFloodDescription_s0053_4cf0* d)
 }
 
 // ---- ArgScript command-list definitions of slice s00534cf0 (verbatim, in an anonymous namespace)
+extern wchar_t gEmptyString16[];                                             // 0x01667bac
+extern const char* const kFloodPaintNames[0x13];                             // 0x013f2980
 namespace {
 #define PADV(n) virtual void Pad##n();
 class cICommand;
 class cIBlockCommand;
-struct cArguments { const char** MainArguments(int) const; };
 struct cState { int mID; cState(int id) : mID(id) {} };
 
 struct cICommandList {
@@ -150,7 +151,7 @@ class cIParser : public cICommandList { public:
     virtual Vector3T ParseVector3(const char* s);                          // slot 44
 };
 class cICommand { public:
-    virtual void ParseLine(const cArguments& args) = 0;
+    virtual void ParseLine(const EA::ArgScript::cArguments& args) = 0;
 };
 class cCommandBase : public cICommand { public:
     cIParser* mParser; int mRefCount;
@@ -159,7 +160,7 @@ class cCommandBase : public cICommand { public:
 };
 class cIBlockCommand : public cICommandList { public: };
 struct EnumTable;
-char ParseEnum(const char* s, const EnumTable* table);                     // @ 0x840bb0
+extern "C" char ParseEnum(const char* s, const EnumTable* table);                     // @ 0x840bb0
 template<class T, class Base> struct cCommandStateT : public Base {
     T* mState;
     cCommandStateT() {}
@@ -174,9 +175,9 @@ class cBlockCommandBase : public cIBlockCommand { public:
 template<class T> class cBlockCommandT : public cCommandStateT<T, cBlockCommandBase> { public: cBlockCommandT() {} };
 struct cEffectsParserBase { virtual ~cEffectsParserBase(); uint32_t mData[2]; };
 class cEffectsParser : public cEffectsParserBase, public cState { public:
-    void AddDescription(const cArguments& args, const char* name, int type, void* desc); // @ 0xa6fc30
+    void AddDescription(const EA::ArgScript::cArguments& args, const char* name, int type, void* desc); // @ 0xa6fc30
 };
-struct cSPSkinPaintFloodEffectCommand : public cCommandT<cEffectsParser> { void ParseLine(const cArguments& args); };
+struct cSPSkinPaintFloodEffectCommand : public cCommandT<cEffectsParser> { void ParseLine(const EA::ArgScript::cArguments& args); };
 
 extern "C" __declspec(dllimport) int __cdecl _strnicmp(const char*, const char*, size_t);
 extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
@@ -198,7 +199,7 @@ struct cSPSkinPaintFloodEffectBlockCommand;
 template<class T> struct cPaintVariableCommand : public cCommandT<T> {
     int mVarNum;
     cPaintVariableCommand(int varNum) : mVarNum(varNum) {}
-    void ParseLine(const cArguments& args);
+    void ParseLine(const EA::ArgScript::cArguments& args);
 };
 struct PaintCompatB : public cICommand {
     cIParser* mParser; int mRefCount;
@@ -211,13 +212,13 @@ struct PaintCompatM : public PaintCompatB {
 struct cPaintVarBumpCommand : public PaintCompatM {
     int mVarNum;
     cPaintVarBumpCommand(int varNum) : mVarNum(varNum) {}
-    void ParseLine(const cArguments& args);
+    void ParseLine(const EA::ArgScript::cArguments& args);
 };
 struct cFloodHairFaceCameraCommand : public cCommandT<cSPSkinPaintFloodEffectBlockCommand> {
-    void ParseLine(const cArguments& args);
+    void ParseLine(const EA::ArgScript::cArguments& args);
 };
 struct cFloodDiffuseColorCommand : public cCommandT<cSPSkinPaintFloodEffectBlockCommand> {
-    void ParseLine(const cArguments& args);
+    void ParseLine(const EA::ArgScript::cArguments& args);
 };
 extern const char* kSPSkinPaintFloodName;                                  // @ 0x13f2a08
 
@@ -265,14 +266,11 @@ struct PaintRegistry {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
     virtual void Register(const char* name, void* cmd);    // +0x18 (ret 8)
 };
-void RegisterPaintEvalCommands(PaintRegistry* reg);                         // @ 0x535e40
-extern const char* const kFloodPaintNames[0x13];            // 0x013f2980
 
-extern char gEmptyString[];                                                 // @ 0x1667bac
 struct eastl_allocator { void deallocate(void* p, size_t) { delete[] (char*)p; } };
 struct eastl_basic_string {
     char* mpBegin; char* mpEnd; char* mpCapacity; eastl_allocator mAllocator;
-    eastl_basic_string() { mpBegin = gEmptyString; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    eastl_basic_string() { mpBegin = (char*)gEmptyString16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
     ~eastl_basic_string() { if ((mpCapacity - mpBegin) > 1) mAllocator.deallocate(mpBegin, mpCapacity - mpBegin); }
 };
 template<class T> struct EAAutoRefCount {
@@ -291,6 +289,7 @@ struct cSPSkinPaintFloodEffectBlockCommand : public cBlockCommandT<cEffectsParse
     void OnRegister(cIParser* parser, cState* state);
 };
 }  // anonymous namespace
+void RegisterPaintEvalCommands(PaintRegistry* reg);                         // @ 0x535e40
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
@@ -372,9 +371,9 @@ void cSPSkinPaintFloodEffectBlockCommand::OnRegister(cIParser* parser, cState* s
 }
 
 // @ 0x00534f80
-void cFloodDiffuseColorCommand::ParseLine(const cArguments& args)
+void cFloodDiffuseColorCommand::ParseLine(const EA::ArgScript::cArguments& args)
 {
-    const char** argv = args.MainArguments(1);
+    const char* const* argv = args.MainArguments(1);
     if (_strnicmp(argv[0], "color", 5) == 0 && isdigit((unsigned char)argv[0][5])) {
         uint32_t index = atol(argv[0] + 5) - 1;
         if (index >= 3) do { return; } while (0);
@@ -395,17 +394,17 @@ void cFloodDiffuseColorCommand::ParseLine(const cArguments& args)
 
 // @ 0x00535280
 template<class T>
-void cPaintVariableCommand<T>::ParseLine(const cArguments& args)
+void cPaintVariableCommand<T>::ParseLine(const EA::ArgScript::cArguments& args)
 {
-    const char** argv = args.MainArguments(1);
+    const char* const* argv = args.MainArguments(1);
     this->mState->mpDesc->mBlendModes[mVarNum] = ParseEnum(argv[0], &kBlendModeEnum);
 }
 template struct cPaintVariableCommand<cSPSkinPaintFloodEffectBlockCommand>;
 
 // @ 0x005352d0
-void cFloodHairFaceCameraCommand::ParseLine(const cArguments& args)
+void cFloodHairFaceCameraCommand::ParseLine(const EA::ArgScript::cArguments& args)
 {
-    const char** argv = args.MainArguments(1);
+    const char* const* argv = args.MainArguments(1);
     mState->mpDesc->mHairFaceCamera = mParser->ParseBool(argv[0]);
 }
 
@@ -472,9 +471,9 @@ cPaintVarEvalList_s0053_4cf0::cPaintVarEvalList_s0053_4cf0(const cPaintVarEvalLi
 }  // namespace nSPSkinner
 
 // @ 0x00535cc0
-void cSPSkinPaintFloodEffectCommand::ParseLine(const cArguments& args)
+void cSPSkinPaintFloodEffectCommand::ParseLine(const EA::ArgScript::cArguments& args)
 {
-    const char** argv = args.MainArguments(1);
+    const char* const* argv = args.MainArguments(1);
     mState->AddDescription(args, argv[0], 0x27, 0);
 }
 
@@ -504,10 +503,69 @@ void RegisterPaintEvalCommands(PaintRegistry* reg)
 }
 
 // ---- declarations of functions that belong to this object (moved from _at_00530000.cpp) ----
+namespace ns536d40 {
+struct cSPVector3_s53x {
+    float x, y, z;
+    cSPVector3_s53x() {}
+    cSPVector3_s53x(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; }
+    cSPVector3_s53x& operator=(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    float& operator[](uint32_t i) { return (&x)[i]; }
+};
+namespace EA { namespace ArgScript {
+class cIParser_s53x { public:
+#define PV(n) virtual void pv##n();
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
+    PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
+    PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37)
+    virtual float GetFloat(const char*);
+    PV(39) PV(40) PV(41)
+    virtual cSPVector3_s53x GetVector(const char*);
+#undef PV
+};
+class cICommand_s53x { public: virtual void AddRef(); virtual void Release(); virtual void Cast(); };
+class cCommandBase_s53x : public cICommand_s53x { public: cIParser_s53x* mParser; int mRefCount; };
+} }
+struct Entry16 {
+    float x, y, z;
+    uint8_t mByteC;
+    uint8_t mByteD;
+    uint16_t mWord;
+    float& operator[](int i) { return (&x)[i]; }
+};
+struct Entry20 {
+    float m[4];
+    uint8_t mA, mB, mC, mD;
+};
+struct Allocator { void* mpPool; void* mpReserved; };
+template <typename T>
+struct SimpleVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    Allocator mAllocator;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& operator[](uint32_t i) { return mpBegin[i]; }
+    void resize(uint32_t n, const T& value);
+    void push_back(const T& value);
+    void insert(T* position, uint32_t n, const T& value);
+};
+struct EntryVec {
+    SimpleVector<Entry16> mEntries;
+    SimpleVector<Entry20> mMods;
+    SimpleVector<float> mFloats;
+};
+class cPaintVarCommand : public EA::ArgScript::cCommandBase_s53x {
+public:
+    void* mpState;
+    uint8_t mSlot;
+};
+class cPaintVariableCommand : public cPaintVarCommand {
+public:
+    void FUN_00536d40(::EA::ArgScript::cArguments& args, const char* const* argv, int count);
+};
+} // namespace ns536d40
+
 namespace ns535d00 {
-extern const char* const kFloodPaintNames[0x13];
-
-
 extern float gPaintVec[3];
 extern float gPaintAxis[3];
 extern const char* const kPaintVarNames[14];
@@ -540,13 +598,8 @@ struct cIParser_s53x {
     virtual void p39(); virtual void p40(); virtual void p41();
     virtual Vector3T GetVector(const char* s);
 };
-class cArguments_s53x { public:
-    const char** MainArguments(size_t* pCount, int mn, int mx);
-    const char** MainArguments(int n);
-    const char** OptionArguments(const char* name, int n);
-    bool HasFlag(const char* name);
-    bool HasArgument(const char* name);
-    const char* operator[](int i);
+class cArguments_s53x : public EA::ArgScript::cArguments { public:
+    bool HasArgument(const char* name);                                  // 0x00837ee0
 };
 struct sp_vec_alloc { uint32_t mData[2]; };
 static inline void ResizeStackSlots() { uint32_t unused[6]; }
@@ -559,10 +612,9 @@ template<class T> struct sp_vector {
     size_t size() const { return (size_t)(mpEnd - mpBegin); }
     void push_back(const T& v);
     void resize(size_t n, const T& v);
-    void FUN_005375d0(T* position, size_t count, const T& value);
     void FUN_00548690(T* first, T* last);
     void insert(T* position, size_t count, const T& value) {
-        FUN_005375d0(position, count, value);
+        ((Vec16*)this)->DoInsert((Elem16*)position, count, (const Elem16&)value);
     }
 };
 struct cPaintVarEvalList_s53x {
@@ -597,7 +649,6 @@ struct cPaintVariableCommand : cCommandBase_s53x {
     cSPSkinPaintFloodEffectBlockCommand* mState;
     int mVarNum;
     void Execute(cArguments_s53x& args);
-    void FUN_00536d40(cArguments_s53x& a, const char** argv, int n);
 };
 struct cBlockCommandBase {
     virtual void v0();
@@ -639,14 +690,14 @@ static inline void PadSlots2_536b00() { uint32_t unused[2]; }
 void cPaintVariableCommand::Execute(cArguments_s53x& args)
 {
     size_t count;
-    const char** argv = args.MainArguments(&count, 0, 100);
+    const char* const* argv = args.MainArguments((int*)&count, 0, 100);
     cPaintVarEvalList_s53x* list;
     int modifier = mState->mCurrentModifier;
     if (modifier == 0xff) {
         if (_strnicmp(args[0], "vary", 4) == 0 || (int)count > 1 ||
             args.HasArgument("offset") || args.HasArgument("vary") ||
             args.HasArgument("scaleNorm") || args.HasArgument("scalePos")) {
-            FUN_00536d40(args, argv, (int)count);
+            ((ns536d40::cPaintVariableCommand*)this)->FUN_00536d40(args, argv, (int)count);
             return;
         }
     }
@@ -724,7 +775,7 @@ void cPaintAddVariableCommand::Execute(cArguments_s53x& args)
     a.mVarModIdx = 0x13;
     a.mCurveOffset = 0;
     int w = 0;
-    const char** h = args.MainArguments((size_t*)&w, 1, 4);
+    const char* const* h = args.MainArguments(&w, 1, 4);
     if (mState->mCurrentModifier != 0xff) {
         do { } while (0);
     }
@@ -797,7 +848,7 @@ void cPaintAddVariableCommand::Execute(cArguments_s53x& args)
 // @ 0x00536910
 void cPaintComparePositionCommand::Execute(cArguments_s53x& args)
 {
-    const char** h = args.MainArguments(3);
+    const char* const* h = args.MainArguments(3);
     cSPVector3_s53x p = mParser->GetVector(h[0]);
     float w = mParser->GetFloat(h[1]);
     float x = mParser->GetFloat(h[2]);
@@ -832,7 +883,7 @@ void cPaintComparePositionCommand::Execute(cArguments_s53x& args)
 // @ 0x00536b00
 void cPaintCompareNormalCommand::Execute(cArguments_s53x& args)
 {
-    const char** a = args.MainArguments(2);
+    const char* const* a = args.MainArguments(2);
     cSPVector3_s53x q = mParser->GetVector(a[0]);
     cSPVector3_s53x p = mParser->GetVector(a[1]);
     cPaintVarEvalList_s53x* n = mState->mpEvalList;
@@ -867,73 +918,6 @@ void cPaintCompareNormalCommand::Execute(cArguments_s53x& args)
 } // namespace ns535d00
 
 namespace ns536d40 {
-struct cSPVector3_s53x {
-    float x, y, z;
-    cSPVector3_s53x() {}
-    cSPVector3_s53x(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; }
-    cSPVector3_s53x& operator=(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; return *this; }
-    float& operator[](uint32_t i) { return (&x)[i]; }
-};
-namespace EA { namespace ArgScript {
-class cIParser_s53x { public:
-#define PV(n) virtual void pv##n();
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
-    PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
-    PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37)
-    virtual float GetFloat(const char*);
-    PV(39) PV(40) PV(41)
-    virtual cSPVector3_s53x GetVector(const char*);
-#undef PV
-};
-class cArguments_s53x { public:
-    const char** MainArguments(int count);
-    const char** OptionArguments(const char* name, int count);
-    const char** OptionArguments(const char* name, int* pCount, int min, int max);
-    bool HasFlag(const char* flag);
-    const char* operator[](int i);
-};
-class cICommand_s53x { public: virtual void AddRef(); virtual void Release(); virtual void Cast(); };
-class cCommandBase_s53x : public cICommand_s53x { public: cIParser_s53x* mParser; int mRefCount; };
-} }
-struct Entry16 {
-    float x, y, z;
-    uint8_t mByteC;
-    uint8_t mByteD;
-    uint16_t mWord;
-    float& operator[](int i) { return (&x)[i]; }
-};
-struct Entry20 {
-    float m[4];
-    uint8_t mA, mB, mC, mD;
-};
-struct Allocator { void* mpPool; void* mpReserved; };
-template <typename T>
-struct SimpleVector {
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    Allocator mAllocator;
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    T& operator[](uint32_t i) { return mpBegin[i]; }
-    void resize(uint32_t n, const T& value);
-    void push_back(const T& value);
-    void insert(T* position, uint32_t n, const T& value);
-};
-struct EntryVec {
-    SimpleVector<Entry16> mEntries;
-    SimpleVector<Entry20> mMods;
-    SimpleVector<float> mFloats;
-};
-class cPaintVarCommand : public EA::ArgScript::cCommandBase_s53x {
-public:
-    void* mpState;
-    uint8_t mSlot;
-};
-class cPaintVariableCommand : public cPaintVarCommand {
-public:
-    void FUN_00536d40(EA::ArgScript::cArguments_s53x& args, const char** argv, int count);
-};
-extern float kDefaultColor[3];
 
 
 inline EntryVec* PaintState(cPaintVarCommand* self)
@@ -944,20 +928,20 @@ static inline void PadSlots2_536d40() { uint32_t unused[2]; }
 static inline void PadSlots6_536d40() { uint32_t unused[6]; }
 
 // @ 0x00536d40
-void cPaintVariableCommand::FUN_00536d40(EA::ArgScript::cArguments_s53x& args, const char** argv, int count)
+void cPaintVariableCommand::FUN_00536d40(::EA::ArgScript::cArguments& args, const char* const* argv, int count)
 {
     EntryVec* p = PaintState(this);
     if ((p->mEntries.size() > 0 && p->mEntries[0].mByteC < 0xfd) ||
         (p->mEntries.size() > 1 && p->mEntries[1].mByteC < 0xfe))
         do { return; } while (0);
     if (p->mEntries.size() < 2) {
-        Entry16 def = { kDefaultColor[0], kDefaultColor[1], kDefaultColor[2], 0xff, 0, 0 };
-        p->mEntries.resize(2, def);
+        Entry16 def = { ns535d00::gPaintVec[0], ns535d00::gPaintVec[1], ns535d00::gPaintVec[2], 0xff, 0, 0 };
+        ((ns535d00::sp_vector<ns535d00::cPaintVarEvalList_s53x::Modifier>&)p->mEntries).resize(2, (const ns535d00::cPaintVarEvalList_s53x::Modifier&)def);
     }
     Entry16 a;
-    a.x = kDefaultColor[0];
-    a.y = kDefaultColor[1];
-    a.z = kDefaultColor[2];
+    a.x = ns535d00::gPaintVec[0];
+    a.y = ns535d00::gPaintVec[1];
+    a.z = ns535d00::gPaintVec[2];
     a.mByteC = 0xff;
     a.mByteD = (uint8_t)count;
     PadSlots2_536d40();
@@ -976,7 +960,7 @@ void cPaintVariableCommand::FUN_00536d40(EA::ArgScript::cArguments_s53x& args, c
         a[2] = (count == 2) ? mParser->GetFloat(argv[1]) : a[1];
     }
     int w = (int)p->mEntries.size();
-    p->mEntries.push_back(a);
+    ((ns535d00::sp_vector<ns535d00::cPaintVarEvalList_s53x::Modifier>&)p->mEntries).push_back((const ns535d00::cPaintVarEvalList_s53x::Modifier&)a);
     Entry20 h;
     h.m[0] = g_zero;
     h.m[1] = g_zero;

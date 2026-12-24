@@ -6,11 +6,12 @@
 extern "C" char g_1400f30[];
 
 #include <intrin.h>
+#include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 extern wchar_t gEmptyString16[];
 extern "C" char g_13ec458[];
 
 void operator delete[](void*);  // 0x00f47380
-void FUN_0092ddc0(void* a, void* out);  // 0x0092ddc0
+namespace mig_0092d3e0 { long double FUN_0092ddc0_s0092d3e0(const wchar_t* s, const wchar_t** end); }  // 0x0092ddc0
 
 struct VObj { void** vt; };
 typedef void (__thiscall *FnV1)(void*);
@@ -27,9 +28,9 @@ struct WideStr {
 void FUN_006b8f40(void* s);
 
 // @ 0x00671b80
-void ParseFloatW(void* a) {
-  char tmp[4];
-  FUN_0092ddc0(a, tmp);
+long double ParseFloatW(const wchar_t* s) {
+  const wchar_t* end;
+  return mig_0092d3e0::FUN_0092ddc0_s0092d3e0(s, &end);
 }
 
 // Local view of SP::cSPUISearchBox for Execute, which the canonical header does not declare.
@@ -100,10 +101,6 @@ bool cSPUISearchBox_s0067_2200::Execute(int* p) {
 }
 
 // the cXHTMLFrameSet a cSPUISporeGuidePage holds by value (+8 .. +0x6c)
-struct FrameSet {
-  void Ctor(int a);
-  void Dtor();
-};
 struct SporeGuidePage {
   void* vt;             // +0
   int m4;               // +4
@@ -117,7 +114,7 @@ struct SporeGuidePage {
 SporeGuidePage::SporeGuidePage() {
   m4 = 0;
   vt = (void*)g_1400f30;
-  ((FrameSet*)&fs)->Ctor(0);
+  ((EA::UTFWinExtras::cXHTMLFrameSet*)&fs)->EA::UTFWinExtras::cXHTMLFrameSet::cXHTMLFrameSet(0);
   m6c = 0;
   _ReadWriteBarrier();
   ((FnV1)((VObj*)&fs)->vt[0])(&fs);
@@ -128,7 +125,7 @@ SporeGuidePage* SporeGuidePage::Destroy(unsigned char flags) {
   vt = (void*)g_1400f30;
   _ReadWriteBarrier();
   if (m6c) ((FnV1)((VObj*)m6c)->vt[1])(m6c);
-  ((FrameSet*)&fs)->Dtor();
+  ((EA::UTFWinExtras::cXHTMLFrameSet*)&fs)->~cXHTMLFrameSet();
   vt = (void*)g_13ec458;
   if (flags & 1) operator delete[](this);
   return this;

@@ -436,7 +436,7 @@ extern InputStream* New_InputStream2(tsiMemObject_s008c_aba0* mem, InputStream* 
                                      uint32 length, int32 unused, int* errCode); // 0x008cc330
 extern "C" void Seek_InputStream(InputStream* in, uint32 pos) throw(...);                   // 0x008cc580
 extern "C" uint32 Tell_InputStream(InputStream* in) throw(...);                             // 0x008cc5b0
-extern int32 FF_SLOC_MapIndexToOffset(void* sloc, InputStream* in, int32 index); // 0x008cdec0
+extern "C" int32 FF_SLOC_MapIndexToOffset(void* sloc, InputStream* in, int32 index); // 0x008cdec0
 extern "C" GlyphClass* New_EmptyGlyph(tsiMemObject_s008c_aba0* mem, int a, int b, int c, int d) throw(...); // 0x008b0480
 extern void Delete_GlyphClass(GlyphClass* g);                                // 0x008b0280
 extern void lineJoin(StrokeState_s008c_aba0* st, int joinType, int x0, int y0, int x1, int y1,
@@ -1238,8 +1238,8 @@ extern "C" int32 ReadInt32(InputStream* in);                                    
 extern "C" int16 ReadInt16(InputStream* in);                                     // 0x008cc190
 
 // @ 0x008cb6b0
-// T2K is C (the slice compiles /TC), so the definition keeps C linkage: manifest symbol _FUN_008cb6b0.
-extern "C" MappingTable* FUN_008cb6b0(tsiMemObject_s008c_aba0* mem, InputStream* in)
+// T2K is C (the slice compiles /TC), so the definition keeps C linkage: manifest symbol _FF_New_ffhmClass.
+extern "C" MappingTable* FF_New_ffhmClass(tsiMemObject_s008c_aba0* mem, InputStream* in)
 {
     int n = 0;
     MappingTable* t = 0;

@@ -1,6 +1,7 @@
 // Constants the files of this directory share, with the values the game starts with.
 
 extern const float g_13eb964 = -0.1f;  // 0x013eb964
+extern "C" const float g_13ec4d0 = 100.0f;  // 0x013ec4d0
 extern const char g_matName7cc0[4] = { 0 };  // 0x013ec47c
 extern const float g_13ef580 = 0.02f;  // 0x013ef580
 extern const float g_13ef61c = -2.0f;  // 0x013ef61c
@@ -90,3 +91,10 @@ extern const float kDefaultAxisX = 0.0f;         // 0x016c9234
 
 // Constants whose users must load them from memory, as the original does: a value the compiler sees is folded in
 extern const char g_crlf[] = "\r\n";   // 0x01409be4
+extern const unsigned int g_MutexLockArg_01409448 = 0xffffffff;  // 0x01409448
+namespace EA { namespace Thread {
+extern const unsigned int kTimeoutImmediate = 0;  // 0x014093b0
+} }
+namespace SP {
+extern const unsigned short gEmptyString[] = { 0 };  // 0x01409be8
+}

@@ -16,6 +16,10 @@ extern "C" __declspec(dllimport) int __cdecl strcmp(const char*, const char*);
 #include <intrin.h>
 #include "EA/Thread/Semaphore.h"
 #include "EA/IO/FileUtil.h"
+#include "EA/IO/FileStream.h"
+#include "EA/Thread/Mutex.h"
+#include "EA/Thread/Thread.h"
+#include "eastl/string.h"
 extern wchar_t gEmptyString16[];
 namespace eastl { extern void* gpEmptyBucketArray[]; }
 extern "C" char g_13ec47c[];
@@ -62,7 +66,7 @@ struct HTable {
     void EraseKey(HTNode*);   // 0x00920290
     HTNode* Insert(HTNode** out, uint32_t* key, int unused);
 };
-struct HTPre { void PreRehash(void*, uint32_t, uint32_t, int); }; // 0x00921440 (ecx = table+0x10)
+struct PoolRehashPolicy;
 struct HTMap {                 // 0x14 bytes of interest
     uint32_t pad0;             // +0x00
     HTNode** buckets;          // +0x04
@@ -77,12 +81,19 @@ struct HTMap2 {                // table at +0x108
     uint32_t count;            // +0x0c
     void vecRelease(void** bucketArray, uint32_t bucketCount);   // 0x0093dc70
 };
-struct EARWMutexData { char pad[0x100]; };
+// defined in eathread_mutex.cpp
+namespace EA { namespace Thread {
+struct RWMutexParameters;
 class RWMutex {
 public:
-    EARWMutexData mRWMutexData;
-    ~RWMutex();                                    // 0x00922310
+    enum LockType { kLockTypeNone = 0, kLockTypeRead = 1, kLockTypeWrite = 2 };
+    char mRWMutexData[0x100];
+    RWMutex(const RWMutexParameters* pParameters, bool bDefault);   // 0x00922500
+    ~RWMutex();                                                     // 0x00922310
+    int  Lock(LockType lockType, unsigned const& timeout);          // 0x009223a0
+    int  Unlock();                                                  // 0x00922480
 };
+}}
 struct HTStrNode {
     void*          key;    // +0
     uint32_t       a, b, c;
@@ -125,9 +136,14 @@ extern "C" unsigned g_boundHi[];   // 0x143dc50
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, size_t);
 struct EapdLock {
     int  mLockWord;                      // +0
-    void Init(int count, int intra);     // 0x922500
-    int  Lock(int reason, void* name);   // 0x9223a0
-    void Unlock();                       // 0x922480
+    __forceinline EA::Thread::RWMutex* Mutex() { return (EA::Thread::RWMutex*)this; }
+    __forceinline void Init(int count, int intra) {
+        Mutex()->EA::Thread::RWMutex::RWMutex((const EA::Thread::RWMutexParameters*)count, intra != 0);
+    }
+    __forceinline int  Lock(int reason, void* name) {
+        return Mutex()->Lock((EA::Thread::RWMutex::LockType)reason, *(const unsigned*)name);
+    }
+    __forceinline void Unlock() { Mutex()->Unlock(); }
 };
 struct PoolRehashPolicy {   // receiver arrives in ECX
     float scale;        // +0
@@ -135,7 +151,7 @@ struct PoolRehashPolicy {   // receiver arrives in ECX
     int   limit;        // +8
     int   GetNextBucketCount(unsigned key);                                    // 0x921360
     int   GetBucketCount(int key);                                         // 0x9213c0
-    void  GetRehashRequired(unsigned char* out, int a, int b, int c);            // 0x921440
+    __declspec(noinline) void GetRehashRequired(unsigned char* out, int a, int b, int c);  // 0x921440
 };
 struct Range {
     wchar_t* begin;
@@ -345,7 +361,7 @@ void __fastcall HT_Destroy(HTNode** self)
     b->count = 0;
     if (b->bucketCount > 1)
         operator delete[](b->buckets);
-    ((RWMutex*)((char*)self + 8))->~RWMutex();
+    ((EA::Thread::RWMutex*)((char*)self + 8))->~RWMutex();
 }
 
 // @ 0x00920490
@@ -353,7 +369,7 @@ HTNode* HTable::Insert(HTNode** out, uint32_t* key, int unused)
 {
     HTable* self = this;
     uint8_t rehash[8];
-    ((HTPre*)&self->pad10)->PreRehash(rehash, self->bucketCount, self->count, 1);
+    ((PoolRehashPolicy*)&self->pad10)->GetRehashRequired(rehash, self->bucketCount, self->count, 1);
     if (rehash[0] != 0)
         self->EraseKey((HTNode*)*(uint32_t*)&rehash[4]);
     uint32_t first = key[0];
@@ -885,7 +901,7 @@ Range* FUN_00920f30(Range* r, char flag)
 
 // byte-exact version lifted from match/slices/s00921150/s00921150.cpp
 struct Str16 { void ToInt(unsigned int, unsigned int); };  // 0x00672750
-namespace eastl { struct string16_s00d18860 { void FUN_008e3f10(unsigned short); }; } using ::eastl::string16_s00d18860;               // 0x008e3f10
+struct string16_s00d18860 { void f(unsigned short); };                            // 0x008e3f10
 
 // @ 0x00921150
 extern "C" int __cdecl FUN_00921150(int a4, int a8, int a12)
@@ -924,7 +940,7 @@ extern "C" int __cdecl FUN_00921150(int a4, int a8, int a12)
         return (int)((int)(a4));
     do {
         if ((unsigned int)(t1003) < (unsigned int)(t1001)) {
-            t1011 = (int)FUN_00920c20((unsigned int)(t1003), (unsigned int)(t1001));
+            t1011 = (int)FUN_00920c20(t1003, t1001);
             il2c_f1 = 0;
             il2c_f2 = 0;
             if ((unsigned char)(t1011) == (unsigned char)0) {
@@ -949,7 +965,7 @@ extern "C" int __cdecl FUN_00921150(int a4, int a8, int a12)
                     t1018 = (int)(*(int*)((char*)(t1015)));
                     t1019 = (int)(t1015);
                     *(int*)((char*)(t1015) + 4) = (int)(t1018);
-                    ((Str16*)(t1019))->ToInt((unsigned int)(t1003), (unsigned int)(t1001));
+                    ((Str16*)(t1019))->ToInt(t1003, t1001);
                     return (int)(t1015);
                 }
             }
@@ -964,10 +980,10 @@ extern "C" int __cdecl FUN_00921150(int a4, int a8, int a12)
                 break;
         }
         t1029 = (int)(t1015);
-        ((string16_s00d18860*)(t1029))->FUN_008e3f10((unsigned int)((int)92));
+        ((string16_s00d18860*)(t1029))->f(92);
     } while (0);
     t1033 = (int)(t1015);
-    ((Str16*)(t1033))->ToInt((unsigned int)(t1003), (unsigned int)(t1001));
+    ((Str16*)(t1033))->ToInt(t1003, t1001);
     t1037 = (int)(t1015);
     return (int)(t1037);
 }
@@ -1126,7 +1142,7 @@ extern "C" __declspec(dllimport) unsigned long __stdcall WaitForSingleObject(voi
 extern "C" __declspec(dllimport) void __stdcall GetSystemInfo(void*);           // kernel32
 extern "C" __declspec(dllimport) unsigned long __stdcall QueueUserAPC(void*, void*, unsigned long); // kernel32
 extern "C" void FUN_010829f0();                                                  // 0x010829f0
-void* operator_new_6abeb0(unsigned);                                             // 0x006abeb0
+extern "C" void* FUN_006abeb0(unsigned int);                                     // 0x006abeb0
 extern "C" long g_016688a8[32];   // ThreadDataLocks  0x016688a8
 extern "C" char g_01667c18[];     // ThreadDataPool   0x01667c18
 extern "C" long g_016688a0;       // ThreadCount      0x016688a0
@@ -1161,7 +1177,7 @@ struct RetailThread {
     EAThreadDynamicData_s00922500* mpData; // +0x00
     bool SetPriority(int);                 // 0x00922ab0
     void SetIdealProcessor(int);           // 0x00922c40
-    void SetName(const char*);             // 0x00922b30
+    __forceinline void SetName(const char* name) { ((EA::Thread::Thread*)this)->SetName(name); } // 0x00922b30
     Status WaitForEnd(const unsigned&, int*); // 0x00922940
     void* Start(void*, void*, const ThreadParameters_s00922500*, void*);   // 0x00922f30
     void* Start2(void*, void*, const ThreadParameters_s00922500*, void*);  // 0x009231a0
@@ -1238,7 +1254,7 @@ class Mutex_s009215c0 {
 public:
     EAMutexData_s009215c0 mMutexData;  // +0, size 0x30
     __declspec(noinline) Mutex_s009215c0(const MutexParameters*, bool); // 0x009222a0
-    __declspec(noinline) ~Mutex_s009215c0();       // 0x00922130
+    __forceinline ~Mutex_s009215c0() { ((EA::Thread::Mutex*)this)->~Mutex(); }   // 0x00922130
     bool Init(const MutexParameters*);
     int  Lock(const unsigned&);
     int  Unlock();
@@ -1472,7 +1488,7 @@ bool RetailThread::SetPriority(int prio)
 // @ 0x00922bd0
 void* FUN_00922bd0()
 {
-    void** p = (void**)operator_new_6abeb0(4);
+    void** p = (void**)FUN_006abeb0(4);
     if (p != 0) {
         *p = 0;
         return p;
@@ -1525,7 +1541,7 @@ EAThreadDynamicData_s00922500* EAThreadDynamicData_s00922500::Alloc()
         if (_InterlockedCompareExchange(&g_016688a8[i], 1, 0) == 0)
             return (EAThreadDynamicData_s00922500*)(g_01667c18 + i * 100);
     }
-    EAThreadDynamicData_s00922500* p = (EAThreadDynamicData_s00922500*)operator_new_6abeb0(0x64);
+    EAThreadDynamicData_s00922500* p = (EAThreadDynamicData_s00922500*)FUN_006abeb0(0x64);
     if (p != 0) {
         p->mhThread = 0;
         p->mnThreadId = 0;
@@ -1803,8 +1819,8 @@ extern unsigned g_1668ebc;
 extern void* g_1668eb8;
 
 // unnamed retail callees (address in the comment)
-extern "C" void* __cdecl eanew(int, int, int, const char*, int, int, int, int); // 0x00f473a0-ish EA new
-extern void* __fastcall ctor_00925b00(void*);                      // 0x00925b00
+
+namespace EA { namespace Trace { struct HelperTablePtr { HelperTablePtr* Init(); }; }}   // 0x00925b00
 extern "C" void FUN_00928de0(void*, void*);                        // 0x00928de0
 extern "C" void FUN_00928dd0();                                    // 0x00928dd0
 
@@ -1823,12 +1839,24 @@ void* EA::Allocator::ContextCoreAllocator::allocate2(unsigned size, unsigned* al
     return result;
 }
 
+// defined in EAStackAllocator.cpp
+struct cSPMemPool { void* LockedAlloc(unsigned int, int, int, int, int, int); };   // 0x009289f0
+
 namespace EA { namespace Trace {
 
 // small callee stand-ins used by the allocator wrappers below
-struct F9289f0 { void m(int, int, int, int, const char*, int); };           // 0x009289f0
+struct F9289f0 {   // 0x009289f0
+    __forceinline void m(int size, int flags, int debugFlags, int poolName, const char* file, int line) { ((::cSPMemPool*)this)->LockedAlloc(size, flags, debugFlags, poolName, (int)file, line); }
+};
 struct F928a30 { void m(int, int, int, int, int, int, const char*, int); }; // 0x00928a30
-}} struct LightMemPool { void m(int); }; namespace EA { namespace Trace { using ::LightMemPool;                                            // 0x009276c0
+}}
+struct LightMemPool {
+    void  Release(int);                              // 0x009276c0
+    void  Sub(int);                                  // 0x00926fd0
+    void* Alloc(unsigned int);                       // 0x009272c0
+    bool  LazyInit(int, int, int, int, int, int);    // 0x009274d0
+};
+namespace EA { namespace Trace { using ::LightMemPool;
 struct F9289e0 { void m(); };                                               // 0x009289e0
 
 struct CriticalSectionState {
@@ -1839,8 +1867,8 @@ struct CriticalSectionState {
 // @ 0x00925BC0
 extern void* __fastcall ctor_00925b00_decl(void*);
 void* CreateHelperTablePtr() {
-    int* p = (int*)eanew(0x14, 4, 0, "OSGlobal", 0, 0, 0, 0);
-    if (p) return ctor_00925b00(p);
+    int* p = (int*)::operator new[](0x14, 4, 0, "OSGlobal", 0, 0, 0, 0);
+    if (p) return ((HelperTablePtr*)p)->Init();
     return 0;
 }
 
@@ -1869,7 +1897,7 @@ void C25c70::Shutdown(int p1, int p2, int p3, int p4, int p5) {
 struct C25ca0 { void* f0; void* f4; void Shutdown(int p1, int p2); };
 void C25ca0::Shutdown(int p1, int p2) {
     (void)p2;
-    ((LightMemPool *)f4)->m(p1);
+    ((LightMemPool *)f4)->Release(p1);
 }
 
 // @ 0x00925cf0
@@ -2030,25 +2058,27 @@ void* FUN_00926100(void* p) {
 }
 
 // @ 0x00926120
-int FUN_00926120(void* p) {
-    EnterCriticalSection((CRITICAL_SECTION*)p);
-    ++*(int*)((char*)p + 0x18);
-    return *(int*)((char*)p + 0x18);
+__declspec(noinline) int CriticalSectionLock(void* p) {
+    CriticalSectionState* state = (CriticalSectionState*)p;
+    EnterCriticalSection(&state->mCriticalSection);
+    ++state->mRecursionCount;
+    return state->mRecursionCount;
 }
 
 // @ 0x00926140
-int FUN_00926140(void* p) {
-    --*(int*)((char*)p + 0x18);
-    int n = *(int*)((char*)p + 0x18);
-    LeaveCriticalSection((CRITICAL_SECTION*)p);
+__declspec(noinline) int CriticalSectionUnlock(void* p) {
+    CriticalSectionState* state = (CriticalSectionState*)p;
+    --state->mRecursionCount;
+    int n = state->mRecursionCount;
+    LeaveCriticalSection(&state->mCriticalSection);
     return n;
 }
 
 // @ 0x00926340
-void FUN_00926340(void* p) { DeleteCriticalSection((CRITICAL_SECTION*)p); }
+__declspec(noinline) void CriticalSectionDestroy(void* p) { DeleteCriticalSection((CRITICAL_SECTION*)p); }
 
 void  FUN_00926160(unsigned size);                 // 0x00926160  allocator wrapper (EA alloc)
-void  FUN_00f47410(void* p);                       // 0x00f47410  allocator lockup (EA free)
+
 void *FUN_00926080(SIZE_T size);                   // 0x00926080
 void  FUN_009260c0(void *p);                       // 0x009260c0
 
@@ -2070,8 +2100,8 @@ struct C26190 {
     char     mCaseSensitive;      // 0x4c
     char     mFlag;               // 0x4d
     struct Node { Node* mpNext; unsigned mHash; void* mpValue; };
-    int     Hash(const char* s);
-    bool    Equal(const char* a, const char* b, unsigned len);
+    __declspec(noinline) int  Hash(const char* s);
+    __declspec(noinline) bool Equal(const char* a, const char* b, unsigned len);
     void*   Find(unsigned hash);
     C26190* Init(unsigned size, unsigned bucketCount, char caseSensitive, char flag, char useHeap);
 };
@@ -2147,7 +2177,7 @@ C26190* C26190::Init(unsigned size, unsigned bucketCount, char caseSensitive, ch
         mpFree = &FUN_009260c0;
     } else {
         mpAlloc = (void* (*)(unsigned))&FUN_00926160;
-        mpFree = &FUN_00f47410;
+        mpFree = (void (*)(void*))&f_47410;
     }
     void* lock = mCS;
     if (lock) {
@@ -2208,13 +2238,13 @@ bool __fastcall FUN_009265b0(void* self)
 }
 
 // @ 0x00926790
-int FUN_00926790(int p)
+__declspec(noinline) int ChunkToMemory(int p)
 {
     return p + 8;
 }
 
 // @ 0x009267a0
-uint32 FUN_009267a0(int p)
+__declspec(noinline) uint32 PadRequest(int p)
 {
     uint32 a = (uint32)(p + 0xb);
     if (a > 0x10)
@@ -2223,7 +2253,7 @@ uint32 FUN_009267a0(int p)
 }
 
 // @ 0x009267c0
-int FUN_009267c0(int* p)
+__declspec(noinline) int PreviousChunk(int* p)
 {
     return (int)p - *p;
 }
@@ -2235,7 +2265,7 @@ uint32 __fastcall FUN_009267e0(int p)
 }
 
 // @ 0x009267f0
-int FUN_009267f0(uint32 v)
+__declspec(noinline) int FUN_009267f0(uint32 v)
 {
     if (v >> 6 <= 0x20)
         return (v >> 6) + 0x38;
@@ -2251,8 +2281,8 @@ int FUN_009267f0(uint32 v)
 }
 
 // interned-string pool
-extern "C" uint32 __stdcall FUN_00926190(const char* s);    // 0x00926190
-extern "C" void*  FUN_006abeb0(uint32 size);                                  // 0x006abeb0
+
+extern "C" void*  FUN_006abeb0(unsigned int size);                             // 0x006abeb0
 
 struct StrNode {
     StrNode* mpNext;   // +0x00
@@ -2261,7 +2291,7 @@ struct StrNode {
 };
 
 struct StringPool {
-    void*     mpLock;        // +0x00 (LPCRITICAL_SECTION)
+    EA::Trace::CriticalSectionState* mpLock;   // +0x00
     char      pad04[0x34 - 0x04];
     void*     mpBlocks;      // +0x34
     StrNode** mpBuckets;     // +0x38
@@ -2272,7 +2302,9 @@ struct StringPool {
     char      pad4c[0x4d - 0x4c];
     char      mCanGrow;      // +0x4d
 
-    bool  Equals(const char* a, const char* b, uint32 n);   // 0x009261f0
+    __forceinline bool Equals(const char* a, const char* b, uint32 n) {      // 0x009261f0
+        return ((EA::Trace::C26190*)this)->Equal(a, b, n);
+    }
     void* Intern(const char* s);                            // 0x00926460
 };
 
@@ -2283,15 +2315,15 @@ void* StringPool::Intern(const char* s)
         return 0;
     if (s[0] == '\0')
         return &reinterpret_cast<char&>(g_13ec47c);
-    uint32 hash = FUN_00926190(s);
+    uint32 hash = ((EA::Trace::C26190*)this)->Hash(s);
     uint32 len = 0;
     do {
         ++len;
     } while (s[len] != '\0');
-    void* lock = mpLock;
+    EA::Trace::CriticalSectionState* lock = mpLock;
     if (lock != 0) {
-        EnterCriticalSection((LPCRITICAL_SECTION)lock);
-        ((uint32*)lock)[6] += 1;
+        EnterCriticalSection(&lock->mCriticalSection);
+        lock->mRecursionCount += 1;
     }
     StrNode** slot = &mpBuckets[hash % mBucketCount];
     StrNode* node = *slot;
@@ -2308,8 +2340,8 @@ void* StringPool::Intern(const char* s)
         if (mUsed + need > mCapacity) {
             if (mCanGrow == 0) {
                 if (lock != 0) {
-                    ((uint32*)lock)[6] -= 1;
-                    LeaveCriticalSection((LPCRITICAL_SECTION)lock);
+                    lock->mRecursionCount -= 1;
+                    LeaveCriticalSection(&lock->mCriticalSection);
                 }
                 return &reinterpret_cast<char&>(g_13ec47c);
             }
@@ -2332,8 +2364,8 @@ void* StringPool::Intern(const char* s)
     }
     void* result = (void*)found->mpStr;
     if (lock != 0) {
-        ((uint32*)lock)[6] -= 1;
-        LeaveCriticalSection((LPCRITICAL_SECTION)lock);
+        lock->mRecursionCount -= 1;
+        LeaveCriticalSection(&lock->mCriticalSection);
     }
     return result;
 }
@@ -2352,17 +2384,15 @@ namespace mig_009272c0 {
 typedef unsigned int uint32_s009272c0;
 typedef unsigned char uint8_s009272c0;
 
-void __stdcall EnterCriticalSectionLocal(void*);
-void __stdcall LeaveCriticalSectionLocal(void*);
 void* __stdcall VirtualAllocLocal(void*, unsigned, unsigned, unsigned);
 void* __cdecl operatorNewLocal(unsigned, const char*, int, int, const char*, int);
 void* __cdecl operatorNewRawLocal(void*, int, unsigned);
 void* __cdecl fun_00926100(void*);
-void  __cdecl fun_00926120(void*);
-void  __cdecl fun_00926140(void*);
-void  __cdecl fun_00926340(void*);
-void* __cdecl fun_00926790(void*);
-void* __cdecl fun_009267c0(void*);
+
+
+
+
+
 void* __cdecl fun_009267d0();
 int   __cdecl fun_009267e0();
 void  __cdecl fun_00926840(void*, int);
@@ -2370,17 +2400,16 @@ void* __cdecl fun_00926c20(void*, unsigned, int);
 void  __cdecl fun_00926a10(void*);
 void  __cdecl fun_00926a60(void*, int);
 void  __cdecl fun_00926fd0(void*, int);
-extern void* g_1668ec0_s009272c0;
+void* g_1668ec0_s009272c0;                     // 0x01668ec0
 
-struct CriSec_s009272c0 {
-    uint8_s009272c0 pad[0x18];
+struct CriSec_s009272c0 : CRITICAL_SECTION {
     int ref;                      // +0x18
 };
 
 struct cLocalLightInfo_s009272c0 {
     uint8_s009272c0 pad[0x4e4];
     CriSec_s009272c0* mCS;        // +0x4e4
-    void Sub(int);                // 0x00926fd0
+    __forceinline void Sub(int n) { ((LightMemPool*)this)->Sub(n); }   // 0x00926fd0
     void Release(int param);      // 0x009276c0
 };
 
@@ -2390,13 +2419,13 @@ void cLocalLightInfo_s009272c0::Release(int param)
     if (param != 0) {
         CriSec_s009272c0* cs = mCS;
         if (cs != 0) {
-            EnterCriticalSectionLocal(cs);
+            EnterCriticalSection(cs);
             cs->ref++;
         }
         Sub(param);
         if (cs != 0) {
             cs->ref--;
-            LeaveCriticalSectionLocal(cs);
+            LeaveCriticalSection(cs);
         }
     }
 }
@@ -2407,9 +2436,9 @@ struct MemPool_s009272c0 {
     void* Alloc(unsigned);                                   // 0x009272c0
     void ShrinkHeap();                                       // 0x00927700
     bool Dispose();                                          // 0x00927a50
-    bool LazyInit(int, int, int, int, int, int);             // 0x009274d0
+    __forceinline bool LazyInit(int initialSize, int flags, int maxSize, int blockSize, int alignment, int name) { return ((LightMemPool*)this)->LazyInit(initialSize, flags, maxSize, blockSize, alignment, name); } // 0x009274d0
     void* BigAlloc(uint32_s009272c0);                        // 0x00926f10
-    void* SysAlloc(uint32_s009272c0);                        // 0x009272c0 helper
+    __forceinline void* SysAlloc(uint32_s009272c0 n) { return ((LightMemPool*)this)->Alloc(n); }   // 0x009272c0
 };
 
 #define F32_9272(o) (*(uint32_s009272c0*)((char*)this + (o)))
@@ -2450,7 +2479,7 @@ MemPool_s009272c0* MemPool_s009272c0::Init(int a, int b, int c, int d, int e, in
     F32_9272(0x4f8) = 0; F32_9272(0x4fc) = 0; F32_9272(0x500) = 0; F32_9272(0x504) = 0;
     F32_9272(0x508) = 0;
     *(uint8_s009272c0*)((char*)this + 0x50c) = 0;
-    F32_9272(0x4b8) = (uint32_s009272c0)(void*)&fun_00926790;
+    F32_9272(0x4b8) = (uint32_s009272c0)(void*)&EA::Allocator::ChunkToMemory;
     F32_9272(0x4bc) = (uint32_s009272c0)this;
     F32_9272(0x4c0) = (uint32_s009272c0)(void*)&fun_00926fd0;
     F32_9272(0x4c4) = (uint32_s009272c0)this;
@@ -2563,13 +2592,13 @@ bool MemPool_s009272c0::Dispose()
             ((void(__cdecl*)(void*, int, void*))p[0])(this, 0, p[1]);
     }
     if (F32_9272(0x4e4) != 0)
-        fun_00926120((void*)F32_9272(0x4e4));
+        EA::Trace::CriticalSectionLock((void*)F32_9272(0x4e4));
     if (*(uint8_s009272c0*)this != 0) {
         *(uint8_s009272c0*)this = 0;
         if (fun_009267e0() != 0)
             ShrinkHeap();
         while (F32_9272(0x4a8) != (uint32_s009272c0)((char*)this + 0x49c)) {
-            void* v = fun_00926790(fun_009267c0((void*)F32_9272(0x4a8)));
+            void* v = (void*)EA::Allocator::ChunkToMemory(EA::Allocator::PreviousChunk((int*)F32_9272(0x4a8)));
             fun_00926fd0(v, 0);
         }
         while (F32_9272(0x464) != (uint32_s009272c0)((char*)this + 0x448)) {
@@ -2584,27 +2613,27 @@ bool MemPool_s009272c0::Dispose()
     if (F32_9272(0x4e4) != 0) {
         void* v = (void*)F32_9272(0x4e4);
         F32_9272(0x4e4) = 0;
-        fun_00926140(v);
-        fun_00926340(v);
+        EA::Trace::CriticalSectionUnlock(v);
+        EA::Trace::CriticalSectionDestroy(v);
     }
     return true;
 }
 
 } // namespace mig_009272c0
 
+// defined in SPEngine/SPGraphicsLightingManager.cpp
+namespace EA { namespace Allocator { class FreePool { public: void* AllocSegment(unsigned int nBytes); }; }}   // 0x00926f10
+
 namespace mig_00927be0 {
 
 typedef unsigned int uint32_s00927be0;
 typedef unsigned char uint8_s00927be0;
 
-extern "C" __declspec(dllimport) void __stdcall EnterCriticalSectionLocal(void*);
-extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSectionLocal(void*);
 void* __cdecl memcpyLocal(void*, const void*, unsigned);
-uint32_s00927be0 __cdecl fun_009267a0(uint32_s00927be0);
-uint32_s00927be0 __cdecl fun_009267f0(uint32_s00927be0);
 
-struct CriSec_s00927be0 {
-    uint8_s00927be0 pad[0x18];
+
+
+struct CriSec_s00927be0 : CRITICAL_SECTION {
     int ref;
 };
 
@@ -2662,13 +2691,21 @@ struct cSPMemPool_s00927be0 {
     void Free(void* mem);
     void Shrink();
     void PlaceInBin(Chunk_s00927be0* p, uint32_s00927be0 sz, int z);
-    void* BigAlloc(uint32_s00927be0 size);
-    Chunk_s00927be0* SysAlloc(uint32_s00927be0 size);
+    __forceinline void* BigAlloc(uint32_s00927be0 size) { return ((EA::Allocator::FreePool*)this)->AllocSegment(size); }   // 0x00926f10
+    __forceinline Chunk_s00927be0* SysAlloc(uint32_s00927be0 size) { return (Chunk_s00927be0*)((::LightMemPool*)this)->Alloc(size); }   // 0x009272c0
 
-    __declspec(noinline) void* LockedAlloc(int a1, int a2, int a3, int a4, int a5, int a6);
+    __forceinline void* LockedAlloc(int size, int flags, int debugFlags, int poolName, int file, int line) {   // 0x009289f0
+        return ((::cSPMemPool*)this)->LockedAlloc(size, flags, debugFlags, poolName, file, line);
+    }
     __declspec(noinline) void* LockedAligned(int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8);
     __declspec(noinline) void* Realloc(int a1, int a2, int a3);
 };
+
+} // namespace mig_00927be0
+__forceinline void EA::Trace::F928a30::m(int size, int alignment, int offset, int flags, int debugFlags, int poolName, const char* file, int line) {
+    ((mig_00927be0::cSPMemPool_s00927be0*)this)->LockedAligned(size, alignment, offset, flags, debugFlags, poolName, (int)file, line);
+}
+namespace mig_00927be0 {
 
 extern cSPMemPool_s00927be0* g_pool_s00927be0;
 
@@ -2677,13 +2714,13 @@ void* cSPMemPool_s00927be0::LockedAligned(int a1, int a2, int a3, int a4, int a5
 {
     CriSec_s00927be0* cs = mCS;
     if (cs != 0) {
-        EnterCriticalSectionLocal(cs);
+        EnterCriticalSection(cs);
         cs->ref++;
     }
     void* r = AlignedAllocCore((uint32_s00927be0)a1, (uint32_s00927be0)a2, (uint32_s00927be0)a3, (uint32_s00927be0)a4);
     if (cs != 0) {
         cs->ref--;
-        LeaveCriticalSectionLocal(cs);
+        LeaveCriticalSection(cs);
     }
     return r;
 }
@@ -2693,13 +2730,13 @@ void* cSPMemPool_s00927be0::Realloc(int a1, int a2, int a3)
 {
     CriSec_s00927be0* cs = mCS;
     if (cs != 0) {
-        EnterCriticalSectionLocal(cs);
+        EnterCriticalSection(cs);
         cs->ref++;
     }
     void* r = ReallocCore((void*)a1, a2, a3);
     if (cs != 0) {
         cs->ref--;
-        LeaveCriticalSectionLocal(cs);
+        LeaveCriticalSection(cs);
     }
     return r;
 }
@@ -2723,7 +2760,7 @@ void* cSPMemPool_s00927be0::AllocCore(uint32_s00927be0 req, uint32_s00927be0 fla
 
     if (flags & 8)
         return BigAlloc(req);
-    nb = fun_009267a0(req);
+    nb = EA::Allocator::PadRequest(req);
     for (;;) {
         uint32_s00927be0 rev = flags & 1;
         uint32_s00927be0 noBins = flags & 0x200;
@@ -3007,7 +3044,7 @@ void* cSPMemPool_s00927be0::AllocCore(uint32_s00927be0 req, uint32_s00927be0 fla
                 if (n > 0) {
                     do {
                         mCS->ref--;
-                        LeaveCriticalSectionLocal(mCS);
+                        LeaveCriticalSection(mCS);
                         n--;
                     } while (n != 0);
                 }
@@ -3015,7 +3052,7 @@ void* cSPMemPool_s00927be0::AllocCore(uint32_s00927be0 req, uint32_s00927be0 fla
                 if (depth > 0) {
                     do {
                         CriSec_s00927be0* cs = mCS;
-                        EnterCriticalSectionLocal(cs);
+                        EnterCriticalSection(cs);
                         cs->ref++;
                         depth--;
                     } while (depth != 0);
@@ -3059,7 +3096,7 @@ void* cSPMemPool_s00927be0::AlignedAllocCore(uint32_s00927be0 nBytes, uint32_s00
     if ((flags & 4) != 0 && (flags & 2) != 0) {
         uint32_s00927be0 minChunk = 0;
         uint32_s00927be0 maxChunk = 0;
-        uint32_s00927be0 idx = (nb < 0x200) ? (nb >> 3) : fun_009267f0(nb);
+        uint32_s00927be0 idx = (nb < 0x200) ? (nb >> 3) : EA::Allocator::FUN_009267f0(nb);
         Chunk_s00927be0* unsorted = Bin(1);
         for (Chunk_s00927be0* q = unsorted->bk; q != unsorted; q = q->bk) {
             uint32_s00927be0 sz = q->size & 0x7ffffff8;
@@ -3351,6 +3388,11 @@ bool __fastcall FUN_00929000_mig(char* self, int edx_unused)
 
 } // namespace mig_00929000
 
+// defined in _at_00990000.cpp, _at_00928b00_b.cpp and EASprintf.cpp
+struct VecPB { void push_back(unsigned* v); };                                   // 0x00997b10
+namespace EA { namespace Allocator { struct BigFile { char FUN_00929290(); }; }} // 0x00929290
+extern "C" int Snprintf16(wchar_t* pDestination, unsigned int n, const wchar_t* pFormat, ...);
+
 namespace mig_00928b00 {
 
 typedef unsigned int uint32_s00928b00;
@@ -3400,14 +3442,13 @@ struct StackAllocator_s00928b00 {
 };
 
 extern "C" void* __cdecl EASTL_memmove_mig(void* dst, const void* src, unsigned int n);
-void* operator_new_mig(size_t size, const char* name, int, int, int, int);
 
-char EA_File_Exists_mig(const wchar_t* name);
-void EA_File_Remove_mig(const wchar_t* name);
-uint32_s00928b00 EA_File_GetSize_mig(const wchar_t* name);
-int  EA_Snprintf16_mig(wchar_t* dst, unsigned n, const wchar_t* fmt, ...);
-void* EA_FileStream_Ctor_mig(void* self, const wchar_t* name);
-void FUN_00997b10_mig(void* p);
+
+
+
+
+
+
 void FUN_00a80dd0_mig(void** pos, void** val);
 void __fastcall FUN_00928dc0_mig(StackAllocator_s00928b00* self);
 
@@ -3429,13 +3470,13 @@ struct BigFile {
     u32_s00928b00 mnLastError;
 
     void FUN_00928e20();
-    void FUN_00928f00(wchar_t* dst, unsigned n, int index);
+    __declspec(noinline) void FUN_00928f00(wchar_t* dst, unsigned n, int index);
     void FUN_00928f80(const wchar_t* name);
     bool FUN_009290c0();
     void FUN_009290a0();
     int  FUN_00929100(void* buf, unsigned n);
     int  FUN_00929220(const wchar_t* name);
-    char FUN_00929290();
+    __forceinline char FUN_00929290() { return ((::EA::Allocator::BigFile*)this)->FUN_00929290(); }   // 0x00929290
     char FUN_00929310();
     void FUN_00929450();
     char FUN_00929470(void* flagsArg, unsigned mode, u32_s00928b00 a3, u32_s00928b00 a4);
@@ -3444,6 +3485,12 @@ struct BigFile {
     __int64 FUN_00928fc0();
     char FUN_00929000();
 };
+
+} // namespace mig_00928b00
+__forceinline void mig_00929000::C_00928f00_s00929000::FUN_00928f00(unsigned int dst, unsigned int n, unsigned int index) {
+    ((mig_00928b00::BigFile*)this)->FUN_00928f00((wchar_t*)dst, n, (int)index);
+}
+namespace mig_00928b00 {
 
 // @ 0x00928de0
 void FUN_00928de0_mig(const char* s)
@@ -3489,10 +3536,10 @@ void __thiscall BigFile::FUN_00928f00(wchar_t* dst, unsigned n, int index)
         return;
     }
     if (mpExt != 0) {
-        EA_Snprintf16_mig(dst, n, L"%ls.%03d.%ls", mBase, index, (const wchar_t*)mpExt);
+        ::Snprintf16(dst, n, L"%ls.%03d.%ls", mBase, index, (const wchar_t*)mpExt);
         return;
     }
-    EA_Snprintf16_mig(dst, n, L"%ls.%03d", mName, index);
+    ::Snprintf16(dst, n, L"%ls.%03d", mName, index);
 }
 
 // @ 0x00928f80
@@ -3601,8 +3648,8 @@ char __thiscall BigFile::FUN_00929310()
     }
     wchar_t buf[0x104];
     FUN_00928f00(buf, 0x104, (int)n);
-    void* fs = operator_new_mig(0x22c, "BigFileStream", 0, 0, 0, 0);
-    if (fs) fs = EA_FileStream_Ctor_mig(fs, buf);
+    void* fs = ::operator new[](0x22c, "BigFileStream", 0, 0, 0, 0);
+    if (fs) fs = new (fs) ::EA::IO::FileStream(buf);
     if (mpEnd < mpCapacity) {
         void** slot = mpEnd;
         mpEnd = slot + 1;
@@ -3653,15 +3700,15 @@ char __thiscall BigFile::FUN_00929470(void* flagsArg, unsigned mode, u32_s00928b
             return 0;
         }
         u32_s00928b00 count = 1;
-        if (EA_File_Exists_mig(mName)) {
+        if (::EA::IO::File::Exists(mName)) {
             wchar_t tmp[0x104];
             u32_s00928b00 idx = 1;
             do {
                 FUN_00928f00(tmp, 0x104, idx);
-                if (!EA_File_Exists_mig(tmp))
+                if (!::EA::IO::File::Exists(tmp))
                     break;
                 count = count + 1;
-                if (EA_File_GetSize_mig(tmp) != 0x40000000u)
+                if (::EA::IO::File::GetSize(tmp) != 0x40000000u)
                     break;
                 idx = idx + 1;
             } while (idx < 0x3e7);
@@ -3673,8 +3720,8 @@ char __thiscall BigFile::FUN_00929470(void* flagsArg, unsigned mode, u32_s00928b
             mnLastError = 0xcfde0004;
             return 0;
         }
-        void* fs = operator_new_mig(0x22c, "BigFileStream", 0, 0, 0, 0);
-        if (fs) fs = EA_FileStream_Ctor_mig(fs, mName);
+        void* fs = ::operator new[](0x22c, "BigFileStream", 0, 0, 0, 0);
+        if (fs) fs = new (fs) ::EA::IO::FileStream(mName);
         if (mpEnd < mpCapacity) {
             void** slot = mpEnd;
             mpEnd = slot + 1;
@@ -3697,15 +3744,15 @@ char __thiscall BigFile::FUN_00929470(void* flagsArg, unsigned mode, u32_s00928b
             wchar_t tmp[0x104];
             for (u32_s00928b00 i = 1; i < count; i = i + 1) {
                 FUN_00928f00(tmp, 0x104, i);
-                EA_File_Remove_mig(tmp);
+                ::EA::IO::File::Remove(tmp);
             }
         } else {
             wchar_t tmp[0x104];
             for (u32_s00928b00 i = 1; i < count; i = i + 1) {
                 FUN_00928f00(tmp, 0x104, i);
-                void* nf = operator_new_mig(0x22c, "BigFileStream", 0, 0, 0, 0);
-                if (nf) nf = EA_FileStream_Ctor_mig(nf, tmp);
-                FUN_00997b10_mig(&nf);
+                void* nf = ::operator new[](0x22c, "BigFileStream", 0, 0, 0, 0);
+                if (nf) nf = new (nf) ::EA::IO::FileStream(tmp);
+                ((::VecPB*)this)->push_back((unsigned*)&nf);
                 void* obj4 = mpEnd[-1];
                 (*(void(__thiscall**)(void*))((char*)*(void**)obj4 + 4))(obj4);
                 void* obj5 = mpEnd[-1];
@@ -3964,7 +4011,7 @@ struct Callback_s00929e00 {
 wchar_t* __cdecl StrIStrW(const wchar_t*, const wchar_t*);
 
 struct WString {
-    void assign(const wchar_t*, const wchar_t*);
+    __forceinline void assign(const wchar_t* first, const wchar_t* last) { ((eastl::basic_string<wchar_t>*)this)->assign(first, last); }   // 0x00423650
     unsigned find(const wchar_t*, unsigned);
 };
 

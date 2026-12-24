@@ -7,7 +7,6 @@
 #include "EA/Audio/Eapd/SymbolManager.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" int   gEmptyA;               // 0x16758a0
 extern void* gVtblA52b40;                           // 0x1403934
 #include <math.h>
 #include <intrin.h>
@@ -19,6 +18,9 @@ struct t_symbol { const char* s_name; int s_thing; };   // 8 bytes
 namespace EA {
 namespace Audio {
 namespace Eapd {
+class _outlet;
+struct t_object;
+struct t_outlet;
 extern "C" void* __cdecl pd_new(void* cls) throw(...);                                   // 0xa49390
 }
 }
@@ -33,14 +35,14 @@ void* __cdecl outlet_new(void* obj, ::t_symbol* s, int a);         // 0xa49d30
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* __cdecl outlet_new(void* obj, ::t_symbol s);                  // 0xa49d30; by-value symbol
+t_outlet* outlet_new(t_object* obj, t_symbol s);                    // 0xa49d30
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  __cdecl outlet_float(void* out, float f);                    // 0xa49570
+void  __cdecl outlet_float(_outlet* out, float f);                    // 0xa49570
 }
 }
 }
@@ -65,8 +67,17 @@ void* __cdecl canvas_getcurrentinstance();                         // 0xa4a450
 }
 }
 }
+namespace EA {
+namespace Audio {
+namespace Eapd {
 extern t_symbol gFloatSymbol;       // 0x16758c4
 extern t_symbol gEmptySymbol;       // 0x167589c
+struct PgSymbol { uint32_t mHash; const char* mpName; };
+class AnyGroup;
+class Instance { public: AnyGroup* GetGroup(PgSymbol sym); };
+}
+}
+}
 struct AnyIface_a52b40 { virtual void v0(); virtual void v1(); virtual int Call(int a, int b, int c); };
 struct AnyObj { void* vtbl; void* p4; const char* mpDefaultName;
   int  __thiscall Call6(int a, int b);
@@ -80,13 +91,12 @@ static __forceinline void OutletWalk(void* obj, float f) {
   if (g_outletCount_167545c < 0x3e8) {
     char* n = *(char**)(*(char**)(e + 0xc) + 8);
     while (n) {
-      EA::Audio::Eapd::outlet_float(*(void**)(n + 4), f);
+      EA::Audio::Eapd::outlet_float(*(EA::Audio::Eapd::_outlet**)(n + 4), f);
       n = *(char**)n;
     }
   }
   --g_outletCount_167545c;
 }
-struct HashStub { void* __thiscall GetGroup(int a, int b); };
 struct GroupsizeObject {
   unsigned int mPdHeader[10];
   void* mpOutlet;  // +0x28
@@ -122,7 +132,7 @@ void __cdecl FUN_00a52a90(char* obj);  // 0x00a52a90 (stays in the slice: not th
 void* __cdecl groupsize_new()
 {
   GroupsizeObject* p = (GroupsizeObject*)EA::Audio::Eapd::pd_new(spGroupsizeClass);
-  p->mpOutlet = EA::Audio::Eapd::outlet_new(p, gFloatSymbol);
+  p->mpOutlet = EA::Audio::Eapd::outlet_new(reinterpret_cast<EA::Audio::Eapd::t_object*>(p), EA::Audio::Eapd::gFloatSymbol);
   p->mpCanvas = EA::Audio::Eapd::canvas_getcurrentinstance();
   return p;
 }
@@ -178,10 +188,10 @@ unsigned int __thiscall EA::Audio::Eapd::PgGroup::Size()
 // @ 0x00a52bc0
 void __thiscall IdxVec::Get(t_symbol* __restrict out, unsigned idx)
 {
-  const char* emptyName = *(const char* const*)&gEmptySymbol;
+  const char* emptyName = *(const char* const*)&EA::Audio::Eapd::gEmptySymbol;
   out->s_name = emptyName;
   unsigned count = (unsigned)((end - begin) >> 3);
-  out->s_thing = gEmptyA;
+  out->s_thing = (int)EA::Audio::Eapd::gEmptySymbol.mpName;
   if (idx < count) {
     const t_symbol* e = (const t_symbol*)(begin + idx * 8);
     out->s_name = e->s_name;
@@ -205,7 +215,7 @@ void __cdecl FUN_00a52c00(char* obj)
   if (++g_outletCount_167545c < 1000) {
     char* node = *(char**)(outlet + 8);
     while (node) {
-      EA::Audio::Eapd::outlet_float(*(void**)(node + 4), f);
+      EA::Audio::Eapd::outlet_float(*(EA::Audio::Eapd::_outlet**)(node + 4), f);
       node = *(char**)node;
     }
   }
@@ -213,9 +223,9 @@ void __cdecl FUN_00a52c00(char* obj)
 }
 
 // @ 0x00a52c80
-void __cdecl groupsize_symbol(char* obj, int a, int b)
+void __cdecl groupsize_symbol(char* obj, EA::Audio::Eapd::PgSymbol sym)
 {  GroupsizeObject* gs = (GroupsizeObject*)obj;
-  char* g = (char*)((HashStub*)gs->mpCanvas)->GetGroup(a, b);
+  char* g = (char*)static_cast<EA::Audio::Eapd::Instance*>(gs->mpCanvas)->GetGroup(sym);
   if (!g)
     return;
   unsigned int n = (unsigned int)(*(t_symbol**)(g + 4) - *(t_symbol**)g);
@@ -224,7 +234,7 @@ void __cdecl groupsize_symbol(char* obj, int a, int b)
   if (++g_outletCount_167545c < 1000) {
     char* node = *(char**)(outlet + 8);
     while (node) {
-      EA::Audio::Eapd::outlet_float(*(void**)(node + 4), f);
+      EA::Audio::Eapd::outlet_float(*(EA::Audio::Eapd::_outlet**)(node + 4), f);
       node = *(char**)node;
     }
   }

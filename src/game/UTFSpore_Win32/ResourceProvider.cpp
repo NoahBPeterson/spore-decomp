@@ -256,9 +256,16 @@ struct IHTableCache {
         memset(this, 0, 0x100);
         memset(&mBucketArray[64], 0xff, sizeof(mBucketArray[64]));
     }
-    ResourceCacheEntry* DoFindNode(ResourceCacheEntry* head, const uint16_t* const* key); // 0x008fe430
+    ResourceCacheEntry* DoFindNode(ResourceCacheEntry* head, const uint16_t* const* key)  // 0x008fe430
+    {
+        return reinterpret_cast<ResourceCacheEntry*>(((IHTableW&)*this).DoFindNode(
+            reinterpret_cast<int*>(head), reinterpret_cast<const wchar16**>(const_cast<const uint16_t**>(key))));
+    }
     IterR* DoInsertValue(IterR* out, ResourceCacheEntry* node, TagT);                     // 0x008fe610
-    void erase(const uint16_t* const* key);                                               // 0x008fe510
+    void erase(const uint16_t* const* key)                                                 // 0x008fe510
+    {
+        ((IHTable&)*this).erase((const wchar_t* const&)*key);
+    }
     void find(IterC* out, const uint16_t* const* key);                                    // 0x008fe490
     void insert(IterR* out, ResourceCacheEntry* e);                                       // 0x008fe970
 };
@@ -335,6 +342,12 @@ struct PoolRehashPolicy {
     void GetRehashRequired(RehashR* r, unsigned buckets, unsigned elems, unsigned add); // 0x00921440
 };
 
+namespace Style {
+struct CounterMap {                              // the same hashtable instantiation, defined in Form.cpp
+    void DoRehash(unsigned int n);               // 0x008fbac0
+};
+}
+
 struct CounterMap {
     int mReserved0;        // +0
     HNode** mBuckets;      // +4
@@ -354,7 +367,10 @@ struct CounterMap {
     }
     HNode* DoFindNode(HNode* head, SrcNode* key, uint32_t hash); // 0x005d6a90
     HNode* AllocNode(SrcNode* s);                                // 0x008fea30
-    void DoRehash(unsigned n);                                   // 0x008fbac0
+    void DoRehash(unsigned n)                                    // 0x008fbac0
+    {
+        ((Style::CounterMap&)*this).DoRehash(n);
+    }
     void find(HIter* out, const uint16_t* const* key);           // 0x008fbbf0
     PIter* DoInsertValue(PIter* out, SrcNode* key, TagT);
     unsigned erase(const uint16_t* const* key);
@@ -485,7 +501,8 @@ struct UMap : eastl::vector_map<unsigned, ResourceRequest*, eastl::less<unsigned
     UPair* insert(UPair* pos, UPair* val);        // 0x009970e0
 };
 
-void __cdecl MoveBackward(RCObjN** first, RCObjN** last, RCObjN** dstEnd); // 0x00a690d0
+class RefObj;
+RefObj** AssignPtrsRev(RefObj** first, RefObj** last, RefObj** dst); // 0x00a690d0
 
 struct RCVec {
     RCObjN** mpBegin; // +0
@@ -614,7 +631,11 @@ struct WMap {
         mCount = 0;
         mPolicy.nextResize = 0;
     }
-    WNode* DoFindNode(WNode* head, const uint16_t* const* key, uint32_t hash); // 0x008fe7e0
+    WNode* DoFindNode(WNode* head, const uint16_t* const* key, uint32_t hash)   // 0x008fe7e0
+    {
+        return reinterpret_cast<WNode*>(
+            ((SMap&)*this).DoFindNode(reinterpret_cast<SNode*>(head), key, hash));
+    }
     void DoRehash(unsigned n);                                                 // 0x008fe710
     WIter* erase(WIter* out, WIter it);                                        // 0x008ff3c0
     WIns* DoInsertValue(WIns* out, WKV* kv, TagT);
@@ -664,7 +685,6 @@ struct VOut {
     CbVec val;
 };
 
-VOut* __cdecl BuildVec(VOut* out, const uint16_t* key, VecVal v); // 0x008ff450
 
 struct IResourceProvider {
     IResourceProvider() : mRefCount(0) {}
@@ -742,7 +762,7 @@ IHTableWIter IHTableW::find(const wchar16** key)
 }
 
 // @ 0x008fe510
-unsigned IHTable::erase(const wchar_t* const& k)
+__declspec(noinline) unsigned IHTable::erase(const wchar_t* const& k)
 {
     const wchar_t* s = k;
     unsigned h = 0x811c9dc5;
@@ -840,7 +860,7 @@ void __stdcall Splice(LIter pos, void* x, LIter node)
 }
 
 // @ 0x008fe7e0
-SNode* SMap::DoFindNode(SNode* node, const uint16_t* const* key, uint32_t hash)
+__declspec(noinline) SNode* SMap::DoFindNode(SNode* node, const uint16_t* const* key, uint32_t hash)
 {
     (void)hash;
     while (node) {
@@ -1344,7 +1364,8 @@ void RCVec::InsertValue(RCObjN** pos, RCObjN** val)
             if (t)
                 t->mRef += 1;
         }
-        MoveBackward(pos, mpEnd - 1, mpEnd);
+        AssignPtrsRev(reinterpret_cast<RefObj**>(pos), reinterpret_cast<RefObj**>(mpEnd - 1),
+                      reinterpret_cast<RefObj**>(mpEnd));
         RCObjN* nv = *v;
         RCObjN* old = *pos;
         if (nv != old) {
@@ -1849,7 +1870,8 @@ bool ResourceProvider::Request(unsigned* outId, const uint16_t* url, ReqCb cb, v
     *outId = r->mRequestId;
     *mRequests.GetOrInsert(outId) = r;
     VOut bv;
-    BuildVec(&bv, r->mpURL, VecVal());
+    // MakePair_8ff450 (0x008ff450), seen here as filling a VOut from a VecVal.
+    reinterpret_cast<VOut*(__cdecl*)(VOut*, const uint16_t*, VecVal)>(&MakePair_8ff450)(&bv, r->mpURL, VecVal());
     WKV kv;
     kv.key = bv.key;
     ((VObj*)&kv.val)->CopyCtor((VObj*)&bv.val);

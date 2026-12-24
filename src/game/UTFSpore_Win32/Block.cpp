@@ -121,11 +121,16 @@ struct FontMetrics { public:
 namespace EA {
 namespace XHTML {
 namespace Style {
+struct LengthContext;
 struct Length {
     float mValue;   // +0
     int mUnits;     // +4
-    float ToPixels(float reference, const FontMetrics& fm) const;          // 0x008f95c0
-    float ToPixelsNonNeg(float reference, const FontMetrics& fm) const;    // 0x008f9660
+    float ToPixels(float reference, const LengthContext* context) const;   // 0x008f95c0
+    __forceinline float ToPixels(float reference, const FontMetrics& fm) const
+    { return ToPixels(reference, reinterpret_cast<const LengthContext*>(&fm)); }
+    float ToPixelsNonNeg(float reference, const LengthContext* context) const;   // 0x008f9660
+    __forceinline float ToPixelsNonNeg(float reference, const FontMetrics& fm) const
+    { return ToPixelsNonNeg(reference, reinterpret_cast<const LengthContext*>(&fm)); }
 };
 }
 }
@@ -133,7 +138,8 @@ struct Length {
 namespace EA {
 namespace XHTML {
 namespace Style {
-}}} class VMHash {
+}}} struct WideHashtable { void DoFreeNodes(void** ppBuckets, unsigned int nBuckets); };   // 0x00693230
+class VMHash {
 public:
     ~VMHash()
     {
@@ -142,7 +148,9 @@ public:
         if (mnBuckets > 1)
             operator delete[](mpBuckets);
     }
-    void FreeBuckets(void **pBuckets, unsigned int nBuckets);   // 0x00693230 (eastl DoAllocateBuckets)
+    __forceinline void FreeBuckets(void **pBuckets, unsigned int nBuckets) {
+        reinterpret_cast<WideHashtable*>(this)->DoFreeNodes(pBuckets, nBuckets);
+    }
 
     uint32_t mField00;         // +0x00
     void* mpBuckets;           // +0x04
@@ -291,6 +299,7 @@ class Block : public ContainerItem {
 public:
     void SetMargins(StackingContext& sc, Style::StyleState& style);
     void GetPickBox(PickBox* pBox);                 // 0x008e7da0
+    void SetUpBox(SizingContext& sc, Style::StyleState& style);   // 0x008eaa20
 
     bool mbOutOfFlow;                      // +0x50
     int mFloat;                            // +0x54
@@ -599,10 +608,13 @@ enum Units_s008e_6340 { kUnitsPixels_s008e_6340 = 1, kUnitsPercentage = 9, kUnit
 namespace EA {
 namespace XHTML {
 namespace Style {
+struct LengthContext;
 struct Length_s008e_6340 {
     float mValue;   // +0
     int mUnits;     // +4
-    float ToPixels(float reference, const FontMetrics& fm) const;   // 0x008f95c0
+    float ToPixels(float reference, const LengthContext* context) const;   // 0x008f95c0
+    __forceinline float ToPixels(float reference, const FontMetrics& fm) const
+    { return ToPixels(reference, reinterpret_cast<const LengthContext*>(&fm)); }
 };
 }
 }
@@ -768,9 +780,11 @@ public:
     float mYPos;                           // +0x55c
 
     void SetContextRectRelative(float l, float t, float r, float b);     // 0x008edeb0
+    char Flush(void* pEntry);                                            // 0x008ee010
+    void PlaceFloat(struct FloatEntry* pItem);                           // 0x008edf60
     void Fn8edd80(Style::ParagraphStyle* pOut);                          // 0x008edd80
     void Fn8edd50(const Style::ParagraphStyle& ps);                      // 0x008edd50
-    bool FlushAll(void* p);                                              // 0x008ee4a0
+    char FlushAll(void* p);                                              // 0x008ee4a0
 };
 }
 }
@@ -1201,7 +1215,7 @@ void Block::SetMargins(StackingContext& sc, Style::StyleState& style)
 
 // @ 0x008e7da0
 namespace EA { namespace XHTML { namespace Layout {
-void Block::GetPickBox(PickBox* pBox)
+__declspec(noinline) void Block::GetPickBox(PickBox* pBox)
 {
     pBox->mLeft = mBorderRect.mRight - mBorderRect.mLeft;
     pBox->mTop = mBorderRect.mBottom - mBorderRect.mTop;
@@ -1295,9 +1309,9 @@ public:
 
 namespace Layout {
 
-}}} class Typesetter_00977600 {
+}}} namespace EA { namespace Text { struct TypesetterDtor { ~TypesetterDtor(); }; } }   // 0x0089c540
+class Typesetter_00977600 : public EA::Text::TypesetterDtor {
 public:
-    ~Typesetter_00977600();             // 0x0089c540
     int GetType();                             // 0x00897680
     uint32_t mData[0x530 / 4];
 }; namespace EA { namespace XHTML { namespace Layout { using ::Typesetter_00977600;
@@ -1314,9 +1328,9 @@ class PickingContext_s008e_8080 : public Typesetter_00977600 {
 public:
     PickingContext_s008e_8080(const PickingContext_s008e_8080& src);  // 0x008ee2f0
     ~PickingContext_s008e_8080();                                     // 0x008e8620
-    char Flush(void *pEntry);                         // 0x008ee010
-    char FlushAll(void *pEntry);                      // 0x008ee4a0
-    void PlaceFloat(FloatEntry* pItem);                          // 0x008edf60
+    __forceinline char Flush(void* pEntry) { return reinterpret_cast<PickingContext*>(this)->Flush(pEntry); }
+    __forceinline char FlushAll(void* pEntry) { return reinterpret_cast<PickingContext*>(this)->FlushAll(pEntry); }
+    __forceinline void PlaceFloat(FloatEntry* pItem) { reinterpret_cast<PickingContext*>(this)->PlaceFloat(pItem); }
     void SetContextRect(const float* rect);                           // 0x008ede40
     void SetContextRect(FloatEntry* pItem, const RectT_s008e_8af0<float>* rect);  // 0x008edd30
 
@@ -1382,8 +1396,10 @@ public:
     virtual void Measure(SizingContext& sc, Style::StyleState_s008e_8080& style);  // +0x08
     virtual void Render(void* ctx);                                            // +0x14
     virtual bool Pick(PickingContext_s008e_8080& ctx, PickEntry_s008e_8080* pEntry);          // +0x18
-    void SetUpBox(SizingContext& sc, Style::StyleState_s008e_8080& style);          // 0x008eaa20
-    void GetPickBox(PickBox* pBox);                                                 // 0x008e7da0
+    __forceinline void SetUpBox(SizingContext& sc, Style::StyleState_s008e_8080& style) {
+        reinterpret_cast<Block*>(this)->SetUpBox(sc, reinterpret_cast<Style::StyleState&>(style));
+    }
+    __forceinline void GetPickBox(PickBox* pBox) { reinterpret_cast<Block*>(this)->GetPickBox(pBox); }
 
     DOM::Element_s008e_8080* mpElement;            // +0x20
     Style::Rule** mStyleRules;                     // +0x24

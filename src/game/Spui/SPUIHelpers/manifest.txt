@@ -114,4 +114,4 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?FUN_00807600@@YAPAXPAX00@Z  00807600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?ApplyWindowRotation@Xform@@QAEXPAX0@Z  00807f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?ComputeWindowArea@@YAPAUWindowAreaVec4@@PAU1@PAUUIWindowInterface@@@Z  00805ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/SPUIHelpers.cpp  ?FUN_00809ff0@@YAXPAVIWindow@UTFWin@EA@@@Z  00809ff0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?ClearTextSelection@@YAXPAVIWindow@UTFWin@EA@@@Z  00809ff0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

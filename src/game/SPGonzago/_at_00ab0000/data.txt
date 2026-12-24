@@ -1,3 +1,9 @@
 01471064 g_fHalf
 013eecd8 g_kTwenty
 01485378 g_zero
+01675ed0 SP::gRibbonRegistration
+01679690 SP::EA::Swarm::g_ribbonStreamers
+01679710 SP::EA::Swarm::g_ribbonStreamersAlt
+01679474 EA::Swarm::kVectorZero
+01679420 EA::Swarm::kVector1679420
+01679450 EA::Swarm::kVector2Init

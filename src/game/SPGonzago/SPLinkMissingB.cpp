@@ -1,8 +1,10 @@
 #include "EA/IO/StreamAdapter.h"
+#include "SP/cVarListSerializer.h"
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" char const kEastlAllocFile[];
 extern "C" char g_13f09b4[];
 struct SimSingleton; extern SimSingleton* g_SimSingleton;
+SimSingleton* g_SimSingleton = 0;   // 0x0167a60c
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 struct Owner40 {  // defined in SPGonzago/SPStar.cpp
@@ -49,7 +51,10 @@ extern "C" int FUN_00b25ca0() { return FUN_00b21340((void*)&FUN_00b21080, (void*
 // Lazily created singletons.
 inline void* operator new(size_t n, const char* s, int a, unsigned b, const char* c, int d) { return operator new[](n, s, a, b, c, d); }
 
-struct T_00b26930 { T_00b26930(); char pad[200]; };
+namespace Ns00ae4fd0 {
+struct SimSingleton_s00ae4fd0 { SimSingleton_s00ae4fd0(); char pad[200]; };  // ctor in SPGonzago/_at_00ae0000.cpp
+}
+typedef Ns00ae4fd0::SimSingleton_s00ae4fd0 T_00b26930;
  extern const char s_0145f924[];
 // @ 0x00b26930
 extern "C" void FUN_00b26930() {
@@ -57,10 +62,10 @@ extern "C" void FUN_00b26930() {
 }
 
 struct T_00bc30b0 { T_00bc30b0(); char pad[40]; };
-extern T_00bc30b0* g_0168aa6c; 
+extern void* g_editorSim;   // 0x0168aa6c (SPGonzago/_at_00bc0000.cpp)
 // @ 0x00bc30b0
 extern "C" void Instance() {
-  T_00bc30b0* p = g_0168aa6c; if (!p) { T_00bc30b0* t = new (((const char*)g_13f09b4), (int)p, (unsigned)p, (const char*)p, (int)p) T_00bc30b0; g_0168aa6c = t; }
+  T_00bc30b0* p = reinterpret_cast<T_00bc30b0*&>(g_editorSim); if (!p) { T_00bc30b0* t = new (((const char*)g_13f09b4), (int)p, (unsigned)p, (const char*)p, (int)p) T_00bc30b0; reinterpret_cast<T_00bc30b0*&>(g_editorSim) = t; }
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -341,10 +346,9 @@ void W00e1c7f0::FUN_00e1c7f0(const P& v) { if (b < e) { new (b++) P(v); } else I
 struct Obj2 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual EA::IO::IStream* v6(); };
 struct Strm { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual Obj2* v8(); };
 
-extern const char g_0157a1f8;
-struct R_00c88b00 { R_00c88b00(void* o, const void* d, const wchar_t* n); bool Read(void* x); unsigned int pad[645]; };
+extern "C" SP::cDataSerializerGeneric gInteractableSpatialSerializerList[];  // 0x0157a1f8
 struct C_00c88b00 { void Read(Strm* x); };
 // @ 0x00c88b00
-void C_00c88b00::Read(Strm* x) { int32_t l; EA::IO::IStream* o = x->v8()->v6(); EA::IO::ReadInt32(o, &l, 1, 0); R_00c88b00 r(this, &g_0157a1f8, ((const wchar_t*)0x01a80d26)); r.Read(x); }
+void C_00c88b00::Read(Strm* x) { int32_t l; EA::IO::IStream* o = x->v8()->v6(); EA::IO::ReadInt32(o, &l, 1, 0); SP::cVarListSerializer r(this, gInteractableSpatialSerializerList, 0x1a80d26); r.Serialize(*(SP::cIObjectDatabaseIStream*)x); }
 
 extern "C" char g_13f09b4[] = "Simulator";   // 0x013f09b4

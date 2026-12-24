@@ -46,7 +46,6 @@ Semaphore* MakeSemaphore(void* mem);                               // 0x009228c0
 
 extern const unsigned int kInfiniteWaitTimeout = 0xffffffff;   // the infinite wait timeout
 extern int g_videoDecodeThreadPause;                           // 0x01491ad4
-extern void VideoDecodeThreadFn();                             // 0x00fc9220
 
 // a decoded-frame slot handed between the decoder thread and the renderer
 struct VideoRenderable {
@@ -58,12 +57,16 @@ struct VideoRenderable {
     volatile bool mbReady;                                           // +0x40
     char         m_pad41[0x0f];
     bool         mbForceReady;                                      // +0x50
+
+    VideoRenderable();                                              // 0x00fcdec0
 };
 
 struct VideoRenderableManager {
     VideoRenderableManager(ICoreAllocator* allocator);                // 0x00fce560
     void         AddToDecoderList(void* renderable);                  // 0x00fce250
     unsigned int PopFromEmptyList();                                  // 0x00fce2c0
+    unsigned int GetDecoderListSize();                                // 0x00fce290
+    unsigned int GetFromDecoderList(unsigned int index);              // 0x00fce440
 };
 
 // the list operations of VideoRenderableManager, under the names the slice gave them
@@ -132,8 +135,6 @@ struct VideoRenderable_s00fc9310
     uint8_t mPad41[0x0f];      // +0x41
     uint8_t mFilledFlag;       // +0x50
     uint8_t mPad51[0x03];      // +0x51
-
-    VideoRenderable_s00fc9310* Ctor();   // 0x00fcdec0
 };
 
 struct VideoRenderableManager_s00fc9310
@@ -323,7 +324,7 @@ void MovieDecoder::PrepareDecoder(void* a1, void* a2, uint32_t a3, void* a4, voi
             for (uint32_t n = a8; n > 0; --n) {
                 VideoRenderable_s00fc9310* renderable = (VideoRenderable_s00fc9310*)
                     ((ICoreAllocator_s00fc9310*)mAllocator)->Alloc(0x54, "VideoRenderable object", 1, 4, 0);
-                renderable = renderable ? renderable->Ctor() : 0;
+                renderable = renderable ? (VideoRenderable_s00fc9310*)new (renderable) VideoRenderable : 0;
                 ((IVideoRenderableOperations_s00fc9310*)mpRenderableBuffer)->v1(renderable, a1, a2, frameType, a9);
                 ((VideoRenderableManager_s00fc9310*)mVideoRenderableManager)->AddToEmptyList(renderable);
                 ++mNumVideoRenderables;
@@ -347,7 +348,7 @@ void MovieDecoder::PrepareDecoder(void* a1, void* a2, uint32_t a3, void* a4, voi
         EA::Thread::ThreadParameters params;
         params.Ctor();
         params.mName = "VideoDecodeThread";
-        mVideoDecodeThread->Begin((void*)&VideoDecodeThreadFn, this, &params,
+        mVideoDecodeThread->Begin((void*)&MovieDecoder::VideoDecodeThreadFcn, this, &params,
                                   EA::Thread::GetDefaultAffinity());
         mVideoDecodeThread->SetPriority(a7);
 
@@ -356,13 +357,12 @@ void MovieDecoder::PrepareDecoder(void* a1, void* a2, uint32_t a3, void* a4, voi
             EA::Thread::ThreadSleep(*(const unsigned int*)&g_videoDecodeThreadPause);
             if (((VideoRenderableManager_s00fc9310*)mVideoRenderableManager)->GetEmptyListSize() == 0) {
                 uint32_t filled = ((VideoRenderableManager_s00fc9310*)mVideoRenderableManager)->GetFilledListSize();
-                uint32_t used = ((VideoRenderableManager_s00fc9310*)mVideoRenderableManager)->GetDecoderListSize();
+                uint32_t used = mVideoRenderableManager->GetDecoderListSize();
                 if (filled > 0)
                     return;
                 for (uint32_t i = 0; i < used; ++i) {
                     uint8_t decodedFlag =
-                        ((VideoRenderableManager_s00fc9310*)mVideoRenderableManager)
-                            ->GetFromDecoderList(i)->mDecodedFlag;
+                        ((VideoRenderable_s00fc9310*)mVideoRenderableManager->GetFromDecoderList(i))->mDecodedFlag;
                     _ReadWriteBarrier();
                     if (decodedFlag == 1)
                         anyDecoded = decodedFlag;

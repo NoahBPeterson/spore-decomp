@@ -10,9 +10,7 @@ extern "C" void* g_14426a0[];
 extern "C" void* kWinProcBaseVtbl[];
 
 // Callees and relocated globals used by the layout/factory functions below (address in the name).
-extern "C" {
-    int    __cdecl FUN_009512c0();                                                 // 0x009512c0
-}
+namespace EA { namespace UTFWin { extern "C" void* GetDefaultAllocator_009512c0() throw(...); } }  // 0x009512c0
 extern "C" char g_14436f8[];
 extern "C" char g_14436dc[];
 extern "C" char g_14436c0[];
@@ -100,8 +98,13 @@ void ZoomBase::SetStyleWindow(int p)
 // flags byte lives at +4 of the layout object
 struct LayoutFlags_s0097e920 {
     void* mVptr;                                 // +0
-    unsigned char mFlags;                        // +4
-    char pad[3];
+    union {
+        unsigned char mFlags;                    // +4, anchor bits of a simple layout
+        float mScaleLeft;                        // +4, proportions of a proportional layout
+    };
+    float mScaleTop;                             // +8
+    float mScaleRight;                           // +0xc
+    float mScaleBottom;                          // +0x10
 };
 
 // @ 0x0097e920
@@ -138,19 +141,19 @@ bool __fastcall Layout_Shrink(LayoutFlags_s0097e920* self, int unused, float* a,
 // @ 0x0097ea70
 void __fastcall Layout_ScaleUp(LayoutFlags_s0097e920* self, int unused, float* a, float* b)
 {
-    b[0] = (a[2] - a[0]) * *(float*)((char*)self + 4) + b[0];
-    b[2] = (a[2] - a[0]) * *(float*)((char*)self + 0xc) + b[2];
-    b[1] = (a[3] - a[1]) * *(float*)((char*)self + 8) + b[1];
-    b[3] = (a[3] - a[1]) * *(float*)((char*)self + 0x10) + b[3];
+    b[0] = (a[2] - a[0]) * self->mScaleLeft + b[0];
+    b[2] = (a[2] - a[0]) * self->mScaleRight + b[2];
+    b[1] = (a[3] - a[1]) * self->mScaleTop + b[1];
+    b[3] = (a[3] - a[1]) * self->mScaleBottom + b[3];
 }
 
 // @ 0x0097eae0
 bool __fastcall Layout_ScaleDown(LayoutFlags_s0097e920* self, int unused, float* a, float* b)
 {
-    b[0] = b[0] - (a[2] - a[0]) * *(float*)((char*)self + 4);
-    b[2] = b[2] - (a[2] - a[0]) * *(float*)((char*)self + 0xc);
-    b[1] = b[1] - (a[3] - a[1]) * *(float*)((char*)self + 8);
-    b[3] = b[3] - (a[3] - a[1]) * *(float*)((char*)self + 0x10);
+    b[0] = b[0] - (a[2] - a[0]) * self->mScaleLeft;
+    b[2] = b[2] - (a[2] - a[0]) * self->mScaleRight;
+    b[1] = b[1] - (a[3] - a[1]) * self->mScaleTop;
+    b[3] = b[3] - (a[3] - a[1]) * self->mScaleBottom;
     return true;
 }
 
@@ -161,15 +164,15 @@ void* BasicFactory_Prop_s0097eb90::CreateInstance(int unused, int grp)
     char* p;
 
     if (grp == 0)
-        grp = FUN_009512c0();
-    p = (char*)AllocAligned(0x20, 4, (const char*)g_1443780, (EA::Allocator::ICoreAllocator *)grp);
+        grp = (int)EA::UTFWin::GetDefaultAllocator_009512c0();
+    p = (char*)AllocAligned(0x20, 4, g_1443780, (EA::Allocator::ICoreAllocator *)grp);
     if (p != 0) {
-    *(void* volatile*)(p + 4) = (void*)((char*)kWinProcBaseVtbl);
+    *(void* volatile*)(p + 4) = kWinProcBaseVtbl;
     *(int*)(p + 8) = 0;
-    *(void* volatile*)(p + 0xc) = (void*)((char*)g_14426a0);
-    *(void**)p = (void*)g_14436f8;
-    *(void**)(p + 4) = (void*)g_14436dc;
-    *(void**)(p + 0xc) = (void*)g_14436c0;
+    *(void* volatile*)(p + 0xc) = g_14426a0;
+    *(void**)p = g_14436f8;
+    *(void**)(p + 4) = g_14436dc;
+    *(void**)(p + 0xc) = g_14436c0;
     *(float*)(p + 0x1c) = 0.0f;
     *(float*)(p + 0x18) = 0.0f;
     *(float*)(p + 0x14) = 0.0f;
@@ -186,15 +189,15 @@ void* BasicFactory_Simple_s0097ec00::CreateInstance(int unused, int grp)
     char* p;
 
     if (grp == 0)
-        grp = FUN_009512c0();
-    p = (char*)AllocAligned(0x14, 4, (const char*)g_1443870, (EA::Allocator::ICoreAllocator *)grp);
+        grp = (int)EA::UTFWin::GetDefaultAllocator_009512c0();
+    p = (char*)AllocAligned(0x14, 4, g_1443870, (EA::Allocator::ICoreAllocator *)grp);
     if (p != 0) {
-    *(void* volatile*)(p + 4) = (void*)((char*)kWinProcBaseVtbl);
+    *(void* volatile*)(p + 4) = kWinProcBaseVtbl;
     *(int*)(p + 8) = 0;
-    *(void* volatile*)(p + 0xc) = (void*)((char*)g_14426a0);
-    *(void**)p = (void*)g_14437e8;
-    *(void**)(p + 4) = (void*)g_14437cc;
-    *(void**)(p + 0xc) = (void*)g_14437b0;
+    *(void* volatile*)(p + 0xc) = g_14426a0;
+    *(void**)p = g_14437e8;
+    *(void**)(p + 4) = g_14437cc;
+    *(void**)(p + 0xc) = g_14437b0;
     *(unsigned char*)(p + 0x10) = 5;
     return p;
     }

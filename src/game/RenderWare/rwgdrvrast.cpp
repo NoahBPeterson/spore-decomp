@@ -4,6 +4,12 @@
 // Rows carry their own flags: VS2008 (/arch:SSE /GS-) for 0x011ef710 and 0x011efb20, VC .NET 2003 (/vc71) for the others.
 #include <string.h>
 struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
+namespace rw { namespace graphics { class Raster; } }
+void FUN_011f12e0(unsigned int stage, const rw::graphics::Raster* raster);   // 0x011f12e0 SetTexture
+extern rw::graphics::Raster* g_defaultZBufferRaster;   // 0x015d083c
+extern void* g_window;       // 0x016f658c HWND
+extern int   g_present[15];  // 0x016f8b9c D3DPRESENT_PARAMETERS
+extern int   g_params[15];   // 0x01712444
 
 typedef unsigned int u32;
 typedef unsigned short u16;
@@ -14,7 +20,6 @@ namespace rw { namespace graphics { class RasterReceiver; } }
 // addresses retail relocates here, named by address
 extern void*                 g_16f5c58[17];   // raster bound to each sampler stage
 extern rw::graphics::RasterReceiver* g_16f5c0c;       // head of the unmanaged raster list
-extern rw::graphics::RasterReceiver* g_15d083c;       // default Z-buffer raster
 
 // ---------------------------------------------------------------------------
 // The Raster_s011e_ec00 of s011eec00
@@ -56,7 +61,7 @@ struct Raster_s011e_ec00 {
 
 
 // @ 0x011ef710
-void Raster_s011e_ec00::D3D9AddToUnmanagedList()
+__declspec(noinline) void Raster_s011e_ec00::D3D9AddToUnmanagedList()
 {
     Raster_s011e_ec00* p = (Raster_s011e_ec00*)g_16f5c0c;
     while (p != 0) {
@@ -464,13 +469,13 @@ public:
 
 	static unsigned char FormatGetDepth(Format format);   // 0x011ef910
 	int D3D9Create();                                     // 0x011efb60
-	void D3D9AddToUnmanagedList();                        // 0x011ef710
-	void D3D9FlushTextureStages();                        // 0x011efb20
+	void D3D9AddToUnmanagedList() { ((Raster_s011e_ec00*)this)->D3D9AddToUnmanagedList(); }                // 0x011ef710
+	void D3D9RemoveFromUnmanagedList() const { ((const Raster_s011e_ec00*)this)->D3D9RemoveFromUnmanagedList(); }  // 0x011efb20
 	void D3D9ReleaseResources();                          // 0x011eff60
 	static void D3D9RestoreResources();                   // 0x011f00a0
 	bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned int level);   // 0x011f0440
 	int Lock(unsigned int flags, unsigned char level, RasterLockInfo* info);   // 0x011ef750
-	void Unlock(RasterLockInfo* info);                                         // 0x011ef880
+	void Unlock(RasterLockInfo* info) { ((Raster_s011e_ec00*)this)->Unlock(*(::Locked*)info); }   // 0x011ef880
 	int SetMipLevelData(const void* src, unsigned char level);
 
 	unsigned int D3D9GetStreamedMipLevelPitch(unsigned char level);
@@ -712,16 +717,15 @@ struct GraphicsHolder
 };
 
 // Texture-stage rebind helper (0x011f12e0), called as cdecl with (stage, raster).
-extern void D3D9SetTextureStage(unsigned int stage, const RasterReceiver* raster);
+inline void D3D9SetTextureStage(unsigned int stage, const RasterReceiver* raster)
+{
+	::FUN_011f12e0(stage, (const Raster*)raster);
+}
 
 extern void*             g_16f89c8;               // 0x016f89c8 IDirect3D9*
-extern void*             g_16f658c;               // 0x016f658c HWND
-extern PresentParameters g_16f8b9c;               // 0x016f8b9c
 // rw::graphics::Device::m_parameters: 15 dwords the original copies by value (three times) to read the
 // adapter, device type and adapter format for CheckDeviceFormat.
 struct DeviceParameters { unsigned int v[15]; };
-extern DeviceParameters  g_1712444;              // 0x01712444
-extern unsigned int      g_16f8bc4;               // 0x016f8bc4
 extern unsigned int      g_16f8bac;               // 0x016f8bac
 extern unsigned int      g_16f8bb0;               // 0x016f8bb0
 
@@ -741,8 +745,8 @@ int RasterReceiver::D3D9Create()
 	case 2:
 	{
 		RECT rect;
-		GetClientRect(g_16f658c, &rect);
-		RasterReceiver* def = g_15d083c;
+		GetClientRect(::g_window, &rect);
+		RasterReceiver* def = (RasterReceiver*)::g_defaultZBufferRaster;
 		if ((rect.right != (long)m_width || rect.bottom != (long)m_height) && def->m_d3dTexture != 0)
 		{
 			{
@@ -753,7 +757,7 @@ int RasterReceiver::D3D9Create()
 				typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int,
 				                             unsigned int, unsigned int, void*, void**, void*);
 				(*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x74))(((void*)g_d3dDevice), m_width, m_height,
-					g_16f8bc4, g_16f8bac, g_16f8bb0, 0, &m_d3dTexture, 0);
+					::g_present[10], g_16f8bac, g_16f8bb0, 0, &m_d3dTexture, 0);
 			}
 			D3D9AddToUnmanagedList();
 			return (int)this;
@@ -812,9 +816,9 @@ int RasterReceiver::D3D9Create()
 			{
 				typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int,
 				                             unsigned int, unsigned int, unsigned int);
-				DeviceParameters p0 = g_1712444;
-				DeviceParameters p1 = g_1712444;
-				DeviceParameters p2 = g_1712444;
+				DeviceParameters p0 = *(DeviceParameters*)::g_params;
+				DeviceParameters p1 = *(DeviceParameters*)::g_params;
+				DeviceParameters p2 = *(DeviceParameters*)::g_params;
 				if ((*(Fn*)(*(unsigned int*)g_16f89c8 + 0x28))(g_16f89c8, p2.v[0],
 				        p1.v[1], p0.v[5], 0x400, rtype, m_format) < 0)
 					return 0;
@@ -880,7 +884,7 @@ void RasterReceiver::D3D9ReleaseResources()
 {
 	if (m_d3dTexture != 0)
 	{
-		D3D9FlushTextureStages();
+		D3D9RemoveFromUnmanagedList();
 
 		for (unsigned int i = 0; i < 0x11; ++i)
 		{
@@ -948,22 +952,22 @@ void RasterReceiver::D3D9RestoreResources()
 		if (t == 2)
 		{
 			RECT rect;
-			GetClientRect(g_16f658c, &rect);
+			GetClientRect(::g_window, &rect);
 			if (rect.right == (long)it->m_width && rect.bottom == (long)it->m_height)
 			{
-				it->m_d3dTexture = g_15d083c->m_d3dTexture;
+				it->m_d3dTexture = ((RasterReceiver*)::g_defaultZBufferRaster)->m_d3dTexture;
 			}
 			else
 			{
 				(*(Fn0*)(*(unsigned int*)((void*)g_d3dDevice) + 0x14))(((void*)g_d3dDevice));
 				(*(FnRT*)(*(unsigned int*)((void*)g_d3dDevice) + 0x74))(((void*)g_d3dDevice), it->m_width,
-					it->m_height, g_16f8bc4, g_16f8bac, g_16f8bb0, 0,
+					it->m_height, ::g_present[10], g_16f8bac, g_16f8bb0, 0,
 					&it->m_d3dTexture, 0);
 			}
 		}
 		else if (t == 1)
 		{
-			PresentParameters pp = g_16f8b9c;
+			PresentParameters pp = *(PresentParameters*)::g_present;
 			pp.hDeviceWindow = it->m_window;
 			RECT rect;
 			GetClientRect(it->m_window, &rect);

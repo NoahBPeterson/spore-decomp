@@ -26,7 +26,7 @@ struct RandomLinearCongruential {
     double RandomDouble();                       // 0x009360d0
 };
 }
-extern EA::RandomLinearCongruential g_random;    // 0x01601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }  // 0x01601760
 struct VarSource;                               // 0x01593270 (s_TribeQueue)
 struct CModel {
     char mPad00[4];
@@ -181,7 +181,7 @@ void __cdecl UpdateTimeScaled(CCitizen* pCitizen);                  // 0x00c0d3a
 // ---- items of slice s00d56c30 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern EA::RandomLinearCongruential g_random;    // 0x01601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }  // 0x01601760
 extern "C" VarSource g_tribeQueue;                  // 0x01593270
 
 // @ 0x00d576b0
@@ -200,7 +200,7 @@ void __cdecl SeedCitizenTool(CCitizen* pCitizen)
     UpdateTimeScaled(pCitizen);
     pCitizen->mpGrid->SetListObject(&g_tribeQueue);
     ((Stimuli*)&pCitizen->mpGrid->mRange)->Add(0x1000, 0, 3.402823466e+38F, 0);
-    ((cCreatureCitizen_s00c2_78e0*)pCitizen)->SetSpecializedTool((int)((EA::Random::RandomLinearCongruential*)&g_random)->RandomUint32Uniform(3) + 1);
+    ((cCreatureCitizen_s00c2_78e0*)pCitizen)->SetSpecializedTool((int)SP::sMathRandom.RandomUint32Uniform(3) + 1);
 }
 
 // globals this file uses, with the values the game starts with

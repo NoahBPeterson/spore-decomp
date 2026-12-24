@@ -12,7 +12,7 @@
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?Execute@cBrushCondRangeCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f49b30  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?Execute@cBrushFloatsCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f4a130  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ??0BrushDescription_00f49040@@QAE@XZ  00f49040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ??1cTerrainBrushState_s00f48b00@@QAE@XZ  00f48b00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ??1cTerrainBrushDescription@@QAE@XZ  00f48b00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?OnRegister@cBrushEffectRegistrar_s00f49cf0@@QAEXPAVcArguments@ArgScript@EA@@PAX@Z  00f49cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?Execute@cBrushEffectCommand_s00f4aaf0@@QAEXPAVcArguments@ArgScript@EA@@@Z  00f4aaf0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?Build@cBrushEffectCommand_s00f4aaf0@@QAEXD@Z  00f4abc0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

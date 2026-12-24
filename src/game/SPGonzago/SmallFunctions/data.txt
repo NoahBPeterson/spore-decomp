@@ -1,0 +1,4 @@
+0156ad88 gSig2
+015a2911 SP::gbBanModeActive
+015a4bd5 g_bSpyglassActive
+01688154 g_bPieMenuVisible

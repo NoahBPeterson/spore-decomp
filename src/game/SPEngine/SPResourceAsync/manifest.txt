@@ -16,5 +16,5 @@
 ../src/game/SPEngine/SPResourceAsync.cpp  ?Assign@SharedRef@@QAEAAU1@PAUAsyncReq_006ae2a0@@@Z  006ae2a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceAsync.cpp  ?Erase@RBTree@@QAE?AURBIterator@@U2@@Z  006ae590  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceAsync.cpp  ?FUN_006af150@@YIDPAXHPAUAsyncKey@@PAPAX0@Z  006af150  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPResourceAsync.cpp  ?FUN_006ae090@@YAXPAUIObj@@@Z  006ae090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPResourceAsync.cpp  ?FUN_006ae090@@YAXPAX@Z  006ae090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPResourceAsync.cpp  __unwindfunclet$?FUN_006af150@@YIDPAXHPAUAsyncKey@@PAPAX0@Z$0  0120e110  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

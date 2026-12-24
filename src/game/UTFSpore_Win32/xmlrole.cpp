@@ -40,18 +40,17 @@ extern void __cdecl S_90b0a0();                 // 0x0090b0a0  attlist9
 extern void __cdecl S_90b210();                 // 0x0090b210  entity9
 extern void __cdecl S_90b6a0();                 // 0x0090b6a0  entity8
 extern void __cdecl S_90b6e0();                 // 0x0090b6e0  notation4
-extern void __cdecl S_90b400();                 // 0x0090b400  element5
-extern void __cdecl S_90c240();                 // 0x0090c240  internalSubset
+extern "C" int __cdecl element5(int a4, int a8); // 0x0090b400
 extern void __cdecl S_90af70();                 // 0x0090af70  prolog2
 extern void __cdecl S_90c530();                 // 0x0090c530  doctype3
 extern void __cdecl S_90c570();                 // 0x0090c570  doctype2
-extern void __cdecl S_90c6b0();                 // 0x0090c6b0  doctype0
+extern "C" int __cdecl doctype0(int a4, int a8); // 0x0090c6b0
 extern void __cdecl S_90e31100();               // 0x00e31100  error (IWinProc::GetPriority)
 extern "C" int __cdecl FUN_0090c1a0(int a4, int a8);   // 0x0090c1a0  element0 (outside this file)
-extern "C" unsigned char g_0143ad68[];          // "ATTLIST" 0x0143ad68
-extern "C" unsigned char g_0143ad78[];          // "DOCTYPE" 0x0143ad78
-extern "C" unsigned char g_0143ad80[];          // "ELEMENT" 0x0143ad80
-extern "C" unsigned char g_0143ad9c[];          // "ENTITY"  0x0143ad9c
+extern "C" unsigned char g_0143ad68[] = "ATTLIST"; // 0x0143ad68
+extern "C" unsigned char g_0143ad78[] = "DOCTYPE"; // 0x0143ad78
+extern "C" unsigned char g_0143ad80[] = "ELEMENT"; // 0x0143ad80
+extern "C" unsigned char g_0143ad9c[] = "ENTITY"; // 0x0143ad9c
 
 // ---- expat xmlrole token / role constants used by the prolog state machine ----
 enum {
@@ -97,10 +96,6 @@ extern int __cdecl condSect0_real(prolog_state* state, int tok, const char* ptr,
 extern int __cdecl prolog2(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc);        // 0x0090af70
 extern int __cdecl internalSubset(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc); // 0x0090c240
 extern "C" unsigned char g_00e31100[];  // 0x00e31100
-extern "C" unsigned char g_0090b160[];  // 0x0090b160
-extern "C" unsigned char g_0090b7e0[];  // 0x0090b7e0
-extern "C" unsigned char g_0090bfd0[];  // 0x0090bfd0
-extern "C" unsigned char g_0090c5b0[];  // 0x0090c5b0
 
 // expat's XmlNameMatchesAscii macro: enc->nameMatchesAscii is at +0x1c and
 // enc->minBytesPerChar at +0x44 (see the canonical encoding header).
@@ -125,8 +120,7 @@ extern void __cdecl S_90b0a0();                 // 0x0090b0a0  attlist9
 extern void __cdecl S_90b210();                 // 0x0090b210  entity9
 extern void __cdecl S_90b6a0();                 // 0x0090b6a0  entity8
 extern void __cdecl S_90b6e0();                 // 0x0090b6e0  notation4
-extern void __cdecl S_90b400();                 // 0x0090b400  element5
-extern void __cdecl S_90c240();                 // 0x0090c240  internalSubset
+extern "C" int __cdecl element5(int a4, int a8); // 0x0090b400
 extern void __cdecl S_90e31100();               // 0x00e31100  error (IWinProc::GetPriority)
 int __cdecl attlist8(int*, int, int, void*, int*);      // 0x0090b310
 int __cdecl element7(int*, int);                        // 0x0090b460
@@ -165,7 +159,7 @@ int __cdecl entity5(int* p, int tok)
     case 0xf:
         return 0xb;
     case 0x11:
-        *p = p[4] ? (int)&S_90c240 : (int)&condSect0;
+        *p = p[4] ? (int)&internalSubset : (int)&condSect0;
         return 0xf;
     }
     return common(p, tok);
@@ -205,7 +199,7 @@ int __cdecl declClose(int* p, int tok)
     case 0xf:
         return p[2];
     case 0x11:
-        *p = p[4] ? (int)&S_90c240 : (int)&condSect0;
+        *p = p[4] ? (int)&internalSubset : (int)&condSect0;
         return p[2];
     }
     return common(p, tok);
@@ -250,7 +244,7 @@ int __cdecl notation4(int* p, int tok)
         p[2] = 0x11;
         return 0x13;
     case 0x11:
-        *p = p[4] ? (int)&S_90c240 : (int)&condSect0;
+        *p = p[4] ? (int)&internalSubset : (int)&condSect0;
         return 0x14;
     }
     return common(p, tok);
@@ -290,7 +284,7 @@ int __cdecl attlist8(int* p, int tok, int off, void* arg4, int* parser)
 }
 
 // @ 0x0090b400
-extern "C" int __cdecl FUN_0090b400(int a4, int a8)
+extern "C" int __cdecl element5(int a4, int a8)
 {
     int t1000;
     int t1001;
@@ -316,13 +310,13 @@ extern "C" int __cdecl FUN_0090b400(int a4, int a8)
                 return (int)(t1003);
             }
             t1004 = (int)((int)(a4));
-            *(int*)((char*)(t1004)) = (int)((int)g_0090b160);
+            *(int*)((char*)(t1004)) = (int)((int)&declClose);
             *(int*)((char*)(t1004) + 8) = (int)((int)39);
             t1005 = (int)((int)46);
             return (int)(t1005);
         }
         t1006 = (int)((int)(a4));
-        *(int*)((char*)(t1006)) = (int)((int)g_0090b7e0);
+        *(int*)((char*)(t1006)) = (int)((int)&element4);
     }
     t1007 = (int)((int)39);
     return (int)(t1007);
@@ -382,7 +376,7 @@ int __cdecl entity5(int* p, int tok, void* arg3, void* arg4, int* parser)
     case 0xf:
         return 0xb;
     case 0x11: {
-        int v = (int)&S_90c240;
+        int v = (int)&internalSubset;
         if (ROLLBACK(p))
             v = (int)&condSect0;
         *p = v;
@@ -448,7 +442,7 @@ int __cdecl element4(int* p, int tok)
         return 0x27;
     case 0x12:
     case 0x29:
-        *p = (int)&S_90b400;
+        *p = (int)&element5;
         return 0x33;
     }
     if (ROLLBACK(p) && tok == 0x1c)
@@ -797,7 +791,7 @@ int __cdecl attlist1(int* p, int tok)
     case 0xf:
         return 0x21;
     case 0x11:
-        *p = p[4] ? (int)&S_90c240 : (int)&condSect0;
+        *p = p[4] ? (int)&internalSubset : (int)&condSect0;
         return 0x21;
     case 0x12:
     case 0x29:
@@ -837,7 +831,7 @@ extern "C" int __cdecl FUN_0090c1a0(int a4, int a8)
             }
         }
         t1004 = (int)((int)(a4));
-        *(int*)((char*)(t1004)) = (int)((int)g_0090bfd0);
+        *(int*)((char*)(t1004)) = (int)((int)&element1);
         t1005 = (int)((int)40);
         return (int)(t1005);
     }
@@ -863,7 +857,7 @@ int __cdecl attlist0(int* p, int tok)
 }
 
 // @ 0x0090c240
-extern "C" int __cdecl FUN_0090c240(int a4, int a8, int a12, int a16, int a20)
+int __cdecl internalSubset(prolog_state* a4, int a8, const char* a12, const char* a16, const encoding* a20)
 {
     int t1054;
     switch ((unsigned int)(((int)((int)(a8) + (int)4)))) {
@@ -1002,7 +996,7 @@ int __cdecl doctype1(int* state, int tok, const char* ptr, const char* end, int*
     case 0xf:
         return 0x3;
     case 0x19:
-        *state = (int)&S_90c240;
+        *state = (int)&internalSubset;
         return 0x7;
     case 0x11:
         *state = (int)&S_90af70;
@@ -1022,7 +1016,7 @@ int __cdecl doctype1(int* state, int tok, const char* ptr, const char* end, int*
 }
 
 // @ 0x0090c6b0
-extern "C" int __cdecl FUN_0090c6b0(int a4, int a8)
+extern "C" int __cdecl doctype0(int a4, int a8)
 {
     int t1000;
     int t1001;
@@ -1048,7 +1042,7 @@ extern "C" int __cdecl FUN_0090c6b0(int a4, int a8)
             }
         }
         t1004 = (int)((int)(a4));
-        *(int*)((char*)(t1004)) = (int)((int)g_0090c5b0);
+        *(int*)((char*)(t1004)) = (int)((int)&doctype1);
         t1005 = (int)((int)4);
         return (int)(t1005);
     }
@@ -1071,7 +1065,7 @@ int __cdecl prolog1(int* state, int tok, const char* ptr, const char* end, int* 
     case 0x10:
         if (!XmlNameMatchesAscii(enc, ptr + 2 * MinBytesPerChar(enc), end, g_0143ad78))
             break;
-        *state = (int)&S_90c6b0;
+        *state = (int)&doctype0;
         return 0x3;
     case 0x1d:
         *state = (int)&S_90e31100;

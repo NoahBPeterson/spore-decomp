@@ -160,9 +160,9 @@ extern "C" void InitEffectsModule3();           // 0x007e12a0
 extern "C" void InitEffectsModule4();           // 0x007ef270
 extern "C" void InitEffectsModule5();           // 0x007efa10
 extern "C" void InitEffectsModule6();           // 0x007edc10
-extern "C" void InitEffectsModule7();           // 0x007ee450
+extern "C" void RegisterVolumeFactory();         // 0x007ee450
 extern "C" void InitEffectsModule8();           // 0x00a99150
-extern "C" void UpdateFloatAnimCallback();      // 0x007cdff0
+extern "C" void UpdateFloatAnim(void*, void*, float) throw(...);  // 0x007cdff0
 extern "C" void FUN_00aa7fa0(int, void (*)()) throw(...); // 0x00aa7fa0
 extern "C" void UpdateFromGroundCoverConfig();
 
@@ -421,10 +421,10 @@ void InitAppEffects()
     InitEffectsModule4();
     InitEffectsModule5();
     InitEffectsModule6();
-    InitEffectsModule7();
+    RegisterVolumeFactory();
     InitEffectsModule8();
     AbilityRegister();
-    FUN_00aa7fa0(3, UpdateFloatAnimCallback);
+    FUN_00aa7fa0(3, reinterpret_cast<void (*)()>(UpdateFloatAnim));
     FUN_00aa7fa0(4, reinterpret_cast<void (*)()>(GroundCoverCirclePhysics));
     IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
     sGroundCoverConfig = 0;

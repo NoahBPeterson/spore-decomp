@@ -77,6 +77,7 @@ virtual void v1();
     virtual int message(int level, int id, const char* desc, const char* file, int line);   // slot 2
     static hkError* s_instance;      // 0x016e4184
 };
+hkError* hkError::s_instance;      // 0x016e4184
 struct hkCopy32 {
     float m_off[4];       // +0x00 offset xyz, +0x0c w
     int   m_shift;        // +0x10

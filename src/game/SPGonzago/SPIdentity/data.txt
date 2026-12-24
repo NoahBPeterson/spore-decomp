@@ -1,1 +1,2 @@
 01687980 gColorAttributeId
+0156b0d8 Simulator::sColorAttributes

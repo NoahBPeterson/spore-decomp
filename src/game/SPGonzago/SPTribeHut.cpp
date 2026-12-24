@@ -106,14 +106,14 @@ extern "C" SystemAT* __cdecl GetSystemAT() throw(...);
 
 // ---- items of slice s01355f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00bca960() throw(...);   // 0x00bca960
-extern "C" void FUN_00b6f550() throw(...);   // 0x00b6f550
 extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
 extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
 extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
 extern "C" void ReadKey_00ae3430() throw(...);   // 0x00ae3430
-extern void E209_6_24();   // 0x00bd0cb0
+namespace Simulator { class ISerializerReadStream; bool Read_00bd0cb0_s01357f40(ISerializerReadStream*, void*); }  // 0x00bd0cb0
 extern "C" void FUN_00bca960() throw(...);   // 0x00bca960
-extern "C" void FUN_00b6f550() throw(...);   // 0x00b6f550
+struct IRefLite;
+namespace Simulator { bool Valid_00b6f550(unsigned int, ::IRefLite**); }  // 0x00b6f550
 typedef unsigned int   u32;
 struct PropDesc {
     const char* mName;    // +0x00
@@ -320,7 +320,8 @@ extern const uint32_t kGameMode1654c02;              // 01654c02
 extern const uint32_t kGameMode1654c05;              // 01654c05
 namespace EA {
 namespace IO {
-    void WriteUint32(void* pStream, const void* pData, int count, int flags);  // 0093aa70
+    class IStream;
+    bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian);  // 0093aa70
 }
 }
 namespace EA {
@@ -403,10 +404,6 @@ struct cSpatialObjectBase {
     bool Write(void* pStream);                       // 00c88a90
     bool Read(void* pStream);                        // 00c88b00
 };
-struct cCombatantBase {
-    bool Write(void* pStream);                       // 00bfc4a0
-    bool Read(void* pStream);                        // 00bfc540
-};
 struct ISpatialRef {
 virtual void s00();
 virtual void s01();
@@ -460,7 +457,7 @@ struct S00bfc720 { void __thiscall FUN_00bfc720(); };                   // cComb
 struct S00c3f2d0 { };         // intrusive-pointer assign on the hut noun
 struct S00ac0450 { void __thiscall FUN_00ac0450(); };                   // cInteractionTarget
 struct S00c8b2e0 { };                   // cSpatialObject
-struct S00c987b0 { void __thiscall FUN_00c987b0(int a); };              // on the hut noun
+namespace SP { class cTribe_s00c9_82a0 { public: void UpdateToolPosition(int toolType); }; }  // 00c987b0
 struct S00c3f160 { void __thiscall FUN_00c3f160(const void* pCenter, float fRadius); };  // cHitSphere::SetSphere
 struct S00c88670 { void __thiscall FUN_00c88670(int a); };              // VecThing::Set3
 static const float kHitGridWeight = 5.0f;                                      // 0x01486110
@@ -841,9 +838,6 @@ struct HutXformMsg {
     uint8_t  mPad0c[0x10];
     HutMat33 mMatrix;                                // +0x1c
 };
-struct cRelationshipManager {
-    float RecordEvent(uint32_t nEvent, int nSource, uint32_t nTag, float fValue);  // 00d06240
-};
 static void* const kMsgVtable  = (void*)0x013eb844;
 static const void* const kCitizenKey = (const void*)0x018eb4b7;
 void __fastcall Combatant_TakeHit(void* pCombatant, int nFlags, float fDamage,
@@ -851,22 +845,25 @@ void __fastcall Combatant_TakeHit(void* pCombatant, int nFlags, float fDamage,
                                   void* pArg5);      // 00bfcdd0
 extern "C" void*       FUN_00b26930(void* pNoun) throw(...);                               // 00b26930
 struct SAe3d40 { bool __thiscall FUN_00ae3d40(); };                      // on the noun's owner
-void*       EffectsManager();                                        // 0067ddd0
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { EA::Swarm::cIEffectsManager* EffectsManager(); }          // 0067ddd0
 extern "C" void*       FUN_00ac80d0_00ac80d0(void* pObj, const void* pKey) throw(...);               // 00ac80d0
 void*       FUN_00bc8000();                                           // 00bc8000 the hit grid
 struct S00bc8400 { void __thiscall FUN_00bc8400(uint32_t nKey, void* pAt, float fRadius,
                                                 float fWeight, void* pProbeRef, void* pHut); };  // cHierGrid::NewEntry
 struct S00bc97f0 { };  // Stimuli::Add
-struct S00c11480 { bool __thiscall FUN_00c11480(void* pPos, float fRange, float fScale); };  // CreatureBase::IsWithinSight
+struct Vector3Ops;
+class CreatureBase { public: bool IsWithinSight(const Vector3Ops& pos, float fRange, float fScale); };  // 00c11480
 struct S00c0d560 { };
 namespace SP { void* GetActivePlanet(); }
 struct S00c8ea40 { };                  // on the noun
-struct SPlanet00c7 {
-    void  __thiscall FUN_00c71370(void* pObj);                        // 00c71370
-    int   __thiscall FUN_00c70e00();                                  // 00c70e00 GetTechLevel
-    void* __thiscall FUN_00c71120();                                  // 00c71120
-    void  __thiscall FUN_00c70de0(int nMode);                         // 00c70de0
+class cPlanet_s00c8_30f0 {  // defined in SPGonzago/SPPlanet.cpp
+public:
+    void FUN_00c71370(int pObj);    // 00c71370
+    int  GetTechLevel();            // 00c70e00
+    int  FUN_00c71120();            // 00c71120
 };
+struct S_00c70de0 { void m(void* level); };  // 00c70de0, SmallFunctions.cpp
 HutMat33*   Matrix3FromQuaternion(HutMat33* pOut, const HutQuat* pQuat); // 0059c190
 struct S00434040 { void __thiscall FUN_00434040(); };                    // XformMsg constructor
 struct cTribeHut_s00c9_c1b0 {
@@ -934,7 +931,7 @@ cTribeHut::cTribeHut()
       mFlag218(false), mp218(0), mFlag220(false), mFlag221(false),
       mp228(0), mp22c(0), mRef238(0)
 {
-    ((cSpatialObject*)this)->func58h(&g_TribeCullExtents);
+    ((VecThing*)(cSpatialObject*)this)->Set4((float*)&g_TribeCullExtents);
 }
 
 // @ 0x00c9c120
@@ -1007,14 +1004,14 @@ bool cTribeTool::HasToolNoun()
 bool cTribeTool::Serialize_Write(SP::cIObjectDatabaseOStream* pStream)
 {    struct LocalIO {
         static __forceinline void WriteU32(void* pIO, uint32_t v) {
-            EA::IO::WriteUint32(pIO, &v, 1, 0);
+            EA::IO::WriteUint32((EA::IO::IStream*)pIO, &v, 1, 0);
         }
     };
     IStreamWriter* pWriter = ((ISerializerStream*)pStream)->GetWriterSerializer();
     LocalIO::WriteU32(pWriter->GetWriter(), 0xee02c7);
     bool ok = ((cGameDataBase*)this)->Write(pStream)
-           && ((cSpatialObjectBase*)mSpatial)->Write(pStream)
-           && ((cCombatantBase*)mCombatant)->Write(pStream);
+           && ((SP::cSpatialObject*)mSpatial)->SP::cSpatialObject::Write(*pStream)
+           && ((SP::cCombatant*)mCombatant)->SP::cCombatant::Write(*pStream);
     SP::cVarListSerializer vs(this, gSerializableKey, 0x1a80d26);
     if (ok) {
         if (vs.Serialize(*pStream))
@@ -1031,7 +1028,7 @@ bool cTribeTool::Serialize_Read(SP::cIObjectDatabaseIStream* pStream)
     EA::IO::ReadInt32((EA::IO::IStream *)pIO, (int32_t *)&version, 1, 0);
     bool ok = ((cGameDataBase*)this)->Read(pStream)
            && ((cSpatialObjectBase*)mSpatial)->Read(pStream)
-           && ((cCombatantBase*)mCombatant)->Read(pStream);
+           && ((SP::cCombatant*)mCombatant)->SP::cCombatant::Read(*pStream);
     SP::cVarListSerializer vs(this, gSerializableKey, 0x1a80d26);
     ok = ok && vs.Serialize(*pStream);
     {
@@ -1061,7 +1058,7 @@ void cTribeTool::SetupTribeHut(int arg)
         ((S00c3f160*)mpNoun)->FUN_00c3f160(0, 0.0f);
     }
     if (mDamageMdP2 != 0) {
-        ((S00c987b0*)mpNoun)->FUN_00c987b0(0);
+        ((SP::cTribe_s00c9_82a0*)mpNoun)->UpdateToolPosition(0);
     }
 }
 
@@ -1146,8 +1143,8 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
             {
                 FUN_00c8e720(nSource);
                 const uint32_t nEvent = mpNoun->HandleHit(nSource, 0x530cf04u, 1.0f);
-                ((cRelationshipManager*)SP::RelationshipManager())
-                    ->RecordEvent(nEvent, nSource, 0x530cf04u, 1.0f);
+                SP::RelationshipManager()
+                    ->RecordEvent(nEvent, nSource, (SP::eRelationshipEvents)0x530cf04u, 1.0f);
             }
 
             if (pInteract != 0)
@@ -1200,7 +1197,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
                             if (fDist < 0.0f)
                                 fDist = 0.0f;
 
-                            bStimulate = ((S00c11480*)pCitizen)->FUN_00c11480((void*)pOther,
+                            bStimulate = ((CreatureBase*)pCitizen)->IsWithinSight(*(const Vector3Ops*)pOther,
                                                                                 fDist, 1.0f);
                         }
                         else
@@ -1229,8 +1226,8 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
         if (nSource != -1)
         {
             const uint32_t nEvent = mpNoun->HandleHit(nSource, 0x530cf05u, 1.0f);
-            ((cRelationshipManager*)SP::RelationshipManager())
-                ->RecordEvent(nEvent, nSource, 0x530cf05u, 1.0f);
+            SP::RelationshipManager()
+                ->RecordEvent(nEvent, nSource, (SP::eRelationshipEvents)0x530cf05u, 1.0f);
         }
 
         void* const pAttacker = (pInteract != 0) ? pInteract->GetOwnerRef() : 0;
@@ -1267,7 +1264,7 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
     }
 
     IHutEffect* pEffect = 0;
-    IHutEffects* const pEffects = (IHutEffects*)EffectsManager();
+    IHutEffects* const pEffects = (IHutEffects*)SP::EffectsManager();
     if (pEffects->CreateEffect(0x87d89ca9u, 0, (void**)&pEffect))
     {
         // Spawn the destruction effect at the hut's world transform.
@@ -1298,9 +1295,9 @@ void cTribeHut_s00c9_c1b0::TakeHit(float fDamage, int nSource, uint32_t nParam3,
             void* const pObj = ((S_s00c8_ea40*)mpNoun)->FUN_00c8ea40();
             if (pObj != 0)
             {
-                ((SPlanet00c7*)pPlanet)->FUN_00c71370(pObj);
-                if (((SPlanet00c7*)pPlanet)->FUN_00c70e00() == 2 && ((SPlanet00c7*)pPlanet)->FUN_00c71120() == 0)
-                    ((SPlanet00c7*)pPlanet)->FUN_00c70de0(1);
+                ((cPlanet_s00c8_30f0*)pPlanet)->FUN_00c71370((int)pObj);
+                if (((cPlanet_s00c8_30f0*)pPlanet)->GetTechLevel() == 2 && ((cPlanet_s00c8_30f0*)pPlanet)->FUN_00c71120() == 0)
+                    ((S_00c70de0*)pPlanet)->m((void*)1);
             }
         }
 
@@ -1333,7 +1330,7 @@ void FUN_01356230(void)
     d.mFn28 = (void*)FUN_00bca960;
     d.mFn2C = (void*)&NoOp;
     d.mFn30 = (void*)&ClearBuffer;
-    d.mFn34 = (void*)FUN_00b6f550;
+    d.mFn34 = (void*)&Simulator::Valid_00b6f550;
     d.mFn38 = (void*)&Simulator::ToXmlObjectPtr;
     d.mType = 0x230;
     gTribePropDesc = d;
@@ -1399,11 +1396,11 @@ void FUN_01356230(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)&Info_AddOffset;
-    d.mFn24 = (void*)E209_6_24;
+    d.mFn24 = (void*)&Simulator::Read_00bd0cb0_s01357f40;
     d.mFn28 = (void*)FUN_00bca960;
     d.mFn2C = (void*)&NoOp;
     d.mFn30 = (void*)&ClearBuffer;
-    d.mFn34 = (void*)FUN_00b6f550;
+    d.mFn34 = (void*)&Simulator::Valid_00b6f550;
     d.mFn38 = (void*)&Simulator::ToXmlObjectPtr;
     d.mType = 0x234;
     gHitSpherePropDesc = d;

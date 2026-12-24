@@ -120,6 +120,7 @@ namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow* w, int result, bool f
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cSphere {  // defined in SPGonzago/_at_00f455e0_b.cpp
+    int F3be60(int);  // 0x00f3be60
     void f45970();  // 0x00f45970
     void f45a80();  // 0x00f45a80
 };
@@ -135,6 +136,7 @@ struct ScenarioObj {  // defined in SPGonzago/_at_00f41cf0_b.cpp
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
     unsigned int GetDefinition();  // 0x00b18530
+    void DtorBody();  // 0x00b184c0
 }; }
 struct VObj;
 extern "C" void* FUN_00b18e00(VObj *);  // 0x00b18e00
@@ -164,6 +166,7 @@ struct Scene {  // defined in SPEditors/_at_00ef0000.cpp
     void FUN_00efebb0(void*);  // 0x00efebb0
     void FUN_00efec90(void*);  // 0x00efec90
     void SetSelectedWindow(void*);  // 0x00efe930
+    bool FUN_00efeae0(int);  // 0x00efeae0
 };
 struct COrnList {  // defined in SPGonzago/_at_00c60000.cpp
     void Collect(Vector3Vec*, char*);  // 0x00c688a0
@@ -193,6 +196,7 @@ struct COrn {  // defined in SPGonzago/_at_00c60000.cpp
 };
 struct Obj {  // defined in SPGonzago/_at_00f20000.cpp
     char fn253e0();  // 0x00f253e0
+    bool fn25670();  // 0x00f25670
 };
 struct Obj;
 struct V3_s00ef_d020;
@@ -225,7 +229,7 @@ extern "C" char __cdecl PickUpdate(void*) throw(...);            // 0x00efd970
 extern "C" void  __cdecl FUN_00eef7d0(void*);          // 0x00eef7d0
 extern "C" void* __cdecl FUN_00ae66d0(void*);          // 0x00ae66d0
 extern "C" void  __cdecl FUN_00eef4b0(void*);          // 0x00eef4b0
-struct CToolState { void Enable(); };                    // 0x00eeff40
+struct CToolState { void Enable(); void Disable(); };                    // 0x00eeff40
 extern "C" CToolState   g_016c7b34obj;    // 0x016c7b34
 struct STut { char CheckObject(void*); };              // 0x00efeae0 on 0x015ad328
 struct Obj74 { void F3BBD0(int, int); void F3DA90(void*, int); }; // 0x00f3bbd0 / 0x00f3da90 on gSimulator+0x74
@@ -2990,7 +2994,7 @@ struct ScenarioSimulatorLimitView {
     ScenarioLimitView* mpLimits_78;
 };
 // @ 0x00f0a640
-bool __cdecl IsScenarioValueWithinLimit(ScenarioObjectView* object)
+__declspec(noinline) bool __cdecl IsScenarioValueWithinLimit(ScenarioObjectView* object)
 {
     if (!((SP::cGameData_s00b1_81d0*)object)->GetDefinition())
         return false;
@@ -5705,6 +5709,7 @@ struct cCreatureAnimal_s00f09d70 {
 struct PB {
     bool __thiscall FUN_00f1a070(void* p);   // 0x00f1a070
     bool __thiscall SetKind(void* p);   // 0x00f1b360
+    bool Handle(int);                   // 0x00f1dd90
     char __thiscall TryAdd(void *p);   // 0x00f1b2f0
 };
 
@@ -5728,6 +5733,7 @@ struct ObjC {
     ObjC* Assign(const ObjC* other); // 0x006b5430
     ObjC* Assign(int value);                             // 0x00f28c10
     char fn263b0(const ObjC* other);                     // 0x00f263b0
+    ObjC* fn28c10(short* p);                             // 0x00f28c10
     void Destroy();                                                          // 0x00f280f0
 };
 struct WStr12_f0a7e0_s00f09d70 {
@@ -6155,7 +6161,7 @@ void CollectTribeObjects_s00f0ac40()
 // ---- moved from slice s00f0ac40 (Simulator/creator UI list helpers) ----
 struct LocText {
     uint_s00f0ac40 pad[15];
-    void Dtor(); void CopyCtor(const LocText* src); int Name(); uint_s00f0ac40 Flags();
+    void Dtor(); void CopyCtor(const LocText* src); int Name(); int Flags(); int fn26360();
 };
 struct Rec_s00f0ac40 { int kind; LocText sub; int icon; Rec_s00f0ac40* Ctor(); };
 struct RecVec_s00f0ac40 {
@@ -6171,7 +6177,7 @@ struct UIState_s00f0ac40 {
     void* layout; Ctx_s00f0ac40* ctx; char* owner; int mode;
     Entry_s00f0ac40 entries[5]; uint_s00f0ac40 pad[8]; Tool_s00f0ac40* tool;
 };
-extern "C" void FUN_00f0aa80_s00f0ac40();
+void FUN_00f0aa80_s00f09d70();
 extern "C" void* SPUIHelpers_SetButtonState_s00f0ac40(IWin_s00f0ac40* w, int b);
 extern "C" void SPUIHelpers_SetImageIcon_s00f0ac40(IWin_s00f0ac40* w, void* img, int b);
 struct WinMgr_s00f0ac40 {
@@ -6368,7 +6374,7 @@ void HideEntry_s00f0ac40(IWin_s00f0ac40* w)
 }
 
 // @ 0x00f0b8b0
-void RefreshEntries_s00f0ac40()
+__declspec(noinline) void RefreshEntries_s00f0ac40()
 {
     struct Tree { static bool Contains(IWin_s00f0ac40* p, IWin_s00f0ac40* w) { for (; p; p = p->GetParent()) { if (p == w) return true; } return false; } };
     if (reinterpret_cast<UIState_s00f0ac40*&>(g_pActiveUIState) == 0) return;
@@ -6376,7 +6382,7 @@ void RefreshEntries_s00f0ac40()
     for (int i = 0; i < 5; i++) {
         Entry_s00f0ac40* e = &reinterpret_cast<UIState_s00f0ac40*&>(g_pActiveUIState)->entries[i];
         Rec_s00f0ac40* r = GetListRec_s00f0ac40(e->idx);
-        if (r->sub.Flags() > 0 || Tree::Contains(list, e->win)) ShowEntry_s00f0ac40(e->win);
+        if (r->sub.Flags() > 0u || Tree::Contains(list, e->win)) ShowEntry_s00f0ac40(e->win);
         else HideEntry_s00f0ac40(e->win);
     }
 }
@@ -6422,13 +6428,13 @@ void FinishTool_s00f0ac40()
         tool->b = 0; tool->state = 4; tool->panel->SetFlags(-1);
         IWin_s00f0ac40* y = reinterpret_cast<UIState_s00f0ac40*&>(g_pActiveUIState)->tool->panel->FindChild(0xcefa1100, 1);
         y->SetImage(((const unsigned int*)kEmptyString16));
-        FUN_00f0aa80_s00f0ac40();
+        FUN_00f0aa80_s00f09d70();
         WindowManagerOps()->SetWindowList(0, w);
         RefreshEntries_s00f0ac40();
     } else {
         IWin_s00f0ac40* y = reinterpret_cast<UIState_s00f0ac40*&>(g_pActiveUIState)->tool->panel->FindChild(0xcefa1100, 1);
         reinterpret_cast<UIState_s00f0ac40*&>(g_pActiveUIState)->tool = 0;
-        FUN_00f0aa80_s00f0ac40();
+        FUN_00f0aa80_s00f09d70();
         WindowManagerOps()->SetWindowList(0, y);
     }
     reinterpret_cast<UIState_s00f0ac40*&>(g_pActiveUIState)->tool = 0;
@@ -6524,10 +6530,10 @@ struct cMarkerTextDialog_s00f0bb90 {
 };
 extern cMarkerTextDialog_s00f0bb90* g_pDialog1_s00f0bb90;  // 0x016c7d94
 extern cMarkerTextDialog_s00f0bb90* g_pDialog2_s00f0bb90;  // 0x016c7d98
-void FUN_00f0aa80_s00f0bb90();
-void FUN_00f0b8b0_s00f0bb90();
-void FUN_00f0ba10_s00f0bb90();
-void FUN_00f0b940_s00f0bb90(int mode);
+void FUN_00f0aa80_s00f09d70();
+void RefreshEntries_s00f0ac40();
+void FinishTool_s00f0ac40();
+void SetToolMode_s00f0ac40(int mode);
 void FUN_00f0bec0_s00f0bb90(IWindow_s00f0bb90* win);
 void FUN_00f0c000_s00f0bb90(cMarkerTextDialog_s00f0bb90::Slot* slot);
 void FUN_00f0c210_s00f0bb90();
@@ -6543,7 +6549,7 @@ void SPUIHelpers_EndModal_s00f0bb90(IWindow_s00f0bb90*, int, int);
 void FUN_00f0bb90_s00f0bb90() {
     cMarkerTextDialog_s00f0bb90* d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
     if (d != 0 && d->mpCurrentSlot != 0) {
-        FUN_00f0ba10_s00f0bb90();
+        FinishTool_s00f0ac40();
     }
     if (reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState) == g_pDialog1_s00f0bb90) {
         cSPUILayout* layout = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mpLayout;
@@ -6607,7 +6613,7 @@ void ShowItemPanel(int* param) {
     IWindow_s00f0bb90* w4 = slotWin->FindWindowByID(0xcefa1100, true);
     IWindowManager_s00f0bb90* wm = WindowManagerOps2();
     wm->v4C(0, w4);
-    FUN_00f0b8b0_s00f0bb90();
+    RefreshEntries_s00f0ac40();
 }
 
 // @ 0x00f0bd90
@@ -6621,7 +6627,7 @@ void FUN_00f0bd90_s00f0bb90(int arg1, int arg2) {
     cMarkerTextDialog_s00f0bb90* d2 = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
     d2->mId = arg1;
     d2->mpOwner = 0;
-    FUN_00f0b940_s00f0bb90(arg2);
+    SetToolMode_s00f0ac40(arg2);
 }
 
 // @ 0x00f0bdf0
@@ -6647,7 +6653,7 @@ void Tutorial_Prepare(int id) {
         FUN_00f0bb90_s00f0bb90();
         return;
     }
-    FUN_00f0b8b0_s00f0bb90();
+    RefreshEntries_s00f0ac40();
 }
 
 // @ 0x00f0bea0
@@ -6769,8 +6775,8 @@ void FUN_00f0c000_s00f0bb90(cMarkerTextDialog_s00f0bb90::Slot* param) {
             if (&d->mSlots[i] != param && d->mSlots[i].mIndex >= idx)
                 d->mSlots[i].mIndex++;
     }
-    FUN_00f0aa80_s00f0bb90();
-    FUN_00f0b8b0_s00f0bb90();
+    FUN_00f0aa80_s00f09d70();
+    RefreshEntries_s00f0ac40();
 }
 
 // @ 0x00f0c310
@@ -6778,7 +6784,7 @@ void FUN_00f0c310_s00f0bb90(float dt) {
     if (reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState) == 0) return;
     char ban = FUN_008d2fb0_s00f0bb90(1000);
     if (ban == 0) {
-        if (reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mpCurrentSlot != 0) FUN_00f0ba10_s00f0bb90();
+        if (reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mpCurrentSlot != 0) FinishTool_s00f0ac40();
     } else if (reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mpCurrentSlot != 0) {
         DragPanels(reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mpCurrentSlot);
     }
@@ -6861,7 +6867,7 @@ static __forceinline bool AddSlotWindowToManager_s00f0bb90(cMarkerTextDialog_s00
     IWindow_s00f0bb90* found = win->FindWindowByID(0xcefa1100, true);
     IWindowManager_s00f0bb90* wm = WindowManagerOps2();
     wm->v4C(0, found);
-    FUN_00f0b8b0_s00f0bb90();
+    RefreshEntries_s00f0ac40();
     return true;
 }
 
@@ -6876,8 +6882,8 @@ bool __stdcall FUN_00f0c680_s00f0bb90(void* pWindow, Message_s00f0bb90* msg) {
         IWindow_s00f0bb90* src = msg->mpSource;
         if (src == 0) return false;
         if (src->GetControlID() != 0xcefa1100) return false;
-        FUN_00f0aa80_s00f0bb90();
-        FUN_00f0b8b0_s00f0bb90();
+        FUN_00f0aa80_s00f09d70();
+        RefreshEntries_s00f0ac40();
         return false;
     }
     case 1:
@@ -6901,7 +6907,7 @@ bool __stdcall FUN_00f0c680_s00f0bb90(void* pWindow, Message_s00f0bb90* msg) {
         case (int)0xcefa0000: {
             int r = GetRecorderState();
             RecordEvent2(0xe76c9b4f, r);
-            FUN_00f0b940_s00f0bb90(1);
+            SetToolMode_s00f0ac40(1);
             return true;
         }
         case (int)0xcefa0002: {
@@ -6919,8 +6925,8 @@ bool __stdcall FUN_00f0c680_s00f0bb90(void* pWindow, Message_s00f0bb90* msg) {
             else r = sys->v20();
             RecordEvent2(0xe76c9b4f, r);
             FUN_00f077c0_s00f0bb90(msg->mpSource);
-            FUN_00f0aa80_s00f0bb90();
-            FUN_00f0b8b0_s00f0bb90();
+            FUN_00f0aa80_s00f09d70();
+            RefreshEntries_s00f0ac40();
             IWindow_s00f0bb90* p = msg->mpSource->GetParent();
             IWindow_s00f0bb90* found = p->FindWindowByID(0xcefa1100, false);
             IWindowManager_s00f0bb90* wm = WindowManagerOps2();
@@ -6947,7 +6953,7 @@ bool __stdcall FUN_00f0c680_s00f0bb90(void* pWindow, Message_s00f0bb90* msg) {
             RecordEvent2(0x6e649e21, r);
             if (reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mpSelectedWindow != 0) {
                 ResetPanels();
-                FUN_00f0b8b0_s00f0bb90();
+                RefreshEntries_s00f0ac40();
                 return true;
             }
             FUN_00f0bec0_s00f0bb90(msg->mpSource);
@@ -6960,15 +6966,15 @@ bool __stdcall FUN_00f0c680_s00f0bb90(void* pWindow, Message_s00f0bb90* msg) {
         if (cmd != 0) return false;
         IWindow_s00f0bb90* dest = msg->mpDest;
         if (dest->GetControlID() == (int)0xcefa1100) {
-            FUN_00f0aa80_s00f0bb90();
-            FUN_00f0b8b0_s00f0bb90();
+            FUN_00f0aa80_s00f09d70();
+            RefreshEntries_s00f0ac40();
         }
         IWindow_s00f0bb90* mw = WindowManagerOps2()->GetMainWindowIndex(0);
         if (reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mpSelectedWindow != 0 &&
             FUN_00edc9e0_s00f0bb90(mw, 0x1742be59) == 0 &&
             FUN_00edc9e0_s00f0bb90(mw, 0x1742be58) == 0) {
             ResetPanels();
-            FUN_00f0b8b0_s00f0bb90();
+            RefreshEntries_s00f0ac40();
         }
         if (IsScenarioEntryOpen() != 0)
             FUN_00f0bb90_s00f0bb90();
@@ -9560,3 +9566,211 @@ float g_15ad5ec = 80.0f;   // 0x015ad5ec
 namespace mrc_s00f0f8f0 {
 float g_15ad5e8 = 0.85f;   // 0x015ad5e8
 }
+
+// ---- forwarders: stand-in declarations above -> the definitions they stand for ----
+#include "SP/cCombatant.h"
+#include "SP/cCivData.h"
+#include "SP/cString.h"
+#include "SP/cAppModeEditorBase.h"
+#include "cSPUIAnimator.h"
+
+struct TerrainMgr { int Fn2(); };
+struct cCreatureList;
+struct cGameNounManager_s00b1_f9c0 { cCreatureList* GetItemID(); };
+struct cStarRecordVector_s00ae_6970 { void Destroy(); };
+struct CreatureBase { unsigned int FUN_00c03190(unsigned __int64, float, int, int, int, int); };
+#include "SPGonzago/CreatureBase_s00c0_45a0.h"
+struct PtrVec_s00cd0550 { void insert(void**, void**); };
+bool FUN_00d49820(int);
+int __fastcall F52e10(void*);
+struct Spatial;
+extern "C" void __fastcall FUN_00c8a420(Spatial*);
+struct cMinimapWin_s00e0_acf0 { int* GetOrigin(); };
+struct Vec3_s00e0_c490;
+struct MinimapView_s00e0_c490 { bool SetAxes(const Vec3_s00e0_c490*, const Vec3_s00e0_c490*); };
+struct MinimapWin { void Update(); };
+struct cSPUIMinimapWin_s00e0_f050 { bool RemoveAllIcons(); };
+struct CardLayout { void UpdateScrollButtons(); void FUN_00f1f4e0(int); };
+struct cAmbienceLayer_s00ed_4890 { void FUN_00ed4890(int); };
+struct XGet;
+int GetEnt(XGet*);
+void f_00eec8e0(int*, char*, char*);
+void f_00eec940(int**, int);
+void* f_00eeca30(int);
+struct SPVectorAllocator_s00ee_ebd0;
+struct Entry32_s00ee_ebd0;
+template <class T, class A> struct Vector_s00ee_ebd0;
+void FUN_00eef4b0(Vector_s00ee_ebd0<Entry32_s00ee_ebd0, SPVectorAllocator_s00ee_ebd0>*);
+struct EditorModelList;
+void FUN_00eef7d0(EditorModelList*);
+extern "C" int __cdecl FUN_00efc520();
+float __cdecl FUN_00efcb40(void*);
+void __fastcall FUN_00efccd0(char*);
+void __fastcall FUN_00efcde0(void*);
+bool __cdecl FUN_00efcec0_s00efc270(void*, void*);
+struct Obj8c { Obj8c* init(); };
+struct TutCmds_s2a490 { TutCmds_s2a490* Build_00f2aac0(); };
+namespace s00f32880 { struct cPlanetInfo; struct cSphere { void OnPlanetEvent(cPlanetInfo*); }; }
+namespace s00f338c0 { struct cTerrainSphere { void ResetCurrent(); }; }
+namespace s00f347e0 { struct CLayoutObj { void Refresh(); }; }
+namespace s00f36450 { struct Effect; struct EffectSlot; struct cTemplateF368B0 { void ActivateEffect(void*, Effect*, EffectSlot*); }; }
+namespace s00f373a0 { struct SPObj { void f38150(void*); }; }
+namespace s00f38330 { struct SpaceObj { void f38330(char); }; }
+namespace s00f3b0c0 { struct CardLayout { int FUN_00f3be30(); }; }
+namespace s00f3c060 { struct TutorialManager { int GetAt(int*); }; }
+namespace s00f3cf10 { struct cSec3 { void FUN_00f3da90(char*, void*); }; }
+namespace s00f3de30 { struct cX { void* FUN_00f3e8a0(int); int HasSetting(int); }; }
+namespace s00f3fd90 { struct Noun; struct C { char FUN_00f3ff70(Noun*); }; }
+namespace ns_f3fd90 { struct C { unsigned char FUN_00f40370(); }; }
+namespace ns_f40d00 { struct SNRegistry { bool RefreshAll(); }; }
+namespace ns_f41dc0 { struct ScenarioObj { bool Eval427c0(); }; }
+extern "C" void* FUN_00ac8960(VObj*) throw(...);
+extern "C" void* FUN_00ae6760(VObj*) throw(...);
+extern "C" void* FUN_00b67720(VObj*) throw(...);
+namespace ns_f43a10 { struct W { void* PickAction(int*); }; }
+struct SPUIAnimatorImpl { void AddAnimation(const AnimationStorage*, EA::COM::IRefCount*, unsigned int); };
+struct cSPUIAnimator_s007f8c20 { void ClearAll(); };
+extern "C" int IsSomething();
+extern "C" bool __cdecl FUN_00805310(int, int, int);
+struct UIWindowInterface;
+extern "C" void* GetWindowIconImage(UIWindowInterface*, int);
+char SetWindowIconImage(UIWindowInterface*, int, void*);
+extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface*, const EA::ResourceMan::Key*, int);
+extern "C" bool IsMouseButtonDown(unsigned);
+namespace EA { namespace UTFWin { class IModalWindowCallback; extern "C" void* GetDefaultAllocator_009512c0() throw(...); } }
+namespace SPUIHelpers { bool BeginModal(EA::UTFWin::IWindow*, EA::UTFWin::IModalWindowCallback*, bool); }
+namespace SP { extern "C" void* Canvas_0067cad0() throw(...); extern "C" void* Renderer_0067dd50() throw(...);
+    class cPropertyList; bool GetPropertyAsString8(const cPropertyList*, unsigned int, eastl::basic_string<char, eastl::allocator>*); }
+namespace EA { namespace IO { class IStream; bool WriteUint32(IStream*, const unsigned int*, unsigned int, int); } }
+namespace eastl { struct rbtree_node_base; }
+extern "C" void RBTreeInsert_009216a0(eastl::rbtree_node_base*, eastl::rbtree_node_base*, eastl::rbtree_node_base*, int);
+
+// engine
+__forceinline AppObj* AppGet() { return reinterpret_cast<AppObj*>(::SP::App()); }
+__forceinline SP::cIRenderer* SP::Renderer() { return reinterpret_cast<::SP::cIRenderer*>(::SP::Renderer_0067dd50()); }
+__forceinline s00f04140_ns::IMgrB* s00f04140_ns::MgrB() { return reinterpret_cast<IMgrB*>(::SP::TextureManager()); }
+__forceinline bool s00f04140_ns::GetPropertyAsString8(Property* prop, uint32_t key, eastl_s4140::string* out) { return ::SP::GetPropertyAsString8(reinterpret_cast<::SP::cPropertyList*>(prop), key, reinterpret_cast<eastl::basic_string<char, eastl::allocator>*>(out)); }
+__forceinline CStr_s00f08c20& CStr_s00f08c20::operator=(const CStr_s00f08c20& o) { *reinterpret_cast<::SP::cString*>(this) = reinterpret_cast<const ::SP::cString&>(o); return *this; }
+__forceinline ObjC* ObjC::Assign(const ObjC* o) { *reinterpret_cast<::SP::cString*>(this) = *reinterpret_cast<const ::SP::cString*>(o); return this; }
+__forceinline void* __fastcall FUN_006c0200_s00f09d70(void* p) { return reinterpret_cast<void*>(static_cast<::SP::cCivData*>(p)->GetColorID()); }
+__forceinline uint_s00f0ac40* __fastcall FUN_006c0200_s00f0ac40(IWin_s00f0ac40* q) { return reinterpret_cast<uint_s00f0ac40*>(reinterpret_cast<::SP::cCivData*>(q)->GetColorID()); }
+__forceinline char SPUIAnimator_s00f09d70::HasAnimation(void* win, unsigned id) { return reinterpret_cast<cSPUIAnimator*>(this)->HasAnimation(static_cast<::EA::COM::IRefCount*>(win), id); }
+__forceinline void SPUIAnimator_s00f09d70::Update() { reinterpret_cast<cSPUIAnimator*>(this)->Update(); }
+__forceinline void SPUIAnimator_s00f09d70::AddAnimation(void* a, void* win, int id) { reinterpret_cast<SPUIAnimatorImpl*>(this)->AddAnimation(static_cast<AnimationStorage*>(a), static_cast<::EA::COM::IRefCount*>(win), id); }
+__forceinline void Animator_s00f07c90::AddAnimation(AnimationStorage const* a, EA::COM::IRefCount* win, unsigned int id) { reinterpret_cast<SPUIAnimatorImpl*>(this)->AddAnimation(a, win, id); }
+__forceinline void cSPUIAnimator_s00e3_a990::ClearAll() { reinterpret_cast<cSPUIAnimator_s007f8c20*>(this)->ClearAll(); }
+__forceinline void C_007f8f00_s00f09580::FUN_007f8f00() { reinterpret_cast<cSPUIAnimator_s007f8c20*>(this)->ClearAll(); }
+extern "C" __forceinline char FUN_008053b0() { return static_cast<char>(IsSomething()); }
+extern "C" __forceinline void* SPUIHelpers_SetButtonState_s00f0ac40(IWin_s00f0ac40* w, int b) { return GetWindowIconImage(reinterpret_cast<UIWindowInterface*>(w), b); }
+extern "C" __forceinline void SPUIHelpers_SetImageIcon_s00f0ac40(IWin_s00f0ac40* w, void* img, int b) { SetWindowIconImage(reinterpret_cast<UIWindowInterface*>(w), reinterpret_cast<int>(img), reinterpret_cast<void*>(b)); }
+extern "C" __forceinline char f_00f0cc_SetImg(void* a, void* b, int c) { return SetWindowImage_00807bb0(static_cast<UIWindowInterface*>(a), static_cast<::EA::ResourceMan::Key*>(b), c); }
+__forceinline void SPUIHelpers_EndModal_s00f0bb90(IWindow_s00f0bb90* w, int a, int b) { ::SPUIHelpers::EndModal(reinterpret_cast<::EA::UTFWin::IWindow*>(w), a, b != 0); }
+__forceinline char Layout_s00f08c20::SetVisibility(int v) { return reinterpret_cast<cSPUILayout*>(this)->SetVisibility(v != 0); }
+__forceinline IWin_s00f08c20* Layout_s00f08c20::FindWindowByID(uint_s00f08c20 id, int recurse) { return reinterpret_cast<IWin_s00f08c20*>(reinterpret_cast<cSPUILayout*>(this)->FindWindowByID(id, recurse != 0)); }
+__forceinline char Layout_s00f08c20::Shutdown(int b) { reinterpret_cast<cSPUILayout*>(this)->Shutdown(b != 0); return 0; }
+__forceinline char FUN_008d2fb0_s00f0bb90(int code) { return IsMouseButtonDown(code); }
+extern "C" __forceinline int __fastcall FUN_008e7f80(Wnd_s00f07c90* o) { return reinterpret_cast<::SP::cCombatant*>(o)->GetDamageState(); }
+__forceinline void mrc_s00f0ea20::RBTreeInsert(void* a, void* b, void* c, int side) { RBTreeInsert_009216a0(static_cast<eastl::rbtree_node_base*>(a), static_cast<eastl::rbtree_node_base*>(b), static_cast<eastl::rbtree_node_base*>(c), side); }
+extern "C" __forceinline char f_WriteUint32(void* stream, const unsigned* p, unsigned n, int a) { return ::EA::IO::WriteUint32(static_cast<::EA::IO::IStream*>(stream), p, n, a); }
+__forceinline EA::Audio::SystemAT* EA::Audio::GetSystemAT() { return reinterpret_cast<::EA::Audio::SystemAT*>(::GetSystemAT()); }
+__forceinline void* __fastcall FUN_00ff3f00(void* mgr) { return static_cast<::SP::cAppModeEditorBase*>(mgr)->GetPhysicsWorld(); }
+
+// simulator
+extern "C" __forceinline void* __cdecl interface_cast_CreatureAnimal_s08c20(int a) { return FUN_00ac8960(reinterpret_cast<VObj*>(a)); }
+extern "C" __forceinline void* __cdecl FUN_00ae6760_s08c20(int a) { return FUN_00ae6760(reinterpret_cast<VObj*>(a)); }
+extern "C" __forceinline void* __cdecl interface_cast_Building_s08c20(int a) { return FUN_00b67720(reinterpret_cast<VObj*>(a)); }
+__forceinline void GameDataDtor::Dtor() { reinterpret_cast<::SP::cGameData_s00b1_81d0*>(this)->DtorBody(); }
+__forceinline void* mrc_s00f0db40::CGameData2::Get() { return reinterpret_cast<void*>(reinterpret_cast<::SP::cGameData_s00b1_81d0*>(this)->GetDefinition()); }
+__forceinline int GameData_f09910_s00f08c20::Get() { return reinterpret_cast<::SP::cGameData_s00b1_81d0*>(this)->GetDefinition(); }
+__forceinline int CGameDataFns_s00f09d70::GetRec() { return reinterpret_cast<::SP::cGameData_s00b1_81d0*>(this)->GetDefinition(); }
+extern "C" __forceinline void* __fastcall FUN_00b18530(Wnd_s00f07c90* self) { return reinterpret_cast<void*>(reinterpret_cast<::SP::cGameData_s00b1_81d0*>(self)->GetDefinition()); }
+__forceinline void* __cdecl GetHandleProps(void* h) { return FUN_00b18e00(static_cast<VObj*>(h)); }
+__forceinline Thing* __cdecl GetThing(unsigned h) { return static_cast<Thing*>(FUN_00b18e00(reinterpret_cast<VObj*>(h))); }
+__forceinline int C_00b1de80_s00f07c90::FUN_00b1de80() { return reinterpret_cast<TerrainMgr*>(this)->Fn2(); }
+__forceinline void* mrc_s00f0db40::CNounMgr::GetAvatar() { return reinterpret_cast<::SP::cGameNounManager*>(this)->GetAvatar(); }
+__forceinline void* mrc_s00f0f8f0::NounManager::GetAvatar() { return reinterpret_cast<::SP::cGameNounManager*>(this)->GetAvatar(); }
+__forceinline int NounMgr_s00f08c20::GetAvatar() { return reinterpret_cast<int>(reinterpret_cast<::SP::cGameNounManager*>(this)->GetAvatar()); }
+__forceinline Avatar_s00f0ac40* NounMgr_s00f0ac40::GetAvatar() { return reinterpret_cast<Avatar_s00f0ac40*>(reinterpret_cast<::SP::cGameNounManager*>(this)->GetAvatar()); }
+__forceinline void* mrc_s00f0ea20::cGameNounManager_s00f0ea20::GetAvatar() { return reinterpret_cast<::SP::cGameNounManager*>(this)->GetAvatar(); }
+__forceinline StarVector::~StarVector() { reinterpret_cast<cStarRecordVector_s00ae_6970*>(this)->Destroy(); }
+__forceinline unsigned int cCreatureAnimal_s00f09d70::PlayAnimation(unsigned __int64 flags, float range, int a, int b, int c, int d) { return reinterpret_cast<CreatureBase*>(this)->FUN_00c03190(flags, range, a, b, c, d); }
+extern "C" __forceinline void* __fastcall FUN_00c04750(Wnd_s00f07c90* o) { return reinterpret_cast<CreatureBase_s00c0_45a0*>(o)->Sub4750(); }
+__forceinline void SpatialDtor::Dtor() { FUN_00c8a420(reinterpret_cast<Spatial*>(this)); }
+extern "C" __forceinline void FUN_00cd0550_s00f0ac40(void* vec, void** pos, void** val) { static_cast<PtrVec_s00cd0550*>(vec)->insert(pos, val); }
+__forceinline bool mrc_s00f0ea20::FUN_00d49820(void* p) { return ::FUN_00d49820(reinterpret_cast<int>(p)); }
+__forceinline void* mrc_s00f0ea20::cSPUIMinimapWin::FUN_00e0acf0() { return reinterpret_cast<cMinimapWin_s00e0_acf0*>(this)->GetOrigin(); }
+__forceinline void mrc_s00f0ea20::cSPUIMinimapWin::RemoveAllIcons() { reinterpret_cast<cSPUIMinimapWin_s00e0_f050*>(this)->RemoveAllIcons(); }
+__forceinline void mrc_s00f0db40::CTarget::Run() { reinterpret_cast<CardLayout*>(this)->UpdateScrollButtons(); }
+__forceinline bool __cdecl RayPlanet(Vector3* a, Vector3* b, Vector3* c, float r, float* t) { return ray_sphere(reinterpret_cast<Vec3_s00b82470*>(a), reinterpret_cast<Vec3_s00b82470*>(b), reinterpret_cast<Vec3_s00b82470*>(c), r, t); }
+__forceinline void mrc_s00f0ea20::SimField14::FUN_00ed4890(unsigned int v) { reinterpret_cast<cAmbienceLayer_s00ed_4890*>(this)->FUN_00ed4890(v); }
+struct Obj54b0 { void f(int); };                                // 0x00ed54b0
+__forceinline void cPlacementIcons_s00f0_1c20::Refresh(Ent* pEnt) { reinterpret_cast<Obj54b0*>(this)->f(reinterpret_cast<int>(pEnt)); }
+
+// scenario editor
+extern "C" __forceinline void __cdecl FUN_00eec8e0(void* a, void* b, void* c) { f_00eec8e0(static_cast<int*>(a), static_cast<char*>(b), static_cast<char*>(c)); }
+extern "C" __forceinline void __cdecl FUN_00eec940(void* a, int b) { f_00eec940(static_cast<int**>(a), b); }
+extern "C" __forceinline void* __cdecl FUN_00eeca30(void* a) { return f_00eeca30(reinterpret_cast<int>(a)); }
+extern "C" __forceinline void __cdecl FUN_00eef4b0(void* a) { FUN_00eef4b0(static_cast<Vector_s00ee_ebd0<Entry32_s00ee_ebd0, SPVectorAllocator_s00ee_ebd0>*>(a)); }
+extern "C" __forceinline void __cdecl FUN_00eef7d0(void* a) { FUN_00eef7d0(static_cast<EditorModelList*>(a)); }
+__forceinline void Tut::f_eeff80() { reinterpret_cast<CToolState*>(this)->Disable(); }
+__forceinline void cScenarioTutorialsChecklistUI_s00f0bb90::ToggleHint(int a, int b) { reinterpret_cast<cChecklist*>(this)->f_efbbe0(a, b); }
+__forceinline void* ScenarioTutorials_GetActive() { return reinterpret_cast<void*>(FUN_00efc520()); }
+__forceinline float __cdecl SurfaceAimDistance_f380(void* p) { return FUN_00efcb40(p); }
+extern "C" __forceinline void __fastcall SetPlacement(void* p) { FUN_00efccd0(static_cast<char*>(p)); }
+__forceinline void UI::F_efcde0() { FUN_00efcde0(this); }
+extern "C" __forceinline void __cdecl FUN_00efcec0(void* a, void* b) { FUN_00efcec0_s00efc270(a, b); }
+__forceinline void __fastcall FUN_00efe930(void* self, int, void* p) { static_cast<Scene*>(self)->SetSelectedWindow(p); }
+__forceinline char PL_s00f0_31a0::Scenario_CheckObj(void* p) { return reinterpret_cast<Scene*>(this)->FUN_00efeae0(reinterpret_cast<int>(p)); }
+__forceinline void PL_s00f0_31a0::f00610(void* p, float dt) { reinterpret_cast<UI*>(this)->SyncPlacement(reinterpret_cast<int>(p), dt); }
+__forceinline void FUN_00f077c0_s00f0bb90(IWindow_s00f0bb90* w) { FUN_00f077c0(reinterpret_cast<Box_s00f077c0*>(w)); }
+__forceinline int FUN_00f078b0_s00f0bb90(const Vector2_s00f0bb90* v, float dy) { return FUN_00f078b0(reinterpret_cast<float*>(const_cast<Vector2_s00f0bb90*>(v)), dy); }
+extern "C" __forceinline int FUN_00f078b0_s07c90(void* out, float h) { return FUN_00f078b0(static_cast<float*>(out), h); }
+__forceinline void InsertDestroyMoved_s00f0ac40(InsertRec_s00f0ac40* a, InsertRec_s00f0ac40* b, InsertRec_s00f0ac40* c) { FUN_00f07bd0(reinterpret_cast<char*>(a), reinterpret_cast<char*>(b), reinterpret_cast<char*>(c)); }
+__forceinline void FUN_00f07fd0_s00f09d70(void* a, void* b, char c) { SetPercentage(static_cast<Wnd_s00f07c90*>(a), reinterpret_cast<unsigned>(b), c); }
+__forceinline float FUN_00f08350_s00f09d70(void* a, void* b) { return ScoreFacing_s00f07c90(static_cast<Wnd_s00f07c90*>(a), static_cast<Wnd_s00f07c90*>(b)); }
+__forceinline int FUN_00f084b0(int a, int b) { return IsCounterValid(reinterpret_cast<RecDB_s00f07c90*>(a), b); }
+__forceinline void __cdecl AdvanceScenarioState(void* a, int* counter) { AdvanceCounter_s00f07c90(static_cast<RecDB_s00f07c90*>(a), counter); }
+__forceinline void C_00f09090_s00f09580::FUN_00f09090(unsigned int a, unsigned int n) { reinterpret_cast<HashTable*>(this)->clearBuckets(reinterpret_cast<IWin_s00f08c20**>(a), n); }
+__forceinline InsertRet_s00f08c20 StyleHashTbl_s00f08c20::insert(const void* value, uint_s00f08c20 unused) { return reinterpret_cast<HashTable*>(this)->insert(value, unused); }
+__forceinline void InsertFill_s00f0ac40(InsertRec_s00f0ac40* a, InsertRec_s00f0ac40* b, const InsertRec_s00f0ac40* v) { CopyTaskRange(reinterpret_cast<char*>(a), reinterpret_cast<char*>(b), reinterpret_cast<char*>(const_cast<InsertRec_s00f0ac40*>(v))); }
+__forceinline int* HashTbl_s00f09d70::FindOrInsertTextStyle(int* key) { return reinterpret_cast<StyleHashTbl_s00f08c20*>(this)->FindOrInsertTextStyle(key); }
+__forceinline int* HashTbl_s00f09d70::TaskGroupLookup(int* key) { return reinterpret_cast<int*>(reinterpret_cast<StyleHashTbl_s00f08c20*>(this)->TaskGroupLookup(key)); }
+__forceinline InsertRec_s00f0ac40* InsertUninitMove_s00f0ac40(InsertRec_s00f0ac40* a, InsertRec_s00f0ac40* b, InsertRec_s00f0ac40* c) { return reinterpret_cast<InsertRec_s00f0ac40*>(FUN_00f09db0(reinterpret_cast<Elem44_s00f09d70*>(a), reinterpret_cast<Elem44_s00f09d70*>(b), reinterpret_cast<Elem44_s00f09d70*>(c))); }
+__forceinline int __cdecl GetScenarioValue(ScenarioObjectView* o) { return FUN_00f0a5a0_s00f09d70(reinterpret_cast<int>(o)); }
+__forceinline char FUN_00f0a640_s00f09d70(int p) { return IsScenarioValueWithinLimit(reinterpret_cast<ScenarioObjectView*>(p)); }
+__forceinline void C_00f0aa80::FUN_00f0aa80() { FUN_00f0aa80_s00f09d70(); }
+__forceinline void FUN_00f0ab50_s00f0bb90(IWindow_s00f0bb90* w) { FUN_00f0ab50(reinterpret_cast<int>(w)); }
+__forceinline void* FUN_00f0b420_s00f0bb90(int index) { return GetListRec_s00f0ac40(index); }
+__forceinline void FUN_00f0b4d0_s00f0bb90(void* w) { ShowEntry_s00f0ac40(static_cast<IWin_s00f0ac40*>(w)); }
+__forceinline void cScenarioPlayProgressBar::FUN_00f1dd90(int i) { reinterpret_cast<PB*>(this)->Handle(i); }
+__forceinline void cScenarioPlayProgressBar::FUN_00f1f4e0(int i) { reinterpret_cast<CardLayout*>(this)->FUN_00f1f4e0(i); }
+__forceinline char Ctx_s00f0ac40::Check() { return reinterpret_cast<Obj*>(this)->fn25670(); }
+__forceinline bool ToolContext_s00f0ac40::Check() { return reinterpret_cast<Obj*>(this)->fn25670(); }
+__forceinline int LocText::Name() { return fn26360(); }
+__forceinline void* Sub_s00f07c90::Name() { return reinterpret_cast<void*>(reinterpret_cast<LocText*>(this)->fn26360()); }
+__forceinline void* Sub_s00f07c90::Flags() { return reinterpret_cast<void*>(reinterpret_cast<LocText*>(this)->Flags()); }
+__forceinline int ElemSub_s00f09d70::IsValid() { return reinterpret_cast<LocText*>(this)->Flags(); }
+__forceinline void ObjC::Destroy() { reinterpret_cast<CStr*>(this)->~CStr(); }
+__forceinline void LocText::Dtor() { reinterpret_cast<CStr*>(this)->~CStr(); }
+__forceinline void Destructible_s00f07bd0::dtor() { reinterpret_cast<CStr*>(this)->~CStr(); }
+__forceinline Rec_s00f0ac40* Rec_s00f0ac40::Ctor() { return reinterpret_cast<Rec_s00f0ac40*>(reinterpret_cast<Obj8c*>(this)->init()); }
+__forceinline Rec44_f0a7e0_s00f09d70* Rec44_f0a7e0_s00f09d70::init() { return reinterpret_cast<Rec44_f0a7e0_s00f09d70*>(reinterpret_cast<Obj8c*>(this)->init()); }
+__forceinline ObjC* ObjC::Assign(int v) { return fn28c10(reinterpret_cast<short*>(v)); }
+__forceinline Big_s00f0_31a0* Big_s00f0_31a0::init() { return reinterpret_cast<Big_s00f0_31a0*>(reinterpret_cast<TutCmds_s2a490*>(this)->Build_00f2aac0()); }
+__forceinline void TutorialManager::f32880(void* p) { reinterpret_cast<s00f32880::cSphere*>(this)->OnPlanetEvent(static_cast<s00f32880::cPlanetInfo*>(p)); }
+__forceinline void TutorialManager::f347e0() { reinterpret_cast<s00f347e0::CLayoutObj*>(this)->Refresh(); }
+__forceinline void GObj::F38150(void* p) { reinterpret_cast<s00f373a0::SPObj*>(this)->f38150(p); }
+__forceinline void GObj::F38330(int v) { reinterpret_cast<s00f38330::SpaceObj*>(this)->f38330(static_cast<char>(v)); }
+__forceinline int ScrollSource::GetScrollPos() { return reinterpret_cast<s00f3b0c0::CardLayout*>(this)->FUN_00f3be30(); }
+__forceinline void* ScrollSource::FUN_00f3be60(void* p) { return reinterpret_cast<void*>(reinterpret_cast<::cSphere*>(this)->F3be60(reinterpret_cast<int>(p))); }
+__forceinline void EntMgr::Commit(char* e, void* arg) { reinterpret_cast<s00f3cf10::cSec3*>(this)->FUN_00f3da90(e, arg); }
+__forceinline void Obj74::F3DA90(void* a, int b) { reinterpret_cast<s00f3cf10::cSec3*>(this)->FUN_00f3da90(static_cast<char*>(a), reinterpret_cast<void*>(b)); }
+__forceinline void* GObj::FUN_00f3e8a0(int k) { return reinterpret_cast<s00f3de30::cX*>(this)->FUN_00f3e8a0(k); }
+__forceinline char GObj::HasSetting(void* p) { return static_cast<char>(reinterpret_cast<s00f3de30::cX*>(this)->HasSetting(reinterpret_cast<int>(p))); }
+__forceinline char TutorialManager::ScenarioNode_Load(void* p) { return reinterpret_cast<s00f3fd90::C*>(this)->FUN_00f3ff70(static_cast<s00f3fd90::Noun*>(p)); }
+__forceinline void TutorialManager::f40370() { reinterpret_cast<ns_f3fd90::C*>(this)->FUN_00f40370(); }
+__forceinline void TutorialManager::f427c0() { reinterpret_cast<ns_f41dc0::ScenarioObj*>(this)->Eval427c0(); }
+__forceinline void TutorialMgr_f0aa80_s00f09d70::FUN_00f45970() { reinterpret_cast<::cSphere*>(this)->f45970(); }
+__forceinline void TutorialMgr_f0aa80_s00f09d70::FUN_00f45a80() { reinterpret_cast<::cSphere*>(this)->f45a80(); }
+__forceinline void* mrc_s00f0ea20::EAAllocate(unsigned int n, char const* name, int a, int b, int c, int d) { return ::operator new[](n, name, a, static_cast<unsigned>(b), reinterpret_cast<const char*>(c), d); }
+__forceinline void* s00f04140_ns::EAAllocate(unsigned int n, char const* name, int a, int b, int c, int d) { return ::operator new[](n, name, a, static_cast<unsigned>(b), reinterpret_cast<const char*>(c), d); }

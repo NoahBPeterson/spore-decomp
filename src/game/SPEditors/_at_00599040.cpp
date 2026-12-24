@@ -13,6 +13,7 @@ void  operator delete(void* p);                                             // 0
 inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, pName, flags, debugFlags, file, line); }
 inline void operator delete(void*, const char*, int, unsigned, const char*, int) {}
+struct CPL { void SetFlag(bool value); };  // defined in Spui
 
 namespace SP {
 
@@ -217,7 +218,6 @@ public:
 
     // external (not in this slice)
     void FUN_008286d0();                              // 0x008286d0
-    void FUN_00828020(int a);                         // 0x00828020
     void FUN_00828010(float f);                       // 0x00828010
     void FUN_00828be0();                              // 0x00828be0
     void FUN_00827fc0(const wchar_t* s, int a);       // 0x00827fc0
@@ -236,7 +236,7 @@ volatile int g_dummySideEffect;
 // @ 0x00599530
 void cSpaceInventory::FUN_00599530()
 {
-    FUN_00828020(1);
+    ((::CPL*)this)->SetFlag(true);
     void* p = mpA8;
     if (p) {
         void** vt = *(void***)p;
@@ -247,7 +247,7 @@ void cSpaceInventory::FUN_00599530()
 // @ 0x00599560
 void cSpaceInventory::FUN_00599560()
 {
-    FUN_00828020(0);
+    ((::CPL*)this)->SetFlag(false);
     void* p = mpA8;
     if (p) {
         void** vt = *(void***)p;

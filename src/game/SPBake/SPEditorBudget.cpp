@@ -8,6 +8,7 @@
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
 #include "EA/COM/IUnknown32.h"
+#include "EA/RefCountTemplate.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/Accessor.h"
 #include "sse_helpers.h"
@@ -194,8 +195,7 @@ extern "C" unsigned char g_013ec584[];                 // 0x013ec584
 struct il2c_vc0 { virtual void s0(); virtual void s1(); };
 struct il2c_vc1 { virtual void s0(); virtual void s1(); };
 struct il2c_vc2 { virtual void s0(); virtual void s1(); virtual void s2(); };
-struct ObjectVector { void FUN_00425990(); };
-struct C_00453540 { void FUN_00453540(); };
+namespace mig_s00425240 { struct ObjectVector { void Free(); }; }  // 0x00425990, SPGonzago/_at_00420000.cpp
 struct RefVecObj { void FUN_004b5440(); };
 #pragma pack(push, 1)
 struct Fr0_00457840 {
@@ -227,7 +227,7 @@ void D_00457840::FUN_00457840()
     fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
     for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 4) {
     }
-    ((ObjectVector*)fb.v_l24)->FUN_00425990();
+    ((mig_s00425240::ObjectVector*)fb.v_l24)->Free();
     ((RefVecObj*)((int)this + 68))->FUN_004b5440();
     fb.v_l36 = (int)this + 64;
     if ((int)*(int*)(char*)fb.v_l36 != 0) {
@@ -239,7 +239,7 @@ void D_00457840::FUN_00457840()
     }
     fb.v_l56 = (int)this + 56;
     if ((int)*(int*)(char*)fb.v_l56 != 0) {
-        ((C_00453540*)(int)*(int*)(char*)fb.v_l56)->FUN_00453540();
+        ((EA::RefCountTemplate<int>*)(int)*(int*)(char*)fb.v_l56)->Release();
     }
     fb.v_l60 = (int)this + 52;
     if ((int)*(int*)(char*)fb.v_l60 != 0) {
@@ -410,7 +410,8 @@ unsigned int ColorRGBToU32(const float* c);   // 0x00458a40 (defined below)
 struct V3_s004582b0 { float x, y, z; V3_s004582b0() {} V3_s004582b0(float ax, float ay, float az) { x = ax; y = ay; z = az; } };
 V3_s004582b0 operator-(const V3_s004582b0& a, const V3_s004582b0& b);   // 0x0041db10
 V3_s004582b0 operator*(const V3_s004582b0& a, const float& s);          // 0x0041dca0
-V3_s004582b0& Vector3_Add(V3_s004582b0& a, const V3_s004582b0& b);      // 0x0041ddb0
+struct Vector3_s0041ddb0;
+Vector3_s0041ddb0* Vector3_Add(Vector3_s0041ddb0* a, const Vector3_s0041ddb0* b);  // 0x0041ddb0
 
 struct IWin_s004582b0 {
     virtual void p00(); virtual void p01(); virtual void p02(); virtual void p03();
@@ -480,7 +481,7 @@ void Budget_s004582b0::Update(unsigned int dt) {
         mTargetColor.z = kBudgetColor[2];
     }
     float blend = SseSaturate((float)dt * 0.0015f, 1.0f);
-    Vector3_Add(mActualColor, (mTargetColor - mActualColor) * blend);
+    Vector3_Add((Vector3_s0041ddb0*)&mActualColor, (const Vector3_s0041ddb0*)&((mTargetColor - mActualColor) * blend));
     mWindows[0]->SetFillColor(ColorRGBToU32(&mActualColor.x));
     for (int j = 0; j < 5; ++j) {
         if (mWindows[j]) {

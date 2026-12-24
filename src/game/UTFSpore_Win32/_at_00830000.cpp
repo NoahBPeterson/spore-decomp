@@ -53,25 +53,16 @@ extern char g_vtblMsg1;       // 0x13eb844
 extern char g_allocTag;       // 0x13f6b3c  EASTL allocator name
 extern char g_allocTagImg;    // 0x13ffd40  "UI/Image"
 
-extern "C" void  FUN_004c1c80(void);          // string assign/reset
-extern "C" void  FUN_007f8f00(void);          // animator stop
 extern "C" void  FUN_008324d0(void);
 extern "C" void  FUN_008326c0(void);
-extern "C" void  FUN_00832e70(void);
-extern "C" void  FUN_006863e0(void);          // WFixed::Append
 extern "C" void  FUN_0093a560(void);          // Stopwatch ctor
-extern "C" void  FUN_007f83e0(void);          // animator ctor
-extern "C" void  FUN_009634c0(void);          // IWinProc::GetEventMask
-extern "C" void  FUN_00963780(void);          // IWinProc::HandleUIMessage
 extern "C" void  FUN_00980420(void);          // Navigator dtor
 extern "C" void  FUN_00b5f950(void);          // AutoRefCount::operator=
-namespace EA { namespace UTFWin { void* GetDefaultAllocator(); } }
+namespace EA { namespace UTFWin { extern "C" void* GetDefaultAllocator_009512c0() throw(...); } }
 extern "C" void* FUN_009512d0(void);
 extern "C" void  FUN_00962a10(void);          // Window::Window
 extern "C" void* FUN_0067dd60(void);
 extern "C" void* FUN_00957510(void);
-extern "C" void __fastcall FUN_007c4730(void* camera, int, float x, float y, float* origin, float* dir);   // GetWorldRayFromScreenCoords
-extern "C" void  FUN_007c3c90(void);
 extern "C" void  FUN_0089d820(void);          // Typesetter ctor
 extern "C" void  FUN_00898bd0(void);          // LineLayout ctor
 extern "C" void  FUN_0089c540(void);          // Typesetter dtor
@@ -90,12 +81,17 @@ extern "C" long __cdecl _InterlockedIncrement(volatile long*);
 extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedExchange)
 
+struct BasicString16 { void resize(unsigned int n); };      // 0x004c1c80
+struct WFixed { WFixed* Append(const wchar_t* text); };      // 0x006863e0
+class Btn { public: int GetEventMask(); };                   // 0x009634c0
+int __fastcall FUN_00963780(void* self, int, void* wnd, void* msg);
+
 // ---------------------------------------------------------------- s00830020 stand-ins
-struct ShaderProxy {
-    bool SetFromArgScript(const wchar_t* script); // 0x0082f9a0
-};
-void* __cdecl GetShaderProxy();     // 0x0082f6e0
-void* __cdecl AcquireShaderProxy(); // 0x0082f630
+struct ShaderProxy;
+class cSPUIShaderProxy;
+cSPUIShaderProxy* __cdecl GetShaderProxy();                     // 0x0082f6e0
+extern "C" cSPUIShaderProxy* AcquireShaderProxy() throw(...);   // 0x0082f630
+bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const wchar_t* args); // 0x0082f9a0
 
 struct IShaderOwner {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
@@ -468,33 +464,42 @@ struct SubSrv {
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/AllocAligned.h"
 #include "SP/Accessor.h"
+#include "SP/cViewer.h"
+#include "cSPUILayoutManager.h"
+#include "EA/Variant.h"
+#include "Spui/SPUIAnimation.h"
+#include "SP/SPUILayoutHelpers.h"
+extern "C" const char kAllocNameUI[];   // 0x013f6b3c: allocator name tag
+class cViewer_s007c3ba0 { public: float FUN_007c3c90(); };
+class cSPUIAnimator_s007f8c20 { public: virtual ~cSPUIAnimator_s007f8c20(); void ClearAll(); };
+struct AnimationStorage;
+struct AnimationTimerStorage;
+class SPUIAnimatorImpl { public: void AddAnimation(const AnimationStorage* anim, EA::COM::IRefCount* obj, unsigned int type); };
+template <class DataT> struct AnimationInstance;
+struct ObjectAnimData;
+typedef void (__cdecl* ObjectAnimSetterFn)(EA::COM::IRefCount* obj, EA::Variant* ctx, EA::Variant* from, EA::Variant* to, float t);
+typedef void (__cdecl* ObjectAnimGetterFn)(EA::COM::IRefCount* obj, EA::Variant* ctx, EA::Variant* outFrom);
+typedef bool (__cdecl* ObjectAnimEventFn)(EA::COM::IRefCount* obj, EA::Variant* ctx, int action);
+AnimationInstance<ObjectAnimData>* SPUICreateObjectAnimation(
+    AnimationInstance<ObjectAnimData>* out, EA::COM::IRefCount* obj, EA::Variant* valueTo, ObjectAnimSetterFn setter,
+    ObjectAnimGetterFn getter, AnimationTimerStorage* timer, EA::Variant* context, EA::Variant* valueFrom, ObjectAnimEventFn eventFunc);
+struct UIWindowInterface;
+bool Contains(UIWindowInterface* a, UIWindowInterface* b);
+extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface* parent, UIWindowInterface* child, int flags, UIWindowInterface* other) throw(...);
+extern "C" float* SPUIHelpers_GetBoundingScreenRect_00808d20(float* out, UIWindowInterface* w, char useChildren) throw(...);
+namespace EA { namespace UTFWin { class IWindowMgr; extern "C" IWindowMgr* GetManager_00957f30() throw(...); } }
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 struct UIWindowInterface;
 void AnchorWindowToScreen(float *, UIWindowInterface *, int, UIWindowInterface *);
 namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 void * __fastcall FadeEffect_Ctor(void *);
-extern "C" void  FUN_007f8c20(void);   // cSPUIAnimator dtor
-extern "C" void  FUN_007f63b0(void);   // cSPUIAnimator::Update
-extern "C" void  FUN_007f6340(void);   // cSPUIAnimator::Empty
-extern "C" void  FUN_007f8d10(void);   // cSPUIAnimator::AddAnimation
-extern "C" void  FUN_007f60d0(void);   // SmoothRamp
-extern "C" void  FUN_007f7530(void);   // ShadeAlpha target
-extern "C" void  FUN_007f7740(void);   // SPUICreateObjectAnimation
-extern "C" void  FUN_00810000(void);   // layout ctor
-extern "C" void  FUN_00811fe0(void);   // cSPUILayout dtor
 extern "C" void  FUN_00833840(void);
 extern "C" void  FUN_008338c0(void);
 extern "C" void  FUN_008339a0(void);
-extern "C" void  FUN_00834220(void);
-extern "C" void  FUN_00834660(void);
-extern "C" void  FUN_008105b0(void);   // FindWindowByID
-extern "C" void  FUN_00807340(void);   // AnchorWindowToWindow
-extern "C" void* FUN_00957f30(void);   // UTFWin::GetManager
 
 extern "C" void  FUN_00989000(void);   // WinText ctor
 extern "C" void  FUN_0093dd80(void);
-extern "C" void  FUN_0093db80(void);   // Variant::Destruct
 extern "C" void  FUN_00576620(void);
 extern "C" void  FUN_00ac9480(void);
 extern "C" void  FUN_008833a20(void);
@@ -521,9 +526,8 @@ extern char g_vtblAnimTmp0;    // 0x13f6400
 extern char g_vtblAnimTmp1;    // 0x13f63fc
 extern uint32_t g_counter164efec; // 0x164efec
 extern void* g_mgr164f0e0;     // 0x164f0e0
-extern uint32_t g_164f240;     // 0x164f240
-extern uint32_t g_164f244;     // 0x164f244
-extern uint32_t g_164f248;     // 0x164f248
+struct Key3 { unsigned int instance, type, group; };
+extern Key3 g_emptyKey_s00834a00;   // 0x0164F240  the empty key
 extern char g_htA;             // 0x1547f54
 extern void* g_htA_buckets;    // 0x1547f58
 extern uint32_t g_htA_count;   // 0x1547f5c
@@ -662,7 +666,7 @@ struct ZVar {
     uint16_t flags;           // +0x10 (bit 2: payload needs Destruct)
     uint16_t typeId;          // +0x12
     ZVar() : flags(0), typeId(0) {}
-    ~ZVar() { if (flags & 4) ((void (__thiscall*)(void*, bool))FUN_0093db80)(this, false); }
+    ~ZVar() { if (flags & 4) ((EA::Variant*)this)->Destruct(false); }
 };
 void NoOp(void);
 
@@ -795,36 +799,24 @@ struct il2c_vc17 {
     virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
     virtual void s30(); virtual void s31(int, int);
 };
-extern "C" void __cdecl FUN_00808d20(...);
-struct C_00834660 { void FUN_00834660(unsigned char); };
-struct C_00834730 { void FUN_00834730(unsigned int, float, float, unsigned int); };
-struct C_008347f0 { void FUN_008347f0(unsigned int, float, float); };
 
 // ---------------------------------------------------------------- s00834a00 stand-ins for the text-zoom animators
-struct Key3 { unsigned int instance, type, group; };
-extern Key3 g_emptyKey_s00834a00;   // 0x0164F240  the empty key
 extern Key3 g_loadKey_s00834a00;    // 0x0164F234  the key the layout loads when none is given
 struct WinRef {
     EA::UTFWin::IWindow* p;
     WinRef& Assign(EA::UTFWin::IWindow* w);                                           // 0x00B5F950  AutoRefCount::operator=
 };
-struct WinText {
+class WinText {
+public:
     unsigned char pad[0x20c];
     EA::UTFWin::IWindow mIface;                                                       // +0x20c
     WinText* Construct();                                                 // 0x00989000
 };
-struct UIManager {
-    EA::UTFWin::IWindow* GetWorldMainWindow();                                        // 0x00810620
-};
-UIManager* __stdcall GetUIManager(unsigned int id);                       // 0x0080FEE0
+namespace SP { extern "C" void* SPUILayoutManager() throw(...); }                  // 0x0080FEE0
 extern "C" void FUN_004eb930();
 extern "C" float __cdecl FUN_00805080(void);
 extern "C" void  __cdecl FUN_00805ea0(void);
 extern "C" void  __cdecl FUN_006237d0(void);
-extern "C" bool  __cdecl FUN_00805150(int, int);
-extern "C" void  __cdecl FUN_00834730(void*, unsigned int, unsigned int, unsigned int);
-extern "C" void  __cdecl FUN_008347f0(void*, unsigned int, unsigned int);
-extern "C" void  __cdecl FUN_00811ad0(void*, unsigned int);
 extern "C" long __cdecl _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -886,12 +878,12 @@ struct LayoutFind {
 bool __cdecl FUN_00830020(IShaderOwner* owner, ScriptArg* arg)
 {
     ShaderProxy* proxy = owner->GetProxy();
-    if (!proxy || proxy == GetShaderProxy()) {
+    if (!proxy || proxy == (ShaderProxy*)GetShaderProxy()) {
         proxy = (ShaderProxy*)AcquireShaderProxy();
         owner->SetProxy(proxy);
     }
     owner->ProxyChanged();
-    proxy->SetFromArgScript(arg->mpScript);
+    ((bool (__thiscall*)(ShaderProxy*, const wchar_t*))&ShaderProxy_SetFromArgScript)(proxy, arg->mpScript);
     return arg->mbFlag;
 }
 
@@ -905,9 +897,9 @@ bool CSubtitleSet::Set(const wchar_t* text, float a2, int a3, bool a4, float a5)
     f3c = a3;
     b38 = 1;
     if (text != 0)
-        ((void (__thiscall*)(void*, const wchar_t*))FUN_006863e0)((char*)this + 0x88, text);
+        ((WFixed*)((char*)this + 0x88))->Append(text);
     else
-        ((void (__thiscall*)(void*, int))FUN_004c1c80)((char*)this + 0x88, 0);
+        ((BasicString16*)((char*)this + 0x88))->resize(0);
     f2c = a5;
     f30 = a2;
     b39 = a4;
@@ -931,7 +923,7 @@ void GroundCoverTransform::Init()
 // @ 0x00832e10
 uint32_t cSPUISwarmEffect::GetEventMask()
 {
-    return ((uint32_t (__thiscall*)(void*))FUN_009634c0)(this) | 0x288;
+    return ((Btn*)this)->GetEventMask() | 0x288;
 }
 
 // @ 0x00832e70
@@ -950,11 +942,11 @@ void cSPUISwarmEffect::PositionSwarm(void* window)
     float a[3];
     float b[3];
     void* camera = ((VFi)VT(viewer)[0x1c / 4])(viewer);
-    FUN_007c4730(camera, 0, f1, f2, a, b);
+    ((SP::cViewer*)camera)->GetWorldRayFromScreenCoords(f1, f2, (cSPVector3*)a, (cSPVector3*)b);
     app = SP::App();
     viewer = ((VFi)VT(app)[0x50 / 4])(app);
     void* r2 = ((VFi)VT(viewer)[0x1c / 4])(viewer);
-    float d = ((float (__thiscall*)(void*))FUN_007c3c90)(r2) + 10.0f;
+    float d = ((cViewer_s007c3ba0*)r2)->FUN_007c3c90() + 10.0f;
     a[0] = b[0] * d + a[0];
     a[1] = a[1] + b[1] * d;
     a[2] = a[2] + b[2] * d;
@@ -1025,9 +1017,9 @@ void cSPUISwarmEffect::DoMessage(int event, void* msg)
             ((Fx_s008331a0*)mpVisualEffect)->Stop(0);
         mpVisualEffect = 0;
     } else if (code == 0x10 || code == 0x15 || code == 0x10002) {
-        ((void (__thiscall*)(void*, int))FUN_00832e70)(this, event);
+        PositionSwarm((void*)event);
     }
-    ((void (__thiscall*)(void*, int, void*))FUN_00963780)(this, event, msg);
+    ((void (__thiscall*)(void*, int, void*))&FUN_00963780)(this, event, msg);
 }
 
 // @ 0x00833210
@@ -1080,8 +1072,8 @@ void TextZoomName::Dtor()
     if (p68) ((VFv)VT(p68)[4 / 4])(p68);
     void* p64 = *(void* volatile*)((char*)this + 0x64);
     if (p64) ((VFv)VT(p64)[4 / 4])(p64);
-    ((VFv)FUN_00811fe0)((char*)this + 0x30);
-    ((VFv)FUN_007f8c20)((char*)this + 0x10);
+    ((LayoutHelper*)((char*)this + 0x30))->DestroyLayout();
+    ((cSPUIAnimator_s007f8c20*)((char*)this + 0x10))->cSPUIAnimator_s007f8c20::~cSPUIAnimator_s007f8c20();
     *(void* volatile*)((char*)this + 0x0c) = &vtbl_cEditorResource;
     *(void* volatile*)((char*)this + 0x08) = &g_13eb394;
     *(void* volatile*)((char*)this + 0x00) = &g_13ec458;
@@ -1101,7 +1093,7 @@ void TextZoomName::Recalc()
         top = top->GetParent();
     }
     if (!top) {
-        void* mgr = FUN_00957f30();
+        void* mgr = EA::UTFWin::GetManager_00957f30();
         top = ((IWinZ* (__thiscall*)(void*))VT(mgr)[4 / 4])(mgr);
     }
 
@@ -1117,7 +1109,7 @@ void TextZoomName::Recalc()
     }
 
     float screenRect[4];
-    ((void (__cdecl*)(float*, IWinZ*, int))FUN_00808d20)(screenRect, anchorTo, 0);
+    ((void (__cdecl*)(float*, IWinZ*, int))&SPUIHelpers_GetBoundingScreenRect_00808d20)(screenRect, anchorTo, 0);
     ((void (__cdecl*)(float*, IWinZ*, int, int))AnchorWindowToScreen)(screenRect, win, anchor | 0x200, 0);
 
     const float* r = win->GetArea();
@@ -1141,10 +1133,10 @@ void TextZoomName::Recalc()
     }
     win->SetArea(rect);
 
-    if (f48 != g_164f240 || f4c != g_164f244 || f50 != g_164f248) {
-        IWinZ* extra = ((IWinZ* (__thiscall*)(void*, int, int))FUN_008105b0)(layout, 0x626e3b8, 0);
+    if (f48 != g_emptyKey_s00834a00.instance || f4c != g_emptyKey_s00834a00.type || f50 != g_emptyKey_s00834a00.group) {
+        IWinZ* extra = (IWinZ*)((cSPUILayout*)layout)->FindWindowByID(0x626e3b8, 0);
         extra->SetArea(rect);
-        ((void (__cdecl*)(IWinZ*, IWinZ*, int, int))FUN_00807340)(win, extra, 0x300, 0);
+        ((void (__cdecl*)(IWinZ*, IWinZ*, int, int))&AnchorWindowToWindow_00807340)(win, extra, 0x300, 0);
         extra->GetParent()->AddChild(extra);
     }
     win->GetParent()->AddChild(win);
@@ -1167,7 +1159,7 @@ void __cdecl FUN_008344d0(int a1, uint32_t* a2, int a3, int a4, float a5)
     float* r = ((float* (__thiscall*)(void*))VT(pi)[0x38 / 4])(pi);
     ((void (__thiscall*)(void*, float, float))VT(pi)[0x74 / 4])
         (pi, (f2 - f1) * a5 + f1, r[3] - r[1]);
-    ((void (__thiscall*)(void*))FUN_00834220)(self);
+    self->Recalc();
 }
 
 // @ 0x00834560
@@ -1199,11 +1191,11 @@ TextZoomName::TextZoomName()
     vptr0 = &g_vtblZoom0;
     vptr8 = &g_vtblZoom8;
     vptrC = &g_vtblZoomC;
-    ((VFv)FUN_007f83e0)((char*)this + 0x10);
-    ((VFv)FUN_00810000)((char*)this + 0x30);
-    f48 = g_164f240;
-    f4c = g_164f244;
-    f50 = g_164f248;
+    ((cSPUIAnimator*)((char*)this + 0x10))->cSPUIAnimator::cSPUIAnimator();
+    ((cSPUILayout*)((char*)this + 0x30))->cSPUILayout::cSPUILayout();
+    f48 = g_emptyKey_s00834a00.instance;
+    f4c = g_emptyKey_s00834a00.type;
+    f50 = g_emptyKey_s00834a00.group;
     f54 = 0;
     b60 = 0;
     f58 = 0.0f;
@@ -1216,7 +1208,7 @@ TextZoomName::TextZoomName()
 
 // @ 0x00834660
 void TextZoomName::SetActive(char active)
-{    extern char g_13f6b3c[];   // allocator name tag
+{
     if (active != 0) {
         if (b60 != 0)
             return;
@@ -1224,7 +1216,7 @@ void TextZoomName::SetActive(char active)
         void* srv = EA::Messaging::GetServer();
         ((void (__thiscall*)(void*, void*, int))VT(srv)[0x20 / 4])(srv, listener, 0x61dd1b7);
         void* m = ((void* (__cdecl*)(int, const void*, int, int, int, int))operator new[])
-            (0x40, (const void*)g_13f6b3c, 0, 0, 0, 0);
+            (0x40, (const void*)kAllocNameUI, 0, 0, 0, 0);
         void* msg;
         if (m) {
             *(uint32_t*)((char*)m + 0x30) = 0;
@@ -1275,12 +1267,10 @@ cAnimationTimer __cdecl SPUICreateAnimationTimerSmoothRamp(float fDuration, floa
 WindowAnimation __cdecl CreateShadeAnimation(EA::COM::IRefCount* pWindow, unsigned nShade, const cAnimationTimer& timer); // 0x007f7530
 struct Animator {
     int mnData[8];
-    void AddAnimation(const WindowAnimation& animation, EA::COM::IRefCount* pWindow, unsigned nID);                      // 0x007f8d10
 };
 struct ZoomText {
     int      mnData00[4];
     Animator mAnimator;             // +0x10
-    void SetActive(bool bActive);                                   // 0x00834660
     void StartFade(EA::COM::IRefCount* pWindow, float fDuration, float fDelay, unsigned nShade);
 };
 
@@ -1289,8 +1279,8 @@ void ZoomText::StartFade(EA::COM::IRefCount* pWindow, float fDuration, float fDe
 {
     const cAnimationTimer timer(SPUICreateAnimationTimerSmoothRamp(fDuration, 0.0f, 0.0f, fDelay, 0.0f));
     const WindowAnimation animation(CreateShadeAnimation(pWindow, nShade, timer));
-    mAnimator.AddAnimation(animation, pWindow, 0x61ee329);
-    SetActive(true);
+    ((SPUIAnimatorImpl*)&mAnimator)->AddAnimation((const AnimationStorage*)&animation, pWindow, 0x61ee329);
+    ((TextZoomName*)this)->SetActive(1);
 }
 }  // namespace port_00834730
 
@@ -1299,7 +1289,7 @@ void TextZoomName::Anim2(int a2, float a3, float a4)
 {
     // a3 / a4 are floats (duration / start) handed to the ramp timer.
     char ramp[8];
-    ((void (__cdecl*)(void*, float, float, float, float, float))FUN_007f60d0)(ramp, a3, 0.0f, 0.0f, a4, 0.0f);
+    ((void (__cdecl*)(void*, float, float, float, float, float))&SPUICreateAnimationTimerSmoothRamp)(ramp, a3, 0.0f, 0.0f, a4, 0.0f);
 
     char anim[0x80];
     {
@@ -1307,11 +1297,11 @@ void TextZoomName::Anim2(int a2, float a3, float a4)
         ZVar vTarget;
         ((void (__thiscall*)(void*, int, int, const void*, int, int))FUN_0093dd80)(&vTarget, 0x10, 0x20, this, 0, 0);
         ZVar vFrom;
-        ((void (__cdecl*)(void*, int, void*, void*, void*, void*, void*, void*, void*))FUN_007f7740)(
+        ((void (__cdecl*)(void*, int, void*, void*, void*, void*, void*, void*, void*))&SPUICreateObjectAnimation)(
             anim, a2, &vFrom, (void*)FUN_008344d0, (void*)NoOp, ramp, &vTarget, &vTo, (void*)FUN_00834560);
     }
 
-    ((void (__thiscall*)(void*, void*, int, int))FUN_007f8d10)((char*)this + 0x10, anim, a2, 0x61ee328);
+    ((SPUIAnimatorImpl*)((char*)this + 0x10))->AddAnimation((const AnimationStorage*)anim, (EA::COM::IRefCount*)a2, 0x61ee328);
     SetActive(1);
 
     *(void**)(anim + 0) = &g_vtblAnimTmp0;
@@ -1328,16 +1318,16 @@ void TextZoomName::Tick(char param)
 {
     if (b60 != 0) {
         void* anim = (char*)this + 0x10;
-        ((VFv)FUN_007f63b0)(anim);
-        char e = ((char (__thiscall*)(void*))FUN_007f6340)(anim);
-        ((void (__thiscall*)(void*, bool))FUN_00834660)(this, e == 0);
+        ((cSPUIAnimator*)anim)->Update();
+        char e = ((cSPUIAnimator*)anim)->Empty();
+        SetActive(e == 0);
     }
     if (param != 0) {
         IOwner_834930* o = (IOwner_834930*)f64;
         if (o == 0)
             return;
         if (o->GetWindow()->GetFlags() & 1)
-            ((void (__thiscall*)(void*))FUN_00834220)(this);
+            Recalc();
     }
 }
 
@@ -1350,9 +1340,9 @@ bool TextZoomMsg::HandleMessage(int msgId, void* msg)
         char* owner = (char*)this - 8;   // the enclosing TextZoomName
         if (*(uint8_t*)(owner + 0x60) != 0) {
             void* anim = owner + 0x10;
-            ((VFv)FUN_007f63b0)(anim);
-            char e = ((char (__thiscall*)(void*))FUN_007f6340)(anim);
-            ((void (__thiscall*)(void*, bool))FUN_00834660)(owner, e == 0);
+            ((cSPUIAnimator*)anim)->Update();
+            char e = ((cSPUIAnimator*)anim)->Empty();
+            ((TextZoomName*)owner)->SetActive(e == 0);
         }
         ((IServer_834990*)EA::Messaging::GetServer())->Post(0x61dd1b7, msg, 0, 0);
     }
@@ -1391,7 +1381,7 @@ extern "C" bool __fastcall FUN_00834a00(char* self, int edx_unused, int a4)
             *(int*)((char*)(int)self + 84) = a4;
             t1010 = (int)((il2c_vc0*)*(int*)((char*)(int)self + 100))->s4();
             t1017 = (int)((il2c_vc1*)*(int*)((char*)(int)self + 104))->s4();
-            FUN_00808d20((unsigned int)(int)&v_l32, (unsigned int)t1017, (unsigned int)0);
+            ((void (__cdecl*)(unsigned int, unsigned int, unsigned int))&SPUIHelpers_GetBoundingScreenRect_00808d20)((unsigned int)(int)&v_l32, (unsigned int)t1017, (unsigned int)0);
             ((il2c_vc3*)t1010)->s32((int)((il2c_vc2*)t1017)->s15());
             t1038 = (float)0;
             *(float*)&v_l16[0] = t1038;
@@ -1418,18 +1408,18 @@ extern "C" bool __fastcall FUN_00834a00(char* self, int edx_unused, int a4)
             *(float*)((char*)(int)self + 88) = t1125;
             if (t1125 > *(float*)((char*)(int)self + 92)) {
                 ((il2c_vc16*)t1010)->s31(1, 1);
-                ((C_00834730*)(int)self)->FUN_00834730((unsigned int)t1017, 0.15f, (float)0, (unsigned int)0);
-                ((C_00834730*)(int)self)->FUN_00834730((unsigned int)t1010, 0.15f, (float)0, (unsigned int)255);
-                ((C_008347f0*)(int)self)->FUN_008347f0((unsigned int)t1010, 0.15f, (float)0);
+                ((port_00834730::ZoomText*)self)->StartFade((EA::COM::IRefCount*)t1017, 0.15f, (float)0, (unsigned int)0);
+                ((port_00834730::ZoomText*)self)->StartFade((EA::COM::IRefCount*)t1010, 0.15f, (float)0, (unsigned int)255);
+                ((TextZoomName*)self)->Anim2(t1010, 0.15f, (float)0);
                 t1145 = (int)((cSPUILayout*)((int)self + 48))->FindWindowByID((unsigned int)103211960, (unsigned int)0);
                 if (t1145 != 0) {
                     ((il2c_vc17*)t1145)->s31(1, 1);
-                    ((C_00834730*)(int)self)->FUN_00834730((unsigned int)t1145, 0.15f, (float)0, (unsigned int)255);
+                    ((port_00834730::ZoomText*)self)->StartFade((EA::COM::IRefCount*)t1145, 0.15f, (float)0, (unsigned int)255);
                 }
                 if ((unsigned char)*(unsigned char*)((char*)(int)self + 96) != (unsigned char)0) {
                     t1159 = (int)self + 16;
                     ((cSPUIAnimator*)t1159)->Update();
-                    ((C_00834660*)(int)self)->FUN_00834660((unsigned char)(unsigned char)((int)(unsigned char)(int)((cSPUIAnimator*)t1159)->Empty() == 0));
+                    ((TextZoomName*)self)->SetActive((char)((int)(unsigned char)(int)((cSPUIAnimator*)t1159)->Empty() == 0));
                 }
             }
             return (bool)true;
@@ -1461,29 +1451,29 @@ void TextZoomName_s00834a00::Deactivate(unsigned int param)
     }
 
     float rect[4];
-    ((void (__cdecl*)(float*, void*, int))FUN_00808d20)(rect, b, 0);
+    ((void (__cdecl*)(float*, void*, int))&SPUIHelpers_GetBoundingScreenRect_00808d20)(rect, b, 0);
     float* const ar2 = (*(float* (__thiscall*)(void*))(*(unsigned int**)a + (0x38 / 4)))(a);
     self->height = ar2[2] - ar2[0];
     self->width = rect[3] - rect[0];
 
-    unsigned int scale;
+    float scale;
     if (flag) {
-        scale = 0;
+        scale = 0.0f;
     } else {
-        scale = 0x3e19999a;
+        scale = 0.15f;
     }
-    FUN_00834730(b, scale, 0, 0xff);
-    FUN_00834730(a, scale, 0, 0);
-    FUN_008347f0(a, scale, 0);
+    ((port_00834730::ZoomText*)self)->StartFade((EA::COM::IRefCount*)b, scale, 0.0f, 0xff);
+    ((port_00834730::ZoomText*)self)->StartFade((EA::COM::IRefCount*)a, scale, 0.0f, 0);
+    ((TextZoomName*)self)->Anim2((int)a, scale, 0.0f);
     (*(void (**)(char*, unsigned int, unsigned int))(*(unsigned int**)a + (0x7c / 4)))(a, 1, 0);
-    char* const sub = (char*)((void* (__cdecl*)(void*, int, int))FUN_008105b0)((char*)self + 0x30, 0x626e3b8, 0);
+    char* const sub = (char*)self->layout.FindWindowByID(0x626e3b8, 0);
     if (sub != 0) {
         (*(void (**)(char*, unsigned int, unsigned int))(*(unsigned int**)sub + (0x7c / 4)))(sub, 1, 0);
-        FUN_00834730(sub, scale, 0, 0);
+        ((port_00834730::ZoomText*)self)->StartFade((EA::COM::IRefCount*)sub, scale, 0.0f, 0);
     }
     if (self->b60 != 0) {
-        ((void (__cdecl*)(void*))FUN_007f8f00)((char*)self + 0x10);
-        ((void (__cdecl*)(int))FUN_00834660)(1);
+        ((cSPUIAnimator_s007f8c20*)((char*)self + 0x10))->ClearAll();
+        ((TextZoomName*)self)->SetActive(1);
     }
 }
 
@@ -1492,8 +1482,8 @@ void TextZoomName_s00834a00::Shutdown()
 {
     TextZoomName_s00834a00* const self = this;
     self->Deactivate(1);
-    ((void (__cdecl*)(void*))FUN_007f8f00)((char*)self + 0x10);
-    FUN_00811ad0((char*)self + 0x30, 1);
+    ((cSPUIAnimator_s007f8c20*)((char*)self + 0x10))->ClearAll();
+    self->layout.Shutdown(true);
 
     if (self->winB != 0) {
         unsigned int* const v = *(unsigned int**)self->winB;
@@ -1549,7 +1539,7 @@ bool TextZoomProc::OnMessage(unsigned int sender, unsigned int msg)
         if (msgAsInt[3] == 1) {
             MsgSender2* const obj = (MsgSender2*)snd->GetObj();
             const unsigned int id = obj->GetId(1);
-            if (FUN_00805150((int)this->winA, (int)id)) {
+            if (Contains((UIWindowInterface*)this->winA, (UIWindowInterface*)id)) {
                 ((TextZoomName_s00834a00*)((char*)this - 0xc))->Deactivate((unsigned int)this->targetId);
             } else {
                 _ReadWriteBarrier();
@@ -1590,7 +1580,7 @@ bool TextZoomName_s00834a00::SetTargetWindow(EA::UTFWin::IWindow* src, EA::UTFWi
     }
     field74 = winB->GetParent()->GetShadeColor();
 
-    WinText* created = (WinText*)AllocAligned(0x834, 4, "UI/cSPUITextZoom", (EA::Allocator::ICoreAllocator *)EA::UTFWin::GetDefaultAllocator());
+    WinText* created = (WinText*)AllocAligned(0x834, 4, "UI/cSPUITextZoom", (EA::Allocator::ICoreAllocator *)EA::UTFWin::GetDefaultAllocator_009512c0());
     if (created != 0) {
         created = created->Construct();
     }
@@ -1618,7 +1608,7 @@ bool TextZoomName_s00834a00::SetTargetWindow(EA::UTFWin::IWindow* src, EA::UTFWi
         }
     }
     if (winC.p == 0) {
-        winC.Assign(GetUIManager(0x5b598f6)->GetWorldMainWindow());
+        winC.Assign(((cSPUILayoutManager*)SP::SPUILayoutManager())->GetWorldMainWindow(0x5b598f6));
     }
     winC.p->ChildAdd(a);
     a->SetFlag(1, 0);
@@ -1683,6 +1673,4 @@ uint32_t g_v3[3];   // 0x0164ee48
 Mat33 g_m33;   // 0x0164efc8
 void* g_mgr164f0e0;   // 0x0164f0e0
 Key3 g_loadKey_s00834a00;   // 0x0164f234
-uint32_t g_164f240;   // 0x0164f240
-uint32_t g_164f244;   // 0x0164f244
-uint32_t g_164f248;   // 0x0164f248
+Key3 g_emptyKey_s00834a00;   // 0x0164f240  the empty key

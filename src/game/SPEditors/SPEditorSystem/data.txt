@@ -1,0 +1,2 @@
+013f8d78 SP::kEditorSystemMessages
+01548784 g_utfresPrefix

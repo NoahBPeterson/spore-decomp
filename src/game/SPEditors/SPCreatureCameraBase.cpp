@@ -7,7 +7,6 @@
 #include "SP/cCreatureCameraBase.h"
 #include "SP/Accessor.h"
 #include "SP/EditorAccessors.h"
-#include "SP/cViewer.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cSPUIAssetBrowser.h"
 #include "SP/cIPropertyManager.h"
@@ -29,6 +28,7 @@
 #include "EA/Variant.h"
 #include "SP/cDirectPropertyList.h"
 #include "EA/Swarm/cTransform.h"
+#include "SP/cViewer.h"
 #include "cSPTransform.h"
 #include "EA/Audio/FactoryBinarySampleData.h"
 #include "SP/cSPPlayModeAnimation.h"
@@ -240,8 +240,8 @@ extern const float kHalfTurn;                  // 0x15f6770
 // ---- items of slice s00625e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t gCameraTuningGroup;           // 0x01521b5c
 #define kDegToRad 0.017453292f
-extern float gTune_1521888, gTune_152188c, gTune_1521890, gTune_152187c, gTune_1521880,
-    gTune_1521884, gTune_1521894, gTune_1521898, gTune_152189c;
+extern float gTune_1521888, gTune_152188c, gTune_1521890, gTune_1521884;
+extern float gA0, gA1, gA2;  // 0x01521894..0x0152189c, defined below
 extern float gUpX;    // 0x15f66f8
 extern float gUpY;    // 0x15f66fc
 extern float gUpZ;    // 0x15f6700
@@ -279,6 +279,7 @@ static inline void ReadFloatDeg(SP::cPropertyList* list, uint32_t id, float& dst
 namespace SP { struct cVec3 { float x, y, z; }; } using ::SP::cVec3;
 struct cQuat { float x, y, z, w; };
 typedef rw::math::fpu::Matrix33Template<float, 0> cMat33;
+namespace EA { namespace Swarm { struct cTransform_s005a2600 { void PreRotateX(float a); }; } }  // SPGonzago/SPCinematicManager.cpp
 struct cTransform {
   uint16_t mFlags;              // +0x00
   uint16_t mModificationCount;  // +0x02
@@ -286,8 +287,11 @@ struct cTransform {
   float  mScale;                // +0x10
   cMat33 mRotation;             // +0x14
   void RotateY(float a);        // 0x4099b0
-  void PreRotateX(float a);     // 0x5a2d90
-  cTransform& operator=(const cTransform& x);  // 0x537dc0
+  void PreRotateX(float a) { ((EA::Swarm::cTransform_s005a2600*)this)->PreRotateX(a); }  // 0x5a2d90
+  cTransform& operator=(const cTransform& x) {  // 0x537dc0
+    ((cSPTransform*)this)->operator=(*(const cSPTransform*)&x);
+    return *this;
+  }
 };
 class cICameraController { public: virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); };
 class IRef2_s0062_5e70 {
@@ -353,8 +357,7 @@ struct CameraTransform {
   float  mScale;                // +0x30
   uint32_t mFlags;              // +0x34
 };                              // size 0x38
-void  __cdecl Matrix3_Assign(void* dst, const void* src);   // 0x41cb40 (__thiscall shape)
-void  __cdecl Modifier_Accumulate(void* t, const void* src); // 0x40ccb0 (__thiscall shape)
+struct PickSrc { void Accumulate(const PickSrc& o); };  // defined in SPGonzago/SPFruitManager.cpp
 typedef void (__thiscall *Thiscall1)(void*);
 typedef void (__thiscall *Thiscall2)(void*, const void*);
 typedef void (__thiscall *ThiscallBool)(void*, bool);
@@ -410,11 +413,8 @@ struct cCreatureCameraBase_s0062_6db0 : cICameraControllerS, RefCountVS {
 
   cVec3Ret_00627000 GetAudioAnchorPosition();     // 0x627000
   void GetCurrentCameraPosition(float* out);   // 0x626db0
-  void CalculateCameraToWorldMatrix();         // 0x6268a0
-  void UpdateCamera_StandardControl(float dt); // 0x626ee0
   void Activate();                             // 0x627ca0
   void ReloadTuning();                         // 0x626290
-  void InitCameraData();                       // 0x625830
   void InitCreatureData(void* pCreature);      // 0x627060
   void FUN_00627660();                         // 0x627660
   void UpdateDesiredLookAt();                  // 0x625a90
@@ -469,12 +469,10 @@ struct CamView {
   void* mpQueryCtx;             // +0x1f8
   float mLastQuery;             // +0x1fc
 
-  float QueryClearance(const cVec3* p);       // 0x625600
-  void CalculateCameraToWorldMatrix();        // 0x6268a0
+  float QueryClearance(const cVec3* p) {      // 0x625600
+    return ((SP::cCreatureCameraBase_s0062_4fb0*)this)->QueryHeight((const cSPVector3_s0062_4fb0*)p);
+  }
 };
-extern float gA0;    // 0x1521894
-extern float gA1;    // 0x1521898
-extern float gA2;    // 0x152189c
 // ---- items of slice s00626db0 end
 
 // ---- items of slice s00627d50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -519,7 +517,7 @@ public:
     cCreatureCameraDepends_s0062_7d50();                  // 0x6281c0
     void SetTargetOffset(Vector3Copy v, bool snap);   // 0x6280d0
     void SetLocalExtents();                    // 0x628100
-    void UpdateOffsets(float dt);              // 0x625750
+    void UpdateOffsets(float dt) { ((cCreatureCameraDepends_s0062_4fb0*)this)->UpdateOffsets(dt); }  // 0x625750
     void OnKeyUp_SendMessage(int key, int unused);    // 0x628230
     void OnKeyDown_SendMessage(int key, int unused);  // 0x628340
 };
@@ -556,11 +554,11 @@ struct tCameraData_s0062_7d50 {
 }
 namespace SP {
 struct ICameraHelper {   // object passed to Update (field-of-view / projection owner)
-    float GetFovBase();                         // 0x7c40a0
-    float GetFovAspect();                       // 0x7c40e0
-    void SetViewMatrix(void* pMatrix);          // 0x7c4d00
-    void SetNearClip(float f);                  // 0x7c4ba0
-    void SetFarClip(float f);                   // 0x7c4bc0
+    float GetFovBase() { return ((cViewer*)this)->GetFieldOfView(); }                  // 0x7c40a0
+    float GetFovAspect() { return ((cViewer*)this)->GetAspectRatio(); }                // 0x7c40e0
+    void SetViewMatrix(void* pMatrix) { ((cViewer*)this)->SetBasisPtr(pMatrix); }      // 0x7c4d00
+    void SetNearClip(float f) { ((cViewer*)this)->SetNearClip(f); }                    // 0x7c4ba0
+    void SetFarClip(float f) { ((cViewer*)this)->SetFarClip(f); }                      // 0x7c4bc0
 };
 }
 namespace SP {
@@ -589,9 +587,6 @@ public:
 
     void UpdateCamera(float dt);                // 0x627d50
     void Update(unsigned ticks, ICameraHelper* pHelper);   // 0x627eb0
-    void NormalizeTheta();                      // 0x6252c0
-    void UpdateCamera_StandardControl(float dt);// 0x626ee0
-    void CalculateCameraToWorldMatrix();        // 0x6268a0
 };
 }
 // ---- items of slice s00627d50 end
@@ -730,7 +725,7 @@ void SP::cCreatureCameraBase::RotateLeftRight(float f)
 
 // @ 0x006252c0
 #include <math.h>
-void SP::cCreatureCameraBase::NormalizeTheta()
+__declspec(noinline) void SP::cCreatureCameraBase::NormalizeTheta()
 {
   SP::cCreatureCameraBase::tCameraData* __restrict camera = &mCameraData;
   if (fabsf(camera->desiredPlayerTheta - camera->currentPlayerTheta) < 1.52587890625e-05f) {
@@ -823,7 +818,7 @@ void SP::cCreatureCameraBase::SetCurrentPolarCoords(float theta, float phi, floa
 
 // @ 0x00625600
 namespace SP {
-float cCreatureCameraBase_s0062_4fb0::QueryHeight(const cSPVector3_s0062_4fb0* pPos)
+__declspec(noinline) float cCreatureCameraBase_s0062_4fb0::QueryHeight(const cSPVector3_s0062_4fb0* pPos)
 {
     float r = 0.0f;
     if (mpHeightFn && mpHeightUser) {
@@ -854,7 +849,7 @@ void cCreatureCameraDepends_s0062_4fb0::InitAvatarData()
 
 // @ 0x00625750
 namespace SP {
-void cCreatureCameraDepends_s0062_4fb0::UpdateOffsets(float dt)
+__declspec(noinline) void cCreatureCameraDepends_s0062_4fb0::UpdateOffsets(float dt)
 {
     if (mAnimCreature) {
         FUN_006280d0(mAnimCreature->mPos, 0);
@@ -866,7 +861,7 @@ void cCreatureCameraDepends_s0062_4fb0::UpdateOffsets(float dt)
 
 // @ 0x00625830
 namespace SP {
-void cCreatureCameraBase_s0062_4fb0::InitCameraData()
+__declspec(noinline) void cCreatureCameraBase_s0062_4fb0::InitCameraData()
 {
     mCameraData.newPlatformPosition = kZeroVector;
     mCameraData.newPlatformVelocity = kZeroVector;
@@ -1092,22 +1087,22 @@ void cCreatureCameraBase::ReloadTuning()
     ReadFloat(list.mpObject, 0x126ecc27, gTune_1521888);
     ReadFloat(list.mpObject, 0xe815bc27, gTune_152188c);
     ReadFloat(list.mpObject, 0xb5f3ddd9, gTune_1521890);
-    ReadFloat(list.mpObject, 0x01a57b85, gTune_152187c);
-    ReadFloat(list.mpObject, 0x01a57b91, gTune_1521880);
+    ReadFloat(list.mpObject, 0x01a57b85, (float&)kVelocityAccel);
+    ReadFloat(list.mpObject, 0x01a57b91, (float&)kVelocityRate);
     ReadFloat(list.mpObject, 0x01a57b9b, gTune_1521884);
     ReadFloat(list.mpObject, 0xd03ee49b, mTuning178);
     ReadFloat(list.mpObject, 0x703ee4a1, mTuning17c);
     ReadFloat(list.mpObject, 0x503ee4a2, mTuning180);
     ReadFloat(list.mpObject, 0x303ee4a4, mTuning184);
     ReadFloat(list.mpObject, 0xf03ee4a8, mTuning188);
-    ReadFloat(list.mpObject, 0xaac5a161, gTune_1521894);
-    ReadFloat(list.mpObject, 0x7932c8c4, gTune_1521898);
-    ReadFloat(list.mpObject, 0xf7e0935e, gTune_152189c);
+    ReadFloat(list.mpObject, 0xaac5a161, gA0);
+    ReadFloat(list.mpObject, 0x7932c8c4, gA1);
+    ReadFloat(list.mpObject, 0xf7e0935e, gA2);
   }
 }
 
 // @ 0x006268a0
-void cCreatureCameraBase::CalculateCameraToWorldMatrix()
+__declspec(noinline) void cCreatureCameraBase::CalculateCameraToWorldMatrix()
 {
   cTransform t;
   t.mTranslation.x = gT0;
@@ -1201,7 +1196,7 @@ void cCreatureCameraBase_s0062_6db0::GetCurrentCameraPosition(float* out)
 {
   cSPTransformR& xf = *(cSPTransformR*)((char*)this + 0x194);
   if (*(uint8_t*)((char*)this + 0x1cc) != 0) {
-    CalculateCameraToWorldMatrix();
+    ((::cCreatureCameraBase*)this)->CalculateCameraToWorldMatrix();
   }
   float* __restrict pOut = out;
   float x = gT0, y = gT1, z = gT2;
@@ -1260,7 +1255,7 @@ void cCreatureCameraBase_s0062_6db0::GetCurrentCameraPosition(float* out)
 }
 
 // @ 0x00626ee0
-void SP::cCreatureCameraBase::UpdateCamera_StandardControl(float dt)
+__declspec(noinline) void SP::cCreatureCameraBase::UpdateCamera_StandardControl(float dt)
 {
   mCameraData.dt = dt;
   UpdateDesiredLookAt();
@@ -1317,7 +1312,7 @@ void SP::cCreatureCameraBase::InitCreatureData(SP::cAnimatingCreature * pCreatur
   Helper::SetDesired(this, theta0, pitch, radius);
   mDepends.mAnimCreature = pCreature;
   mDepends.SetLocalExtents();
-  InitCameraData();
+  ((SP::cCreatureCameraBase_s0062_4fb0*)this)->InitCameraData();
 }
 
 // @ 0x006271a0
@@ -1329,8 +1324,8 @@ void* __cdecl translateTransform(void* dst, void* src, void* outDst)
   *(float*)((char*)dst + 8) = *(float*)((char*)outDst + 8);
   *(float*)((char*)dst + 0xc) = *(float*)((char*)outDst + 0xc);
   *(float*)((char*)dst + 0x10) = *(float*)((char*)outDst + 0x10);
-  ((Thiscall2)Matrix3_Assign)((char*)dst + 0x14, (char*)outDst + 0x14);
-  ((Thiscall2)Modifier_Accumulate)(dst, src);
+  ((cMat33*)((char*)dst + 0x14))->Assign(*(const cMat33*)((char*)outDst + 0x14));
+  ((PickSrc*)dst)->Accumulate(*(const PickSrc*)src);
   return dst;
 }
 
@@ -1418,7 +1413,6 @@ cCreatureCameraBase_s0062_6db0::cCreatureCameraBase_s0062_6db0(void* pShared)
 #undef M71F0
 
 // Support for the compiler-generated destructor at 0x006275d0: mirror of the slice's class layout.
-void __cdecl RemoveHandler(void* server, void* handler, void** ids, int n, int prio);  // 0x571db0
 struct cCreatureCameraDependsS {                                     // size 0x78
   float avatarX;               // +0x00
   float avatarY;               // +0x04
@@ -1445,7 +1439,8 @@ struct AutoHandlerS {
     if (mpServer) {
       void* s = mpServer;
       mpServer = 0;
-      RemoveHandler(s, mpHandler, (void**)mpIdArray, mnIdArrayCount, mnPriority);
+      EA::Messaging::RemoveHandler((EA::Messaging::Server*)s, (EA::Messaging::IHandler*)mpHandler,
+                                   (unsigned int const*)mpIdArray, mnIdArrayCount, mnPriority);
     }
   }
 };
@@ -1592,7 +1587,7 @@ void cCreatureCameraBase_s0062_6db0::FUN_00627660()
     float ang = (float)acos(dot) + cv->currentPlayerPitch;
     cv->currentPlayerPitch = ang;
     cv->nonPenetratingPhi = ang;
-    cv->CalculateCameraToWorldMatrix();
+    ((::cCreatureCameraBase*)cv)->CalculateCameraToWorldMatrix();
     cv->currentPlayerPitch = oldPitch;
     return;
   }
@@ -1603,7 +1598,7 @@ void cCreatureCameraBase_s0062_6db0::Activate()
 {
   if (mbActive) return;
   ((cCreatureCameraBase*)this)->ReloadTuning();
-  InitCameraData();
+  ((SP::cCreatureCameraBase_s0062_4fb0*)this)->InitCameraData();
   void* ms = ::SP::MessageServer();
   void* handler = (char*)this + 4;
   mpServer = ms;
@@ -1664,7 +1659,7 @@ void cCreatureCameraBase_s0062_7d50::UpdateCamera(float dt)
     int mode = mCameraMode;
     mCameraData.desiredPlayerDistance = d;
     if (mode == 0)
-        UpdateCamera_StandardControl(dt);
+        ((cCreatureCameraBase*)this)->UpdateCamera_StandardControl(dt);
 }
 }  // namespace SP
 
@@ -1706,8 +1701,8 @@ void cCreatureCameraBase_s0062_7d50::Update(unsigned ticks, ICameraHelper* pHelp
     }
     UpdateCamera(dt);
     mCameraData.nonPenetratingPhi = mCameraData.currentPlayerPitch;
-    NormalizeTheta();
-    CalculateCameraToWorldMatrix();
+    ((cCreatureCameraBase*)this)->NormalizeTheta();
+    ((::cCreatureCameraBase*)this)->CalculateCameraToWorldMatrix();
     ((::cCreatureCameraBase_s0062_6db0*)this)->FUN_00627660();
     pHelper->SetViewMatrix(mCameraToWorld);
     pHelper->SetNearClip(mNearClip);

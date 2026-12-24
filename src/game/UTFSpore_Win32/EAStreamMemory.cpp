@@ -2,14 +2,15 @@
 // Object file: UTFSpore_Win32/EAStreamMemory.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Allocator/ZoneObject.h"
 #include "game/types.h"
 #include "EA/IO/MemoryStream.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/IO/IStream.h"
 #include "EA/IO/SharedPointer.h"
+#include "EA/Allocator/ZoneObject.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void* AllocNamed(size_t n, void* alloc, int flags);               // 0x00925fe0
 extern "C" unsigned __cdecl strlen(const char*);
 extern "C" unsigned __cdecl wcslen(const wchar_t*);
 extern void* g_vtbl_bg;        // 0x0143eb74 (BackgroundLoading vtable, +0)
@@ -31,7 +32,6 @@ namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(.
 // ---- items of slice s0093b9e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint32;
 typedef unsigned int size_type;
-extern "C" void* AllocNamed(size_t n, void* alloc, int flags);               // 0x00925fe0
 namespace EA {
 namespace IO {
 class SharedPointer_s0093_b9e0 { public:
@@ -92,9 +92,9 @@ public:
     virtual int GetState() const = 0;
     virtual bool Close() = 0;
     virtual size_type GetSize() const = 0;
-    virtual bool SetSize(size_type size);
+    virtual bool SetSize(size_type size) = 0;
     virtual int GetPosition(int type) const = 0;
-    virtual bool SetPosition(int distance, int type);
+    virtual bool SetPosition(int distance, int type) = 0;
     virtual int GetAvailable() const = 0;
     virtual int Read(void* pData, size_t nSize) = 0;
     virtual bool Flush() = 0;
@@ -271,7 +271,7 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::SetData(void* pData, size_type 
             if (data == 0)
                 break;
             SharedRelease(mpSharedPointer);
-            SharedPointer_s0093_b9e0* sp = (SharedPointer_s0093_b9e0*)AllocNamed(0x18, alloc, 0);
+            SharedPointer_s0093_b9e0* sp = (SharedPointer_s0093_b9e0*)EA::Allocator::ZoneObject::operator new(0x18, (EA::Allocator::ICoreAllocator*)alloc, (char const*)0);
             if (sp != 0)
                 sp = new ((void*)sp) SharedPointer_s0093_b9e0(data, freeData, alloc);
             mpSharedPointer = sp;
@@ -327,7 +327,7 @@ bool __thiscall EA::IO::MemoryStream_s0093_b9e0::Grow(size_type nSize)
         alloc = EA::Trace::GetDefaultAllocatorX();
     SharedPointer_s0093_b9e0* sp = 0;
     if (nSize != 0) {
-        sp = (SharedPointer_s0093_b9e0*)AllocNamed(0x18, alloc, 0);
+        sp = (SharedPointer_s0093_b9e0*)EA::Allocator::ZoneObject::operator new(0x18, (EA::Allocator::ICoreAllocator*)alloc, (char const*)0);
         if (sp == 0)
             return false;
         sp->InitWithAlloc((void*)nSize, alloc, 0);

@@ -2,13 +2,13 @@
 #include <new>
 
 // @ 0x00a6a9c0
-struct S00a6a9c0 { char d[0x84]; S00a6a9c0(const S00a6a9c0&) throw(); };
-struct R00a6a9c0 { S00a6a9c0* p; };
-struct I00a6a9c0 { S00a6a9c0* p; S00a6a9c0& operator*() const { return *p; } I00a6a9c0& operator++() { ++p; return *this; }
+struct Rec84 { char d[0x84]; Rec84(const Rec84&) throw(); };   // defined in SPAudio/_at_00a60000.cpp
+struct R00a6a9c0 { Rec84* p; };
+struct I00a6a9c0 { Rec84* p; Rec84& operator*() const { return *p; } I00a6a9c0& operator++() { ++p; return *this; }
   bool operator!=(const I00a6a9c0& o) const { return p != o.p; } };
-extern "C" R00a6a9c0* FUN_00a6a9c0(R00a6a9c0* r, I00a6a9c0 first, I00a6a9c0 last, S00a6a9c0* init) throw(...) {
+extern "C" R00a6a9c0* FUN_00a6a9c0(R00a6a9c0* r, I00a6a9c0 first, I00a6a9c0 last, Rec84* init) throw(...) {
     r->p = init;
-    for (; first != last; ++first, ++r->p) new (r->p) S00a6a9c0(*first);
+    for (; first != last; ++first, ++r->p) new (r->p) Rec84(*first);
     return r;
 }
 

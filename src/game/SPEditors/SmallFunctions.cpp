@@ -1,5 +1,6 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
+#include "eastl/string.h"
 #include "EA/Variant.h"
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
@@ -408,7 +409,9 @@ struct RefObj {
   virtual int v63() throw();
 };
 
-struct WStr { void assign(const wchar_t* b, const wchar_t* e); };
+struct WStr {   // eastl::basic_string<wchar_t>
+  void assign(const wchar_t* b, const wchar_t* e) { ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(b, e); }
+};
 
 typedef unsigned int size_t;
 
@@ -555,7 +558,7 @@ void cVectorBase::DtorSharedLibVec() {
 }
 
 // @ 0x005c8480
-extern "C" const char kEastlAllocFile[]; extern const char n_005c8480[];
+extern "C" const char kEastlAllocFile[]; extern "C" char const kEditorAllocName[];
 struct SpRefSlot {
   RefObj* p;
   SpRefSlot(const SpRefSlot& o) throw() : p(o.p) { if (p) p->v1(); }
@@ -566,7 +569,7 @@ struct SpHandlerVec {
   SpRefSlot *b, *e, *c;
   void f(SpRefSlot* pos, const SpRefSlot& v);
   static unsigned newcap(unsigned n) { return n > 0 ? 2 * n : 1; }
-  static SpRefSlot* alloc(unsigned n) { return n ? (SpRefSlot*)operator new[](n * sizeof(SpRefSlot), n_005c8480, 0, 0, kEastlAllocFile, 0xd1) : 0; }
+  static SpRefSlot* alloc(unsigned n) { return n ? (SpRefSlot*)operator new[](n * sizeof(SpRefSlot), kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1) : 0; }
 };
 void SpHandlerVec::f(SpRefSlot* pos, const SpRefSlot& v) {
   if (e != c) {
@@ -705,9 +708,9 @@ Rollover* VerbIcon_s005e_2cb0::Fn2cb0() { return field; }
 
 // @ 0x005e5ee0
 #pragma pack(push, 1)
-struct cSPEditorVerbIconTray_s005e_5ee0 { char pad[0xe4]; bool field; void SetIgnoreKeyPress(bool a0); };
+namespace SP { struct cSPEditorVerbIconTray_s005e_5d40 { char pad[0xe4]; bool field; void SetIgnoreKeyPress(bool a0); }; }
 #pragma pack(pop)
-void cSPEditorVerbIconTray_s005e_5ee0::SetIgnoreKeyPress(bool a0) { field = a0; }
+void SP::cSPEditorVerbIconTray_s005e_5d40::SetIgnoreKeyPress(bool a0) { field = a0; }
 
 // @ 0x005f21c0
 #pragma pack(push, 1)
@@ -738,9 +741,9 @@ struct ColorStore_s005f_22f0 { char pad[0x188]; float field; void Set(float a0);
 void ColorStore_s005f_22f0::Set(float a0) { field = a0; }
 
 // @ 0x00606c30
-extern char vt_00606c30[];
+extern "C" void* kWinProcBaseVtbl[];
 struct Obj00606c30 { void* vp; Obj00606c30* init(); };
-Obj00606c30* Obj00606c30::init() { vp = vt_00606c30; return this; }
+Obj00606c30* Obj00606c30::init() { vp = kWinProcBaseVtbl; return this; }
 
 // @ 0x0060c4a0
 struct obj_0060c4a0 { virtual void v0(); virtual void v1(); virtual void v2(); };
@@ -834,11 +837,11 @@ struct C_00666a40 { unsigned pad[45]; V_00666a40* p; void m(int a0); };
 void C_00666a40::m(int a0) { V_00666a40* q = p; if (q) q->f(a0); }
 
 // @ 0x0066aec0
-extern "C" const char kEastlAllocFile[]; extern const char s_013eb430[];
+extern "C" const char kEastlAllocFile[];
 struct V_0066aec0 { char* b; char* e; char* c;
   V_0066aec0* init(size_t n, int a);
 };
-V_0066aec0* V_0066aec0::init(size_t n, int a) { b = n ? (char*)operator new[](n * 4, s_013eb430, 0, 0, kEastlAllocFile, 209) : 0; e = b; c = b + n * 4; return this; }
+V_0066aec0* V_0066aec0::init(size_t n, int a) { b = n ? (char*)operator new[](n * 4, kEditorAllocName, 0, 0, kEastlAllocFile, 209) : 0; e = b; c = b + n * 4; return this; }
 
 // @ 0x006723e0
 void* FUN_006723e0(VObj* p) {

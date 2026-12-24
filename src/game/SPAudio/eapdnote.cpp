@@ -30,22 +30,17 @@ struct t_symbol_s00a5d3c0 {
 }
 using EA::Audio::Eapd::t_symbol_s00a5d3c0;
 int class_addmethod(void* c, void* fn, ...);
-void* outlet_new(void* x, const char* type, void* sel);
-void* floatinlet_new(void* x, void* val);
 void* g_polyClass_16756ac;
 void* g_stripnoteClass_16756b0;
 void* g_makenoteClass_16756b8;
-t_symbol_s00a5d3c0 g_floatSymbol_16758c4;         // "float"
+namespace EA { namespace Audio { namespace Eapd { extern t_symbol s_float; } } }              // 0x016758c4 "float"
 extern int g_outletCount_167545c;
-byte makenote_setup();
-byte stripnote_setup();
 void* makenote_new(float f1, float f2);
 void makenote_free_all(void* x);
 void makenote_float(void* x, float f);
 void makenote_release_all(void* x);
 void* stripnote_new();
 void stripnote_float(void* x, float f);
-void* poly_new(float f1, float f2);
 // ---- items of slice s00a5d3c0 end
 
 // ---- items of slice s00a5e0f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -172,14 +167,18 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* floatinlet_new(void* owner, void* dest);                           // 0xa49a00
+struct t_object;
+struct t_inlet;
+t_inlet* floatinlet_new(t_object* owner, float* dest);                  // 0xa49a00
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* outlet_new(void* owner, EA::Audio::Eapd::t_symbol s);                              // 0xa49d30
+struct t_object;
+struct t_outlet;
+t_outlet* outlet_new(t_object* owner, t_symbol s);                       // 0xa49d30
 }
 }
 }
@@ -212,21 +211,21 @@ bool bag_setup();                                // 0xa5ea70
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool makenote_setup();                           // 0xa5de00
+__declspec(noinline) bool makenote_setup();      // 0xa5de00
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool stripnote_setup();                          // 0xa5dfc0
+__declspec(noinline) bool stripnote_setup();     // 0xa5dfc0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* poly_new();                                // 0xa5e010
+void* poly_new(float f1, float f2);              // 0xa5e010
 }
 }
 }
@@ -266,13 +265,13 @@ struct t_poly {
 // ---- items of slice s00a5e0f0 end
 
 // @ 0x00a5de00
-byte makenote_setup()
+bool EA::Audio::Eapd::makenote_setup()
 {
     using namespace EA::Audio::Eapd;
     t_symbol local;
     t_symbol* sym = EA::Audio::Eapd::gensym(&local, "makenote");
     g_makenoteClass_16756b8 = EA::Audio::Eapd::class_new(*sym, (void*)makenote_new, (void*)makenote_free_all, 0x3c, 0, 5, 5, 0);
-    byte ok = true;
+    bool ok = true;
     ok &= g_makenoteClass_16756b8 != 0;
     ok &= FUN_00a47f30((t_class*)g_makenoteClass_16756b8, (void*)makenote_float);
     sym = EA::Audio::Eapd::gensym(&local, "stop");
@@ -288,11 +287,9 @@ void* stripnote_new()
     void* x = EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)g_stripnoteClass_16756b0);
     if (x != 0)
     {
-        floatinlet_new(x, (char*)x + 0x28);
-        *(void**)((char*)x + 0x2c) = outlet_new(x, g_floatSymbol_16758c4.s_name,
-                                                g_floatSymbol_16758c4.s_thing);
-        *(void**)((char*)x + 0x30) = outlet_new(x, g_floatSymbol_16758c4.s_name,
-                                                g_floatSymbol_16758c4.s_thing);
+        EA::Audio::Eapd::floatinlet_new((EA::Audio::Eapd::t_object*)x, (float*)((char*)x + 0x28));
+        *(void**)((char*)x + 0x2c) = EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object*)x, EA::Audio::Eapd::s_float);
+        *(void**)((char*)x + 0x30) = EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object*)x, EA::Audio::Eapd::s_float);
     }
     return x;
 }
@@ -310,7 +307,7 @@ void stripnote_float(void* x, float f)
 }
 
 // @ 0x00a5dfc0
-byte stripnote_setup()
+bool EA::Audio::Eapd::stripnote_setup()
 {
     EA::Audio::Eapd::t_symbol local;
     EA::Audio::Eapd::t_symbol* s = EA::Audio::Eapd::gensym(&local, "stripnote");
@@ -322,7 +319,7 @@ byte stripnote_setup()
 }
 
 // @ 0x00a5e010
-void* poly_new(float f1, float f2)
+void* EA::Audio::Eapd::poly_new(float f1, float f2)
 {    int voices = (int)f1;
     void* x = EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)g_polyClass_16756ac);
     if (x != 0)
@@ -340,12 +337,10 @@ void* poly_new(float f1, float f2)
         }
         *(float*)((char*)x + 0x30) = 0.0f;
         *(int*)((char*)x + 0x40) = (f2 != 0.0f);
-        floatinlet_new(x, (char*)x + 0x30);
-        outlet_new(x, g_floatSymbol_16758c4.s_name, g_floatSymbol_16758c4.s_thing);
-        *(void**)((char*)x + 0x34) = outlet_new(x, g_floatSymbol_16758c4.s_name,
-                                                g_floatSymbol_16758c4.s_thing);
-        *(void**)((char*)x + 0x38) = outlet_new(x, g_floatSymbol_16758c4.s_name,
-                                                g_floatSymbol_16758c4.s_thing);
+        EA::Audio::Eapd::floatinlet_new((EA::Audio::Eapd::t_object*)x, (float*)((char*)x + 0x30));
+        EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object*)x, EA::Audio::Eapd::s_float);
+        *(void**)((char*)x + 0x34) = EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object*)x, EA::Audio::Eapd::s_float);
+        *(void**)((char*)x + 0x38) = EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object*)x, EA::Audio::Eapd::s_float);
         *(int*)((char*)x + 0x3c) = 0;
     }
     return x;}
@@ -534,8 +529,8 @@ void* bag_new()
     char* x = (char*)EA::Audio::Eapd::pd_new((EA::Audio::Eapd::t_class*)spBagClass);
     if (x) {
         *(float*)(x + 0x28) = 0.0f;
-        floatinlet_new(x, x + 0x28);
-        outlet_new(x, gFloatSymbol);
+        floatinlet_new((t_object*)x, (float*)(x + 0x28));
+        outlet_new((t_object*)x, gFloatSymbol);
         *(void**)(x + 0x2c) = 0;
     }
     return x;

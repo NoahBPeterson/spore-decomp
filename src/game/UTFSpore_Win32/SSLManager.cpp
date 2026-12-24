@@ -19,8 +19,7 @@
 
 #include <intrin.h>
 #include <string.h>
-struct Mutex94_s0094eb50;
-int Fn0094eb50(int, Mutex94_s0094eb50 *);
+int Fn0094eb50(int, EA::Thread::Mutex *);
 struct BIGNUM;
 struct BN_CTX;
 BIGNUM * BN_CTX_get(BN_CTX *);
@@ -106,9 +105,12 @@ struct FixedMapOps {
 struct FixedVecOps {
 };
 
-struct StreamSSLSocketCtor {
-    void* Construct(); // 0x0094e340 / ctor
+namespace EA { namespace SSL {
+class StreamSSLSocket {  // defined in UTFSpore_Win32/SSLSocket.cpp
+public:
+    StreamSSLSocket(); // 0x00950870
 };
+}}
 
 extern "C" {
     int   __cdecl strcmp(const char*, const char*);
@@ -179,7 +181,7 @@ extern "C" {
     void    __cdecl X509_VERIFY_PARAM_inherit(void* param, void* src);                     // 0x011944b0
     void*   __cdecl ssl_create_cipher_list(void* meth, void* list, void* by_id, const char* str); // 0x01193a90
     void    __cdecl SSLv2_method_stub();                                                   // 0x0117c200
-    void    __cdecl ssl_clear_cipher_ctx(ssl_st*);                                         // 0x0117c440
+    void    __cdecl ssl_clear_cipher_ctx(ssl_st*);                                         // 0x0117c280
     void*   __cdecl BIO_f_buffer();                                                        // 0x01196970
 
     extern void* g_bioMethodTable;  // 0x0154ec00
@@ -206,10 +208,6 @@ extern "C" {
 }
 
 EA::SSL::SSLManager* g_spSSLManager = 0; // 0x0166aaa8
-
-struct MutexInit {
-    void* Construct(int a, int b); // 0x009222a0 EA::Thread::Mutex::Mutex
-};
 
 void __fastcall InitFixedMap(void* map);                     // 0x0094fa00
 void __fastcall SSLManager_RemoveSession(EA::SSL::SSLManager* self); // 0x0094f990
@@ -382,11 +380,10 @@ int __cdecl file_puts(bio_st* p, char* str)
 // @ 0x0094f030
 EA::SSL::IStreamSSLSocket* EA::SSL::SSLManager::CreateStreamSSLSocket()
 {
-    StreamSSLSocketCtor* p = static_cast<StreamSSLSocketCtor*>(
-        operator new(0xd8, g_szUTFSSL, 0, 0, 0, 0));
+    void* p = operator new(0xd8, g_szUTFSSL, 0, 0, 0, 0);
     EA::SSL::IStreamSSLSocket* sock;
     if (p != 0) {
-        p = static_cast<StreamSSLSocketCtor*>(p->Construct());
+        p = ::new (p) EA::SSL::StreamSSLSocket;
         if (p != 0)
             sock = static_cast<EA::SSL::IStreamSSLSocket*>(static_cast<void*>((char*)p + 0x88));
         else
@@ -427,23 +424,12 @@ void* __cdecl SetSSLManagerGlobal(void* m)
     return old;
 }
 
-struct Mutex {
-    void Lock(unsigned int timeout);   // 0x009221b0
-    int Unlock();                     // 0x00922270
-};
-struct MutexTable {
-    char pad[0x154];
-    Mutex** mpMutexes;   // +0x154
-};
-extern "C" MutexTable* g_166aaa8;   // 0x0166aaa8
-extern "C" char g_143fe18[];        // 0x0143fe18
-
 // @ 0x0094f0f0
 extern "C" void __cdecl FUN_0094f0f0(int flags, int index)
 {
-    Mutex* m = g_166aaa8->mpMutexes[index];
+    EA::Thread::Mutex* m = g_spSSLManager->mMutexPtrArray.mpBegin[index];
     if (flags & 1) {
-        m->Lock((unsigned int)g_143fe18);
+        m->Lock(g_lockArg);
     } else {
         m->Unlock();
     }
@@ -654,10 +640,7 @@ void* EA::SSL::SSLManager::GetSession(const char* name, bool remove)
 
 // @ 0x0094f910
 struct SessIter { void* p; SessIter(const SessIter& o) : p(o.p) {} SessIter(void* q) : p(q) {} };
-struct RTreeI {
-    void* mReserved0[3];
-    void* mpRoot;
-    void find(void** out, const unsigned* key); // 0x00e5c780
+struct RTreeI : RTreeU {
     void erase(const unsigned* key, SessIter it); // 0x00898b20
 };
 bool EA::SSL::SSLManager::RemoveSession(const char* name)
@@ -718,7 +701,7 @@ EA::SSL::SSLManager* __fastcall SSLManager_Ctor(EA::SSL::SSLManager* self, int, 
     self->mMode = EA::SSL::SSLManager::kModeClient;
     self->mpCoreAllocator = alloc;
     self->mpDriverContext = 0;
-    ((MutexInit*)&self->mMutex)->Construct(0, 1);
+    self->mMutex.EA::Thread::Mutex::Mutex(0, true);
     InitFixedMap(self->mNameToSessionMap);
     self->mpFileSystem = 0;
     self->mpFileSystemDefault = 0;
@@ -915,7 +898,6 @@ extern "C" {
     void FUN_01184260(...);
     void FUN_011842c0(...);
     int FUN_011815d0(...);
-    int FUN_011835c0(...);
     int FUN_011773d0(...);
     unsigned char g_014dd6b8[];
     unsigned char g_0117cf90[];
@@ -1198,8 +1180,8 @@ void  __cdecl EVP_EncodeUpdate(void* ctx, unsigned char* out, int* outl, const u
 int   __cdecl FUN_01177070(void* b, void* out, int len);
 int   __cdecl AES_set_decrypt_key(const void* userKey, int bits, void* key);
 int   __cdecl FUN_01178710(const unsigned char* userKey, int bits, void* key);
-void* __cdecl FUN_01187a80();
-void  __cdecl FUN_01187b00();
+extern "C" BN_CTX* BN_CTX_new(void);   // 0x01187a80
+void  __cdecl BN_CTX_start(BN_CTX* ctx); // 0x01187b00
 int   __cdecl rsa_get_public_exp(void* a, void* b, void* c);
 int   __cdecl RAND_status();
 void  __cdecl RAND_add(const void* buf, int num, double entropy);
@@ -1359,11 +1341,11 @@ int __cdecl FUN_01179dd0(int param_1, int param_2)
     int iVar6 = 0;
     int iVar2 = param_2;
     if (param_2 == 0) {
-        iVar2 = (int)FUN_01187a80();
+        iVar2 = (int)BN_CTX_new();
         if (iVar2 == 0)
             return 0;
     }
-    FUN_01187b00();
+    BN_CTX_start((BN_CTX*)iVar2);
     int iVar3 = (int)(BN_CTX_get((BN_CTX *)((void*)iVar2)));
     bool failed = false;
     if (iVar3 == 0) {
@@ -1480,9 +1462,8 @@ int __cdecl FUN_0117a150(int param_1, int param_2, int param_3,
 void* __cdecl FUN_0117b100(int param_1);
 int   __cdecl BN_num_bits(void* a);
 unsigned int __cdecl BN_div_word(void* a, unsigned int w);
-void  __cdecl FUN_011835c0(void* p);
 int   __cdecl BIO_snprintf(char* buf, char* lim, const char* fmt, ...);
-extern char DAT_014dfcc4[];
+extern "C" char g_bnDecFmt[];         // 0x014dfcc4
 void* __cdecl bn_expand2(void* a, int words);
 
 // @ 0x0117a3c0
@@ -1519,7 +1500,7 @@ char* __cdecl BN_bn2dec_s0117a3c0(int param_1)
                     puVar9 = puVar9 + 1;
                     iVar8 = *(int*)(local_c + 4);
                 }
-                BIO_snprintf(pcVar7, pcVar5 + (iVar3 - (int)pcVar7) + 3, DAT_014dfcc4, puVar9[-1]);
+                BIO_snprintf(pcVar7, pcVar5 + (iVar3 - (int)pcVar7) + 3, g_bnDecFmt, puVar9[-1]);
                 cVar1 = *pcVar7;
                 while (cVar1 != '\0') {
                     pcVar7 = pcVar7 + 1;
@@ -1538,11 +1519,11 @@ char* __cdecl BN_bn2dec_s0117a3c0(int param_1)
         }
     }
     if (puVar4 != 0)
-        FUN_011835c0(puVar4);
+        CRYPTO_free(puVar4);
     if (local_c != 0)
         BN_free((void*)local_c);
     if ((!bVar2) && (pcVar5 != 0)) {
-        FUN_011835c0(pcVar5);
+        CRYPTO_free(pcVar5);
         return 0;
     }
     return pcVar5;
@@ -1687,7 +1668,7 @@ int __cdecl SSL_CTX_set_cipher_list(ssl_ctx_st* ctx, const char* str)
 }
 
 // OpenSSL callees used by the SSL routines below.
-void* __cdecl FUN_0117df20(void);
+extern "C" void* sk_new_null(void);   // 0x0117df20
 void  __cdecl sk_zero(void* sk);
 int   __cdecl sk_push(void* sk, void* p);
 void  __cdecl sk_free(void* sk);
@@ -1703,7 +1684,7 @@ int __cdecl ssl_bytes_to_cipher_list_s0117b840(int param_1, int param_2, int par
         return 0;
     }
     if ((param_4 == 0) || (param_1 = *param_4, param_1 == 0)) {
-        param_1 = (int)FUN_0117df20();
+        param_1 = (int)sk_new_null();
     } else {
         sk_zero((void*)param_1);
     }
@@ -1776,6 +1757,8 @@ int __cdecl ssl_init_wbio_buffer(ssl_st* s, int push)
     return 1;
 }
 
+int __cdecl SSL_clear_s0117c440(int* param_1);   // 0x0117c440
+
 // @ 0x0117c560
 ssl_st* SSL_new(ssl_ctx_st* ctx)
 {
@@ -1826,7 +1809,7 @@ ssl_st* SSL_new(ssl_ctx_st* ctx)
                 break;
             s->references = 1;
             s->server = (ctx->method->ssl_accept != (void (*)())&SSLv2_method_stub);
-            ssl_clear_cipher_ctx(s);
+            SSL_clear_s0117c440((int*)s);
             CRYPTO_new_ex_data(1, s, &s->ex_data);
             return s;
         } while (0);
@@ -1872,7 +1855,6 @@ static const char kEngInitFile[] = ".\\crypto\\engine\\eng_init.c";
 int   __cdecl ssl_clear_bad_session(void* s);
 void  __cdecl SSL_SESSION_free(void* s);
 void  __cdecl BUF_MEM_free(void* p);
-void  __cdecl ssl_clear_cipher_ctx(void* s);
 unsigned long __cdecl ERR_peek_error(void);
 int   __cdecl BIO_get_retry_reason(void* b);
 int   __cdecl sk_insert(void* sk, void* p, int where);
@@ -1941,7 +1923,7 @@ struct ssl_st_s0117ccd0 {
 };
 
 // @ 0x0117c440
-int __cdecl SSL_clear_s0117c440(int* param_1)
+__declspec(noinline) int __cdecl SSL_clear_s0117c440(int* param_1)
 {
     if (param_1[2] == 0) {
         ERR_put_error(0x14, 0xa4, 0xbc, 0, 0);
@@ -1969,7 +1951,7 @@ int __cdecl SSL_clear_s0117c440(int* param_1)
         BUF_MEM_free((void*)param_1[0xf]);
         param_1[0xf] = 0;
     }
-    ssl_clear_cipher_ctx(param_1);
+    ssl_clear_cipher_ctx((ssl_st*)param_1);
     param_1[0x40] = 0;
     if (param_1[7] == 0 && param_1[0x2f] == 0 && *(int*)param_1[2] != *(int*)param_1[0x36]) {
         (*(void(**)(void*))((char*)param_1[2] + 0xc))((void*)param_1);
@@ -2447,21 +2429,21 @@ struct ExtKey_s0117f7f0 {
     int nid;
     int tail[3];
 };
-int __cdecl Ext_get_nid_a_117f7f0(unsigned int nid)
+extern "C" const char* __cdecl OBJ_nid2sn(int nid)
 {
-    if (nid <= 0x30b) {
+    if ((unsigned)nid <= 0x30b) {
         if (nid == 0 || g_stdExts_15c6980[nid * 6 + 2] != 0)
-            return g_stdExts_15c6980[nid * 6];
+            return (const char*)g_stdExts_15c6980[nid * 6];
     } else {
         if (g_extHash_16f199c == 0)
             return 0;
         ExtKey_s0117f7f0 key;
-        key.nid = (int)nid;
+        key.nid = nid;
         key.type = 3;
         key.data = (void*)key.buf;
         int* r = (int*)lh_retrieve(g_extHash_16f199c, &key);
         if (r != 0)
-            return *(int*)r[1];
+            return *(const char**)r[1];
     }
     ERR_put_error(8, 0x68, 0x65, 0, 0);
     return 0;
@@ -2520,3 +2502,5 @@ extern "C" char g_szClose[4] = { 39, 41, 0, 0 };  // 0x0143ff14
 extern "C" char g_szWPlus[4] = { 119, 43, 0, 0 };  // 0x0143ff18
 extern "C" char g_szRPlus[4] = { 114, 43, 0, 0 };  // 0x0143ff1c
 extern "C" char g_szAPlus[4] = { 97, 43, 0, 0 };  // 0x0143ff20
+
+extern "C" { char g_bnDecFmt[] = "%lu"; }  // 0x014dfcc4

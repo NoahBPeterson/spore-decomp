@@ -24,6 +24,12 @@ struct prolog_state;
 int prolog0(prolog_state *, int, char const *, char const *, encoding const *);
 int prolog1(int *, int, char const *, char const *, int *);
 
+namespace EA { namespace IO {
+struct MemoryStream_s0093_b9e0 {   // the SetData view defined in EAStreamMemory.cpp
+    bool SetData(void* pData, unsigned int nSize, unsigned char copy, unsigned char freeData, void* alloc);  // 0x0093be30
+};
+}}
+
 // ---- local stand-ins for the canonical global XmlReader (forward-declared in its header) ----
 struct Token_s0090_0410 {
     Token_s0090_0410* mpNext;   // +0x00
@@ -229,8 +235,6 @@ public:
     void FUN_00901480(int a, int b, int c);    // 0x901480
     bool FUN_00901df0();                       // 0x901df0
     bool FUN_00901e40();                       // 0x901e40
-    char FUN_00901220();                       // 0x901220 InitParser
-    char FUN_00900a30(int a, int b);           // 0x900a30
     char FUN_00900610(int a, int b, int c);    // 0x900610
 };
 }
@@ -280,7 +284,7 @@ void XmlReader::FUN_00900610(void* a1, void* a2, void* a3)
     EA::IO::MemoryStream* ms = (EA::IO::MemoryStream*)((char*)t + 0x48);
     VFN0(ms, 0x04)(ms);
     VFN0(ms, 0x18)(ms);
-    ms->SetData(a1, (uint32_t)a2, true, false, 0);
+    ((EA::IO::MemoryStream_s0093_b9e0*)ms)->SetData(a1, (uint32_t)a2, 1, 0, 0);
     VFN2(t, 0x08)(t, ms, a3);
 }
 
@@ -327,9 +331,9 @@ int XmlReader::GetEntryB(int idx)
 namespace EA { namespace XML {
 void XmlTextReader::SetSource(int a, int b)
 {
-    if (FUN_00900a30(a, b))
+    if (((::XmlReader*)this)->InitAllocator((EA::IO::IStream*)a, (const uint16_t*)b))
         m6c = FUN_0090aed0(0, (void*)g_154db1c, 0);
-    FUN_00901220();
+    ((::XmlTextReader*)this)->InitParser();
 }
 }}
 
@@ -339,7 +343,7 @@ void XmlTextReader::FUN_00901480(int a, int b, int c)
 {
     if (FUN_00900610(a, b, c))
         m6c = FUN_0090aed0(0, (void*)g_154db1c, 0);
-    FUN_00901220();
+    ((::XmlTextReader*)this)->InitParser();
 }
 }}
 

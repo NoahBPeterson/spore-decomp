@@ -1,0 +1,77 @@
+{
+  "EA::Trace::ILogReporter": {
+    "decl_overrides": [
+      {
+        "decl": "virtual int AddRef()",
+        "replace": "virtual int AddRef() = 0",
+        "evidence": "abstract interface: the dev PDB's slot is _purecall (no retail function exists for the interface's own slot)"
+      },
+      {
+        "decl": "virtual int Release()",
+        "replace": "virtual int Release() = 0",
+        "evidence": "abstract interface: the dev PDB's slot is _purecall (no retail function exists for the interface's own slot)"
+      },
+      {
+        "decl": "virtual void * AsInterface(EA::COM::InterfaceId)",
+        "replace": "virtual void * AsInterface(EA::COM::InterfaceId) = 0",
+        "evidence": "abstract interface: the dev PDB's slot is _purecall (no retail function exists for the interface's own slot)"
+      },
+      {
+        "decl": "virtual bool IsFiltered(EA::Trace::TraceHelper const &)",
+        "replace": "virtual bool IsFiltered(EA::Trace::TraceHelper const &) = 0",
+        "evidence": "abstract interface: the dev PDB's slot is _purecall (no retail function exists for the interface's own slot)"
+      },
+      {
+        "decl": "virtual bool IsFiltered(EA::Trace::LogRecord const &)",
+        "replace": "virtual bool IsFiltered(EA::Trace::LogRecord const &) = 0",
+        "evidence": "abstract interface: the dev PDB's slot is _purecall (no retail function exists for the interface's own slot)"
+      },
+      {
+        "decl": "virtual int Report(EA::Trace::LogRecord const &)",
+        "replace": "virtual int Report(EA::Trace::LogRecord const &) = 0",
+        "evidence": "abstract interface: the dev PDB's slot is _purecall (no retail function exists for the interface's own slot)"
+      },
+      {
+        "decl": "virtual char const * GetName() const",
+        "replace": "virtual char const * GetName() const = 0",
+        "evidence": "abstract interface: the dev PDB's slot is _purecall (no retail function exists for the interface's own slot)"
+      },
+      {
+        "decl": "virtual void SetName(char const *)",
+        "replace": "virtual void SetName(char const *) = 0",
+        "evidence": "abstract interface: the dev PDB's slot is _purecall (no retail function exists for the interface's own slot)"
+      },
+      {
+        "decl": "virtual bool IsEnabled() const",
+        "replace": "virtual bool IsEnabled() const = 0",
+        "evidence": "abstract interface: the dev PDB's slot is _purecall (no retail function exists for the interface's own slot)"
+      },
+      {
+        "decl": "virtual void SetEnabled(bool)",
+        "replace": "virtual void SetEnabled(bool) = 0",
+        "evidence": "abstract interface: the dev PDB's slot is _purecall (no retail function exists for the interface's own slot)"
+      },
+      {
+        "decl": "virtual void SetFilter(EA::Trace::ILogFilter *)",
+        "replace": "virtual void SetFilter(EA::Trace::ILogFilter *) = 0",
+        "evidence": "abstract interface: the dev PDB's slot is _purecall (no retail function exists for the interface's own slot)"
+      },
+      {
+        "decl": "virtual EA::Trace::ILogFilter * GetFilter()",
+        "replace": "virtual EA::Trace::ILogFilter * GetFilter() = 0",
+        "evidence": "abstract interface: the dev PDB's slot is _purecall (no retail function exists for the interface's own slot)"
+      },
+      {
+        "decl": "virtual void SetFormatter(EA::Trace::ILogFormatter *)",
+        "replace": "virtual void SetFormatter(EA::Trace::ILogFormatter *) = 0",
+        "evidence": "abstract interface: the dev PDB's slot is _purecall (no retail function exists for the interface's own slot)"
+      },
+      {
+        "decl": "virtual EA::Trace::ILogFormatter * GetFormatter()",
+        "replace": "virtual EA::Trace::ILogFormatter * GetFormatter() = 0",
+        "evidence": "abstract interface: the dev PDB's slot is _purecall (no retail function exists for the interface's own slot)"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

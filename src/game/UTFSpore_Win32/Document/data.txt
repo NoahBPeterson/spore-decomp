@@ -1,0 +1,3 @@
+0154c490 gAttributeNameIds
+0154c618 gElementNameIds
+0154c5f8 gTagImg

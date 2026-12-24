@@ -22,9 +22,11 @@ typedef unsigned char  u8;
 typedef short          s16;
 void vp6_expand_row_16(u8* dst, u8* src, int n);   // 0x00fd1e10
 void __cdecl FUN_00fd1ba0(int* a, int* b, int* c); // 0x00fd1ba0
-void FUN_00fd1ab0();                               // 0x00fd1ab0
-void FUN_00fd1ae0();                               // 0x00fd1ae0
-void FUN_00fd60b0();                               // 0x00fd60b0
+struct Vp6EdgeTable;
+struct ScanBufs;
+void __cdecl FUN_00fd1ab0(Vp6EdgeTable* p);        // 0x00fd1ab0
+void __cdecl FUN_00fd1ae0(Vp6EdgeTable* p);        // 0x00fd1ae0
+void FUN_00fd60b0(ScanBufs* p);                    // 0x00fd60b0
 extern "C" void* g_vp6ExpandFn;              // 0x016d9414
 // ---- items of slice s00fcfe60 end
 
@@ -40,7 +42,9 @@ void FUN_00fd07d0(int a1, int a2, int a3, int a4, int a5, int a6, int a7);  // 0
 extern "C" void* __cdecl memset(void*, int, unsigned int);
 #undef _CRT_ALIGN
 #pragma function(memset)
-int WillametteNewInstructionHWSupport(void);
+namespace {
+int WillametteNewInstructionHWSupport();
+}
 // ---- items of slice s00fd0d20 end
 
 // @ 0x00fd03c0
@@ -280,7 +284,7 @@ void FUN_00fd0830(int a1, int a2, int a3, int a4, int a5, int a6, int a7)
 extern "C" u16 g_vp6Bias5b3350[8];
 
 // @ 0x00fd0a00 -- 4-tap SSE horizontal filter, one 8-pixel group per row.
-void FUN_00fd0a00(const u8* src, u8* dst, int srcStride, int unused, int rows, int dstStride, const s16* k)
+__declspec(noinline) void FUN_00fd0a00(const u8* src, u8* dst, int srcStride, int unused, int rows, int dstStride, const s16* k)
 {
     const __m128i* kp = (const __m128i*)k;
     __m128i zero = _mm_setzero_si128();
@@ -314,7 +318,7 @@ void FUN_00fd0a00(const u8* src, u8* dst, int srcStride, int unused, int rows, i
 }
 
 // @ 0x00fd0aa0 -- 4-tap SSE vertical filter, one 8-pixel group per row.
-void FUN_00fd0aa0(const u8* src, u8* dst, int srcStride, int unused, int rows, int dstStride, const s16* k)
+__declspec(noinline) void FUN_00fd0aa0(const u8* src, u8* dst, int srcStride, int unused, int rows, int dstStride, const s16* k)
 {
     const __m128i* kp = (const __m128i*)k;
     __m128i zero = _mm_setzero_si128();
@@ -346,7 +350,7 @@ void FUN_00fd0aa0(const u8* src, u8* dst, int srcStride, int unused, int rows, i
 
 // @ 0x00fd0b40 -- two-pass SSE filter: 2-tap horizontal pass over each source row, then a 2-tap vertical pass
 // over the previous and the current row's results; eight 16-byte output rows.
-void FUN_00fd0b40(const u8* src, u8* dst, int srcStride, const s16* k, const s16* kv)
+__declspec(noinline) void FUN_00fd0b40(const u8* src, u8* dst, int srcStride, const s16* k, const s16* kv)
 {
     const __m128i k0 = _mm_load_si128((const __m128i*)k);
     const __m128i k1 = _mm_load_si128((const __m128i*)k + 1);
@@ -376,7 +380,7 @@ void FUN_00fd0b40(const u8* src, u8* dst, int srcStride, const s16* k, const s16
 }
 
 // @ 0x00fd0c00 -- 2-tap SSE horizontal filter, 16 pixels per row.
-void FUN_00fd0c00(const u8* src, u8* dst, int srcStride, int unused, int rows, int dstStride, const s16* k)
+__declspec(noinline) void FUN_00fd0c00(const u8* src, u8* dst, int srcStride, int unused, int rows, int dstStride, const s16* k)
 {
     const __m128i* kp = (const __m128i*)k;
     int cnt = rows;
@@ -398,7 +402,7 @@ void FUN_00fd0c00(const u8* src, u8* dst, int srcStride, int unused, int rows, i
 }
 
 // @ 0x00fd0c60 -- SSE 16-pixel vertical pair filter.
-void FUN_00fd0c60(const u8* src, u8* dst, int srcStride, int unused, int rows, int dstStride, const s16* k)
+__declspec(noinline) void FUN_00fd0c60(const u8* src, u8* dst, int srcStride, int unused, int rows, int dstStride, const s16* k)
 {
     const __m128i* kp = (const __m128i*)k;
     __m128i zero = _mm_setzero_si128();
@@ -417,18 +421,12 @@ void FUN_00fd0c60(const u8* src, u8* dst, int srcStride, int unused, int rows, i
     } while (--cnt);
 }
 
-// Declarations the functions below use (from _at_00fd0000.cpp).
-// Row-blit helpers (declared with the byte-pointer signature used by the selector).
-void FUN_00fd0a00(int, unsigned char*, int, int, int, int, const unsigned char*);
-
-void FUN_00fd0aa0(int, unsigned char*, int, int, int, int, const unsigned char*);
-
 // @ 0x00fd0cc0 -- two-pass expander: horizontal 4-tap then vertical 4-tap (SSE variant).
-void FUN_00fd0cc0(int src, int dst, int srcStride, int horizontalKernel, const s16* verticalKernel, int, int)
+__declspec(noinline) void FUN_00fd0cc0(const u8* src, u8* dst, int srcStride, const s16* horizontalKernel, const s16* verticalKernel)
 {
     FilterScratch tmp;
-    FUN_00fd0a00((const u8*)(src - srcStride), reinterpret_cast<u8*>(&tmp), srcStride, 1, 0xb, 8, (const s16*)horizontalKernel);
-    FUN_00fd0aa0(tmp.pixels, (u8*)dst, 8, 8, 8, 8, verticalKernel);
+    FUN_00fd0a00(src - srcStride, reinterpret_cast<u8*>(&tmp), srcStride, 1, 0xb, 8, horizontalKernel);
+    FUN_00fd0aa0(tmp.pixels, dst, 8, 8, 8, 8, verticalKernel);
 }
 
 // Declarations the functions below use (from _at_00fd0000.cpp).
@@ -436,17 +434,9 @@ void FUN_00fd0cc0(int src, int dst, int srcStride, int horizontalKernel, const s
 
 #define G_VP6_TILE_UNPACKED g_15b3360
 
-extern "C" unsigned char g_15b3460[];
+extern "C" s16 g_15b3460[];
 
-extern "C" unsigned char g_15b3360[];
-
-void FUN_00fd0cc0(int, unsigned char*, int, const unsigned char*, const unsigned char*);
-
-void FUN_00fd0c00(int, unsigned char*, int, int, int, int, const unsigned char*);
-
-void FUN_00fd0c60(int, unsigned char*, int, int, int, int, const unsigned char*);
-
-void FUN_00fd0b40(int, unsigned char*, int, const unsigned char*, const unsigned char*);
+extern "C" s16 g_15b3360[];
 
 // @ 0x00fd0d20
 // Seven-argument cdecl: (a, b, out[8][16], n, tileA, tileB, packed).
@@ -464,9 +454,9 @@ void __cdecl FUN_00fd0d20(int a, int b, unsigned char (*out)[16], int n, int til
 
     if (packed) {
         if (len == 1) {
-            FUN_00fd0a00(a, tmp, n, 1, 8, 8, G_VP6_TILE_PACKED + tileA * 0x40);
+            FUN_00fd0a00((const u8*)a, tmp, n, 1, 8, 8, G_VP6_TILE_PACKED + tileA * 0x20);
         } else if (len == n) {
-            FUN_00fd0aa0(a, tmp, n, n, 8, 8, G_VP6_TILE_PACKED + tileB * 0x40);
+            FUN_00fd0aa0((const u8*)a, tmp, n, n, 8, 8, G_VP6_TILE_PACKED + tileB * 0x20);
         } else {
             bool shifted = false;
             if (len == n - 1) {
@@ -476,8 +466,8 @@ void __cdecl FUN_00fd0d20(int a, int b, unsigned char (*out)[16], int n, int til
                 shifted = true;
             }
             if (shifted)
-                FUN_00fd0cc0(a, tmp, n, G_VP6_TILE_PACKED + tileA * 0x40,
-                             G_VP6_TILE_PACKED + tileB * 0x40);
+                FUN_00fd0cc0((const u8*)a, tmp, n, G_VP6_TILE_PACKED + tileA * 0x20,
+                             G_VP6_TILE_PACKED + tileB * 0x20);
         }
         {
             __m128i zero = _mm_setzero_si128();
@@ -491,21 +481,21 @@ void __cdecl FUN_00fd0d20(int a, int b, unsigned char (*out)[16], int n, int til
     }
 
     if (len == 1) {
-        FUN_00fd0c00(a, (unsigned char*)out, n, 1, 8, 0x10,
-                     G_VP6_TILE_UNPACKED + tileA * 0x20);
+        FUN_00fd0c00((const u8*)a, (unsigned char*)out, n, 1, 8, 0x10,
+                     G_VP6_TILE_UNPACKED + tileA * 0x10);
         return;
     }
     if (len == n) {
-        FUN_00fd0c60(a, (unsigned char*)out, n, n, 8, 0x10,
-                     G_VP6_TILE_UNPACKED + tileB * 0x20);
+        FUN_00fd0c60((const u8*)a, (unsigned char*)out, n, n, 8, 0x10,
+                     G_VP6_TILE_UNPACKED + tileB * 0x10);
         return;
     }
     if (len == n - 1)
         --a;
     else if (len != n + 1)
         return;
-    FUN_00fd0b40(a, (unsigned char*)out, n, G_VP6_TILE_UNPACKED + tileA * 0x20,
-                 G_VP6_TILE_UNPACKED + tileB * 0x20);
+    FUN_00fd0b40((const u8*)a, (unsigned char*)out, n, G_VP6_TILE_UNPACKED + tileA * 0x10,
+                 G_VP6_TILE_UNPACKED + tileB * 0x10);
 }
 
 // @ 0x00fd0eb0
@@ -924,25 +914,21 @@ extern "C" Vp6DispatchTable g_16d9580;
 Vp6ExpansionTable gVp6ExpansionKernels;
 void vp6_emms();
 void vp6_add_rows_16(u8* a, u8* b, u8* dst, int stride);
-extern "C" void FUN_00fd0d20();
 void __cdecl FUN_00fd0eb0(short* a, short* b, unsigned* out);  // 0x00fd0eb0
-extern "C" void FUN_00fd0f10();
-extern "C" void FUN_00fd1610();
-extern "C" void FUN_00fd1a20();
-extern "C" void FUN_00fd1a60();
-extern "C" void FUN_00fd1f70();
-extern "C" void FUN_00fd2470();
 extern "C" void FUN_00fd2870();
-extern "C" void FUN_00fd28e0();
-extern "C" void FUN_00fd2920();
-extern "C" void FUN_00fd52c0();
-extern "C" void FUN_00fd5770();
-extern "C" void FUN_00fd5d50();
-extern "C" void FUN_00fd64b0();
-extern "C" void FUN_00fd6550();
-extern "C" void FUN_00fd6740();
-extern "C" void FUN_00fd6c60();
-extern "C" void FUN_00fd6ed0();
+// the SSE2 and C kernels, defined in _at_00fd0000.cpp
+short* vp6_filter_row_sse2_a(short* m, short* h, short* out);                       // 0x00fd1f70
+short* vp6_filter_row_sse2_b(short* m, short* h, short* out);                       // 0x00fd2470
+void vp6_store_row_dc(void* unused, unsigned char* dst, __m128i* src, int stride);  // 0x00fd28e0
+void vp6_add_rows_8(void* unused, unsigned char* dst, unsigned char* pred, short* add, int stride);  // 0x00fd2920
+void FUN_00fd52c0(const short* p1, const short* p2, short* dst);
+void FUN_00fd5770(const short* p1, const short* p2, short* dst);
+void FUN_00fd5d50(const short* a, const short* b, unsigned* dst);
+extern "C" void vp6_fill_row(s16* buf, u8* dst, s16* src, int stride);              // 0x00fd64b0
+extern "C" void vp6_add_pred(s16* buf, u8* dst, u8* src, s16* pred, int stride);    // 0x00fd6550
+extern "C" void vp6_add_rows(s16* acc, s16* pred, u8* dst, int stride);             // 0x00fd6740
+extern "C" void vp6_widen(u8* src, u16* dst, int stride);                           // 0x00fd6c60
+extern "C" void vp6_filter_row(u8* p1, u8* p2, s16* dst, int stride, int fA, int fB);  // 0x00fd6ed0
 
 // @ 0x00fd1c60
 void vp6_setup_tables(void)
@@ -957,16 +943,16 @@ void vp6_setup_tables(void)
             if (i <= 1)
                 g_16d9580.inverseTransforms[i] = &FUN_00fd2870;
             else if (i <= 0xa)
-                g_16d9580.inverseTransforms[i] = &FUN_00fd2470;
+                g_16d9580.inverseTransforms[i] = reinterpret_cast<Vp6Kernel>(&vp6_filter_row_sse2_b);
             else
-                g_16d9580.inverseTransforms[i] = &FUN_00fd1f70;
+                g_16d9580.inverseTransforms[i] = reinterpret_cast<Vp6Kernel>(&vp6_filter_row_sse2_a);
         }
-        g_16d9580.fillRow = &FUN_00fd28e0;
-        g_16d9580.addRows = &FUN_00fd2920;
+        g_16d9580.fillRow = reinterpret_cast<Vp6Kernel>(&vp6_store_row_dc);
+        g_16d9580.addRows = reinterpret_cast<Vp6Kernel>(&vp6_add_rows_8);
         gVp6ExpansionKernels.endMmx = &vp6_emms;
         gVp6ExpansionKernels.expandRow = reinterpret_cast<Vp6Kernel>(&vp6_expand_row_16);
         g_16d9580.addResidual = reinterpret_cast<Vp6Kernel>(&vp6_add_rows_16);
-        g_16d9580.filterRow = &FUN_00fd0d20;
+        g_16d9580.filterRow = reinterpret_cast<Vp6Kernel>(&FUN_00fd0d20);
         return;
     }
     if (hasMMX != 0) {
@@ -974,12 +960,12 @@ void vp6_setup_tables(void)
             if (i <= 1)
                 g_16d9580.inverseTransforms[i] = reinterpret_cast<Vp6Kernel>(&FUN_00fd0eb0);
             else if (i <= 0xa)
-                g_16d9580.inverseTransforms[i] = &FUN_00fd1610;
+                g_16d9580.inverseTransforms[i] = reinterpret_cast<Vp6Kernel>(&FUN_00fd1610);
             else
-                g_16d9580.inverseTransforms[i] = &FUN_00fd0f10;
+                g_16d9580.inverseTransforms[i] = reinterpret_cast<Vp6Kernel>(&Idct8x8);
         }
-        g_16d9580.fillRow = &FUN_00fd1a20;
-        g_16d9580.addRows = &FUN_00fd1a60;
+        g_16d9580.fillRow = reinterpret_cast<Vp6Kernel>(&FUN_00fd1a20);
+        g_16d9580.addRows = reinterpret_cast<Vp6Kernel>(&FUN_00fd1a60);
         gVp6ExpansionKernels.endMmx = &vp6_emms;
         gVp6ExpansionKernels.expandRow = reinterpret_cast<Vp6Kernel>(&vp6_expand_row_16);
         g_16d9580.addResidual = reinterpret_cast<Vp6Kernel>(&vp6_add_rows_16);
@@ -988,18 +974,18 @@ void vp6_setup_tables(void)
     }
     for (int i = 0; i <= 0x40; ++i) {
         if (i <= 1)
-            g_16d9580.inverseTransforms[i] = &FUN_00fd5d50;
+            g_16d9580.inverseTransforms[i] = reinterpret_cast<Vp6Kernel>(&FUN_00fd5d50);
         else if (i <= 0xa)
-            g_16d9580.inverseTransforms[i] = &FUN_00fd5770;
+            g_16d9580.inverseTransforms[i] = reinterpret_cast<Vp6Kernel>(&FUN_00fd5770);
         else
-            g_16d9580.inverseTransforms[i] = &FUN_00fd52c0;
+            g_16d9580.inverseTransforms[i] = reinterpret_cast<Vp6Kernel>(&FUN_00fd52c0);
     }
     gVp6ExpansionKernels.endMmx = &NoOp;
-    g_16d9580.fillRow = &FUN_00fd64b0;
-    g_16d9580.addRows = &FUN_00fd6550;
-    gVp6ExpansionKernels.expandRow = &FUN_00fd6c60;
-    g_16d9580.addResidual = &FUN_00fd6740;
-    g_16d9580.filterRow = &FUN_00fd6ed0;
+    g_16d9580.fillRow = reinterpret_cast<Vp6Kernel>(&vp6_fill_row);
+    g_16d9580.addRows = reinterpret_cast<Vp6Kernel>(&vp6_add_pred);
+    gVp6ExpansionKernels.expandRow = reinterpret_cast<Vp6Kernel>(&vp6_widen);
+    g_16d9580.addResidual = reinterpret_cast<Vp6Kernel>(&vp6_add_rows);
+    g_16d9580.filterRow = reinterpret_cast<Vp6Kernel>(&vp6_filter_row);
 }
 
 // @ 0x00fd1e00

@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "EA/Audio/Eapd/EapdClass.h"
 #include "EA/Audio/Eapd/SymbolManager.h"
+#include "EA/Audio/Eapd/t_symbol.h"
 struct S_00a47f30;
 extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
@@ -36,8 +37,6 @@ extern "C" void _ReadWriteBarrier();
 typedef unsigned char      uint8;
 typedef unsigned int       uint32;
 struct EapdInterned { uint32 name; uint32 id; };
-bool  __cdecl FUN_00a48a30(void* cls, void* method, uint32 a, uint32 b,
-                             uint32 c);                            // 0x00a48a30
 extern "C" void CollSetKey() throw(...);   // 0x00a57730 CollSetKey
 extern "C" void  __cdecl outlet_list(uint32 a, uint32 b, uint32 c, int n, void* arr) throw(...); // 0x00a49e40
 namespace EA { namespace Audio { namespace Eapd {
@@ -69,23 +68,41 @@ struct FXTableBase {                    // reflected component base
 void* __cdecl fx_alloc_sound(uint32 a, uint32 b);   // 0x00a62b60
 
 // The same functions as above, with the interned symbol passed by value as one argument.
-void* __cdecl ClassNew(EapdInterned name, void* newMethod, void* freeMethod, uint32 size, uint32 flags, uint32 type1, uint32 type2);  // 0x00a48ea0
-bool  __cdecl ClassAddMethod(void* cls, void* method, EapdInterned selector, uint32 type1);                 // 0x00a48a30
-bool  __cdecl ClassAddMethod(void* cls, void* method, EapdInterned selector, uint32 type1, uint32 type2);   // 0x00a48a80
+namespace EA { namespace Audio { namespace Eapd {
+struct t_class;
+t_class* class_new(t_symbol name, void* newmethod, void* freemethod, int size, int flags, int t0, int t1);  // 0x00a48ea0
+bool class_addmethod(t_class* c, void* fn, t_symbol sel, int t0);                                 // 0x00a48a30
+bool class_addmethod(t_class* c, void* fn, t_symbol sel, int t0, int t1);                         // 0x00a48a80
+bool class_addmethod(t_class* c, void* fn, t_symbol sel, int t0, int t1, int t2, int t3, int t4); // 0x00a48b30
+bool class_addlist(t_class* c, void* fn) throw(...);                                              // 0x00a47f70
+} } }
+static __forceinline void* ClassNew(EapdInterned name, void* newMethod, void* freeMethod, uint32 size, uint32 flags, uint32 type1, uint32 type2)
+{
+    return EA::Audio::Eapd::class_new(*(EA::Audio::Eapd::t_symbol*)&name, newMethod, freeMethod, size, flags, type1, type2);
+}
+static __forceinline bool ClassAddMethod(void* cls, void* method, EapdInterned selector, uint32 type1)
+{
+    return EA::Audio::Eapd::class_addmethod((EA::Audio::Eapd::t_class*)cls, method, *(EA::Audio::Eapd::t_symbol*)&selector, type1);
+}
+static __forceinline bool ClassAddMethod(void* cls, void* method, EapdInterned selector, uint32 type1, uint32 type2)
+{
+    return EA::Audio::Eapd::class_addmethod((EA::Audio::Eapd::t_class*)cls, method, *(EA::Audio::Eapd::t_symbol*)&selector, type1, type2);
+}
 static inline EapdInterned* InternSymbol(EapdInterned* out, const char* name)
 {
     return (EapdInterned*)EA::Audio::Eapd::gensym((EA::Audio::Eapd::t_symbol*)out, name);
 }
 
 // registration helpers and reflection slots shared by fx_register_sequence / fx_register_core
-extern "C" bool FUN_00a47f70(void* cls, void* method) throw(...);   // 0x00a47f70
 extern "C" bool FUN_00a47f10(void* cls, void* method) throw(...);   // 0x00a47f10
-bool __cdecl FUN_00a48b30(void* cls, void* method, uint32 a, uint32 b, uint32 c, uint32 d, uint32 e, uint32 f, uint32 g);  // 0x00a48b30
 void NoOp(void);
-void __cdecl FUN_00a61c20(void* mem, uint32 which);          // 0x00a61c20
-void __cdecl FUN_00a61e50(void* ctx, int i, void* elem);     // 0x00a61e50
-void __cdecl FUN_00a61ee0(void* ctx, int i, void* elem);     // 0x00a61ee0
-void __cdecl FUN_00a61ec0(void* ctx, int i, void* elem);     // 0x00a61ec0
+namespace Eapd {   // the table object's methods (SPAudio/_at_00a60000.cpp)
+struct t_symbol; struct t_menuatom; struct TX;
+void* table_new(t_symbol s, int argc, t_menuatom* argv);   // 0x00a61c20
+void  table_free(TX* x);                                   // 0x00a61e50
+void  table_select(TX* x, float f);                        // 0x00a61ec0
+void  table_float(TX* x, float f);                         // 0x00a61ee0
+}
 void __cdecl FUN_00a62050(void* ctx, int i, void* elem);     // 0x00a62050
 uint32 g_fxCmptSeqA_1675838;     // 0x01675838
 uint32 g_fxCmptSeqB_1675848;     // 0x01675848
@@ -107,12 +124,12 @@ bool __cdecl fx_register_sequence()
 {
     EapdInterned a;
     EapdInterned* s = InternSymbol(&a, "randweighted");
-    g_fxCmptSeqA_1675838 = (uint32)ClassNew(*s, (void*)FUN_00a61c20, (void*)FUN_00a61e50, 0x40, 0, 9, 0);
+    g_fxCmptSeqA_1675838 = (uint32)ClassNew(*s, (void*)Eapd::table_new, (void*)Eapd::table_free, 0x40, 0, 9, 0);
     bool ok = g_fxCmptSeqA_1675838 != 0;
     ok &= 1;
-    ok &= FUN_00a47f30((S_00a47f30*)g_fxCmptSeqA_1675838, (void*)FUN_00a61ee0);
-    ok &= FUN_00a47f70((void*)g_fxCmptSeqA_1675838, (void*)FUN_00a62050);
-    ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)FUN_00a61ec0, *InternSymbol(&a, "resize"), 1, 0);
+    ok &= FUN_00a47f30((S_00a47f30*)g_fxCmptSeqA_1675838, (void*)Eapd::table_float);
+    ok &= EA::Audio::Eapd::class_addlist((EA::Audio::Eapd::t_class*)g_fxCmptSeqA_1675838, (void*)FUN_00a62050);
+    ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)Eapd::table_select, *InternSymbol(&a, "resize"), 1, 0);
     ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)fx_array_resize_and_set, *InternSymbol(&a, "fromlist"), 9, 0);
     ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)fx_array_dump, *InternSymbol(&a, "tolist"), 0);
     ok &= ClassAddMethod((void*)g_fxCmptSeqA_1675838, (void*)fx_array_fill, *InternSymbol(&a, "const"), 1, 0);
@@ -320,19 +337,19 @@ bool __cdecl fx_register_core()
     g_fxCmptSeqC_167584c = s->id;
     g_fxCmptSeqB_1675848 = name;
     s = InternSymbol(&a, "table");
-    g_fxCmptMeta_167583c = (uint32)ClassNew(*s, (void*)FUN_00a61c20, (void*)FUN_00a61e50, 0x40, 0, 9, 0);
+    g_fxCmptMeta_167583c = (uint32)ClassNew(*s, (void*)Eapd::table_new, (void*)Eapd::table_free, 0x40, 0, 9, 0);
     bool ok = g_fxCmptMeta_167583c != 0;
     ok &= 1;
-    ok &= FUN_00a47f30((S_00a47f30*)g_fxCmptMeta_167583c, (void*)FUN_00a61ee0);
-    ok &= FUN_00a47f70((void*)g_fxCmptMeta_167583c, (void*)FUN_00a62050);
-    ok &= ClassAddMethod((void*)g_fxCmptMeta_167583c, (void*)FUN_00a61ec0, *InternSymbol(&a, "resize"), 1, 0);
+    ok &= FUN_00a47f30((S_00a47f30*)g_fxCmptMeta_167583c, (void*)Eapd::table_float);
+    ok &= EA::Audio::Eapd::class_addlist((EA::Audio::Eapd::t_class*)g_fxCmptMeta_167583c, (void*)FUN_00a62050);
+    ok &= ClassAddMethod((void*)g_fxCmptMeta_167583c, (void*)Eapd::table_select, *InternSymbol(&a, "resize"), 1, 0);
     ok &= ClassAddMethod((void*)g_fxCmptMeta_167583c, (void*)fx_array_resize_and_set, *InternSymbol(&a, "fromlist"), 9, 0);
     ok &= ClassAddMethod((void*)g_fxCmptMeta_167583c, (void*)fx_array_dump, *InternSymbol(&a, "tolist"), 0);
     ok &= ClassAddMethod((void*)g_fxCmptMeta_167583c, (void*)fx_array_fill, *InternSymbol(&a, "const"), 1, 0);
     ok &= ClassAddMethod((void*)g_fxCmptMeta_167583c, (void*)fx_array_max_abs, *InternSymbol(&a, "normalize"), 1, 0);
     ok &= ClassAddMethod((void*)g_fxCmptMeta_167583c, (void*)NoOp, *InternSymbol(&a, "setproperties"), 9, 0);
     s = InternSymbol(&a, "array");
-    ok &= FUN_00a48b30((void*)g_1675490, (void*)fx_meta_particles_cb, s->name, s->id, 2, 1, 2, 5, 0);
+    ok &= EA::Audio::Eapd::class_addmethod((EA::Audio::Eapd::t_class*)g_1675490, (void*)fx_meta_particles_cb, *(EA::Audio::Eapd::t_symbol*)s, 2, 1, 2, 5, 0);
     return ok;
 }
 

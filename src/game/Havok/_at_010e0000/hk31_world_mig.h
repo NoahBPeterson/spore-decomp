@@ -358,7 +358,7 @@ class hkPhantom;
 class hkAction;
 struct hkCollisionInput_s010e0000
 {
-	void* m_dispatcher;                        // +0 (hkCollisionDispatcher_s010e0000*)
+	class hkCollisionDispatcher_s010e0000* m_dispatcher;   // +0
 	const hkShapeCollectionFilter_s010e0000* m_filter;   // +4
 	float m_tolerance;                         // +8
 	hkBool_s010e0000 m_createPredictiveAgents;           // +0xc
@@ -390,6 +390,13 @@ struct hkAgentFuncs                            // hkCollisionDispatcher_s010e000
 	hkBool_s010e0000 m_isPredictive;                                  // +0x11
 	hkAgentFuncs() : m_createFunc(0), m_getPenetrationsFunc(0), m_getClosestPointFunc(0), m_linearCastFunc(0), m_isFlipped(false), m_isPredictive(false) {}
 };
+struct Agent3Funcs;
+class hkCollisionDispatcher_s010cca60
+{ public:
+	void registerCollisionAgent(hkAgentFuncs& funcs, int typeA, int typeB);     // 0x010CD3E0
+	int registerAgent3(Agent3Funcs& funcs, int typeA, int typeB);               // 0x010CD4C0
+	void registerAlternateShapeType(int typeA, int typeB);                      // 0x010CD630
+};
 class hkCollisionDispatcher_s010e0000                   // size 0x1c28 (32-bit layout); spelled out up to the quality table
 { public:
 	void* m_vptr_and_refcount[2];              // +0
@@ -400,7 +407,8 @@ class hkCollisionDispatcher_s010e0000                   // size 0x1c28 (32-bit l
 	hkAgentFuncs m_agent2Func[64];             // +0x990 (stride 0x14 in the 32-bit binary)
 	uint8_t m_pad0e90[0x19d4 - 0xe90];         // (agent3 tables)
 	char m_collisionQualityTable[8][8];        // +0x19d4
-	void registerCollisionAgent(hkAgentFuncs& funcs, int typeA, int typeB);   // 0x010CD3E0
+	__forceinline void registerCollisionAgent(hkAgentFuncs& funcs, int typeA, int typeB)   // 0x010CD3E0
+	{ ((hkCollisionDispatcher_s010cca60*)this)->registerCollisionAgent(funcs, typeA, typeB); }
 };
 class hkBroadPhase;
 class hkWorldOperationQueue;

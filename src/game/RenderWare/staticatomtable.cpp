@@ -55,7 +55,7 @@ struct StringMap {
   void Init(void* buffer, int size, uint16_t count);      // 0x011eabe0
   void Insert(const char* str, uint16_t index);          // 0x011eaca0
   bool Find(const char* str, uint16_t* out);             // 0x011eadb0
-  uint16_t FindOrInsert(const char* str);                // 0x011eae90
+  __declspec(noinline) uint16_t FindOrInsert(const char* str);   // 0x011eae90
 };
 
 // The arena block, its table and the singleton that hands blocks out (011eaf70).
@@ -70,7 +70,7 @@ struct ArenaAllocResult
 struct ArenaBlock
 {
 	void Init(void* data, int size, int count);   // 0x011eabe0 (ret 12)
-	void Fixup(ArenaBlock* header);               // 0x011eaf10 (ret 4)
+	__declspec(noinline) int Fixup(ArenaBlock* header);   // 0x011eaf10 (ret 4)
 };
 struct RwArenaTableRef
 {
@@ -236,10 +236,8 @@ uint16_t StringMap::FindOrInsert(const char* str) {
 
 // 0x011eaf10: C++ lifted from retail's machine code by vs2005-cpp lift2il (the lifter alone); byte-exact.
 // Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
-struct C_011eae90 { void FUN_011eae90(unsigned int); };
-
 // @ 0x011eaf10
-extern "C" int __fastcall FUN_011eaf10(char* self, int edx_unused, int a4)
+int ArenaBlock::Fixup(ArenaBlock* header)
 {
     int t1003;
     int t1004;
@@ -251,11 +249,11 @@ extern "C" int __fastcall FUN_011eaf10(char* self, int edx_unused, int a4)
     int t1011;
     int t1012;
     int t1013;
-    t1003 = (int)((int)(self));
+    t1003 = (int)this;
     t1004 = (int)(*(int*)((char*)(t1003)));
     t1005 = (int)((int)0);
     if ((unsigned short)*(unsigned short*)((char*)(t1004) + 16) > (unsigned short)(t1005)) {
-        t1007 = (int)((int)(a4));
+        t1007 = (int)header;
         do {
             t1008 = (int)(*(int*)((char*)(t1004) + 8));
             t1009 = (int)((unsigned short)(t1005));
@@ -264,7 +262,7 @@ extern "C" int __fastcall FUN_011eaf10(char* self, int edx_unused, int a4)
                 t1011 = (int)(*(int*)((char*)(t1004)));
                 t1012 = (int)(t1011 + t1010);
                 t1013 = (int)(t1007);
-                ((C_011eae90*)(t1013))->FUN_011eae90((unsigned int)(t1012));
+                ((StringMap*)(t1013))->FindOrInsert((const char*)(t1012));
             }
             t1004 = (int)(*(int*)((char*)(t1003)));
             t1005 = (int)(t1005 + (int)1);
@@ -328,3 +326,6 @@ void StaticAtomMembers::Fixup(int unused)
 	*(int*)(*p + 8)   = *(int*)(*p + 8) + (int)p;
 	*(int*)(*p + 0xc) = *(int*)(*p + 0xc) + (int)p;
 }
+
+// Globals this file owns
+uint32_t g_14f64ac = 0x811c9dc5;   // 0x014f64ac  FNV-1a offset basis

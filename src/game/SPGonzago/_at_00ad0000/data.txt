@@ -1,2 +1,5 @@
 013eb938 vtbl_cEditorResource
 013ef094 kRefCountBaseVtbl
+0167a4bc gDefaultPosX
+0167a4c0 gDefaultPosY
+0167a4c4 gDefaultPosZ

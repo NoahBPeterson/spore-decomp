@@ -99,37 +99,32 @@ struct cEmitterEAPD : EA::Audio::ITickable, EA::Audio::IEmitter, EA::RefCountTem
 
     cEmitterEAPD();                     // 0xa37b10
     u32  SetPropertyInternal(int a, float f); // 0xa379d0
-    bool GetProperty(int key, float* out); // 0xa37930
-    void Tick(int a, int b);            // 0xa37860
     ~cEmitterEAPD();                    // 0xa37c40
     bool Load();                        // 0xa37cc0
-};
-struct EmitterSub {
-    void* vtbl;       // +0x00 (object+0x04)
-    void* vtblRC;     // +0x04 (object+0x08)
-    u8    pad08[0x10];// +0x08..+0x17
-    u32   mKey18;     // +0x18 (object+0x1c) mhInstance
-    void* mpPatch;    // +0x1c (object+0x20)
-    u32   mId;        // +0x20 (object+0x24)
-    u32   mGroupId;   // +0x24 (object+0x28)
-    u32   mFlags;     // +0x28 (object+0x2c)
-    u32   mConfig;    // +0x2c (object+0x30)
-    u8    mPaused;    // +0x30 (object+0x34)
 
-    cEmitterEAPD* Outer() { return (cEmitterEAPD*)((char*)this - 4); }
-    bool  Start(int a, int b);        // 0xa377b0
-    bool  Stop();                     // 0xa37820
-    bool  Pause(bool p);              // 0xa378e0
-    bool  Shutdown();                 // 0xa37b90
-    bool  SetProperty(int key, float value, int extra); // 0xa37960
-    bool  SetPropertyEx(int a, int b, int c);           // 0xa37a10
+    virtual void Tick(float, float);    // 0xa37860
+    virtual bool Init();                // 0xa37dd0
+    virtual bool Shutdown();            // 0xa37b90
+    virtual bool Start(double);         // 0xa377b0
+    virtual bool Stop();                // 0xa37820
+    virtual bool Pause(bool p);         // 0xa378e0
+    virtual bool SetProperty(unsigned int key, float value, bool extra);             // 0xa37960
+    virtual bool GetProperty(unsigned int key, float& out);                          // 0xa37930
+    virtual bool SetData(unsigned int id, const void* data, unsigned int size);      // 0xa37a10
 };
 // ---- items of slice s00a36d60 end
 
 // ---- items of slice s00a37dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char  g_0155332c;        // 0x155332c RB key base
-extern char  g_01553330;        // 0x1553330 RB loop end sentinel
-extern char  g_01553334;        // 0x1553334 RB loop head
+// The list of property keys (an eastl set: compare byte, then the tree's anchor and size).
+struct EapdPropertyKeyList {
+    int   mCompare;
+    void* mpRight;      // the anchor starts here; its address is end()
+    void* mpLeft;       // begin()
+    void* mpParent;
+    int   mColor;
+    int   mnSize;
+};
+extern EapdPropertyKeyList gEapdPropertyKeys;   // 0x0155332c
 extern "C" float DAT_01485720;        // 0x1485720  1.0f
 typedef unsigned short u16;
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
@@ -141,28 +136,28 @@ struct C_00a37ae0 { void* p; char pad[0xc]; unsigned char fl; char pad2; unsigne
 struct Property_s0057_27b0 { void* p; char pad[0xc]; unsigned char fl; char pad2; unsigned short type; void* GetFloatValue(); }; // 0x5727e0
 #pragma pack(pop)
 struct EAPDLoad { };                          // 0xa37cc0 cEmitterEAPD::Load
-struct SysA { void Do439b0(); };                           // 0xa439b0
+namespace SP { class cSystemTuning { public: void ApplyPolyphonySettings(); }; }  // 0xa439b0
 struct SysB { };           // 0xa466b0
 // ---- items of slice s00a37dd0 end
 
 // @ 0x00a377b0
-bool EmitterSub::Start(int, int)
+bool cEmitterEAPD::Start(double)
 {
     if (!(mFlags & 0x40)) {
         EapdSystem* e = EapdGetSingletonPtr();
         if (e) {
             ((void (__thiscall*)(void*, u32, u32, float))((*(void***)e)[0x38 / 4]))(
-                e, mKey18, 0x411cb4f7, 1.0f);
+                e, mhInstance, 0x411cb4f7, 1.0f);
             ((void (__thiscall*)(void*, u32, int))((*(void***)e)[0x30 / 4]))(
-                e, mKey18, mPaused);
+                e, mhInstance, mPaused);
         }
         AudioSystem* s = GetSystemAT();
         if (s) {
-            cEmitterEAPD* o = Outer();
+            EA::Audio::ITickable* o = this;   // kept in a register across the call, as retail does
             ((void (__thiscall*)(void*, void*))((*(void***)s)[0x70 / 4]))(s, o);
-            o->mFlags |= 2;
+            static_cast<cEmitterEAPD*>(o)->mFlags |= 2;
         }
-        cEmitterEAPD* o2 = Outer();
+        cEmitterEAPD* o2 = this;
         ((void (__thiscall*)(void*))((*(void***)o2)[0 / 4]))(o2);
         o2->mFlags |= 0x40;
     }
@@ -170,14 +165,14 @@ bool EmitterSub::Start(int, int)
 }
 
 // @ 0x00a37820
-bool EmitterSub::Stop()
+bool cEmitterEAPD::Stop()
 {
     if (!(mFlags & 0x40))
         return false;
     EapdSystem* e = EapdGetSingletonPtr();
     if (e) {
         ((void (__thiscall*)(void*, u32, u32, float))((*(void***)e)[0x38 / 4]))(
-            e, mKey18, 0x411cb4f7, 0.0f);
+            e, mhInstance, 0x411cb4f7, 0.0f);
     }
     *(volatile u32*)&mFlags |= 0x80;
     *(volatile u32*)&mFlags &= ~0x40;
@@ -185,7 +180,7 @@ bool EmitterSub::Stop()
 }
 
 // @ 0x00a37860
-void cEmitterEAPD::Tick(int, int)
+void cEmitterEAPD::Tick(float, float)
 {
     u32 f = mFlags;
     if (f & 0x80) {
@@ -211,7 +206,7 @@ void cEmitterEAPD::Tick(int, int)
 }
 
 // @ 0x00a378e0
-bool EmitterSub::Pause(bool p)
+bool cEmitterEAPD::Pause(bool p)
 {
     bool ok = false;
     mPaused = p;
@@ -219,31 +214,31 @@ bool EmitterSub::Pause(bool p)
         EapdSystem* e = EapdGetSingletonPtr();
         if (e != 0) {
             ok = ((bool (__thiscall*)(void*, u32, u32))((*(void***)e)[0x30 / 4]))(
-                e, mKey18, mPaused);
+                e, mhInstance, mPaused);
         }
     }
     return ok;
 }
 
 // @ 0x00a37930
-bool cEmitterEAPD::GetProperty(int key, float* out)
+bool cEmitterEAPD::GetProperty(unsigned int key, float& out)
 {
-    if (key != (int)0xc2d1f579)
+    if (key != 0xc2d1f579)
         return false;
-    *out = g_se_one;
+    out = g_se_one;
     return true;
 }
 
 // @ 0x00a37960
-bool EmitterSub::SetProperty(int key, float value, int extra)
+bool cEmitterEAPD::SetProperty(unsigned int key, float value, bool extra)
 {
-    cEmitterEAPD* o = (cEmitterEAPD*)((char*)this - 4);
+    cEmitterEAPD* o = this;
     if (((bool (__thiscall*)(void*, int, float))((*(void***)o)[0xc / 4]))(o, key, value))
         return true;
     if (key == 0xf616b72 || key == 0x3593710)
         return false;
     AudioSystem* s = GetSystemAT();
-    return ((bool (__thiscall*)(void*, u32, int, float, int))((*(void***)s)[0xac / 4]))(
+    return ((bool (__thiscall*)(void*, u32, int, float, bool))((*(void***)s)[0xac / 4]))(
         s, mGroupId, key, value, extra);
 }
 
@@ -260,14 +255,14 @@ u32 cEmitterEAPD::SetPropertyInternal(int a, float f)
 }
 
 // @ 0x00a37a10
-bool EmitterSub::SetPropertyEx(int a, int b, int c)
+bool cEmitterEAPD::SetData(unsigned int a, const void* b, unsigned int c)
 {
     EapdSystem* e = EapdGetSingletonPtr();
     if (e != 0) {
-        if (!((bool (__thiscall*)(void*, u32, int, int))((*(void***)e)[0x34 / 4]))(
-                e, mKey18, a, b)) {
+        if (!((bool (__thiscall*)(void*, u32, unsigned int, const void*))((*(void***)e)[0x34 / 4]))(
+                e, mhInstance, a, b)) {
             AudioSystem* s = GetSystemAT();
-            ((bool (__thiscall*)(void*, u32, int, int, int))((*(void***)s)[0xa8 / 4]))(
+            ((bool (__thiscall*)(void*, u32, unsigned int, const void*, unsigned int))((*(void***)s)[0xa8 / 4]))(
                 s, mGroupId, a, b, c);
         }
         return true;
@@ -277,24 +272,24 @@ bool EmitterSub::SetPropertyEx(int a, int b, int c)
 }
 
 // @ 0x00a37b90
-bool EmitterSub::Shutdown()
+bool cEmitterEAPD::Shutdown()
 {
     if (mFlags & 1) {
-        ((void (__thiscall*)(void*))((*(void***)this)[0x18 / 4]))(this);
+        Stop();
         mFlags &= ~1u;
         EapdSystem* e = EapdGetSingletonPtr();
         if (e)
-            ((void (__thiscall*)(void*, u32))((*(void***)e)[0x28 / 4]))(e, mKey18);
+            ((void (__thiscall*)(void*, u32))((*(void***)e)[0x28 / 4]))(e, mhInstance);
         SASystem* sys = SPGetSystem();
         if (*(void**)((char*)sys + 0x15bc80))
-            ((cEAPDVoiceMgr*)*(void**)((char*)sys + 0x15bc80))->UnregisterInstanceGroup(mKey18);
+            ((cEAPDVoiceMgr*)*(void**)((char*)sys + 0x15bc80))->UnregisterInstanceGroup(mhInstance);
         ((void (__thiscall*)(void*, u32))((*(void***)sys)[0x124 / 4]))(sys, mGroupId);
-        mKey18 = 0;
+        mhInstance = 0;
         mGroupId = 0;
         _ReadWriteBarrier();
-        if (mpPatch) {
-            void* p = mpPatch;
-            mpPatch = 0;
+        if (mpPatch.mpObject) {
+            void* p = mpPatch.mpObject;
+            mpPatch.mpObject = 0;
             ((void (__thiscall*)(void*))((*(void***)p)[4 / 4]))(p);
         }
     }
@@ -304,7 +299,7 @@ bool EmitterSub::Shutdown()
 // @ 0x00a37c40
 cEmitterEAPD::~cEmitterEAPD()
 {
-    ((EmitterSub*)((char*)this + 4))->Shutdown();
+    Shutdown();
 }
 
 // The patch reference Load holds while it asks the audio system for the patch: released when it goes out of scope.
@@ -350,16 +345,15 @@ bool cEmitterEAPD::Load()
 }
 
 // @ 0x00a37dd0
-namespace SP { namespace Audio {
-bool __fastcall FUN_00a37dd0(void* ctx)
+bool cEmitterEAPD::Init()
 {
-    char* esi = (char*)ctx;
+    char* esi = (char*)static_cast<EA::Audio::IEmitter*>(this);
     void* sys = EapdGetSingletonPtr();
     if (!sys) return false;
     if (*(u8*)(esi + 0x28) & 1) return false;
 
     char* ebx4 = esi - 4;
-    if (!((cEmitterEAPD*)ebx4)->Load()) return false;
+    if (!Load()) return false;
 
     void* s2 = EapdGetSingletonPtr();
     if (s2) {
@@ -372,9 +366,9 @@ bool __fastcall FUN_00a37dd0(void* ctx)
 
     if (*(void**)(esi + 0x2c) != 0) {
         void* c = *(void**)(esi + 0x2c);
-        ((void(__thiscall*)(void*, void*, u32))VFN(c, 0xc))(c, &g_0155332c, 1);
-        void* it = *(void**)&g_01553334;
-        if (it != &g_01553330) {
+        ((void(__thiscall*)(void*, void*, u32))VFN(c, 0xc))(c, &gEapdPropertyKeys, 1);
+        void* it = gEapdPropertyKeys.mpLeft;
+        if (it != &gEapdPropertyKeys.mpRight) {
             for (;;) {
                 void* pv = *(void**)((char*)it + 0x10);
                 void* cc = *(void**)(esi + 0x2c);
@@ -390,20 +384,20 @@ bool __fastcall FUN_00a37dd0(void* ctx)
                 } else {
                     if (d - 0xc != 0) {
                         it = RBTreeIncrement((RBNode*)it);
-                        if (it == &g_01553330) break;
+                        if (it == &gEapdPropertyKeys.mpRight) break;
                         continue;
                     }
                     val = *(float*)((Property_s0057_27b0*)rec)->GetFloatValue();
                 }
                 ((void(__thiscall*)(void*, void*, float))VFN(ebx4, 0xc))(ebx4, pv, val);
                 it = RBTreeIncrement((RBNode*)it);
-                if (it == &g_01553330) break;
+                if (it == &gEapdPropertyKeys.mpRight) break;
             }
         }
     }
 
     void* s3 = SPGetSystem();
-    ((SysA*)s3)->Do439b0();
+    ((SP::cSystemTuning*)s3)->ApplyPolyphonySettings();
     *(u32*)(ebx4 + 0x2c) |= 1;
 
     void* s4 = SPGetSystem();
@@ -419,7 +413,6 @@ bool __fastcall FUN_00a37dd0(void* ctx)
     ((::S_00a466b0*)edi)->set((int)(r), (int)(q));
     return true;
 }
-}}  // namespace SP::Audio
 
 // globals this file uses, with the values the game starts with
-char g_0155332c = 0;  // 0x0155332c
+EapdPropertyKeyList gEapdPropertyKeys = {0, &gEapdPropertyKeys.mpRight, &gEapdPropertyKeys.mpRight, 0, 0, 0};  // 0x0155332c

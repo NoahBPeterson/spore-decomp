@@ -1,17 +1,17 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?FUN_008d4a10@@YAPADPBD@Z  008d4a10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?push@SmallVec@@QAEXPAX@Z  008d48d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?AddBinding@TriggerMap@Input@EA@@QAEXABUBinding@23@@Z  008d48d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?make_lower@ByteRange@@QAEXXZ  008d4aa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  _FUN_008d4ad0  008d4ad0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  _FUN_008d4b30  008d4b30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/TriggerConfig.cpp  _FUN_008d4cd0  008d4cd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/TriggerConfig.cpp  _FUN_008d4d20  008d4d20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/TriggerConfig.cpp  @FUN_008d4d70@16  008d4d70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?LookupNumpadName@Input@EA@@YA_NPBUKeyDef@12@PBDPAI@Z  008d4cd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?LookupKeyName@Input@EA@@YA_NPBUKeyDef@12@PBDPAI@Z  008d4d20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?LookupSymbol@TriggerConfigParser@Input@EA@@QAE_NABUstring@eastl@@PAI@Z  008d4d70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?MatchWhileIdent@TokenReader@@QAEXPAX@Z  008d4df0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?MatchCStr@TokenReader@@QAEEPBD@Z  008d4e40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?MatchWhileHex@TokenReader@@QAEXPAX@Z  008d4ea0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?MatchPunc@TokenReader@@QAEEC@Z  008d5160  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?MatchString@TokenReader@@QAEEXZ  008d52f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?MatchPunc@TriggerTokenReader@Input@EA@@QAE_ND@Z  008d5160  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?MatchString@TriggerTokenReader@Input@EA@@QAE_NXZ  008d52f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  _FUN_008d4b90  008d4b90  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?clear@ClearTwo@@QAEXXZ  008d49b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/TriggerConfig.cpp  ?release@StrField@@QAEXXZ  008d4c60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

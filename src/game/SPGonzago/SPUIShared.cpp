@@ -22,7 +22,6 @@ char g_szStripLayout[] = "UI/cSPUIRelationshipStripLayout";        // 0x01481838
 wchar_t g_szStripName[] = L"RelationshipStrip";         // 0x01481814 L"RelationshipStrip"
 extern void*  g_stripDtorVtable[];      // 0x01481858 the panel's vtable while it tears itself down
 extern "C" char g_13ec458[];
-extern uint32_t g_uiImageKey;           // 0x00ef3c47cf
 
 // ---- items of slice s00e2e6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void*  g_stripListenerVtable[];  // 0x014817a8 the message listener the strip registers
@@ -346,14 +345,15 @@ public:
 bool QueryTuningFloat(void* pDefinition, uint32_t nKey, float* pOut);
 bool QueryTuningInt(void* pDefinition, uint32_t nKey, int* pOut);
 bool QueryDefinition(void* pPropertyManager, uint32_t nKey, void** ppOut);
-void* CenterWindowInRect(void* pLayout, void* pArea);
-void GetMainWindowArea(Rect* pOut);
+struct WindowAreaVec4;
+WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4* pOut);   // 0x00805ea0
 void* CreateAssetData(int nKind);
 void* CreateAssetView();
-void* Controller_Award(uint32_t nAchievement);
-void AwardAchievement(void* pController, uint32_t nAchievement);
+namespace SP {
+struct cAchievementsController { char AwardAchievement(unsigned int nAchievement); };   // 0x00676710
+namespace Achievements { void* GetController(); }                                       // 0x00675250
+}
 void ResetCardState();
-extern uint8_t gGameModeSpace;
 // ---- items of slice s00e2f6e0 end
 
 // ---- items of slice s00ec5e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -361,7 +361,6 @@ int  __cdecl FUN_00ec6a00(int state);           // 0x00ec6a00
 // ---- items of slice s00ec5e80 end
 
 // ---- items of slice s00e2fc40 begin (byte-exact lifted stubs)
-extern "C" unsigned char g_00f62def[];        // 0x00f62def the tuning-changed message id
 struct il2c_vc0_s00e2fc40 {
     virtual void s0();
     virtual void s1();
@@ -388,7 +387,6 @@ struct il2c_vc1_s00e2fc40 {
     virtual void s9();
     virtual int  s10(int);
 };
-struct C_00e2f980_s00e2fc40 { int FUN_00e2f980(); };
 // ---- items of slice s00e2fc40 end
 
 // @ 0x00e2ec60
@@ -778,7 +776,7 @@ extern "C" void __cdecl SetImageFromKey(tIWindow* pWindow, uint32_t* pImageKey) 
     if (pWindow != 0 && ((tIWindowEx*)pWindow)->va8() != 0)
     {
         tIWindowEx* pOwner = (tIWindowEx*)((tIWindowEx*)pWindow)->va8();
-        tIWindowEx* pImage2 = (tIWindowEx*)pOwner->v0c(g_uiImageKey);
+        tIWindowEx* pImage2 = (tIWindowEx*)pOwner->v0c(0xef3c47cfu);
         if (*pImageKey != 0)
         {
             if (pImage != 0)
@@ -806,9 +804,7 @@ void cSPUIAssetDiscoveryCard::Init()
         cSPUILayout_s00e2_f6e0* pLayout = nullptr;
         void* pMemory = (void*)(intptr_t)operator new[](0x18, "UI/AssetDiscovery_Layout", 0, 0, 0, 0);
         if (pMemory != nullptr) {
-            Rect area;
-            GetMainWindowArea(&area);
-            pLayout = (cSPUILayout_s00e2_f6e0*)CenterWindowInRect(pMemory, &area);
+            pLayout = (cSPUILayout_s00e2_f6e0*)new (pMemory) cSPUILayout();
         }
 
         cSPUILayout_s00e2_f6e0* pOldLayout = mpLayout;
@@ -843,7 +839,7 @@ void cSPUIAssetDiscoveryCard::Init()
     }
 
     Rect area;
-    GetMainWindowArea(&area);
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
     mpParentWin->v28(0);
 
     if (mpAssetData == nullptr) {
@@ -871,9 +867,8 @@ void cSPUIAssetDiscoveryCard::Init()
     mpAssetData->v14();
     if (mpAssetData->IsDiscovered()) {
         uint32_t nMode = SP::GetCurrentGameMode();
-        if (nMode != (uint32_t)(intptr_t)&gGameModeSpace) {
-            void* pController = Controller_Award(0xbde3bf2fu);
-            AwardAchievement(pController, 0xbde3bf2fu);
+        if (nMode != 0x01654c04u) {
+            ((SP::cAchievementsController*)SP::Achievements::GetController())->AwardAchievement(0xbde3bf2fu);
         }
     }
 
@@ -899,7 +894,7 @@ void cSPUIAssetDiscoveryCard::Init()
 }
 
 // @ 0x00e2f980
-void cSPUIAssetDiscoveryManager::ReloadTuning()
+__declspec(noinline) void cSPUIAssetDiscoveryManager::ReloadTuning()
 {
     void* pPropertyManager = SP::PropertyManager();
     void* pDefinition = nullptr;
@@ -947,7 +942,7 @@ extern "C" bool __fastcall FUN_00e2fc40(char* self, int edx_unused, int a4, int 
     bool t1023;
     t1000 = (int)((int)(a4));
     t1003 = (int)((int)(self));
-    if (t1000 != (int)g_00f62def) {
+    if (t1000 != (int)0x00f62def) {
         if (t1000 != (int)1396402852) {
             if (t1000 == (int)(-751080798)) {
                 t1000 = (int)(*(int*)((char*)(t1003) + 52));
@@ -972,7 +967,7 @@ extern "C" bool __fastcall FUN_00e2fc40(char* self, int edx_unused, int a4, int 
     t1019 = (int)((int)(a8));
     if ((int)*(int*)((char*)(t1019) + 24) == (int)1551306167) {
         t1020 = (int)(t1003 + (int)(-28));
-        t1019 = (int)((C_00e2f980_s00e2fc40*)(t1020))->FUN_00e2f980();
+        ((cSPUIAssetDiscoveryManager*)(t1020))->ReloadTuning();
     }
     t1023 = true;
     return (bool)(t1023);

@@ -9,6 +9,8 @@
 #include "SP/Audio/cEAPDVoiceManager.h"
 #include <math.h>
 
+void operator delete[](void* p) throw();  // 0x00f47380
+
 // ---- items of slice s00a36d60 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cEmitterModelSound {
     float ComputeGainAttenuation(void* a, void* b, void* c, void* d);
@@ -159,7 +161,6 @@ struct LerpChannel {
     void Reset(float f) { desired = current = f; rate = 0; }
 };
 
-void __cdecl opDelete(void* p) throw();  // 0xf47380 operator delete
 
 struct ResponseCurveInline {
     void*    mBegin;
@@ -173,7 +174,7 @@ struct ResponseCurveInline {
     ~ResponseCurveInline()
     {
         if (mBegin && mBegin != mPool)
-            opDelete(mBegin);
+            ::operator delete[](mBegin);
     }
     bool InitFromConfiguration(IAudioConfig* cfg, uint32_t key)
     {

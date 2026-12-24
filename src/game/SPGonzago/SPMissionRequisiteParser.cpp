@@ -23,13 +23,16 @@ template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<
 template <class B> struct VPad<0, B> : B {};
 struct cReqElem;
 struct cReqVec;
+struct FloatVec {  // defined in UTFSpore_Win32/instantiate.cpp
+    FloatVec& operator=(const FloatVec&);  // 0x0050d4e0
+};
 void  __stdcall FUN_00fef9f0(u32, void*);
 void* __cdecl FUN_00fef810(cReqElem*, cReqElem*, cReqElem*);
 cReqElem* __cdecl FUN_00fef6d0(cReqElem*, cReqElem*, cReqElem*);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
 extern "C" void* __cdecl FUN_00fef7d0(cReqElem*, cReqElem*, cReqElem*);
 extern "C" void* __cdecl FUN_00681a10(void*);
-struct spVecF {
+struct spVecF : FloatVec {
     float* mpBegin;                                      // +0x00
     float* mpEnd;                                        // +0x04
     u32    mCap;                                         // +0x08
@@ -37,7 +40,8 @@ struct spVecF {
     u32    mExtra;                                       // +0x10
 
     void* FUN_004aa350(int count, u32* alloc);           // 0x004aa350 (ret 8)  allocate
-    void  FUN_0050d4e0(spVecF* src);                     // 0x0050d4e0 (ret 4)  operator=
+    void  FUN_0050d4e0(spVecF* src)                      // 0x0050d4e0 (ret 4)  operator=
+    { FloatVec::operator=(*src); }
     void  FUN_00fecc40(void* a, void* b);                // 0x00fecc40 (ret 8)
     void* FUN_00fef570(void* a, void* b);                // 0x00fef570 (ret 8)  our target
 };

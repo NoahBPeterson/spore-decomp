@@ -31,6 +31,7 @@ extern const char kAppAllocName[] = "App";  // 0x013ebc58
 namespace SP { extern const float gTwoTenths = 0.2f; }  // 0x013ec480
 extern "C" const float DAT_013ec488 = -0.5f;  // 0x013ec488
 extern const float kPointNine = 0.9f;  // 0x013ec4b4
+extern const float kVectorEpsilon = 1e-8f;  // 0x013ec4b8
 extern const float kAvoidDistanceScale = 0.9f;  // 0x013ec4b4
 extern const float gEggSightRangeSq = 100.0f;  // 0x013ec4d0
 extern "C" const float g_13ec5b4 = 1000.0f;  // 0x013ec5b4
@@ -648,3 +649,26 @@ extern const float g_167a5a4 = 0.0f;   // 0x0167a5a4
 extern const float g_167a5a8 = 0.0f;   // 0x0167a5a8
 extern const float g_167a5ac = 0.0f;   // 0x0167a5ac
 }
+
+// _at_00ab0000.cpp (zero in the image)
+namespace s00abc1a0_ns {
+extern const float DAT_016799d0 = 0.0f;  // 0x016799d0
+extern const float DAT_016799d4 = 0.0f;  // 0x016799d4
+extern const float DAT_016799d8 = 0.0f;  // 0x016799d8
+extern const float DAT_01679a1c = 0.0f;  // 0x01679a1c
+extern const float DAT_01679a20 = 0.0f;  // 0x01679a20
+extern const float DAT_01679a24 = 0.0f;  // 0x01679a24
+}
+namespace s00abd170_ns {
+extern const float k9c54 = 0.0f;  // 0x01679c54
+extern const float k9c58 = 0.0f;  // 0x01679c58
+extern const float k9c5c = 0.0f;  // 0x01679c5c
+extern const float k9d00[9] = { 0.0f };  // 0x01679d00
+}
+namespace SP { namespace Audio { extern const float gNoteScale = 5.0f; } }  // 0x01486110
+extern const float kPointEightFive = 0.85f;   // 0x013f6a20
+namespace SP { extern const float kFlThirty = 30.0f; }   // 0x014853bc
+extern "C" extern const float gHealthFraction = 0.0005f;   // 0x013f999c
+extern "C" extern const float g_minScale = 60.0f;  // 0x013ebc4c
+// cube face (face >> 1: z, x, y) to the vector components holding the column, row and major axis
+extern const unsigned char kFaceAxis[12] = { 0, 1, 2, 0,  1, 2, 0, 0,  2, 0, 1, 0 };  // 0x01476a40

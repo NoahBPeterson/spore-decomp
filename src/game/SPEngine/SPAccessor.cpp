@@ -16,6 +16,7 @@
 #include <xmmintrin.h>
 #include <new>
 #include "SP/EditorBaseHelpers.h"
+#include "EA/Stopwatch.h"
 #include "SPGonzago/LayoutTables.h"
 #include "SP/GonzagoSystems.h"
 namespace SP { void* ObjectTemplateDB(); }
@@ -85,10 +86,9 @@ struct WStrEmpty {
     ~WStrEmpty() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator delete[](mpBegin); }
 };
 extern "C" void* __cdecl FUN_0067de50() throw(...);                            // 0067de50
-void* __cdecl SP_PropertyManager();                              // 0067de30
-bool __cdecl GetFloatProperty(void* plist, unsigned id, float* out);   // 0040cf10
+namespace SP { class cPropertyList; bool GetFloatProperty(const cPropertyList* list, uint32_t id, float& out); }  // 0x0040cf10
 extern "C" bool __cdecl TryGetUIntProperty(void* plist, unsigned id, unsigned* out) throw(...); // 00410370
-void __cdecl SetNumberStringI(__int64 v, wchar_t* buf, unsigned cap);             // 00881ae0
+namespace EA { namespace Locale { int SetNumberString(__int64 value, wchar_t* buf, int cap); } }  // 0x00881ae0
 struct cTokenTranslator : cTranslatorBase {
     IRef* mpPropList;                                            // +8
     virtual ~cTokenTranslator();
@@ -160,7 +160,7 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
         if (bang) {
             unsigned a = wcstoul(tok + 10, 0, 16);
             unsigned b = wcstoul(bang + 1, 0, 16);
-            void* pm = SP_PropertyManager();
+            void* pm = ::SP::PropertyManager();
             IRef** ref = &mpPropList;
             if (*ref) {
                 IRef* old = *ref;
@@ -175,7 +175,7 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
         if (wcsncmp(tok, L"tuning_float:", 13) == 0) {
             unsigned id = wcstoul(tok + 13, 0, 16);
             float fv;
-            if (GetFloatProperty(mpPropList, id, &fv)) {
+            if (SP::GetFloatProperty((const SP::cPropertyList*)mpPropList, id, fv)) {
                 EA::Locale::SetNumberString((double)fv, buf, 0x100, 0);
                 out->append(buf);
                 result = true;
@@ -184,7 +184,7 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
             unsigned id = wcstoul(tok + 11, 0, 16);
             unsigned iv;
             if (TryGetUIntProperty(mpPropList, id, &iv)) {
-                SetNumberStringI((int)iv, buf, 0x100);
+                EA::Locale::SetNumberString((__int64)(int)iv, buf, 0x100);
                 out->append(buf);
                 result = true;
             }
@@ -228,7 +228,7 @@ SP::Audio::cISystem* gpAudioSystem;
 SP::cIMovieSystem* gpMovieSystem;
 
 // @ 0x0067caa0
-EA::UTFWin::IWindowMgr* SP::WindowManager()
+__declspec(noinline) EA::UTFWin::IWindowMgr* SP::WindowManager()
 {
     return gpWindowManager;
 }
@@ -312,7 +312,7 @@ SP::cICheatManager* SP::CheatManager()
 }
 
 // @ 0x0067de30
-SP::cIPropertyManager* SP::PropertyManager()
+__declspec(noinline) SP::cIPropertyManager* SP::PropertyManager()
 {
     return gpPropertyManager;
 }
@@ -439,7 +439,6 @@ void* SP::OnlineSystem()
 #include "assign_vector_range.h"
 #include "sse_helpers.h"
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(__int64*);
-void  __cdecl operator_delete__(void* p);                    // 00f47380
 struct AppSystemObj_s00b318d0;
 AppSystemObj_s00b318d0* __cdecl SP_AppSystem();              // 0067dd00
 
@@ -448,7 +447,7 @@ struct Stopwatch_s00b318d0 {
     unsigned __int64 mnTotalElapsedTime;   // 0167e910
     int   mnUnits;                         // 0167e918
     float mfCoeff;                         // 0167e91c
-    __int64 GetElapsedTimeFloat();         // 0093a3a0
+    __forceinline __int64 GetElapsedTimeCycles() const { return ((const EA::Stopwatch*)this)->GetElapsedTimeCycles(); }
     __forceinline void StartIfStopped()
     {
         if (mnStartTime == 0) {
@@ -498,6 +497,7 @@ extern Stopwatch_s00b318d0 sBaseTimer;                       // 0167e908
 #include "SP/cGameTimeManager.h"
 #include "SP/cSPUIEventLog.h"
 #include "SP/cDirectPropertyList.h"
+namespace SP { extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
 
 struct cGonzagoSubsystemBase_s00b318d0 {
     virtual int  AddRef();                  // 0x00c6a960
@@ -551,7 +551,7 @@ struct tPauseGate_s00b318d0 {
 struct PauseGateVec_s00b318d0 {
     tPauseGate_s00b318d0* mpBegin; tPauseGate_s00b318d0* mpEnd; tPauseGate_s00b318d0* mpCap;
     PauseGateVec_s00b318d0() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    ~PauseGateVec_s00b318d0() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin); }
+    ~PauseGateVec_s00b318d0() { if (mpBegin && ((int*)mpBegin)[-1]) ::operator delete[](mpBegin); }
     unsigned size() const { return mpEnd - mpBegin; }
     tPauseGate_s00b318d0& operator[](unsigned n) { return mpBegin[n]; }
     void Realloc(tPauseGate_s00b318d0* at, const unsigned* v);     // 00b534c0
@@ -582,14 +582,14 @@ struct cGameTimeManager_s00b318d0 : cGonzagoSubsystem_s00b318d0 {
     void   UpdateTimeAtStartOfFrame();
     void   Serialize(void* stream);
     unsigned CeilScaledTime(unsigned v);
-    void   UpdatePauseState();
+    void UpdatePauseState();
     int    GetPauseGateCount(unsigned id);
     void   ClearPauseGates();
     void   RegisterPauseGate(unsigned id, tPauseBits_s00b318d0 bits, const char* name);
     int    IncPauseGate(unsigned id);
     int    DecPauseGate(unsigned id);
     bool   TogglePauseGate(unsigned id);
-    void   SetTimeFlowRate(float rate);
+    __declspec(noinline) void SetTimeFlowRate(float rate);
     void   RegisterDefaultPauseGates();
     void   SetTimeFlowSetting(int idx);
 };
@@ -606,9 +606,6 @@ bool cGameTimeManager_s00b318d0::TogglePauseGate(unsigned id)
 }
 
 // Declarations the functions below use (from _at_00b30000.cpp).
-namespace ns00b318d0 {
-void  __cdecl operator_delete__(void* p);
-}
 
 // Declarations the functions below use (from _at_00b30000.cpp).
 namespace ns00b318d0 {
@@ -628,7 +625,7 @@ namespace ns00b318d0 {
 struct WStr_s00b318d0 {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
     WStr_s00b318d0(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCap(0) { RangeInit(s); }
-    ~WStr_s00b318d0() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator_delete__(mpBegin); }
+    ~WStr_s00b318d0() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) ::operator delete[](mpBegin); }
     void RangeInit(const wchar_t* s);                     // 00579a90
     void append(const wchar_t* s);                        // 005c3d90
     void assign(const wchar_t* b, const wchar_t* e);      // 00423650
@@ -660,7 +657,7 @@ void* ns00b318d0::CommSingletonBase::FUN_00b324b0(unsigned int flags)
         mpPropList->Release();
     cTranslatorBase_s00b318d0::~cTranslatorBase_s00b318d0();
     if (flags & 1)
-        operator_delete__(this);
+        ::operator delete[](this);
     return this;
 }
 
@@ -729,7 +726,7 @@ struct PauseMap_s00b318d0 {
     PauseMap_s00b318d0() : mLeft(0), mParent(0), mColorDw(0) { mRight = (MapNode_s00b318d0*)&mRight; mLeft = (MapNode_s00b318d0*)&mRight; mParent = 0; mColor = 0; mnSize = 0; }
     ~PauseMap_s00b318d0() { DoNuke(mParent); }
     MapIter_s00b318d0   find(const unsigned& key);        // 00e5c780
-    unsigned& operator[](const unsigned& key);            // 00643a40
+    unsigned& operator[](const unsigned& key);          // 00643a40
     void      DoNuke(MapNode_s00b318d0* n);               // 009a9600
     MapNode_s00b318d0*  anchor() { return (MapNode_s00b318d0*)&mRight; }
 };
@@ -743,7 +740,7 @@ namespace ns00b318d0 {
 struct PauseGateVec_s00b318d0 {
     tPauseGate_s00b318d0* mpBegin; tPauseGate_s00b318d0* mpEnd; tPauseGate_s00b318d0* mpCap;
     PauseGateVec_s00b318d0() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    ~PauseGateVec_s00b318d0() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin); }
+    ~PauseGateVec_s00b318d0() { if (mpBegin && ((int*)mpBegin)[-1]) ::operator delete[](mpBegin); }
     unsigned size() const { return mpEnd - mpBegin; }
     tPauseGate_s00b318d0& operator[](unsigned n) { return mpBegin[n]; }
     void Realloc(tPauseGate_s00b318d0* at, const unsigned* v);  // 00b534c0
@@ -779,14 +776,14 @@ struct cGameTimeManager_s00b318d0 : cGonzagoSubsystem_s00b318d0 {
     void   UpdateTimeAtStartOfFrame();
     void   Serialize(void* stream);
     unsigned CeilScaledTime(unsigned v);
-    void   UpdatePauseState();
+    void UpdatePauseState();
     int    GetPauseGateCount(unsigned id);
     void   ClearPauseGates();
     void   RegisterPauseGate(unsigned id, tPauseBits bits, const char* name);
     int    IncPauseGate(unsigned id);
     int    DecPauseGate(unsigned id);
     bool   TogglePauseGate(unsigned id);
-    void   SetTimeFlowRate(float rate);
+    __forceinline void SetTimeFlowRate(float rate) { ((::cGameTimeManager_s00b318d0*)this)->SetTimeFlowRate(rate); }
     void   RegisterDefaultPauseGates();
     void   SetTimeFlowSetting(int idx);
 };
@@ -848,7 +845,7 @@ void cGameTimeManager_s00b318d0::SetTimeFlowRate(float rate)
     if (wasPaused)
         TogglePauseGate(0x04bf38a8);
     // Reuse the elapsed-time slot for the rounded count, as in the frame update.
-    __declspec(align(8)) __int64 d = sBaseTimer.GetElapsedTimeFloat();
+    __declspec(align(8)) __int64 d = sBaseTimer.GetElapsedTimeCycles();
     float f = (float)d * sBaseTimer.mfCoeff * mTimeFlowRate;
     d = X87RoundToInt64(f);
     mBaseTimeElapsed += d;
@@ -897,6 +894,16 @@ bool SP::TextureManager(int param_1, int param_2, int param_3, int param_4) {
 
 // ---- support for 0x00b32970 / 0x00b32b20 (slice s00b328e0) ----
 typedef unsigned int u32_s00b328e0;
+// The classes whose members define the calls made through SpaceTool below.
+struct cGameNounManager_s00b2_5c30 { void FUN_00b26320(); void FUN_00b26600(); };
+namespace s00b2e940 { struct SpaceTool { void FUN_00b2f710(); }; }
+struct S { void FUN_00b8ff60(); };
+namespace mig_s00b90480 { struct Obj90480_s00b90480 { void F(); }; }
+struct W { void __thiscall Run_00ba3310(); };
+struct WE;
+void __fastcall FUN_00bc8040(WE** ppEvents);
+void __fastcall FUN_00bc8200(WE** ppEvents);
+namespace s00b27ee0 { struct GameModeSave { int FUN_00b28c20(); }; }
 namespace Ns00aeb3e0 { struct SpaceTool {
     void FUN_00b7dec0();
     void FUN_00ac7080();
@@ -911,11 +918,11 @@ namespace Ns00aeb3e0 { struct SpaceTool {
     void FUN_00aeb700();
     void FUN_00b0c190(u32_s00b328e0 unload);
     void FUN_00b0c520(u32_s00b328e0 key);
-    void FUN_00b26320();
-    void FUN_00b26600();
+    __forceinline void FUN_00b26320() { ((cGameNounManager_s00b2_5c30*)this)->FUN_00b26320(); }
+    __forceinline void FUN_00b26600() { ((cGameNounManager_s00b2_5c30*)this)->FUN_00b26600(); }
     void FUN_00b267c0(u32_s00b328e0 mode);
     void FUN_00b2f680(u32_s00b328e0 mode);
-    void FUN_00b2f710();
+    __forceinline void FUN_00b2f710() { ((s00b2e940::SpaceTool*)this)->FUN_00b2f710(); }
     void FUN_00b33d00();
     void FUN_00b33d40(u32_s00b328e0 mode);
     void FUN_00b33dd0();
@@ -925,9 +932,9 @@ namespace Ns00aeb3e0 { struct SpaceTool {
     void FUN_00b79aa0();
     void FUN_00b7f390(u32_s00b328e0 mode);
     void FUN_00b8d2f0();
-    void FUN_00b8ff60();
-    void FUN_00b90480();
-    void Run_00ba3310();
+    __forceinline void FUN_00b8ff60() { ((S*)this)->FUN_00b8ff60(); }
+    __forceinline void FUN_00b90480() { ((mig_s00b90480::Obj90480_s00b90480*)this)->F(); }
+    __forceinline void Run_00ba3310() { ((W*)this)->Run_00ba3310(); }
     void FUN_00ba70b0();
     void SetIfType(u32_s00b328e0 mode);
     void FUN_00bad810();
@@ -935,8 +942,8 @@ namespace Ns00aeb3e0 { struct SpaceTool {
     void FUN_00bb8b20();
     void FUN_00bbfe80();
     void SetSubject(u32_s00b328e0 subject);
-    void FUN_00bc8040();
-    void FUN_00bc8200();
+    __forceinline void FUN_00bc8040() { ::FUN_00bc8040((WE**)this); }
+    __forceinline void FUN_00bc8200() { ::FUN_00bc8200((WE**)this); }
     void FUN_00bc83f0();
     void FUN_00c2e4e0();
     void FUN_00cd56e0();
@@ -973,14 +980,24 @@ static __forceinline SpaceTool* GamePathManagerOps() { return (SpaceTool*)::SP::
 static __forceinline SpaceTool* GetCommManagerOps() { return (SpaceTool*)::SP::GetCommManager(); }
 static __forceinline SpaceTool* PlanetImpostorManagerOps() { return (SpaceTool*)::SP::PlanetImpostorManager(); }
 static __forceinline SpaceTool* EventLogOps() { return (SpaceTool*)::SP::EventLog(); }
-SpaceTool* FUN_0067caa0();                             // 0x0067caa0
+// getters defined in SPLinkAccessors.cpp and SPClassGetters.cpp
+namespace SP {
+extern "C" void* GetUiCtl() throw(...);                   // 0x00b3d490
+extern "C" void* TribeMissionManager() throw(...);        // 0x00cd3440
+extern "C" void* GetCreatureMissionManager() throw(...);  // 0x00d37cb0
+extern "C" void* AppModeSpace() throw(...);               // 0x00fd9c60
+}
 SpaceTool* FUN_0067dcc0();                             // 0x0067dcc0
-SpaceTool* FUN_00b3d490();
+static __forceinline SpaceTool* UiCtlOps() { return (SpaceTool*)::SP::GetUiCtl(); }
+static __forceinline SpaceTool* TribeMissionOps() { return (SpaceTool*)::SP::TribeMissionManager(); }
+static __forceinline SpaceTool* CreatureMissionOps() { return (SpaceTool*)::SP::GetCreatureMissionManager(); }
+static __forceinline SpaceTool* AppModeSpaceOps() { return (SpaceTool*)::SP::AppModeSpace(); }
 SpaceTool* FUN_00bc8000();
 void FUN_00ba51f0();
 void FUN_00e3c760();
 void FUN_01021960(int mode);
-void FUN_010219b0(int a, int b);
+struct BioElemSort_010219b0;
+void FUN_010219b0(int a, BioElemSort_010219b0* b);
 struct Window_s00b328e0 {
     u8 pad00[0x28d];
     u8 mWindowClosed;
@@ -1018,19 +1035,6 @@ typedef unsigned int u32_s00b328e0;
 }
 
 namespace ns00b328e0 {
-SpaceTool* FUN_00b3d490();
-}
-
-namespace ns00b328e0 {
-struct PropList_s00b328e0 {
-};
-}
-
-namespace ns00b328e0 {
-extern PropList_s00b328e0* gAppPropertyList_s00b328e0;
-}
-
-namespace ns00b328e0 {
 enum {
     kMode00 = 0x1654c00, kMode01 = 0x1654c01, kMode02 = 0x1654c02,
     kMode03 = 0x1654c03, kMode04 = 0x1654c04, kMode05 = 0x1654c05,
@@ -1043,9 +1047,9 @@ void FUN_00b328e0(int mode);
 }
 
 // @ 0x00b328e0
-void ns00b328e0::FUN_00b328e0(int mode)
+__declspec(noinline) void ns00b328e0::FUN_00b328e0(int mode)
 {
-    if (((SP::cDirectPropertyList*)gAppPropertyList_s00b328e0)->BoolProp(0x66439bf9)) {
+    if (::SP::sAppProperties->BoolProp(0x66439bf9)) {
         bool active;
         switch ((u32_s00b328e0)mode - kMode00) {
         case 0:
@@ -1062,9 +1066,9 @@ void ns00b328e0::FUN_00b328e0(int mode)
             active = false;
             break;
         }
-        ((SP::cDirectPropertyList*)gAppPropertyList_s00b328e0)->SetBoolProperty(0xc3f9e250, active);
+        ::SP::sAppProperties->SetBoolProperty(0xc3f9e250, active);
     }
-    FUN_00b3d490()->FUN_00ae7df0((u32_s00b328e0)mode);
+    UiCtlOps()->FUN_00ae7df0((u32_s00b328e0)mode);
     EventLogOps()->FUN_00dd8da0(0);
 }
 
@@ -1102,14 +1106,14 @@ void FUN_00b32a10(u32_s00b328e0 prevMode, u32_s00b328e0 nextMode);
 }
 
 // @ 0x00b32a10
-void ns00b328e0::FUN_00b32a10(u32_s00b328e0 prevMode, u32_s00b328e0 nextMode)
+__declspec(noinline) void ns00b328e0::FUN_00b32a10(u32_s00b328e0 prevMode, u32_s00b328e0 nextMode)
 {
-    if (((SP::cDirectPropertyList*)gAppPropertyList_s00b328e0)->BoolProp(0x66439bf9))
-        ((SP::cDirectPropertyList*)gAppPropertyList_s00b328e0)->SetBoolProperty(0xc3f9e250, false);
+    if (::SP::sAppProperties->BoolProp(0x66439bf9))
+        ::SP::sAppProperties->SetBoolProperty(0xc3f9e250, false);
     PlanetImpostorManagerOps()->FUN_00b7dec0();
     ((SpaceTool*)::SP::BlobShadowManager())->FUN_00ac7080();
     FUN_00bc8000()->FUN_00bc83f0();
-    FUN_00b3d490()->FUN_00ae7de0();
+    UiCtlOps()->FUN_00ae7de0();
     if (prevMode != kNoMode && nextMode != kNoMode && prevMode != kMode10 && nextMode != kMode10)
         GetCommManagerOps()->FUN_00aeb700();
 }
@@ -1163,7 +1167,7 @@ void FUN_00b32aa0();
 extern float DAT_0167eb8c;
 
 // @ 0x00b32aa0
-void ns00b328e0::FUN_00b32aa0()
+__declspec(noinline) void ns00b328e0::FUN_00b32aa0()
 {
     PlanetImpostorManagerOps()->FUN_00b7dec0();
     GamePathManagerOps()->FUN_00ac4f50();
@@ -1179,7 +1183,7 @@ void ns00b328e0::FUN_00b32aa0()
 // @ 0x00b32b20
 void FUN_00b32b20()
 {
-    char* p = ((WindowManager_s00b328e0*)FUN_0067caa0())->FUN_04();
+    char* p = ((WindowManager_s00b328e0*)::SP::WindowManager())->FUN_04();
     Window_s00b328e0* win = p ? (Window_s00b328e0*)(p - 4) : 0;
     win->mWindowClosed = 0;
 
@@ -1215,7 +1219,6 @@ void FUN_00b32b20()
 // ---- support for 0x00b338f0 / 0x00b33970 (slice s00b335d0) ----
 typedef unsigned int u32_s00b335d0;
 
-struct TFn0_s00b335d0 { void f(); };                       // 0x00b28c20
 struct TFn1_s00b335d0 { void f(); };                       // 0x00bb8b20
 struct TFn2_s00b335d0 { int f(); };                        // 0x00bb9b80
 struct StarManager_s00b335d0 {
@@ -1231,21 +1234,6 @@ struct cModeTuning {
 #define VSLOT_s00b335d0(p, off, T) ((T)(*(void***)(p))[(off) / 4])
 #define TCV_s00b335d0(fn)    ((void (__thiscall*)(void*))(fn))
 #define TCVp_s00b335d0(fn)    ((void (__thiscall*)(void*, void*))(fn))
-void __cdecl FUN_00b32a10(void*, void*);
-void __cdecl FUN_00b328e0(void*);
-void __cdecl FUN_00b33540();
-void __cdecl FUN_00b33130(void*);
-void __cdecl FUN_00b33030(void*);
-void __cdecl FUN_00b32e80(void*);
-void __cdecl FUN_00b32ce0(void*);
-void __cdecl FUN_00b334e0();
-void __cdecl FUN_00b33350(void*);
-void __cdecl FUN_00b330e0(void*);
-void __cdecl FUN_00b32f60(void*);
-void __cdecl FUN_00b32dd0(void*);
-void __cdecl FUN_00b32aa0(void*);
-void __cdecl FUN_00b32c60(void*);
-void* __cdecl FUN_00fd9c60();
 void __cdecl FUN_00e15b60();
 extern "C" int __cdecl FUN_00b32890(int);                  // 0x00b32890
 extern void* g_015e4ef0;                                   // 0x015e4ef0
@@ -1276,7 +1264,7 @@ void FUN_00b32c60(int mode);
 }
 
 // @ 0x00b32c60
-void ns00b328e0::FUN_00b32c60(int mode)
+__declspec(noinline) void ns00b328e0::FUN_00b32c60(int mode)
 {
     if (mode == kMode10) FUN_00e4bc70();
     PlanetImpostorManagerOps()->FUN_00b7dec0();
@@ -1292,19 +1280,19 @@ void ns00b328e0::FUN_00b32c60(int mode)
 // Declarations the functions below use (from _at_00b30000.cpp).
 
 namespace ns00b328e0 {
-void FUN_00ba51f0();
+using ::FUN_00ba51f0;
 }
 
 namespace ns00b328e0 {
-void FUN_00e3c760();
+using ::FUN_00e3c760;
 }
 
 namespace ns00b328e0 {
-void FUN_01021960(int mode);
+using ::FUN_01021960;
 }
 
 namespace ns00b328e0 {
-void FUN_010219b0(int a, int b);
+using ::FUN_010219b0;
 }
 
 namespace ns00b328e0 {
@@ -1390,7 +1378,7 @@ void FUN_00b32dd0(u32_s00b328e0 mode);
 extern float DAT_0167eb8c;
 
 // @ 0x00b32dd0
-void ns00b328e0::FUN_00b32dd0(u32_s00b328e0 mode)
+__declspec(noinline) void ns00b328e0::FUN_00b32dd0(u32_s00b328e0 mode)
 {
     FUN_00bcb6c0();
     StarManagerOps()->SetIfType(mode);
@@ -1411,9 +1399,6 @@ namespace ns00b328e0 {
 typedef unsigned char u8_s00b328e0;
 }
 
-namespace ns00b328e0 {
-SpaceTool* FUN_00fd9c60();
-}
 
 namespace ns00b328e0 {
 struct AppMode_s00b328e0 { u8_s00b328e0 pad00[0x88]; u8_s00b328e0 mSpacePending; };
@@ -1439,8 +1424,8 @@ void ns00b328e0::FUN_00b32e80(int mode)
     case 0x1654c01 - kMode00: case 0x1654c02 - kMode00: case 0x1654c04 - kMode00:
         ObstacleManagerOps()->FUN_00b79aa0(); break;
     case 0x1654c05 - kMode00:
-        ((AppMode_s00b328e0*)FUN_00fd9c60())->mSpacePending = 0;
-        FUN_00fd9c60()->FUN_00fe0570();
+        ((AppMode_s00b328e0*)::SP::AppModeSpace())->mSpacePending = 0;
+        AppModeSpaceOps()->FUN_00fe0570();
         ObstacleManagerOps()->FUN_00b79aa0(); break;
     case 0x1654c03 - kMode00: case 0: return;
     }
@@ -1452,7 +1437,7 @@ void FUN_00b32f60(int mode);
 }
 
 // @ 0x00b32f60
-void ns00b328e0::FUN_00b32f60(int mode)
+__declspec(noinline) void ns00b328e0::FUN_00b32f60(int mode)
 {
     StartBackgroundSim();
     u32_s00b328e0 mapped;
@@ -1493,8 +1478,8 @@ void ns00b328e0::FUN_00b33030(int mode)
         ObstacleManagerOps()->FUN_00b79aa0(); break;
     case kMode05:
         ObstacleManagerOps()->FUN_00b79aa0();
-        ((AppMode_s00b328e0*)FUN_00fd9c60())->mSpacePending = 1;
-        FUN_00fd9c60()->FUN_00fe0160(); break;
+        ((AppMode_s00b328e0*)::SP::AppModeSpace())->mSpacePending = 1;
+        AppModeSpaceOps()->FUN_00fe0160(); break;
     }
 }
 
@@ -1504,7 +1489,7 @@ void FUN_00b330e0(u32_s00b328e0 mode);
 }
 
 // @ 0x00b330e0
-void ns00b328e0::FUN_00b330e0(u32_s00b328e0 mode)
+__declspec(noinline) void ns00b328e0::FUN_00b330e0(u32_s00b328e0 mode)
 {
     FUN_00bcb6c0();
     GetCommManagerOps()->FUN_00aeb680(mode);
@@ -1515,17 +1500,11 @@ void ns00b328e0::FUN_00b330e0(u32_s00b328e0 mode)
 }
 
 // Declarations the functions below use (from _at_00b30000.cpp).
-namespace ns00b328e0 {
-SpaceTool* FUN_00d37cb0();
-}
 
 namespace ns00b328e0 {
 
 }
 
-namespace ns00b328e0 {
-SpaceTool* FUN_00cd3440();
-}
 
 namespace ns00b328e0 {
 } unsigned int FUN_00d004b0(); namespace ns00b328e0 { using ::FUN_00d004b0;
@@ -1535,9 +1514,7 @@ namespace ns00b328e0 {
 
 }
 
-namespace ns00b328e0 {
-int  FUN_01021080();
-}
+int GetUniverseContext();   // 0x01021080
 
 namespace ns00b328e0 {
 void FUN_00b33130(int mode);
@@ -1558,7 +1535,7 @@ void ns00b328e0::FUN_00b33130(int mode)
         CastingManagerOps()->FUN_00ad2560((u32_s00b328e0)mode);
         GonzagoPhysicsOps()->FUN_00b3d7a0();
         ObstacleManagerOps()->FUN_00b79aa0();
-        SpaceTool* owner = FUN_00d37cb0();
+        SpaceTool* owner = CreatureMissionOps();
         SpaceTool* strategy = ((SpaceTool*)CreatureModeStrategy());
         if (owner == 0 && strategy != 0) strategy->FUN_00d392f0();
         break;
@@ -1567,7 +1544,7 @@ void ns00b328e0::FUN_00b33130(int mode)
         CastingManagerOps()->FUN_00ad2560((u32_s00b328e0)mode);
         GonzagoPhysicsOps()->FUN_00b3d7a0();
         ObstacleManagerOps()->FUN_00b79aa0();
-        SpaceTool* owner = FUN_00cd3440();
+        SpaceTool* owner = TribeMissionOps();
         SpaceTool* strategy = (SpaceTool *)SP::TribeModeStrategy();
         if (owner == 0 && strategy != 0) strategy->FUN_00cd56e0();
         break;
@@ -1585,11 +1562,11 @@ void ns00b328e0::FUN_00b33130(int mode)
     case kMode05: {
         CastingManagerOps()->FUN_00acd210();
         CastingManagerOps()->FUN_00ad2560((u32_s00b328e0)mode);
-        int ctx = FUN_01021080();
+        int ctx = GetUniverseContext();
         switch (ctx) {
-        case 0: FUN_00fd9c60()->FUN_00fdc710(); break;
-        case 1: FUN_00fd9c60()->FUN_00fe19a0(); break;
-        case 2: FUN_00fd9c60()->FUN_00fdbee0(); break;
+        case 0: AppModeSpaceOps()->FUN_00fdc710(); break;
+        case 1: AppModeSpaceOps()->FUN_00fe19a0(); break;
+        case 2: AppModeSpaceOps()->FUN_00fdbee0(); break;
         }
         break;
     }
@@ -1608,7 +1585,7 @@ void FUN_00b33350(int mode);
 }
 
 // @ 0x00b33350
-void ns00b328e0::FUN_00b33350(int mode)
+__declspec(noinline) void ns00b328e0::FUN_00b33350(int mode)
 {
     FUN_00ba51f0();
     FUN_00e3c760();
@@ -1651,7 +1628,7 @@ void FUN_00b334e0();
 }
 
 // @ 0x00b334e0
-void ns00b328e0::FUN_00b334e0()
+__declspec(noinline) void ns00b328e0::FUN_00b334e0()
 {
     FUN_00bcb6c0();
     GameViewManagerOps()->FUN_00b33d40(kMode10);
@@ -1685,7 +1662,7 @@ void ns00b328e0::FUN_00b33540()
 void __cdecl FUN_00b338f0()
 {
     void* a = ::SP::GamePersistenceManager();
-    ((TFn0_s00b335d0*)a)->f();
+    ((s00b27ee0::GameModeSave*)a)->FUN_00b28c20();
     StarManager_s00b335d0* sm = (StarManager_s00b335d0*)::SP::StarManager();
     ((TFn1_s00b335d0*)sm)->f();
     StarManager_s00b335d0* sm2 = (StarManager_s00b335d0*)::SP::StarManager();
@@ -1728,8 +1705,8 @@ void __cdecl FUN_00b33970(void* from, void* to)
     u8 f15 = (dl && tov == -1);
     u8 f11 = (fromv == 0x1654c05 && tov == 0x1654c10);
 
-    FUN_00b32a10(from, to);
-    FUN_00b328e0(to);
+    ns00b328e0::FUN_00b32a10(fromv, tov);
+    ns00b328e0::FUN_00b328e0(tov);
     ((cModeTuning*)::SP::Adjectives())->FUN_00e44200(0);
     ((cModeTuning*)::SP::ObstacleManager())->UpdateFromGameMode(to);
     TCV_s00b335d0(CallHolder18)(SP::GameInputManager());
@@ -1753,17 +1730,17 @@ void __cdecl FUN_00b33970(void* from, void* to)
     if (f10)
         VSLOT_s00b335d0(g_015e4ef0, 0x54, void(__thiscall*)(void*))(g_015e4ef0);
     if (f11)
-        FUN_00b334e0();
+        ns00b328e0::FUN_00b334e0();
     if (f16)
-        FUN_00b33350(from);
+        ns00b328e0::FUN_00b33350(fromv);
     if (f17)
-        FUN_00b330e0(to);
+        ns00b328e0::FUN_00b330e0(tov);
     if (f12)
-        FUN_00b32f60(from);
+        ns00b328e0::FUN_00b32f60(fromv);
     if (f13)
-        FUN_00b32dd0(to);
+        ns00b328e0::FUN_00b32dd0(tov);
     if (f14)
-        FUN_00b32aa0(from);
+        ns00b328e0::FUN_00b32aa0();
     if (f15)
-        FUN_00b32c60(from);
+        ns00b328e0::FUN_00b32c60(fromv);
 }

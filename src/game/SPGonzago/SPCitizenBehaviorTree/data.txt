@@ -1,2 +1,8 @@
 01471064 g_fHalf
 013eecd8 g_kTwenty
+013f6a20 kPointEightFive
+013ec480 kPointTwo
+013f8698 kSeven
+01486374 gkSettleTime
+01470f1c g_f1470f1c
+014853bc SP::kFlThirty

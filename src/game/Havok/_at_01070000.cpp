@@ -231,7 +231,7 @@ class hkString
 	static int strCmp(const char* a, const char* b);   // 0x0107F3D0
 	static int strLen(const char* s);                  // 0x0107F420
 	static void memCpy(void* dst, const void* src, int n);   // 0x0107F440
-	static void memSet(void* dst, int c, int n);       // 0x0107F470
+	static __declspec(noinline) void memSet(void* dst, int c, int n);   // 0x0107F470
 	static void snprintf(char* buf, int n, const char* fmt, ...);  // 0x0107F390 (_vsnprintf)
 	static void sprintf(char* buf, const char* fmt, ...);          // 0x0107F3B0 (vsprintf)
 };
@@ -262,21 +262,20 @@ class hkOstream_s0107;
 class hkMemory_s0107
 {
 public:
-	virtual void* allocate(int nbytes, int cl);
-	virtual void deallocate(void* p);
-	virtual void* alignedAllocate(int alignment, int nbytes, int cl);
-	virtual void alignedDeallocate(void* p);
-	virtual void* allocateChunk(int nbytes, int cl);
-	virtual void deallocateChunk(void* p, int nbytes, int cl);
+	virtual void* allocate(int nbytes, int cl) = 0;
+	virtual void deallocate(void* p) = 0;
+	virtual void* alignedAllocate(int alignment, int nbytes, int cl) = 0;
+	virtual void alignedDeallocate(void* p) = 0;
+	virtual void* allocateChunk(int nbytes, int cl) = 0;
+	virtual void deallocateChunk(void* p, int nbytes, int cl) = 0;
 	virtual void* allocateChunkByRow(int row, int cl);
 	virtual void deallocateChunkByRow(void* p, int row, int cl);
-	virtual void slot8();
-	virtual void printStatistics(hkOstream_s0107* o);
+	virtual void slot8() {}
+	virtual void printStatistics(hkOstream_s0107* o) = 0;
 	virtual int getAllocatedSize(int nbytes);
-	virtual void getStatSynopsis(hkMemoryStatistics_s0107* s);
-	virtual bool slot12();
+	virtual void getStatSynopsis(hkMemoryStatistics_s0107* s) = 0;
+	virtual bool slot12() { return false; }
 	virtual ~hkMemory_s0107() {}
-	static hkMemory_s0107* s_instance;
 	static void replaceInstance(hkMemory_s0107* m);
 	hkMemory_s0107();
 	int m_unk04;
@@ -284,6 +283,9 @@ public:
 	int m_unk0c;
 	hkMemoryStatistics_s0107 m_stats;
 };
+
+// The memory singleton (0x016e4178) seen through the vtable above.
+inline hkMemory_s0107* hkMemoryInstance_s0107() { return (hkMemory_s0107*)hkMemory::s_instance; }
 
 class hkStatisticsCollector_s0107;
 class hkBaseObject_s0107 { public: virtual ~hkBaseObject_s0107() {} };
@@ -294,13 +296,13 @@ public:
 	virtual void calcStatistics(hkStatisticsCollector_s0107*) const {}
 	static void* operator new(size_t nbytes)
 	{
-		void* p = hkMemory_s0107::s_instance->allocateChunk((int)nbytes, HK_MEMORY_CLASS_STREAM);
+		void* p = hkMemoryInstance_s0107()->allocateChunk((int)nbytes, HK_MEMORY_CLASS_STREAM);
 		((hkReferencedObject_s0107*)p)->m_memSizeAndFlags = (short)nbytes;
 		return p;
 	}
 	static void operator delete(void* p)
 	{
-		hkMemory_s0107::s_instance->deallocateChunk(p, ((hkReferencedObject_s0107*)p)->m_memSizeAndFlags,
+		hkMemoryInstance_s0107()->deallocateChunk(p, ((hkReferencedObject_s0107*)p)->m_memSizeAndFlags,
 		                                            HK_MEMORY_CLASS_STREAM);
 	}
 	static void* operator new(size_t, void* p) { return p; }
@@ -416,28 +418,27 @@ public:
 	hkOstream_s0107& operator<<(unsigned int u);       // 0x0107eed0
 	void printf(const char* fmt, ...);
 	void* scalar_deleting_dtor(unsigned int flags);    // 0x0107f000
-	static void operator delete(void* p);
 	hkStreamWriter_s0107* m_writer;                    // 0x08
 };
 class hkError_s0107 : public hkReferencedObject_s0107
 {
 public:
 	virtual void message(int severity, int id, const char* description, const char* file, int line) = 0;
-	static hkError_s0107* s_instance;
 };
+class hkError { public: static hkError* s_instance; };                   // 0x016e4184
 class hkDefaultError : public hkError_s0107
 {
 public:
 	hkDefaultError(void (*reportFn)(const char*, void*), void* reportObj);
 	static void* operator new(size_t)
 	{
-		void* p = hkMemory_s0107::s_instance->allocateChunk(0x28, HK_MEMORY_CLASS_BASE);
+		void* p = hkMemoryInstance_s0107()->allocateChunk(0x28, HK_MEMORY_CLASS_BASE);
 		((hkReferencedObject_s0107*)p)->m_memSizeAndFlags = 0x28;
 		return p;
 	}
 	static void operator delete(void* p)
 	{
-		hkMemory_s0107::s_instance->deallocateChunk(p, 0x28, HK_MEMORY_CLASS_BASE);
+		hkMemoryInstance_s0107()->deallocateChunk(p, 0x28, HK_MEMORY_CLASS_BASE);
 	}
 	virtual void message(int severity, int id, const char* description, const char* file, int line);
 };
@@ -465,13 +466,13 @@ public:
 	virtual hkStreamWriter_s0107* openWriter(const char* name) = 0;
 	static void* operator new(size_t nbytes)
 	{
-		void* p = hkMemory_s0107::s_instance->allocateChunk((int)nbytes, HK_MEMORY_CLASS_BASE);
+		void* p = hkMemoryInstance_s0107()->allocateChunk((int)nbytes, HK_MEMORY_CLASS_BASE);
 		((hkReferencedObject_s0107*)p)->m_memSizeAndFlags = (short)nbytes;
 		return p;
 	}
 	static void operator delete(void* p)
 	{
-		hkMemory_s0107::s_instance->deallocateChunk(p, ((hkReferencedObject_s0107*)p)->m_memSizeAndFlags,
+		hkMemoryInstance_s0107()->deallocateChunk(p, ((hkReferencedObject_s0107*)p)->m_memSizeAndFlags,
 		                                            HK_MEMORY_CLASS_BASE);
 	}
 };
@@ -484,7 +485,6 @@ public:
 class hkUnknownBaseObject_s0107 { public: virtual void v0(); virtual void v1(); virtual void v2(); };
 extern hkUnknownBaseObject_s0107* g_hkBaseObject_s0107;                   // 0x016e417c
 extern bool g_hkBaseSystemInitialized_s0107;                             // 0x016e4180
-extern hkReferencedObject_s0107* g_hkStreambufFactoryInstance_s0107;     // 0x016e42b4
 extern hkSingletonInitNode_s0107* g_hkSingletonInitList;                 // 0x016e429c
 extern "C" void* __cdecl FUN_006abeb0(unsigned int size);                 // 0x006abeb0
 
@@ -542,7 +542,7 @@ static SymInitializeFn_s0107 g_SymInitialize_s0107;                // 0x016e41a4
 static int g_dbghelpRefCount_s0107;                                // 0x016e41a8
 static void* g_dbghelpModule_s0107;                                // 0x016e41ac
 static bool g_stackTracerReportedMissingSymbols_s0107;             // 0x016e41b0
-extern const char* g_dbghelpName_s0107;                            // 0x015b9a48
+const char* g_dbghelpName_s0107 = "dbghelp.dll";                    // 0x015b9a48
 class hkStackTracer_s0107 : public hkReferencedObject_s0107
 {
 public:
@@ -655,7 +655,7 @@ inline void CritSec::leave()
 }
 
 // @ 0x0107e0f0
-extern "C" unsigned char g_016e4178[];
+// hkString::memSet under a C name: through the member this file defines, VC7.1 builds other bytes here.
 extern "C" void __cdecl Fn_0107f470(void* dst, int val, int size);
 struct HkMem_s0107e0f0 {
     virtual void v0();
@@ -671,7 +671,7 @@ struct Obj_s0107e0f0 {
     Obj_s0107e0f0* Match_0107e0f0();
 };
 Obj_s0107e0f0* Obj_s0107e0f0::Match_0107e0f0() {
-    HkMem_s0107e0f0* mem = *(HkMem_s0107e0f0**)g_016e4178;
+    HkMem_s0107e0f0* mem = (HkMem_s0107e0f0*)hkMemory::s_instance;
     m0 = mem->Alloc(0x100, 0x14);
     Fn_0107f470(m0, 0, 0x100);
     m4 = 0;
@@ -690,7 +690,7 @@ struct HkPtrMap_s0107e140 {
 };
 void HkPtrMap_s0107e140::FreeTable()
 {
-    ((hkMemory_s0107*)hkMemory::s_instance)->deallocateChunk(mpData, (mHashMod + 1) * 16, 0x14);
+    hkMemoryInstance_s0107()->deallocateChunk(mpData, (mHashMod + 1) * 16, 0x14);
 }
 
 // @ 0x0107e160
@@ -726,9 +726,9 @@ template<> void hkPointerMapBase<unsigned __int64>::resizeTable(int newSize)
 {
     unsigned __int64* old = mTable;
     int oldCount = mMask + 1;
-    unsigned __int64* nt = (unsigned __int64*)hkMemory_s0107::s_instance->allocateChunk(newSize * (int)sizeof(unsigned __int64) * 2, HK_MEMORY_CLASS_ARRAY);
+    unsigned __int64* nt = (unsigned __int64*)hkMemoryInstance_s0107()->allocateChunk(newSize * (int)sizeof(unsigned __int64) * 2, HK_MEMORY_CLASS_ARRAY);
     mTable = nt;
-    Fn_0107f470(nt, 0, newSize * (int)sizeof(unsigned __int64));
+    hkString::memSet(nt, 0, newSize * (int)sizeof(unsigned __int64));
     mCount = 0;
     mMask = newSize - 1;
     for (int i = 0; i < oldCount; ++i) {
@@ -736,7 +736,7 @@ template<> void hkPointerMapBase<unsigned __int64>::resizeTable(int newSize)
         if (k != 0)
             insert(k, old[oldCount + i]);
     }
-    hkMemory_s0107::s_instance->deallocateChunk(old, oldCount * (int)sizeof(unsigned __int64) * 2, HK_MEMORY_CLASS_ARRAY);
+    hkMemoryInstance_s0107()->deallocateChunk(old, oldCount * (int)sizeof(unsigned __int64) * 2, HK_MEMORY_CLASS_ARRAY);
 }
 
 // ---- lifted openReader (0x0107e670) ---------------------------------------------------------------
@@ -753,7 +753,6 @@ struct il2c_vc2_s0107e670 {
     virtual int s4(int, int);
 };
 struct il2c_vc3_s0107e670 { virtual void s0(int); };
-extern "C" unsigned char g_016e4178[];
 struct C_0107e700 { int FUN_0107e700(unsigned int); };
 struct C_01080830 { int FUN_01080830(unsigned int, unsigned int); };
 
@@ -762,7 +761,7 @@ extern "C" int __stdcall FUN_0107e670(int a4)
 {
     int t1000, t1005, t1006, t1007, t1010, t1011, t1013, t1014, t1017, t1018;
     int t1023, t1024, t1027, t1028, t1030, t1034, t1037;
-    t1000 = (int)((int)(*(int*)g_016e4178));
+    t1000 = (int)(hkMemory::s_instance);
     t1005 = (int)((il2c_vc0_s0107e670*)(t1000))->s4((int)((int)20), (int)((int)23));
     t1006 = (int)((int)(a4));
     t1007 = (int)(t1005);
@@ -773,7 +772,7 @@ extern "C" int __stdcall FUN_0107e670(int a4)
     t1014 = (int)(t1011);
     t1017 = (int)((il2c_vc1_s0107e670*)(t1014))->s5((int)(t1013));
     if ((unsigned char)*(unsigned char*)((char*)(t1017)) == (unsigned char)0) {
-        t1018 = (int)((int)(*(int*)g_016e4178));
+        t1018 = (int)(hkMemory::s_instance);
         t1023 = (int)((il2c_vc2_s0107e670*)(t1018))->s4((int)((int)36), (int)((int)23));
         t1024 = (int)(t1023);
         *(unsigned short*)((char*)(t1023) + 4) = (unsigned short)((int)36);
@@ -984,13 +983,13 @@ hkResult hkBaseSystem_s0107::quit()
 	{
 		quitSingletons();
 
-		if (hkError_s0107::s_instance)
-			hkError_s0107::s_instance->removeReference();
-		hkError_s0107::s_instance = 0;
+		if (hkError::s_instance)
+			((hkError_s0107*)hkError::s_instance)->removeReference();
+		hkError::s_instance = 0;
 
-		if (g_hkStreambufFactoryInstance_s0107)
-			g_hkStreambufFactoryInstance_s0107->removeReference();
-		g_hkStreambufFactoryInstance_s0107 = 0;
+		if (g_hkStreambufFactorySingleton)
+			((hkReferencedObject_s0107*)g_hkStreambufFactorySingleton)->removeReference();
+		g_hkStreambufFactorySingleton = 0;
 
 		hkMonitorStream::quit();
 		hkThreadMemoryVt_getInstance_s0107().releaseCachedMemory();
@@ -1007,7 +1006,7 @@ void hkErrorMessage(const char* message)
 	char buf[512];
 	hkOstream_s0107 stream(buf, 512, true);
 	stream << message;
-	hkError_s0107::s_instance->message(3, 0x2636fe25, buf, ".\\error\\hkError.cpp", 0x1b);
+	((hkError_s0107*)hkError::s_instance)->message(3, 0x2636fe25, buf, ".\\error\\hkError.cpp", 0x1b);
 }
 
 // @ 0x0107ee10
@@ -1109,7 +1108,7 @@ struct Obj_s0107f000 : public Base_s0107f000 {
     void operator delete(void* p) {
         Obj_s0107f000* self = (Obj_s0107f000*)p;
         int size = (unsigned short)self->m4;
-        HkMem_s0107f000* mem = *(HkMem_s0107f000**)g_016e4178;
+        HkMem_s0107f000* mem = (HkMem_s0107f000*)hkMemory::s_instance;
         mem->Dealloc(p, size, 0x17);
     }
     void* ScalarDtor(unsigned int flags);
@@ -1278,7 +1277,7 @@ extern "C"
 	__declspec(dllimport) int __stdcall FreeLibrary(void* module);
 	__declspec(dllimport) void* __stdcall GetProcAddress(void* module, const char* name);
 }
-extern void (__cdecl* g_alignedFree_15b9a38)(void*);
+void (__cdecl* g_alignedFree_15b9a38)(void*) = _aligned_free;   // 0x015b9a38
 // ---- items of slice s0107f4a0 end
 
 

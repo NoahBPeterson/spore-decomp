@@ -87,14 +87,12 @@ struct cArguments {
     int mMainArgumentsStart;                     // +0x3c
     int mNumMainArguments;                       // +0x40
 
-    cArguments();
     cArguments(int text);
     ~cArguments();
     void  Advance();                                   // 0x837ed0
     bool  HasArgument(const char* p);                  // 0x837ee0
     bool  HasFlag(const char* label);                  // 0x8380b0
     void  GatherUnprocessed(void* outList);            // 0x838350
-    void  SplitIntoArguments(const char* text);        // 0x8383c0
 };
 template <class T>
 struct sp_vector_d {
@@ -155,7 +153,7 @@ cArguments::~cArguments()
 }
 
 // @ 0x00837ff0
-cArguments::cArguments()
+EA::ArgScript::cArguments::cArguments()
 {
     mArgStorage.mpBegin = 0;
     mArgStorage.mpEnd = 0;
@@ -270,16 +268,17 @@ static __forceinline void ThrowArgError(const char* pMessage)
 }
 
 // @ 0x008383c0
-void cArguments::SplitIntoArguments(const char* text)
+void EA::ArgScript::cArguments::SplitIntoArguments(const char* text)
 {
-    mArguments.clear();
-    sp_vector<cOptionArgInfo>* opts = &mOptionArguments;
+    ::cArguments* self = reinterpret_cast< ::cArguments*>(this);
+    self->mArguments.clear();
+    sp_vector< ::cOptionArgInfo>* opts = &self->mOptionArguments;
     opts->clear();
-    mNumMainArguments = 0;
-    mMainArgumentsStart = 0;
+    self->mNumMainArguments = 0;
+    self->mMainArgumentsStart = 0;
     unsigned len = strlen(text) + 1;
-    if ((unsigned)(mArgStorage.mpEnd - mArgStorage.mpBegin) < len) mArgStorage.resize(len);
-    char* out = mArgStorage.mpBegin;
+    if ((unsigned)(self->mArgStorage.mpEnd - self->mArgStorage.mpBegin) < len) self->mArgStorage.resize(len);
+    char* out = self->mArgStorage.mpBegin;
     const char* p = text;
     for (;;) {
         while (isspace(*(unsigned char*)p)) ++p;
@@ -319,19 +318,19 @@ void cArguments::SplitIntoArguments(const char* text)
         }
         if (isOption && n == 1) ThrowArgError("option has no label");
         if (isalpha((unsigned char)p[1]) && isOption) {
-            opts->push_back(cOptionArgInfo());
-            cOptionArgInfo* e = mOptionArguments.mpEnd - 1;
+            opts->push_back(::cOptionArgInfo());
+            ::cOptionArgInfo* e = self->mOptionArguments.mpEnd - 1;
             e->mName = out + 1;
-            e->mFirstArgumentIndex = (mArguments.mpEnd - mArguments.mpBegin) + 1;
+            e->mFirstArgumentIndex = (self->mArguments.mpEnd - self->mArguments.mpBegin) + 1;
             e->mNumArguments = 0;
             e->mProcessed = false;
         } else {
             if (opts->mpBegin == opts->mpEnd)
-                ++mNumMainArguments;
+                ++self->mNumMainArguments;
             else
-                ++mOptionArguments.mpEnd[-1].mNumArguments;
+                ++self->mOptionArguments.mpEnd[-1].mNumArguments;
         }
-        mArguments.push_back(out);
+        self->mArguments.push_back(out);
         memcpy(out, p, n);
         out[n] = 0;
         out += n + 1;
@@ -342,5 +341,5 @@ void cArguments::SplitIntoArguments(const char* text)
 // @ 0x008386d0
 cArgumentsEH::cArgumentsEH(int text)
 : mMainArgumentsStart(0), mNumMainArguments(0) {
-    ((cArguments*)this)->SplitIntoArguments((const char*)text);
+    ((EA::ArgScript::cArguments*)this)->SplitIntoArguments((const char*)text);
 }

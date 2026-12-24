@@ -45,7 +45,14 @@ namespace EA { namespace Audio { namespace Eapd { bool class_addmethod(::EA::Aud
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* __cdecl pd_new(void* cls);
+struct t_clock;
+struct t_inlet;
+struct t_object;
+extern "C" void*    pd_new(t_class* c) throw(...);                                              // 0x00a49390
+extern "C" t_inlet* inlet_new(t_object* owner, void* dest, t_symbol a, t_symbol b) throw(...);  // 0x00a49740
+bool     clock_ispaused(t_clock* c);                                                            // 0x00a491d0
+void*    metro_new(float f);                                                                    // 0x00a5f470
+extern t_class* spMetroClass;
 }}}
 
 namespace EA {
@@ -82,49 +89,34 @@ extern "C" void* __cdecl FUN_00a49740(t_object_s54f60* x, t_class_s54f60** targe
 // ---- timing objects (slice s00a5f070) ----
 
 
-extern bool  __cdecl FUN_00a491d0(void* c);
 
 
-extern void* __cdecl FUN_00a49740(void* owner, void* dest, ::EA::Audio::Eapd::t_symbol a, ::EA::Audio::Eapd::t_symbol b);
 
-extern void* spMetroClass;
 
 // ---- timer start (slice s00a5fbf0) ----
 
-struct TimedItem_s00a5fbf0 {
-    char   pad[0x28];
-    double mTime;      // +0x28
-    char   mHasTime;   // +0x30
-};
-
 // @ 0x00a5f470
-void* metro_new(float f)
+void* EA::Audio::Eapd::metro_new(float f)
 {
-    char* x = (char*)EA::Audio::Eapd::pd_new(spMetroClass);
+    char* x = (char*)EA::Audio::Eapd::pd_new(EA::Audio::Eapd::spMetroClass);
     if (x) {
         *(int*)(x + 0x30) = 0;
         *(void**)(x + 0x28) = EA::Audio::Eapd::clock_new(x, (void*)EA::Audio::Eapd::metro_tick);
         ::EA::Audio::Eapd::t_symbol sym;
         ::EA::Audio::Eapd::t_symbol* s = EA::Audio::Eapd::gensym(&sym, "bang");
-        EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object *)x, *s);
+        EA::Audio::Eapd::t_object* owner = (EA::Audio::Eapd::t_object *)x;
+        EA::Audio::Eapd::outlet_new(owner, *s);
         ::EA::Audio::Eapd::t_symbol sym2;
         ::EA::Audio::Eapd::t_symbol* s2 = EA::Audio::Eapd::gensym(&sym2, "ft1");
         ::EA::Audio::Eapd::t_symbol* s3 = EA::Audio::Eapd::gensym(&sym, "float");
-        FUN_00a49740(x, x, *s3, *s2);
+        EA::Audio::Eapd::inlet_new(owner, x, *s3, *s2);
         float t = f;
         if (1.0f > f)
             t = 1.0f;
-        if (!FUN_00a491d0(*(void**)(x + 0x28)))
+        if (!EA::Audio::Eapd::clock_ispaused(*(EA::Audio::Eapd::t_clock**)(x + 0x28)))
             *(float*)(x + 0x2c) = t;
     }
     return x;
-}
-
-// @ 0x00a5fbf0
-extern "C" void __cdecl FUN_00a5fbf0(TimedItem_s00a5fbf0* p)
-{
-    if (!p->mHasTime)
-        p->mTime = EA::Audio::Eapd::clock_getlogicaltime();
 }
 
 namespace EA {
@@ -261,6 +253,13 @@ extern "C" t_inlet*  symbolinlet_new(t_object* owner, t_symbol* dest) throw(...)
 extern "C" void      bang_bang(t_delay* x) throw(...);                                              // 0x00a59db0 (ICF-folded bang outlet)
 void*     metro_new(float f);                                                  // 0x00a5f480
 void      timer_start(t_timer* x);                                             // 0x00a5fbf0
+
+// @ 0x00a5fbf0
+void timer_start(t_timer* x)
+{
+    if (!x->x_paused)
+        x->x_settime = clock_getlogicaltime();
+}
 
 void      metro_free(t_metro* x);
 void      pipe_tick(t_pipe* x);

@@ -194,7 +194,7 @@ void  gfxstub_deleteforkey(void* x);                                     // 0xa4
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void binbuf_addv(void* buf, const char* fmt, ...);                       // 0xa47220
+void binbuf_addv(t_binbuf* buf, const char* fmt, ...);                       // 0xa47220
 }
 }
 }
@@ -226,10 +226,11 @@ void function_save(char* x, void* buf)
     t_symbol* p2 = gensym(&s2, "obj");
     t_symbol* p3 = gensym(&s3, "#X");
 
-    binbuf_addv(buf, "ssiis", *p3, *p2, i1, i2, *p1);
-    binbuf_addv(buf, "ii", *(int*)(x + 0x5c), *(int*)(x + 0x60));
-    binbuf_addv(buf, "iii", *(int*)(x + 0x64), *(int*)(x + 0x68), *(int*)(x + 0x6c));
-    binbuf_addv(buf, "ffff",
+    t_binbuf* bb = (t_binbuf*)buf;
+    binbuf_addv(bb, "ssiis", *p3, *p2, i1, i2, *p1);
+    binbuf_addv(bb, "ii", *(int*)(x + 0x5c), *(int*)(x + 0x60));
+    binbuf_addv(bb, "iii", *(int*)(x + 0x64), *(int*)(x + 0x68), *(int*)(x + 0x6c));
+    binbuf_addv(bb, "ffff",
                 (double)*(float*)(x + 0x2c), (double)*(float*)(x + 0x30),
                 (double)*(float*)(x + 0x34), (double)*(float*)(x + 0x38));
 
@@ -238,9 +239,9 @@ void function_save(char* x, void* buf)
     while (p != head) {
         FuncNode* q = p;
         p = p->mpNext;
-        binbuf_addv(buf, "ff", (double)q->m8, (double)q->mC);
+        binbuf_addv(bb, "ff", (double)q->m8, (double)q->mC);
     }
-    EA::Audio::Eapd::binbuf_addsemi((EA::Audio::Eapd::t_binbuf*)buf);
+    EA::Audio::Eapd::binbuf_addsemi(bb);
 }
 }}}  // namespace EA::Audio::Eapd
 

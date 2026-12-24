@@ -54,9 +54,10 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
 
 // ---- items of slice s007cf310 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void WriteUint32(void*, const uint32_t&, int, int);   // 0x0093aa70
-void WriteFloat32(void*, const float&, int, int);     // 0x0093aa70
-namespace EA { namespace IO { void StreamWrite(void*, const uint8_t&, int); }} using ::EA::IO::StreamWrite;           // 0x0093a9a0  (operator<<)
+namespace EA { namespace IO {
+bool StreamWrite(IStream* pStream, const void* pData, uint32_t nSize);                           // 0x0093a9a0
+bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian);           // 0x0093aa70
+}}
 // ---- items of slice s007cf310 end
 
 // ---- items of slice s007d03f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -107,6 +108,7 @@ struct cTransform {                                   // size 0x38
     cTransform& operator=(const cTransform& o);       // 0x537dc0
     void Concat(const cTransform& o);                 // 0x537f40
 };
+struct cSwarmTransform;
 struct GmeRefCount {                                       // RefCountTemplate<int>: vptr + count
     GmeRefCount() : mnRefCount(0) {}
     virtual ~GmeRefCount() {}                              // slot 0: scalar deleting dtor
@@ -242,7 +244,7 @@ virtual void w2() = 0;
 virtual void w3() = 0;
 virtual void w4() = 0;
 virtual void w5() = 0;
-    virtual void SetTransforms(const cTransform& source, const cTransform& rigid) = 0;  // +0x18
+    virtual void SetTransforms(const cSwarmTransform& source, const cSwarmTransform& rigid) = 0;  // +0x18
 virtual void w7() = 0;
 virtual void w8() = 0;
 virtual void w9() = 0;
@@ -361,7 +363,7 @@ struct cGameModelEffect : GmeEffectBase {
 
     cGameModelEffect(void* desc, int packageID);
     ~cGameModelEffect();
-    virtual void SetTransforms(const cTransform& source, const cTransform& rigid);
+    virtual void SetTransforms(const cSwarmTransform& source, const cSwarmTransform& rigid);
     void Unload();
     void FindGameModel();
 };
@@ -562,9 +564,6 @@ struct cSwarmThis {
 // ---- items of slice s007d67e0 end
 
 // ---- items of slice s007d76d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Matrix3Helper {
-    void __thiscall Matrix3_Assign(const void* src);      // 0x0041cb40  cSPMatrix3::Assign
-};
 extern "C" void* EffectsRenderer() throw(...);                        // 0x0067de00
 struct AbilityDesc {
     char           pad00[0x0c];
@@ -646,13 +645,15 @@ struct ManifestSource {
     void* (*mNext)();      // +0x8
     void Load();
 };
+struct BasicString8 {};
+BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);   // 0x00472fe0
 namespace eastl {
 class allocator_s007d_a2d0 { public:
     void deallocate(void* p, unsigned int) { delete[] (char*)p; }
 };
 }
 namespace eastl {
-struct basic_string_s007d_a2d0 {
+struct basic_string_s007d_a2d0 : ::BasicString8 {
     char* mpBegin;                           // +0x00
     char* mpEnd;                             // +0x04
     char* mpCapacity;                        // +0x08
@@ -666,17 +667,10 @@ struct basic_string_s007d_a2d0 {
     }
     void DoFree(char* p, unsigned int n) { if (p) mAllocator.deallocate(p, n); }
     const char* c_str() const { return mpBegin; }
-    basic_string_s007d_a2d0& sprintf(const char* pFormat, ...);   // 0x00472fe0
 };
 }
-struct EA_Stopwatch {
-    uint64_t mnStartTime;                          // +0x00
-    uint64_t mnTotalElapsedTime;                   // +0x08
-    int      mnUnits;                              // +0x10
-    float    mfStopwatchCyclesToUnitsCoefficient;  // +0x14
-
-    EA_Stopwatch(int units, bool start);           // 0x0093a560
-    int64_t GetElapsedTimeFloat();                 // 0x0093a3a0
+struct EA_Stopwatch : EA::Stopwatch {
+    EA_Stopwatch(int units, bool start) : EA::Stopwatch(units, start) {}
 
     void Start() {
         if (mnStartTime == 0) {
@@ -834,8 +828,12 @@ struct CommandLine79 {
   int Find(const wchar_t* name, int a, int b, int c, int d);   // 0x0092b200
   void* GetArg(int index);                                     // 0x0092b1b0
 };
-void  EA_ConvertToString8(void*, void*);               // 0x0093c570
-extern "C" int __stdcall FreeLibrary_s007d_b1b0(void*);           // kernel32
+namespace eastl { class allocator; template <class T, class A> class basic_string; }
+namespace EA {
+eastl::basic_string<char, eastl::allocator>* ConvertToString8(eastl::basic_string<char, eastl::allocator>* pOut,
+    const eastl::basic_string<wchar_t, eastl::allocator>& s);   // 0x0093c570
+}
+extern "C" __declspec(dllimport) int __stdcall FreeLibrary(void*);           // kernel32
 struct WideStr {                 // EA::string16-like object returned by 0x0092b1b0
     const wchar_t* mpBegin;
     const wchar_t* mpEnd;
@@ -859,11 +857,6 @@ namespace Random {
 class RandomLinearCongruential_s007d_f780 { public:
     unsigned mState;
 };
-}
-}
-namespace EA {
-namespace IO {
-bool WriteUint32(void* stream, const void* value, unsigned count, int endian);  // 0x0093aa70
 }
 }
 namespace EA {
@@ -940,6 +933,10 @@ struct cDescCtx {
 };
 // ---- items of slice s007df780 end
 
+static inline void PutByteValue(void* s, uint8_t v) { EA::IO::StreamWrite((EA::IO::IStream*)s, &v, 1); }
+static inline void PutFloatValue(void* s, float v) { EA::IO::WriteUint32((EA::IO::IStream*)s, (const uint32_t*)&v, 1, 0); }
+static inline void PutU32Value(void* s, uint32_t v) { EA::IO::WriteUint32((EA::IO::IStream*)s, &v, 1, 0); }
+
 // @ 0x007d01f0
 void* Ser1F0(IStream* s, const EA::Swarm::cTransform* xform)
 {
@@ -949,7 +946,7 @@ void* Ser1F0(IStream* s, const EA::Swarm::cTransform* xform)
     }
     {
         float scale = xform->mScale;
-        WriteFloat32(s, scale, 1, 0);
+        PutFloatValue(s, scale);
     }
     s->Write(&xform->mRotation, sizeof(xform->mRotation));
     s->Write(&xform->mTranslation, sizeof(xform->mTranslation));
@@ -960,26 +957,22 @@ void* Ser1F0(IStream* s, const EA::Swarm::cTransform* xform)
 void* Ser250(IStream* s, const eastl::vector<float>* vec)
 {
     int n = vec->mpEnd - vec->mpBegin;
-    WriteUint32(s, (uint32_t)n, 1, 0);
+    PutU32Value(s, (uint32_t)n);
     for (uint32_t i = 0; i < (uint32_t)n; i++) {
         float v = (*vec)[i];
-        WriteFloat32(s, v, 1, 0);
+        PutFloatValue(s, v);
     }
     return s;
 }
-
-static inline void PutByteValue(void* s, uint8_t v) { StreamWrite(s, v, 1); }
-static inline void PutFloatValue(void* s, float v) { WriteFloat32(s, v, 1, 0); }
-static inline void PutU32Value(void* s, uint32_t v) { WriteUint32(s, v, 1, 0); }
 
 // @ 0x007d02b0
 void* Ser2B0(IStream* s, int* vec)
 {
     int n = (vec[1] - vec[0]) >> 3;
-    WriteUint32(s, (uint32_t)n, 1, 0);
+    PutU32Value(s, (uint32_t)n);
     for (uint32_t i = 0; i < (uint32_t)n; i++) {
         int* e = (int*)(vec[0] + i * 8);
-        WriteUint32(s, (uint32_t)e[0], 1, 0);
+        PutU32Value(s, (uint32_t)e[0]);
         PutByteValue(s, *((uint8_t*)e + 4));
         PutByteValue(s, *((uint8_t*)e + 5));
     }
@@ -1001,17 +994,17 @@ void Ser360(IStream* s, char* p)
 void SerTree(void* stream, char* tree)
 {
     uint32_t v = *(uint32_t*)(tree + 0x14);
-    EA::IO::WriteUint32(stream, &v, 1, 0);
+    PutU32Value(stream, v);
     for (char* n = *(char**)(tree + 8); n != tree + 4; n = (char*)RBTreeIncrement((RBNode*)n)) {
         v = *(uint32_t*)(n + 0x10);
-        EA::IO::WriteUint32(stream, &v, 1, 0);
+        PutU32Value(stream, v);
     }
 }
 
 // @ 0x007d0450
 void* SerResp(void* stream, int* vec)
 {    int n = (vec[1] - vec[0]) / 0x2c;
-    WriteUint32(stream, (uint32_t)n, 1, 0);
+    PutU32Value(stream, (uint32_t)n);
     for (uint32_t i = 0; i < (uint32_t)n; ++i) {
         Ser360((EA::IO::IStream *)stream, (char*)vec[0] + i * 0x2c);
     }
@@ -1020,20 +1013,21 @@ void* SerResp(void* stream, int* vec)
 // @ 0x007d04b0
 void* SerDlg(void* stream, int* vec)
 {
+    IStream* out = (IStream*)stream;
     uint32_t n = (uint32_t)((vec[1] - vec[0]) / 0x68);
-    EA::IO::WriteUint32(stream, &n, 1, 0);
+    EA::IO::WriteUint32(out, &n, 1, 0);
     if (n != 0) {
         int off = 0;
         do {
             char* e = (char*)vec[0] + off;
             uint8_t b = *(uint8_t*)e;
-            EA::IO::StreamWrite((EA::IO::IStream *)stream, &b, 1);
+            EA::IO::StreamWrite(out, &b, 1);
             uint32_t v = *(uint32_t*)(e + 4);
-            EA::IO::WriteUint32(stream, &v, 1, 0);
+            EA::IO::WriteUint32(out, &v, 1, 0);
             uint16_t h = *(uint16_t*)(e + 8);
-            EA::IO::WriteUint16((EA::IO::IStream *)stream, &h, 1, 0);
+            EA::IO::WriteUint16(out, &h, 1, 0);
             float f = *(float*)(e + 0x18);
-            EA::IO::WriteUint32(stream, &f, 1, 0);
+            EA::IO::WriteUint32(out, (const uint32_t*)&f, 1, 0);
             ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x38 / 4])(stream, e + 0x1c, 0x24);
             ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x38 / 4])(stream, e + 0xc, 0xc);
             SerTree(stream, e + 0x4c);
@@ -1714,7 +1708,7 @@ int SP_RunOfflineWorld(WorldObject* world, SimObject* sim, int seed, unsigned in
     for (;;) {
         world->v15(dt, dt, buffer);
         totalMs += dtMs;
-        elapsed = (float)sw.GetElapsedTimeFloat() *
+        elapsed = (float)sw.GetElapsedTimeCycles() *
                   sw.mfStopwatchCyclesToUnitsCoefficient;
         if (!sim->v04())
             break;
@@ -1727,7 +1721,7 @@ int SP_RunOfflineWorld(WorldObject* world, SimObject* sim, int seed, unsigned in
     world->v13();
     if (verbose) {
         eastl::basic_string_s007d_a2d0 text;
-        text.sprintf("Effect: %s, Duration: %d virtual ms in %g s (%g x)\n",
+        StrSprintf(&text, "Effect: %s, Duration: %d virtual ms in %g s (%g x)\n",
                      (const char*)effectName, totalMs, (double)elapsed,
                      (double)totalMs / ((double)elapsed * 1000.0f));
         Msg2T msg;
@@ -1797,7 +1791,7 @@ bool CommandRunner::Run(const char* args, char* flagOut)
         if (wp[k] == L';') { semi = (int)k; break; }
     }
     Str s;
-    EA_ConvertToString8(&s, ws);
+    EA::ConvertToString8((eastl::basic_string<char, eastl::allocator>*)&s, *(const eastl::basic_string<wchar_t, eastl::allocator>*)ws);
     char buf[1024];
     strcpy(buf, s.mpBegin);
     char* rest = buf + (int)(s.mpEnd - s.mpBegin);
@@ -1821,7 +1815,7 @@ bool CommandRunner::Run(const char* args, char* flagOut)
             if (c == 1) break;
         }
         if (mModule) {
-            FreeLibrary_s007d_b1b0(mModule);
+            FreeLibrary(mModule);
             mModule = 0;
             memset(this, 0, 0x2c);
         }
@@ -1916,13 +1910,13 @@ struct KernelStream_007dfac0 {
 };
 struct KernelSphere_007dfac0 { float mCentre[3]; float mRadius; };
 struct KernelCapsule_007dfac0 { float mStart[3]; float mEnd[3]; float mRadius; };
-static __forceinline void WriteFloat_007dfac0(void* stream, float value) { EA::IO::WriteUint32(stream, &value, 1, 0); }
+static __forceinline void WriteFloat_007dfac0(void* stream, float value) { EA::IO::WriteUint32((IStream*)stream, (const uint32_t*)&value, 1, 0); }
 
 // @ 0x007dfac0
 void cSafeDynamicKernelStorage::Serialize(void* stream)
 {
     unsigned int type = (unsigned int)mKernelType;
-    EA::IO::WriteUint32(stream, &type, 1, 0);
+    PutU32Value(stream, type);
     switch (mKernelType) {
     case 0:
         ((KernelStream_007dfac0*)stream)->Write(((KernelSphere_007dfac0*)mKernelData)->mCentre, 0xc);

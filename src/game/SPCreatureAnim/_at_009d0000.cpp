@@ -1198,8 +1198,8 @@ struct World {
     char pad[0x3e0];
     int f3e0;               // +0x3e0
 };
-float __cdecl sub_9DB0B0(void* begin, void* end, int flags);      // 0x009db0b0
-void __cdecl sub_9DB140(void* begin, void* end, int flags);       // 0x009db140
+extern "C" void __cdecl FUN_009db0b0(void* begin, void* end, int flags);  // 0x009db0b0
+extern "C" void __cdecl FUN_009db140(void* begin, void* end, int flags);  // 0x009db140
 extern "C" float* __cdecl FUN_0099cc70(float* out, const float* a, const float* b, float t) throw(...);  // 0x0099cc70
 struct Layout_s009d_b6d0 {
     char pad0[0x10];
@@ -1544,7 +1544,7 @@ void Layout_s009d_b6d0::Build(float ratio, World** ctx)
         }
     }
 
-    sub_9DB0B0(parts_begin, parts_end, 0);
+    FUN_009db0b0(parts_begin, parts_end, 0);
 
     uint32 parts = (uint32)(parts_end - parts_begin);
     if (parts > 1) {
@@ -1575,7 +1575,7 @@ void Layout_s009d_b6d0::Build(float ratio, World** ctx)
         }
     }
 
-    sub_9DB140(parts_begin, parts_end, 0);
+    FUN_009db140(parts_begin, parts_end, 0);
 
     for (uint32 i = 0; i < parts; ++i) {
         Part* part = parts_begin + i;

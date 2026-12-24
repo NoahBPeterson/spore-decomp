@@ -82,6 +82,7 @@ struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
     void* GetPlanetRecordFromTargetType(unsigned int);  // 0x00c474b0
     void FUN_00c471c0();  // 0x00c471c0
     void FUN_00c472e0();  // 0x00c472e0
+    void OnComplete();  // 0x00c46b80
 }; }
 struct cSPMissionMultiDelivery {  // defined in SPGonzago/SPMissionMultiDelivery.cpp
     void ReturnForRewards();  // 0x00c4b760
@@ -453,7 +454,6 @@ class cSPMission_s00c4_cb90 : public IMission6 {
     void     UnkC790(void* p);                               // 0x00c4c790
     void     UnkC610(int v);                                 // 0x00c4c610
     void     UnkC2e4e0();                                    // 0x00c2e4e0
-    void     UnkC46b80();                                    // 0x00c46b80
     int      GetDiseaseEffectID();                           // 0x00c4bd60
 };
 class cSPMissionBiosphere : public cSPMission_s00c4_cb90 {
@@ -480,7 +480,7 @@ class cSPMissionBiosphere : public cSPMission_s00c4_cb90 {
     void ReportEventEarly();                                       // 0x00c4d920
     void TriggerHerbivoreBonus();                                  // 0x00c4da10
     void BeginHerbivorePhase();                                    // 0x00c4db40
-    void GetPropertyInstance(void* key, int* out);                 // 0x00c4db90 (ret 8)
+    __declspec(noinline) void GetPropertyInstance(void* key, int* out);                 // 0x00c4db90 (ret 8)
 };
 struct cMissionKeys {
     u8   pad000[0x200];
@@ -494,6 +494,17 @@ struct cMissionKeys {
 
 extern "C" int   __fastcall SortBanners(int a);
 
+struct cSPVector3;
+namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
+struct sp_vector_allocator_s5690;
+template <class T, class A> struct vector_s5690 { void DoInsertValue(T*, const T&); };  // 0x004b5ad0
+} }
+struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetRecordType();  // 0x00b8dab0
+};
+struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
+    int Get();  // 0x00801920
+};
 struct FnFfbfc0 {
     float f();   // 0x00ffbfc0 cSPSimulatorPlayerUFO::GetMaxTravelDistance, thiscall
 };
@@ -540,7 +551,6 @@ class ThisStubs
 {
   public:
     void  A();               // 0x00c48e90 cGenericPressureEvent ctor
-    void  B();               // 0x00c47680 cSPMission dtor
     bool  Init();            // 0x00c4ad50
     bool  IsActive();        // 0x00c44c80
     u32   ReadTargetType();  // 0x00c45b40
@@ -557,7 +567,6 @@ class ThisStubs
     void  vt150(int a);                  // mission list register
     void  RemoveEvent();                 // 0x00dd6d10 cSPUIEventLog::RemoveEvent
     bool  RegisterCallback();            // 0x00dd6b20 cSPUIEventLog::RegisterCallback
-    void  MoveNestInit(void* a, void* b);  // 0x00c4db90
     bool  GetTagString(int tag, void* out); // 0x00c491c0 cSPMission::GetTagString
     int   HandleMessage(u32 msg, void* arg);  // 0x00c4a6b0 cSPMission::HandleMessage, thiscall ret 8
 };
@@ -604,14 +613,12 @@ struct PointVector_s00c4_4940 {
     cSPVector3* mpEnd;       // +0x4
     cSPVector3* mpCapacity;  // +0x8
 
-    void DoInsertValue(cSPVector3* position, const cSPVector3& value);  // 0x004b5ad0
-
     void push_back(const cSPVector3& value)
     {
         if (mpEnd < mpCapacity)
             ::new (mpEnd++) cSPVector3(value);
         else
-            DoInsertValue(mpEnd, value);
+            ((s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690>*)this)->DoInsertValue(mpEnd, value);
     }
 };
 extern "C" PointVector_s00c4_4940 g_PointList_s00c4_4940;  // 0x0168e81c
@@ -696,7 +703,7 @@ void cSPMissionBiosphere::ReportEventEarly()
 // @ 0x00c4da10
 void cSPMissionBiosphere::TriggerHerbivoreBonus()
 {
-    UnkC46b80();
+    ((SP::cSPMission_s00c4_6ab0*)this)->OnComplete();
     u32 ev = 0xa5656e84;
     switch (mEventID_1f4) {
     case 0x24baa909u: ev = 0xd9c806e4; break;
@@ -783,7 +790,7 @@ void* __fastcall FUN_00c4dca0(void* ecx_this, void* edx, u8 flags)
     void* p = *(void**)((char*)ecx_this + 0x200);
     if (p && *(int*)((char*)p - 4) != 0)
         operator delete[](p);
-    ((SP::ThisStubs*)ecx_this)->B();
+    ((SP::cSPMission*)ecx_this)->SP::cSPMission::~cSPMission();
     if (flags & 1)
         operator delete[](ecx_this);
     return ecx_this;
@@ -794,7 +801,7 @@ char __fastcall FUN_00c4dce0(void* ecx_this, void* edx)
 {
     if (!((SP::ThisStubs*)ecx_this)->Init())
         return 0;
-    ((SP::ThisStubs*)ecx_this)->MoveNestInit((char*)ecx_this + 0x1f4, (char*)ecx_this + 0x1f8);
+    ((cSPMissionBiosphere*)ecx_this)->GetPropertyInstance((char*)ecx_this + 0x1f4, (int*)((char*)ecx_this + 0x1f8));
     ((SP::cSPMission*)ecx_this)->PickRewards();
     return 1;
 }
@@ -915,12 +922,9 @@ void __fastcall FUN_00c4e0f0(void* ecx_this, void* edx, u32 msg, void* arg)
     ((SP::ThisStubs*)self)->HandleMessage(msg, arg);
 }
 
-struct cNoun_s00c4_e280 {
-    int FUN_00801920();                                    // 0x00801920 (thiscall)
-};
+struct cNoun_s00c4_e280;
 struct cPlanetRec_s00c4_e280 {
     cNoun_s00c4_e280* SortBanners();                      // 0x00b8de30 (thiscall)
-    int FUN_00b8dab0();                                    // 0x00b8dab0 (thiscall)
 };
 struct cTerraformMgr_s00c4_e280 {
     char FUN_00bbe5c0(cPlanetRec_s00c4_e280* planet);      // 0x00bbe5c0 (thiscall)
@@ -940,10 +944,10 @@ float cToolScore_s00c4_e280::FUN_00c4e280(cPlanetRec_s00c4_e280* planet, int a3)
     if (0.0f >= r)
         return r;
     cNoun_s00c4_e280* noun = planet->SortBanners();
-    if ((((SP::cSPEditorVerbIcon*)noun)->GetState() != 1 && noun->FUN_00801920() != 0) ||
+    if ((((SP::cSPEditorVerbIcon*)noun)->GetState() != 1 && ((C_00801920*)noun)->Get() != 0) ||
         ((SP::cGameNounManager*)noun)->GetAvatar() != (SP::cSPCreatureAnimal*)-1)
         return gNegOneF;
-    int kind = planet->FUN_00b8dab0();
+    int kind = ((SimCivObject_c7_s00b8_dab0*)planet)->GetRecordType();
     if (kind != 1)
         return gNegOneF;
     if (((u8)(mFlags130 >> 3) & (u8)kind) != 0) {
@@ -1114,12 +1118,9 @@ int __fastcall FUN_00c4e9a0(void* ecx_this, void* edx, int a)
     return 3;
 }
 
-struct C_0057cb60_s00c4ea70 { int FUN_0057cb60(unsigned int); };  // eastl wstring assign
-struct C_00970b30_s00c4ea70 { int FUN_00970b30(); };               // cSPMission::GetTargetPlanet
 struct C_00b8de30_s00c4ea70 { unsigned int SortBanners(); };               // cPlanetRec method
 struct C_00c487d0_s00c4ea70 { void FUN_00c487d0(unsigned int, unsigned int); };  // cSPMission::GetText
 struct C_00c48d40_s00c4ea70 { void FUN_00c48d40(unsigned int); };  // cSPMission::GetUITitle
-struct C_01021080_s00c4ea70 { int FUN_01021080(); };               // cSPLivingUniverse::GetUniverseContext
 
 // @ 0x00c4ea70
 extern "C" void __fastcall FUN_00c4ea70(char* self, int edx_unused, int a4)
@@ -1168,16 +1169,16 @@ extern "C" void __fastcall FUN_00c4ea70(char* self, int edx_unused, int a4)
     if (t1004 == (int)*(int*)((char*)(t1005) + 4)) {
         if ((int)*(int*)((char*)(t1003) + 496) == (int)0) {
             if ((int)*(int*)((char*)(t1003) + 120) == (int)965397086) {
-                t1007 = (int)((C_01021080_s00c4ea70*)((int)(self)))->FUN_01021080();
+                t1007 = (int)GetUniverseContext();
                 if (t1007 == (int)1) {
                     t1010 = (int)((void*)SP::GetActivePlanetRecord());
                     t1013 = (int)(t1010);
                     if (t1013 != (int)0) {
                         t1014 = (int)(t1003);
-                        t1015 = (int)((C_00970b30_s00c4ea70*)(t1014))->FUN_00970b30();
+                        t1015 = (int)((SP::cSPMission*)(t1014))->GetTargetPlanet();
                         if (t1015 != (int)0) {
                             t1018 = (int)(t1003);
-                            t1019 = (int)((C_00970b30_s00c4ea70*)(t1018))->FUN_00970b30();
+                            t1019 = (int)((SP::cSPMission*)(t1018))->GetTargetPlanet();
                             t1022 = (int)(*(int*)((char*)(t1019) + 316));
                         } else {
                             t1022 = (int)((int)0);
@@ -1187,17 +1188,17 @@ extern "C" void __fastcall FUN_00c4ea70(char* self, int edx_unused, int a4)
                             t1024 = (int)(t1003);
                             ((C_00c487d0_s00c4ea70*)(t1024))->FUN_00c487d0((unsigned int)((int)2031942262), (unsigned int)(t1023));
                             t1028 = (int)(t1005);
-                            ((C_0057cb60_s00c4ea70*)(t1028))->FUN_0057cb60((unsigned int)(t1023));
+                            ((eastl::basic_string<wchar_t>*)(t1028))->assign(*(eastl::basic_string<wchar_t>*)(t1023));
                             return;
                         }
                     }
                     t1035 = (int)FUN_01021240();
                     t1038 = (int)(t1003);
                     t1039 = (int)(t1035);
-                    t1040 = (int)((C_00970b30_s00c4ea70*)(t1038))->FUN_00970b30();
+                    t1040 = (int)((SP::cSPMission*)(t1038))->GetTargetPlanet();
                     if (t1040 != (int)0) {
                         t1043 = (int)(t1003);
-                        t1044 = (int)((C_00970b30_s00c4ea70*)(t1043))->FUN_00970b30();
+                        t1044 = (int)((SP::cSPMission*)(t1043))->GetTargetPlanet();
                         t1047 = (int)(*(int*)((char*)(t1044) + 316));
                         t1048 = (int)((C_00b8de30_s00c4ea70*)(t1047))->SortBanners();
                     } else {
@@ -1209,7 +1210,7 @@ extern "C" void __fastcall FUN_00c4ea70(char* self, int edx_unused, int a4)
                             t1052 = (int)(t1003);
                             ((C_00c487d0_s00c4ea70*)(t1052))->FUN_00c487d0((unsigned int)((int)1671367424), (unsigned int)(t1051));
                             t1056 = (int)(t1005);
-                            ((C_0057cb60_s00c4ea70*)(t1056))->FUN_0057cb60((unsigned int)(t1051));
+                            ((eastl::basic_string<wchar_t>*)(t1056))->assign(*(eastl::basic_string<wchar_t>*)(t1051));
                             return;
                         }
                     }
@@ -1220,10 +1221,10 @@ extern "C" void __fastcall FUN_00c4ea70(char* self, int edx_unused, int a4)
                         t1069 = (int)(t1066);
                         if (t1069 != (int)0) {
                             t1070 = (int)(t1003);
-                            t1071 = (int)((C_00970b30_s00c4ea70*)(t1070))->FUN_00970b30();
+                            t1071 = (int)((SP::cSPMission*)(t1070))->GetTargetPlanet();
                             if (t1071 != (int)0) {
                                 t1074 = (int)(t1003);
-                                t1075 = (int)((C_00970b30_s00c4ea70*)(t1074))->FUN_00970b30();
+                                t1075 = (int)((SP::cSPMission*)(t1074))->GetTargetPlanet();
                                 t1078 = (int)(*(int*)((char*)(t1075) + 316));
                             } else {
                                 t1078 = (int)((int)0);
@@ -1233,7 +1234,7 @@ extern "C" void __fastcall FUN_00c4ea70(char* self, int edx_unused, int a4)
                                 t1080 = (int)(t1003);
                                 ((C_00c487d0_s00c4ea70*)(t1080))->FUN_00c487d0((unsigned int)((int)1872530419), (unsigned int)(t1079));
                                 t1084 = (int)(t1005);
-                                ((C_0057cb60_s00c4ea70*)(t1084))->FUN_0057cb60((unsigned int)(t1079));
+                                ((eastl::basic_string<wchar_t>*)(t1084))->assign(*(eastl::basic_string<wchar_t>*)(t1079));
                                 return;
                             }
                         }

@@ -209,15 +209,20 @@ extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
-extern "C" const u16* g_pAttrDisabled;  // 0x0154c6f4  -> L"disabled"
-extern "C" const u16* g_pAttrName;      // 0x0154c6f8  -> L"name"
-extern "C" const u16* g_pAttrType;      // 0x0154c6fc  -> L"type"
-extern "C" const u16* g_pAttrValue;     // 0x0154c700  -> L"value"
-extern "C" const u16* g_pAttrChecked;   // 0x0154c704  -> L"checked"
-extern "C" const u16* g_pAttrCheckbox;  // 0x0154c714  -> L"checkbox"
-extern "C" const u16* g_pAttrRadio;     // 0x0154c718  -> L"radio"
-void  Fn8e52e0(void* node);                              // 0x008e52e0  Node::~Node (thiscall)
-void  Fn620230(void* list);                              // 0x00620230  IntrusiveList::~IntrusiveList (thiscall)
+static const u16 kAttrDisabled[] = { 'd', 'i', 's', 'a', 'b', 'l', 'e', 'd', 0 };
+extern "C" const u16* g_pAttrDisabled = kAttrDisabled;  // 0x0154c6f4
+extern "C" const u16* g_pAttrName;  // 0x0154c6f8
+static const u16 kAttrType[] = { 't', 'y', 'p', 'e', 0 };
+extern "C" const u16* g_pAttrType = kAttrType;  // 0x0154c6fc
+extern "C" const u16* g_pAttrValue;  // 0x0154c700
+static const u16 kAttrChecked[] = { 'c', 'h', 'e', 'c', 'k', 'e', 'd', 0 };
+extern "C" const u16* g_pAttrChecked = kAttrChecked;  // 0x0154c704
+static const u16 kAttrCheckbox[] = { 'c', 'h', 'e', 'c', 'k', 'b', 'o', 'x', 0 };
+extern "C" const u16* g_pAttrCheckbox = kAttrCheckbox;  // 0x0154c714
+static const u16 kAttrRadio[] = { 'r', 'a', 'd', 'i', 'o', 0 };
+extern "C" const u16* g_pAttrRadio = kAttrRadio;  // 0x0154c718
+struct S_008e52e0 { void f(); };                                          // 0x008e52e0  Node::~Node
+namespace eastl { struct StoredList_00a66170 { ~StoredList_00a66170(); }; }  // 0x00620230  ~intrusive_list_base
 struct Node;
 struct Element;
 struct Attr;
@@ -357,9 +362,8 @@ struct CounterMap_s008e_4310 {
     float  mfGrowthFactor;    // 0x14
     u32    mnNextResize;      // 0x18
     u32    mField1c;          // 0x1c
-    iterator find(const wchar_t* const& k);                     // 0x008fbbf0
     const wchar_t*& operator[](const wchar_t* const& k);        // 0x008fc610
-    void DoFreeBuckets(node** pBuckets, u32 nCount);            // 0x00693230
+    __forceinline void DoFreeBuckets(node** pBuckets, u32 nCount) { ((WideHashtable*)this)->DoFreeNodes((void**)pBuckets, nCount); }
 };
 }
 struct Form : Element {       // sizeof 0x48
@@ -433,51 +437,6 @@ struct HMapA {
     HItA begin();                                   // 0x594410
     const void*& operator[](const void* const& key);    // 0x8fc610
 };
-struct HNodeB { const void* key; int val; HNodeB* next; };
-struct HItB {
-    HNodeB* node; HNodeB** bucket;
-    HItB() {}
-    HItB(const HItB& o) : node(o.node), bucket(o.bucket) {}
-    void increment()
-    {
-        node = node->next;
-        while (node == 0)
-            node = *++bucket;
-    }
-};
-struct HMapB {
-    int al;
-    HNodeB** mpBucketArray;
-    unsigned mnBucketCount;
-    char pad[0x20 - 12];
-    HItB find(const void* const& key);              // 0x8fbbf0
-    HItB insert(const HNodeB& v, bool tag);         // 0x8fbc80
-    HItB begin()
-    {
-        HItB it;
-        it.bucket = mpBucketArray;
-        it.node = *it.bucket;
-        if (it.node == 0) {
-            do {
-                ++it.bucket;
-            } while (*it.bucket == 0);
-            it.node = *it.bucket;
-        }
-        return it;
-    }
-    HNodeB* end() { return mpBucketArray[mnBucketCount]; }
-    int& operator[](const void* const& key)
-    {
-        HItB it = find(key);
-        if (it.node == end()) {
-            HNodeB v;
-            v.key = key;
-            v.val = 0;
-            it = insert(v, false);
-        }
-        return it.node->val;
-    }
-};
 template <typename T> inline const T& Clamp(const T& v, const T& lo, const T& hi)
 {
     return (v > hi) ? hi : ((lo > v) ? lo : v);
@@ -512,7 +471,7 @@ struct TextStyle_s008f_c670 {
     int m3a8;
     char pad3ac[0x3bc - 0x3ac];
     HMapA tbl3bc;               // +0x3bc
-    HMapB tbl3dc;               // +0x3dc
+    Style::CounterMap tbl3dc;   // +0x3dc
     HMapA tbl3fc;               // +0x3fc
     char pad41c[0x430 - 0x41c];
     Box5 box;                   // +0x430
@@ -528,9 +487,9 @@ void Element::Dtor2()
     void* p = *(void* volatile*)((char*)self + 0x44);
     if (p != 0)
         ((void (__thiscall*)(void*))(*(void***)p)[0x4 / 4])(p);
-    ((void (__thiscall*)(void*))Fn620230)((char*)self + 0x20);
-    ((void (__thiscall*)(void*))Fn620230)((char*)self + 0x18);
-    ((void (__thiscall*)(void*))Fn8e52e0)(self);
+    ((eastl::StoredList_00a66170*)((char*)self + 0x20))->~StoredList_00a66170();
+    ((eastl::StoredList_00a66170*)((char*)self + 0x18))->~StoredList_00a66170();
+    ((S_008e52e0*)self)->f();
 }
 
 // @ 0x008e4bd0
@@ -539,9 +498,9 @@ void Element::Dtor1()
     Element* self = this;
     void* pf = (void*)g_vtbl_element3;
     *(void* volatile*)&self->vftable = pf;
-    ((void (__thiscall*)(void*))Fn620230)((char*)self + 0x20);
-    ((void (__thiscall*)(void*))Fn620230)((char*)self + 0x18);
-    ((void (__thiscall*)(void*))Fn8e52e0)(self);
+    ((eastl::StoredList_00a66170*)((char*)self + 0x20))->~StoredList_00a66170();
+    ((eastl::StoredList_00a66170*)((char*)self + 0x18))->~StoredList_00a66170();
+    ((S_008e52e0*)self)->f();
 }
 
 // @ 0x008e4c00
@@ -655,8 +614,8 @@ void Form::ResetControlValues(Element* elem, Style::CounterMap_s008e_4310* map)
                 const wchar_t* name = (const wchar_t*)elem->GetAttrValue(g_pAttrName);
                 const u16* checked = elem->GetAttrValue(g_pAttrChecked);
                 if (name != 0 && value != 0) {
-                    Style::CounterMap_s008e_4310::iterator it = map->find(name);
-                    if (it.mpNode == map->mpBucketArray[map->mnBucketCount] || checked != 0)
+                    Style::CounterMap::iterator it = ((Style::CounterMap*)map)->find(name);   // folded: one find for both maps
+                    if ((void*)it.mpNode == map->mpBucketArray[map->mnBucketCount] || checked != 0)
                         (*map)[name] = (const wchar_t*)value;
                 }
             } else {
@@ -873,10 +832,9 @@ void CounterMap::DoRehash(unsigned int nNewBucketCount)
 // ---- items of slice s008fbb90 begin
 struct SubB90_s008fbb90 {
     int f0;            // +0x00
-    int f4;            // +0x04 (arg1 source at sub+4)
+    void** f4;         // +0x04 (arg1 source at sub+4)
     int f8;            // +0x08
     int f12;           // +0x0c cleared
-    void __thiscall FUN_00693230(int arg1, int arg2);  // 0x00693230
 };
 struct ObjB90_s008fbb90 {
     char pad0[0x3dc];
@@ -890,7 +848,7 @@ void __thiscall ObjB90_s008fbb90::FUN_008fbb90()
 {
     SubB90_s008fbb90* s = (SubB90_s008fbb90*)((char*)this + 0x3dc);
     int v = s->f8;
-    s->FUN_00693230(s->f4, v);
+    ((WideHashtable*)s)->DoFreeNodes(s->f4, v);
     s->f12 = 0;
 }
 
@@ -1241,18 +1199,26 @@ void TextStyle_s008f_c670::Update()
                     node = *++bucket;
             } while (node != tbl3fc.mpBucketArray[tbl3fc.mnBucketCount]);
         }
-        HItB it2 = tbl3dc.begin();
-        while (it2.node != tbl3dc.end()) {
-            HMapB* m = (HMapB*)&parent->tbl3bc;
-            HItB f = m->find(it2.node->key);
-            if (f.node == m->end()) {
-                HNodeB v;
-                v.key = it2.node->key;
-                v.val = 0;
-                f = m->insert(v, false);
+        Style::CounterMap::iterator it2(tbl3dc.mpBucketArray);
+        if (it2.mpNode == 0) {
+            do {
+                ++it2.mpBucket;
+            } while (*it2.mpBucket == 0);
+            it2.mpNode = *it2.mpBucket;
+        }
+        while (it2.mpNode != tbl3dc.mpBucketArray[tbl3dc.mnBucketCount]) {
+            Style::CounterMap* m = (Style::CounterMap*)&parent->tbl3bc;
+            Style::CounterMap::node* n = m->find(it2.mpNode->key).mpNode;
+            if (n == m->mpBucketArray[m->mnBucketCount]) {
+                Style::CounterMap::value_type v;
+                v.first = it2.mpNode->key;
+                v.second = 0;
+                n = m->insert(v, 0).mpNode;
             }
-            f.node->val += it2.node->val;
-            it2.increment();
+            n->value += it2.mpNode->value;
+            it2.mpNode = it2.mpNode->mpNext;
+            while (it2.mpNode == 0)
+                it2.mpNode = *++it2.mpBucket;
         }
     }
 }

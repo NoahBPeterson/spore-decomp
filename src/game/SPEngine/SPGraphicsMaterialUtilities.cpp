@@ -12,7 +12,6 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern void* gVertexShaderOut;                             // 0x0162A218
-extern void* gPixelShaderOut;                              // 0x0162A21C
 #include <new>
 #include <string.h>
 #include <intrin.h>
@@ -29,7 +28,7 @@ struct ID3DXBufferLite {
     virtual void* GetBufferPointer();      // +0xC
 };
 extern void* gVertexShaderOut;                             // 0x0162A218
-extern void* gPixelShaderOut;                              // 0x0162A21C
+extern uint32_t g_spPSShader;                              // 0x0162A21C
 const char* __stdcall D3DXGetVertexShaderProfile(void* dev);  // 0x011E1FE0
 const char* __stdcall D3DXGetPixelShaderProfile(void* dev);   // 0x011E1FDA
 int __stdcall D3DXCompileShader(const char* src, uint32_t len, const void* defines,
@@ -64,8 +63,10 @@ int  __cdecl CompileVertexAndPixelShaders_s0071_3e40();            // 0x713CB0
 float* __stdcall D3DXMatrixMultiplyTranspose(float* out, const float* a, const float* b); // 0x11E1FE6 (d3dx9 import thunk, WINAPI)
 void __cdecl FUN_011f7850();                             // 0x11F7850
 void __cdecl FUN_011f6920();                             // 0x11F6920
-void __cdecl ShaderConstruct(void* self, int a, int b, int c, int d, int e, int f, int g, int h); // 0x11F4440
-void __fastcall FUN_11f44f0(void* self);                // 0x11F44F0
+typedef unsigned int u32;
+struct Shader_s011f3f20 { int CheckShaderVersionSupport(); };          // 0x11F44F0
+Shader_s011f3f20* __cdecl ShaderConstruct(Shader_s011f3f20* s, u32 id, u32 geomType, u32 flags, u32 elementTypes,
+                                          u32 a, u32 b, u32 c, u32 d);   // 0x11F4440
 void __fastcall FUN_435480(void* self);                 // 0x435480
 struct Adapter20 {
     void* mVt0;      // +0x00
@@ -114,7 +115,7 @@ bool __cdecl CompileVertexAndPixelShaders()
         errors->Release();
     if (hr >= 0) {
         CreateShaderFn create = (CreateShaderFn)(*(void***)((void**)g_d3dDevice))[0x1a8 / 4];
-        hr = create(((void**)g_d3dDevice), shader->GetBufferPointer(), &gPixelShaderOut);
+        hr = create(((void**)g_d3dDevice), shader->GetBufferPointer(), reinterpret_cast<void**>(&g_spPSShader));
         if (shader)
             shader->Release();
         if (hr < 0)
@@ -178,9 +179,9 @@ extern "C" void RegisterInvalidShader() throw(...)
         return;
     if (!CompileVertexAndPixelShaders_s0071_3e40())
         return;
-    ShaderConstruct(&g_spIndexObj, 0x7ffffffe, 0, 0, 0,
-                (int)0xfffe0101, (int)0xfffe0200, (int)0xffff0100, (int)0xffff0200);
-    FUN_11f44f0(&g_spIndexObj);
+    ShaderConstruct(reinterpret_cast<Shader_s011f3f20*>(&g_spIndexObj), 0x7ffffffe, 0, 0, 0,
+                0xfffe0101, 0xfffe0200, 0xffff0100, 0xffff0200);
+    reinterpret_cast<Shader_s011f3f20*>(&g_spIndexObj)->CheckShaderVersionSupport();
     g_spDispatchCallback = (void*)&InvalidMaterialDispatchCallback;
     FUN_435480(&g_spAdapterObj);
 }

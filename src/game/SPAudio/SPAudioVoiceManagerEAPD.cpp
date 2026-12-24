@@ -198,6 +198,7 @@ extern "C" extern float g_13f1160;
 extern "C" extern float g_13eb1bc;
 
 struct VMNode { unsigned key; unsigned val; VMNode* next; };   // eastl pair node: key, value, next
+struct WideHashtable { void DoFreeNodes(void** buckets, unsigned int n); };  // SPEngine/SPLoadSaveHelp.cpp
 struct VMHash {
     int       pad0;
     VMNode**  mpBucketArray;   // +4
@@ -207,18 +208,18 @@ struct VMHash {
     struct Iter { VMNode* node; VMNode** bucket; };
     unsigned  erase(const unsigned& key);                  // at 0x00a460d0
     void      find(Iter* out, const unsigned* key);        // 0x00645ed0 (thiscall, ret 8)
-    void      DoFreeNodes(VMNode** buckets, unsigned n);   // 0x00693230 (thiscall, ret 8)
+    void      DoFreeNodes(VMNode** buckets, unsigned n) { reinterpret_cast<WideHashtable*>(this)->DoFreeNodes(reinterpret_cast<void**>(buckets), n); }   // 0x00693230
     VMNode**  DoAllocateBuckets(unsigned n);
     VMHash(unsigned nBuckets = 0);
     ~VMHash() throw();
 };
-extern VMNode* gEmptyBucketArray[2];   // 0x154df28
+namespace eastl { extern void* gpEmptyBucketArray[]; }  // 0x154df28
 VMHash::VMHash(unsigned nBuckets)
 {
     mnElementCount = 0;
     if (nBuckets < 2) {
         mnBucketCount = 1;
-        mpBucketArray = gEmptyBucketArray;
+        mpBucketArray = reinterpret_cast<VMNode**>(eastl::gpEmptyBucketArray);
         mPolicy.mnNextResize = 0;
     } else {
         mnBucketCount = nBuckets;
@@ -259,7 +260,6 @@ void* operator new(unsigned, const char* pName, int flags, unsigned debugFlags, 
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" AudioSystem* GetSystemAT();   // 0x00a206f0
-extern VMNode* gEmptyBucketArray[2];   // 0x154df28
 
 // @ 0x00a45fd0
 double GetAudioTime()

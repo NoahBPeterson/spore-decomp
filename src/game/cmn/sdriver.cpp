@@ -8,7 +8,7 @@ namespace rw { namespace audio { namespace core { class System; extern System* g
 #include "game/types.h"
 #include "rw/audio/core/System.h"
 void MIX_setpitch(int, int);
-void SNDMEMI_alloc(void*, int);  // 0x0113ec90
+extern "C" void SNDMEMI_alloc(void*, int);  // 0x0113ec90
 
 // ---- items of slice s0113fc50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define Af(a)  (*(float*)(a))
@@ -97,14 +97,12 @@ void FUN_01140930(int a, int val)
 }
 
 // @ 0x011409b0
-namespace  {
-void SNDPLATFORM_highpass(int a, int val)
+__declspec(noinline) void SNDPLATFORM_highpass(int a, int val)
 {
     SndVoice* v = &g_voices[a];
     for (int i = 0; i < v->mNumMixVoices; i++)
         Sub_1156a60(v->mMixVoices[i], val);
 }
-}  // namespace 
 
 // @ 0x01140a00
 int F_01140a00(int a)
@@ -155,10 +153,10 @@ struct SndPlayParams {       // 5th argument of FUN_01140b70
     unsigned char pad07[0x14 - 7];
     int f14[1];              // +0x14
 };
-void MIX_playinit(int, int, int, int, int, int, int, int, int, int, int, int);   // 0x01142740
+extern "C" void MIX_playinit(int, int, int, int, int, int, int, int, int, int, int, int);   // 0x01142740
 void FUN_011406e0(int);                                // 0x011406e0
 void FUN_01156940(int, int);                           // 0x01156940
-void FUN_01142900(int);                                // 0x01142900
+extern "C" void FUN_01142900(int);                     // 0x01142900
 
 // @ 0x01140b70
 extern "C" int FUN_01140b70(int index, int a1, int a2, int a3, SndPlayParams* pp)

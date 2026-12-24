@@ -30,11 +30,12 @@ class NodeList
 public:
 	Node* insert(Node*);             // 0x0112cd60
 };
+namespace s0112be40 { struct System { void Lock(); void Unlock(); }; }
 class SndSysObj
 {
 public:
-	void Lock(void);                 // 0x0112c600
-	void Unlock(void);               // 0x0112c620
+	void Lock(void) { ((s0112be40::System*)this)->Lock(); }
+	void Unlock(void) { ((s0112be40::System*)this)->Unlock(); }
 	bool FUN_0112c640(int);          // 0x0112c640
 	void FUN_0112ccc0(int, void*);   // 0x0112ccc0  __thiscall, ret 8
 };

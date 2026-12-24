@@ -22,6 +22,7 @@ void FUN_011332c0();  // 0x011332c0
 void FUN_01133290();  // 0x01133290
 
 // ---- items of slice s011388f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+class TimerHandle_0113cbf0;
 typedef unsigned char u8;
 template <class T> static inline T& A(void* p, int off) { return *(T*)((char*)p + off); }
 namespace rw {
@@ -93,9 +94,10 @@ class DecoderRegistry_s0113_88f0 {
 namespace rw {
 namespace audio {
 namespace core {
-}}} struct TimerMgr {
-    char AddTimer(void*, void*, void*, const char*, int, int); // 0x0112d8e0
-}; namespace rw { namespace audio { namespace core { using ::TimerMgr;
+class TimerManager_s00a168c0 {  // defined in cmn/timermanager.cpp
+public:
+    bool AddTimer(::TimerHandle_0113cbf0*, void*, void*, char const*, int, unsigned char); // 0x0112d8e0
+};
 }
 }
 }
@@ -112,21 +114,6 @@ extern u8 g_sndCfg00, g_sndCfg01, g_sndCfg02;      // 0x016e7c00,0x016e7bff,0x01
 
 #include "sse_helpers.h"
 extern "C" int SNDVOICEI_free(int);                              // 0x01141020
-
-// @ 0x01138d40
-namespace rw { namespace audio { namespace core {
-void __stdcall FUN_01138d40(float rate)
-{
-    struct Desc { int value; void* cb; u8 f8; u8 f9; u8 fa; } d;
-    FUN_01142690();
-    d.f8 = g_sndCfg02;
-    d.f9 = (u8)(g_sndCfg00 + g_sndCfg01);
-    d.value = SseRoundToInt(rate);
-    d.cb = (void*)&SNDVOICEI_free;
-    d.fa = 0;
-    MIX_create(&d);
-}
-}}}  // namespace rw::audio::core
 
 struct AudioSystem_01138d90 {
     char mPad00[0xc0];
@@ -151,6 +138,19 @@ struct Snd9_01138d90 {
     int mnSamplesLeft;               // +0x64
     void SetRate(float rate);        // 0x01138d40
 };
+// @ 0x01138d40
+__declspec(noinline) void Snd9_01138d90::SetRate(float rate)
+{
+    struct Desc { int value; void* cb; u8 f8; u8 f9; u8 fa; } d;
+    FUN_01142690();
+    d.f8 = g_sndCfg02;
+    d.f9 = (u8)(g_sndCfg00 + g_sndCfg01);
+    d.value = SseRoundToInt(rate);
+    d.cb = (void*)&SNDVOICEI_free;
+    d.fa = 0;
+    MIX_create(&d);
+}
+
 // @ 0x01138d90
 namespace rw { namespace audio { namespace core {
 void __cdecl FUN_01138d90(void* self)
@@ -211,9 +211,9 @@ bool __cdecl FUN_01138ec0(void* self)
     A<int>(self, 0x54) = (int)((char*)buf + 0x1400);
     A<float>(self, 0x58) = A<float>(A<void*>(self, 4), 0xc0);
     A<int>(self, 0x5c) = 0; A<int>(self, 0x60) = 0; A<int>(self, 0x64) = 0;
-    char ok = ((TimerMgr*)((char*)A<void*>(self, 4) + 0x60))->AddTimer(
-                   (void*)((char*)self + 0x24), (void*)&FUN_01138d90, self, "Snd9Service", 1, 1);
-    if (ok != 0)
+    bool ok = ((TimerManager_s00a168c0*)((char*)A<void*>(self, 4) + 0x60))->AddTimer(
+                   (::TimerHandle_0113cbf0*)((char*)self + 0x24), (void*)&FUN_01138d90, self, "Snd9Service", 1, 1);
+    if (ok)
         return false;
     A<u8>(self, 0x68) = 1;
     return true;
@@ -225,3 +225,4 @@ u8 g_sndCfg02 = 0;  // 0x016e7c00
 
 // Globals this file owns
 u8 g_sndCfg00;   // 0x016e7bff
+u8 g_sndCfg01;   // 0x016e7bfa

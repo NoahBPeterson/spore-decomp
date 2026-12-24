@@ -8,7 +8,7 @@
 ../src/game/RenderWare/rwgpixelshader.cpp  _FUN_011f68f0  011f68f0  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/rwgpixelshader.cpp  ?FUN_011f6920@@YAXXZ  011f6920  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/rwgpixelshader.cpp  ?FUN_011f6940@@YAXXZ  011f6940  /vc71 /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwgpixelshader.cpp  ?FUN_011f6980@@YAXXZ  011f6980  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgpixelshader.cpp  ?FUN_011f6980@@YAIXZ  011f6980  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/rwgpixelshader.cpp  ?FUN_011f6d10@@YAHPAX@Z  011f6d10  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/rwgpixelshader.cpp  ?FUN_011f6e80@@YAXXZ  011f6e80  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/rwgpixelshader.cpp  ?FUN_011f6660@@YAHPBE0HI@Z  011f6660  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -8,7 +8,7 @@
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/IStream.h"
-struct SPMemPoolStub { void* LockedAlloc(unsigned int, int, int, int, int, int); };
+class cSPMemPool { public: void* LockedAlloc(unsigned int, int, int, int, int, int); };  // EAStackAllocator.cpp
 void operator delete[](void*);  // 0x00f47380
 
 namespace EA { namespace ResourceMan { class KeyFilter; } }
@@ -49,7 +49,7 @@ bool CopyDatabaseRecord(Database * destination, Database * source, Key const & k
     CopyRecordInfo info;
     if (source->GetDatabaseType() == 0x2a43bd44 && destination->GetDatabaseType() == 0x2a43bd44) {
         if (source->OpenRecord(key, 0, 1, 6, 0, reinterpret_cast<RecordInfo*>(&info))) {
-            void* data = ((SPMemPoolStub*)g_16c8b44)->LockedAlloc(info.mnSize, 0, 0, 0, 0, 0);
+            void* data = ((cSPMemPool*)g_16c8b44)->LockedAlloc(info.mnSize, 0, 0, 0, 0, 0);
             if (static_cast<DatabasePackedFile*>(source)->ReadRecordRaw(key, data, info.mnSize) &&
                 reinterpret_cast<PackedFileRaw*>(destination)->WriteRaw(key, data, info.mnSize, info.mnSizeDecompressed, info.mnFlags)) {
                 if (!deleteSource)
@@ -67,7 +67,7 @@ bool CopyDatabaseRecord(Database * destination, Database * source, Key const & k
     if (source->OpenRecord(key, &record, 1, 6, 1, 0)) {
         EA::IO::IStream* stream = record->GetStream();
         unsigned int size = stream->GetSize();
-        void* data = ((SPMemPoolStub*)g_16c8b44)->LockedAlloc(size, 0, 0, 0, 0, 0);
+        void* data = ((cSPMemPool*)g_16c8b44)->LockedAlloc(size, 0, 0, 0, 0, 0);
         if (size == stream->Read(data, size))
             result = FUN_008ddb90(destination, &key, data, size, 1);
         if (data)

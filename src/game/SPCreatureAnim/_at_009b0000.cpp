@@ -17,9 +17,11 @@ extern const float DAT_013ec4b8;  // 0x013ec4b8  (1e-8f: length bias)
 extern const float DAT_01485720;  // 0x01485720  (1.0f: vertical weight)
 extern int DAT_01550a6c;          // 0x01550a6c
 
-extern "C" void FUN_009cd580(int obj, float* out, int a, int flags);
-extern "C" void FUN_0099c310(void* out, void* rot, void* delta);
-extern "C" float* FUN_0099c1a0(float* out, void* q, float* v);
+void FUN_009cd580(char* self, float* outPos, void* outRect, int useRot);
+extern "C" float* fn_0099c310(float* out, const float* quat, const float* vec) throw(...);  // QuatRotateInverse
+extern "C" float* fn_0099c1a0(float* out, const float* quat, const float* vec);             // QuatRotate
+float* FUN_0099c0b0(float* out, float const* a, float const* b);
+extern "C" float* checkerlib_matrix_to_quaternion(float* out, const float* m);
 extern "C" void FUN_009b0320(int* arr, uint32_t* count, int value);
 extern int g_adjustFrameEnabled;                 // 0x01550A70
 
@@ -143,14 +145,25 @@ extern "C" void FUN_009b05b0(void* elem, int* out, uint32_t* count);
 
 // --- out-of-line helpers for slice s009b0e90 ---
 struct V3_s009b0e90 { float x, y, z; };
-float* __cdecl QuatRotate(float* out, const float* q, const float* v);   // 0x0099C1A0
-float* __cdecl QuatMul(float* out, const float* a, const float* b);      // 0x0099C0B0
-void   __cdecl SimpleTargetOffset(uint32_t a, uint32_t b, char* c, char** d, float* e); // 0x009B0D80
+void __cdecl SimpleTargetOffset(uint32_t ctxFlags, uint32_t animFlags, AnimState_s009b0cb0* inst, BoneRec_s009b0cb0** skel, float* io); // 0x009B0D80
 float* __cdecl AdjustFrame(float* out, char* inst, int boneAux, float* in, int zero);   // 0x009B77A0
-float* __cdecl MatToQuat(float* out, float* m);                          // 0x009A4F10
-void   __cdecl BuildFrame(float* out, char* inst, uint32_t* state, int p2); // 0x009B0720
-void   __cdecl SolveTarget(float* outM, float* pos, float* target, float* outLen, int a, int b, V3_s009b0e90 up); // 0x009B0340
-void   __cdecl SolveFrame(char* inst, float* q, float* q2, float* frame, float* pos, float* m); // 0x009B07D0
+int __cdecl FUN_009b0340(int out, float* p2, float* p3, unsigned* p4, int p5,
+                         unsigned p6, float p7, float p8, float p9);
+void* __cdecl FUN_009b0720(void* out, int obj, context_target_s009afda0* ctx, void* src);
+void __cdecl FUN_009b07d0(void* unused, float* quat, void* transform,
+                          float* dirA, float* dirB, void* out);
+inline float* QuatRotate(float* out, const float* q, const float* v) { return fn_0099c1a0(out, q, v); }
+inline float* QuatMul(float* out, const float* a, const float* b) { return FUN_0099c0b0(out, a, b); }
+inline float* MatToQuat(float* out, float* m) { return checkerlib_matrix_to_quaternion(out, m); }
+inline void BuildFrame(float* out, char* inst, uint32_t* state, int p2) {
+  FUN_009b0720(out, (int)inst, (context_target_s009afda0*)state, (void*)p2);
+}
+inline void SolveTarget(float* outM, float* pos, float* target, float* outLen, int a, int b, V3_s009b0e90 up) {
+  FUN_009b0340((int)outM, pos, target, (unsigned*)outLen, a, b, up.x, up.y, up.z);
+}
+inline void SolveFrame(char* inst, float* q, float* q2, float* frame, float* pos, float* m) {
+  FUN_009b07d0(inst, q, q2, frame, pos, m);
+}
 
 // ---------------------------------------------------------------------------
 // @ 0x009B00C0
@@ -224,7 +237,7 @@ float __cdecl SmoothBlend(float a, float b, float t) {
 }
 
 // @ 0x009B0340  build one basis row + the two remaining rows of a 3x3 matrix.
-int __cdecl FUN_009b0340(int out, float* p2, float* p3, unsigned* p4, int p5,
+__declspec(noinline) int __cdecl FUN_009b0340(int out, float* p2, float* p3, unsigned* p4, int p5,
                          unsigned p6, float p7, float p8, float p9)
 {
     float local_c[3];
@@ -348,17 +361,17 @@ void __cdecl FUN_009b05b0(creature_bone_node_s009b05b0* node, uint32_t* out, uin
 }
 
 // @ 0x009B0720
-void* __cdecl FUN_009b0720(void* out, int obj, context_target_s009afda0* ctx, void* src) {
+__declspec(noinline) void* __cdecl FUN_009b0720(void* out, int obj, context_target_s009afda0* ctx, void* src) {
   if ((ctx->ctx14 & 0x100003) == 2) {
     animation_frame_40_s009b0720* f = (animation_frame_40_s009b0720*)obj;
     float v[3];
     v[0] = v[1] = v[2] = 0.0f;
-    FUN_009cd580(obj, v, 0, ctx->mFlags & 0x20);
+    FUN_009cd580((char*)obj, v, 0, ctx->mFlags & 0x20);
     float d[3];
     d[0] = v[0] - f->pos[0];
     d[1] = v[1] - f->pos[1];
     d[2] = v[2] - f->pos[2];
-    FUN_0099c310(out, (char*)obj + 0x3c, d);
+    fn_0099c310((float*)out, (const float*)((char*)obj + 0x3c), d);
     return out;
   }
   float* s = (float*)src;
@@ -370,7 +383,7 @@ void* __cdecl FUN_009b0720(void* out, int obj, context_target_s009afda0* ctx, vo
 }
 
 // @ 0x009B07D0  build the orientation basis used by the context/IK update.
-void __cdecl FUN_009b07d0(void* unused, float* quat, void* transform,
+__declspec(noinline) void __cdecl FUN_009b07d0(void* unused, float* quat, void* transform,
                           float* dirA, float* dirB, void* out)
 {
     (void)unused;
@@ -386,7 +399,7 @@ void __cdecl FUN_009b07d0(void* unused, float* quat, void* transform,
     qv[0] = -((quat[1] * qx - qz * quat[3]) * 2.0f);
     qv[1] = -(1.0f - (qz * qz + qx * qx) * 2.0f);
     qv[2] = -((qz * quat[1] + quat[3] * qx) * 2.0f);
-    FUN_0099c1a0(rot, transform, qv);
+    fn_0099c1a0(rot, (const float*)transform, qv);
 
     float dx = dirA[0] - dirB[0];
     float dy = dirA[1] - dirB[1];
@@ -452,7 +465,7 @@ void __cdecl FUN_009b07d0(void* unused, float* quat, void* transform,
         basis[0] = (qx * qz + qy * quat[3]) * 2.0f;
         basis[1] = (qz * qy - qx * quat[3]) * 2.0f;
         basis[2] = 1.0f - (qx * qx + qy * qy) * 2.0f;
-        pf = FUN_0099c1a0(qv, transform, basis);
+        pf = fn_0099c1a0(qv, (const float*)transform, basis);
     }
 
     float* m = (float*)FUN_009b0340((int)matrix, rot2, dirB, 0, 1, 2, pf[0], pf[1], pf[2]);
@@ -487,7 +500,7 @@ float __cdecl ChannelWeight(float* v, uint32_t ctxFlags, uint32_t animFlags, Ani
 }
 
 // @ 0x009B0D80
-void __cdecl SimpleTargetOffset(uint32_t ctxFlags, uint32_t animFlags, AnimState_s009b0cb0* inst, BoneRec_s009b0cb0** skel, float* io)
+__declspec(noinline) void __cdecl SimpleTargetOffset(uint32_t ctxFlags, uint32_t animFlags, AnimState_s009b0cb0* inst, BoneRec_s009b0cb0** skel, float* io)
 {
     switch (ctxFlags & 0xc0) {
     case 0x40: {
@@ -607,7 +620,7 @@ void __cdecl EvaluateBoneTransform(uint32_t* p1, int p2, uint32_t* p3, float* p4
             uint32_t ctx = *p3;
             float io[3];
             io[0] = cx; io[1] = cy; io[2] = cz;
-            SimpleTargetOffset(*p3, *p1, p7, p8, io);
+            SimpleTargetOffset(*p3, *p1, (AnimState_s009b0cb0*)p7, (BoneRec_s009b0cb0**)p8, io);
             cx = io[0]; cy = io[1]; cz = io[2];
             if (p13 != 0)
                 cx = -cx;

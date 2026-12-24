@@ -13,14 +13,12 @@ typedef unsigned int   u32;
 typedef signed short   s16;
 
 // forward declarations of the real callees (absolute VAs)
-extern rw::audio::core::System* g_pSystem;          // 0x016e61a8
-extern "C" int    g_d_016f1840;                     // 0x016f1840
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }   // 0x016e61a8
+namespace rw { namespace audio { namespace core { extern int g_floatPath; } } }   // 0x016f1840
 extern "C" char   g_d_014daaa0;                     // 0x014daaa0  vftable
 extern "C" char   g_d_014dabd8;                     // 0x014dabd8  vftable
 extern "C" char   g_t_014dab04;                     // 0x014dab04  sample-rate table (u16[])
 extern "C" char   g_t_014daaf8;                     // 0x014daaf8  bitrate table (s16[])
-extern "C" char   g_s_014dabec;                     // 0x014dabec  "PolySynthHistoryS"
-extern "C" char   g_s_014ce518;                     // 0x014ce518  "PolySynthHistoryF"
 
 void  __cdecl operator_delete__(void* p);           // 0x00f47380
 
@@ -117,15 +115,15 @@ CMpegBase* CMpegBase::Ctor()
 int CMpegBase::OpenSynth()
 {
     void* p;
-    if (g_d_016f1840 != 0) {
-        p = g_pSystem->Alloc(9 * (u32)this->mChannels * 0x80, &g_s_014dabec, 0x10, 0);
+    if (rw::audio::core::g_floatPath != 0) {
+        p = rw::audio::core::gSystem->Alloc(9 * (u32)this->mChannels * 0x80, "PolySynthHistoryS", 0x10, 0);
         this->mpHistory = p;
         if (p == 0)
             return -1;
         memset(p, 0, 9 * (u32)this->mChannels * 0x80);
         return 0;
     }
-    p = g_pSystem->Alloc(9 * (u32)this->mChannels * 0x100, &g_s_014ce518, 0x10, 0);
+    p = rw::audio::core::gSystem->Alloc(9 * (u32)this->mChannels * 0x100, "PolySynthHistoryF", 0x10, 0);
     this->mpHistory = p;
     if (p == 0)
         return -1;
@@ -228,7 +226,7 @@ int CMpegBase::Open(int buf, int unused)
         this->mHeader = 0;
         this->mOpened = 0;
         if (h != 0)
-            g_pSystem->Free(h, 0);
+            rw::audio::core::gSystem->Free(h, 0);
     }
     this->mOpened = 1;
     this->mBufPtr = (u8*)buf;

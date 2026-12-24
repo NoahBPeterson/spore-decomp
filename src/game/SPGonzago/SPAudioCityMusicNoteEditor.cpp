@@ -26,8 +26,21 @@ namespace SP { namespace Audio {
 struct cPlayerCityMusic {
     void       FUN_00eacf70(unsigned char on);  // 0x00eacf70
     long double FUN_00ead040();                  // 0x00ead040
+    void PlayNote(unsigned int note);                        // 0x00eacf10
+    void SetNoteDuration(int note, float duration);          // 0x00ead0c0
+};
+struct cPlayerCityMusic_s00ea_d1a0 {
+    void SetNotePitch(int note, int pitch);                  // 0x00ead870
 };
 } }
+struct PlayerMusic {
+    void MoveNote(unsigned int note, unsigned int numMoved); // 0x00eaf8d0
+};
+class cPlayerCityMusic_s00eb_0ea0 {
+public:
+    void AddUndoState();                                     // 0x00eb1170
+};
+inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
 
 // ---- items of slice s00ea34f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -47,9 +60,6 @@ typedef cCityMusicNoteEditor::cPlayerCityMusic cPlayerCityMusic;
 typedef cCityMusicNoteEditor::cNoteVec cNoteVec;
 typedef cCityMusicNoteEditor::MsgValue MsgValue;
 typedef cCityMusicNoteEditor::Msg Msg;
-struct cUILayoutCtor : cUILayout {
-    cUILayout* FUN_00810000();   // 0x00810000 cUILayout constructor (returns this)
-};
 void*  __cdecl operator new(unsigned int size);
 void*  __cdecl operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                           // tagged operator new
 extern "C" void __cdecl FUN_01022c60(RefElem* first, RefElem* last, RefElem* dst) throw(...);  // 0x01022c60
@@ -88,10 +98,13 @@ struct Lay {
         { return (cUILayout*)((cSPUILayout*)m)->FindWindowByID(id, recursive != 0); }   // 0x008105b0
     void SetVisibility(bool visible)
         { ((cSPUILayout*)m)->SetVisibility(visible); }                                  // 0x00810590
+    bool Init(const ResKey& key, bool flag, u32 name)
+        { return ((cSPUILayout*)m)->Init(*(const EA::ResourceMan::Key*)&key, flag, name); }          // 0x008120d0
+    bool SetParentWin(cUILayout* parent, bool flag, u32 name)
+        { return ((cSPUILayout*)m)->SetParentWin((EA::UTFWin::IWindow*)parent, flag, name); }        // 0x008121b0
 };
 
 static inline cWindowManager* WinMgr() { return (cWindowManager*)SP::WindowManager(); } // 0x0067caa0
-cWindowManager* __cdecl WindowManager();                                                // 0x0067caa0
 static inline EA::Stopwatch* WheelTimer(Stopwatch* p) { return (EA::Stopwatch*)p; }      // 0x0093a5e0
 
 // ---- items of slice s00ea28f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -320,14 +333,14 @@ bool cCityMusicNoteEditor::DoMessage(s32 eventId, Msg* msg)
     float base = mpMusic_10->mpNotePitches_1e0[note];
     if (mWheelTimer_b0.IsStopped())
       mfWheelStart_a4 = base;
-    mWheelTimer_b0.Restart();
+    WheelTimer(&mWheelTimer_b0)->Restart();
 
     float value = (float)delta * mConfig_0c->mBeatStep_1c + base;
     value = MaxRef(MinRef(value, mConfig_0c->mBeatMax_20),
                    mConfig_0c->mBeatStep_1c);
     mfWheelCurrent_a8 = value;
     if (value != base) {
-      mpMusic_10->SetNoteDuration(note, value);
+      ((SP::Audio::cPlayerCityMusic*)mpMusic_10)->SetNoteDuration(note, value);
       FastRoundToInt23(note, value);
     }
     return handled;
@@ -355,12 +368,12 @@ bool cCityMusicNoteEditor::DoMessage(s32 eventId, Msg* msg)
     mInitialPitch_94 = pitch[0];
     mfInitialDuration_98 = pitch[1];
 
-    ::WindowManager()->ShowWindow58(1, mpLayout_14->FindWindowByID(0x41918a2, 1));
+    WinMgr()->ShowWindow58(1, Lay(mpLayout_14).FindWindowByID(0x41918a2, 1));
     if (msg->mParam_18 != 1000)
       return handled;
 
     SetSoundProperty(0);
-    mpMusic_10->PlayNote(mLastIndex_9c);
+    ((SP::Audio::cPlayerCityMusic*)mpMusic_10)->PlayNote(mLastIndex_9c);
     mInitialNote_90 = 1;
     return handled;
   }
@@ -375,9 +388,9 @@ bool cCityMusicNoteEditor::DoMessage(s32 eventId, Msg* msg)
     handled = true;
     if (note != mLastIndex_9c
         || mpMusic_10->mCells_1cc.mpBegin_00[note].mBits != mDragCell_a0.mBits)
-      mpMusic_10->AddUndoState();
+      ((cPlayerCityMusic_s00eb_0ea0*)mpMusic_10)->AddUndoState();
     mMovingNoteId_8c = 0;
-    ::WindowManager()->ShowWindow5c(1, mpLayout_14->FindWindowByID(0x41918a2, 1));
+    WinMgr()->ShowWindow5c(1, Lay(mpLayout_14).FindWindowByID(0x41918a2, 1));
     if (mInitialNote_90) {
       SetSoundProperty(1);
       mInitialNote_90 = 0;
@@ -411,7 +424,7 @@ bool cCityMusicNoteEditor::DoMessage(s32 eventId, Msg* msg)
       s32 newNote = (s32)((snappedX - mfGridLeft_7c) / mfSpacingX_80);
       bool moved = false;
       if (note != (u32)newNote) {
-        mpMusic_10->MoveNote(note, (u32)newNote);
+        ((PlayerMusic*)mpMusic_10)->MoveNote(note, (u32)newNote);
         note = (u32)newNote;
         mMovingNoteId_8c = (u32)newNote + 1;
         moved = true;
@@ -420,9 +433,9 @@ bool cCityMusicNoteEditor::DoMessage(s32 eventId, Msg* msg)
       s32 pitch = (s32)mConfig_0c->mRangeMax_60
                   - (s32)((snappedY - mfNoteHeight_78) / mfRowHeight_88);
       if (mpMusic_10->mCells_1cc.mpBegin_00[note].mBits != (u32)pitch) {
-        mpMusic_10->SetNotePitch(note, pitch);
+        ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)mpMusic_10)->SetNotePitch(note, pitch);
         if (mInitialNote_90) {
-          mpMusic_10->PlayNote(note);
+          ((SP::Audio::cPlayerCityMusic*)mpMusic_10)->PlayNote(note);
           LoopMelody();
           return handled;
         }
@@ -435,9 +448,9 @@ bool cCityMusicNoteEditor::DoMessage(s32 eventId, Msg* msg)
 
     mpMusic_10->RemoveNote(note);
     LoopMelody();
-    mpMusic_10->AddUndoState();
+    ((cPlayerCityMusic_s00eb_0ea0*)mpMusic_10)->AddUndoState();
     mMovingNoteId_8c = 0;
-    ::WindowManager()->ShowWindow5c(1, mpLayout_14->FindWindowByID(0x41918a2, 1));
+    WinMgr()->ShowWindow5c(1, Lay(mpLayout_14).FindWindowByID(0x41918a2, 1));
     if (mInitialNote_90) {
       SetSoundProperty(1);
       mInitialNote_90 = 0;
@@ -450,7 +463,7 @@ bool cCityMusicNoteEditor::DoMessage(s32 eventId, Msg* msg)
     cUILayout* sender = msg->mpSender_04;
     if (sender->GetID() != 0x4506b88)
       return handled;
-    ::WindowManager()->SetTimerValue(0, msg->mParam_18);
+    WinMgr()->SetTimerValue(0, msg->mParam_18);
     return handled;
   }
   }
@@ -502,9 +515,9 @@ void cCityMusicNoteEditor::Update()
   if (!mWheelTimer_b0.IsStopped()) {
     long long elapsed = WheelTimer(&mWheelTimer_b0)->GetElapsedTime();
     if ((unsigned long long)elapsed > (unsigned long long)mConfig_0c->mWheelDelay_b0) {
-      mWheelTimer_b0.StopTimer();
+      WheelTimer(&mWheelTimer_b0)->Stop();
       if (mfWheelStart_a4 != mfWheelCurrent_a8)
-        mpMusic_10->AddUndoState();
+        ((cPlayerCityMusic_s00eb_0ea0*)mpMusic_10)->AddUndoState();
     }
   }
 }
@@ -543,7 +556,7 @@ cCityMusicNoteEditor::cCityMusicNoteEditor(cPlayerCityMusicConfig* config)
   mDragCell_a0.mBits = 0;
   mfWheelStart_a4 = 0.0f;
   mfWheelCurrent_a8 = 0.0f;
-  mWheelTimer_b0.Init(4, false);
+  new ((void*)&mWheelTimer_b0) EA::Stopwatch(4, false);
 }
 
 // @ 0x00ea3d10
@@ -634,8 +647,7 @@ void cCityMusicNoteEditor::ReloadConfig()
 
     key.mType_00 = gNoteLayoutKeys[group];
     for (u32 i = 0; i < (u32)mConfig_0c->mNoteCount_14; ++i) {
-      cUILayout* raw = (cUILayout*)operator new(0x18, "Audio", 0, 0, 0, 0);
-      cUILayout* window = raw ? ((cUILayoutCtor*)raw)->FUN_00810000() : 0;
+      cUILayout* window = (cUILayout*)new ("Audio", 0, 0, 0, 0) cSPUILayout;
       RefElem* slot = &row.mpBegin_00[i];
       cUILayout* previous = slot->mpObject;
       if (window != previous) {
@@ -645,7 +657,7 @@ void cCityMusicNoteEditor::ReloadConfig()
         if (previous)
           previous->Release();
       }
-      window->Init(key, false, 0x5b598fa);
+      Lay(window).Init(key, false, 0x5b598fa);
 
       if (mEditMode_54 != 0 && group == 2) {
         cUILayout* noteWindow = Lay(window).FindWindowByID(0x4506b88, 1);
@@ -682,7 +694,7 @@ void cCityMusicNoteEditor::ReloadConfig()
                           - mfSpacingY_84) / rangeF;
       }
 
-      window->SetParentWin(parent, true, 0x5b598fa);
+      Lay(window).SetParentWin(parent, true, 0x5b598fa);
       Lay(window).SetVisibility(false);
     }
   }

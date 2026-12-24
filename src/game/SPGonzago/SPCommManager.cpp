@@ -151,6 +151,7 @@ using EA::ResourceMan::Key;
 namespace eastl {
 }
 void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00F473A0
+void* EASTL_Allocate(void* alloc, uint32_t n, uint32_t align, uint32_t flags);   // 0x0042DEE0
 namespace eastl {
 class allocator { public:
     allocator() {}
@@ -159,7 +160,6 @@ class allocator { public:
     }
     void deallocate(void* p, uint32_t) { void* const pMemory = p; operator delete[](pMemory); }
 };
-void* allocate_memory(allocator& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);   // 0x0042DEE0
 extern "C" void* memset(void* p, int c, unsigned int n);
 template <class T> struct equal_to { equal_to() {} bool operator()(const T& a, const T& b) const { return a == b; } };
 template <class T> struct hash { uint32_t operator()(T val) const { return (uint32_t)val; } };
@@ -233,7 +233,7 @@ public:
     }
     void DoFreeNode(node_type* pNode) { mAllocator.deallocate(pNode, sizeof(node_type)); }
     node_type* DoAllocateNode(const value_type& value) {
-        node_type* const pNode = (node_type*)allocate_memory(mAllocator, sizeof(node_type), __alignof(V), 0);
+        node_type* const pNode = (node_type*)EASTL_Allocate(&mAllocator, sizeof(node_type), __alignof(V), 0);
         ::new (&pNode->mValue) value_type(value);
         pNode->mpNext = 0;
         return pNode;
@@ -357,7 +357,8 @@ public:
 
 namespace eastl {
 template <class T> struct char_traits_len;
-template <class T> struct basic_string {
+template <class T, class Allocator = allocator> class basic_string {
+public:
     T* mpBegin;
     T* mpEnd;
     T* mpCapacity;
@@ -510,7 +511,7 @@ template <class T, class A> struct VectorBase {
         if (mpBegin)
             EASTLFreeN(mAllocator, mpBegin, (uint32_t)(mpCapacity - mpBegin) * sizeof(T));
     }
-    T* DoAllocate(uint32_t n) { return n ? (T*)allocate_memory(*(allocator*)&mAllocator, n * sizeof(T), 4, 0) : 0; }
+    T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0; }
     void DoFree(T* p, uint32_t n) {
         if (p)
             EASTLFreeN(mAllocator, p, n * sizeof(T));
@@ -852,37 +853,16 @@ namespace Simulator {
 extern "C" bool FUN_00ac8780(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-bool write_vec(ISerializerWriteStream* pStream, void* pData);
-}
-namespace Simulator {
 extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-void ReadText_00692ff0(const string8_s0131_5a50& text, void* pData);
-}
-namespace Simulator {
-void ReadText_00c2e4e0(const string8_s0131_5a50& text, void* pData);
-}
-namespace Simulator {
-void WriteText_00692fb0(char* pBuffer, void* pData);
-}
-namespace Simulator {
-void WriteText_00694fa0(char* pBuffer, void* pData);
-}
-namespace Simulator {
 extern "C" bool visit_vec() throw(...);
-}
-namespace Simulator {
-extern "C" bool FUN_00b6f550() throw(...);
 }
 namespace Simulator {
 bool ToXmlBool(void* pData, const char* pName, int depth);
 }
 namespace Simulator {
 bool ToXmlObjectPtr(void* pData, const char* pName, int depth);
-}
-namespace Simulator {
-bool ToXml_00aeacc0(void* pData, const char* pName, int depth);   // SerializeList
 }
 namespace Simulator {
 struct AttrSlot { uint32_t d[15]; };
@@ -897,16 +877,16 @@ namespace Simulator {
 #define UINT2_ATTR(T) Read4<T>, Write4<uint32_t>, ReadTextInt<uint32_t>, WriteTextUInt<T>, AlwaysValid<T>, ToXmlUInt<T>
 }
 namespace Simulator {
-#define INT_ATTR(T) Read4<T>, Write4<int>, ReadText_00692ff0, WriteTextInt<T>, AlwaysValid<T>, ToXmlInt<T>
+#define INT_ATTR(T) Read4<T>, (WriteFunction_t)&WriteUint32Value, (ReadTextFunction_t)&ParseLong, WriteTextInt<T>, AlwaysValid<T>, ToXmlInt<T>
 }
 namespace Simulator {
-#define BOOL_ATTR  FUN_00ac8750, FUN_00ac8780, ReadTextInt<bool>, WriteText_00694fa0, AlwaysValid<bool>, ToXmlBool
+#define BOOL_ATTR  FUN_00ac8750, FUN_00ac8780, (ReadTextFunction_t)&ParseULong, (WriteTextFunction_t)&FormatBool8, (ValidateFunction_t)&SP::AlwaysTrue, ToXmlBool
 }
 namespace Simulator {
-#define PTR_ATTR(T, R, W, V)  /* T: pointee, for reading only */ R, W, ReadText_00c2e4e0, WriteText_00692fb0, V, ToXmlObjectPtr
+#define PTR_ATTR(T, R, W, V)  /* T: pointee, for reading only */ R, W, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, V, ToXmlObjectPtr
 }
 namespace Simulator {
-#define LIST_ATTR  Read_00aeba50, write_vec, ReadText_00c2e4e0, WriteText_00692fb0, visit_vec, ToXml_00aeacc0
+#define LIST_ATTR  Read_00aeba50, (WriteFunction_t)&Ns00ae9490::write_vec, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, visit_vec, (ToXmlFunction_t)&Ns00aea5d0::SerializeList
 }
 namespace Simulator {
 #define ADD(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cCommEvent_sAttributes[IDX] = a; }
@@ -926,6 +906,23 @@ bool ToXml_00acbb80(void* pData, const char* pName, int depth);
 namespace Simulator {
 #define FLOAT_ATTR Read4<float>, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, AlwaysValid<float>, ToXml_00acbb80
 }
+struct IRefLite;
+struct ARCObj;
+struct ISerializer;
+void ParseLong(eastl::basic_string<char, eastl::allocator>&, void*);    // 0x00692ff0
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);   // 0x00693090
+void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
+void ClearBuffer(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00692fb0
+void NoOp();                                                            // 0x00c2e4e0
+bool WriteUint32Value(ISerializer*, unsigned int const*);               // 0x00572840
+namespace SP { bool AlwaysTrue(); }                                     // 0x00b1fbf0
+namespace Ns00ae9490 { struct Vec12; void write_vec(void*, Vec12*); }   // 0x00ae9e60
+namespace Ns00aea5d0 { struct CWriter; struct Vec12; bool SerializeList(CWriter*, char const*, Vec12*); }  // 0x00aeacc0
+extern "C" bool FUN_00aeabe0() throw(...);                              // 0x00aeabe0
+namespace Simulator {
+bool Valid_00b6f550(unsigned int, ::IRefLite**);                        // 0x00b6f550
+bool Valid_00b6f860(unsigned int, ::ARCObj**);                          // 0x00b6f860
+}
 // ---- items of slice s01315a50 end
 
 // ---- items of slice s01313370 begin (verbatim: InitCommAttributes' callbacks and table)
@@ -933,13 +930,7 @@ namespace Simulator {
 extern "C" bool FUN_00ae9dd0(ISerializerReadStream* pStream, void* pData) throw(...);   // 0x00ae9dd0
 }
 namespace Simulator {
-bool Read_00aeabe0(ISerializerReadStream* pStream, void* pData);   // 0x00aeabe0
-}
-namespace Simulator {
 extern "C" bool FUN_00aca730(ISerializerWriteStream* pStream, void* pData) throw(...); // 0x00aca730
-}
-namespace Simulator {
-extern "C" bool FUN_00b6f860() throw(...);   // 0x00b6f860
 }
 namespace Simulator {
 extern "C" bool FUN_00c6c390(void* pData, const char* pName, int depth) throw(...);   // 0x00c6c390
@@ -956,8 +947,8 @@ namespace Simulator {
 namespace Simulator {
 void InitCommAttributes()
 {
-    ADD_COMM(0, "mCurrentCommEvent", 0x0361c378, 0x20, FUN_00ae9dd0, FUN_00bca960, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f550, ToXmlObjectPtr)
-    ADD_COMM(1, "mListCommEvents",   0x0361c379, 0x24, Read_00aeabe0, FUN_00aca730, ReadText_00c2e4e0, WriteText_00692fb0, FUN_00b6f860, FUN_00c6c390)
+    ADD_COMM(0, "mCurrentCommEvent", 0x0361c378, 0x20, FUN_00ae9dd0, FUN_00bca960, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&Valid_00b6f550, ToXmlObjectPtr)
+    ADD_COMM(1, "mListCommEvents",   0x0361c379, 0x24, (ReadFunction_t)&FUN_00aeabe0, FUN_00aca730, (ReadTextFunction_t)&NoOp, (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&Valid_00b6f860, FUN_00c6c390)
 }
 }  // namespace Simulator
 
@@ -971,12 +962,12 @@ void InitCommEventAttributes()
     ADD(3,  "mPlanetKey", 0x037add3d, 0x34, UINT_ATTR(UInt_mPlanetKey))
     ADD(4,  "mFileID", 0x037add3e, 0x38, INT_ATTR(Int_mFileID))
     ADD(5,  "mDialogID", 0x037add3f, 0x3c, INT_ATTR(Int_mDialogID))
-    ADD(6,  "mpMission", 0x037add40, 0x40, PTR_ATTR(cMission, (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00ae97b0, FUN_00bca960, FUN_00b6f550))
+    ADD(6,  "mpMission", 0x037add40, 0x40, PTR_ATTR(cMission, (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00ae97b0, FUN_00bca960, (ValidateFunction_t)&Valid_00b6f550))
     ADD(7,  "mPriority", 0x037add41, 0x44, INT_ATTR(Int_mPriority))
-    ADD(8,  "mpTargetCity", 0x037add43, 0x24, PTR_ATTR(cCity, Simulator::Read_00ae9e00_s01357f40, FUN_00bca960, FUN_00b6f550))
-    ADD(9,  "mpSourceCity", 0x037add44, 0x20, PTR_ATTR(cCity, Simulator::Read_00ae9e00_s01357f40, FUN_00bca960, FUN_00b6f550))
-    ADD(10, "mpTargetCivilization", 0x037add45, 0x2c, PTR_ATTR(cCivilization, ReadObjectPtr_901f1362, FUN_00bca960, FUN_00b6f550))
-    ADD(11, "mpSourceCivilization", 0x037add46, 0x28, PTR_ATTR(cCivilization, ReadObjectPtr_901f1362, FUN_00bca960, FUN_00b6f550))
+    ADD(8,  "mpTargetCity", 0x037add43, 0x24, PTR_ATTR(cCity, Simulator::Read_00ae9e00_s01357f40, FUN_00bca960, (ValidateFunction_t)&Valid_00b6f550))
+    ADD(9,  "mpSourceCity", 0x037add44, 0x20, PTR_ATTR(cCity, Simulator::Read_00ae9e00_s01357f40, FUN_00bca960, (ValidateFunction_t)&Valid_00b6f550))
+    ADD(10, "mpTargetCivilization", 0x037add45, 0x2c, PTR_ATTR(cCivilization, ReadObjectPtr_901f1362, FUN_00bca960, (ValidateFunction_t)&Valid_00b6f550))
+    ADD(11, "mpSourceCivilization", 0x037add46, 0x28, PTR_ATTR(cCivilization, ReadObjectPtr_901f1362, FUN_00bca960, (ValidateFunction_t)&Valid_00b6f550))
     ADD(12, "mbVisibleInGalaxy", 0x037add47, 0x30, BOOL_ATTR)
     ADD(13, "mDynamicResponses", 0x037add42, 0x50, LIST_ATTR)
     ADD(14, "mDuration", 0x037add48, 0x48, UINT2_ATTR(UInt_mDuration))

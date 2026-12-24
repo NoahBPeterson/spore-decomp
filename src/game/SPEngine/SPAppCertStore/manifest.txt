@@ -1,4 +1,4 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPAppCertStore.cpp  ?GetRandom@@YGPAUcRandom@@PBDHH@Z  007c7870  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPAppCertStore.cpp  ?BitLengthInit@cBitLength@@QAEXHI@Z  007c7770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPAppCertStore.cpp  ?Init@cRandom@@QAEXPBEI@Z  007c7770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPAppCertStore.cpp  ?Seed@cRandom@@QAE_NPBD@Z  007c77e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -24,7 +24,8 @@ using EA::ResourceMan::Key;
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_14613b8[];   // IListener vftable
 extern void* g_SerCollection_vftable[];       // 0x1446abc
-extern void* g_hashEmptyBucketArray[];        // 0x154df28 (eastl gpEmptyBucketArray)
+namespace eastl { extern void* gpEmptyBucketArray[]; }  // 0x154df28
+void __fastcall FreeArrayBlock(void** block);          // 0x007a41a0
 extern const wchar_t g_emptyWString[] = L"***";        // 0x13fe144
 
 struct WString16b {
@@ -46,7 +47,7 @@ struct SerHashtable {                         // eastl::hashtable<uint, AutoRefC
     SerHashtable() : mnBucketCount(0), mnElementCount(0) { reset_lose_memory(); }
     void reset_lose_memory() {
         mnBucketCount = 1;
-        mpBucketArray = g_hashEmptyBucketArray;
+        mpBucketArray = eastl::gpEmptyBucketArray;
         mnElementCount = 0;
         mRehashPolicy.mnNextResize = 0;
     }
@@ -305,7 +306,7 @@ bool SerCollection_s0099_9110::Reload()
             ((WideStr*)&str)->DeallocateSelf();
             if (stream != 0)
               VF(stream, 8, void(__thiscall*)(void*))(stream);
-            ((SpVecDtor*)&vec)->Destroy();
+            FreeArrayBlock((void**)&vec);
             return true;
           }
           ((WideStr*)&str)->DeallocateSelf();

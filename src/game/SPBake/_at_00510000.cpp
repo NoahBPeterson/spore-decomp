@@ -197,7 +197,7 @@ struct PaintSystemObj : Base0, SimBaseP {                 // final vtbls 0x013f1
 };
 template <class T> struct IPtr51 {
     T* mpObject;
-    void Reset() { if (mpObject) mpObject->Release(); }
+    void Reset() { if (mpObject) ((Resource_s0040_4660::ThreadedObject_s0040_4660*)mpObject)->Resource_s0040_4660::ThreadedObject_s0040_4660::Release(); }
 };
 struct ThreadedResBase51 {
     void* vtbl;
@@ -227,7 +227,7 @@ extern const float kPI;                                                         
 extern const float kHalfPI;                                                              // 0x015dd6e0
 
 // ---- s00513930: math, mesh topology, eastl vector/deque<Elem48>
-inline float Sqrt_s513930(float x) { volatile float r = (float)sqrt(x); return r; }
+inline float Sqrt_s513930(float x) { volatile float r = sqrt(x); return r; }
 struct Vector2_s513930 {
     float x, y;
     Vector2_s513930(float x_, float y_) : x(x_), y(y_) {}
@@ -269,8 +269,25 @@ struct MeshAccessor {
     HalfEdge GetOppositePrev(uint32_t e);
 };
 
+// retail callees defined elsewhere
 namespace eastl {
+template <typename T> class vector_s00513930 { public: T* erase(T* first, T* last); };   // SPStarManager.cpp
+}
+struct cCursorByteVec { void Insert(unsigned char* position, unsigned int n, const unsigned char& value); };   // SPSkinnerPaintRender.cpp
+namespace s69_ {
+struct Pod8;
+namespace e { template <class T> struct DequeBase_s00569690 { T** DoAllocatePtrArray(unsigned int n); }; }   // SPObjectTemplateDB.cpp
+}
+namespace Resource_s0040_4660 {
+class ThreadedObject_s0040_4660 {   // SPEditorBaker.cpp
+public:
+    virtual ~ThreadedObject_s0040_4660();
+    virtual int AddRef();
+    virtual int Release();
+};
+}
 
+namespace eastl {
 struct allocator_s513930 { allocator_s513930() {} };
 
 template <bool b> struct CopyChooser_s513930;
@@ -278,7 +295,7 @@ template <> struct CopyChooser_s513930<true> {
     template <typename T>
     static T* do_copy(const T* first, const T* last, T* result)
     {
-        return (T*)memcpy(result, first, (unsigned int)((uint32_t)last - (uint32_t)first)) + (last - first);
+        return (T*)memcpy(result, first, ((uint32_t)last - (uint32_t)first)) + (last - first);
     }
 };
 template <typename I, typename O>
@@ -307,7 +324,7 @@ template <> struct CopyBwdChooser_s513930<true> {
     template <typename T>
     static T* do_copy(const T* first, const T* last, T* resultEnd)
     {
-        return (T*)memmove(resultEnd - (last - first), first, (unsigned int)((uint32_t)last - (uint32_t)first));
+        return (T*)memmove(resultEnd - (last - first), first, ((uint32_t)last - (uint32_t)first));
     }
 };
 template <typename I, typename O>
@@ -347,7 +364,7 @@ public:
     void resize(unsigned int n, const T& value);
     void DoInsertValue(T* position, const T& value);
     void DoInsertValues(T* position, unsigned int n, const T& value);
-    void insert(T* position, unsigned int n, const T& value) { DoInsertValues(position, n, value); }
+    void insert(T* position, unsigned int n, const T& value) { ((cCursorByteVec*)this)->Insert(position, n, value); }
     unsigned int GetNewCapacity(unsigned int c) { return (c > 0) ? (2 * c) : 1; }
     T* DoAllocate(unsigned int n) { return n ? (T*)EASTL_Allocate(mAllocator, n * sizeof(T), 4, 0) : 0; }
     void Free(void* p) { void* q = p; operator delete[](q); }
@@ -527,7 +544,7 @@ inline void CopyBackward(Elem28_s514910* first, Elem28_s514910* last, Elem28_s51
     const bool bHasTrivialAssign = false;
     const bool bIsPointer = false;
     const bool bIsTrivial = true;
-    memmove(dest - (last - first), first, (uint32_t)((char*)last - (char*)first));
+    memmove(dest - (last - first), first, ((char*)last - (char*)first));
 }
 inline void fill(Elem28_s514910* first, Elem28_s514910* last, const Elem28_s514910& value)
 {
@@ -536,7 +553,7 @@ inline void fill(Elem28_s514910* first, Elem28_s514910* last, const Elem28_s5149
 }
 inline Elem28_s514910* UninitCopyImpl(const Elem28_s514910* first, const Elem28_s514910* last, Elem28_s514910* dest)
 {
-    return (Elem28_s514910*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
+    return (Elem28_s514910*)memcpy(dest, first, ((char*)last - (char*)first)) + (last - first);
 }
 inline Elem28_s514910* UninitCopyTrivial(Elem28_s514910* first, Elem28_s514910* last, Elem28_s514910* dest)
 {
@@ -580,9 +597,6 @@ struct Alloc2 {
 };
 
 // ---- s00515000: byte-exact lifted Construct
-struct C_00514e10_s515000 { int FUN_00514e10(); };
-struct C_00515170_s515000 { void FUN_00515170(unsigned int); };
-struct C_0056a240_s515000 { int FUN_0056a240(unsigned int); };
 #pragma pack(push, 1)
 struct Fr0_00515000 {
     int v_l32;
@@ -734,7 +748,7 @@ void eastl::deque_s513930<T>::clear()
 template <typename T>
 void eastl::vector_s513930<T>::resize(unsigned int n, const T& value)
 {
-    if (n > (unsigned int)(mpEnd - mpBegin))
+    if (n > (mpEnd - mpBegin))
         insert(mpEnd, n - (mpEnd - mpBegin), value);
     else
         erase(mpBegin + n, mpEnd);
@@ -755,13 +769,13 @@ void eastl::vector_s513930<T>::DoInsertValue(T* position, const T& value)
         *position = *pValue;
         ++mpEnd;
     } else {
-        const unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nPrevSize = (mpEnd - mpBegin);
         const unsigned int nNewSize = GetNewCapacity(nPrevSize);
         T* const pNewData = DoAllocate(nNewSize);
         T* pNewEnd = eastl::UninitCopy_s513930(mpBegin, position, pNewData);
         ::new (pNewEnd) T(value);
         pNewEnd = eastl::UninitCopy_s513930(position, mpEnd, ++pNewEnd);
-        DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        DoFree(mpBegin, (mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
@@ -776,10 +790,10 @@ void eastl::deque_s513930<T>::DoPushBack(const T& value)
     ScratchSlots<15>();
     T valueSaved(value);
     if (((this->mItEnd.mpCurrentArrayPtr - this->mpPtrArray) + 1) >= this->mnPtrArraySize)
-        this->DoReallocPtrArray(1, 1);
-    this->mItEnd.mpCurrentArrayPtr[1] = this->DoAllocateSubarray();
+        ((Alloc2*)this)->DoReallocPtrArray(1, 1);
+    this->mItEnd.mpCurrentArrayPtr[1] = (T*)((DequeBase_s514910<Elem48_s514910>*)this)->DoAllocateSubarray();
     ::new (this->mItEnd.mpCurrent) T(valueSaved);
-    this->mItEnd.SetSubarray(this->mItEnd.mpCurrentArrayPtr + 1);
+    ((DequeIter_s514910<Elem48_s514910>*)&this->mItEnd)->SetSubarray((Elem48_s514910**)(this->mItEnd.mpCurrentArrayPtr + 1));
     this->mItEnd.mpCurrent = this->mItEnd.mpBegin;
 }
 
@@ -808,11 +822,11 @@ template class eastl::deque_s513930<eastl::Elem48_s513930>;
 // @ 0x00514910
 void Vec28_s514910::DoInsertValues(Elem28_s514910* position, uint32_t n, const Elem28_s514910& value)
 {
-    if (n <= (uint32_t)(mpCap - mpEnd)) {
+    if (n <= (mpCap - mpEnd)) {
         if (n > 0) {
             Elem28_s514910 temp;
             memcpy(&temp, &value, sizeof(temp));
-            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            const uint32_t nExtra = (mpEnd - position);
             Elem28_s514910* const pEnd = mpEnd;
             if (n < nExtra) {
                 v28_514910::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
@@ -828,14 +842,14 @@ void Vec28_s514910::DoInsertValues(Elem28_s514910* position, uint32_t n, const E
             }
         }
     } else {
-        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nPrevSize = (mpEnd - mpBegin);
         const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
         const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
         Elem28_s514910* const pNewData = nNewSize ? (Elem28_s514910*)EASTL_Allocate(&mAlloc, nNewSize * sizeof(Elem28_s514910), 4, 0) : 0;
         Elem28_s514910* pNewEnd = v28_514910::UninitCopyTrivial(mpBegin, position, pNewData);
         v28_514910::uninitialized_fill_n_ptr(pNewEnd, n, value);
         pNewEnd = v28_514910::UninitCopyTrivial(position, mpEnd, pNewEnd + n);
-        v28_514910::DoFree(mpBegin, (uint32_t)(mpCap - mpBegin));
+        v28_514910::DoFree(mpBegin, (mpCap - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCap = pNewData + nNewSize;
@@ -854,13 +868,13 @@ template Elem48_s514910* DequeBase_s514910<Elem48_s514910>::DoAllocateSubarray()
 // @ 0x00514E40
 void Alloc2::DoReallocPtrArray(unsigned int nAdditionalCapacity, int allocationSide)
 {
-    const unsigned int nSubarrays = (unsigned int)(mItEnd.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr) + 1;
+    const unsigned int nSubarrays = (mItEnd.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr) + 1;
     const unsigned int nRequiredCapacity = nSubarrays + nAdditionalCapacity;
     void** pPtrArrayBegin;
 
     if (mnPtrArraySize <= nRequiredCapacity * 2) {
         const unsigned int nNewPtrArraySize = mnPtrArraySize + MaxOf_s514e40(mnPtrArraySize, nAdditionalCapacity) + 2;
-        void** const pNewPtrArray = DoAllocatePtrArray(nNewPtrArraySize);
+        void** const pNewPtrArray = (void**)((s69_::e::DequeBase_s00569690<s69_::Pod8>*)this)->DoAllocatePtrArray(nNewPtrArraySize);
         pPtrArrayBegin = pNewPtrArray + (mItBegin.mpCurrentArrayPtr - mpPtrArray) + (allocationSide ? 0 : nAdditionalCapacity);
         if (mpPtrArray)
             memcpy(pPtrArrayBegin, mItBegin.mpCurrentArrayPtr, (char*)(mItEnd.mpCurrentArrayPtr + 1) - (char*)mItBegin.mpCurrentArrayPtr);
@@ -875,8 +889,8 @@ void Alloc2::DoReallocPtrArray(unsigned int nAdditionalCapacity, int allocationS
             memmove(pPtrArrayBegin + nSubarrays - (mItEnd.mpCurrentArrayPtr + 1 - mItBegin.mpCurrentArrayPtr),
                     mItBegin.mpCurrentArrayPtr, (char*)(mItEnd.mpCurrentArrayPtr + 1) - (char*)mItBegin.mpCurrentArrayPtr);
     }
-    mItBegin.SetSubarray(pPtrArrayBegin);
-    mItEnd.SetSubarray(pPtrArrayBegin + nSubarrays - 1);
+    ((DequeIter_s514910<Elem48_s514910>*)&mItBegin)->SetSubarray((Elem48_s514910**)pPtrArrayBegin);
+    ((DequeIter_s514910<Elem48_s514910>*)&mItEnd)->SetSubarray((Elem48_s514910**)pPtrArrayBegin + nSubarrays - 1);
 }
 
 // @ 0x00515000
@@ -884,23 +898,23 @@ void Alloc2::DoReallocPtrArray(unsigned int nAdditionalCapacity, int allocationS
 void D_00515000::FUN_00515000(int a4)
 {
     Fr0_00515000 fb;
-    fb.v_l24 = (int)(int)((int)((unsigned int)a4 >> 2) + 1);
+    fb.v_l24 = (((unsigned int)a4 >> 2) + 1);
     fb.v_l8 = 8;
     fb.v_l28 = fb.v_l24 + 2;
-    fb.v_l32 = (int)(int)((unsigned int)fb.v_l8 < (unsigned int)fb.v_l28 ? (int)&fb.v_l28 : (int)&fb.v_l8);
-    *(int*)((char*)(int)this + 4) = (int)(int)*(int*)(char*)fb.v_l32;
-    *(int*)(char*)(int)this = (int)((C_0056a240_s515000*)(int)this)->FUN_0056a240((unsigned int)(int)*(int*)((char*)(int)this + 4));
-    fb.v_l16 = (int)(int)((int)*(int*)(char*)(int)this + (int)((int)((unsigned int)(int)((int)*(int*)((char*)(int)this + 4) - fb.v_l24) >> 1) << 2));
+    fb.v_l32 = ((unsigned int)fb.v_l8 < (unsigned int)fb.v_l28 ? (int)&fb.v_l28 : (int)&fb.v_l8);
+    *(int*)((char*)this + 4) = *(int*)fb.v_l32;
+    *(int*)this = (int)((s69_::e::DequeBase_s00569690<s69_::Pod8>*)this)->DoAllocatePtrArray(*(int*)((char*)this + 4));
+    fb.v_l16 = (*(int*)this + (((unsigned int)(*(int*)((char*)this + 4) - fb.v_l24) >> 1) << 2));
     fb.v_l20 = fb.v_l16 + (fb.v_l24 << 2);
     fb.v_l12 = fb.v_l16;
     while ((unsigned int)fb.v_l12 < (unsigned int)fb.v_l20) {
-        *(int*)(char*)fb.v_l12 = ((C_00514e10_s515000*)(int)this)->FUN_00514e10();
+        *(int*)fb.v_l12 = (int)((DequeBase_s514910<Elem48_s514910>*)this)->DoAllocateSubarray();
         fb.v_l12 = fb.v_l12 + 4;
     }
-    ((C_00515170_s515000*)((int)this + 8))->FUN_00515170((unsigned int)fb.v_l16);
-    *(int*)((char*)(int)this + 8) = (int)(int)*(int*)((char*)(int)this + 12);
-    ((C_00515170_s515000*)((int)this + 24))->FUN_00515170((unsigned int)(fb.v_l20 - 4));
-    *(int*)((char*)(int)this + 24) = (int)(int)((int)((int)(unsigned int)((unsigned int)a4 % (unsigned int)4) * 72) + (int)*(int*)((char*)(int)this + 28));
+    ((DequeIter_s514910<Elem48_s514910>*)((int)this + 8))->SetSubarray((Elem48_s514910**)fb.v_l16);
+    *(int*)((char*)this + 8) = *(int*)((char*)this + 12);
+    ((DequeIter_s514910<Elem48_s514910>*)((int)this + 24))->SetSubarray((Elem48_s514910**)(fb.v_l20 - 4));
+    *(int*)((char*)this + 24) = ((((unsigned int)a4 % 4u) * 72) + *(int*)((char*)this + 28));
     return;
 }
 
@@ -949,7 +963,7 @@ Elem28_s514910** Fill7_s514910(Elem28_s514910** out, Elem28_s514910* dst, unsign
 float RandomOwner::RandomFloat()
 {
     uint64_t next = (uint64_t)mSeed * 0x41c64e6d + 0x3039;
-    mSeed = (uint32_t)next;
+    mSeed = next;
     return (float)(int)(next >> 16) * 2.3283064e-10f + 0.5f;
 }
 
@@ -1082,7 +1096,7 @@ Bitmap::Bitmap(int w, int h, int fill)
 {
     *(void**)this = &g_vtblBca4;
     *(void**)((char*)this + 0x18) = &g_vtblBcb8;
-    void* buf = operator new[]((unsigned)(w * h * 4), "Graphics", 0, 0, 0, 0);
+    void* buf = operator new[](w * h * 4, "Graphics", 0, 0, 0, 0);
     *(void**)((char*)this + 0x28) = buf;
     *(int*)((char*)this + 0x24) = 2;
     Memset32((unsigned int*)(*(void**)((char*)this + 0x28)), fill, w * h);
@@ -1094,11 +1108,11 @@ void Sampler::Sample(float t, SrcA* a, int p4, int p5, S6* p6, OutB* p7)
 {
     struct H {
         struct IV : ItemVec {
-            __forceinline unsigned sz() const { return (unsigned)(mEnd - mBegin); }
+            __forceinline unsigned sz() const { return mEnd - mBegin; }
         };
         static __forceinline unsigned Id(unsigned x) { return x; }
         static __forceinline RC** Begin(Sampler* s) { return s->mItems.mBegin; }
-        static __forceinline float GetT(Singleton* s) { return s->Func5169d0(); }
+        static __forceinline float GetT(RandomOwner* s) { return s->RandomFloat(); }
         static __forceinline Tbl* GetTbl(Singleton* s) { return s->tbl; }
         static __forceinline float* GetValues(SrcA* a) { return a->values; }
         static __forceinline SrcInner* GetInner(SrcA* a) { return a->inner; }
@@ -1128,7 +1142,7 @@ void Sampler::Sample(float t, SrcA* a, int p4, int p5, S6* p6, OutB* p7)
         }
     }
     if (mFlags & 4)
-        t = H::GetT((Singleton *)GetSetting8());
+        t = H::GetT((RandomOwner *)GetSetting8());
     H::Pad2();
     if (fa8) p7->f9c = fa8;
     if (fa9) p7->fa0 = fa9;

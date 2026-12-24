@@ -21,8 +21,24 @@ namespace SP { class cIMaterialManager; }
 namespace SP { ::SP::cIMaterialManager* MaterialManager(); }  // 0x0067dd70
 
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
-struct IUniverseCtx { bool IsSlotSet(); };
-IUniverseCtx* __stdcall FUN_01046fc0(int which);          // 0x01046fc0
+namespace SP { namespace cStarMap { void* Instance(); } }  // 0x01046fc0
+namespace SP { class cStarManager; cStarManager* StarManager(); }  // 0x00b3d2a0
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    int GetEmpireByID(unsigned int id);  // 0x00ba9370
+};
+struct cSPColorRGB_s00c3_2980 { float r, g, b; };
+namespace SP { class cEmpire_s00c3_2980 {  // defined in SPGonzago/SPEmpire.cpp
+public:
+    cSPColorRGB_s00c3_2980 GetColor();  // 0x00c32cd0
+}; }
+namespace s00547e90 { struct IntVec_5481d0 {  // defined in SPBake/SPFeedXml.cpp
+    void DoInsertValue(int* pos, int const& value);  // 0x005481d0
+}; }
+namespace eastl {
+template <class T> struct less_s554f20 { bool operator()(const T& a, const T& b) const { return a < b; } };
+template <class ForwardIterator, class T, class Compare>
+ForwardIterator lower_bound(ForwardIterator first, ForwardIterator last, const T& value, Compare compare);  // 0x00555a20
+}
 struct ViewerHolder {
     void* mpUnk0;          // +0x00
     SP::cViewer* mpViewer; // +0x04
@@ -33,7 +49,6 @@ typedef unsigned int       u32;
 typedef signed int         i32;
 #define MOPS(p) ((COps*)(p))
 static inline void** vtbl(const void* p) { return *(void***)p; }
-void* FUN_01046fc0();                                  // 0x01046fc0
 extern "C" i32   __cdecl   FUN_006dde90(int n, void** out, void* a, void* b) throw(...); // 0x006dde90
 void  __cdecl   FUN_006ddee0();                        // 0x006ddee0
 void  __cdecl   FUN_006ddef0(void* mesh);              // 0x006ddef0
@@ -43,7 +58,6 @@ struct COps
     u8  FUN_00bb9c00();                    // 0x00bb9c00
     u8  FUN_00c31c50();                    // 0x00c31c50
     u8  FUN_00c31bc0();                    // 0x00c31bc0
-    u8  FUN_01044bf0(void* civ);           // 0x01044bf0
     u8  IsSlotSet(u32 arg);             // 0x010449e0
     void FUN_00c32cd0(float* out);         // 0x00c32cd0
     void* FUN_00c308d0();                  // 0x00c308d0
@@ -72,7 +86,6 @@ typedef unsigned __int64   u64;
 #define MOPS_s00fe_b120(p) ((cStarMap_s0104_4360*)(p))
 void* __stdcall FUN_00b3d2a0(void* arg);               // 0x00b3d2a0
 i32   __cdecl   atexit(void (*fn)(void));              // 0x011e07ef
-u32*  __cdecl   FUN_00555a20(u32* begin, u32* end, u32* value, u8 flag); // 0x00555a20
 namespace SP { struct cStarMap_s0104_4360
 {
     u8  FUN_00bb9c00();                    // 0x00bb9c00
@@ -82,17 +95,14 @@ namespace SP { struct cStarMap_s0104_4360
     u8  FUN_00c31bc0();                    // 0x00c31bc0
     u8  FUN_00e18c70();                    // 0x00e18c70
     u8  FUN_00feba90();                    // 0x00feba90
-    u8  FUN_01044bf0(void* civ);           // 0x01044bf0
+    int FUN_01044bf0(struct cCivData_s0104_4360* civ);  // 0x01044bf0
     bool IsSlotSet(int arg);             // 0x010449e0
     i32  FUN_00dd5d80(u32 a, u32 b);       // 0x00dd5d80
     void FUN_00dd6d10(u32 a, u32 b);       // 0x00dd6d10
     void FUN_00695b40(void* a, void* b, void* c); // 0x00695b40
-    void FUN_00c32cd0(float* out);         // 0x00c32cd0
-    void FUN_005481d0(u32* pos, u32* value);  // 0x005481d0
     void FUN_00bc3110();                   // 0x00bc3110
     void FUN_00bb1080();                   // 0x00bb1080
     void FUN_00e25bd0(void* begin, void* end); // 0x00e25bd0
-    u32  FUN_00ba9370();                   // 0x00ba9370
     i32  FUN_00c317a0();                   // 0x00c317a0
     void* FUN_00c8b360();                  // 0x00c8b360
     float* FUN_005c65e0();                 // 0x005c65e0
@@ -136,9 +146,9 @@ void __fastcall FUN_00feb060(ViewerHolder* self)
 bool __stdcall FUN_00feb0b0(uint32_t empireID)
 {
     SP::GetPlayerEmpireID();
-    if (((IUniverseCtx*)FUN_01046fc0(1))->IsSlotSet())
+    if (((SP::cStarMap_s0104_4360*)SP::cStarMap::Instance())->IsSlotSet(1))
         return true;
-    if (((IUniverseCtx*)FUN_01046fc0(0))->IsSlotSet()) {
+    if (((SP::cStarMap_s0104_4360*)SP::cStarMap::Instance())->IsSlotSet(0)) {
         if (empireID == (uint32_t)(size_t)SP::GetPlayerEmpire())
             return true;
     }
@@ -170,20 +180,20 @@ void FUN_00feb120(void* mesh, void* civA, void* civB, float* dir, float t, u8 fl
     float length = (float)sqrt((double)(dz * dz + (dy * dy + dx * dx)));
 
     u8 flagA = 0;
-    if (MOPS_s00fe_b120(FUN_01046fc0())->FUN_01044bf0(civA) != 0)
+    if (MOPS_s00fe_b120(SP::cStarMap::Instance())->FUN_01044bf0((SP::cCivData_s0104_4360*)civA) != 0)
     {
         if (flags == 0 && MOPS_s00fe_b120(civA)->FUN_00bb9c00() == 0 &&
-            *(u8*)FUN_01046fc0() == 0)
+            *(u8*)SP::cStarMap::Instance() == 0)
             flagA = 0;
         else
             flagA = 0xff;
     }
 
     u8 flagB = 0;
-    if (MOPS_s00fe_b120(FUN_01046fc0())->FUN_01044bf0(civB) != 0)
+    if (MOPS_s00fe_b120(SP::cStarMap::Instance())->FUN_01044bf0((SP::cCivData_s0104_4360*)civB) != 0)
     {
         if (flags == 0 && MOPS_s00fe_b120(civB)->FUN_00bb9c00() == 0 &&
-            *(u8*)FUN_01046fc0() == 0)
+            *(u8*)SP::cStarMap::Instance() == 0)
             flagB = 0;
         else
             flagB = 0xff;
@@ -308,18 +318,17 @@ void cEmpireLayer_s00fe_b120::DrawEmpire(void* empire, void* mesh)
 
         if (MOPS_s00fe_b120((void*)a)->FUN_00bb9c00() == 0 &&
             MOPS_s00fe_b120((void*)b)->FUN_00bb9c00() == 0 &&
-            *(u8*)FUN_01046fc0() == 0 &&
+            *(u8*)SP::cStarMap::Instance() == 0 &&
             colorEnabled == 0)
             continue;
 
         if (!drew)
         {
-            float color[3];
-            MOPS_s00fe_b120(empire)->FUN_00c32cd0(color);
+            cSPColorRGB_s00c3_2980 color = ((SP::cEmpire_s00c3_2980*)empire)->GetColor();
             *(u32*)0x16f9528 = *(u32*)0x16f9528 | 0x10;
-            *(float*)0x16f96a8 = color[0];
-            *(float*)0x16f96ac = color[1];
-            *(float*)0x16f96b0 = color[2];
+            *(float*)0x16f96a8 = color.r;
+            *(float*)0x16f96ac = color.g;
+            *(float*)0x16f96b0 = color.b;
             *(float*)0x16f96b4 = *(float*)0x1485720;
             FUN_006dde30(3, 10, mat);
             drew = true;
@@ -391,14 +400,13 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
     {
         void* entry = *(void**)(*(u32*)0x16dabfc + i * 4);
         u32 avatar = ((u32)((SP::cGameNounManager*)MOPS_s00fe_b120(entry))->GetAvatar());
-        u8 flag = *(u8*)0x16dabf8;
-
-        u32* pos = FUN_00555a20(*(u32**)0x16dabe4, *(u32**)0x16dabe8, &avatar, flag);
+        u32* pos = eastl::lower_bound(*(u32**)0x16dabe4, *(u32**)0x16dabe8, avatar,
+                                       *(eastl::less_s554f20<u32>*)0x16dabf8);
         if (pos == *(u32**)0x16dabe8)
         {
             if (pos == *(u32**)0x16dabec)
             {
-                MOPS_s00fe_b120((void*)0x16dabe4)->FUN_005481d0(pos, &avatar);
+                ((s00547e90::IntVec_5481d0*)0x16dabe4)->DoInsertValue((int*)pos, (int&)avatar);
             }
             else
             {
@@ -408,7 +416,7 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
         }
         else if (avatar < *pos)
         {
-            MOPS_s00fe_b120((void*)0x16dabe4)->FUN_005481d0(pos, &avatar);
+            ((s00547e90::IntVec_5481d0*)0x16dabe4)->DoInsertValue((int*)pos, (int&)avatar);
         }
     }
 
@@ -416,15 +424,14 @@ void cEmpireLayer_s00fe_b120::DrawLayer(void* arg1, u32 layer, SP::cViewer** vie
     for (i32 i = 0; i < n; i++)
     {
         u32 id = (*(u32**)0x16dabe4)[i];
-        void* star = FUN_00b3d2a0((void*)id);
-        void* emp = (void*)MOPS_s00fe_b120(star)->FUN_00ba9370();
+        void* emp = (void*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(id);
 
         SP::GetPlayerEmpireID();
 
         bool draw = false;
-        if (MOPS_s00fe_b120(FUN_01046fc0())->IsSlotSet(1) != 0)
+        if (MOPS_s00fe_b120(SP::cStarMap::Instance())->IsSlotSet(1) != 0)
             draw = true;
-        else if (MOPS_s00fe_b120(FUN_01046fc0())->IsSlotSet(id) != 0 &&
+        else if (MOPS_s00fe_b120(SP::cStarMap::Instance())->IsSlotSet(id) != 0 &&
                  SP::GetPlayerEmpire() == emp)
             draw = true;
 

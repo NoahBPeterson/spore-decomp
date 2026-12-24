@@ -1,1 +1,4 @@
 016e7c78 g_voices
+016e7c24 g_tick
+016e805c g_orderFlag
+016e7bfb g_voiceMode

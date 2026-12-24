@@ -95,19 +95,15 @@ virtual void v8c();
     virtual void v90();
     virtual void v94(void* arg);                  // 0x94
 };
-bool     __cdecl EAIO_WriteUint32(void* stream, void* v, int a, int b);  // 0x0093aa70
+namespace EA { namespace IO { bool WriteUint32(IStream* stream, const uint32_t* data, uint32_t count, int endian); } }  // 0x0093aa70
+namespace SP { struct cGameData_s00b1_81d0 { cGameData_s00b1_81d0(); }; }  // cGameData as SPGameData.cpp defines it
+struct SpatialObjS_s00b308f0 { SpatialObjS_s00b308f0(); };  // cSpatialObject as SPSpatialObject.cpp defines it
 struct GameDataBase {                       // cGameData
-    void  Ctor();                           // 0x00b18660
     bool  Write(void* s);                   // 0x00b18590
     bool  Read(void* s);                    // 0x00b18600
 };
 struct SpatialBase {                        // cSpatialObject
-    void  Ctor();                           // 0x00c89630
     bool  Read(void* s);                    // 0x00c88b00
-};
-struct VarListSerializer {                  // cVarListSerializer
-    void* Ctor(void* owner, void* n, uint32_t id);   // 0x00692f90
-    bool  SerializeIn(void* s);                      // 0x00693e10
 };
 struct ColonyTuning {                       // cSPSpaceColonyTuning
     float GetTerritoryRadius();             // 0x01029820
@@ -172,8 +168,8 @@ extern "C" void* __cdecl memset(void* dst, int val, unsigned int n);   // thunk 
 // @ 0x00beb950
 cCityTerritory* cCityTerritory::ctor()
 {
-    ((GameDataBase*)this)->Ctor();
-    ((SpatialBase*)sub34)->Ctor();
+    ((SP::cGameData_s00b1_81d0*)this)->SP::cGameData_s00b1_81d0::cGameData_s00b1_81d0();
+    ((SpatialObjS_s00b308f0*)sub34)->SpatialObjS_s00b308f0::SpatialObjS_s00b308f0();
     *(void**)sub34      = (void*)g_1468e90;
     m110                = 0;
     m111                = 0;
@@ -306,7 +302,7 @@ bool cCityTerritory::WriteSerializableObjectCheck(void* stream)
     int id = 0xed7fc07;
     void* s = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)stream + 0x20))(stream);
     void* out = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)s + 0x18))(s);
-    EAIO_WriteUint32(out, &id, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)out, (const uint32_t*)&id, 1, 0);
     if (((GameDataBase*)self)->Write(stream)) {
         *ok = 1;
         if (!((SP::cSpatialObject*)(self + 0x34))->SP::cSpatialObject::Write(DbStream(stream))) *ok = 0;
@@ -327,7 +323,7 @@ bool cCityTerritory::WriteSerializableObjectCheck(void* stream)
         loop += 0xe;
         rows--;
     } while (rows != 0);
-    ((VarListSerializer*)(frame.c + 0x14))->Ctor(self, (void*)0x0156f588, 0x1a80d26);
+    ((SP::cVarListSerializer*)(frame.c + 0x14))->SP::cVarListSerializer::cVarListSerializer(self, (SP::cDataSerializerGeneric*)0x0156f588, 0x1a80d26);
     if (*ok) {
         if (((SP::cVarListSerializer*)(frame.c + 0x14))->Serialize(DbStream(stream)))
             return true;
@@ -364,9 +360,9 @@ bool cCityTerritory::PostDataLoad(void* stream)
         loop += 0xe;
         rows--;
     } while (rows != 0);
-    ((VarListSerializer*)(frame.c + 0x14))->Ctor(self, (void*)0x0156f588, 0x1a80d26);
+    ((SP::cVarListSerializer*)(frame.c + 0x14))->SP::cVarListSerializer::cVarListSerializer(self, (SP::cDataSerializerGeneric*)0x0156f588, 0x1a80d26);
     if (*ok) {
-        if (!((VarListSerializer*)(frame.c + 0x14))->SerializeIn(stream)) *ok = 0;
+        if (!((SP::cVarListSerializer*)(frame.c + 0x14))->Serialize(*(SP::cIObjectDatabaseIStream*)stream)) *ok = 0;
     }
     uint32_t old = *(uint32_t*)(self + 0x344);
     *(uint32_t*)(self + 0x344) = 0;

@@ -196,7 +196,6 @@ struct indexSubTable5            // index format 5, size 0x24
     u16* glyphArray;             // +0x20
 };
 namespace retail {
-    int FindBitmapSizeTable(void* self, int xy, void* subtable, void* out); // 0x008c4dc0
 }
 __forceinline int ScaleMetric(int value, int num, int den)
 {
@@ -352,7 +351,7 @@ void Delete_blocClass(int* p)
 }
 
 // @ 0x008c4030
-EBSC* FUN_008c4030(void* mem, T2K_Stream* s)
+extern "C" EBSC* New_ebscClass(void* mem, T2K_Stream* s)
 {
 	int tag = ReadInt32(s);
 	if ((u32)(tag - 0x20000) > 0xffff)
@@ -430,7 +429,7 @@ static int FintBestSubstitute(blocClass* self, u16 x, u16 y)
 }
 
 // @ 0x008c4dc0
-int FindBitmapSizeTable(void* selfv, int xy, void* subtable, void* out)
+__declspec(noinline) int FindBitmapSizeTable(void* selfv, int xy, void* subtable, void* out)
 {
 	char* self = (char*)selfv;
 	int   x = (u16)xy;
@@ -513,7 +512,7 @@ int FindBitmapSizeTable(void* selfv, int xy, void* subtable, void* out)
 void GetFontWideSbitMetrics(void* self, void* subtable, int yppem, int xppem, FontWideMetrics* hor, FontWideMetrics* ver)
 {
     SbitSizeQuery siz;
-    bitmapSizeTable* t = (bitmapSizeTable*)retail::FindBitmapSizeTable(self, xppem, subtable, &siz);
+    bitmapSizeTable* t = (bitmapSizeTable*)::FindBitmapSizeTable(self, xppem, subtable, &siz);
     if (t == 0) {
         hor->valid = 0;
         ver->valid = 0;
@@ -574,7 +573,7 @@ void GetFontWideSbitMetrics(void* self, void* subtable, int yppem, int xppem, Fo
 // @ 0x008c5320
 int FindGlyph_blocClass(blocClass* self, void* subtable, int yppem, u16 code, void* unused, SbitGlyphRecord* info, int xppem)
 {
-    bitmapSizeTable* t = (bitmapSizeTable*)retail::FindBitmapSizeTable(self, xppem, subtable, info);
+    bitmapSizeTable* t = (bitmapSizeTable*)::FindBitmapSizeTable(self, xppem, subtable, info);
 
     u32 data = 0;
     u16 imageFormat = 0;

@@ -28,9 +28,10 @@ struct S_009d0c80 { char pad[188]; struct E { char b[4]; } *mBegin; E *mEnd; int
 int S_009d0c80::Count() const { return (int)(mEnd - mBegin); }
 
 // @ 0x00a02b20
-void __cdecl IsPendingGoal(void*, void*);
+struct QueuedBlender_s009f_fa00;
+bool __cdecl IsPendingGoal(QueuedBlender_s009f_fa00* blender, unsigned int goal);
 struct S_00a02b20 { char pad[388]; void* f; void IsSomething(void* a); };
-void S_00a02b20::IsSomething(void* a) { IsPendingGoal(f, a); }
+void S_00a02b20::IsSomething(void* a) { IsPendingGoal((QueuedBlender_s009f_fa00*)f, (unsigned int)a); }
 
 // Callers in SPEditors/SPSubModeAction.cpp use cAnimCreatureHelper::FUN_00a02b20 (bool return) for this
 // function; provide that spelling here so the reference resolves to the same code.

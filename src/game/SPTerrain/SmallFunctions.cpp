@@ -19,8 +19,9 @@ struct RefObj {
 };
 
 // @ 0x00f48af0
-extern unsigned int g_016c8ebc;
-void FUN_00f48af0(unsigned int p0) { g_016c8ebc = p0; }
+namespace SP { class cTerrainSphere; }
+extern SP::cTerrainSphere* gActiveTerrainSphere;   // 0x016c8ebc
+void FUN_00f48af0(unsigned int p0) { gActiveTerrainSphere = reinterpret_cast<SP::cTerrainSphere*>(p0); }
 
 // @ 0x00f67890
 #pragma pack(push, 1)

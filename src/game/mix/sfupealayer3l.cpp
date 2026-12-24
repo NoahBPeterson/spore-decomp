@@ -50,7 +50,7 @@ struct Patch19 {             // patch/params argument of the init functions
 struct Codec {               // decoder instance (this = Dec19::codec)
     int  FUN_01156df0(void** out, int n);          // 0x1156df0
     int FUN_01156dd0();                           // 0x1156dd0
-    void FUN_01156d70(void* p, int n, void* q);    // 0x1156d70
+    int FUN_01156d70(int p, int n, int q);       // 0x1156d70
     void FUN_01157410();                           // 0x1157410
     void FUN_01157430();                           // 0x1157430
 };
@@ -74,7 +74,7 @@ static __forceinline void StartCodec_01141c30(SndFilter* filter, const Patch19* 
     filter->f30 = patch->f04;
     filter->f28 = patch->f10;
     filter->f2c = patch->f14;
-    ((Codec*)gCurrentDecoder->codec)->FUN_01156d70((void*)patch->f00, 0x7fffffff, (void*)filter->f28);
+    ((Codec*)gCurrentDecoder->codec)->FUN_01156d70((int)patch->f00, 0x7fffffff, (int)filter->f28);
 }
 // @ 0x01141c30
 extern "C" int FUN_01141a90(SndFilter* f, int n, int unused, void* buf);   // 0x01141a90 (no module: stays in the slice)

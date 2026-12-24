@@ -35,7 +35,6 @@ struct Collection
 	int        mCapacity;    // +0x18
 
 	void      FUN_01133a80(CollNode* n);       // 0x01133a80
-	bool      FUN_01133ad0(int add);           // 0x01133ad0
 	bool      FUN_01133bd0(void* userdata);    // 0x01133bd0
 	void      FUN_01133c30(int* slot);         // 0x01133c30
 };
@@ -64,7 +63,7 @@ inline void ListDStack::Push(ListDNode* node)
 inline Collection::ItemNode* Collection::NodeBlockHeader::GetNodeArray() { return (ItemNode*)(this + 1); }
 } } }
 // @ 0x01133ad0
-bool rw::audio::core::Collection::AddCapacity(int count)
+__declspec(noinline) bool rw::audio::core::Collection::AddCapacity(int count)
 {
 	bool failed = true;
 	const int capacity = mCapacity + count;
@@ -149,7 +148,7 @@ bool Collection::FUN_01133bd0(void* userdata)
 	bool r = false;
 	if (c->mFreeHead == 0)
 	{
-		r = FUN_01133ad0(c->mSize + 1);
+		r = ((rw::audio::core::Collection*)this)->AddCapacity(c->mSize + 1);
 		if (r)
 			return r;
 	}
@@ -232,7 +231,7 @@ bool __fastcall FUN_01133c90(Collection* c)
 					bool grewFree = false;
 					if (c->mFreeHead == 0)
 					{
-						if ((char)c->FUN_01133ad0(c->mSize + 1) != 0)
+						if ((char)((rw::audio::core::Collection*)c)->AddCapacity(c->mSize + 1) != 0)
 							grewFree = true;
 					}
 					if (!grewFree)

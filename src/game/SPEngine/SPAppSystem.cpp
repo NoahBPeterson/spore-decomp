@@ -55,6 +55,8 @@ using EA::Messaging::Server;
 #include "SP/cScreenInfo.h"
 #include "SP/cString.h"
 #include "SP/cViewer.h"
+#include "SP/Accessor.h"
+#include "EA/DateTime/DateTime.h"
 void operator delete[](void*);
 void NoOp(void);
 extern wchar_t gEmptyString16[];
@@ -71,6 +73,7 @@ namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     int GetIntProperty(unsigned int) const;  // 0x006a2660
     bool BoolProp(unsigned int) const;  // 0x006a25a0
+    void SetBoolProperty(unsigned int, bool);  // 0x006a17e0
 }; }
 struct cPackManager {  // defined in SPEngine/SPAppPackManager.cpp
     bool Init();  // 0x007db650
@@ -106,6 +109,8 @@ using SP::cGraphicsSystem;
 using SP::cPropertyList;
 using SP::cPropertyManager;
 using SP::cTelemetry;
+namespace EA { namespace SSL { class SSLManager; } }
+bool __fastcall SSLManager_Shutdown(EA::SSL::SSLManager* self);  // 0x0094fcc0
 
 typedef unsigned long DWORD;
 typedef int BOOL;
@@ -139,10 +144,13 @@ __declspec(dllimport) int __cdecl _wcsnicmp(const wchar_t*, const wchar_t*, size
 long __cdecl atol(const char*);
 }
 
-void* __cdecl operator_new(size_t, const char*, int, int, const char*, int); // 0x00f473a0
+void* operator new[](unsigned int, const char*, int, unsigned int, const char*, int); // 0x00f473a0
+__forceinline void* operator_new(size_t n, const char* name, int flags, int debugFlags, const char* file, int line)
+{ return ::operator new[](n, name, flags, debugFlags, file, line); }
 void operator delete[](void* p) throw(); // 0x00f47380
 void operator delete(void* p) throw();   // 0x00f47380
-void* operator_new(uint32_t sz, void* alloc, int a, int b, int c, int d);
+__forceinline void* operator_new(uint32_t sz, void* alloc, int a, int b, int c, int d)
+{ return ::operator new[](sz, (const char*)alloc, a, b, (const char*)c, d); }
 void* operator new(unsigned int sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f47410
@@ -153,7 +161,7 @@ struct MServer {
     virtual void PostMessage(int id, void* data, int c); // +0x14
     virtual void SendMessage(int a, int b, int c, int d); // +0x18
 };
-MServer* SP_MessageServer(); // 0x0067dcc0
+__forceinline MServer* SP_MessageServer() { return (MServer*)SP::MessageServer(); }  // 0x0067dcc0
 
 struct Canvas {
     virtual ~Canvas();
@@ -239,9 +247,18 @@ struct LoaderVtbl {
     virtual void v40();
 };
 
-void SetPauseGameFlag(int id, void* obj, int v); // 0x00777ae0
-namespace SP { cIRenderer* Renderer(); }                              // 0x0067dd50
-void ThreadSleep(uint32_t* ms);                  // 0x00921df0 EA::Thread::ThreadSleep
+void FUN_00777ae0(unsigned short id, void* obj, char v);             // 0x00777ae0
+__forceinline void SetPauseGameFlag(int id, void* obj, int v) { FUN_00777ae0((unsigned short)id, obj, (char)v); }
+namespace SP {
+extern "C" void* Renderer_0067dd50() throw(...);                      // 0x0067dd50
+__forceinline cIRenderer* Renderer() { return (cIRenderer*)Renderer_0067dd50(); }
+extern "C" void* ShadowWorld() throw(...);                            // 0x0067cb20
+}
+namespace EA { namespace Thread {
+void ThreadSleep(const unsigned int& ms);                             // 0x00921df0
+bool SetCurrentThreadPriority(int priority);                          // 0x00921d80
+} }
+void ThreadSleep(uint32_t* ms);
 
 HHOOK gSuppressAppSwitchHook;   // 0x16393a4
 uint32_t gSleepMs;              // 0x153fb30
@@ -254,7 +271,8 @@ char gSSLGlobal[4];             // 0x0153fb2c
 
 struct AppPropList : cPropertyList {
     void Start();                                  // +0
-    void SetBoolProperty(uint32_t id, bool v);     // 0x006a17e0
+    __forceinline void SetBoolProperty(uint32_t id, bool v)     // 0x006a17e0
+    { ((SP::cDirectPropertyList*)this)->SetBoolProperty(id, v); }
     unsigned mNumDirectProps;                      // +0x38
     int* mDirectProps;                             // +0x3c
     int* DirectProps() const { return mDirectProps; }
@@ -278,8 +296,6 @@ struct PropWatcher {
 
 struct WatcherVariant : Variant {
     const int32_t* GetInt32() const; // 0x004e41c0
-    bool* GetBool();                 // 0x0041e920
-    void SetInt(const unsigned int* v); // 0x00427fd0
 };
 
 struct VariantUInt {
@@ -289,12 +305,11 @@ struct VariantUInt {
     VariantUInt(const unsigned int* v) {
         mFlags = 0;
         mTypeId = 0;
-        SetInt(v);
+        *(EA::Variant*)this = *v;                  // 0x00427fd0
     }
     ~VariantUInt() {
         if (mFlags & 4) ((EA::Variant*)this)->Destruct(0);
     }
-    void SetInt(const unsigned int* v); // 0x00427fd0
 };
 
 struct JobManagerIface {
@@ -320,15 +335,16 @@ struct JobStopwatch {
     void ctor(int a, int b);             // 0x0093a560
 };
 
-void SetAsyncResourceManagerGlobal(int); // 0x008d5d10
-void RegisterAsyncResourceManager(int);  // 0x0067e090
+extern "C" unsigned int FUN_008d5d10(unsigned int) throw(...);   // 0x008d5d10
+extern "C" void FUN_0067e090(unsigned int) throw(...);           // 0x0067e090
+__forceinline void SetAsyncResourceManagerGlobal(int v) { FUN_008d5d10(v); }
+__forceinline void RegisterAsyncResourceManager(int v) { FUN_0067e090(v); }
 void ShutdownAsyncResourceManager();     // 0x006ae940
 extern "C" void SetFlag1630180(int) throw(...);                // 0x00762f00
-void DrainFreeQueue();                   // 0x0068c460
+struct FreeQueue { void Drain(); void Shutdown(); };   // 0x0068c460, 0x0068c4e0
 void RegisterAppObj(int);                // 0x0067df00
 void RegisterAppStateMgr(int);           // 0x0067df30
 void ShutdownCheatManager();             // 0x007c79e0
-void* SP_CheatManager2();
 
 typedef void (__thiscall *VF0)(void*);
 typedef void (__thiscall *VF1)(void*, int);
@@ -377,6 +393,8 @@ struct cIEffectsParser {
     virtual cICollection* GetDefaultCollection();             // +0x38
 };
 
+struct cTelemetry_s007e_af20 { void Configure(bool dump); };       // 0x007eaf20
+
 namespace AppInit {
 struct cLocaleManager {
     virtual void v00(); virtual void AddRef(); virtual void Release();
@@ -403,7 +421,7 @@ struct cTelemetry {
     struct RefSub { virtual void AddRef(); virtual void Release(); } mRef; // +8
     char padc[0x40 - 0xc];
     cTelemetry();                                                  // 0x007ec0a0
-    void Configure(bool dump);                                     // 0x007eaf20
+    __forceinline void Configure(bool dump) { ((cTelemetry_s007e_af20*)this)->Configure(dump); }  // 0x007eaf20
     void AddRef() { mRef.AddRef(); }
     void Release() { mRef.Release(); }
 };
@@ -454,7 +472,7 @@ struct InputMan {
     virtual ~InputMan(); virtual void AddRef();
     virtual bool Shutdown();                                       // +8
     char pad[0x37c - 4];
-    InputMan();                                                    // 0x008d32f0
+    InputMan();
 };
 struct AppCanvas {
     virtual void v00(); virtual void AddRef();
@@ -464,10 +482,10 @@ struct AppCanvas {
     virtual void SetFlags(uint32_t flags);                         // +0x28
     P4(b) P4(c) P4(d) virtual void v5c(); virtual void v60(); virtual void v64();
     virtual void SetMessageServer(void* server);                   // +0x68
+    AppCanvas();
     P4(f) P4(g) virtual void v8c(); virtual void v90();
     virtual void* GetDropTarget();                                 // +0x94
     char pad[0x98 - 4];
-    AppCanvas();                                                   // 0x00849a40
 };
 struct cGraphicsSystem {
     virtual void AddRef(); virtual void Release();
@@ -511,37 +529,39 @@ struct SSLManager {
 struct SSLFileSystemGlobal { const wchar_t* GetCAFileName(); };    // 0x007c78a0
 }
 
-void __cdecl RegisterIDGen(void*);
-void __cdecl RegisterLocaleManager(void*);
+void RegisterIDGen(void* p);
+void RegisterLocaleManager(void* p);
 AppInit::cCommandServer* __cdecl CreateCommandServer();
-void __cdecl RegisterCommandServer(void*);
-void __cdecl RegisterTelemetry(void*);
+void RegisterCommandServer(void* p);
+void RegisterTelemetry(void* p);
 extern "C" void __cdecl FUN_006bae50() throw(...);
 void* __cdecl CreatePropertyManager();
-void __cdecl RegisterPropertyManager(void*);
-AppInit::SocketsGlobal* __cdecl SetSocketsManager(void*);         // 0x0094cd50, returns the old manager
+void RegisterPropertyManager(void* p);
+AppInit::SocketsGlobal* __cdecl SetSocketsManager(void*);
 AppInit::SocketsGlobal* __cdecl GetSocketsManager();
-AppInit::SSLManager* __cdecl GetSSLManager();                      // 0x0094f0d0
+AppInit::SSLManager* __cdecl GetSSLManager();
 extern "C" void __cdecl SetSaveAreaFlag(bool) throw(...);
-AppInit::cSaveArea* __cdecl GetSaveArea(uint32_t id);              // 0x006b1f90
+void* SP_GetSaveArea(unsigned int id);                            // 0x006b1f90
+__forceinline AppInit::cSaveArea* GetSaveArea(uint32_t id) { return (AppInit::cSaveArea*)SP_GetSaveArea(id); }
 extern "C" void __cdecl FUN_006b2400(uint32_t id) throw(...);
 extern "C" void __cdecl SP_SaveNamedResource(cPropertyList* prefs, const wchar_t* name, AppInit::cResourceHolder* area) throw(...); // 0x006b4010
-void __cdecl RegisterPreferences(void*);
-void __cdecl RegisterPackManager(void*);
-void __cdecl SetInputManagerGlobal(void*);
-void __cdecl RegisterInputManager(void*);
-void __cdecl RegisterCanvas(void*);
-void __cdecl SetDropTargetSlot(void* dropTarget, void* slot);
+void RegisterPreferences(void* p);
+void RegisterPackManager(void* p);
+void SetInputManagerGlobal(void* p);
+void RegisterInputManager(void* p);
+void RegisterCanvas(void* p);
+void __cdecl SetDropTargetSlot(void* dropTarget, void** slot);
 AppInit::cGraphicsSystem* __cdecl CreateGraphicsSystem();
 extern "C" void __cdecl FUN_006bb1c0(const char* msg, int code, int a, int b) throw(...);
 void __cdecl InitAudioSystemA(int);
 void __cdecl InitAudioSystemB(int);
 AppInit::cAppStateManager* __cdecl CreateAppStateManager();
-void __cdecl RegisterAppStateManager(void*);
-AppInit::cConfigManager* __cdecl CreateConfigManager();
-void __cdecl RegisterConfigManager(void*);
+__forceinline void RegisterAppStateManager(void* p) { RegisterAppStateMgr((int)p); }
+extern "C" void* FUN_007cc390() throw(...);                         // 0x007cc390
+__forceinline AppInit::cConfigManager* CreateConfigManager() { return (AppInit::cConfigManager*)FUN_007cc390(); }
+void RegisterConfigManager(void* p);
 extern "C" void __cdecl FUN_006b4730() throw(...);
-void __cdecl RegisterAppSystemGlobal(void*);
+void RegisterAppSystemGlobal(void* p);
 AppInit::SSLFileSystemGlobal gSSLFileSystem;                       // 0x0153fb2c
 
 struct PropWatcherListRef {
@@ -579,6 +599,7 @@ extern const wchar_t* gDllMask;          // 0x153f84c
 static const char kEastlAllocFile[] = "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";     // 0x013ebb38
 
 enum NoInit { kNoInit };
+struct WString16 { size_t find(wchar_t c, size_t position) const; };
 struct WStr {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -605,7 +626,7 @@ struct WStr {
     WStr& append_sprintf(const wchar_t* format, ...);              // 0x004e0850
     WStr& operator+=(const wchar_t* s);                            // 0x00599bb0
     void appendC(const wchar_t* s);                                // 0x005c3d90
-    int find(wchar_t ch, size_t pos);                              // 0x004f6ab0
+    __forceinline int find(wchar_t ch, size_t pos) { return (int)((WString16*)this)->find(ch, pos); }   // 0x004f6ab0
     void assignC(const wchar_t* s) { const wchar_t* e = s; while (*e) ++e; assign(s, s + (e - s)); }
     void appendRaw(const wchar_t* s) { const wchar_t* e = s; while (*e) ++e; append(s, s + (e - s)); }
     const wchar_t* c_str() const { return mpBegin; }
@@ -643,16 +664,26 @@ namespace File { bool Exists(const wchar_t* path); }
 
 extern "C" void __cdecl RegisterDirectory(uint32_t id, const wchar_t* path, int flags) throw(...); // 0x00688bb0
 bool __cdecl GetDirOverride(uint32_t id, WStr* out, int flags);          // 0x00688830
-const wchar_t* __cdecl GetPluginsDir();                                  // 0x00688cd0
+const wchar_t* GetDir4a214a();                                          // 0x00688cd0
+__forceinline const wchar_t* GetPluginsDir() { return GetDir4a214a(); }
 extern "C" bool __cdecl FUN_006baec0(WStr* path) throw(...);                                // 0x006baec0
-bool __cdecl RegistryGetString(uint32_t hive, const wchar_t* key, const wchar_t* val, WStr* out); // 0x006ab840
-char __cdecl GetElemWStr(int idx, WStr* out);                            // 0x00686250
-bool __cdecl HasWorldLayoutFlag(int b);                                  // 0x00685520
-namespace EA { namespace IO { void __cdecl ResolvePath(wchar_t* out, const wchar_t* name, const wchar_t* dir, int n) throw(...); } } // 0x009309b0
+struct WStr6;
+bool __cdecl FUN_006ab840(void* hive, const wchar_t* key, const wchar_t* val, WStr6* out);
+__forceinline bool RegistryGetString(uint32_t hive, const wchar_t* key, const wchar_t* val, WStr* out)  // 0x006ab840
+{ return FUN_006ab840((void*)hive, key, val, (WStr6*)out); }
+bool __cdecl GetElemWStr(int idx, WStr* out);                            // 0x00686250
+unsigned char FUN_00685520(int b);
+__forceinline unsigned char HasWorldLayoutFlag(int b) { return FUN_00685520(b); }   // 0x00685520
+extern "C" wchar_t* FUN_009309b0(wchar_t* out, const wchar_t* name, const wchar_t* dir, int n) throw(...);
+namespace EA { namespace IO {
+__forceinline void ResolvePath(wchar_t* out, const wchar_t* name, const wchar_t* dir, int n)   // 0x009309b0
+{ FUN_009309b0(out, name, dir, n); }
+} }
 extern "C" void __cdecl GetSystemPath(int id, wchar_t* out, int flags) throw(...);             // 0x009323c0
-void __cdecl EnsureDirectoryExists(const wchar_t* path);                 // 0x00932ae0
-const wchar_t* __cdecl EntryFindFirst(const wchar_t* dir, const wchar_t* mask, int a, int b); // 0x0092e730
-int __cdecl EntryFindNext(const wchar_t* entry, int a);                  // 0x0092e8e0
+bool __cdecl EnsureDirectoryExists(const wchar_t* path);                 // 0x00932ae0
+struct EntryFindData;
+EntryFindData* EntryFindFirst(const wchar_t* dir, const wchar_t* mask, EntryFindData* data, bool wantTimes); // 0x0092e730
+EntryFindData* EntryFindNext(EntryFindData* data, bool wantTimes);      // 0x0092e8e0
 extern "C" void __cdecl EntryFindFinish(const wchar_t* entry) throw(...);                      // 0x0092e9b0
 
 struct PluginRegistry {
@@ -701,6 +732,8 @@ struct IServer {
     virtual void Configure(int a, int b);                        // +0x10
     P1(v14) P1(v18) P1(v1c)
     virtual bool AddHandler(EA::Messaging::IHandlerRC* handler, uint32_t messageID);   // +0x20
+    P1(v24) P1(v28)
+    virtual void RemoveHandler(EA::Messaging::IHandlerRC* handler, uint32_t messageID, int priority);   // +0x2c
 };
 struct IResMgr {
     virtual ~IResMgr();
@@ -713,16 +746,20 @@ struct IResMgr {
     P1(g3) P4(h) P1(i0) P1(i1)
     virtual void RegisterExtension(uint32_t typeId, const wchar_t* ext); // +0x90
 };
-struct IAsyncResMgr { virtual void AddRef(); };
+struct IAsyncResMgr {
+    virtual void AddRef();
+    virtual void Release();
+    void Shutdown();                                             // 0x006ae940
+};
 struct IPlainRes { P4(a) virtual void AddRef(); };
 struct IPluginLibs {
     P1(v0)
     virtual bool Enumerate(bool (*callback)(), int a);           // +4
 };
 
-struct ResourceManager : ZoneObject {
+struct ManagerImpl : ZoneObject {            // EA::ResourceMan::Manager, UTFSpore_Win32/Manager.cpp
     uint32_t pad[(0x178 - 4) / 4];
-    ResourceManager(int);   // 0x008e20c0
+    ManagerImpl(EA::Allocator::ICoreAllocator* allocator);   // 0x008e20c0
 };
 struct AsyncResourceManager {
     uint32_t pad[0x890 / 4];
@@ -741,31 +778,32 @@ struct SYSTEM_INFO_ {
     uint16_t wProcessorRevision;
 };
 
-void  StoreMainThreadTEB(void* teb);                 // 0x006926e0
-void  StoreAppProperties(void* p);                   // 0x0067e050
-void  StoreCommandLine(CommandLine* cmd);            // 0x0067df20
+void StoreMainThreadTEB(void* p);
+void StoreAppProperties(void* p);
+void StoreCommandLine(CommandLine* p);
 void  LockToSingleCore();                            // 0x007e5d90
 extern "C" void  FUN_0068da90() throw(...);                        // 0x0068da90
-void  RegisterGarbageMan(void* p);                   // 0x0067e0a0
+void RegisterGarbageMan(void* p);
 IJobMgr* CreateJobManager();                         // 0x00690ae0
-void  JobWorkerCallback();                           // 0x007e5de0
-void  RegisterJobManager(IJobMgr* p);                // 0x0068f4c0
-void  SetMessageServerGlobal(IServer* p);            // 0x00883870
-void  RegisterMessageServer(IServer* p);             // 0x0067deb0
-void  SetResourceManagerGlobal(IResMgr* p);          // 0x008de1b0
-void  RegisterResourceManager(IResMgr* p);           // 0x0067dec0
-void  SetAsyncResMgrGlobal(IAsyncResMgr* p);         // 0x008d5d10
-void  RegisterAsyncResMgrGlobal(IAsyncResMgr* p);    // 0x0067e090
+extern "C" void __cdecl JobWorkerCallback(int a4);    // 0x007e5de0
+void RegisterJobManager(IJobMgr* p);
+void SetMessageServerGlobal(IServer* p);
+void RegisterMessageServer(IServer* p);
+void SetResourceManagerGlobal(IResMgr* p);             // 0x008de1b0
+void RegisterResourceManager(IResMgr* p);
+void SetAsyncResMgrGlobal(IAsyncResMgr* p);
+void RegisterAsyncResMgrGlobal(IAsyncResMgr* p);
 extern "C" IPlainRes* CreateResDerived() throw(...);             // 0x007f18e0
 void  InitPreAppSubsystems();                        // 0x00761190
 namespace SP { void  InitCacheSystem(IResMgr* p) throw(...); }                // 0x006adc90
 extern "C" IRefObj* CreateApp() throw(...);                                // 0x007d8dc0
-void  RegisterApp(IRefObj* p);                       // 0x0067df00
-IRefObj* CreateCheatManager();                       // 0x0067fb50
-void  RegisterCheatManager(IRefObj* p);              // 0x0067e030
+__forceinline void RegisterApp(IRefObj* p) { RegisterAppObj((int)p); }        // 0x0067df00
+extern "C" void* FUN_0067fb50() throw(...);                         // 0x0067fb50
+__forceinline IRefObj* CreateCheatManager() { return (IRefObj*)FUN_0067fb50(); }
+void RegisterCheatManager(IRefObj* p);
 void  InitCheatManager();                            // 0x007c79e0
-bool  PluginEnumCallback();                          // 0x007e6100
-void  InitPluginLibraries(IPluginLibs* p);           // 0x00936410
+bool __cdecl PluginEnumCallback(const char* name, int unused, void* out);   // 0x007e6100
+void InitPluginLibraries(IPluginLibs* p);
 void  InitCodecA();                                  // 0x0084ebc0
 void  InitCodecB();                                  // 0x0084eba0
 void  InitCodecC();                                  // 0x0084dc30
@@ -777,7 +815,6 @@ void  InitCodecG();                                  // 0x0084bc40
 void  InitCodecH();                                  // 0x00a6c750
 extern "C" void  Thunk_687590(IResMgr* mgr, const wchar_t* dir, int priority) throw(...); // 0x00687590
 extern "C" void  SetupResources(const wchar_t* dataDir, const wchar_t* a, const wchar_t* b, int c) throw(...); // 0x00687610
-void  WStr_Format(WStr* dst, const wchar_t* fmt, ...); // 0x0041e050
 
 static inline void AssignRef(IRefObj*& slot, IRefObj* p) {
     IRefObj* old = slot;
@@ -860,6 +897,8 @@ struct EffectCollectionVec {         // vector<AutoRefCount<EA::Swarm::cICollect
     }
 };
 struct cHTTPServer { virtual int AddRef(); virtual int Release(); };
+struct BasicString8;
+BasicString8* __cdecl StrSprintf(BasicString8* self, const char* format, ...);  // 0x00472fe0
 struct Str8 {                        // eastl::string, starting out as the shared empty string
     char* mpBegin;
     char* mpEnd;
@@ -867,7 +906,6 @@ struct Str8 {                        // eastl::string, starting out as the share
     void* mAllocator;
     Str8()
         : mpBegin((char*)gEmptyString16), mpEnd((char*)gEmptyString16), mpCapacity((char*)gEmptyString16 + 1) {}
-    Str8& sprintf(const char* format, ...);                        // 0x00472fe0
     const char* c_str() const { return mpBegin; }
     ~Str8() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
@@ -1054,8 +1092,8 @@ extern const char* s_WIN32_name;
 extern const void* s_win32_ui_methods;
 
 // These are declared with C++ linkage here, as in the object file that held these functions: the mangled
-// names resolve to retail's BN_CTX_* addresses.  The one earlier C-linkage use calls FUN_01187a80 below.
-BN_CTX* __cdecl BN_CTX_new();
+// names resolve to retail's BN_CTX_* addresses.  BN_CTX_new is defined with C linkage.
+extern "C" BN_CTX* __cdecl BN_CTX_new(void) throw(...);       // 0x01187a80
 void  __cdecl BN_CTX_start(BN_CTX* ctx);
 BIGNUM* __cdecl BN_CTX_get(BN_CTX* ctx);
 void  __cdecl BN_CTX_end(BN_CTX* ctx);
@@ -1096,7 +1134,9 @@ int EVP_DigestUpdate(void* ctx, const void* d, unsigned long cnt);
 int EVP_DigestFinal_ex(void* ctx, uchar* md, uint* s);
 int ASN1_item_i2d(void* val, uchar** out, const ASN1_ITEM* it);
 BUF_MEM* BUF_MEM_new(void);
-int BUF_MEM_grow(BUF_MEM* str, unsigned long len);
+}
+int BUF_MEM_grow(BUF_MEM* str, int len);
+extern "C" {
 void BUF_MEM_free(BUF_MEM* a);
 }
 unsigned pem_parse_block(uchar* in, int* consumed, int* lens, uchar* extra, int avail);
@@ -1118,24 +1158,19 @@ void LockToSingleCore()
 }
 
 // ---- items of slice s007e5de0 begin
-extern "C" unsigned char g_0163939c[];
-extern "C" unsigned char g_016393a0[];
+extern "C" unsigned char g_016393a0[4];
+extern uint32_t gJobPriority;       // 0x0163939c
 extern "C" void __cdecl FUN_006894d0(...);   // 0x006894d0
 extern "C" void __cdecl FUN_00689510(...);   // 0x00689510
 extern "C" void __cdecl FUN_00689560(...);   // 0x00689560
-extern "C" void __cdecl FUN_00921d80(...);   // 0x00921d80
 
 // @ 0x007e5de0
-extern "C" void __cdecl FUN_007e5de0(int a4)
+extern "C" void __cdecl JobWorkerCallback(int unused)
 {
-    int t1007;
-    int t5;
-    FUN_006894d0((unsigned int)((int)0));
-    FUN_00689510((unsigned int)((int)0));
-    t1007 = (int)((int)(*(int*)g_016393a0));
-    FUN_00689560((unsigned int)(t1007));
-    t5 = (int)((int)(*(int*)g_0163939c));
-    FUN_00921d80((unsigned int)(t5));
+    FUN_006894d0(0);
+    FUN_00689510(0);
+    FUN_00689560(*(int*)g_016393a0);
+    EA::Thread::SetCurrentThreadPriority(gJobPriority);
     return;
 }
 // ---- items of slice s007e5de0 end
@@ -1252,16 +1287,6 @@ void cAppSystem::LoaderCommandHandler()
 extern "C" int __cdecl strcmp(const char*, const char*);
 #pragma intrinsic(strcmp)
 extern "C" void* __cdecl FUN_0067ca90();  // 0x0067ca90
-extern "C" void* __cdecl FUN_0067dcc0();  // 0x0067dcc0
-extern "C" void* __cdecl FUN_0067caa0();  // 0x0067caa0
-extern "C" void* __cdecl FUN_0067dd10();  // 0x0067dd10
-extern "C" void* __cdecl FUN_0067dd50();  // 0x0067dd50
-extern "C" void* __cdecl FUN_0067dd80();  // 0x0067dd80
-extern "C" void* __cdecl FUN_0067dd90();  // 0x0067dd90
-extern "C" void* __cdecl FUN_0067ddd0();  // 0x0067ddd0
-extern "C" void* __cdecl FUN_0067cb20();  // 0x0067cb20
-extern "C" void* __cdecl FUN_0067cb00();  // 0x0067cb00
-extern "C" void* __cdecl FUN_0067de30();  // 0x0067de30
 extern "C" void* __cdecl FUN_0067cb50();  // 0x0067cb50
 extern "C" void* __cdecl FUN_0067cb60();  // 0x0067cb60
 extern "C" void* __cdecl FUN_0067cb70();  // 0x0067cb70
@@ -1288,7 +1313,7 @@ struct AppPluginServices {
 };
 
 // @ 0x007e6100
-bool __cdecl FUN_007e6100(const char* name, int unused, void* out)
+bool __cdecl PluginEnumCallback(const char* name, int unused, void* out)
 {
     (void)unused;
     if (strcmp(name, g_143e9b4) == 0) {
@@ -1298,16 +1323,16 @@ bool __cdecl FUN_007e6100(const char* name, int unused, void* out)
     if (strcmp(name, "GetAppPluginServices") == 0) {
         AppPluginServices* s = (AppPluginServices*)out;
         s->mpA = FUN_0067ca90();
-        s->mpMessages = FUN_0067dcc0();
-        s->mpWindows = FUN_0067caa0();
-        s->mpApp = FUN_0067dd10();
-        s->mpF10 = FUN_0067dd50();
-        s->mpModels = FUN_0067dd80();
-        s->mpLighting = FUN_0067dd90();
-        s->mpEffects = FUN_0067ddd0();
-        s->mpLayers = FUN_0067cb20();
-        s->mpAudio = FUN_0067cb00();
-        s->mpF2c = FUN_0067de30();
+        s->mpMessages = (void*)SP::MessageServer();
+        s->mpWindows = (void*)SP::WindowManager();
+        s->mpApp = (void*)SP::App();
+        s->mpF10 = (void*)SP::Renderer();
+        s->mpModels = (void*)SP::ModelManager();
+        s->mpLighting = (void*)SP::LightingManager();
+        s->mpEffects = (void*)SP::EffectsManager();
+        s->mpLayers = SP::ShadowWorld();
+        s->mpAudio = (void*)SP::AudioSystem();
+        s->mpF2c = (void*)SP::PropertyManager();
         s->mpF30 = SP::ThumbnailManager();
         s->mpF34 = FUN_0067cb50();
         s->mpF38 = FUN_0067cb60();
@@ -1326,130 +1351,54 @@ void LoadGameInfoProperties(void* data);
 const char* __stdcall FUN_007e6460(int) { return "Quit game"; }
 
 extern "C" void __cdecl FUN_00f62add(...);
-struct il2c_vc0 {  // stand-in, see s007e6470
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-};
-struct il2c_vc1 {  // stand-in, see s007e6470
-    virtual void s0(); virtual void s1(); virtual void s2();
-};
-struct il2c_vc2 { virtual void s0(); virtual void s1(); };
-struct il2c_vc3 {  // stand-in, see s007e6470
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(int);
-};
-struct il2c_vc4 {  // stand-in, see s007e6470
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(int);
-};
-struct il2c_vc5 {  // stand-in, see s007e6470
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(int, int, int);
-};
-struct il2c_vc6 {  // stand-in, see s007e6470
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(int, int, int);
-};
-struct il2c_vc7 {  // stand-in, see s007e6470
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(int, int, int);
-};
-struct il2c_vc8 {  // stand-in, see s007e6470
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void s8(); virtual void s9(); virtual void s10(); virtual int s11(int, int, int);
-};
-struct il2c_vc9 {  // stand-in, see s007e6470
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-};
-struct il2c_vc10 { virtual void s0(); virtual int s1(); };
-struct il2c_vc11 {  // stand-in, see s007e6470
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
-};
-struct il2c_vc12 { virtual void s0(); virtual int s1(); };
-struct il2c_vc13 {  // stand-in, see s007e6470
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual int s4();
-};
-
-extern "C" int __cdecl FUN_0067de20(...);
-extern "C" void __cdecl FUN_0067df00(...);
-extern "C" void __cdecl FUN_0067df30(...);
-extern "C" void __cdecl FUN_0067e090(...);
-struct C_0068c460 { void FUN_0068c460(); };
-struct C_006ae940 { void FUN_006ae940(); };
-extern "C" void __cdecl FUN_00762f00(...);
-extern "C" void __cdecl FUN_007c79e0(...);
-extern "C" void __cdecl FUN_008d5d10(...);
-
 // @ 0x007e6470
-extern "C" bool __fastcall FUN_007e6470(char* self, int edx_unused)
+extern "C" bool __fastcall FUN_007e6470(cAppSystem* self, int unused)
 {
-    int t1003 = (int)self;
-    int t1004 = *(int*)((char*)t1003 + 200);
-    ((il2c_vc0*)t1004)->s7();
-    int t1010 = *(int*)((char*)t1003 + 64);
-    int t1011 = 0;
-    if (t1010 != t1011) {
-        ((il2c_vc1*)t1010)->s2();
-        *(int*)((char*)t1003 + 68) = t1011;
+    self->mApp.mpObject->a3();
+    if (self->mJobManager) {
+        self->mJobManager->v8();
+        self->mBaseThread = 0;
     }
-    if (*(int*)((char*)t1003 + 32) != t1011) {
-        FUN_008d5d10((unsigned)t1011);
-        FUN_0067e090((unsigned)t1011);
-        int t1023 = *(int*)((char*)t1003 + 32);
-        ((C_006ae940*)t1023)->FUN_006ae940();
-        int t1027 = *(int*)((char*)t1003 + 32);
-        ((il2c_vc2*)t1027)->s1();
-        *(int*)((char*)t1003 + 32) = t1011;
+    if (self->mAsyncResourceManager) {
+        SetAsyncResourceManagerGlobal(0);
+        RegisterAsyncResourceManager(0);
+        self->mAsyncResourceManager->Shutdown();
+        self->mAsyncResourceManager->Release();
+        self->mAsyncResourceManager = 0;
     }
-    if (*(int*)((char*)t1003 + 80) != t1011) {
-        FUN_00762f00((unsigned)t1011);
-        int t1036 = *(int*)((char*)t1003 + 80);
-        ((C_0068c460*)t1036)->FUN_0068c460();
+    if (self->mGarbageMan) {
+        SetFlag1630180(0);
+        ((FreeQueue*)self->mGarbageMan)->Drain();
     }
-    int t1041 = (int)FUN_0067de20();
-    int t1044 = (int)gCheatCmdA;
-    ((il2c_vc3*)t1041)->s7(t1044);
-    int t1051 = (int)FUN_0067de20();
-    int t1054 = (int)gCheatCmdB;
-    ((il2c_vc4*)t1051)->s7(t1054);
-    FUN_007c79e0();
+    ((ICheatManager*)SP::CheatManager())->RemoveCheat((const char*)gCheatCmdA);
+    ((ICheatManager*)SP::CheatManager())->RemoveCheat((const char*)gCheatCmdB);
+    ShutdownCheatManager();
     NoOp();
-    int t1067 = *(int*)((char*)t1003 + 20);
-    int t1070 = t1003 + 4;
-    ((il2c_vc5*)t1067)->s11(t1070, (int)&FUN_00f62add, -9999);
-    int t1074 = *(int*)((char*)t1003 + 20);
-    ((il2c_vc6*)t1074)->s11(t1070, -1373831565, -9999);
-    int t1080 = *(int*)((char*)t1003 + 20);
-    ((il2c_vc7*)t1080)->s11(t1070, 39169013, -9999);
-    int t1086 = *(int*)((char*)t1003 + 20);
-    ((il2c_vc8*)t1086)->s11(t1070, 34788327, -9999);
-    int t1092 = *(int*)((char*)t1003 + 200);
-    if (t1092 != t1011) {
-        ((il2c_vc9*)t1092)->s4();
-        FUN_0067df00((unsigned)t1011);
-        int t1101 = *(int*)((char*)t1003 + 200);
-        if (t1101 != t1011) {
-            *(int*)((char*)t1003 + 200) = t1011;
-            ((il2c_vc10*)t1101)->s1();
+    EA::Messaging::IHandlerRC& handler = *self;
+    self->mMessageServer->RemoveHandler(&handler, (uint32_t)&FUN_00f62add, -9999);
+    self->mMessageServer->RemoveHandler(&handler, 0xae1cfe73, -9999);
+    self->mMessageServer->RemoveHandler(&handler, 0x255abf5, -9999);
+    self->mMessageServer->RemoveHandler(&handler, 0x212d3e7, -9999);
+    if (self->mApp.mpObject) {
+        self->mApp.mpObject->a0();
+        RegisterAppObj(0);
+        IApp* app = self->mApp.mpObject;
+        if (app) {
+            self->mApp.mpObject = 0;
+            app->Release();
         }
     }
-    int t1106 = *(int*)((char*)t1003 + 52);
-    if (t1106 != t1011) {
-        ((il2c_vc11*)t1106)->s5();
-        FUN_0067df30((unsigned)t1011);
-        int t1114 = *(int*)((char*)t1003 + 52);
-        if (t1114 != t1011) {
-            *(int*)((char*)t1003 + 52) = t1011;
-            ((il2c_vc12*)t1114)->s1();
+    if (self->mAppStateManager.mpObject) {
+        self->mAppStateManager.mpObject->v14();
+        RegisterAppStateMgr(0);
+        AppInit::cAppStateManager* states = self->mAppStateManager.mpObject;
+        if (states) {
+            self->mAppStateManager.mpObject = 0;
+            states->Release();
         }
     }
-    int t1119 = *(int*)((char*)t1003 + 92);
-    if (t1119 != t1011)
-        ((il2c_vc13*)t1119)->s4();
+    if (self->mGraphicsSystem.mpObject)
+        self->mGraphicsSystem.mpObject->v10();
     return true;
 }
 
@@ -1462,9 +1411,9 @@ int cAppSystem::PreShutdown()
         SetAsyncResourceManagerGlobal(0); RegisterAsyncResourceManager(0); ShutdownAsyncResourceManager();
         VC0(mAsyncResourceManager, 4); mAsyncResourceManager = 0;
     }
-    if (mGarbageMan) { SetFlag1630180(0); DrainFreeQueue(); }
-    VC1(SP_CheatManager2(), 0x1c, (int)gCheatCmdA);
-    VC1(SP_CheatManager2(), 0x1c, (int)gCheatCmdB);
+    if (mGarbageMan) { SetFlag1630180(0); ((FreeQueue*)mGarbageMan)->Drain(); }
+    VC1(SP::CheatManager(), 0x1c, (int)gCheatCmdA);
+    VC1(SP::CheatManager(), 0x1c, (int)gCheatCmdB);
     ShutdownCheatManager();
     NoOp();
     VC3(mMessageServer, 0x2c, (char*)this + 4, 0xf62add, 0xffffd8f1);
@@ -1885,12 +1834,16 @@ void QuitCheat::Execute(cArguments* args)
 }
 
 extern "C" bool __cdecl TryGetUIntProperty(void* props, uint32_t id, int* out) throw(...);   // 0x00410370
-bool __cdecl GetBoolProperty(void* props, uint32_t id, bool* out);     // 0x00407190
+class cPropertyList_s00dd_85c0;
+bool __cdecl GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0* props, unsigned int id, bool& out);
+__forceinline bool GetBoolProperty(void* props, uint32_t id, bool* out)     // 0x00407190
+{ return GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)props, id, *out); }
 extern "C" void __cdecl SP_AutomateEntry(CommandLine* cmd, bool* out) throw(...);               // 0x007db570
 void __cdecl ReportFatal(const char* msg, unsigned code, unsigned severity, const char* extra); // 0x006bb1c0
 int  __cdecl ResetVertexShader();                                      // 0x011f8160
-void __cdecl RestoreVertexShader();                                    // 0x011f81d0
-void __cdecl ShowRaster(void* raster);                                 // 0x011f8120
+extern "C" void FUN_011f81d0() throw(...);
+__forceinline void RestoreVertexShader() { FUN_011f81d0(); }           // 0x011f81d0
+void __cdecl ShowRaster(int raster);                                  // 0x011f8120
 extern void* gDefaultCameraRaster;                                     // 0x015d0838
 extern "C" __declspec(dllimport) int __cdecl swscanf(const wchar_t* s, const wchar_t* fmt, ...); // 0x013cc4e0
 
@@ -1953,7 +1906,7 @@ bool cAppSystem::Configure(CommandLine* cmd)
         viewer.Clear(7);
         RestoreVertexShader();
     }
-    ShowRaster(gDefaultCameraRaster);
+    ShowRaster((int)gDefaultCameraRaster);
     viewer.Shutdown();
     return true;
 }
@@ -1994,7 +1947,7 @@ void cAppSystem::InitLogging()
         configPath = StrConcat(configDir, L"Logging.txt");
     if (EA::IO::File::Exists(configPath.c_str())) {
         Str8 command;
-        command.sprintf("sinclude \"%ls\"", configPath.c_str());
+        StrSprintf((BasicString8*)&command, "sinclude \"%ls\"", configPath.c_str());   // 0x00472fe0
         mCheatManager->Execute(command.mpBegin);
     }
     server->SetNames(L"", configDir.c_str(), L"Spore");
@@ -2142,7 +2095,7 @@ bool cAppSystem::LoadPlugins()
 {
     WStr dir;
     if (!GetDirOverride(0x39b84d3, &dir, 0)) dir.assignC(GetPluginsDir());
-    const wchar_t* name = EntryFindFirst(dir.mpBegin, gDllMask, 0, 0);
+    const wchar_t* name = (const wchar_t*)EntryFindFirst(dir.mpBegin, gDllMask, 0, false);
     if (name) {
         do {
             if (_wcsnicmp(name, L"msvc", 4) != 0) {
@@ -2150,7 +2103,7 @@ bool cAppSystem::LoadPlugins()
                 full.appendRaw(name);
                 mPluginLibraries.AddLibrary(full.mpBegin, true);
             }
-        } while (EntryFindNext(name, 0));
+        } while (EntryFindNext((EntryFindData*)name, false));
         EntryFindFinish(name); // 0x0092e9b0
     }
     return true;
@@ -2273,7 +2226,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
         }
     }
 
-    if (!mJobManager->Start(mask, JobWorkerCallback))
+    if (!mJobManager->Start(mask, (void (*)())JobWorkerCallback))
         return false;
     if (!noBackground)
         mJobManager->CreateThread(4, 1, -1);
@@ -2290,7 +2243,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
     SetMessageServerGlobal(mMessageServer);
     RegisterMessageServer(mMessageServer);
 
-    mResourceManager = (IResMgr*)new ("App", 0, 0, 0, 0) ResourceManager(0);
+    mResourceManager = (IResMgr*)new ("App", 0, 0, 0, 0) ManagerImpl(0);
     mResourceManager->AddRef();
     SetResourceManagerGlobal(mResourceManager);
     RegisterResourceManager(mResourceManager);
@@ -2345,7 +2298,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
     }
 
     IPluginLibs* libs = (IPluginLibs*)&mPluginLibraries;
-    if (libs->Enumerate(PluginEnumCallback, 0))
+    if (libs->Enumerate((bool (*)())PluginEnumCallback, 0))
         InitPluginLibraries(libs);
     InitCodecA();
     InitCodecB();
@@ -2363,7 +2316,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
 
     WStr ddf;
     if (!mDdfDir.empty())
-        WStr_Format(&ddf, L"DDFLists/%ls", mDdfDir.c_str());
+        ((eastl::string16*)&ddf)->sprintf(L"DDFLists/%ls", mDdfDir.c_str());
     const wchar_t* dir = SP::GetDirFromID(0x6cbed39);
     if (dir)
         Thunk_687590(mResourceManager, dir, -1000);
@@ -2666,10 +2619,10 @@ struct IEffectsRenderer {            // the renderer the effects manager draws w
     P1(i2)
     virtual void SetMouseState(int x, int y, bool left, bool middle, bool right);   // +0x8c
 };
-IEffectsRenderer* EffectsRenderer();                               // 0x0067de00
+namespace SP { class cIEffectsRenderer; extern "C" cIEffectsRenderer* EffectsRenderer() throw(...); }  // 0x0067de00
 namespace EA { namespace Process { bool OpenBrowser(const wchar_t* url, bool newWindow); } }   // 0x00935fb0
-bool IsMouseButtonDown(uint32_t button);                           // 0x008d2fb0
-void SetCacheSize(int cache, int size);                            // 0x006adc60
+bool IsMouseButtonDown(uint32_t button);   // 0x008d2fb0
+void SetCacheSize(int cache, int size);
 namespace SP {
 void SetFPUPrecision(int precision);                               // 0x006894d0
 void SetFPURounding(int rounding);                                 // 0x00689510
@@ -2790,7 +2743,7 @@ void cAppSystem::Update(uint32_t elapsedMS)
         const bool middle = IsMouseButtonDown(1002);
         const bool right = IsMouseButtonDown(1001);
         const SP::cScreenInfo& screen = SP::Renderer()->GetScreenInfo();
-        if (IEffectsRenderer* renderer = EffectsRenderer()) {
+        if (IEffectsRenderer* renderer = (IEffectsRenderer*)SP::EffectsRenderer()) {
             if (mMainWindowIsInFocus)
                 renderer->SetMouseState(screen.mCursorX, screen.mCursorY, left, middle, right);
             else
@@ -2804,8 +2757,9 @@ void cAppSystem::Update(uint32_t elapsedMS)
 
 // the "app" cheat: application control
 void __cdecl ArgOutput(EA::ArgScript::cIParser* parser, const char* format, ...);   // 0x00841000 EA::ArgScript::Output
-char __cdecl IsWorldLayoutFlagSet(int index);                               // 0x00685520
-int  __cdecl GetWorldLayoutValue(int index);                                // 0x00685500
+__forceinline unsigned char IsWorldLayoutFlagSet(int index) { return FUN_00685520(index); }  // 0x00685520
+int FUN_00685500(int index);
+__forceinline int GetWorldLayoutValue(int index) { return FUN_00685500(index); }    // 0x00685500
 WStr ConvertToString16(const char* text, int length);                       // 0x0093c5a0
 
 struct AddOnNameVec {                // vector<wstring, sp_vector_allocator>
@@ -2838,13 +2792,17 @@ struct IDVec {                       // vector<uint32_t, sp_vector_allocator>
     int size() const { return (int)(mpEnd - mpBegin); }
     uint32_t& operator[](int i) { return mpBegin[i]; }
 };
-void __cdecl GetAddOnNames(AddOnNameVec* names, IDVec* ids);                // 0x00687a20
+struct VecWStr; struct VecU32;
+extern "C" void Iterate2(VecWStr* names, VecU32* ids) throw(...);
+__forceinline void GetAddOnNames(AddOnNameVec* names, IDVec* ids) { Iterate2((VecWStr*)names, (VecU32*)ids); }  // 0x00687a20
 
+extern "C" bool GetPropertyAsKey_006a1250(const SP::cPropertyList* list, unsigned int id, EA::ResourceMan::Key* key) throw(...);
+extern "C" bool GetPropertyAsText(const SP::cPropertyList* list, unsigned int id, SP::cString* text) throw(...);
 namespace SP {
-bool GetPropertyAsKey(const cPropertyList* list, uint32_t id, EA::ResourceMan::Key* key);   // 0x006a1250
-bool GetPropertyAsText(const cPropertyList* list, uint32_t id, cString* text);              // 0x006a1360
-cIPropertyManager* PropertyManager();                                       // 0x0067de30
-cIAppSystem* AppSystem();                                                   // 0x0067dd00
+__forceinline bool GetPropertyAsKey(const cPropertyList* list, uint32_t id, EA::ResourceMan::Key* key)   // 0x006a1250
+{ return GetPropertyAsKey_006a1250(list, id, key); }
+__forceinline bool GetPropertyAsText(const cPropertyList* list, uint32_t id, cString* text)              // 0x006a1360
+{ return ::GetPropertyAsText(list, id, text); }
 }
 template <typename T> inline const T& VariantValue(const Variant* value)
 {
@@ -2962,13 +2920,11 @@ struct IMaterialManager {            // SP::cIMaterialManager, the slot used her
     P4(a) P1(b0) P1(b1)
     virtual void LoadMaterials(const char* path);                  // +0x18
 };
-IMaterialManager* MaterialManager();                               // 0x0067dd70
 Str8 ConvertToString8(const WStr& text);                           // 0x0093c570
-EA::Swarm::cIResources* EffectsResources();                                          // 0x0067ddf0
+unsigned int EffectsResources();                                                   // 0x0067ddf0
 cIEffectsManager* CreateEffectsManager();                          // 0x00a72bc0
 void* CreateEffectCommand(cIEffectsManager* manager);              // 0x00a74fd0
 void* CreateEffectsManagerCommand(cIEffectsManager* manager);      // 0x00a73ec0
-namespace SP { ICheatManager* CheatManager(); }                    // 0x0067de20
 
 // @ 0x007eaa10
 bool cAppSystem::InitGraphics(CommandLine* cmd, const char* materials)
@@ -3010,17 +2966,17 @@ bool cAppSystem::InitGraphics(CommandLine* cmd, const char* materials)
         else
             materialsPath += L"config.smt";
         if (EA::IO::File::Exists(materialsPath.c_str()))
-            MaterialManager()->LoadMaterials(ConvertToString8(materialsPath).c_str());
+            ((IMaterialManager*)SP::MaterialManager())->LoadMaterials(ConvertToString8(materialsPath).c_str());
     }
 
     mEffectsManager = CreateEffectsManager();
-    mEffectsManager->SetResources(EffectsResources());
+    mEffectsManager->SetResources((EA::Swarm::cIResources*)EffectsResources());
     mEffectsManager->Init();
     SetEffectsManager(mEffectsManager);
     LoadGameInfoProperties(&mEffectProperties);
     mEffectsManager->UpdateProperties(&mEffectProperties);
 
-    IEffectsRenderer* renderer = EffectsRenderer();
+    IEffectsRenderer* renderer = (IEffectsRenderer*)SP::EffectsRenderer();
     renderer->SetViewer(mApp->MainViewer(), mApp->CameraManager());
     mEffectsManager->SetRenderer((EA::Swarm::cIRenderer*)renderer);
 
@@ -3041,14 +2997,17 @@ bool cAppSystem::InitGraphics(CommandLine* cmd, const char* materials)
     mMessageServer->AddHandler(handler, 0x212d3e7);
 
     QuitCheat* quit = new("App", 0, 0, 0, 0) QuitCheat();
-    SP::CheatManager()->AddCheats((const char*)gCheatCmdA, quit, 0);
+    ((ICheatManager*)SP::CheatManager())->AddCheats((const char*)gCheatCmdA, quit, 0);
     new("App", 0, 0, 0, 0) cAppControlCheat();
     SP::CheatManager();                        // the control cheat is made but not registered in the retail build
     return true;
 }
 
 // @ 0x007eaef0
-struct DateTime_s007eaef0 { int a; int b; void Set(int kind); };
+struct DateTime_s007eaef0 {
+    int a; int b;
+    __forceinline void Set(int kind) { ((EA::DateTime::DateTime*)this)->Set((EA::DateTime::TimeFrame)kind); }  // 0x0092e3d0
+};
 struct ObjAE {
     char pad[0x30];
     int  f30;   // +0x30
@@ -3505,7 +3464,6 @@ extern "C" void __cdecl FUN_01191780(...);
 extern "C" void __cdecl FUN_01197530(...);
 extern "C" void __cdecl FUN_01199db0(...);
 extern "C" void __cdecl FUN_011def30(int);  // defined below; called by 0x011ce0c0
-extern "C" BN_CTX* __cdecl FUN_01187a80(void);  // BN_CTX_new, C linkage as this translation unit uses it
 
 extern "C" char g_015cf798[]; // 0x015cf798
 
@@ -3545,7 +3503,7 @@ int BN_mod_sqr(BN_MOD_METHOD* method, BIGNUM* r, const BIGNUM* a, BN_CTX* ctx)
 
     if (ctx == 0)
     {
-        ctx = new_ctx = FUN_01187a80();
+        ctx = new_ctx = BN_CTX_new();
         if (ctx == 0)
             return 0;
     }

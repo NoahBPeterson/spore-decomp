@@ -36,8 +36,8 @@ unsigned int __stdcall FUN_0080b170(void*, char, float, float, float);  // 0x008
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);
 void* __cdecl f_9512d0(unsigned size, int align, const char* name, void* alloc);
-void  __cdecl f_951330(void* p);              // MultiHeapObject::operator delete
-void  __fastcall f_800060_base(void* p);
+#include "EA/UTFWin/MultiHeapObject.h"
+struct PredicateBaseObj { void Dtor(); };   // 0x007fb290, SPUIBehavior.cpp
 struct IFactoryObj {
   virtual void v0();
   virtual void v1();
@@ -48,7 +48,7 @@ struct RCBase { virtual void rc0(); virtual void Release(); };
 class cSPUIBehaviorWinEventBase { public: cSPUIBehaviorWinEventBase(int, int, int); };
 class cSPUIBehaviorWinBoolStateEvent { public: cSPUIBehaviorWinBoolStateEvent(int, int, int, int); };
 class cSPUIBehaviorTimeFunctionSmoothRamp { public: cSPUIBehaviorTimeFunctionSmoothRamp(float, float); };
-class cSPUIBehaviorTimeFunctionDampedPeriodic { public: cSPUIBehaviorTimeFunctionDampedPeriodic(int); };
+class cSPUIBehaviorTimeFunctionDampedPeriodic { public: cSPUIBehaviorTimeFunctionDampedPeriodic(bool); };
 extern float g_1471064;
 extern char dv_a[], dv_b[];
 struct C_800060 { void* ScalarDtor(uint8_t flags); };
@@ -301,7 +301,7 @@ struct AtlasState {
     char pad1cc[0x41c - 0x1cc];
     unsigned char mReady;           // +0x41c
 
-    bool Validate();
+    __declspec(noinline) bool Validate();
 };
 struct ActorFind {
 virtual void v0();
@@ -309,8 +309,8 @@ virtual void v1();
 virtual void v2();
     virtual void* Find(int id);                 // +0x0c (index 3)
 };
-unsigned int FUN_0080ab00_dispatch(void* sub, float a, float b, float c);   // 0x0080ab00
-unsigned int FUN_0080acb0_dispatch(void* sub, float a, float b, float c);   // 0x0080acb0
+extern "C" unsigned int FUN_0080ab00(void* sub, float a, float b, float c) throw(...);
+extern "C" unsigned int FUN_0080acb0(void* sub, float a, float b, float c) throw(...);
 // ---- items of slice s0080a700 end
 
 // ---- items of slice s0080b6b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -395,8 +395,6 @@ struct VecRec {
 };
 VecRec* __cdecl UninitCopy(const VecRec* first, const VecRec* last, VecRec* dst);   // 0x80b290
 extern "C" VecRec* __cdecl FUN_0080aea0(const VecRec* first, const VecRec* last, VecRec* dst) throw(...); // 0x80aea0
-VecRec* __cdecl CopyBackward(const VecRec* first, const VecRec* last, VecRec* dstEnd); // 0x80b2d0
-VecRec* __cdecl CopyForward(const VecRec* first, const VecRec* last, VecRec* dst);  // 0x80b340
 void* __cdecl UninitCopyOut(void* out, const VecRec* first, const VecRec* last,
                             VecRec* dst);                                           // 0x80b970
 // 0x0080b970 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
@@ -475,7 +473,6 @@ struct RecC_s0080_b6b0 {
     void* r;
     int tail;
 };
-RecC_s0080_b6b0* copyFwd(RecC_s0080_b6b0* begin, RecC_s0080_b6b0* end, RecC_s0080_b6b0* dst);
 struct Vec {
     RecC_s0080_b6b0* begin;     // +0
     RecC_s0080_b6b0* end;       // +4
@@ -501,14 +498,12 @@ typedef float          f32;
 void  __stdcall ArrayCopy(void* dst, const void* src, unsigned elemSize, int count, void* copyfn);
 void  __fastcall ElemCopy28(void* dst, const void* src);
 void* __fastcall LayoutCtor(void* self);              // 0x810000
-void  __fastcall VecDtorInline(void* self);           // 0x80b8f0
-void  __fastcall VecDtorVec(void* self);              // 0x80b930
-u8    __fastcall IsActive(void* self);                // 0x80b400
+extern "C" void __fastcall Vec34Dtor(int* v) throw(...);    // 0x80b8f0
+extern "C" void __fastcall Vec42CDtor(int* v) throw(...);   // 0x80b930
 // The line helpers take the line in ecx (a __thiscall); declare them on a line-shaped stub so the call does too.
 struct TrayLineOps {
     void  __thiscall FUN_0080b4d0(void* ctx);            // 0x80b4d0
     void  __thiscall FUN_0080b000();                     // 0x80b000
-    void* __thiscall FUN_0080c520(float, float, void*);  // 0x80c520
 };
 extern "C" void* __cdecl  FUN_0080cab0(void* last, void* end, void* first) throw(...);   // 0x80cab0
 extern "C" void  __cdecl  FUN_0080aee0(void* first, void* last, void* dst) throw(...);      // 0x80aee0
@@ -708,9 +703,9 @@ void* C_800060::ScalarDtor(uint8_t flags)
   p = *(RCBase**)((char*)this + 0x1c);
   if (p)
     p->Release();
-  f_800060_base(this);
+  ((PredicateBaseObj*)this)->Dtor();
   if (flags & 1)
-    f_951330(this);
+    EA::UTFWin::MultiHeapObject::operator delete(this);
   return this;
 }
 
@@ -767,7 +762,7 @@ void* __stdcall f_801100(int unused, void* alloc)
   cSPUIBehaviorTimeFunctionDampedPeriodic* p =
       (cSPUIBehaviorTimeFunctionDampedPeriodic*)f_9512d0(0x50, 4, "UTFWin/cSPUIBehaviorTimeFunctionDampedPeriodic", alloc);
   if (p) {
-    p = new (p) cSPUIBehaviorTimeFunctionDampedPeriodic(1);
+    p = new (p) cSPUIBehaviorTimeFunctionDampedPeriodic(true);
     if (p)
       return ((IFactoryObj*)p)->v3(0xee3f516e);
   }
@@ -933,7 +928,7 @@ struct Variant_s00804921 {
     unsigned short mFlags; // +0x10, bit 2 = owns its data
     unsigned short mType;  // +0x12
     Variant_s00804921& operator=(const Variant_s00804921& x);   // 0x00542b80
-    void Destruct(bool bReconstruct);                            // 0x0093db80
+    void Destruct(bool b) { ((EA::Variant*)this)->Destruct(b); }   // 0x0093db80
 };
 
 struct IFrameSet_s00804921 {
@@ -972,7 +967,7 @@ struct cSPUIFrameSequencer_s00804921 {
     void* mpVisitor;         // +0x40
     Variant_s00804921 mContext;        // +0x44
 
-    bool SetSequence(IFrameSet_s00804921* seq);
+    __declspec(noinline) bool SetSequence(IFrameSet_s00804921* seq);
 };
 // ---- items of slice s00804921 end
 
@@ -1034,10 +1029,6 @@ struct cFrameSource {
     virtual void v0c();
     virtual void v10();
     virtual void SetFrame(int nFrame);
-};
-
-struct cFrameSequencer {
-    void SetFrameRange(int nFirst, int nLast, int bForce);   // 0x00804730
 };
 
 struct cFrameSection {   // at +0x08 in cFrameSequencer
@@ -1176,12 +1167,12 @@ bool cFrameSection::Advance(int nTime, char bForce)
         if (GetPlayMode() == 1) {
             if (IsVisible()) {
                 mpFS->SetFrame(nNewFrame);
-                ((cFrameSequencer*)((char*)this - 8))->SetFrameRange(nOldFrame, nEndFrame, 1);
+                ((port_00804730::AnimationControl*)((char*)this - 8))->SetFrame(nOldFrame, nEndFrame, true);
                 Notify(0);
             }
         } else {
             mpFS->SetFrame(nNewFrame);
-            ((cFrameSequencer*)((char*)this - 8))->SetFrameRange(nOldFrame, nEndFrame, 1);
+            ((port_00804730::AnimationControl*)((char*)this - 8))->SetFrame(nOldFrame, nEndFrame, true);
         }
     }
     return true;
@@ -1211,7 +1202,8 @@ struct SequencerSection_00804e20 {
     void* mpVisitor;               // +0x40
     VariantState_00804e20 mContext;   // +0x44
     SequencerSection_00804e20() {}
-    bool SetSequence(void* pSet);   // 0x00804920
+    bool SetSequence(void* pSet)   // 0x00804920
+    { return ((cSPUIFrameSequencer_s00804921*)this)->SetSequence((IFrameSet_s00804921*)pSet); }
 };
 struct AnimatedIconSequencer : RefBase_s00804920, SequencerSection_00804e20 {   // section at +0x08
     virtual void Ref00() = 0;
@@ -1334,14 +1326,6 @@ bool FUN_0080aa90(void* p)
     return true;
 }
 
-// @ 0x0080ab00
-extern "C" void FUN_0080ab00() throw(...)
-{ /* not reconstructed */ }
-
-// @ 0x0080acb0
-extern "C" void FUN_0080acb0() throw(...)
-{ /* not reconstructed */ }
-
 // @ 0x0080b000
 void FUN_0080b000()
 { /* not reconstructed */ }
@@ -1368,15 +1352,15 @@ unsigned int __stdcall FUN_0080b170(void* actor, char mode, float a, float b, fl
             return FUN_0080aa90(sub2);
     } else {
         if (sub1 != 0)
-            return FUN_0080ab00_dispatch(sub1, a, b, c);
+            return FUN_0080ab00(sub1, a, b, c);
         if (sub2 != 0)
-            return FUN_0080acb0_dispatch(sub2, a, b, c);
+            return FUN_0080acb0(sub2, a, b, c);
     }
     return 1;
 }
 
 // @ 0x0080b2d0
-extern "C" RecC* copyBack(RecC* begin, RecC* end, RecC* dst) throw(...)
+extern "C" __declspec(noinline) RecC* copyBack(RecC* begin, RecC* end, RecC* dst) throw(...)
 {
     if (end != begin) {
         do {
@@ -1390,7 +1374,7 @@ extern "C" RecC* copyBack(RecC* begin, RecC* end, RecC* dst) throw(...)
 }
 
 // @ 0x0080b340
-RecC* copyFwd(RecC* begin, RecC* end, RecC* dst)
+__declspec(noinline) RecC* copyFwd(RecC* begin, RecC* end, RecC* dst)
 {
     if (begin != end) {
         do {
@@ -1506,7 +1490,7 @@ void* Big3::method(int a)
 }
 
 // @ 0x0080b8f0
-extern "C" void __fastcall Vec34Dtor(int* v) throw(...)
+extern "C" __declspec(noinline) void __fastcall Vec34Dtor(int* v) throw(...)
 {
     E34* p = (E34*)v[0];
     E34* e = (E34*)v[1];
@@ -1518,7 +1502,7 @@ extern "C" void __fastcall Vec34Dtor(int* v) throw(...)
 }
 
 // @ 0x0080b930
-extern "C" void __fastcall Vec42CDtor(int* v) throw(...)
+extern "C" __declspec(noinline) void __fastcall Vec42CDtor(int* v) throw(...)
 {
     E42C* p = (E42C*)v[0];
     E42C* e = (E42C*)v[1];
@@ -1585,7 +1569,7 @@ void RecVec::Insert(VecRec* pos, const VecRec* value)
             ++v;
         if (end != 0)
             end->CopyFrom(end - 1);
-        CopyBackward(pos, end - 1, end);
+        copyBack((RecC*)pos, (RecC*)(end - 1), (RecC*)end);
         pos->CopyAssign(v);
         ++end;
         return;
@@ -1626,12 +1610,12 @@ void RecVec::Assign(const VecRec* first, VecRec* last, const void* owner)
         end = begin + n;
         cap = end;
     } else if (n <= (uint32_t)(end - begin)) {
-        VecRec* const pNewEnd = CopyForward(first, last, begin);
+        VecRec* const pNewEnd = (VecRec*)copyFwd((RecC*)first, (RecC*)last, (RecC*)begin);
         DestroyRange2(pNewEnd, end);
         end = pNewEnd;
     } else {
         const VecRec* const position = first + (end - begin);
-        CopyForward(first, position, begin);
+        copyFwd((RecC*)first, (RecC*)position, (RecC*)begin);
         end = RecUninitCopyNoTag_80bbe0(position, last, end);
     }
 }
@@ -1639,7 +1623,7 @@ void RecVec::Assign(const VecRec* first, VecRec* last, const void* owner)
 // @ 0x0080bcf0
 RecC_s0080_b6b0* Vec::erase(RecC_s0080_b6b0* first, RecC_s0080_b6b0* last)
 {    RecC_s0080_b6b0* en = end;
-    RecC_s0080_b6b0* newEnd = copyFwd(last, en, first);
+    RecC_s0080_b6b0* newEnd = (RecC_s0080_b6b0*)copyFwd((RecC*)last, (RecC*)en, (RecC*)first);
     RecC_s0080_b6b0* e = end;
     for (RecC_s0080_b6b0* p = newEnd; p < e; ++p)
         p->Fn(0);
@@ -1852,7 +1836,7 @@ void __thiscall cSPUIInfoLineTray::Method(void* p, float fA, float fB, void* ctx
     f32 acc = 0.0f;
     for (u32 i = 0, off = 0; i < (u32)mVec.Count(); ++i, off += 0x42c) {
         cSPUIInfoLine* e = (cSPUIInfoLine*)((u8*)mVec.begin + off);
-        if (IsActive(e) && e->layout && e->flag41c) {
+        if (((AtlasState*)e)->Validate() && e->layout && e->flag41c) {
             void* win = e->layout->FindWindowByID(0x79830aa, 0);
             ((TrayLineOps*)e)->FUN_0080b4d0(ctx);
             ((Big3*)e)->FUN_0080b6b0();
@@ -1868,8 +1852,8 @@ void __thiscall cSPUIInfoLineTray::Method(void* p, float fA, float fB, void* ctx
     f32 pos = 0.0f;
     for (u32 i = 0, off = 0; i < (u32)mVec.Count(); ++i, off += 0x42c) {
         cSPUIInfoLine* e = (cSPUIInfoLine*)((u8*)mVec.begin + off);
-        if (!IsActive(e)) continue;
-        cSPUIInfoLine* x = (cSPUIInfoLine*)((TrayLineOps*)e)->FUN_0080c520(acc, acc, ctx);
+        if (!((AtlasState*)e)->Validate()) continue;
+        cSPUIInfoLine* x = (cSPUIInfoLine*)((Big3*)e)->FUN_0080c520(acc, acc, (int)ctx);
         if (!x) continue;
         ((VF0v)VT(x)[0])(x);                       // AddRef
         void* s = ((VF0)VT(x)[0x10 / 4])(x);
@@ -1952,7 +1936,8 @@ struct LineWindowVector_0080c840 {
         else
             DoInsertValue(mpEnd, value);
     }
-    void DoInsertValue(LineWindow_0080c840* position, const LineWindow_0080c840& value);   // 0x0080baa0
+    void DoInsertValue(LineWindow_0080c840* position, const LineWindow_0080c840& value)
+    { ((RecVec*)this)->Insert((VecRec*)position, (const VecRec*)&value); }
 };
 struct LayoutRef_0080c840 {
     cSPUILayout* mpObject;
@@ -2118,7 +2103,7 @@ void __thiscall cSPUIInfoLineTray::AddLine(const void* src)
     tmp.vtbl = (void**)g_1417cb0;
     if (l) { tmp.layout = 0; l->Release(); }
     if (tmp.layout) tmp.layout->Release();
-    VecDtorInline(&tmp.v2);
+    Vec34Dtor((int*)&tmp.v2);
 }
 
 // @ 0x0080ceb0
@@ -2126,7 +2111,7 @@ void* __thiscall cSPUIInfoLineTray::ScalarDeletingDtor(u8 flags)
 {
     vtbl = (void**)g_1417cb4;
     dtor();
-    VecDtorVec(&mVec);
+    Vec42CDtor((int*)&mVec);
     if (mLayout) ((VF0v)VT(mLayout)[2])(mLayout);
     if (mCurrent) ((VF0v)VT(mCurrent)[1])(mCurrent);
     if (flags & 1) operator delete[](this);
@@ -2175,7 +2160,7 @@ void InnerSetter::SetInnerFlag(u8 v) {
 // ---- items of slice s0080c5d0 end
 
 // ---- items of slice s0080c5d0 (ShaderBind) begin
-void* __cdecl SPUIShader_AcquireProxy();      // 0x82f630
+extern "C" void* AcquireShaderProxy();       // 0x82f630, SPUIShader.cpp
 struct ShaderProxy_s00800000 { void Bind(void*); };   // 0x82e670 (__thiscall)
 
 struct ShaderHost_s00800000 {
@@ -2197,7 +2182,7 @@ u8 __cdecl ShaderBind(void* self, void* arg2) {
     ShaderHost_s00800000* host = (ShaderHost_s00800000*)self;
     void* p = host->GetShader();
     if (p == 0 || p == (void*)GetShaderProxy()) {
-        p = SPUIShader_AcquireProxy();
+        p = AcquireShaderProxy();
         host->SetShader(p);
     }
     host->ApplyShader();
@@ -2227,3 +2212,11 @@ u8 __cdecl sApplyLayerShift(void* p, u8* p2) {
 // ---- items of slice s0080d670 end
 // 0x0080d6b0 (FUN_0080d6b0) is not moved here: SPAccessor.cpp already defines a stub with
 // this mangled name, so a second definition in this object would fail the link.
+
+// @ 0x0080ab00
+extern "C" __declspec(noinline) unsigned int FUN_0080ab00(void*, float, float, float) throw(...)
+{ return 0; /* not reconstructed */ }
+
+// @ 0x0080acb0
+extern "C" __declspec(noinline) unsigned int FUN_0080acb0(void*, float, float, float) throw(...)
+{ return 0; /* not reconstructed */ }

@@ -22,15 +22,13 @@ struct WStr6 {  // defined in SPGonzago/_at_00420000.cpp
     WStr6& Erase(unsigned int, unsigned int);  // 0x004228e0
 };
 using EA::UTFWin::IWindow;
+class IWindow_s0063_6560;
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(const unsigned short*, const unsigned short*);  // 0x00429580
+    void AllocateSelf(unsigned int);  // 0x00429760
+};
 
 // ---- items of slice s00637f80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cString_s0063_7f80 {
-    cString_s0063_7f80();                                                          // 0x006B5060
-    void Load(uint32_t tableID, uint32_t instanceID, const wchar_t* fallback);   // 0x006B54B0
-    const wchar_t* c_str();                                             // 0x006B55C0
-    ~cString_s0063_7f80();                                                         // 0x006B5240
-    uint32_t pad[5];
-};
 struct WStr {
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
     int find(const WStr& needle, int pos);                              // 0x00608340
@@ -41,7 +39,10 @@ extern "C" void AutoSizeWindowForText_00806e40(IWindow* w, bool a, bool b) throw
 }
 struct cPaletteStub { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void SetEnabled(int a); };
 namespace SP {
-class cSPEditorUI_s0063_7f80 { public: IWindow* FindWindowByID(uint32_t id); };    // 0x005DC310
+class cSPEditorUI_s005d_cd80 { public: ::IWindow_s0063_6560* FindWindowByID(uint32_t id); };    // 0x005DC310
+class cSPEditorUI_s0063_7f80 { public:
+    IWindow* FindWindowByID(uint32_t id) { return (IWindow*)((cSPEditorUI_s005d_cd80*)this)->FindWindowByID(id); }
+};
 }
 namespace SP {
 class cAppModeEditorBase_s0063_7f80 {
@@ -152,7 +153,7 @@ volatile int g_opaqueGlobalB;
 // @ 0x00637f80
 void SP::cSPPlayModeUI_s0063_7f80::LayoutYouTubeUploadButton()
 {
-    cString_s0063_7f80 title;
+    SP::cString title;
     title.Load(0x7518573e, 0x5e501eb, L"YouTube Upload (PLACEHOLDER)");
     WStr text = {0, 0, 0};
     bool iconFirst = true;
@@ -277,7 +278,7 @@ extern "C" void __cdecl FUN_006b5040(uint32_t a, uint32_t b, uint32_t c, uint32_
 
 // @ 0x006b5060
 namespace SP {
-cString::cString()
+__declspec(noinline) cString::cString()
 : mpTableResource(0), mpLocalString(0), mpSourceCStr(sDefaultCStr),
       mPlaceholderId(0), mbHasTokens(false), mField11(false)
 {
@@ -311,7 +312,7 @@ uint32_t __cdecl FUN_006b51a0(const wchar_t* src)
 
 // @ 0x006b5240
 namespace SP {
-cString::~cString()
+__declspec(noinline) cString::~cString()
 {
     if (FUN_0067de50() != 0)
         ((cStringManager*)FUN_0067de50())->RemoveString(this);
@@ -376,7 +377,7 @@ struct WideString_006b53a0 {
             operator delete[](mpBegin);
     }
     unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
-    void AllocateSelf(unsigned int n);   // 0x00429760
+    __forceinline void AllocateSelf(unsigned int n) { ((WStr_s0042_92a0*)this)->AllocateSelf(n); }   // 0x00429760
     WideString_006b53a0& append(const wchar_t* first, const wchar_t* last);   // 0x00429580
 };
 // @ 0x006b53a0
@@ -462,7 +463,7 @@ bool cString::Load(unsigned int tableID, unsigned int instanceID, wchar_t const 
 
 // @ 0x006b55c0
 namespace SP {
-const wchar_t* cString::c_str() const
+__declspec(noinline) const wchar_t* cString::c_str() const
 {
     if (mField11) {
         eastl::string16* s0 = mpLocalString;

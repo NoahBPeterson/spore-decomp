@@ -110,7 +110,7 @@ class hkTransform_s0109_8e50
     void setRotation(const hkVector4& q);                              // hkRotation::set 0x010824a0
 };
 typedef hkVector4 hkQuaternion_s0109_8e50;
-extern hkUint32 g_hkMonitorStreamCurrentTls;          // 0x016e42a4
+extern unsigned long g_hkMonitorStreamCurrentTls;          // 0x016e42a4
 extern "C" hkUint32 g_hkMonitorStreamEndTls;              // 0x016e42a8
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long index, void* value);
 static inline hkUint32 hkRdtscLow()
@@ -170,7 +170,7 @@ class hkStepInfo_s0109_8e50
 };
 class hkEntity_s0109_8e50;
 class hkWorld_s0109_8e50;
-void hkWorld_executePendingOperations(hkWorld_s0109_8e50* world);                                    // 0x01082bf0
+class hkWorld_s00ae_f610 { public: void executePendingOperations(); };                             // 0x01082bf0
 class hkWorld_s0109_8e50
 { public:
     void*     m_vtable;                        // +0x00
@@ -226,7 +226,8 @@ public:
     char m_pad5c[0x9a - 0x5c];
     char m_isFixedOrKeyframed;                 // +0x9a
 };
-void hkWorldOperationUtil_cleanupDirtyIslands(hkWorld_s0109_8e50* world);                       // 0x010a07c0
+class hkWorld_s010a07c0;
+class hkWorldOperationUtil { public: static void cleanupDirtyIslands(hkWorld_s010a07c0* world); };   // 0x010a07c0
 void hkBuildAndSolve(void* stepInfo, void* dynamicsStepInfo, const void* stepInput, void* island,
                      void* entities, int numEntities);                               // 0x010a5070
 void hkWorldCallbackUtil_fireIslandPostIntegrateCallback(hkWorld_s0109_8e50* world, void* island,
@@ -327,7 +328,7 @@ void hkDiscreteSimulation::stepIntegrate(hkWorld_s0109_8e50* world, const hkStep
 
     NoOp();                                // 0x00c2e4e0
 
-    hkWorldOperationUtil_cleanupDirtyIslands(world);
+    hkWorldOperationUtil::cleanupDirtyIslands((hkWorld_s010a07c0*)world);
 
     world->m_criticalSectionLock++;
     world->m_actionsLock--;
@@ -345,7 +346,7 @@ void hkDiscreteSimulation::stepIntegrate(hkWorld_s0109_8e50* world, const hkStep
 
     if (--world->m_criticalSectionLock == 0 && world->m_pendingOperations != 0
         && world->m_executePendingOperations == 0) {
-        hkWorld_executePendingOperations(world);
+        ((hkWorld_s00ae_f610*)world)->executePendingOperations();
     }
 
     world->m_criticalSectionLock++;
@@ -401,7 +402,7 @@ void hkDiscreteSimulation::stepIntegrate(hkWorld_s0109_8e50* world, const hkStep
 
     if (--world->m_criticalSectionLock == 0 && world->m_pendingOperations != 0
         && world->m_executePendingOperations == 0) {
-        hkWorld_executePendingOperations(world);
+        ((hkWorld_s00ae_f610*)world)->executePendingOperations();
     }
 
     if (world->m_activeEntities != 0) {

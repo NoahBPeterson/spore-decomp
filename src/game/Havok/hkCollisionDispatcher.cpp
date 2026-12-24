@@ -198,7 +198,7 @@ public:
 	~hkCollisionDispatcher_s010cca60();
 };
 const char* hkShapeType_toString(int type);                         // 0x010E7E30
-int hkString_snprintf(char* buf, int size, const char* fmt, ...);   // 0x0107F390
+class hkString { public: static void snprintf(char* buf, int size, const char* fmt, ...); };   // 0x0107F390
 // ---- items of slice s010cca60 end
 
 // @ 0x010ccd60
@@ -259,7 +259,7 @@ void hkCollisionDispatcher_s010cca60::internalRegisterCollisionAgent( unsigned c
 				if (m_checkEnabled && level > e->m_priority)
 				{
 					char buf[1000];
-					hkString_snprintf(buf, 1000,
+					hkString::snprintf(buf, 1000,
 						"Agent handling types <%s-%s> would override more specialized agent <%s-%s>\n"
 						"Maybe the order of registering your collision agent is wrong, make sure you register your alternate type agents first",
 						hkShapeType_toString(typeA), hkShapeType_toString(typeB),

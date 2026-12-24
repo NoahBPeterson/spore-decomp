@@ -10,6 +10,8 @@
 
 // unnamed retail callees and globals (address in the comment)
 #include "EA/UTFWin/MultiHeapObject.h"
+struct ShadowDesc;
+void CopyWithQualityAdjustment(ShadowDesc* dst, ShadowDesc* src, int quality);   // 0x0096e3a0
 extern char g_vtblImageDrawable;
 extern char g_vtblImageDrawable2;
 extern char g_vtblImageDrawable3;
@@ -193,7 +195,7 @@ void Cr::ImageDrawable::CreateRenderables(Cr::RenderContext* ctx, const float* r
         r[3] = r[1] + h;
     }
     Cr::cDropShadowDescriptor sh;
-    Cr::cDropShadowDescriptor::CopyWithQualityAdjustment(&sh, &mDropShadow, 0);
+    ::CopyWithQualityAdjustment((ShadowDesc*)&sh, (ShadowDesc*)&mDropShadow, 0);
     float sx = sh.mSizeX, sy = sh.mSizeY;
     float loY = -sy, loX = -sx;
     float cy = (loY + sy) * 0.5f;

@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "SP/cEditorsTokenTranslator.h"
 #include "SP/cString.h"
+#include "EA/Allocator/GlobalOperators.h"
 struct WString_s0042_dee0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void reserve(unsigned int);  // 0x0042e610
 };
@@ -25,12 +26,22 @@ extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned n);       
 
 // ---- items of slice s006b5770 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short wchar16;
-__declspec(dllimport) wchar16* __cdecl wcschr(const wchar16* s, wchar16 c);
+extern "C" __declspec(dllimport) wchar16* __cdecl wcschr(const wchar16* s, wchar16 c);
 extern "C" int __cdecl wcscmp(const wchar_t* a, const wchar_t* b);
 extern "C" unsigned __cdecl wcslen(const wchar_t* s);
 inline void* __cdecl operator new(unsigned int, void* p) throw() { return p; }
 inline void __cdecl operator delete(void*, void*) throw() {}
 extern wchar_t gEmptyString16[];
+struct wstring { void push_back(wchar_t); };  // defined in SPBake/SPEditorValidity.cpp
+struct UrlString_s0059_9bb0 { void AppendString(const wchar_t* s); };  // 0x00599bb0
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(const unsigned short*, const unsigned short*);  // 0x00429580
+};
+struct WideStr { void DeallocateSelf(); };  // 0x00933960
+namespace eastl {
+class allocator_s005e_8470;
+template <typename T, typename A> struct basic_string_s005e_8470 { void AllocateSelf(); };  // 0x005e93a0
+}
 namespace eastl {
 struct string16_s006b_5770 {
     wchar16* mpBegin;      // +0
@@ -38,12 +49,22 @@ struct string16_s006b_5770 {
     wchar16* mpCapacity;   // +8
     int      mAllocator;   // +0xc
 
-    void assign(const wchar16* first, const wchar16* last);     // 0x00423650
-    void append(const wchar16* first, const wchar16* last);     // 0x00429580
+    void assign(const wchar16* first, const wchar16* last) {     // 0x00423650
+        ((basic_string<wchar_t, allocator>*)this)->assign((const wchar_t*)first, (const wchar_t*)last);
+    }
+    void append(const wchar16* first, const wchar16* last) {     // 0x00429580
+        ((::WStr_s0042_92a0*)this)->Append(first, last);
+    }
     void append(const wchar16* s);                              // 0x005c3d90
-    void push_back(wchar16 c);                                  // 0x004f6510
-    string16_s006b_5770& operator=(const string16_s006b_5770& o);                     // 0x0057cb60
-    string16_s006b_5770& operator+=(const wchar16* s);                     // 0x00599bb0
+    void push_back(wchar16 c) { ((::wstring*)this)->push_back(c); }    // 0x004f6510
+    string16_s006b_5770& operator=(const string16_s006b_5770& o) {                     // 0x0057cb60
+        ((basic_string<wchar_t, allocator>*)this)->assign(*(const basic_string<wchar_t, allocator>*)&o);
+        return *this;
+    }
+    string16_s006b_5770& operator+=(const wchar16* s) {                     // 0x00599bb0
+        ((::UrlString_s0059_9bb0*)this)->AppendString((const wchar_t*)s);
+        return *this;
+    }
 
     void clear() {
         if (mpBegin != mpEnd) {
@@ -70,11 +91,13 @@ struct HeapString16 : string16_s006b_5770 {
         mpEnd = ((wchar16*)gEmptyString16);
         mpCapacity = ((wchar16*)gEmptyString16) + 1;
     }
-    static void* operator new(unsigned size, const char* pName, int flags, int debugFlags, const char* pFile, int line);   // 0x00f473a0
+    static void* operator new(unsigned size, const char* pName, int flags, int debugFlags, const char* pFile, int line) {   // 0x00f473a0
+        return ::operator new[](size, pName, flags, (unsigned)debugFlags, pFile, line);
+    }
 };
 }
 namespace eastl {
-void __cdecl operator_delete_array(void* p) throw();   // 0x00f47380
+__forceinline void operator_delete_array(void* p) throw() { ::operator delete[](p); }   // 0x00f47380
 }
 namespace eastl {
 inline LocalString16::~LocalString16()
@@ -207,8 +230,8 @@ struct TranslatorVectorD : TranslatorVector {
 }
 namespace App {
 struct GenericToken : eastl::string16_s006b_5770 {
-    GenericToken();    // 0x005e93a0
-    ~GenericToken();   // 0x00933960
+    GenericToken() { ((eastl::basic_string_s005e_8470<wchar_t, eastl::allocator_s005e_8470>*)this)->AllocateSelf(); }    // 0x005e93a0
+    ~GenericToken() { ((::WideStr*)this)->DeallocateSelf(); }   // 0x00933960
 };
 }
 namespace App {

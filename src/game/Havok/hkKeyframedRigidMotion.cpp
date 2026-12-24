@@ -13,6 +13,7 @@ extern "C" char g_14a1c08[];
 #include <intrin.h>
 #include <stddef.h>
 class hkQuaternionOps;
+class hkString { public: static void memCpy(void* dst, const void* src, int n); };  // 0x0107f440
 struct hkRotation_s01209f50 {  // defined in Havok/hkRotation.cpp
     void set(hkQuaternionOps const&);  // 0x010824a0
 };
@@ -97,13 +98,13 @@ extern const float DAT_014a1c00;      // 3.1415927f
 class hkVector4_s0109_5320 { public:
     float x, y, z, w;
 };
-void  hkMemCpy(void* dst, const void* src, uint n);// 0x0107f440 hkString::memCpy
+
 extern "C" const hkVector4_s0109_5320 hkVector4_zero;  // 0x016e42d0
 extern "C" const hkVector4_s0109_5320 g_hkQuaternionIdentity;  // 0x015b9b50
 inline float SqrtF(float f) { return sqrtf(f); }
-void hkQuatSetMul(void* out, const void* a, const void* b);  // 0x01082210 ?setMul@hkQuaternion@@QAEXABV1@0@Z
-void hkQuatNormalize(void* q);                                // 0x010821a0 ?normalize@hkQuaternion@@QAEXXZ
-void hkRotationSet(void* rot, const void* q);                 // 0x010824a0 ?set@hkRotation@@QAEXABVhkQuaternion@@@Z
+
+
+
 // ---- items of slice s01095320 end
 
 // ---- items of slice s010960e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -360,7 +361,7 @@ void* hkKeyframedRigidMotion::clone()
     p->mpSavedMotion = 0;
     p->mParticleMinInertiaDiagInvCleared = 0;
     p->mMassInvCleared = 0;
-    hkMemCpy(&p->mSolverData, &mSolverData, 0xf8);
+    hkString::memCpy(&p->mSolverData, &mSolverData, 0xf8);
     if (p->mpSavedMotion)
         p->mpSavedMotion = p->mpSavedMotion->clone();
     return p;
@@ -429,8 +430,8 @@ const void* hkKeyframedRigidMotion::applyAccumulator(const void* step, const voi
 
     hkQuaternionOps qb;
     qb.x = dw; qb.y = dx; qb.z = dy; qb.w = dz;
-    hkQuatSetMul(&qb, &qa, &qb);
-    hkQuatNormalize(&qb);
+    qb.setMul(qa, qb);                       // 0x01082210
+    qb.normalize();                          // 0x010821A0
 
     hkVector4_s00ae_f610& local = sw.m_centerOfMassLocal;
     local.x = qb.x + qb.x;
@@ -440,7 +441,7 @@ const void* hkKeyframedRigidMotion::applyAccumulator(const void* step, const voi
     local.w = SqrtF(ang2) * DAT_014a1c00;
 
     sw.m_rotation1 = qa;
-    hkRotationSet(&sw.m_rotation1, &qb);
+    ((hkRotation_s01209f50*)&sw.m_rotation1)->set(qb);   // 0x010824a0
 
     float r1 = local.x;
     float r2 = local.y;

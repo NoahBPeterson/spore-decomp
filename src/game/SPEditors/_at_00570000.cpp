@@ -73,7 +73,8 @@ struct KeyVector {
     ~KeyVector();                                                            // 0x5719a0 (frees the buffer)
     Key12* insert(Key12* position, const Key12& value);                      // 0x5718f0
 };
-struct cFeatureVector : KeyVector {
+struct FeatureVector {};    // TraitData::Intersect (TraitVector.cpp) takes this view
+struct cFeatureVector : FeatureVector, KeyVector {
     char pad10[4];                 // +0x10 .. +0x13
     unsigned char mSorted;         // +0x14 (compare/flag byte passed to lower_bound)
     char pad15[3];                 // +0x15 .. +0x17
@@ -126,7 +127,7 @@ extern cTraitSet g_traitSet_15e4a1c;          // 0x15e4a1c  global trait-frequen
 struct TraitData {
     unsigned char mFlag;                                      // +0x00
     TraitData() { mFlag = 0; }
-    float Intersect(cFeatureVector* a, cFeatureVector* b);   // 0x005704c0 (ignores this)
+    float Intersect(FeatureVector* a, FeatureVector* b);     // 0x005704c0 (ignores this)
 };
 // ---- items of slice s005709b0 end
 
@@ -257,17 +258,18 @@ void Variant_s00571ee0::Clear()
         Destruct(0);
 }
 
-namespace EA { namespace IO { EA::IO::IStream* __cdecl StreamWrite(EA::IO::IStream* s, const void* p, uint32_t n); }} using ::EA::IO::StreamWrite;   // 0x93a9a0
+namespace EA { namespace IO { bool __cdecl StreamWrite(EA::IO::IStream* s, const void* p, uint32_t n); }}   // 0x93a9a0
 
 // @ 0x00571f10
 EA::IO::IStream* __cdecl WriteBool(EA::IO::IStream* s, bool b)
 {
     b = (b != 0);
-    return StreamWrite(s, &b, 1);
+    // retail returns StreamWrite's eax as it is
+    return ((EA::IO::IStream* (__cdecl*)(EA::IO::IStream*, const void*, uint32_t))&EA::IO::StreamWrite)(s, &b, 1);
 }
 
 namespace EA { namespace IO {
-uint32_t __cdecl WriteUint32_s00571f40(EA::IO::IStream* s, const uint32_t* p, uint32_t n, int endian);
+bool __cdecl WriteUint32(EA::IO::IStream* s, const uint32_t* p, uint32_t n, int endian);
 } }
 
 struct IStreamHolder_s00571f40 {
@@ -278,9 +280,9 @@ struct ISerializer_s00571f40 {
     PV8_s5700
     virtual IStreamHolder_s00571f40* GetHolder();   // +0x20
 };
-inline uint32_t WriteUint32_s00571f40_inline(EA::IO::IStream* st, uint32_t v)
+inline bool WriteUint32_s00571f40_inline(EA::IO::IStream* st, uint32_t v)
 {
-    return EA::IO::WriteUint32_s00571f40(st, &v, 1, 0);
+    return EA::IO::WriteUint32(st, &v, 1, 0);
 }
 
 // @ 0x00571f40
@@ -374,7 +376,6 @@ struct cSPEditorModel_s00576140 {
     int mModelType;                  // +0x58
 };
 struct cGameView_s00576440 {
-    void SetFlags(int a, int b);                                                       // 0x67c420
     void AddLayer(cResourceKey_s00576440 key, void* handler, int a, float x, float y, float z, int b, int c);  // 0x67aaf0
     void ClearLayers();                                                                // 0x67a120
 };
@@ -470,7 +471,7 @@ void cAppModeEditorBase_s00576140::UpdateBackgroundLayer()
             default:
                 return;
             }
-            GameViewA_s00576440()->SetFlags(0, 1);
+            ((cUIHints*)GameViewA_s00576440())->SetEnabled(0, 1);   // 0x67c420
         }
     }
 }

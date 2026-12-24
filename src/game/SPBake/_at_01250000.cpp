@@ -13,13 +13,15 @@ extern "C" char g_15da7d8[];
 extern "C" char g_15da7dc[];
 extern "C" char g_15da884[];
 extern "C" char g_15da960[];
-extern "C" char g_15dd6e0[];
-extern "C" char g_15dd784[];
+extern const float kHalfPI;        // 0x015dd6e0 (SPBake/_at_00510000.cpp)
+extern float gDecalAngleScale;     // 0x015dd784 (SPGonzago/SPStarManager.cpp)
+struct IRefObj_s51c6a0;
+extern "C" IRefObj_s51c6a0* g_15de138;   // 0x015de138 (SPBake/SPSkinnerPaintRender.cpp)
+extern uint32_t* g_dec10;          // 0x015dec10 (SPBake/SPSkinnerRTT_SporeApp.cpp)
 extern "C" char g_15de2a0[];
 extern "C" char g_15de57c[];
 extern "C" char g_15dec08[];
 extern "C" char g_15dec0c[];
-extern "C" char g_15dec10[];
 
 extern "C" int atexit(void (__cdecl*)());
 
@@ -106,13 +108,12 @@ void init_15da884()
 // @ 0x01259610
 void init_15dd784()
 {
-    *(float*)g_15dd784 = 1.0f / (*(float*)g_15dd6e0 * 0.3f);
+    gDecalAngleScale = 1.0f / (kHalfPI * 0.3f);
 }
 
 // @ 0x0125bd80
 void init_15de138()
 {
-    extern NewObj* g_15de138;             // 0x15de138
     struct LocalVObj {
         virtual void V0() {}
     };
@@ -125,7 +126,7 @@ void init_15de138()
         __forceinline static void Pad() { uint32_t s[4]; }
     };
     S4::Pad();
-    g_15de138 = p ? ((NewObj*)p)->Ctor(4, 4, -1) : 0;
+    g_15de138 = (IRefObj_s51c6a0*)(p ? ((NewObj*)p)->Ctor(4, 4, -1) : 0);
     if (g_15de138)
         ((LocalWrap*)&g_15de138)->CallV0();
     atexit(&FUN_013bcd30);
@@ -150,7 +151,7 @@ void init_15dec08()
 {
     *(uint32_t*)g_15dec08 = 0;
     *(uint32_t*)g_15dec0c = 0;
-    *(uint32_t*)g_15dec10 = 0;
+    g_dec10 = 0;
 }
 
 // Globals this file owns

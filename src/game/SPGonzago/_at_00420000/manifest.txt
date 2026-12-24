@@ -36,7 +36,7 @@
 ../src/game/SPGonzago/_at_00420000.cpp  ?find@HashTable@@QAE?AUIt@@PBI@Z  00421950  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?insert@HashTable@@QAE?AUHashInsertResult@@PBII@Z  00421a50  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?resize@IPtrVec@@QAEXI@Z  00421bf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?Reset@Iter@@QAEPAU1@XZ  00421f00  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ??ERecIter@@QAEAAU0@XZ  00421f00  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?Init@Thunk@@QAEXI@Z  00421f40  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  _QueryB  00421f60  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?PushByte@Item24Vec_s0042_1fb0@@QAEXABUItem24_s0042_1fb0@@@Z  00421fb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
@@ -125,34 +125,34 @@
 ../src/game/SPGonzago/_at_00420000.cpp  ?Insert@Elem24Vector@mig_s00426d90@@QAEXPAUElem24@2@ABU32@@Z  00426e30  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?AllocateAndCopy@Elem24Vector@mig_s00426d90@@QAEPAUElem24@2@IPAU32@0@Z  00427100  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?UninitializedCopyElem24@mig_s00426d90@@YAPAUElem24@1@PAU21@00@Z  00427160  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?AllocateAndCopy@Elem16Vector@mig_s00426d90@@QAEPAUElem16@2@IPAU32@0@Z  00427210  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?UninitializedCopyElem16@@YAPAUElem16_s0042_7270@@PAU1@00@Z  00427270  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?DoAllocateAndCopy@QuadVec@@QAEPAUElem16@mig_s00426d90@@IPAU23@0@Z  00427210  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?UninitializedCopyElem16@@YAPAUElem16@mig_s00426d90@@PAU12@00@Z  00427270  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?DoRehash@Hashtable_s0042_7320@@QAEXI@Z  00427320  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?DestroyVector32@@YIXPAU?$PodVec_s0042_73f0@UBlock32_s0042_73f0@@@@@Z  004273f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?DestroyVector56@@YIXPAU?$PodVec_s0042_73f0@UBlock56_s0042_7440@@@@@Z  00427440  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?Sort@@YAXPAUSortEntry@@0USortLess@@@Z  004274a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?CallHandler@@YAXHPAVNearbyObjectList@@@Z  00427600  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?CallHandler@@YAXPAXPAVNearbyObjectList@@@Z  00427600  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?DoInsertValue@VecPair@@QAEXPAUElemPair@@PBU2@@Z  00427640  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?Free@VecPair@@QAEXXZ  00427970  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?DoInsertValue@VecV3@@QAEXPAUElemV3@@PBU2@@Z  00427c70  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?Free@VecV3@@QAEXXZ  00427f70  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?CallHandlerA@@YAXHPAUHandlerA@@@Z  004280f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?Vector48_Free@@YIXPAUVector48_s0042_8130@@@Z  00428130  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?CallHandlerA@@YAXPAXPAUHandlerA@@@Z  004280f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?Vector48_Free@@YIXPAUItem48Vec@@@Z  00428130  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?CallHandlerB@@YAXHPAUHandlerB@@@Z  00428190  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?Insert@FVecV@@QAEXPAIPBI@Z  004281d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?DoPushBackAux@IntVec@@QAEXPAIABI@Z  004281d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?CallHandlerC@@YAXHPAUHandlerC@@@Z  00428410  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?ProcessCurrentPart@HandlerC@@QAE_NH@Z  00428450  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?CallHandlerD@@YAXHPAUHandlerD@@@Z  00428490  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?CallHandlerE@@YAXHPAUHandlerE@@@Z  004288c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?CallHandlerE@@YAXHPAVClipPlayer@@@Z  004288c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?DoInsertValue@Rec20Vec@@QAEXPAURec20@@ABU2@@Z  00428900  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?Insert@WStr6@@QAEXPA_WPB_W1@Z  00428b90  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?CallEditorSetup@@YAXHPAUEditorResource@@@Z  00428ec0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?CallEditorNotifyA@@YAXHPAUEditorResource@@@Z  00428f00  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?CallEditorHandler419000@@YAXHPAUEditorResource@@@Z  00428f40  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?CallEditorSetup@@YAXPAUFunctorA@@PAUEditorResource@@@Z  00428ec0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?CallEditorNotifyA@@YAXPAUFunctorA@@PAUEditorResource@@@Z  00428f00  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?CallEditorHandler419000@@YAXPAUFinisher@@PAULoadTask@@@Z  00428f40  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?CallEditorHandler419690@@YAXHPAUEditorResource@@@Z  00428f80  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?CallEditorNotifyB@@YAXHPAUEditorResource@@@Z  00428fc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?CallUpdaterUpdateModels@@YAXHPAUUpdater@@@Z  00429000  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?CallUpdaterDispatch@@YAXHPAUUpdater@@@Z  00429040  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?CallEditorNotifyB@@YAXPAUFunctorA@@PAUEditorResource@@@Z  00428fc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?CallUpdaterUpdateModels@@YAXPAURequestState@@PAUUpdater@@@Z  00429000  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?CallUpdaterDispatch@@YAXPAXPAUUpdater@@@Z  00429040  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?CallUpdaterHandler41A0C0@@YAXHPAUUpdater@@@Z  00429080  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?DoInsertValue@KeySet@@QAE?AUPairIB_s0042_90c0@@ABUKey_s0107_1a00@@ABUtrue_type@@@Z  004290c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?ReleaseHeap@WideFixedBuf@@QAEXXZ  004292a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

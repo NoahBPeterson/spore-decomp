@@ -10,7 +10,7 @@ int GetUniverseContext();                           // 0x01021080
 extern float __cdecl GetStarRadius(int starType);
 extern const float kHitMiss;               // 0x013eb1bc: -1.0f
 extern const float kAvoidRadiusScale;      // 0x01485548: 1.5f
-extern "C" const float gF_13ec4b4;    // 0x013ec4b4: 0.9f
+extern const float kPointNine;         // 0x013ec4b4: 0.9f
 extern const float kMinTargetLength;       // 0x0149bfc0: 1.5258789e-05f
 extern const float kRadiusForKindOne;      // 0x015b8e18
 extern const float kRadiusForOtherKinds;   // 0x015b8e14
@@ -97,10 +97,14 @@ struct Vector2 {
     Vector2(float ax, float ay) : x(ax), y(ay) {}
 };
 
+struct cSPVector3;
+cSPVector3* __cdecl Vector3_Normalize(cSPVector3* out, const cSPVector3* v);  // 0x00436ce0
+namespace SP {
+rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out,
+                                                        const rw::math::fpu::Vector3Template<float, 0>* v);  // 0x00449c20
+}
 // ---- items of slice s0105e6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char uchar;
-extern Vector3* __cdecl Vector3_Normalize(Vector3* out, const Vector3* v);
-extern Vector3* __cdecl normalized_safe(Vector3* out, const Vector3* v);
 extern Vector3* __cdecl ClosestPointOnSegment(Vector3* out, const Vector3* a, const Vector3* b,
                                               const Vector3* p);
 extern bool __cdecl IntersectRaySphere(const Vector3* origin, const Vector3* dir,
@@ -110,7 +114,7 @@ extern const Vector3 kOrigin;              // 0x016e2114: (0,0,0)
 extern "C" const Vector3 kAvoidOrigin;         // 0x016e2190: (0,0,0)
 extern const float kHitMiss;               // 0x013eb1bc: -1.0f
 extern const float kAvoidRadiusScale;      // 0x01485548: 1.5f
-extern "C" const float gF_13ec4b4;    // 0x013ec4b4: 0.9f
+extern const float kPointNine;         // 0x013ec4b4: 0.9f
 extern const float kMinTargetLength;       // 0x0149bfc0: 1.5258789e-05f
 extern const float kRadiusForKindOne;      // 0x015b8e18
 extern const float kRadiusForOtherKinds;   // 0x015b8e14
@@ -238,8 +242,6 @@ inline int __thiscall cSPSimulatorSpaceGame::GetCurrentStarType()
 // ---- items of slice s0105e6d0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern Vector3* __cdecl Vector3_Normalize(Vector3* out, const Vector3* v);
-extern Vector3* __cdecl normalized_safe(Vector3* out, const Vector3* v);
 extern Vector3* __cdecl ClosestPointOnSegment(Vector3* out, const Vector3* a, const Vector3* b,
                                               const Vector3* p);
 extern bool __cdecl IntersectRaySphere(const Vector3* origin, const Vector3* dir,
@@ -374,10 +376,6 @@ cSPVector4_s0105_f2d0* __cdecl SlerpHeadingSlow(const cSPVector3_s0105_f2d0* pDi
                                      const cSPVector4_s0105_f2d0* pFrom,
                                      const cSPVector4_s0105_f2d0* pTo,
                                      float fScale);                        // 0x005b2500
-cSPVector3_s0105_f2d0* __cdecl NormalizeVectorGuarded(cSPVector3_s0105_f2d0* pOut,
-                                           const cSPVector3_s0105_f2d0* pIn);         // 0x00449c20
-cSPVector3_s0105_f2d0* __cdecl NormalizeVector(cSPVector3_s0105_f2d0* pOut,
-                                    const cSPVector3_s0105_f2d0* pIn);                // 0x00436ce0
 cSPVector3_s0105_f2d0* __cdecl ClosestPointOnSegment(cSPVector3_s0105_f2d0* pOut,
                                           const cSPVector3_s0105_f2d0* pA,
                                           const cSPVector3_s0105_f2d0* pB,
@@ -387,8 +385,6 @@ class cUFOLocomotion_s0105_f2d0 {
 public:
     void UpdateSolarGalaxyLocomotion(cUFOState* pState, int32_t nDeltaMs);   // @ 0x0105f2d0
     void UpdateCourse(cUFOState* pState, int32_t nDeltaMs);                  // 0x0105e290
-    void AvoidSolarObstacles(cUniverseContext* pUniverse, cUFOShipState* pShip,
-                             cSPVector3_s0105_f2d0* pTarget);                           // 0x0105eeb0
     void UpdateSolarCourse(cUFOShipState* pShip, cSPVector3_s0105_f2d0* pTarget);       // 0x0105d200
 };
 extern "C" void UpdateSolarAvoidance(cUFOShipState* pShip, float fAmplitude,
@@ -476,8 +472,6 @@ inline float Clamp(float v, float lo, float hi)
     _mm_store_ss(&v, _mm_min_ss(_mm_max_ss(_mm_load_ss(&v), _mm_load_ss(&lo)), _mm_load_ss(&hi)));
     return v;
 }
-extern const Vector3_s0059aed0 kXAxis;                 // 0x015B8D9C (1,0,0)
-extern const Vector3_s0059aed0 kYAxis;                 // 0x015B8DA8 (0,1,0)
 static const float kDegToRad = 0.017453292f;
 // 0x0069B600 is called through the C-linkage QuaternionFromFacingAndUp_0069b600 declaration above.
 namespace SP {
@@ -755,11 +749,13 @@ struct cLocomotionContext {
 };
 }
 namespace SP {
+class cGameDataUFO;
+struct Vector3_s0106_0df0;
 class cUFOLocomotion_s0106_0df0 {
 public:
     void UpdatePlanetLocomotion(cLocomotionContext* pContext, unsigned int deltaTime);
 
-    void ClampAltitude(cSPGameDataUFO_s00c37a90* ufo, Vector3_s0059aed0* pos, float minAltitude);  // 0x0105C7E0
+    void ClampAltitude(cGameDataUFO* ufo, Vector3_s0106_0df0* pos, float minAltitude);  // 0x0105C7E0
     void UpdateAltitude(cSPGameDataUFO_s00c37a90* ufo);                                  // 0x0105C8D0
     void ResolvePlanetaryCollisions(cSPGameDataUFO_s00c37a90* ufo, float dt);            // 0x01060150
     Vector3_s0059aed0 GetTargetPosition(cSPGameDataUFO_s00c37a90* ufo);                            // 0x0105FBC0
@@ -886,8 +882,6 @@ extern RwVector3* __cdecl TransformVector(RwVector3* out, const RwVector3* v, co
 extern RwVector3* __cdecl OrthogonalVector(RwVector3* out, const RwVector3* v);
 extern RwVector3* __cdecl RotateTowards(RwVector3* out, const RwVector3* from, const RwVector3* to,
                                        float maxAngle);
-extern RwQuaternion* __cdecl QuaternionFromFacingAndUp(RwQuaternion* out, const RwVector3* facing,
-                                                     const RwVector3* up);
 struct cStarManager_s0105_e6d0 {
     void* GetCurrentPlanet();
 };
@@ -974,7 +968,7 @@ void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
     local = rotated;
 
     RwQuaternion orientation;
-    ::QuaternionFromFacingAndUp(&orientation, &local, &desired);
+    QuaternionFromFacingAndUp_0069b600(&orientation, &local, &desired);
     ufo->mSpatial.SetOrientation((const Quaternion*)&orientation);
 
     float speed = kNormalSpeed;
@@ -1031,7 +1025,7 @@ void __thiscall SP::cUFOLocomotion::AvoidSolarObstacles(::cSPSimulatorSpaceGame*
     float limit = avoidRadius * kAvoidRadiusScale;
     float obstacleDistance = sqrtf(toUfo.x * toUfo.x +
                                    (toUfo.y * toUfo.y + toUfo.z * toUfo.z)) *
-                             gF_13ec4b4;
+                             kPointNine;
     if (limit > obstacleDistance)
         limit = obstacleDistance;
 
@@ -1057,7 +1051,7 @@ void __thiscall SP::cUFOLocomotion::AvoidSolarObstacles(::cSPSimulatorSpaceGame*
     offset.y = closest.y - avoidPoint.y;
     offset.z = closest.z - avoidPoint.z;
 
-    normalized_safe(&dir, &offset);
+    SP::normalized_safe(&dir, &offset);
 
     Vector3 corrected;
     corrected.x = avoidPoint.x + dir.x * limit - ufoPosition->x;
@@ -1065,7 +1059,7 @@ void __thiscall SP::cUFOLocomotion::AvoidSolarObstacles(::cSPSimulatorSpaceGame*
     corrected.z = avoidPoint.z + dir.z * limit - ufoPosition->z;
 
     Vector3 normal;
-    Vector3_Normalize(&normal, &corrected);
+    Vector3_Normalize((cSPVector3*)&normal, (const cSPVector3*)&corrected);
 
     float distance = sqrtf((target.x - ufoPosition->x) * (target.x - ufoPosition->x) +
                            ((target.y - ufoPosition->y) * (target.y - ufoPosition->y) +
@@ -1126,7 +1120,8 @@ void cUFOLocomotion_s0105_f2d0::UpdateSolarGalaxyLocomotion(cUFOState* pState, i
         target.mX = pShip->mSolarDestination.mX;
         target.mY = pShip->mSolarDestination.mY;
         target.mZ = pShip->mSolarDestination.mZ;
-        this->AvoidSolarObstacles(pUniverse, pShip, &target);
+        ((SP::cUFOLocomotion*)this)->AvoidSolarObstacles((::cSPSimulatorSpaceGame*)pUniverse, (UFOState*)pShip,
+                                                         (Vector3*)&target);
     }
     else {
         if (pShip->mpCivData != 0) {
@@ -1376,7 +1371,7 @@ cSPVector3_s0105_f2d0* __stdcall UpdateSolarBody(cSPVector3_s0105_f2d0* pOut, cU
                     }
 
                     cSPVector3_s0105_f2d0 vDeltaNormalized;
-                    NormalizeVectorGuarded(&vDeltaNormalized, &vDelta);
+                    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&vDeltaNormalized, (const rw::math::fpu::Vector3Template<float, 0>*)&vDelta);
 
                     float fDot = vRadial.mX * vDeltaNormalized.mX
                                + vRadial.mY * vDeltaNormalized.mY
@@ -1387,7 +1382,7 @@ cSPVector3_s0105_f2d0* __stdcall UpdateSolarBody(cSPVector3_s0105_f2d0* pOut, cU
                     vTangential.mZ = vRadial.mZ - vDeltaNormalized.mZ * fDot;
 
                     cSPVector3_s0105_f2d0 vOtherNormalized;
-                    NormalizeVector(&vOtherNormalized, pOtherPos);
+                    Vector3_Normalize((cSPVector3*)&vOtherNormalized, (const cSPVector3*)pOtherPos);
 
                     float fDot2 = vTangential.mX * vOtherNormalized.mX
                                 + vTangential.mY * vOtherNormalized.mY
@@ -1398,7 +1393,7 @@ cSPVector3_s0105_f2d0* __stdcall UpdateSolarBody(cSPVector3_s0105_f2d0* pOut, cU
                     vPlane.mZ = vTangential.mZ - vOtherNormalized.mZ * fDot2;
 
                     cSPVector3_s0105_f2d0 vPlaneNormalized;
-                    NormalizeVectorGuarded(&vPlaneNormalized, &vPlane);
+                    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&vPlaneNormalized, (const rw::math::fpu::Vector3Template<float, 0>*)&vPlane);
 
                     cSPVector3_s0105_f2d0 vPush;
                     vPush.mX = vPlaneNormalized.mX * g_fSolarBodyRadius
@@ -1409,7 +1404,7 @@ cSPVector3_s0105_f2d0* __stdcall UpdateSolarBody(cSPVector3_s0105_f2d0* pOut, cU
                              + pOtherPos->mZ - pShip->mSolarPosition.mZ;
 
                     cSPVector3_s0105_f2d0 vPushNormalized;
-                    NormalizeVectorGuarded(&vPushNormalized, &vPush);
+                    SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&vPushNormalized, (const rw::math::fpu::Vector3Template<float, 0>*)&vPush);
 
                     cSPVector3_s0105_f2d0 target;
                     target.mX = vPushNormalized.mX * fDistance
@@ -1424,7 +1419,7 @@ cSPVector3_s0105_f2d0* __stdcall UpdateSolarBody(cSPVector3_s0105_f2d0* pOut, cU
                                            + pOut->mZ * pOut->mZ);
 
                     cSPVector3_s0105_f2d0 vTargetNormalized;
-                    NormalizeVector(&vTargetNormalized, &target);
+                    Vector3_Normalize((cSPVector3*)&vTargetNormalized, (const cSPVector3*)&target);
 
                     pOut->mX = vTargetNormalized.mX * fOutLength;
                     pOut->mY = vTargetNormalized.mY * fOutLength;
@@ -1488,7 +1483,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         int state = ((cGameModeState*)SP::TribeRelationshipManager())->mState;
         if (state != 1 && state != 2) {
             Vector3_s0059aed0 oldPos = ufo->mNextPosition;
-            ClampAltitude(ufo, &ufo->mDestination, minAltitude);
+            ClampAltitude((cGameDataUFO*)ufo, (Vector3_s0106_0df0*)&ufo->mDestination, minAltitude);
 
             Vector2 params(0.3f, 0.0f);
             if (ufo->mNextPosition.SquaredLength() > ufo->mDestination.SquaredLength())
@@ -1525,13 +1520,13 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
             float brake = ((::cUFOKinestheticsTuning_s00c3_7440*)pTuning)->GetBrakeAcceleration() * speed;
             float stopDistance = speedSq / (brake + brake);
             ufo->mDestination = target.SafeNormalized() * stopDistance + oldPos;
-            ClampAltitude(ufo, &ufo->mDestination, minAltitude);
+            ClampAltitude((cGameDataUFO*)ufo, (Vector3_s0106_0df0*)&ufo->mDestination, minAltitude);
         }
         ufo->mHittingTheBrakes = false;
     }
 
     if (!ufo->mAtDestination) {
-        ClampAltitude(ufo, &ufo->mNextPosition, minAltitude);
+        ClampAltitude((cGameDataUFO*)ufo, (Vector3_s0106_0df0*)&ufo->mNextPosition, minAltitude);
 
         bool bRecentCollision = false;
         if (((SP::cSPTimer*)&ufo->mCollisionTimer)->IsRunning()) {
@@ -1636,7 +1631,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
     Vector3_s0059aed0 lastTangent = ufo->mLastTangentialVelocity - up * up.Dot(ufo->mLastTangentialVelocity);
     ufo->mLastTangentialVelocity = lastTangent.SafeNormalized();
 
-    Vector3_s0059aed0 forward = RotateVector(kYAxis, ufo->mNextOrientation);
+    Vector3_s0059aed0 forward = RotateVector(*(const Vector3_s0059aed0*)&kLocalForward, ufo->mNextOrientation);
     SP::PlanetModelLocal* pPlanetModel = (SP::PlanetModelLocal*)SP::PlanetModel();
     ufo->mNextOrientation = pPlanetModel->BuildSurfaceOrientation(ufo->mNextPosition, forward);
 
@@ -1703,7 +1698,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         float maxTilt = Max(maxNose, maxVertical);
         float rate = ((::cUFOKinestheticsTuning_s007d_bd40*)pTuning)->GetNoseTiltRate();
 
-        Vector3_s0059aed0 nose = RotateVector(kYAxis, ufo->mNextOrientation);
+        Vector3_s0059aed0 nose = RotateVector(*(const Vector3_s0059aed0*)&kLocalForward, ufo->mNextOrientation);
         float forwardAmount = Clamp(ufo->mNextVelocity.Dot(nose) * noseFactor, -1.0f, 1.0f);
         float invDt = 1.0f / (dt + 0.001f);
         Vector3_s0059aed0 climbVel = (ufo->mNextPosition - oldPos) * invDt;
@@ -1712,7 +1707,7 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         float tilt = Clamp(maxNose * forwardAmount - maxVertical * climbAmount, -maxTilt, maxTilt);
         float blend = Min(rate * dt, 1.0f);
         ufo->mCurrentNoseTilt = (tilt - ufo->mCurrentNoseTilt) * blend + ufo->mCurrentNoseTilt;
-        ufo->mNextOrientation *= cQuat::AxisAngle(kXAxis, -ufo->mCurrentNoseTilt);
+        ufo->mNextOrientation *= cQuat::AxisAngle(*(const Vector3_s0059aed0*)&g_vSolarAxisX, -ufo->mCurrentNoseTilt);
     }
 
     // ---- bank from sideways turning
@@ -1721,11 +1716,11 @@ void SP::cUFOLocomotion_s0106_0df0::UpdatePlanetLocomotion(SP::cLocomotionContex
         float bankRate = ((::cUFOKinestheticsTuning_s00c3_74e0*)pTuning)->GetBankTiltRate();
         float maxBank = ((::cUFOKinestheticsTuning_s00c3_74f0*)pTuning)->GetMaxBankTilt() * kDegToRad;
 
-        Vector3_s0059aed0 right = RotateVector(kXAxis, ufo->mNextOrientation);
+        Vector3_s0059aed0 right = RotateVector(*(const Vector3_s0059aed0*)&g_vSolarAxisX, ufo->mNextOrientation);
         float bank = right.Dot(facing) * bankFactor;
         float blend = Min(bankRate * dt, 1.0f);
         ufo->mCurrentBankAmount = (bank - ufo->mCurrentBankAmount) * blend + ufo->mCurrentBankAmount;
-        ufo->mNextOrientation *= cQuat::AxisAngle(kYAxis, maxBank * ufo->mCurrentBankAmount);
+        ufo->mNextOrientation *= cQuat::AxisAngle(*(const Vector3_s0059aed0*)&kLocalForward, maxBank * ufo->mCurrentBankAmount);
     }
 
     // ---- damage wobble: the offset decays and tilts the hull away from it

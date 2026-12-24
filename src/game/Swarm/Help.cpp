@@ -251,12 +251,22 @@ virtual void vb0();
 virtual void vb4();
     virtual bool GetEffectFileInfo(EffectFileInfo* info, const char* name);   // +0xb8
 };
+namespace EA { namespace Swarm {
+struct cEffectsManagerView {                                 // defined in Swarm/EffectsManager.cpp
+    void ClearAllEffects();                                  // 0x00a6d480
+    unsigned int FindWorld(char const* name);                // 0x00a6d840
+};
+bool __cdecl OpenEffectsFile(const char* file, const char* subName);   // 0x00a72cd0
+bool __cdecl OpenEffectsFile(const char* path);                        // 0x00a72f70
+}}
 struct cEffectsManager : cEffectsManagerVT {
     unsigned int pad04[(0x48 - 4) / 4];
     cIEffectResources* mpResources;                            // +0x48
-    cIEffectWorld* GetWorld(const char* name);                 // 0x00a6d840
+    __forceinline cIEffectWorld* GetWorld(const char* name)    // 0x00a6d840
+    {
+        return reinterpret_cast<cIEffectWorld*>(reinterpret_cast<EA::Swarm::cEffectsManagerView*>(this)->FindWorld(name));
+    }
 };
-bool __cdecl OpenEffectsFile(const char* file, const char* subName);   // 0x00a72cd0 EA::Swarm::OpenEffectsFile
 struct RandomLinearCongruential_s00a7_3110 {
 };
 extern EA::Random::RandomLinearCongruential sRandom;
@@ -434,7 +444,6 @@ extern "C" void __cdecl Sprintf(EAString* out, const char* fmt, ...) throw(...);
 struct EnumName { const char* mpName; int mValue; };
 extern "C" const char* __cdecl LookupInt8(int value, const EnumName* table) throw(...);               // 0x00840810
 extern const EnumName kWorldStateNames[];                                         // 0x01554938 (active, paused, ...)
-bool __cdecl OpenEffectFile(const char* path);                                    // 0x00a72f70
 struct cEffectStats {                       // 0x4c bytes, filled by IEffectStats::GetStats
     int m00;
     int mNumEffects;                        // +0x04
@@ -639,7 +648,7 @@ public:
 
     ArgParser* mpParser;                    // +0x04
     char pad8[0x10 - 8];
-    cEffectsManagerView* mpManager;             // +0x10
+    ::cEffectsManagerView* mpManager;           // +0x10
     EA::ArgScript::cArgumentSpec_s00a7_4260 mArgSpec;  // +0x14
     char pad15[0x84 - 0x15];
     uint32_t mOptionBits;                   // +0x84
@@ -679,7 +688,6 @@ struct string8_s0084_0250 {
     }
 };
 }
-void __cdecl Sprintf(eastl::string8_s0084_0250* out, const char* fmt, ...);   // 0x00840c20
 namespace EA { namespace Process {
 bool __cdecl SearchEnvironmentPath(const char* pName, char* pPath, const char* pExt);   // 0x00935e30
 int  __cdecl Spawn(const char* pExe, const char* const* pArgv, bool bWait);             // 0x00935db0
@@ -690,7 +698,7 @@ bool __cdecl OpenEffectsFile(const char* file, const char* subName);   // 0x00a7
 }}
 
 // @ 0x00a72cd0
-bool __cdecl EA::Swarm::OpenEffectsFile(const char* file, const char* subName)
+__declspec(noinline) bool __cdecl EA::Swarm::OpenEffectsFile(const char* file, const char* subName)
 {
     char path[260];
     bool found = EA::Process::SearchEnvironmentPath("SciTE.exe", path, 0);
@@ -698,7 +706,7 @@ bool __cdecl EA::Swarm::OpenEffectsFile(const char* file, const char* subName)
         found = EA::Process::SearchEnvironmentPath("Sc1.exe", path, 0);
     if (found) {
         eastl::string8_s0084_0250 gotoArg;
-        Sprintf(&gotoArg, "-go" "to:%s", subName);
+        EA::ArgScript::Sprintf(reinterpret_cast<EAString*>(&gotoArg), "-go" "to:%s", subName);
         const char* argv[5];
         argv[0] = path;
         argv[1] = file;
@@ -927,11 +935,13 @@ __declspec(noinline) String& String::assign(const char* pBegin, const char* pEnd
     }
     return *this;
 }
-bool __cdecl OpenEffectsFile(const char* pFileName, const char* pEffectName);      // 0x00a72cd0
+
+}  // namespace port_00a72f70
 
 // @ 0x00a72f70
-bool __cdecl OpenEffects(const char* pName)
+__declspec(noinline) bool __cdecl EA::Swarm::OpenEffectsFile(const char* pName)
 {
+    using port_00a72f70::String;
     String fileName(pName);
     String effectName;
     const unsigned nPosition = fileName.rfind(':', 0xffffffff);
@@ -939,9 +949,8 @@ bool __cdecl OpenEffects(const char* pName)
         effectName = fileName.substr(nPosition + 1, 0xffffffff);
         fileName.erase(nPosition, 0xffffffff);
     }
-    return OpenEffectsFile(fileName.mpBegin, effectName.mpBegin);
+    return EA::Swarm::OpenEffectsFile(fileName.mpBegin, effectName.mpBegin);
 }
-}  // namespace port_00a72f70
 
 extern void __stdcall DestroyIntRange(int* first, int* last);   // 0x00533500
 
@@ -1047,7 +1056,7 @@ void cEffectCheat::ParseLine(const EA::ArgScript::cArguments& args)
                 subName = fileName.substr(pos + 1, (unsigned int)-1);
                 ((SP::Pollen::String8*)&fileName)->erase(pos, (unsigned int)-1);
             }
-            if (!OpenEffectsFile(fileName.c_str(), subName.c_str()))
+            if (!EA::Swarm::OpenEffectsFile(fileName.c_str(), subName.c_str()))
                 Output_00841000(mpFormatParser, "Couldn't open '%s'\n", fileName.c_str(), subName.c_str());
         }
     }
@@ -1447,7 +1456,7 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
     if (IsSet(9)) {
         cEffectFileInfo info;
         if (mpManager->GetEffectFile(&info, mpWorldName) && !info.mPath.empty() &&
-            !OpenEffectFile(info.mPath.c_str()))
+            !EA::Swarm::OpenEffectsFile(info.mPath.c_str()))
             ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "Couldn't open '%s'\n", info.mPath.c_str());
     }
 

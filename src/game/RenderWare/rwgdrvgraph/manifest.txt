@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/RenderWare/rwgdrvgraph.cpp  ?FUN_011f7de0@@YAXXZ  011f7de0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvgraph.cpp  ?rwg_D3D9ResetAndRestoreDevice@@YAXXZ  011f7de0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvgraph.cpp  ?FUN_011f7f10@@YAXXZ  011f7f10  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvgraph.cpp  ?FUN_011f7fa0@@YAXXZ  011f7fa0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvgraph.cpp  ?Reset@Device@@SAHPAH@Z  011f7fd0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

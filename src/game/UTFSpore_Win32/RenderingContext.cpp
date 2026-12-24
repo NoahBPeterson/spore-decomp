@@ -128,9 +128,14 @@ struct RectSetExt : RectTree {
 };
 }
 }
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode* p);   // 0x00921580
 namespace EA {
 namespace Text {
-RectNode* RBTreeIncrement(RectNode* p);   // 0x00921580
+__forceinline RectNode* RBTreeIncrement(RectNode* p)
+{
+    return reinterpret_cast<RectNode*>(::RBTreeIncrement(reinterpret_cast<RBNode*>(p)));
+}
 }
 }
 namespace EA {
@@ -204,11 +209,13 @@ class RenderingContext;
 }
 }
 namespace EA {
+template <class T> class RectT_s008e_6340;
+typedef RectT_s008e_6340<float> PenRect;       // the rectangle type of Background.cpp
 namespace XHTML {
 namespace Layout {
 class Background { public:
     char pad[0x44];
-    void Draw(RenderingContext* ctx, const float* pen, const float* rect);   // 0x008e6710
+    bool Draw(RenderingContext& ctx, const PenRect& pen, const PenRect& rect);   // 0x008e6710
 };
 }
 }
@@ -696,7 +703,7 @@ void EA::XHTML::Layout::RenderingContext::DrawTextLine(EA::Text::LineLayout* pLi
                     rc[1] = y - mfOffsetY;
                     rc[2] = r.mRight - mfOffsetX;
                     rc[3] = (h + y) - mfOffsetY;
-                    span->mpBackground->Draw(this, mPen, rc);
+                    span->mpBackground->Draw(*this, (const EA::PenRect&)mPen, (const EA::PenRect&)rc);
                 }
             } else if (span->mColor & 0xff000000) {
                 mpDC->SetColor(span->mColor);

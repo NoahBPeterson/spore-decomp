@@ -38,7 +38,7 @@ void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char f
 // unnamed retail callees and globals (address in the comment)
 extern "C" int   IsHUDHidden(void) throw(...);                        // 0x00d2e490
 extern "C" int   F_d1f650(void* p, int a) throw(...);              // 0x00d1f650
-namespace SPUIHelpers { void GetImageFromLayout(unsigned int); }
+void GetImageKey(unsigned int);                              // 0x00458de0
 extern "C" char F_d1fa20(void* ability) throw(...);                // 0x00d1fa20 IsAbilityAvailable
 extern "C" void* SpeciesArchetypes(void) throw(...);                        // 0x00d1e660
 extern "C" void FUN_00d48d30(void);                         // 0x00d48d30 (verb-tray refresh)
@@ -205,8 +205,8 @@ void* operator new(unsigned int size, const char* pName, int flags, unsigned deb
 inline void* operator new(unsigned int, void* p) { return p; }  // placement new, used for the cSPUILayout ctor
 extern "C" cSPUILayout_s00d49b60* FUN_00d39000() throw(...);                                            // 0x00d39000
 extern "C" cSPUILayout_s00d49b60* FUN_00cc8990() throw(...);                                            // 0x00cc8990
-void FUN_00d49950(cSPUILayout_s00d49b60* layout, cSPUILayout_s00d49b60* window);  // 0x00d49950
-extern cUIWindowFamily_s00d49b60* g_pUIWindowFamily;  // 0x0169e3ec
+int FUN_00d49950(int layout, int window);  // 0x00d49950
+inline cUIWindowFamily_s00d49b60* UIWindowFamily() { return (cUIWindowFamily_s00d49b60*)g_169e3ec; }  // 0x0169e3ec
 // ---- items of slice s00d49b60 end
 
 // ---- items of slice s00d48010 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -237,7 +237,7 @@ extern ButtonTable* gButtonTable;         // 0x0169e3ec
 
 // ---- items of slice s00d4a4a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP { void* TribeModeStrategy(); }  // 0x00cd40b0
-extern "C" int   FUN_00d4a370(int slot, int key, int which); // 0x00d4a370 verb lookup
+int FUN_00d4a370(int panel, int key, bool localized);        // 0x00d4a370 verb lookup
 struct VerbIcon {
     char pad00[0x0c];
     int  mKind;                                    // +0x0c
@@ -256,12 +256,6 @@ struct cTribeModeStrategy {
 // ---- items of slice s00d4a4a0 end
 
 // ---- items of slice s00d4a570 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct AbilitySlot_s00d4_a570 {
-    int mAbility;
-    unsigned char mFlag;
-    unsigned char padding[3];
-};
-extern AbilitySlot_s00d4_a570* g_169e3ec_s00d4_a570;
 float FUN_00d49560(int ability);
 void FUN_00d49f80(void* context, float value, void* button);
 // ---- items of slice s00d4a570 end
@@ -438,7 +432,7 @@ void FUN_00d491b0(char param)
     cGameNounManager* mgr2 = SP::NounManager();
     Avatar* av2 = ((Avatar*)((SP::cGameNounManager*)mgr2)->GetAvatar());
     AbilityUI* x = (AbilityUI*)av2->SlotB4(id);
-    void* img = ((void* (*)(void* img))&SPUIHelpers::GetImageFromLayout)(x->mImage);
+    void* img = ((void* (*)(void* img))&GetImageKey)(x->mImage);
     // Call through the original slice's argument order while naming the real functions.
     typedef char (__cdecl *tSetWindowIconImage)(UIWindowInterface*, void*, int);
     ((tSetWindowIconImage)&SetWindowIconImage)((UIWindowInterface*)w, img, 0);
@@ -1024,8 +1018,8 @@ void FUN_00d49b60(unsigned int nWinProc) {
   }
 
   // the window family this screen drives
-  unsigned int nFirstID = g_pUIWindowFamily->mnFirstID;
-  unsigned int nSecondID = g_pUIWindowFamily->mnSecondID;
+  unsigned int nFirstID = UIWindowFamily()->mnFirstID;
+  unsigned int nSecondID = UIWindowFamily()->mnSecondID;
 
   void* pMem0 = operator new(0x18, "Simulator/Verb Button Layout", 0, 0, 0, 0);
   cSPUILayout_s00d49b60* layout0 =
@@ -1048,22 +1042,22 @@ void FUN_00d49b60(unsigned int nWinProc) {
   ((::cSPUILayout*)layout2)->Init((*(EA::ResourceMan::Key const*)&(cLayoutInitData_s00d49b60(0xe7405caau, 0x0510a95bu, 0x40464100u))), true,
                 0x05b598fau);
 
-  for (int i = 0; i < g_pUIWindowFamily->mnCount; ++i) {
+  for (int i = 0; i < UIWindowFamily()->mnCount; ++i) {
     cSPUILayout_s00d49b60* p0 = ((cSPUILayout_s00d49b60*)((cSPUILayout*)root)->FindWindowByID(nFirstID + i, true));
     cSPUILayout_s00d49b60* p1 = ((cSPUILayout_s00d49b60*)((cSPUILayout*)root)->FindWindowByID(nSecondID + i, true));
     cSPUILayout_s00d49b60* p2 = ((cSPUILayout_s00d49b60*)((cSPUILayout*)root)->FindWindowByID(0x01012030u + i, true));
     cSPUILayout_s00d49b60* p3 = ((cSPUILayout_s00d49b60*)((cSPUILayout*)root)->FindWindowByID(0x01012040u + i, true));
 
     if (p0) {
-      FUN_00d49950(layout0, p0);
+      FUN_00d49950((int)layout0, (int)p0);
       p0->AddWinProc(nWinProc);
     }
     if (p1) {
-      FUN_00d49950(layout1, p1);
+      FUN_00d49950((int)layout1, (int)p1);
       p1->AddWinProc(nWinProc);
     }
     if (p2) {
-      FUN_00d49950(layout2, p2);
+      FUN_00d49950((int)layout2, (int)p2);
       p2->AddWinProc(nWinProc);
     }
     if (p3) {
@@ -1480,7 +1474,7 @@ static int sLocalizeButtonId00d4a370(cButtonRec* rec)
 }
 
 // @ 0x00d4a370
-int FUN_00d4a370(int panel, int key, bool localized)
+__declspec(noinline) int FUN_00d4a370(int panel, int key, bool localized)
 {
     if (gButtonTable == 0)
         return -1;
@@ -1569,7 +1563,7 @@ extern "C" bool VerbTray_HandleRebuild(void* button, void* context) throw(...)
         (*(void***)button)[7])(button);
     if (!sGetButtonCategoryFromButtonID(buttonID, index, category))
         return false;
-    int ability = g_169e3ec_s00d4_a570[index + category * 5].mAbility;
+    int ability = g_169e3ec[index + category * 5].mAbility;
     if (ability == -1)
         return false;
     float value = FUN_00d49560(ability);
@@ -1608,8 +1602,9 @@ struct VTAbilityList_s00d4a930 {
     VTAbilityEntry_s00d4a930* mBegin;                    // +0xc28
     VTAbilityEntry_s00d4a930* mEnd;                      // +0xc2c
 };
-extern "C" VTManager_s00d4a930* FUN_00957f30();          // 0x00957f30 UTFWin manager
-extern "C" bool  FUN_00d201f0(void* ability);            // 0x00d201f0 IsAbilityEnabled
+extern "C" VTManager_s00d4a930* GetManager_00957f30();   // 0x00957f30 UTFWin manager
+struct AbilityInfo;
+unsigned char F_d201f0(AbilityInfo* ability);            // 0x00d201f0 IsAbilityEnabled
 extern "C" void  FUN_00d4a5f0(void* ctx);                // 0x00d4a5f0 root-context setup
 extern "C" void  FUN_00d49300(int, bool);                // 0x00d49300 final panel activation
 extern float const kOne;
@@ -1630,7 +1625,7 @@ void VerbTray_Update(void)
         break;
     }
 
-    void* ctx = FUN_00957f30()->GetRoot(1);
+    void* ctx = GetManager_00957f30()->GetRoot(1);
     if (ctx)
         ctx = ((VTRoot_s00d4a930*)ctx)->GetContext();
     FUN_00d4a5f0(ctx);
@@ -1669,7 +1664,7 @@ void VerbTray_Update(void)
                 continue;
             void* ability = FUN_00d1e830(slot->mID);
             if (ability) {
-                bool on = FUN_00d201f0(ability);
+                bool on = ((bool (*)(void*))&F_d201f0)(ability);
                 bool cur = win->IsEnabled() & 1;
                 if (i == active && on)
                     flag = true;

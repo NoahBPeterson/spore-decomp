@@ -5,7 +5,7 @@
 ../src/game/cmn/sdriver.cpp  ?SNDPLATFORM_init@?A0xfb6d1ff8@@YAHXZ  01140810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/sdriver.cpp  _F_01140890  01140890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/sdriver.cpp  ?FUN_01140930@@YAXHH@Z  01140930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/cmn/sdriver.cpp  ?SNDPLATFORM_highpass@?A0xfb6d1ff8@@YAXHH@Z  011409b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/sdriver.cpp  ?SNDPLATFORM_highpass@@YAXHH@Z  011409b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/sdriver.cpp  ?F_01140a70@@YAHHH@Z  01140a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/sdriver.cpp  ?SNDPLATFORM_stop@?A0xfb6d1ff8@@YAHH@Z  01140ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/sdriver.cpp  _FUN_01140b70  01140b70  /O2 /MD /Gy /TP /Isrc/game/include

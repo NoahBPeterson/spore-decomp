@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Text/TextStyle.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern float g_negMask;        // 0x013eb8b0  (-x sign flip); 0x013ec4d8 for WatchWindow ctor
@@ -22,15 +23,25 @@ char* GetStyleManager(int a);                                        // 0x00885b
 const void* __fastcall GetStyle(char* mgr, int unusedEdx, u32 id, void* base);              // 0x00894670
 float GetTextLayoutMetrics(char* layout, const void* a, int len,
                            const void* style, void* out);           // 0x00890cc0
-void  __fastcall Obj962a10_f(char* p);                                         // 0x00962a10  base ctor
-void  __fastcall Obj962740_f(char* p);                                         // 0x00962740  base dtor
-void  __fastcall RenderCtx_End2D(char* ctx);                                   // 0x0095bb20
-char* __fastcall RenderCtx_Begin2D(char* ctx, int unusedEdx, void* mode);                     // 0x0095bc10
+struct IRenderMode;
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    struct Batch2D* Begin2D(IRenderMode* mode);      // 0x0095bc10
+    void End2D();                                    // 0x0095bb20
+};
+struct WindowLayout {  // EA::UTFWin::Window; defined in UTFSpore_Win32/Window.cpp
+    WindowLayout();                                  // 0x00962a10
+    virtual ~WindowLayout();                         // 0x00962740
+    virtual void SetFlag(unsigned int flag, bool on);  // 0x00961760
+};
+namespace EA { namespace Text {
+class FontServer;
+class Layout {
+public:  // defined in UTFSpore_Win32/_at_00890000.cpp and EATextLayout.cpp
+    Layout();                                        // 0x00890f50
+    void SetLayoutFonts(const TextStyle* style, Layout* other, FontServer* server);  // 0x0088ffa0
+};
+} }
 void  __fastcall StyleManager_RemoveStyle(char* mgr, int unusedEdx, const void* st);          // 0x00894970 family
-void  __fastcall WindowLayoutInit(char* layout);                               // 0x00890f50
-void  __fastcall Win_SetFlag(char* win, int unusedEdx, u32 flag, u8 on);                      // 0x00961760  ?SetFlag@Win
-void  __fastcall Layout_SetStyle(char* layout, int unusedEdx, const void* style, int a, int b); // 0x0088ffa0
-void  __fastcall TextStyle_ctor(void* ts);                                     // 0x008941d0
 void  TextStyle_AssignFamily(void* ts, const u16* family);           // family-name copy
 void  __fastcall StyleManager_AddStyle(char* mgr, int unusedEdx, u32 id, const void* style);  // 0x00894970
 struct TextStyleLocal { u8 raw[0x278];
@@ -47,7 +58,6 @@ struct StyleMgr992830 {
 };
 struct WindowLayout992830 { void Destroy(); };                       // 0x00890560
 struct WatchList992830    { void Destroy(); };                       // 0x00620230
-struct WindowBase992830   { void Destroy(); };                       // 0x00962740
 extern float g_negMask;        // 0x013eb8b0  (-x sign flip); 0x013ec4d8 for WatchWindow ctor
 // ---- items of slice s00992480 end
 
@@ -75,7 +85,7 @@ void __fastcall WatchWindow_Clear(char* self)
 // @ 0x00992650
 void* __fastcall WatchWindow_ctor(char* self, int)
 {
-    Obj962a10_f(self);                                  // UTFWin::Window::Window()
+    ((WindowLayout*)self)->WindowLayout::WindowLayout();
     char* win = self + 4;
     char* ring = self + 0x20c;
     st32(self, 0, 0x14462b0u);                          // vtbl WatchWindow
@@ -86,15 +96,15 @@ void* __fastcall WatchWindow_ctor(char* self, int)
     stf(self, 0x218, 0.0f);
     stf(self, 0x21c, g_negMask);                        // [0x13ec4d8]
     *(u8*)(self + 0x220) = 1;
-    WindowLayoutInit(self + 0x224);                     // FUN_00890f50
-    WindowLayoutInit(self + 0x5a0);                     // FUN_00890f50
+    ((EA::Text::Layout*)(self + 0x224))->EA::Text::Layout::Layout();
+    ((EA::Text::Layout*)(self + 0x5a0))->EA::Text::Layout::Layout();
     st32(self, 0x91c, 0x863d517fu);
     st32(self, 0x920, 0x6e8a9dc4u);
-    Win_SetFlag(win, 0, 0x10, 1);
+    ((WindowLayout*)win)->WindowLayout::SetFlag(0x10, true);
     char* mgr = GetStyleManager(1);
     if (mgr) {
         TextStyleLocal ts;                              // local_278 (TextStyle)
-        TextStyle_ctor(&ts);
+        ((EA::Text::TextStyle*)&ts)->EA::Text::TextStyle::TextStyle();
         TextStyle_AssignFamily(&ts, (const u16*)0x1441ca0);   // L"Trebuchet MS"
         ts.mfSize()   = 9.0f;      // [0x13f8734]
         ts.mHAlign()  = 2;
@@ -106,10 +116,10 @@ void* __fastcall WatchWindow_ctor(char* self, int)
         ts.mHAlign() = 0;
         ts.mColor()  = 0xffffffffu;
         if (!GetStyle(mgr, 0, 0x6fb342b8u, 0)) StyleManager_AddStyle(mgr, 0, 0x6fb342b8u, &ts);
-        Layout_SetStyle(self + 0x224, 0, GetStyle(mgr, 0, 0x6fb342b7u, 0), 0, 0);   // FUN_0088ffa0
-        Layout_SetStyle(self + 0x5a0, 0, GetStyle(mgr, 0, 0x6fb342b8u, 0), 0, 0);
+        ((EA::Text::Layout*)(self + 0x224))->SetLayoutFonts((const EA::Text::TextStyle*)GetStyle(mgr, 0, 0x6fb342b7u, 0), 0, 0);
+        ((EA::Text::Layout*)(self + 0x5a0))->SetLayoutFonts((const EA::Text::TextStyle*)GetStyle(mgr, 0, 0x6fb342b8u, 0), 0, 0);
     }
-    Win_SetFlag(win, 0, 8, 1);
+    ((WindowLayout*)win)->WindowLayout::SetFlag(8, true);
     return self;
 }
 
@@ -142,7 +152,7 @@ void __fastcall FUN_00992830(char* self, int)
     w->mLayout2.Destroy();
     w->mLayout1.Destroy();
     w->mList.Destroy();
-    ((WindowBase992830*)self)->Destroy();
+    ((WindowLayout*)self)->WindowLayout::~WindowLayout();
 }
 
 // @ 0x009928c0
@@ -194,7 +204,7 @@ void __fastcall WatchWindow_UpdateSize(char* self)
 // @ 0x00992aa0
 u8 __fastcall FUN_00992aa0(char* self, int, char* ctx)
 {
-    char* batch = RenderCtx_Begin2D(ctx, 0, 0);
+    char* batch = (char*)((RenderCtx*)ctx)->Begin2D(0);
     (*(void(__fastcall**)(char*, u32))(*(u32*)batch + 4))(batch, ld32(self, 0x91c));
 
     float dy = ldf(self, 0xa4) - ldf(self, 0x9c);
@@ -238,7 +248,7 @@ u8 __fastcall FUN_00992aa0(char* self, int, char* ctx)
             if (cur) cur += 4;
         }
     }
-    RenderCtx_End2D(ctx);
+    ((RenderCtx*)ctx)->End2D();
     return 1;
 }
 

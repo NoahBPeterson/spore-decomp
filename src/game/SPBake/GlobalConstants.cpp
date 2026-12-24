@@ -41,3 +41,60 @@ int gRS_Mode = 0;  // 0x016f923c
 extern "C" int g_16f9218 = 0;  // 0x016f9218
 unsigned int g_rwFsAllocator = 0;  // 0x016f4b10
 namespace SP { class cDirectPropertyList; cDirectPropertyList* sAppProperties = 0; }  // 0x015fd918
+// Atom feed element names, MIME types and attribute names (SPFeedXml).
+namespace SP { namespace Feed {
+extern const wchar_t* kAtomFeed = L"feed";  // 0x013f38f8
+extern const wchar_t* kAtomEntry = L"entry";  // 0x013f38fc
+extern const wchar_t* kAtomAuthor = L"author";  // 0x013f3900
+extern const wchar_t* kAtomTitle = L"title";  // 0x013f3904
+extern const wchar_t* kAtomSubtitle = L"subtitle";  // 0x013f3908
+extern const wchar_t* kAtomName = L"name";  // 0x013f390c
+extern const wchar_t* kAtomUri = L"uri";  // 0x013f3910
+extern const wchar_t* kAtomId = L"id";  // 0x013f3914
+extern const wchar_t* kAtomParent = L"sp:parent";  // 0x013f3918
+extern const wchar_t* kAtomOriginal = L"sp:original";  // 0x013f391c
+extern const wchar_t* kAtomPublished = L"published";  // 0x013f3920
+extern const wchar_t* kAtomUpdated = L"updated";  // 0x013f3924
+extern const wchar_t* kAtomSubcount = L"subcount";  // 0x013f3928
+extern const wchar_t* kAtomSummary = L"summary";  // 0x013f392c
+extern const wchar_t* kAtomStat = L"sp:stat";  // 0x013f3930
+extern const wchar_t* kAtomLink = L"link";  // 0x013f3934
+extern const wchar_t* kAtomCategory = L"category";  // 0x013f3938
+extern const wchar_t* kAtomModelType = L"modeltype";  // 0x013f393c
+extern const wchar_t* kAtomImage1 = L"sp:image_1";  // 0x013f3940
+extern const wchar_t* kAtomImage2 = L"sp:image_2";  // 0x013f3944
+extern const wchar_t* kAtomImage3 = L"sp:image_3";  // 0x013f3948
+extern const wchar_t* kAtomImage4 = L"sp:image_4";  // 0x013f394c
+extern const wchar_t* kAtomNotify = L"sp:notify";  // 0x013f3950
+extern const wchar_t* kAtomMaxisMade = L"sp:maxis-made";  // 0x013f3954
+extern const wchar_t* kTypeAttr = L"type";  // 0x013f396c
+extern const wchar_t* kHrefAttr = L"href";  // 0x013f3970
+extern const wchar_t* kRelAttr = L"rel";  // 0x013f3974
+extern const wchar_t* kMimeCell = L"application/x-cell+xml";  // 0x013f3988
+extern const wchar_t* kMimeCreature = L"application/x-creature+xml";  // 0x013f398c
+extern const wchar_t* kMimeBuilding = L"application/x-building+xml";  // 0x013f3990
+extern const wchar_t* kMimeVehicle = L"application/x-vehicle+xml";  // 0x013f3994
+extern const wchar_t* kMimeUFO = L"application/x-ufo+xml";  // 0x013f3998
+extern const wchar_t* kMimeFlora = L"application/x-flora+xml";  // 0x013f399c
+extern const wchar_t* kMimeAdventure = L"application/x-adventure+xml";  // 0x013f39a0
+extern const wchar_t* kMimePNG = L"image/png";  // 0x013f39a4
+} }
+// Attribute names and URI paths of the AtomParser stream (_at_00540000).
+namespace SP { namespace Feed {
+extern const wchar_t* kParentAuthorIdAttr = L"parentAuthorId";  // 0x013f3958
+extern const wchar_t* kOriginalAuthorIdAttr = L"originalAuthorId";  // 0x013f395c
+extern const wchar_t* kScreenNameAttr = L"screenname";  // 0x013f3960
+extern const wchar_t* kEntryRelAttr = L"rel";  // 0x013f3964
+extern const wchar_t* kEntryHrefAttr = L"href";  // 0x013f3968
+extern const char* kTagURIPrefix = "tag:spore.com,2006:";  // 0x013f39a8
+extern const char* kAggregatorPath = "aggregator/";  // 0x013f39ac
+extern const char* kUserPath = "user/";  // 0x013f39b0
+extern const char* kTagPath = "tag/";  // 0x013f39b4
+extern const char* kRandomCityPath = "randomCity/";  // 0x013f39bc
+extern const char* kRandomAssetPath = "randomAsset/";  // 0x013f39c0
+extern const char* kCreatureMatchPath = "creatureMatch/";  // 0x013f39c4
+extern const char* kImportedContent = "ImportedContent";  // 0x013f39c8
+extern const char* kAssembledContent = "AssembledContent";  // 0x013f39cc
+} }
+__declspec(align(16)) extern const float g_150ca80[4] = { 1.0f, 1.0f, 1.0f, 1.0f };  // 0x0150ca80
+extern const float kDefaultPaintResolution = 0.028f;  // 0x013f0318

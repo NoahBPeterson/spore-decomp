@@ -5,3 +5,5 @@
 016f96a8 gColor
 016f9fc8 gSamplerState
 016fa4f0 gTransformLocalCopy
+016f921c gSkinnerRasterDelta
+016f923c gRS_Mode

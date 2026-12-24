@@ -99,32 +99,33 @@ public:
 }  // namespace rw
 
 // ---- the software mirror of the device state, by address ----
-extern "C" RwRGBRealTag g_16f5c40;  // ActiveState::ambient
-extern "C" float g_16f5c54;  // ActiveState::fogStartDensity
-extern "C" u32 g_16f5ca0[17][33];  // ActiveState::textureStageStateShadow
-extern "C" void* g_16f656c[8];  // ActiveState::light
-extern "C" RwRGBARealTag g_16f6590;  // ActiveState::color
-extern "C" u32* g_16f85ac;  // ActiveState::transform
-extern "C" u32 g_16f85b0;  // ActiveState::paletteDelta
-extern "C" u8 g_16f85b4[17];  // ActiveState::UVMapping
-extern "C" u32 g_16f85c8[210];  // ActiveState::renderStateShadow
-extern "C" u32 g_16f89c4;  // ActiveState::colorIsWhite
+extern "C" RwRGBRealTag g_ambient;  // ActiveState::ambient
+extern "C" float g_fogStartDensity;  // ActiveState::fogStartDensity
+extern "C" u32 g_textureStageStateShadow[17][33];  // ActiveState::textureStageStateShadow
+extern "C" void* g_light[8];  // ActiveState::light
+
+
+extern "C" u32 g_paletteDelta;  // ActiveState::paletteDelta
+extern unsigned char g_uvMapping[];  // ActiveState::UVMapping
+extern "C" u32 g_renderStateShadow[210];  // ActiveState::renderStateShadow
+extern "C" u32 g_colorIsWhite;  // ActiveState::colorIsWhite
+extern float g_colorActive[4];  // ActiveState::color
 struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
-extern "C" u32 g_16f89d4;  // ActiveState::ambientIsBlack
-extern "C" u32 g_16f89d8[7];  // ActiveState::renderStateDelta
-extern "C" u32 g_16f8af8;  // ActiveState::softStateDelta
-extern "C" u32 g_16f8b00;  // ActiveState::rasterDelta
-extern "C" rw::math::vpu::MatrixType g_16f8b50;  // ActiveState::transformType
-extern "C" u32 g_16f8b58[17];  // ActiveState::textureStageStateDelta
-extern "C" u32 g_16f8cb0[17];  // ActiveState::samplerStateDelta
-extern "C" const void* g_16f8cf4;  // ActiveState::transposedTransform
-extern "C" float g_16f8d00;  // ActiveState::fogEnd
-extern "C" u32 g_16f8d08[17][14];  // ActiveState::samplerStateShadow
-extern "C" rw::graphics::FogType g_16f90c0;  // ActiveState::fogType
-extern "C" const void* g_16f9114;  // ActiveState::inverseNormalizedTransform
-extern "C" const void* g_16f9120;  // ActiveState::inverseTransform
-extern "C" const rw::graphics::Palette* g_16f9130;  // ActiveState::paletteShadow
-extern "C" RwRGBRealTag g_16f9168;  // ActiveState::fogColor
+extern "C" u32 g_ambientIsBlack;  // ActiveState::ambientIsBlack
+extern "C" u32 g_renderStateDelta[7];  // ActiveState::renderStateDelta
+extern unsigned int g_softStateDelta;  // ActiveState::softStateDelta
+extern unsigned int g_rasterDelta;  // ActiveState::rasterDelta
+extern int g_transformType;  // ActiveState::transformType
+extern "C" u32 g_textureStageStateDelta[17];  // ActiveState::textureStageStateDelta
+extern "C" u32 g_samplerStateDelta[17];  // ActiveState::samplerStateDelta
+extern "C" const void* g_transposedTransform;  // ActiveState::transposedTransform
+extern "C" float g_fogEnd;  // ActiveState::fogEnd
+extern "C" u32 g_samplerStateShadow[17][14];  // ActiveState::samplerStateShadow
+extern "C" rw::graphics::FogType g_fogType;  // ActiveState::fogType
+extern "C" const void* g_inverseNormalizedTransform;  // ActiveState::inverseNormalizedTransform
+extern const float* g_inverseTransform;  // ActiveState::inverseTransform
+extern "C" const rw::graphics::Palette* g_paletteShadow;  // ActiveState::paletteShadow
+extern "C" RwRGBRealTag g_fogColor;  // ActiveState::fogColor
 extern "C" u32 g_16f91e0[210];  // GlobalState::renderState
 extern "C" volatile u32 g_16f922c;  // GlobalState::blendModeSrc
 extern "C" volatile u32 g_16f9230;  // GlobalState::blendModeDst
@@ -153,8 +154,8 @@ extern "C" float g_16fa388;  // GlobalState::fogEnd
 extern "C" u32 g_16fa38c[7];  // GlobalState::renderStateDirty
 extern "C" u32 g_16fa3a8;  // GlobalState::rasterStageDirty
 extern "C" u8 g_16fa3ac[17];  // GlobalState::UVMapping
-extern "C" u8 g_16fa3bd;  // DAT_016fa3bd
-extern "C" u8 g_16fa3c0[256];  // rwgD3D9BitShiftTable
+extern "C" u8 g_textureCaps;
+extern "C" u8 rwgD3D9BitShiftTable[256];
 extern "C" u32 g_16fa4c0[7];  // rwg_D3D9AllValidRenderState
 extern "C" u32 g_16fa4dc;  // rwg_D3D9AllValidTextureStageState
 extern "C" u32 g_16fa4e0;  // rwg_D3D9AllValidSamplerState
@@ -162,7 +163,7 @@ extern "C" __m128 g_16fa4f0[4];  // GlobalState::transformLocalCopy
 extern "C" void* g_16fa55c;  // vertexDescriptorActive
 
 // Functions elsewhere in the module, by address.
-extern "C" void __cdecl FUN_011f2bf0(void);   // D3D9ClearActiveVertexDescriptor
+void GlobalState_D3D9ClearActiveVertexDescriptor(void);
 extern "C" void __cdecl FUN_011f9560(void);
 extern "C" u32 __cdecl FUN_011f8400(u32 capsFlags);   // rw::graphics::Device::D3D9GetMaxSamplerStage
 
@@ -196,10 +197,10 @@ BlendMode GlobalState::GetBlendMode() {
 
 // @ 0x011f13c0
 void GlobalState::D3D9InitializeBitShiftTable(void) {
-  u8 cur = g_16fa3c0[0];
+  u8 cur = rwgD3D9BitShiftTable[0];
   u8 eight = 8;
   if (cur != eight) {
-    g_16fa3c0[0] = eight;
+    rwgD3D9BitShiftTable[0] = eight;
     u32 v = 1;
     do {
       u32 shift = 0;
@@ -208,7 +209,7 @@ void GlobalState::D3D9InitializeBitShiftTable(void) {
         ++shift;
         t = (int)(v >> shift);
       }
-      g_16fa3c0[v] = (u8)shift;
+      rwgD3D9BitShiftTable[v] = (u8)shift;
       ++v;
     } while (v < 0x100);
   }
@@ -227,8 +228,8 @@ void GlobalState::D3D9SoftStateDispatch(u32 softState)
   }
 
   if ((mask & 1u) != 0) {
-    g_16f8b50 = g_16f96a0;
-    g_16f85ac = g_16fa380;
+    g_transformType = g_16f96a0;
+    rw::graphics::ActiveState::m_transform = reinterpret_cast<rw::graphics::Matrix44Affine*>(g_16fa380);
 
     // Normalise the (row-major, SIMD) affine matrix: bottom of each row gets w = 0 / 1.
     u32* t = g_16fa380;
@@ -239,9 +240,9 @@ void GlobalState::D3D9SoftStateDispatch(u32 softState)
 
     (*(u32*)&g_softStateUpdated) |= 1u;
     mask &= 0xfffffffcu;
-    g_16f8cf4 = 0;
-    g_16f9120 = 0;
-    g_16f9114 = 0;
+    g_transposedTransform = 0;
+    g_inverseTransform = 0;
+    g_inverseNormalizedTransform = 0;
     if (mask == 0)
       return;
   }
@@ -252,20 +253,20 @@ void GlobalState::D3D9SoftStateDispatch(u32 softState)
     float b = g_16f96a8.blue;
     float a = g_16f96a8.alpha;
 
-    if (!(g_16f6590.red   == r &&
-          g_16f6590.green == g &&
-          g_16f6590.blue  == b &&
-          g_16f6590.alpha == a)) {
+    if (!(reinterpret_cast<RwRGBARealTag&>(g_colorActive).red   == r &&
+          reinterpret_cast<RwRGBARealTag&>(g_colorActive).green == g &&
+          reinterpret_cast<RwRGBARealTag&>(g_colorActive).blue  == b &&
+          reinterpret_cast<RwRGBARealTag&>(g_colorActive).alpha == a)) {
       (*(u32*)&g_softStateUpdated) |= 0x10u;
       if (r == 1.0f && g == 1.0f && b == 1.0f && a == 1.0f)
-        g_16f89c4 = 1;
+        g_colorIsWhite = 1;
       else
-        g_16f89c4 = 0;
+        g_colorIsWhite = 0;
     }
-    g_16f6590.red   = r;
-    g_16f6590.green = g;
-    g_16f6590.blue  = b;
-    g_16f6590.alpha = a;
+    reinterpret_cast<RwRGBARealTag&>(g_colorActive).red   = r;
+    reinterpret_cast<RwRGBARealTag&>(g_colorActive).green = g;
+    reinterpret_cast<RwRGBARealTag&>(g_colorActive).blue  = b;
+    reinterpret_cast<RwRGBARealTag&>(g_colorActive).alpha = a;
     (*(u32*)&g_softStateUpdated) |= 0x10u;
     mask &= 0xffffffefu;
     if (mask == 0)
@@ -277,17 +278,17 @@ void GlobalState::D3D9SoftStateDispatch(u32 softState)
     float g = g_16f9598.green;
     float b = g_16f9598.blue;
 
-    if (!(g_16f5c40.red   == r &&
-          g_16f5c40.green == g &&
-          g_16f5c40.blue  == b)) {
+    if (!(g_ambient.red   == r &&
+          g_ambient.green == g &&
+          g_ambient.blue  == b)) {
       (*(u32*)&g_softStateUpdated) |= 0x20u;
-      g_16f5c40.red   = r;
-      g_16f5c40.green = g;
-      g_16f5c40.blue  = b;
+      g_ambient.red   = r;
+      g_ambient.green = g;
+      g_ambient.blue  = b;
       if (r == 0.0f && g == 0.0f && b == 0.0f)
-        g_16f89d4 = 1;
+        g_ambientIsBlack = 1;
       else
-        g_16f89d4 = 0;
+        g_ambientIsBlack = 0;
     }
     mask &= 0xffffffdfu;
     if (mask == 0)
@@ -300,7 +301,7 @@ void GlobalState::D3D9SoftStateDispatch(u32 softState)
     int off = 0;
     do {
       if ((lights & 0x40u) != 0)
-        g_16f656c[off >> 2] = g_16f9574[off >> 2];
+        g_light[off >> 2] = g_16f9574[off >> 2];
       lights >>= 1;
       off += 4;
     } while (lights > 0x3fu);
@@ -312,8 +313,8 @@ void GlobalState::D3D9SoftStateDispatch(u32 softState)
 
   if ((char)(mask >> 8) < '\0') {          // bit 0x8000: UV mapping
     for (u32 i = 0; i < 0x11u; ++i) {
-      if (g_16f85b4[i] != g_16fa3ac[i]) {
-        g_16f85b4[i] = g_16fa3ac[i];
+      if (g_uvMapping[i] != g_16fa3ac[i]) {
+        g_uvMapping[i] = g_16fa3ac[i];
         (*(u32*)&g_softStateUpdated) |= 0x8000u;
       }
     }
@@ -326,23 +327,23 @@ void GlobalState::D3D9SoftStateDispatch(u32 softState)
 
   if ((mask & 0xf0000u) != 0) {
     if ((mask & 0x10000u) != 0) {
-      g_16f90c0 = g_16f9f7c;
+      g_fogType = g_16f9f7c;
       (*(u32*)&g_softStateUpdated) |= 0x10000u;
     }
     if ((mask & 0xe0000u) != 0) {
       if ((mask & 0x20000u) != 0) {
-        g_16f9168.blue = g_16f9694.blue;
+        g_fogColor.blue = g_16f9694.blue;
         (*(u32*)&g_softStateUpdated) |= 0x20000u;
-        g_16f9168.red = g_16f9694.red;
-        g_16f9168.green = g_16f9694.green;
+        g_fogColor.red = g_16f9694.red;
+        g_fogColor.green = g_16f9694.green;
       }
       if ((mask & 0x40000u) != 0) {
         (*(u32*)&g_softStateUpdated) |= 0x40000u;
-        g_16f5c54 = g_16f9594;
+        g_fogStartDensity = g_16f9594;
       }
       if ((mask & 0x80000u) != 0) {
         (*(u32*)&g_softStateUpdated) |= 0x80000u;
-        g_16f8d00 = g_16fa388;
+        g_fogEnd = g_16fa388;
       }
     }
   }
@@ -357,15 +358,15 @@ void GlobalState::D3D9RenderStateDispatch(void)
     int idx = state;
     for (u32 bits = g_16f9634[wordOff / 4]; bits != 0; bits >>= 1) {
       for (; (bits & 1u) == 0;
-           bits >>= (g_16fa3c0[bits & 0xff] & 0x1f))
-        idx += (u8)g_16fa3c0[bits & 0xff];
+           bits >>= (rwgD3D9BitShiftTable[bits & 0xff] & 0x1f))
+        idx += (u8)rwgD3D9BitShiftTable[bits & 0xff];
 
       u32 value = g_16f91e0[idx];
-      if (value != g_16f85c8[idx]) {
+      if (value != g_renderStateShadow[idx]) {
         typedef void (__stdcall *Fn)(void*, u32, u32);
         Fn fn = *(Fn*)(*(u32*)(*(void**)&g_d3dDevice) + 0xe4);
         fn((*(void**)&g_d3dDevice), (u32)idx, value);
-        g_16f85c8[idx] = value;
+        g_renderStateShadow[idx] = value;
       }
       ++idx;
     }
@@ -472,14 +473,14 @@ struct PaletteDevice {                                  // the two IDirect3DDevi
 void GlobalState::D3D9PaletteDispatch(void)
 {
   const Palette* palette = g_16f96a4;
-  if (palette != g_16f9130) {
+  if (palette != g_paletteShadow) {
     if (palette != 0) {
       ((PaletteDevice*)(*(void**)&g_d3dDevice))->SetPaletteEntries(0, palette);
       ((PaletteDevice*)(*(void**)&g_d3dDevice))->SetCurrentTexturePalette(0);
     } else {
       ((PaletteDevice*)(*(void**)&g_d3dDevice))->SetPaletteEntries(0, 0);
     }
-    g_16f9130 = palette;
+    g_paletteShadow = palette;
   }
 }
 
@@ -495,16 +496,16 @@ void GlobalState::D3D9TextureStageStateDispatch(void)
     int type = 1;
     for (u32 bits = g_16f95a8[stage]; bits != 0; bits >>= 1) {
       for (; (bits & 1u) == 0;
-           bits >>= (g_16fa3c0[bits & 0xff] & 0x1f))
-        type += (u8)g_16fa3c0[bits & 0xff];
+           bits >>= (rwgD3D9BitShiftTable[bits & 0xff] & 0x1f))
+        type += (u8)rwgD3D9BitShiftTable[bits & 0xff];
 
       int fi = flat + type;
       u32 value = *(u32*)(&g_16f96b8[0][0] + fi);
-      if (value != (&g_16f5ca0[0][0])[fi]) {
+      if (value != (&g_textureStageStateShadow[0][0])[fi]) {
         typedef void (__stdcall *Fn)(void*, u32, u32, u32);
         Fn fn = *(Fn*)(*(u32*)(*(void**)&g_d3dDevice) + 0x10c);
         fn((*(void**)&g_d3dDevice), stage, (u32)type, value);
-        (&g_16f5ca0[0][0])[fi] = value;
+        (&g_textureStageStateShadow[0][0])[fi] = value;
       }
       ++type;
     }
@@ -527,19 +528,19 @@ void GlobalState::D3D9SamplerStateDispatch(void)
     int type = 1;
     for (u32 bits = g_16f95f0[stage]; bits != 0; bits >>= 1) {
       for (; (bits & 1u) == 0;
-           bits >>= (g_16fa3c0[bits & 0xff] & 0x1f))
-        type += (u8)g_16fa3c0[bits & 0xff];
+           bits >>= (rwgD3D9BitShiftTable[bits & 0xff] & 0x1f))
+        type += (u8)rwgD3D9BitShiftTable[bits & 0xff];
 
       int fi = flat + type;
       u32 value = *(u32*)(&g_16f9fc8[0][0] + fi);
-      if (g_16fa3bd != 0 && value == 2 && (type == 6 || type == 5) &&
+      if (g_textureCaps != 0 && value == 2 && (type == 6 || type == 5) &&
           g_16f9fc8[stage][7] == 2)
         value = 3;
-      if (value != (&g_16f8d08[0][0])[fi]) {
+      if (value != (&g_samplerStateShadow[0][0])[fi]) {
         typedef void (__stdcall *Fn)(void*, u32, u32, u32);
         Fn fn = *(Fn*)(*(u32*)(*(void**)&g_d3dDevice) + 0x114);
         fn((*(void**)&g_d3dDevice), stage, (u32)type, value);
-        (&g_16f8d08[0][0])[fi] = value;
+        (&g_samplerStateShadow[0][0])[fi] = value;
       }
       ++type;
     }
@@ -612,7 +613,7 @@ void GlobalState::Dispatch(void)
 // @ 0x011f1d70
 void GlobalState::D3D9Reset(void)
 {
-  FUN_011f2bf0();
+  GlobalState_D3D9ClearActiveVertexDescriptor();
   FUN_011f9560();
 
   u32 savedRender[7];
@@ -690,16 +691,16 @@ void GlobalState::D3D9Reset(void)
 void GlobalState_D3D9Sync(void)
 {
     // Every bank participates in one "is anything requested at all" test.
-    u32 d0 = g_16f89d8[0];
-    u32 d1 = g_16f89d8[1];
-    u32 d2 = g_16f89d8[2];
-    u32 d3 = g_16f89d8[3];
-    u32 d4 = g_16f89d8[4];
-    u32 d5 = g_16f89d8[5];
-    u32 d6 = g_16f89d8[6];
-    u32 soft = g_16f8af8;
-    u32 raster = g_16f8b00;
-    u32 palette = g_16f85b0;
+    u32 d0 = g_renderStateDelta[0];
+    u32 d1 = g_renderStateDelta[1];
+    u32 d2 = g_renderStateDelta[2];
+    u32 d3 = g_renderStateDelta[3];
+    u32 d4 = g_renderStateDelta[4];
+    u32 d5 = g_renderStateDelta[5];
+    u32 d6 = g_renderStateDelta[6];
+    u32 soft = g_softStateDelta;
+    u32 raster = g_rasterDelta;
+    u32 palette = g_paletteDelta;
 
     u32 changed = d0 | d1 | d2 | d3 | d4 | d5 | d6;
     changed |= soft;
@@ -707,7 +708,7 @@ void GlobalState_D3D9Sync(void)
     // The two 0x11-entry per-stage banks are part of the same chain (0x44-byte
     // tail loop in the original).
     for (u32 i = 0; i < 0x11; ++i)
-        changed |= g_16f8cb0[i] | g_16f8b58[i];
+        changed |= g_samplerStateDelta[i] | g_textureStageStateDelta[i];
     if (changed == 0)
         return;
 
@@ -715,19 +716,19 @@ void GlobalState_D3D9Sync(void)
     // One scalar delta feeds the soft dispatcher.
     u32 softDelta = ~soft & g_16f9528;
     g_16f9528 = soft;
-    g_16f8af8 = 0;
+    g_softStateDelta = 0;
     if (softDelta != 0)
         GlobalState::D3D9SoftStateDispatch(softDelta);
 
     // The dispatcher may have touched the render-state delta bank, so the seven
     // shadow/delta pairs are re-read after the call.
-    d0 = g_16f89d8[0];
-    d1 = g_16f89d8[1];
-    d2 = g_16f89d8[2];
-    d3 = g_16f89d8[3];
-    d4 = g_16f89d8[4];
-    d5 = g_16f89d8[5];
-    d6 = g_16f89d8[6];
+    d0 = g_renderStateDelta[0];
+    d1 = g_renderStateDelta[1];
+    d2 = g_renderStateDelta[2];
+    d3 = g_renderStateDelta[3];
+    d4 = g_renderStateDelta[4];
+    d5 = g_renderStateDelta[5];
+    d6 = g_renderStateDelta[6];
 
     g_16f9634[0] = ~d0 & g_16fa38c[0];
     g_16fa38c[0] = d0;
@@ -740,19 +741,19 @@ void GlobalState_D3D9Sync(void)
     g_16f9634[4] = ~d4 & g_16fa38c[4];
     g_16fa38c[4] = d4;
 
-    g_16f89d8[0] = 0;
-    g_16f89d8[1] = 0;
-    g_16f89d8[2] = 0;
-    g_16f89d8[3] = 0;
-    g_16f89d8[4] = 0;
+    g_renderStateDelta[0] = 0;
+    g_renderStateDelta[1] = 0;
+    g_renderStateDelta[2] = 0;
+    g_renderStateDelta[3] = 0;
+    g_renderStateDelta[4] = 0;
 
     g_16f9634[5] = ~d5 & g_16fa38c[5];
     g_16fa38c[5] = d5;
     g_16f9634[6] = ~d6 & g_16fa38c[6];
     g_16fa38c[6] = d6;
 
-    g_16f89d8[5] = 0;
-    g_16f89d8[6] = 0;
+    g_renderStateDelta[5] = 0;
+    g_renderStateDelta[6] = 0;
 
     u32 renderChanged = g_16f9634[0] | g_16f9634[1] |
                         g_16f9634[2] | g_16f9634[3] |
@@ -763,32 +764,32 @@ void GlobalState_D3D9Sync(void)
 
     // ---- raster state -----------------------------------------------------
     // The raster delta is re-read after the dispatch above.
-    raster = g_16f8b00;
+    raster = g_rasterDelta;
     g_16f95a4 = ~raster & g_16fa3a8;
     g_16fa3a8 = raster;
-    g_16f8b00 = 0;
+    g_rasterDelta = 0;
 
     // The palette flush fires when a palette stops being requested.
-    palette = g_16f85b0;
+    palette = g_paletteDelta;
     u32 paletteChanged = (g_16fa384 != 0 && palette == 0) ? 1 : 0;
     g_16fa384 = palette;
-    g_16f85b0 = 0;
+    g_paletteDelta = 0;
 
     // The per-stage banks are retired before the raster dispatch runs (retail order).
     u32 texOr = 0, sampOr = 0;
     for (u32 i = 0; i < 0x11; ++i) {
-        u32 t = g_16f8b58[i];
+        u32 t = g_textureStageStateDelta[i];
         u32 td = ~t & g_16f9f80[i];
         g_16f9f80[i] = t;
         g_16f95a8[i] = td;
-        g_16f8b58[i] = 0;
+        g_textureStageStateDelta[i] = 0;
         texOr |= td;
 
-        u32 s = g_16f8cb0[i];
+        u32 s = g_samplerStateDelta[i];
         u32 sd = ~s & g_16f9530[i];
         g_16f9530[i] = s;
         g_16f95f0[i] = sd;
-        g_16f8cb0[i] = 0;
+        g_samplerStateDelta[i] = 0;
         sampOr |= sd;
     }
 
@@ -797,7 +798,7 @@ void GlobalState_D3D9Sync(void)
 
     if (paletteChanged != 0) {
         void* boundPalette = (void*)g_16f96a4;
-        if (boundPalette != (void*)g_16f9130) {
+        if (boundPalette != (void*)g_paletteShadow) {
             void* pDevice = (*(void**)&g_d3dDevice);
             if (boundPalette != 0) {
                 (*(i32(__stdcall**)(void*, u32, void*))((char*)*(void**)pDevice + 0x11c))(pDevice, 0, boundPalette);
@@ -805,7 +806,7 @@ void GlobalState_D3D9Sync(void)
             } else {
                 (*(i32(__stdcall**)(void*, u32, u32))((char*)*(void**)pDevice + 0x11c))(pDevice, 0, 0);
             }
-            g_16f9130 = (const rw::graphics::Palette*)boundPalette;
+            g_paletteShadow = (const rw::graphics::Palette*)boundPalette;
         }
     }
 
@@ -1261,3 +1262,26 @@ extern "C" u32 g_16fa4e0 = 0;   // 0x016fa4e0
 // Globals this file owns
 extern "C" RwRGBRealTag g_16f9598;   // 0x016f9598
 extern "C" RwRGBRealTag g_16f9694;   // 0x016f9694
+
+extern "C" {
+u32 g_16f9528 = 0;   // 0x016f9528
+u32 g_16f9530[17] = {0};   // 0x016f9530
+RwRGBRealTag g_16f9598 = {0};   // 0x016f9598
+u32 g_16f95a8[17] = {0};   // 0x016f95a8
+u32 g_16f95f0[17] = {0};   // 0x016f95f0
+u32 g_16f9634[7] = {0};   // 0x016f9634
+const rw::graphics::Raster* g_16f9650[17] = {0};   // 0x016f9650
+RwRGBRealTag g_16f9694 = {0};   // 0x016f9694
+rw::math::vpu::MatrixType g_16f96a0 = (rw::math::vpu::MatrixType)0;   // 0x016f96a0
+RwRGBARealTag g_16f96a8 = {0};   // 0x016f96a8
+u32 g_16f96b8[17][33] = {0};   // 0x016f96b8
+rw::graphics::FogType g_16f9f7c = (rw::graphics::FogType)0;   // 0x016f9f7c
+u32 g_16f9f80[17] = {0};   // 0x016f9f80
+u32 g_16f9fc8[17][14] = {0};   // 0x016f9fc8
+u32* g_16fa380 = 0;   // 0x016fa380
+float g_16fa388 = 0;   // 0x016fa388
+u8 g_16fa3ac[17] = {0};   // 0x016fa3ac
+u32 g_16fa4c0[7] = {0};   // 0x016fa4c0
+__m128 g_16fa4f0[4] = {0};   // 0x016fa4f0
+void* g_16fa55c = 0;   // 0x016fa55c
+}

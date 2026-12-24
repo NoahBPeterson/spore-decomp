@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "cSPBoundingBox.h"
 #include "cSPVector3.h"
+#include "SP/EditorSlotMap.h"
 #include <math.h>
 struct KeyPair; KeyPair* LowerBoundPair(KeyPair* first, KeyPair* last, const KeyPair* value);
 #pragma intrinsic(fabs)
@@ -58,9 +59,7 @@ struct Transform {
     float GetScale() const { return mScale; }
     bool IsRotated() const { return (mFlags & 2) != 0; }
 };
-struct Matrix3Raw { float f[9]; };
 // 0x0041DAF0 is Unchecked_idl0 (declared above), spelled identically in SPBlobShadow.cpp.
-void Matrix3_Abs(const Matrix3& in, Matrix3Raw& out);       // 0x0040A0F0 (same function, raw destination)
 void Matrix3_Abs(const Matrix3& in, Matrix3& out);          // 0x0040A0F0
 // ---- items of slice s004098a0 end
 
@@ -92,7 +91,7 @@ void BoundingBox::TransformBy(const Transform& t)
         Vector3 sum;
         sum = max + min;
         float half = t.GetScale() * DAT_01471064;
-        Matrix3Raw absRot;
+        Matrix3 absRot;
         Matrix3_Abs(t.mRot, absRot);
         ScaleInPlace(&extent, &half);
         Vector3 scaledExtent;
@@ -230,6 +229,50 @@ inline void* operator new(unsigned int, void* p) { return p; }
 #endif
 template <int N> inline void ScratchSlots() { uint32_t s[N]; }
 void* EASTL_Allocate(void* pAllocator, size_t n, size_t alignment, int flags); // 0x42dee0
+
+// Declarations the functions below use (from _at_00560000.cpp).
+namespace m69 {
+namespace eastl {
+// ------------------------------------------------------------------ rbtree
+  struct rbtree_node_base_s00566970 {
+    rbtree_node_base_s00566970* mpNodeRight;
+    rbtree_node_base_s00566970* mpNodeLeft;
+    rbtree_node_base_s00566970* mpNodeParent;
+    char              mColor;
+  };
+}}
+
+namespace m69 {
+namespace eastl {
+template<class V> struct rbtree_node : public rbtree_node_base_s00566970 { V mValue; };
+}}
+
+namespace m69 {
+namespace eastl {
+template<class V, class Pointer = V*> struct rbtree_iterator {
+    typedef rbtree_node<V> node_type;
+    node_type* mpNode;
+    rbtree_iterator();
+    explicit rbtree_iterator(const node_type* pNode);                  // 0x566c50
+    rbtree_iterator(const rbtree_iterator<V, const V*>& x);            // 0x5673e0 (const_iterator copy)
+    rbtree_iterator& operator++();                                     // 0x422c50
+    V* operator->() const;
+  };
+}}
+
+namespace m69 {
+struct Pod8;
+namespace eastl {
+template<class T> struct DequeIterator2 { DequeIterator2& operator++(); };   // 0x5677f0
+template<class T> class deque2 { public: void DoPopBack(); };                // 0x567740
+}
+}
+struct IdMap { void InsertOne(void* position, void* value); };         // 0x567e70
+struct NodeCursor { void* node; NodeCursor* Advance(); };              // 0x422c50
+struct UIntVecOut {
+    unsigned int* mpBegin; unsigned int* mpEnd;
+    unsigned int* erase(unsigned int* first, unsigned int* last);      // 0x4769b0
+};
 
 namespace m46 {
 namespace eastl {
@@ -735,6 +778,20 @@ namespace SP { namespace FunctionalMatch {
   };
 }}  // namespace SP::FunctionalMatch
 
+// Forwarders to the definitions of the same retail functions.
+namespace eastl {
+template<> __forceinline rbtree_iterator<int>::rbtree_iterator(const node_type* pNode)
+{ typedef m69::eastl::rbtree_iterator<uint32_t> It; ((It*)this)->It::rbtree_iterator((const It::node_type*)pNode); }
+template<> __forceinline rbtree_iterator<uint32_t>::rbtree_iterator(const node_type* pNode)
+{ typedef m69::eastl::rbtree_iterator<uint32_t> It; ((It*)this)->It::rbtree_iterator((const It::node_type*)pNode); }
+template<> __forceinline rbtree_iterator<float>::rbtree_iterator(const node_type* pNode)
+{ typedef m69::eastl::rbtree_iterator<uint32_t> It; ((It*)this)->It::rbtree_iterator((const It::node_type*)pNode); }
+template<> __forceinline DequeIterator<Pod4>& DequeIterator<Pod4>::operator++()
+{ ((m69::eastl::DequeIterator2<m69::Pod8>*)this)->operator++(); return *this; }
+template<> __forceinline DequeIterator<Pod4>::DequeIterator(const DequeIterator& x)
+{ ((EditorSlotDequeIterator*)this)->EditorSlotDequeIterator::EditorSlotDequeIterator(*(const EditorSlotDequeIterator*)&x); }
+}  // namespace eastl
+
 // @ 0x00564ab0
 template IntTree::iterator IntTree::find(const int&);
 // @ 0x00564b50
@@ -811,13 +868,7 @@ void CallbackRegistry_00564fb0::RegisterX(unsigned int arg) { Register(FUN_00567
 
 namespace l5650b0 {
 
-struct RbIter { void Inc(); };
-struct UIntVecOut { void FUN_004769b0(unsigned int, unsigned int); };
-struct C_00564f50 { int FUN_00564f50(); };
 struct C_005659e0 { void FUN_005659e0(unsigned int, unsigned int, unsigned int); };
-struct C_00565df0 { void FUN_00565df0(unsigned int); };
-struct C_00565f50 { void FUN_00565f50(unsigned int); };
-struct C_005673e0 { void FUN_005673e0(unsigned int); };
 extern "C" void __cdecl FUN_00567400(...);
 #pragma pack(push, 1)
 struct Fr0_005650b0 {
@@ -857,13 +908,7 @@ struct D_005650b0 { void FUN_005650b0(int a4, int a8, int a12, int a16); };
 
 namespace l565210 {
 
-struct RbIter { void Inc(); };
-struct UIntVecOut { void FUN_004769b0(unsigned int, unsigned int); };
-struct C_00564f50 { int FUN_00564f50(); };
 struct C_00565a30 { void FUN_00565a30(unsigned int, float, float); };
-struct C_00565df0 { void FUN_00565df0(unsigned int); };
-struct C_00565f50 { void FUN_00565f50(unsigned int); };
-struct C_005673e0 { void FUN_005673e0(unsigned int); };
 extern "C" void __cdecl FUN_00567400(...);
 #pragma pack(push, 1)
 struct Fr0_00565210 {
@@ -900,70 +945,6 @@ struct D_00565210 { void FUN_00565210(int a4, float a8, float a12, int a16); };
 // src/game/SPEditors/_at_00560000.cpp; the struct declaration above is enough for callers here.
 
 }  // namespace l565210
-
-namespace l565210 {
-// @ 0x00565210
-void D_00565210::FUN_00565210(int a4, float a8, float a12, int a16)
-{
-    Fr0_00565210 fb;
-    Fr1_00565210 fa;
-    ((C_00565a30*)a16)->FUN_00565a30((unsigned int)(int)&fb.v_l16, (float)a8, (float)a12);
-    ((C_005673e0*)(int)&fb.v_l8)->FUN_005673e0((unsigned int)(int)&fb.v_l16);
-    for (; (int)(unsigned char)il2c_cc_ne(fb.v_l8, fb.v_l12) != 0; ((RbIter*)(int)&fb.v_l8)->Inc()) {
-        fb.v_l36 = ((C_00564f50*)(int)&fb.v_l8)->FUN_00564f50() + 4;
-        fb.v_l20 = (int)(int)*(int*)(char*)fb.v_l36;
-        fb.v_l28 = (int)(int)*(int*)((char*)fb.v_l36 + 4);
-        fb.v_l32 = (int)(int)*(int*)(char*)a4;
-        fb.v_l24 = (int)(int)*(int*)((char*)a4 + 4);
-        fb.v_l88 = (int)this + 348;
-        ((UIntVecOut*)fb.v_l88)->FUN_004769b0((unsigned int)(int)*(int*)(char*)fb.v_l88, (unsigned int)(int)*(int*)((char*)fb.v_l88 + 4));
-        fb.v_l92 = (int)(int)((int)((int)*(int*)((char*)fb.v_l36 + 4) - (int)*(int*)(char*)fb.v_l36) >> 2);
-        ((C_00565f50*)((int)this + 348))->FUN_00565f50((unsigned int)(int)((int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) >> 2) + fb.v_l92));
-        fb.v_l96 = (int)(int)*(int*)((char*)(int)this + 348);
-        fb.v_l44 = (int)this + 348;
-        fb.v_l40 = fb.v_l96;
-        fb.v_l100 = (int)(int)*(int*)((char*)fb.v_l36 + 4);
-        fb.v_l104 = (int)(int)*(int*)(char*)fb.v_l36;
-        fb.v_l108 = (int)(int)*(int*)((char*)a4 + 4);
-        fb.v_l112 = (int)(int)*(int*)(char*)a4;
-        FUN_00567400((unsigned int)(int)&fb.v_l52, (unsigned int)fb.v_l112, (unsigned int)fb.v_l108, (unsigned int)fb.v_l104, (unsigned int)fb.v_l100, (unsigned int)fb.v_l44, (unsigned int)fb.v_l40);
-        ((C_00565df0*)a4)->FUN_00565df0((unsigned int)((int)this + 348));
-    }
-    return;
-}
-}
-
-namespace l5650b0 {
-// @ 0x005650b0
-void D_005650b0::FUN_005650b0(int a4, int a8, int a12, int a16)
-{
-    Fr0_005650b0 fb;
-    Fr1_005650b0 fa;
-    ((C_005659e0*)a16)->FUN_005659e0((unsigned int)(int)&fb.v_l16, (unsigned int)a8, (unsigned int)a12);
-    ((C_005673e0*)(int)&fb.v_l8)->FUN_005673e0((unsigned int)(int)&fb.v_l16);
-    for (; (int)(unsigned char)il2c_cc_ne(fb.v_l8, fb.v_l12) != 0; ((RbIter*)(int)&fb.v_l8)->Inc()) {
-        fb.v_l36 = ((C_00564f50*)(int)&fb.v_l8)->FUN_00564f50() + 4;
-        fb.v_l20 = (int)(int)*(int*)(char*)fb.v_l36;
-        fb.v_l28 = (int)(int)*(int*)((char*)fb.v_l36 + 4);
-        fb.v_l32 = (int)(int)*(int*)(char*)a4;
-        fb.v_l24 = (int)(int)*(int*)((char*)a4 + 4);
-        fb.v_l88 = (int)this + 348;
-        ((UIntVecOut*)fb.v_l88)->FUN_004769b0((unsigned int)(int)*(int*)(char*)fb.v_l88, (unsigned int)(int)*(int*)((char*)fb.v_l88 + 4));
-        fb.v_l92 = (int)(int)((int)((int)*(int*)((char*)fb.v_l36 + 4) - (int)*(int*)(char*)fb.v_l36) >> 2);
-        ((C_00565f50*)((int)this + 348))->FUN_00565f50((unsigned int)(int)((int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) >> 2) + fb.v_l92));
-        fb.v_l96 = (int)(int)*(int*)((char*)(int)this + 348);
-        fb.v_l44 = (int)this + 348;
-        fb.v_l40 = fb.v_l96;
-        fb.v_l100 = (int)(int)*(int*)((char*)fb.v_l36 + 4);
-        fb.v_l104 = (int)(int)*(int*)(char*)fb.v_l36;
-        fb.v_l108 = (int)(int)*(int*)((char*)a4 + 4);
-        fb.v_l112 = (int)(int)*(int*)(char*)a4;
-        FUN_00567400((unsigned int)(int)&fb.v_l52, (unsigned int)fb.v_l112, (unsigned int)fb.v_l108, (unsigned int)fb.v_l104, (unsigned int)fb.v_l100, (unsigned int)fb.v_l44, (unsigned int)fb.v_l40);
-        ((C_00565df0*)a4)->FUN_00565df0((unsigned int)((int)this + 348));
-    }
-    return;
-}
-}
 
 namespace m57 {
 struct Record50;
@@ -1772,6 +1753,14 @@ struct __declspec(align(8)) Record50 {
 struct Pod8 { uint32_t a, b; };
 typedef pair<uint32_t, uint32_t> UIntPair;
 
+// Forwarders to the definitions of the same retail functions.
+namespace eastl {
+template<> __forceinline void deque2<Pod8>::DoPopBack()
+{ ((m69::eastl::deque2<m69::Pod8>*)this)->DoPopBack(); }
+template<> __forceinline void vector2<pair<uint32_t, uint32_t> >::DoInsertValue(iterator position, const value_type& value)
+{ ((IdMap*)this)->InsertOne(position, (void*)&value); }
+}  // namespace eastl
+
 // @ 0x00565760
 template deque2<Pod8>::iterator deque2<Pod8>::end();
 // @ 0x00565780
@@ -1801,6 +1790,11 @@ struct Elem28 {
 // src/game/SPEditors/_at_00560000.cpp; the declaration above is enough for callers here.
 
 // ---------------------------------------------------------------------- key -> uint-vector multimaps
+namespace eastl {
+// defined elsewhere (0x00565df0, 0x00565f50): declared so the functions below call them
+template<> void vector2<uint32_t>::swap(vector2<uint32_t>& x);
+template<> void vector2<uint32_t>::reserve(unsigned int n);
+}
 struct MapValueU { typedef uint32_t first_type; uint32_t first; vector2<uint32_t> second; ~MapValueU() { ScratchSlots<4>(); } };
 typedef rbtree_iterator<MapValueU, const MapValueU*> MapIter;
 typedef rbtree<uint32_t, MapValueU, less<uint32_t>, use_first<MapValueU>, MapIter> UIntVecTree;
@@ -1964,35 +1958,71 @@ Elem28::Elem28(const Elem28& x)
 }
 }
 
-// Declarations the functions below use (from _at_00560000.cpp).
-namespace m69 {
-namespace eastl {
-// ------------------------------------------------------------------ rbtree
-  struct rbtree_node_base_s00566970 {
-    rbtree_node_base_s00566970* mpNodeRight;
-    rbtree_node_base_s00566970* mpNodeLeft;
-    rbtree_node_base_s00566970* mpNodeParent;
-    char              mColor;
-  };
-}}
+typedef m69::eastl::rbtree_iterator<unsigned int, const unsigned int*> SetIterator;
 
-namespace m69 {
-namespace eastl {
-template<class V> struct rbtree_node : public rbtree_node_base_s00566970 { V mValue; };
-}}
+namespace l565210 {
+// @ 0x00565210
+void D_00565210::FUN_00565210(int a4, float a8, float a12, int a16)
+{
+    Fr0_00565210 fb;
+    Fr1_00565210 fa;
+    ((C_00565a30*)a16)->FUN_00565a30((unsigned int)(int)&fb.v_l16, (float)a8, (float)a12);
+    ((SetIterator*)(int)&fb.v_l8)->SetIterator::rbtree_iterator(*(const SetIterator*)&fb.v_l16);
+    for (; (int)(unsigned char)il2c_cc_ne(fb.v_l8, fb.v_l12) != 0; ((NodeCursor*)(int)&fb.v_l8)->Advance()) {
+        fb.v_l36 = (int)((m46::rbtree_iterator<m46::MapValueU, const m46::MapValueU*>*)(int)&fb.v_l8)->operator->() + 4;
+        fb.v_l20 = (int)(int)*(int*)(char*)fb.v_l36;
+        fb.v_l28 = (int)(int)*(int*)((char*)fb.v_l36 + 4);
+        fb.v_l32 = (int)(int)*(int*)(char*)a4;
+        fb.v_l24 = (int)(int)*(int*)((char*)a4 + 4);
+        fb.v_l88 = (int)this + 348;
+        ((UIntVecOut*)fb.v_l88)->erase((unsigned int*)*(int*)(char*)fb.v_l88, (unsigned int*)*(int*)((char*)fb.v_l88 + 4));
+        fb.v_l92 = (int)(int)((int)((int)*(int*)((char*)fb.v_l36 + 4) - (int)*(int*)(char*)fb.v_l36) >> 2);
+        ((m57::eastl::vector2<unsigned int>*)((int)this + 348))->reserve((unsigned int)(int)((int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) >> 2) + fb.v_l92));
+        fb.v_l96 = (int)(int)*(int*)((char*)(int)this + 348);
+        fb.v_l44 = (int)this + 348;
+        fb.v_l40 = fb.v_l96;
+        fb.v_l100 = (int)(int)*(int*)((char*)fb.v_l36 + 4);
+        fb.v_l104 = (int)(int)*(int*)(char*)fb.v_l36;
+        fb.v_l108 = (int)(int)*(int*)((char*)a4 + 4);
+        fb.v_l112 = (int)(int)*(int*)(char*)a4;
+        FUN_00567400((unsigned int)(int)&fb.v_l52, (unsigned int)fb.v_l112, (unsigned int)fb.v_l108, (unsigned int)fb.v_l104, (unsigned int)fb.v_l100, (unsigned int)fb.v_l44, (unsigned int)fb.v_l40);
+        ((m57::eastl::vector2<unsigned int>*)a4)->swap(*(m57::eastl::vector2<unsigned int>*)((int)this + 348));
+    }
+    return;
+}
+}
 
-namespace m69 {
-namespace eastl {
-template<class V, class Pointer = V*> struct rbtree_iterator {
-    typedef rbtree_node<V> node_type;
-    node_type* mpNode;
-    rbtree_iterator();
-    explicit rbtree_iterator(const node_type* pNode);                  // 0x566c50
-    rbtree_iterator(const rbtree_iterator<V, const V*>& x);            // 0x5673e0 (const_iterator copy)
-    rbtree_iterator& operator++();                                     // 0x422c50
-    V* operator->() const;
-  };
-}}
+namespace l5650b0 {
+// @ 0x005650b0
+void D_005650b0::FUN_005650b0(int a4, int a8, int a12, int a16)
+{
+    Fr0_005650b0 fb;
+    Fr1_005650b0 fa;
+    ((C_005659e0*)a16)->FUN_005659e0((unsigned int)(int)&fb.v_l16, (unsigned int)a8, (unsigned int)a12);
+    ((SetIterator*)(int)&fb.v_l8)->SetIterator::rbtree_iterator(*(const SetIterator*)&fb.v_l16);
+    for (; (int)(unsigned char)il2c_cc_ne(fb.v_l8, fb.v_l12) != 0; ((NodeCursor*)(int)&fb.v_l8)->Advance()) {
+        fb.v_l36 = (int)((m46::rbtree_iterator<m46::MapValueU, const m46::MapValueU*>*)(int)&fb.v_l8)->operator->() + 4;
+        fb.v_l20 = (int)(int)*(int*)(char*)fb.v_l36;
+        fb.v_l28 = (int)(int)*(int*)((char*)fb.v_l36 + 4);
+        fb.v_l32 = (int)(int)*(int*)(char*)a4;
+        fb.v_l24 = (int)(int)*(int*)((char*)a4 + 4);
+        fb.v_l88 = (int)this + 348;
+        ((UIntVecOut*)fb.v_l88)->erase((unsigned int*)*(int*)(char*)fb.v_l88, (unsigned int*)*(int*)((char*)fb.v_l88 + 4));
+        fb.v_l92 = (int)(int)((int)((int)*(int*)((char*)fb.v_l36 + 4) - (int)*(int*)(char*)fb.v_l36) >> 2);
+        ((m57::eastl::vector2<unsigned int>*)((int)this + 348))->reserve((unsigned int)(int)((int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) >> 2) + fb.v_l92));
+        fb.v_l96 = (int)(int)*(int*)((char*)(int)this + 348);
+        fb.v_l44 = (int)this + 348;
+        fb.v_l40 = fb.v_l96;
+        fb.v_l100 = (int)(int)*(int*)((char*)fb.v_l36 + 4);
+        fb.v_l104 = (int)(int)*(int*)(char*)fb.v_l36;
+        fb.v_l108 = (int)(int)*(int*)((char*)a4 + 4);
+        fb.v_l112 = (int)(int)*(int*)(char*)a4;
+        FUN_00567400((unsigned int)(int)&fb.v_l52, (unsigned int)fb.v_l112, (unsigned int)fb.v_l108, (unsigned int)fb.v_l104, (unsigned int)fb.v_l100, (unsigned int)fb.v_l44, (unsigned int)fb.v_l40);
+        ((m57::eastl::vector2<unsigned int>*)a4)->swap(*(m57::eastl::vector2<unsigned int>*)((int)this + 348));
+    }
+    return;
+}
+}
 
 namespace m46 {
 // @ 0x00564f50

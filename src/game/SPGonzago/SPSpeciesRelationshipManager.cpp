@@ -97,8 +97,12 @@ namespace Simulator {
 template<typename T> bool Write4(ISerializerWriteStream* pStream, void* pData);        // 0x00572840
 }
 namespace Simulator {
-template<typename T> void ReadTextInt(const string8_s0132_49a0__g7& text, void* pData);               // 0x00693090
 }
+namespace eastl { class allocator; template<typename T, typename A> class basic_string; }
+void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);      // 0x00693090
+namespace Simulator { bool ReadInt32(ISerializerReadStream*, void*); }     // 0x00572810
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, unsigned int const*);                  // 0x00572840
 namespace Simulator {
 template<typename T> bool AlwaysValid();                                               // 0x00b1fbf0
 }
@@ -127,19 +131,19 @@ void InitRelationshipManagerAttributes()
 {
     ADD(cRelationship_sAttributes, 0,
         "relationship", 0xd358c5eb, 0,
-        Read4<uint32_t>, Write4<uint32_t>, ReadTextInt<uint32_t>, (Simulator::WriteTextFunction_t)&FormatInt32,
+        ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatInt32,
         AlwaysValid<uint32_t>, Simulator::ToXmlUint32)
     ADD(cRelationship_sAttributes, 1,
         "friendlyCount", 0xd358c5ec, 4,
-        Read4<uint32_t>, Write4<uint32_t>, ReadTextInt<uint32_t>, (Simulator::WriteTextFunction_t)&FormatInt32,
+        ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatInt32,
         AlwaysValid<uint32_t>, Simulator::ToXmlUint32)
     ADD(cRelationship_sAttributes, 2,
         "numBefriended", 0xb3855529, 8,
-        Read4<uint32_t>, Write4<uint32_t>, ReadTextInt<uint32_t>, (Simulator::WriteTextFunction_t)&FormatInt32,
+        ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatInt32,
         AlwaysValid<uint32_t>, Simulator::ToXmlUint32)
     ADD(cRelationship_sAttributes, 3,
         "numKilled", 0x739aab32, 0xc,
-        Read4<uint32_t>, Write4<uint32_t>, ReadTextInt<uint32_t>, (Simulator::WriteTextFunction_t)&FormatInt32,
+        ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatInt32,
         AlwaysValid<uint32_t>, Simulator::ToXmlUint32)
     ADD(cRelationship_sAttributes, 4,
         "lastAbilityMode", 0x33b214ec, 0x10,

@@ -1,4 +1,5 @@
 #include "cSPVector3.h"
+#include "cSPTransform.h"
 #include "SP/LoadSaveHelp.h"
 // src/game/SPGonzago/SPFruitManager.cpp -- migrated from slice(s) s01317d30, s0089d3b0, s005f4310, s00b01690, s00437b00, s0040fe00, s0040f4a0, s0040eb70, s0040ccb0 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPFruitManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -47,12 +48,24 @@ namespace Simulator { bool ToXmlResourceKey(void*, char const*, int); }  // 0x00
 namespace Simulator { bool ToXmlObjectPtr(void*, char const*, int); }  // 0x00ac8050
 namespace Simulator { bool ToXmlUint32(void*, char const*, int); }  // 0x00675ca0
 namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadInt32(Simulator::ISerializerReadStream*, void*); }  // 0x00572810
+struct ISerializer;
+bool WriteUint32Value(ISerializer*, const uint32_t*);       // 0x00572840
+namespace SP { bool AlwaysTrue(); }                          // 0x00b1fbf0
+namespace SP { class cIGraphicsSystem; cIGraphicsSystem* GraphicsSystem(); }   // 0x0067dd40
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }     // 0x0067dd60
+namespace SP { class cIJobManager; cIJobManager* GetJobManager(); }            // 0x0068f4d0
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }  // 0x015fd918
 namespace SP { class cIObjectDatabaseIStream; }
 void __stdcall FUN_00b04e00(void*, int*, SP::cIObjectDatabaseIStream*);  // 0x00b04e00
 namespace Simulator { class ISerializerReadStream; }
 namespace Simulator { bool Read_00b02540(Simulator::ISerializerReadStream*, void*); }  // 0x00b02540
 class RotSerial;
 class cOutStream;
+void* GetDefaultValue_B(void);                 // 0x00b02590
+extern "C" void FUN_00b02610(void* obj) throw(...);  // 0x00b02610
+bool SaveRotation(cOutStream*, RotSerial*);  // 0x00aff810
 bool LoadRotation(cOutStream*, RotSerial*);  // 0x00aff7e0
 void NoOp();  // 0x00c2e4e0
 namespace eastl { class allocator; }
@@ -63,7 +76,7 @@ struct IPtrVec {  // defined in SPGonzago/_at_00420000.cpp
     void resize(unsigned int);  // 0x00421bf0
 };
 namespace SP {
-struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
+class cDirectPropertyList { public:  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 void operator delete[](void*);  // 0x00f47380
@@ -159,10 +172,9 @@ struct SinkService {
 };
 struct Settings {
 };
-extern Settings* g_pSettings;                                // 0x015FD918
-SelService* GetSelService();         // 0x0067DD40
+inline SelService* GetSelService() { return (SelService*)SP::GraphicsSystem(); }  // 0x0067DD40
 extern "C" FactoryService* GraphicsSystem_0067dda0() throw(...);        // 0x0067DDA0
-SinkService* GetSink();              // 0x0067DD60
+inline SinkService* GetSink() { return (SinkService*)SP::TextureManager(); }  // 0x0067DD60
 struct SelectCommand {
     bool Execute(int unused);        // 0x0040F3F0
 };
@@ -315,8 +327,8 @@ virtual void v7();
 virtual void v8();
     virtual bool GetProp(uint32_t id, Prop** out);      // slot 9 (0x24)
 };
-DeviceInfo_s0040_f4a0* GetDeviceInfo();                 // FUN_0067dd40
-SpriteService* GetSpriteService();                      // FUN_0068f4d0
+inline DeviceInfo_s0040_f4a0* GetDeviceInfo() { return (DeviceInfo_s0040_f4a0*)SP::GraphicsSystem(); }  // FUN_0067dd40
+inline SpriteService* GetSpriteService() { return (SpriteService*)SP::GetJobManager(); }  // FUN_0068f4d0
 extern "C" void __cdecl CompressImageToDXT(uint32_t item, int off, int kind, int index, uint32_t msgId, void* msg) throw(...);   // FUN_007b06c0
 extern "C" void __cdecl BakeMain(uint32_t a, void* list, uint32_t msgId, void* msg);   // FUN_007b1710
 extern "C" void __cdecl BakeAlt(uint32_t a, void* list, uint32_t msgId, void* msg);    // FUN_007b1830
@@ -558,8 +570,7 @@ struct EditorMessage {
 };
 struct ILogger {
 };
-extern ILogger* g_pLogger;              // 0x015fd918
-inline ILogger* GetLogger() { ILogger* l = g_pLogger; return l; }
+inline ILogger* GetLogger() { ILogger* l = (ILogger*)SP::sAppProperties; return l; }
 struct ResourceRef {
     uint32_t instance;
     uint32_t type;
@@ -571,10 +582,10 @@ inline void InitRef(ResourceRef* r, uint64_t inst, uint32_t type, const IdFlags&
     r->type = type;
     r->flags = group;
 }
-IEditorRegistry* GetEditorRegistry();   // 0x0067dd40
-IActionSink* GetActionSink();           // 0x0067dd60
+inline IEditorRegistry* GetEditorRegistry() { return (IEditorRegistry*)SP::GraphicsSystem(); }  // 0x0067dd40
+inline IActionSink* GetActionSink() { return (IActionSink*)SP::TextureManager(); }  // 0x0067dd60
 extern "C" void WriteImageDataAsTexture(EditorSink* base, uint32_t id, IdFlags flags, AtomicRefCounted** out) throw(...);    // 0x007aff00
-uint32_t SP_GetSaveArea(uint32_t hash);     // 0x006b1f90
+void* SP_GetSaveArea(unsigned int hash);       // 0x006b1f90
 extern "C" void SP_RegisterImagesAsTexture(EditorSink* base, ResourceRef* ref, uint32_t str, int flag) throw(...);   // 0x007b10d0
 struct EditorHandler {
     uint8_t pad0[0x228];
@@ -640,9 +651,6 @@ typedef unsigned int       u32;
 typedef float              f32;
 struct CMatrix3Ops { };                    // 0x0041cb40
 #define M3(p) ((CMatrix3Ops*)(p))
-struct CTransformAssignOps {
-    void* Assign(const void* src);                    // 0x00537dc0
-};
 static f32 g_167af5c = 0.0f;             // 0x0167af5c
 static f32 g_167af60 = 0.0f;             // 0x0167af60
 static f32 g_167af64 = 0.0f;             // 0x0167af64
@@ -744,10 +752,6 @@ inline Blob38& Blob38::operator=(const Blob38& o) {
 // ---- items of slice s005f4310 end
 
 // ---- items of slice s01317d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace eastl {
- struct string8_s0131_7d30; 
-}
-typedef eastl::string8_s0131_7d30 string8_s0131_7d30;
 namespace Simulator {
 class ISerializerReadStream;
 }
@@ -764,10 +768,10 @@ namespace Simulator {
 typedef bool  (*WriteFunction_t)(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-typedef void  (*ReadTextFunction_t)(const string8_s0131_7d30&, void*);
+typedef void  (*ReadTextFunction_t)(const eastl::string8&, void*);
 }
 namespace Simulator {
-typedef void  (*WriteTextFunction_t)(char*, void*);
+typedef void  (*WriteTextFunction_t)(eastl::string8&, void*);
 }
 namespace Simulator {
 typedef bool  (*ValidateFunction_t)();
@@ -907,13 +911,13 @@ namespace Simulator {
 bool Write_00b00390(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-void ReadText_006930f0(const string8_s0131_7d30&, void*);
+void ReadText_006930f0(const eastl::string8&, void*);
 }
 namespace Simulator {
-void ReadText_006930b0(const string8_s0131_7d30&, void*);
+void ReadText_006930b0(const eastl::string8&, void*);
 }
 namespace Simulator {
-void ReadText_00693090(const string8_s0131_7d30&, void*);
+void ReadText_00693090(const eastl::string8&, void*);
 }
 namespace Simulator {
 }
@@ -967,10 +971,10 @@ namespace Simulator {
 #define FLOAT_ATTR Read_00572810, Write_00ac88f0, ReadText_006930b0, (Simulator::WriteTextFunction_t)&FormatFloat, Validate_00b1fbf0, ToXml_00acbb80
 }
 namespace Simulator {
-#define UINT_ATTR  Read_00572810, Write_00572840, ReadText_00693090, (Simulator::WriteTextFunction_t)&FormatInt32, Validate_00b1fbf0, ToXml_00675ca0
+#define UINT_ATTR  Read_00572810, Write_00572840, ReadText_00693090, &FormatInt32, Validate_00b1fbf0, ToXml_00675ca0
 }
 namespace Simulator {
-#define INT_ATTR   Read_00572810, Write_00572840, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, Validate_00b1fbf0, ToXml_0057cde0
+#define INT_ATTR   Read_00572810, Write_00572840, (Simulator::ReadTextFunction_t)&ParseLong, &FormatUInt32, Validate_00b1fbf0, ToXml_0057cde0
 }
 namespace Simulator {
 #define KEY_ATTR   ReadKey_00ae3430, Write_00ae3450, ReadText_00693150, WriteText_00695080, Validate_00b1fbf0, ToXml_00ae5720
@@ -997,9 +1001,6 @@ namespace Simulator {
 bool Write_00b02570(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-bool Write_00aff810(ISerializerWriteStream*, void*);
-}
-namespace Simulator {
 extern "C" bool FUN_00bca960(ISerializerWriteStream*, void*) throw(...);
 }
 namespace Simulator {
@@ -1013,9 +1014,6 @@ namespace Simulator {
 bool ToXml_00f29b90(void*, const char*, int);
 }
 namespace Simulator {
-}
-namespace Simulator {
-void SetDefault_00b02610(Attribute*);
 }
 namespace Simulator {
 struct Tag_mFlags;
@@ -1078,7 +1076,7 @@ namespace Simulator {
 template<typename T> bool Write4(ISerializerWriteStream*, void*);
 }
 namespace Simulator {
-template<typename T> void ReadTextInt(const string8_s0131_7d30&, void*);
+template<typename T> void ReadTextInt(const eastl::string8&, void*);
 }
 namespace Simulator {
 template<typename T> bool ToXmlUInt(void*, const char*, int);
@@ -1089,6 +1087,9 @@ template<typename T> bool ToXmlInt(void*, const char*, int);
 namespace Simulator {
 template<typename T> bool AlwaysValid();
 }
+namespace Simulator { template<> void ReadTextInt<Tag_mSpeciesBracket2>(const eastl::string8&, void*); }
+namespace Simulator { template<> void ReadTextInt<Tag_mTreeSpeciesBracket>(const eastl::string8&, void*); }
+namespace Simulator { template<> void ReadTextInt<Tag_mState>(const eastl::string8&, void*); }
 namespace Simulator {
 extern AttrSlot cTreeFruit_sAttributes[8];   // 0x01567860
 }
@@ -1102,13 +1103,13 @@ namespace Simulator {
 #define ADD_FR(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cFruit_sAttributes[IDX] = a; }
 }
 namespace Simulator {
-#define UINT_ROW(T)   Read4<T>, Write4<T>, ReadTextInt<T>, (Simulator::WriteTextFunction_t)&FormatInt32, AlwaysValid<Tag_ValidCommon>, ToXmlUInt<T>
+#define UINT_ROW(T)   Read4<T>, Write4<T>, ReadTextInt<T>, &FormatInt32, AlwaysValid<Tag_ValidCommon>, ToXmlUInt<T>
 }
 namespace Simulator {
-#define INT_ROW(T)    Read4<T>, Write4<T>, ReadTextInt<T>, (Simulator::WriteTextFunction_t)&FormatUInt32, AlwaysValid<T>, ToXmlInt<T>
+#define INT_ROW(T)    Read4<T>, Write4<T>, ReadTextInt<T>, &FormatUInt32, AlwaysValid<T>, ToXmlInt<T>
 }
 namespace Simulator {
-#define STATIC_ROW(T) Read4<T>, Write4<T>, ReadTextInt<T>, (Simulator::WriteTextFunction_t)&FormatInt32, AlwaysValid<Tag_ValidCommon>
+#define STATIC_ROW(T) Read4<T>, Write4<T>, ReadTextInt<T>, &FormatInt32, AlwaysValid<Tag_ValidCommon>
 }
 namespace Simulator {
 }
@@ -1120,9 +1121,8 @@ struct Matrix3_s0131_7d30 {
 namespace Simulator {
 extern const cSPVector3 kDefaultOffset;              // 0x0167af5c (this module's zero vector)
 }
-namespace Simulator {
-extern const Matrix3_s0131_7d30 kDefaultRotation;            // 0x0167b554 (this module's identity)
-}
+const cSPVector3 Simulator::kDefaultOffset;
+extern "C" char g_167b554[];                     // 0x0167b554 (this module's identity)
 namespace Simulator {
 struct cSPTransform {
     uint16_t mFlags;
@@ -1132,16 +1132,12 @@ struct cSPTransform {
     Matrix3_s0131_7d30  mRotation;
     cSPTransform() : mFlags(0), mModificationCount(0), mOffset(kDefaultOffset), mScale(1.0f)
     {
-        ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(kDefaultRotation)));
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)g_167b554));
     }
-    cSPTransform& operator=(const cSPTransform& other);   // 0x00537dc0
 };
 }
 namespace Simulator {
-cSPTransform& GetDefaultTransform();              // 0x00b02590 (SP::GetDefaultValue<cSPTransform;79537323>)
-}
-namespace Simulator {
-struct StoreTransform { const cSPTransform& v; StoreTransform(const cSPTransform& x) : v(x) {} void operator()() const { GetDefaultTransform() = v; } };
+struct StoreTransform { const cSPTransform& v; StoreTransform(const cSPTransform& x) : v(x) {} void operator()() const { *(::cSPTransform*)GetDefaultValue_B() = *(const ::cSPTransform*)&v; } };
 }
 // ---- items of slice s01317d30 end
 
@@ -1172,7 +1168,7 @@ bool SelectCommand::Execute(int unused)
     KeyId id;
     id.a = -1;
     id.b = -1;
-    Settings* s = g_pSettings;
+    Settings* s = (Settings*)SP::sAppProperties;
     if (((SP::cDirectPropertyList*)s)->BoolProp(0x1A91189C))
         GetSelService()->QueryPrimary(&id);
     else
@@ -1345,7 +1341,7 @@ bool EditorHandler::HandleMessage(EditorMessage* msg)
     if (obj.mpObject && ((SP::cDirectPropertyList*)GetLogger())->BoolProp(0x26cd3c9)) {
         ResourceRef ref;
         InitRef(&ref, mTargetId, 0x2f4e681c, uiFlags);
-        SP_RegisterImagesAsTexture(mpOwner.get(), &ref, SP_GetSaveArea(0x11ac1ac), 1);
+        SP_RegisterImagesAsTexture(mpOwner.get(), &ref, (uint32_t)SP_GetSaveArea(0x11ac1ac), 1);
         GetActionSink()->SetTarget(obj.mpObject, 0);
     }
     mpOwner = 0;
@@ -1432,7 +1428,7 @@ struct DefaultTransformB_b02590 {
 extern "C" DefaultTransformB_b02590 g_167bb8c;   // 0x0167bb8c
 extern "C" char g_167b554[];                     // 0x0167b554
 
-void* GetDefaultValue_B(void)
+__declspec(noinline) void* GetDefaultValue_B(void)
 {
     DefaultTransformB_b02590& d = g_167bb8c;
     if ((d.mInitFlags & 1) == 0) {
@@ -1453,14 +1449,14 @@ extern "C" void FUN_00b02610(void* obj) throw(...)
 {
     void* t = (*(void*(*)(void*))(*(void**)((char*)obj + 0x20)))(obj);
     void* d = GetDefaultValue_B();
-    ((CTransformAssignOps*)t)->Assign(d);
+    *(::cSPTransform*)t = *(const ::cSPTransform*)d;
 }
 
 // @ 0x013184d0
 namespace Simulator {
 void InitTreeFruitAttributes()
 {
-    ADD_TF(0, "mFlags", 0x3fe7ec0, 0x148, Read_00b00430, Write_00b02570, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, AlwaysValid<Tag_mFlags>, Simulator::ToXmlObjectPtr)
+    ADD_TF(0, "mFlags", 0x3fe7ec0, 0x148, Read_00b00430, Write_00b02570, (void (__cdecl*)(const eastl::string8&, void*))&NoOp, &ClearBuffer, AlwaysValid<Tag_mFlags>, Simulator::ToXmlObjectPtr)
     ADD_TF(1, "mFruitIdx", 0x410d8c8, 0x164, UINT_ROW(Tag_mFruitIdx))
     ADD_TF(2, "mElapsedOnGroundTime", 0x410d8fe, 0x168, UINT_ROW(Tag_mElapsedOnGroundTime))
     ADD_TF(3, "mTreeSpeciesBracket", 0x67ddca4, 0x158, INT_ROW(Tag_mTreeSpeciesBracket))
@@ -1475,16 +1471,16 @@ void InitTreeFruitAttributes()
 namespace Simulator {
 void InitFruitAttributes()
 {
-    ADD_FR(0, "mSeqID", 0x4bda4a8, 0x4c, Read4<Tag_mSeqID>, Write4<Tag_mSeqID>, ReadTextInt<Tag_mSeqID>, (Simulator::WriteTextFunction_t)&FormatInt32, AlwaysValid<Tag_ValidSeq>, Simulator::ToXmlUint32)
-    ADD_FR(1, "mSpeciesBracket", 0x4bda4af, 0x50, Read4<Tag_mSpeciesBracket2>, Write4<Tag_mSpeciesBracket2>, ReadTextInt<Tag_mSpeciesBracket2>, (Simulator::WriteTextFunction_t)&FormatUInt32, AlwaysValid<Tag_mSpeciesBracket2>, Simulator::ToXmlInt32)
-    ADD_FR(2, "mDistSequenceIdx", 0x4bda4aa, 0x54, Read4<Tag_mDistSequenceIdx>, Write4<Tag_mDistSequenceIdx>, ReadTextInt<Tag_mDistSequenceIdx>, (Simulator::WriteTextFunction_t)&FormatInt32, AlwaysValid<Tag_ValidSeq>, Simulator::ToXmlUint32)
+    ADD_FR(0, "mSeqID", 0x4bda4a8, 0x4c, Read4<Tag_mSeqID>, Write4<Tag_mSeqID>, ReadTextInt<Tag_mSeqID>, &FormatInt32, AlwaysValid<Tag_ValidSeq>, Simulator::ToXmlUint32)
+    ADD_FR(1, "mSpeciesBracket", 0x4bda4af, 0x50, Read4<Tag_mSpeciesBracket2>, Write4<Tag_mSpeciesBracket2>, ReadTextInt<Tag_mSpeciesBracket2>, &FormatUInt32, AlwaysValid<Tag_mSpeciesBracket2>, Simulator::ToXmlInt32)
+    ADD_FR(2, "mDistSequenceIdx", 0x4bda4aa, 0x54, Read4<Tag_mDistSequenceIdx>, Write4<Tag_mDistSequenceIdx>, ReadTextInt<Tag_mDistSequenceIdx>, &FormatInt32, AlwaysValid<Tag_ValidSeq>, Simulator::ToXmlUint32)
     cSPTransform defaultTransform;
-    ADD_FR(3, "mTransform", 0x4bda4ab, 0x58, (bool (__cdecl*)(ISerializerReadStream*, void*))&LoadRotation, Write_00aff810, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, AlwaysValid<Tag_mTransform>, Simulator::ToXmlObjectPtr, SetDefault_00b02610, StoreTransform(defaultTransform))
-    ADD_FR(4, "mFlags", 0x4bda4ac, 0x90, Read_00b00430, Write_00b02570, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, AlwaysValid<Tag_mFlags2>, Simulator::ToXmlObjectPtr)
-    ADD_FR(5, "mSpeciesKey", 0x4bda4ad, 0x94, ReadKey_00ae3430, Simulator::WriteKey, (void (__cdecl*)(const string8_s0131_7d30&, void*))&ParseColorRGB, (void (__cdecl*)(char*, void*))&FormatColorRGB, AlwaysValid<Tag_mSpeciesKey>, Simulator::ToXmlResourceKey)
-    ADD_FR(6, "mpInteractingWith", 0x410d913, 0xa0, Simulator::Read_00b02540, FUN_00bca960, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, (ValidateFunction_t)&Valid_00b6f550, Simulator::ToXmlObjectPtr)
-    ADD_FR(7, "mFruitTransforms", 0x62073d2, 0xa4, Read_00b06e10, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteRotationList, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, AlwaysValid<Tag_mFruitTransforms>, ToXml_00f29b90)
-    ADD_FR(8, "mFruitDistEffectIdxs", 0x62073d8, 0x19c, (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00b04e00, (WriteFunction_t)&::WriteU32Vector, (void (__cdecl*)(const string8_s0131_7d30&, void*))&NoOp, (void (__cdecl*)(char*, void*))&ClearBuffer, AlwaysValid<Tag_mFruitDistEffectIdxs>, (ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >)
+    ADD_FR(3, "mTransform", 0x4bda4ab, 0x58, (bool (__cdecl*)(ISerializerReadStream*, void*))&LoadRotation, (Simulator::WriteFunction_t)&::SaveRotation, (void (__cdecl*)(const eastl::string8&, void*))&NoOp, &ClearBuffer, AlwaysValid<Tag_mTransform>, Simulator::ToXmlObjectPtr, (Simulator::SetDefaultFunction_t)&::FUN_00b02610, StoreTransform(defaultTransform))
+    ADD_FR(4, "mFlags", 0x4bda4ac, 0x90, Read_00b00430, Write_00b02570, (void (__cdecl*)(const eastl::string8&, void*))&NoOp, &ClearBuffer, AlwaysValid<Tag_mFlags2>, Simulator::ToXmlObjectPtr)
+    ADD_FR(5, "mSpeciesKey", 0x4bda4ad, 0x94, ReadKey_00ae3430, Simulator::WriteKey, (void (__cdecl*)(const eastl::string8&, void*))&ParseColorRGB, &FormatColorRGB, AlwaysValid<Tag_mSpeciesKey>, Simulator::ToXmlResourceKey)
+    ADD_FR(6, "mpInteractingWith", 0x410d913, 0xa0, Simulator::Read_00b02540, FUN_00bca960, (void (__cdecl*)(const eastl::string8&, void*))&NoOp, &ClearBuffer, (ValidateFunction_t)&Valid_00b6f550, Simulator::ToXmlObjectPtr)
+    ADD_FR(7, "mFruitTransforms", 0x62073d2, 0xa4, Read_00b06e10, (bool (__cdecl*)(ISerializerWriteStream*, void*))&WriteRotationList, (void (__cdecl*)(const eastl::string8&, void*))&NoOp, &ClearBuffer, AlwaysValid<Tag_mFruitTransforms>, ToXml_00f29b90)
+    ADD_FR(8, "mFruitDistEffectIdxs", 0x62073d8, 0x19c, (bool (__cdecl*)(ISerializerReadStream*, void*))&FUN_00b04e00, (WriteFunction_t)&::WriteU32Vector, (void (__cdecl*)(const eastl::string8&, void*))&NoOp, &ClearBuffer, AlwaysValid<Tag_mFruitDistEffectIdxs>, (ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >)
     // "field_name" sentinel: a static record (id -1, no callbacks) built in place at table slot 9.
     new (&cFruit_sAttributes[9]) Attribute("field_name", 0xffffffff, (void*)0, 0, 0, 0, 0, 0);
 }
@@ -1499,4 +1495,17 @@ extern "C" char g_167b554[4] = {0};   // 0x0167b554
 extern "C" DefaultTransformB_b02590 g_167bb8c;   // 0x0167bb8c
 
 // Globals this file owns
-extern "C" DefaultTransformB_b02590 g_167bb8c;   // 0x0167bb8c
+extern "C" DefaultTransformB_b02590 g_167bb8c = {0};   // 0x0167bb8c
+
+// The attribute rows' callbacks: one template instance per attribute; the linker folded the identical ones.
+namespace Simulator {
+template<typename T> bool Read4(ISerializerReadStream* stream, void* data) { return ReadInt32(stream, data); }
+template<typename T> bool Write4(ISerializerWriteStream* stream, void* data) { return ::WriteUint32Value((::ISerializer*)stream, (const uint32_t*)data); }
+template<typename T> void ReadTextInt(const eastl::string8& text, void* data) { ::ParseULong(const_cast<eastl::string8&>(text), data); }
+template<> void ReadTextInt<Tag_mSpeciesBracket2>(const eastl::string8& text, void* data) { ::ParseLong(const_cast<eastl::string8&>(text), data); }
+template<> void ReadTextInt<Tag_mTreeSpeciesBracket>(const eastl::string8& text, void* data) { ::ParseLong(const_cast<eastl::string8&>(text), data); }
+template<> void ReadTextInt<Tag_mState>(const eastl::string8& text, void* data) { ::ParseLong(const_cast<eastl::string8&>(text), data); }
+template<typename T> bool ToXmlUInt(void* out, const char* name, int flags) { return ToXmlUint32(out, name, flags); }
+template<typename T> bool ToXmlInt(void* out, const char* name, int flags) { return ToXmlInt32(out, name, flags); }
+template<typename T> bool AlwaysValid() { return true; }
+}

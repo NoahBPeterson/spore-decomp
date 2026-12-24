@@ -142,18 +142,18 @@ t_class* spDbtormsClass = 0;     // 0x1675508
 // ---- items of slice s00a52080 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-extern "C" void FUN_00a52080();  // 0x00a52080
-extern "C" void FUN_00a520b0();  // 0x00a520b0
-extern "C" void FUN_00a52170();  // 0x00a52170
-extern "C" void FUN_00a521a0();  // 0x00a521a0
-extern "C" void FUN_00a52230();  // 0x00a52230
-extern "C" void FUN_00a52260();  // 0x00a52260
-extern "C" void FUN_00a522f0();  // 0x00a522f0
-extern "C" void FUN_00a52320();  // 0x00a52320
-extern "C" void FUN_00a523b0();  // 0x00a523b0
-extern "C" void FUN_00a523e0();  // 0x00a523e0
-extern "C" void FUN_00a52490();  // 0x00a52490
-extern "C" void FUN_00a524c0();  // 0x00a524c0
+void* FUN_00a52080();  // 0x00a52080
+void FUN_00a520b0(void*, float);  // 0x00a520b0
+void* FUN_00a52170();  // 0x00a52170
+void FUN_00a521a0(void*, float);  // 0x00a521a0
+void* FUN_00a52230();  // 0x00a52230
+void FUN_00a52260(void*, float);  // 0x00a52260
+void* FUN_00a522f0();  // 0x00a522f0
+void FUN_00a52320(void*, float);  // 0x00a52320
+void* FUN_00a523b0();  // 0x00a523b0
+void FUN_00a523e0(void*, float);  // 0x00a523e0
+void* FUN_00a52490();  // 0x00a52490
+void FUN_00a524c0(void*, float);  // 0x00a524c0
 
 // @ 0x00a51f90
 namespace EA { namespace Audio { namespace Eapd {

@@ -17,9 +17,9 @@ extern "C" S_00a33d90* FUN_00a33d90(S_00a33d90* first, S_00a33d90* last, S_00a33
 }
 
 // @ 0x00a3f840
-struct S_00a3f840 { char d[0x38]; void f(); };
-extern "C" S_00a3f840* FUN_00a3f840(S_00a3f840* first, S_00a3f840* last, S_00a3f840* dest) throw(...) {
-    for (; first != last; ++first, ++dest) first->f();
+struct Track { char mData[0x38]; ~Track(); };  // destructor: SPAudioObjectTrixie.cpp
+extern "C" Track* FUN_00a3f840(Track* first, Track* last, Track* dest) throw(...) {
+    for (; first != last; ++first, ++dest) first->~Track();
     return dest;
 }
 

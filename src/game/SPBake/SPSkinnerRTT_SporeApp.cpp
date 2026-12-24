@@ -172,7 +172,6 @@ void FUN_011f38e0();                                                   // 0x011f
 struct V2 { uint32_t x, y; };
 struct cQuadWriter {
     void EmitVertex4(uint32_t* a, uint32_t* b, uint32_t* c, uint32_t d);   // 0x005295b0
-    uint32_t BeginTriangles_00529520(int);                                            // 0x00529520
     void WriteQuadVerts(V2* a, V2* b, uint32_t param_3);                   // 0x005296b0
 };
 struct RwDevice_s0052_96b0 {
@@ -312,10 +311,10 @@ void StateBits::Set(unsigned char a, unsigned char b, unsigned char c, unsigned 
     mFlags = (a ? 1 : 0) | (b ? 2 : 0) | (c ? 4 : 0) | (d ? 8 : 0);
 }
 
+extern "C" int g_16f921c, g_16f8b00;                  // 0x016f921c, 0x016f8b00
+extern "C" { int g_015dea58, g_015dea5c, g_015dea60, g_015dea64; }   // saved render states, 0x015dea58..0x015dea64
 // declarations for the byte-exact 0x005292d0 body (kept machine-shaped to preserve its bytes)
-struct C_011f3d40 { int FUN_011f3d40(unsigned int, unsigned int); };   // 0x011f3d40
 template<class T> __forceinline T il2c_k(T v) { return v; }
-extern "C" unsigned char g_015dea68[];       // 0x015dea68 (redeclared below at 0x00529bf0)
 struct D_005292d0 { void SetClearColor(int a4, float a8); };
 // @ 0x005292d0
 void D_005292d0::SetClearColor(int a4, float a8)
@@ -324,12 +323,12 @@ void D_005292d0::SetClearColor(int a4, float a8)
     float v_l20_j;
     float v_l16;
     float v_l12;
-    SetRenderState((unsigned int)168, (unsigned int)(int)((int)*(int*)((char*)(int)this + 8) & *(int*)g_015dea68));
+    SetRenderState((unsigned int)168, (unsigned int)(int)((int)*(int*)((char*)(int)this + 8) & g_15dea68));
     v_l20_j = *(float*)((char*)a4 + (il2c_k(0) << 2));
     v_l16 = *(float*)((char*)a4 + (il2c_k(1) << 2));
     v_l12 = *(float*)((char*)a4 + (il2c_k(2) << 2));
     v_l8 = (float)a8;
-    ((C_011f3d40*)(int)*(int*)(char*)(int)this)->FUN_011f3d40((unsigned int)(int)(int)&v_l20_j, (unsigned int)1);
+    ((VPi*)(int)*(int*)(char*)(int)this)->FUN_011f3d40((unsigned int)(int)(int)&v_l20_j, (unsigned int)1);
     return;
 }
 
@@ -358,9 +357,8 @@ rw::graphics::EmbeddedState* nSPSkinner::cRTTBuffer_s0052_88f0::PrepareState()
 }
 
 // @ 0x00529520
-extern "C" VertexRange g_015dec08;
+extern "C" { VertexRange g_015dec08; }
 extern "C" void __cdecl FUN_011fd7b0(...);
-struct C_005293a0 { int FUN_005293a0(); };
 #pragma pack(push, 1)
 struct Fr0_00529520 {
     int dead0[2];
@@ -374,7 +372,7 @@ struct RTTBufferOps_3c0 { int BeginTriangles_00529520(int a4); };
 int RTTBufferOps_3c0::BeginTriangles_00529520(int a4)
 {
     Fr0_00529520 fb;
-    fb.v_l12 = ((C_005293a0*)(int)this)->FUN_005293a0();
+    fb.v_l12 = (int)((nSPSkinner::cRTTBuffer_s0052_88f0*)(int)this)->PrepareState();
     fb.v_l16 = (int)(unsigned int)((unsigned int)(int)StateCacheVertexStride((void *)((unsigned int)fb.v_l12)) / (unsigned int)3);
     fb.v_l20 = (int)(int)((unsigned int)fb.v_l16 < (unsigned int)a4 ? (int)&fb.v_l16 : (int)&a4);
     *(int*)&a4 = (int)(int)*(int*)(char*)fb.v_l20;
@@ -423,7 +421,6 @@ void nSPSkinner::cRTTBuffer::EndTriangles()
 
 // declarations needed by the 0x005296b0 DrawQuad body (from the old placeholder TU)
 extern "C" unsigned char g_01485378[];
-struct C_00529520 { void BeginTriangles_00529520(unsigned int); };
 struct Vec2f9640 { float x, y; };
 struct RTTBufferOps9640 : nSPSkinner::cRTTBuffer { void DrawQuad(const Vec2f9640& uv0, const Vec2f9640& uv1, unsigned int color); };
 // @ 0x005296b0
@@ -495,7 +492,7 @@ void RTTBufferOps9640::DrawQuad(const Vec2f9640& a4, const Vec2f9640& a8, unsign
     float v_l240_63;
     float v_l236_18;
     float v_l232;
-    ((C_00529520*)(int)this)->BeginTriangles_00529520((unsigned int)2);
+    ((RTTBufferOps_3c0*)(int)this)->BeginTriangles_00529520(2);
     v_l16_i = (float)*(float*)g_01485378;
     v_l12_40 = (float)*(float*)g_01485378;
     v_l8 = (float)*(float*)g_01485378;
@@ -575,7 +572,7 @@ void RTTBufferOps9640::DrawQuad(const Vec2f9640& a4, const Vec2f9640& a8, unsign
 // 0x005296b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s005296b0/s005296b0_lifted.cpp
 void cQuadWriter::WriteQuadVerts(V2* a, V2* b, uint32_t param_3)
 {
-    BeginTriangles_00529520(2);
+    ((RTTBufferOps_3c0*)this)->BeginTriangles_00529520(2);
     uint32_t l10 = 0, lc = 0, l8 = 0;
     uint32_t l18 = a->x, l14 = a->y;
     uint32_t l20 = a->x, l1c = a->y;
@@ -610,16 +607,8 @@ void cQuadWriter::WriteQuadVerts(V2* a, V2* b, uint32_t param_3)
 }
 
 // @ 0x00529bf0
-extern "C" unsigned char g_015dea58[];
-extern "C" unsigned char g_015dea5c[];
-extern "C" unsigned char g_015dea60[];
-extern "C" unsigned char g_015dea64[];
-extern "C" unsigned char g_015dea68[];
-extern "C" unsigned char g_016f8b00[];
-extern "C" unsigned char g_016f921c[];
 extern "C" unsigned char g_016f9238[];
 extern "C" unsigned char g_016f9244[];
-extern "C" unsigned char g_016fa38c[];
 struct C_011f38e0 { void FUN_011f38e0(); };
 #pragma pack(push, 1)
 struct Fr0_00529bf0 {
@@ -630,30 +619,30 @@ struct RTTBufferOps_a350 { void EndDraw(); };
 void RTTBufferOps_a350::EndDraw()
 {
     Fr0_00529bf0 fb;
-    *(int*)g_016fa38c = *(int*)g_016fa38c | 32768;
-    *(int*)g_016f9238 = *(int*)g_015dea64;
-    *(int*)g_016fa38c = *(int*)g_016fa38c | 65536;
-    if (*(int*)g_015dea5c != 0) {
+    *(int*)g_16fa38c = *(int*)g_16fa38c | 32768;
+    *(int*)g_016f9238 = g_015dea64;
+    *(int*)g_16fa38c = *(int*)g_16fa38c | 65536;
+    if (g_015dea5c != 0) {
         *(int*)((unsigned char*)&gRS_Mode) = 4;
     } else {
         *(int*)((unsigned char*)&gRS_Mode) = 8;
     }
-    *(int*)g_016fa38c = *(int*)g_016fa38c | 128;
-    *(int*)((unsigned char*)&g_16f9218) = *(int*)g_015dea58;
-    SetRenderState((unsigned int)168, (unsigned int)*(int*)g_015dea68);
-    if (*(int*)g_015dea60 != 8) {
-        *(int*)g_016fa38c = *(int*)g_016fa38c | 256;
-        *(int*)g_016f921c = 1;
+    *(int*)g_16fa38c = *(int*)g_16fa38c | 128;
+    *(int*)((unsigned char*)&g_16f9218) = g_015dea58;
+    SetRenderState((unsigned int)168, (unsigned int)g_15dea68);
+    if (g_015dea60 != 8) {
+        *(int*)g_16fa38c = *(int*)g_16fa38c | 256;
+        g_16f921c = 1;
     } else {
-        *(int*)g_016fa38c = *(int*)g_016fa38c | 256;
-        *(int*)g_016f921c = 0;
+        *(int*)g_16fa38c = *(int*)g_16fa38c | 256;
+        g_16f921c = 0;
     }
-    *(int*)g_016fa38c = *(int*)g_016fa38c | 262144;
-    *(int*)g_016f9244 = *(int*)g_015dea60;
+    *(int*)g_16fa38c = *(int*)g_16fa38c | 262144;
+    *(int*)g_016f9244 = g_015dea60;
     rw::graphics::ActiveState::SetTexture((unsigned int)0, (unsigned int)0);
     rw::graphics::ActiveState::SetTexture((unsigned int)1, (unsigned int)0);
-    *(int*)g_016f8b00 = *(int*)g_016f8b00 | 1;
-    *(int*)g_016f8b00 = *(int*)g_016f8b00 | 2;
+    g_16f8b00 = g_16f8b00 | 1;
+    g_16f8b00 = g_16f8b00 | 2;
     ((C_011f38e0*)(int)*(int*)(char*)(int)this)->FUN_011f38e0();
     fb.v_l8 = (int)(int)*(int*)(char*)(int)this;
     *(int*)((char*)fb.v_l8 + 64) = 0;

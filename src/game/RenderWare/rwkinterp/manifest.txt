@@ -16,7 +16,7 @@
 ../src/game/RenderWare/rwkinterp.cpp  ?ControllerSize@@YIIPAX@Z  011fdfc0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?Init@cMultiBlender@@QAEHIUKeyShape@@I@Z  011fdc70  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?Advance2@cMultiBlender@@QAEHM@Z  011fe180  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/RenderWare/rwkinterp.cpp  @FUN_011fd990@16  011fd990  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?BuildRemap@cMultiBlender@@QAEHHPAI@Z  011fd990  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?GetInvDuration@Interpolator_s011fe2c0@oldanimation@rw@@QAEMXZ  011fe510  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?SetPlaybackRate@Interpolator_s011fe2c0@oldanimation@rw@@QAEXM@Z  011fe520  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?Seek@Interpolator_s011fe2c0@oldanimation@rw@@QAEHM@Z  011fe600  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

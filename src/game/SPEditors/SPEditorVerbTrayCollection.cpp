@@ -31,15 +31,16 @@ struct ResourceKey {
   uint32_t mGroup;     // +0x8
 };
 namespace SP {
-class BaseB {
+class __declspec(novtable) BaseB {
  public:
   void Init(EA::UTFWin::IWindow_s0060_5870* a, ResourceKey key, const ResourceKey* b, int c, bool d);  // 0x00605980
+  virtual void InitTrays(ResourceKey propList, const ResourceKey* trayKeys, int trayCount);           // 0x00605f90
 };
 }
 namespace SP {
 class cSPVerbTrayCollection_s005e_8470 : public BaseB {
  public:
-  void InitTrays(EA::ResourceMan::Key key, int a, int b);  // 0x00605f90
+  __forceinline void InitTrays(EA::ResourceMan::Key key, int a, int b) { this->BaseB::InitTrays(*(ResourceKey*)&key, (const ResourceKey*)a, b); }
 };
 }
 namespace SP {
@@ -48,7 +49,7 @@ class cSPEditorVerbTrayCollection_s005e_8470 : public cSPVerbTrayCollection_s005
   void Init(EA::ResourceMan::Key key, int a, int b);
   void FUN_005e8940(int a, EA::ResourceMan::Key key, int b, int c, int d);
   void LayoutCollection();  // 0x005e89f0 (SP::cSPEditorVerbTrayCollection::LayoutCollection)
-  char pad00[0x28];
+  char pad00[0x24];
   char mCompare[4];                   // +0x28 (mWindowsToVerbTrays)
   eastl::rbtree_node_base_s005e_8470 mAnchor;    // +0x2c
   unsigned int mnSize;                // +0x3c

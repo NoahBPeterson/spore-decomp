@@ -99,11 +99,14 @@ const unsigned short* __cdecl FUN_00957080(const unsigned short* first, const un
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);        // 0xf473a0 (EA allocator, name/flags form)
 
 inline void* __cdecl operator new(unsigned int, void* p) { return p; }
+struct cVecU16 {  // defined in SPEngine/SPGraphicsFilterChain.cpp
+    void Insert(unsigned short* pos, const unsigned short& val);   // 0x006f5bc0
+};
 struct UShortVec : eastl::VectorBase<unsigned short> {
     UShortVec& Assign(const UShortVec& x);   // 0x957160 (eastl operator=; a named method so the checker can find the symbol)
     void swap(UShortVec& x);                                                                 // 0x9573e0
     unsigned short* DoAllocateAndCopy(unsigned int n, const unsigned short* first, const unsigned short* last);   // 0x957110
-    void DoInsertValue(unsigned short* pPos, const unsigned short& v);                       // 0x6f5bc0
+    void DoInsertValue(unsigned short* pPos, const unsigned short& v) { ((cVecU16*)this)->Insert(pPos, v); }
     void push_back(const unsigned short& v) {
         if (mpEnd < mpCapacity)
             ::new(mpEnd++) unsigned short(v);

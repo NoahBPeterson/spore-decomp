@@ -26,14 +26,16 @@ extern "C" char g_1419b34[];
 struct CopySrc  { char pad00[4]; void** mpItems; };              // +0x04
 struct CopyDst  { char pad00[4]; char*  mpBase; };               // +0x04
 struct CopySpec { char pad00[0x10]; int mOffset; int mCount; };  // +0x10 / +0x14
-struct S962a10 { S962a10* f(); };
+struct WindowLayout { WindowLayout(); };  // 0x00962a10
 struct RenderCtx {
   Batch2D* Begin2D(IRenderMode*);   // 0x0095bc10 Begin2D
   void End2D();           // 0x0095bb20 End2D
 };
-unsigned __cdecl ColorLerp(unsigned from, unsigned to, float t);   // 0x007f5eb0 Color::Lerp
+namespace EA { namespace UTFWin { namespace Color {
+unsigned __cdecl Lerp(unsigned from, unsigned to, float t);   // 0x007f5eb0
+} } }
 namespace UTFWin {
-struct cSPUIProgressBarGradientWin {
+struct cSPUIProgressBarGradientWin : WindowLayout {
   void*  mVtbl0;                 // +0x000
   void*  mVtbl4;                 // +0x004
   char   pad00[0x88 - 8];
@@ -88,7 +90,6 @@ bool __cdecl CopyObjectList(CopyDst* dst, CopySrc* src, CopySpec* spec)
 // @ 0x0081d020
 UTFWin::cSPUIProgressBarGradientWin::cSPUIProgressBarGradientWin()
 {
-  ((S962a10*)this)->f();
   mIfaceVtbl20c = (void*)g_13ec458;
   mUnknown210 = 0;
   mIfaceVtbl214 = (void*)g_140af70;
@@ -134,7 +135,7 @@ bool UTFWin::cSPUIProgressBarGradientWin::Draw(RenderCtx* ctx)
       ((void (__thiscall*)(void*, float, float, float, float))VTSLOT(batch, 0x38))(
           batch, 0.0f, 0.0f, w, h);
     }
-    unsigned col = ColorLerp(mColorMin21c, mColorMax220, t);
+    unsigned col = EA::UTFWin::Color::Lerp(mColorMin21c, mColorMax220, t);
     ((void (__thiscall*)(void*, unsigned))VTSLOT(batch, 4))(batch, col);
     if (mMode22c == 1) {
       ((void (__thiscall*)(void*, float, float, float, float))VTSLOT(batch, 0x38))(

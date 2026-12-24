@@ -82,11 +82,18 @@ struct Img;
 struct VecDst;
 bool SP_DXTCompress(Img *, VecDst *, void *, ICom *);
 struct Vec2f9640;  // defined in SPBake/_at_005296b0.cpp
-struct RTTBufferOps9640 : nSPSkinner::cRTTBuffer {  // defined in SPBake/_at_005296b0.cpp
+struct StateBits {  // defined in SPBake/SPSkinnerRTT_SporeApp.cpp
+    void Set(unsigned char, unsigned char, unsigned char, unsigned char);  // 0x00529280
+};
+struct RTTBufferOps_a350 : StateBits, nSPSkinner::cRTTBuffer {
     void BeginDraw();                                                // 0x00528e90
-    void WriteMask(bool r, bool g, bool b, bool a);                  // 0x00529280
-    void DrawQuad(const Vec2f9640& uv0, const Vec2f9640& uv1, unsigned int color); // 0x005296b0
     void EndDraw();                                                  // 0x00529bf0
+};
+struct RTTBufferOps9640 : RTTBufferOps_a350 {  // defined in SPBake/_at_005296b0.cpp
+    void DrawQuad(const Vec2f9640& uv0, const Vec2f9640& uv1, unsigned int color); // 0x005296b0
+};
+struct RTTBufferOps_3c0 : RTTBufferOps9640 {  // defined in SPBake/SPSkinnerRTT_SporeApp.cpp
+    int BeginTriangles_00529520(int count);                          // 0x00529520
 };
 struct cQuadWriter {  // defined in SPBake/SPSkinnerRTT_SporeApp.cpp
     void EmitVertex4(unsigned int*, unsigned int*, unsigned int*, unsigned int);  // 0x005295b0
@@ -94,10 +101,8 @@ struct cQuadWriter {  // defined in SPBake/SPSkinnerRTT_SporeApp.cpp
 struct cStaticBufferDraw_s007a_41c0 {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp
     void Ctor(unsigned int, unsigned int, unsigned int, unsigned int);  // 0x007a4420
 };
-struct StateBits {  // defined in SPBake/SPSkinnerRTT_SporeApp.cpp
-    void Set(unsigned char, unsigned char, unsigned char, unsigned char);  // 0x00529280
-};
 void operator delete[](void*);  // 0x00f47380
+struct OwnPtrV1 { OwnPtrV1* Reset(); };  // 0x0041d870, defined in SPGonzago/SPBlobShadow.cpp
 struct IRefCounted;
 extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted**, IRefCounted**, IRefCounted**) throw(...);  // 0x0042f530
 extern "C" bool FUN_006ad050(char*) throw(...);  // 0x006ad050
@@ -133,7 +138,7 @@ extern const float kZero;                                            // 0x014853
 static const float kDefaultDiffScale = 5.0f;                                // 0x01486110
 static const float kDiffDivisor = 3.0f;                                     // 0x013eb95c
 extern "C" cSPVector3 gUserColorsRGB[];                            // 0x015df0f0
-extern SP::cDirectPropertyList* gAppProperties;                      // 0x015df0f0 vicinity
+namespace SP { extern cDirectPropertyList* sAppProperties; }           // 0x015fd918
 extern SP::cStaticBufferDraw* gStaticBufferDraw;                     // 0x015ddc84
 extern void* g_vtblPaintRenderer;                                    // 0x013f1ac0
 extern "C" void* const kRefCountBaseVtbl[];
@@ -448,15 +453,15 @@ struct ResourceKey {
 
 
 // Out-of-line folded vector empty() predicate (0x00526430)
+struct VectorU32 { bool empty() const; };  // defined in SPBake/SPEditorResource.cpp
 template <typename T>
 struct OutOfLineVector : eastl::VectorBase<T, eastl::sp_vector_allocator> {
-    bool empty() const;                                              // 0x00526430
     int size() const { return mpEnd - mpBegin; }
 };
 
 inline bool IsMeshIndicesEmpty(const eastl::vector<unsigned int, eastl::sp_vector_allocator>& vec)
 {
-    return static_cast<const OutOfLineVector<unsigned int>*>(static_cast<const void*>(&vec))->empty();
+    return static_cast<const VectorU32*>(static_cast<const void*>(&vec))->empty();
 }
 
 // Retail cMeshAORender layout (nSPSkinner/cMeshAORender.h omits retail mResource at +0x10 and inline base ctors/dtors).
@@ -687,7 +692,8 @@ struct ActiveShaderState {
     void (__cdecl* mApplyFn)(int);                                   // +0x14
 };
 
-extern ID3D9DeviceProxy* g_d3d9Device;                               // 0x016f89d0
+struct IDirect3DDevice9 : ID3D9DeviceProxy {};
+extern IDirect3DDevice9* g_d3dDevice;                                // 0x016f89d0
 extern StreamSlot g_streams[];                                       // 0x016f9138
 ActiveShaderState* g_shader = 0;                                  // 0x016f6568
 
@@ -1470,7 +1476,7 @@ void cMeshAORenderRetail::Rebuild()
     b = SP::MaterialManager()->GetMaterial(0x320adfd3);
     t32 = PaintMeshOf(PaintSystem());
     if (!b || !t32 ||
-        static_cast<const OutOfLineVector<unsigned int>*>(static_cast<const void*>(&t32->mVertexIndices_TV))->empty())
+        static_cast<const VectorU32*>(static_cast<const void*>(&t32->mVertexIndices_TV))->empty())
         return;
     ((::cStaticBufferDraw_s007a_41c0*)StaticBufferDrawOps::spInstance)->Ctor((unsigned int)(b->mStates[0]), 2, 4, 0);
     g = t32->mVertexIndices_TV.size();
@@ -1550,7 +1556,7 @@ cAOBakeJob::cAOBakeJob(OutOfLineVector<int>* pItems, bool b)
     mpItems = pItems;
     m14[0] = 0; m14[1] = 0; m14[2] = 0; m14[3] = 0; m14[4] = 0; m14[5] = 0;
     mb2c = b;
-    mbDone = pItems->empty();
+    mbDone = reinterpret_cast<const VectorU32*>(pItems)->empty();
     ScratchSlots<2>();
 }
 
@@ -1610,7 +1616,7 @@ bool cPaintRenderJob::RenderInternal()
         (*(const VertexDescriptor**)&g_vertexDescriptor) = vd;
         GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0 *)(*(const VertexDescriptor**)&g_vertexDescriptor));
 
-        ID3D9DeviceProxy* dev = g_d3d9Device;
+        ID3D9DeviceProxy* dev = g_d3dDevice;
         StreamSlot* slots = g_streams;
         void* vbp = mat->mVtxBuf->m_d3dVB;
         unsigned vcount = mat->mVtxBuf->m_base;
@@ -1628,20 +1634,20 @@ bool cPaintRenderJob::RenderInternal()
         }
 
         int st = mStage - 1;
-        cRTTBuffer* buf;
+        ::RTTBufferOps9640* buf;
         if (st == 0)
-            buf = mat->mComponents[0];
+            buf = static_cast< ::RTTBufferOps9640*>(mat->mComponents[0]);
         else
-            buf = mat->mComponents[1];
+            buf = static_cast< ::RTTBufferOps9640*>(mat->mComponents[1]);
         buf->BeginDraw();
         if (st == 0)
-            buf->WriteMask(true, true, true, false);
+            buf->Set(true, true, true, false);
         else if (st == 1)
-            buf->WriteMask(true, false, false, false);
+            buf->Set(true, false, false, false);
         else if (st == 2)
-            buf->WriteMask(false, false, true, false);
+            buf->Set(false, false, true, false);
         else
-            buf->WriteMask(false, true, false, false);
+            buf->Set(false, true, false, false);
 
         SP::cTextureInstance* defTex = ((RetailTextureManager* (*)())&SP::TextureManager)()->GetTexture(0xbd77bb98, 0, 0);
         if (defTex)
@@ -1788,7 +1794,7 @@ bool cPaintRenderJob::RenderInternal()
                     dev->DrawPrimitive(4, firstVert, verts / 3);
             }
         }
-        buf->WriteMask(true, true, true, true);
+        buf->Set(true, true, true, true);
         buf->EndDraw();
         if (defTex)
             TextureInstanceRelease(defTex);
@@ -1856,18 +1862,13 @@ struct CreatureResourceRetail_3c0 {
     uint8_t pad00[0x98];
     eastl::vector<CreatureBlockRetail_3c0, eastl::sp_vector_allocator> mBlocks;
 };
-} using namespace ::nSPSkinner; struct RTTBufferOps_3c0 : public cRTTBuffer {
-    void BeginDraw_00528e90();                                       // 0x00528e90
-    int BeginTriangles_00529520(int count);        // 0x00529520
-    void EndDraw_00529bf0();                                         // 0x00529bf0
-}; namespace nSPSkinner { using ::RTTBufferOps_3c0;
-static inline void SetParam_3c0(RTTBufferOps_3c0* buf, int idx, const Vec4f_3c0& v)
+static inline void SetParam_3c0(::RTTBufferOps9640* buf, int idx, const Vec4f_3c0& v)
 {
     if (buf->maxparam <= idx)
         buf->maxparam = idx + 1;
     *reinterpret_cast<Vec4f_3c0*>(&buf->params[idx]) = v;
 }
-static inline void SetTex_3c0(RTTBufferOps_3c0* buf, int idx, Raster* raster)
+static inline void SetTex_3c0(::RTTBufferOps9640* buf, int idx, Raster* raster)
 {
     if (raster != 0 && buf->maxtexture <= idx)
         buf->maxtexture = idx + 1;
@@ -1889,8 +1890,8 @@ bool cPaintDilateJob::Render()
     RTTBufferOps_3c0* buf = static_cast<RTTBufferOps_3c0*>(PaintMaterialOf(PaintSystem())->mComponents[mComponent]);
 
     if (mStage == 0) {
-        buf->BeginDraw_00528e90();
-        ((StateBits*)buf)->Set(false, false, false, true);
+        buf->BeginDraw();
+        buf->Set(false, false, false, true);
         buf->material = 0xf8b396;
         buf->BeginTriangles_00529520(2);
         ((::cQuadWriter*)buf)->EmitVertex4((unsigned int*)&(Vec2f_3c0(kZero, kZero)), (unsigned int*)&(zeroUV), (unsigned int*)&(zeroNormal), col1);
@@ -1920,8 +1921,8 @@ bool cPaintDilateJob::Render()
             remaining -= triGot;
             ((nSPSkinner::cRTTBuffer*)buf)->EndTriangles();
         }
-        ((StateBits*)buf)->Set(true, true, true, true);
-        buf->EndDraw_00529bf0();
+        buf->Set(true, true, true, true);
+        buf->EndDraw();
         mStage = 1;
         return false;
     }
@@ -1932,21 +1933,21 @@ bool cPaintDilateJob::Render()
     RTTBufferOps_3c0* target = static_cast<RTTBufferOps_3c0*>(PaintMaterialOf(PaintSystem())->mComponents[2]);
 
     for (int i = 0; i < capN; ++i) {
-        target->BeginDraw_00528e90();
+        target->BeginDraw();
         target->material = 0xfa2f3df4;
         SetParam_3c0(target, 0, Vec4f_3c0(1.0f / buf->mWidth, 1.0f / buf->mHeight, kZero, kZero));
         SetTex_3c0(target, 0, buf->mTexture);
-        ((::RTTBufferOps9640*)target)->DrawQuad(*(const Vec2f9640*)&(Vec2f_3c0(kZero, kZero)), *(const Vec2f9640*)&(Vec2f_3c0(kOne, kOne)), 0xffffffffu);
-        target->EndDraw_00529bf0();
+        target->DrawQuad(*(const Vec2f9640*)&(Vec2f_3c0(kZero, kZero)), *(const Vec2f9640*)&(Vec2f_3c0(kOne, kOne)), 0xffffffffu);
+        target->EndDraw();
         ((nSPSkinner::cRTTBuffer*)target)->Swap(buf);
         ScratchSlots<14>();
     }
     if (buf != srcBuf) {
-        target->BeginDraw_00528e90();
+        target->BeginDraw();
         target->material = 0xa0468560;
         SetTex_3c0(target, 0, buf->mTexture);
-        ((::RTTBufferOps9640*)target)->DrawQuad(*(const Vec2f9640*)&(Vec2f_3c0(kZero, kZero)), *(const Vec2f9640*)&(Vec2f_3c0(kOne, kOne)), 0xffffffffu);
-        target->EndDraw_00529bf0();
+        target->DrawQuad(*(const Vec2f9640*)&(Vec2f_3c0(kZero, kZero)), *(const Vec2f9640*)&(Vec2f_3c0(kOne, kOne)), 0xffffffffu);
+        target->EndDraw();
         ((nSPSkinner::cRTTBuffer*)target)->Swap(buf);
         ScratchSlots<14>();
     }
@@ -1972,25 +1973,21 @@ struct Vec2f {
     float x, y;
     inline Vec2f(const float& x_, const float& y_) { x = x_; y = y_; }
 };
-struct RTTBufferOps : public cRTTBuffer {
-    void BeginDraw_00528e90();                                       // 0x00528e90
-    void EndDraw_00529bf0();                                         // 0x00529bf0
-};
 // @ 0x00518bf0
 bool cPaintCopyIdentityJob::Render()
 {
-    RTTBufferOps* src;
+    ::RTTBufferOps9640* src;
     {
-        RTTBufferOps* dst = static_cast<RTTBufferOps*>(PaintMaterialOf(PaintSystem())->mComponents[0]);
-        src = static_cast<RTTBufferOps*>(PaintMaterialOf(PaintSystem())->mComponents[1]);
+        ::RTTBufferOps9640* dst = static_cast< ::RTTBufferOps9640*>(PaintMaterialOf(PaintSystem())->mComponents[0]);
+        src = static_cast< ::RTTBufferOps9640*>(PaintMaterialOf(PaintSystem())->mComponents[1]);
 
-        dst->BeginDraw_00528e90();
-        ((StateBits*)dst)->Set(false, false, false, true);
+        dst->BeginDraw();
+        dst->Set(false, false, false, true);
         dst->material = 0x58653eac;
         RTTSetTexture(dst, 0, src->mTexture);
-        ((::RTTBufferOps9640*)dst)->DrawQuad(*(const Vec2f9640*)&(Vec2f(kZero, kZero)), *(const Vec2f9640*)&(Vec2f(kOne, kOne)), 0xffffffffu);
-        ((StateBits*)dst)->Set(true, true, true, true);
-        dst->EndDraw_00529bf0();
+        dst->DrawQuad(*(const Vec2f9640*)&(Vec2f(kZero, kZero)), *(const Vec2f9640*)&(Vec2f(kOne, kOne)), 0xffffffffu);
+        dst->Set(true, true, true, true);
+        dst->EndDraw();
     }
     return true;
 }
@@ -2016,30 +2013,13 @@ inline uint32_t PackRGBA_cf0()
     uint8_t c[4] = { R, G, B, A };
     return *(uint32_t*)c;
 }
-struct RTTBufferOps_cf0 {
-    rw::graphics::Camera* mCamera;
-    unsigned int material;
-    unsigned int writemask;
-    Vec4f_cf0 params[3];
-    rw::graphics::Raster* textures[2];
-    int maxparam;
-    int maxtexture;
-    unsigned int vtxcount;
-    SP::cRenderTargetRectID mRTTRect;
-    unsigned int mWidth;
-    unsigned int mHeight;
-    rw::graphics::Raster* mTexture;
-
-    void BeginDraw_00528e90();                                       // 0x00528e90
-    void EndDraw_00529bf0();                                         // 0x00529bf0
-};
-static inline void SetParam_cf0(RTTBufferOps_cf0* buf, int idx, const Vec4f_cf0& v)
+static inline void SetParam_cf0(::RTTBufferOps9640* buf, int idx, const Vec4f_cf0& v)
 {
     if (buf->maxparam <= idx)
         buf->maxparam = idx + 1;
-    buf->params[idx] = v;
+    *reinterpret_cast<Vec4f_cf0*>(&buf->params[idx]) = v;
 }
-static inline void SetTex_cf0(RTTBufferOps_cf0* buf, int idx, Raster* raster)
+static inline void SetTex_cf0(::RTTBufferOps9640* buf, int idx, Raster* raster)
 {
     if (raster != 0 && buf->maxtexture <= idx)
         buf->maxtexture = idx + 1;
@@ -2063,9 +2043,9 @@ bool cPaintDifferentiateJob::Render()
     uint32_t val = PackRGBA_cf0<0, 0, 0, 0>();
 
     cPaintMaterial* col1 = PaintMaterialOf(PaintSystem());
-    RTTBufferOps_cf0* target = reinterpret_cast<RTTBufferOps_cf0*>(col1->mComponents[2]);
+    ::RTTBufferOps9640* target = reinterpret_cast< ::RTTBufferOps9640*>(col1->mComponents[2]);
 
-    target->BeginDraw_00528e90();
+    target->BeginDraw();
     target->material = 0x9e74d163;
     SetTex_cf0(target, 0, col1->mComponents[1]->mTexture);
 
@@ -2076,8 +2056,8 @@ bool cPaintDifferentiateJob::Render()
         SetParam_cf0(target, 0, param);
     }
 
-    ((::RTTBufferOps9640*)target)->DrawQuad(*(const Vec2f9640*)&(Vec2f_cf0(kZero, kZero)), *(const Vec2f9640*)&(Vec2f_cf0(kOne, kOne)), 0xffffffffu);
-    target->EndDraw_00529bf0();
+    target->DrawQuad(*(const Vec2f9640*)&(Vec2f_cf0(kZero, kZero)), *(const Vec2f9640*)&(Vec2f_cf0(kOne, kOne)), 0xffffffffu);
+    target->EndDraw();
     return true;
 }
 }  // namespace nSPSkinner
@@ -2089,23 +2069,6 @@ struct Vec2f_f10 {
 };
 struct Vec4f_f10 {
     float x, y, z, w;
-};
-struct RTTBufferOps_f10 {
-    rw::graphics::Camera* mCamera;
-    unsigned int material;
-    unsigned int writemask;
-    Vec4f_f10 params[3];
-    rw::graphics::Raster* textures[2];
-    int maxparam;
-    int maxtexture;
-    unsigned int vtxcount;
-    SP::cRenderTargetRectID mRTTRect;
-    unsigned int mWidth;
-    unsigned int mHeight;
-    rw::graphics::Raster* mTexture;
-
-    void BeginDraw_00528e90();                                       // 0x00528e90
-    void EndDraw_00529bf0();                                         // 0x00529bf0
 };
 struct cRetailCreatureBlock_f10 : public SP::cRuntimeCreatureBlock {
     uint32_t mRetailTail[3];                                         // +0x80..+0x8b (size 0x8c)
@@ -2140,8 +2103,7 @@ struct AutoPropListRef_f10 {
     SP::cPropertyList* mpObject;
     AutoPropListRef_f10() : mpObject(0) {}
     ~AutoPropListRef_f10() { if (mpObject) mpObject->Release(); }
-    SP::cPropertyList** GetAddress_0041d870();                       // 0x0041d870
-    inline SP::cPropertyList** operator&() { return GetAddress_0041d870(); }
+    inline SP::cPropertyList** operator&() { return reinterpret_cast<SP::cPropertyList**>(reinterpret_cast<OwnPtrV1*>(this)->Reset()); }
 };
 struct GroupKeyBits_f10 {
     uint32_t low : 8;
@@ -2155,7 +2117,7 @@ struct GroupKeyBits_f10 {
         mid1 = m1;
     }
 };
-static inline void SetParam4_f10(RTTBufferOps_f10* buf, int idx, float x, float y, const float& z, const float& w)
+static inline void SetParam4_f10(::RTTBufferOps9640* buf, int idx, float x, float y, const float& z, const float& w)
 {
     Vec4f_f10 v;
     v.x = x;
@@ -2164,9 +2126,9 @@ static inline void SetParam4_f10(RTTBufferOps_f10* buf, int idx, float x, float 
     v.w = w;
     if (buf->maxparam <= idx)
         buf->maxparam = idx + 1;
-    buf->params[idx] = v;
+    *reinterpret_cast<Vec4f_f10*>(&buf->params[idx]) = v;
 }
-static inline void SetTex_f10(RTTBufferOps_f10* buf, int idx, Raster* raster)
+static inline void SetTex_f10(::RTTBufferOps9640* buf, int idx, Raster* raster)
 {
     if (raster != 0 && buf->maxtexture <= idx)
         buf->maxtexture = idx + 1;
@@ -2180,8 +2142,8 @@ bool nSPSkinner::cPaintAmbOccJob::Render()
     cPaintSystem* ps = PaintSystem();
     cMesh* mesh = PaintMeshOf(ps);
     cPaintMaterial* mat = PaintMaterialOf(ps);
-    RTTBufferOps_f10* comp0 = reinterpret_cast<RTTBufferOps_f10*>(mat->mComponents[0]);
-    RTTBufferOps_f10* comp1 = reinterpret_cast<RTTBufferOps_f10*>(mat->mComponents[1]);
+    ::RTTBufferOps9640* comp0 = reinterpret_cast< ::RTTBufferOps9640*>(mat->mComponents[0]);
+    ::RTTBufferOps9640* comp1 = reinterpret_cast< ::RTTBufferOps9640*>(mat->mComponents[1]);
     cRetailSkinObject_f10* skin = reinterpret_cast<cRetailSkinObject_f10*>(ps->mpEditorSkinPart);
     cRetailCreatureBlock_f10* blocks = skin->mResource.get()->mBlocks.mpBegin;
     int nBlocks = skin->mResource.get()->mBlocks.size();
@@ -2206,15 +2168,15 @@ bool nSPSkinner::cPaintAmbOccJob::Render()
         SP::GetFloatProperty(propList.mpObject, prop1, fParam1);
     }
     for (int i = 0; i < 2; i++) {
-        RTTBufferOps_f10* cur;
+        ::RTTBufferOps9640* cur;
         if (i == 0) {
             cur = comp0;
-            cur->BeginDraw_00528e90();
-            ((StateBits*)cur)->Set(true, true, true, false);
+            cur->BeginDraw();
+            cur->Set(true, true, true, false);
         } else {
             cur = comp1;
-            cur->BeginDraw_00528e90();
-            ((StateBits*)cur)->Set(true, false, false, false);
+            cur->BeginDraw();
+            cur->Set(true, false, false, false);
         }
         cur->material = 0xbc487ecb;
         SetParam4_f10(cur, 0, fParam0, fParam1, kZero, kZero);
@@ -2232,15 +2194,15 @@ bool nSPSkinner::cPaintAmbOccJob::Render()
                 uint32_t color = ci;
                 color = (color << 24) | (color << 16) | (color << 8) | color;
                 cMesh::texture_chart* chart = mesh->mTextureCharts[chartIdx++];
-                ((::RTTBufferOps9640*)cur)->DrawQuad(*(const Vec2f9640*)&(Vec2f_f10(chart->s_min, chart->t_min)), *(const Vec2f9640*)&(Vec2f_f10(chart->s_max, chart->t_max)), color);
+                cur->DrawQuad(*(const Vec2f9640*)&(Vec2f_f10(chart->s_min, chart->t_min)), *(const Vec2f9640*)&(Vec2f_f10(chart->s_max, chart->t_max)), color);
             }
         }
         while (chartIdx < chartCount) {
             cMesh::texture_chart* chart = mesh->mTextureCharts[chartIdx++];
-            ((::RTTBufferOps9640*)cur)->DrawQuad(*(const Vec2f9640*)&(Vec2f_f10(chart->s_min, chart->t_min)), *(const Vec2f9640*)&(Vec2f_f10(chart->s_max, chart->t_max)), 0xffffffffu);
+            cur->DrawQuad(*(const Vec2f9640*)&(Vec2f_f10(chart->s_min, chart->t_min)), *(const Vec2f9640*)&(Vec2f_f10(chart->s_max, chart->t_max)), 0xffffffffu);
         }
-        ((StateBits*)cur)->Set(true, true, true, true);
-        cur->EndDraw_00529bf0();
+        cur->Set(true, true, true, true);
+        cur->EndDraw();
     }
     return true;
 }
@@ -2332,7 +2294,7 @@ inline void CopyRGB(Vec4fInit& dst, const Vec3_s00cb2770& src)
 
 inline SP::cDirectPropertyList* AppPropList9640()
 {
-    return gAppProperties;
+    return SP::sAppProperties;
 }
 
 inline const EA::ResourceMan::Key* ExtractSplatKey(const VariantSplatView& v)
@@ -2403,38 +2365,38 @@ bool nSPSkinner::cPaintSplatJob::Render()
             }
 
             if (mStage == 0 && t0A != 0 && diffuse != 0) {
-                buf0->WriteMask(true, true, true, false);
+                buf0->Set(true, true, true, false);
                 buf0->material = 0xd9ec39bc;
                 RTTShaderParam9640(buf0, 0, colors[0]);
                 RTTShaderParam9640(buf0, 1, colors[1]);
                 RTTShaderParam9640(buf0, 2, colors[2]);
                 RTTSetTexture(buf0, 0, ResolveRaster(t0A));
                 RTTSetTexture(buf0, 1, ResolveRaster(diffuse));
-                ((::RTTBufferOps9640*)buf0)->DrawQuad(*(const Vec2f9640*)&p0, *(const Vec2f9640*)&p1, 0xffffffffu);
+                buf0->DrawQuad(*(const Vec2f9640*)&p0, *(const Vec2f9640*)&p1, 0xffffffffu);
             }
             if (mStage == 1 && diffuse != 0) {
-                buf0->WriteMask(false, false, false, true);
+                buf0->Set(false, false, false, true);
                 buf0->material = 0xa91b6551;
                 RTTShaderParam9640(buf0, 0, Vec4fInit(1.0f, 1.0f, 1.0f, 1.0f));
                 RTTSetTexture(buf0, 0, ResolveRaster(diffuse));
                 RTTSetTexture(buf0, 1, 0);
-                ((::RTTBufferOps9640*)buf0)->DrawQuad(*(const Vec2f9640*)&p0, *(const Vec2f9640*)&p1, 0xffffffffu);
+                buf0->DrawQuad(*(const Vec2f9640*)&p0, *(const Vec2f9640*)&p1, 0xffffffffu);
             }
             if (mStage == 2 && zTexC != 0) {
                 float f = mat->mPartSpecScale;
-                bufS->WriteMask(true, false, false, false);
+                bufS->Set(true, false, false, false);
                 bufS->material = 0x3815422;
                 RTTShaderParam9640(bufS, 0, Vec4fInit(f, f, f, 1.0f));
                 RTTSetTexture(bufS, 0, ResolveRaster(zTexC));
-                ((::RTTBufferOps9640*)bufS)->DrawQuad(*(const Vec2f9640*)&p0, *(const Vec2f9640*)&p1, 0xffffffffu);
+                bufS->DrawQuad(*(const Vec2f9640*)&p0, *(const Vec2f9640*)&p1, 0xffffffffu);
             }
             if (mStage == 3 && zTexC != 0) {
                 float f = mat->mPartBumpScale * gloss;
-                bufS->WriteMask(false, false, true, false);
+                bufS->Set(false, false, true, false);
                 bufS->material = 0x968e3fff;
                 RTTShaderParam9640(bufS, 0, Vec4fInit(f, f, f, 1.0f));
                 RTTSetTexture(bufS, 0, ResolveRaster(zTexC));
-                ((::RTTBufferOps9640*)bufS)->DrawQuad(*(const Vec2f9640*)&p0, *(const Vec2f9640*)&p1, 0xffffffffu);
+                bufS->DrawQuad(*(const Vec2f9640*)&p0, *(const Vec2f9640*)&p1, 0xffffffffu);
             }
         }
         if (mStage < 2)
@@ -2463,13 +2425,6 @@ struct CreatureResourceRetail {
 struct Vec2f_a350 {
     float x, y;
     Vec2f_a350(float a, float b) { x = a; y = b; }
-};
-
-struct RTTBufferOps_a350 : nSPSkinner::cRTTBuffer {
-    void BeginDraw();                                                // 0x00528e90
-    void WriteMask(bool r, bool g, bool b, bool a);                  // 0x00529280
-    void DrawQuad(const Vec2f_a350& uv0, const Vec2f_a350& uv1, unsigned int color); // 0x005296b0
-    void EndDraw();                                                  // 0x00529bf0
 };
 
 struct TexMgrKeyByVal {
@@ -2501,7 +2456,7 @@ inline void RTTShaderParam(nSPSkinner::cRTTBuffer* buf, int idx, const Vec4fLoca
 bool nSPSkinner::cPaintSplatAlphaJob::Render()
 {
     cPaintMaterial* mat = PaintMaterialOf(PaintSystem());
-    RTTBufferOps_a350* buf = static_cast<RTTBufferOps_a350*>(mat->mComponents[0]);
+    RTTBufferOps9640* buf = static_cast<RTTBufferOps9640*>(mat->mComponents[0]);
     SP::cSkinObject* aSkin = PaintSkinOf(PaintSystem());
     CreatureBlockRetail* blocks = reinterpret_cast<CreatureResourceRetail*>(aSkin->mResource.operator->())->mBlocks.mpBegin;
     int nBlocks = reinterpret_cast<CreatureResourceRetail*>(aSkin->mResource.operator->())->mBlocks.size();
@@ -2518,12 +2473,12 @@ bool nSPSkinner::cPaintSplatAlphaJob::Render()
                 const EA::RectT<float>& rect = aSkin->mTextureSubRects[mBlock];
                 Vec2f_a350 p0(rect.mLeft, rect.mTop);
                 Vec2f_a350 p1(rect.mRight, rect.mBottom);
-                buf->WriteMask(false, false, false, true);
+                buf->Set(false, false, false, true);
                 buf->material = 0xa91b6551;
                 RTTShaderParam(buf, 0, Vec4fLocal(1.0f, 1.0f, 1.0f, 1.0f));
                 RTTSetTexture(buf, 0, ResolveRaster(tex));
                 RTTSetTexture(buf, 1, 0);
-                ((::RTTBufferOps9640*)buf)->DrawQuad(*(const Vec2f9640*)&p0, *(const Vec2f9640*)&p1, 0xffffffffu);
+                buf->DrawQuad(*(const Vec2f9640*)&p0, *(const Vec2f9640*)&p1, 0xffffffffu);
                 drawn++;
             }
         }
@@ -2551,8 +2506,7 @@ struct ImageRefPtr {
         if (mpObject)
             mpObject->Release();
     }
-    SP::cImageDataRaw** AsPPVoidParam();                             // 0x0041d870
-    SP::cImageDataRaw** operator&() { return AsPPVoidParam(); }
+    SP::cImageDataRaw** operator&() { return reinterpret_cast<SP::cImageDataRaw**>(reinterpret_cast<OwnPtrV1*>(this)->Reset()); }
     SP::cImageDataRaw* operator->() const { return mpObject; }
 };
 
@@ -2968,7 +2922,6 @@ struct PListRefCall {
         }
         return *this;
     }
-    void** AsPPVoidParam();            // 0x0041d870
 };
 
 struct SkinPaintSys_s51c6a0 { char pad[0x1c]; void* mpOwnerData; };
@@ -3009,14 +2962,13 @@ namespace SP { class cIJobManager; cIJobManager* GetJobManager(); }
 
 
 
-void FUN_007b06c0(void* src, void** dst, int idx, int stage, unsigned id, void* listener);
+extern "C" bool CompressImageToDXT(void* src, void** dst, int mode, int quality, unsigned id, void* listener) throw(...);  // 0x007b06c0
 
-bool FUN_007aff00(void* vec, int w, int h, void** out);
+extern "C" bool WriteImageDataAsTexture(void* vec, int w, int h, void** out) throw(...);  // 0x007aff00
 
-void FUN_007b10d0(void* vec, ResKey_s51c6a0* key, void* saveArea, int one);
+extern "C" bool SP_RegisterImagesAsTexture(void* vec, ResKey_s51c6a0* key, void* saveArea, int one) throw(...);  // 0x007b10d0
 
 
-extern "C" DescSrc_s51c6a0* g_15fd918;
 
 extern "C" IRefObj_s51c6a0* g_15de138;
 
@@ -3086,9 +3038,9 @@ bool cSkinpaintTextureExtractor_s51c6a0::HandleMessage(unsigned msgId, void* dat
             int count = (int)(mpBake->mImages.mpEnd - mpBake->mImages.mpBegin);
             for (int i = 0; i < count; i++) {
                 void** dstSlot = (void**)(mpBake->mImages.mpBegin + i);
-                void** dstPP = ((PListRefCall*)dstSlot)->AsPPVoidParam();
+                void** dstPP = reinterpret_cast<void**>(((OwnPtrV1*)dstSlot)->Reset());
                 void* srcImg = *(src.p->mImages.mpBegin + i);
-                FUN_007b06c0(srcImg, dstPP, idx, stage, 0x52cf020, listener);
+                CompressImageToDXT(srcImg, dstPP, idx, stage, 0x52cf020, listener);
             }
             bsvc->End();
         }
@@ -3110,15 +3062,15 @@ bool cSkinpaintTextureExtractor_s51c6a0::HandleMessage(unsigned msgId, void* dat
         tex.p = 0;
         t->Release();
     }
-    FUN_007aff00(vec, mW, mH, (void**)&tex.p);
+    WriteImageDataAsTexture(vec, mW, mH, (void**)&tex.p);
     if (mF2a != 0 && tex.p != 0) {
-        if (g_15fd918->GetDescription(0x26cd3c9)) {
+        if (reinterpret_cast<DescSrc_s51c6a0*>(SP::sAppProperties)->GetDescription(0x26cd3c9)) {
             ResKey_s51c6a0 key;
             key.a = (uint32_t)mW;
             key.b = 0x2f4e681c;
             key.c = (uint32_t)mH;
             BakeSprites_s51c6a0* b2 = mpBake;
-            FUN_007b10d0(b2 ? (void*)&b2->mImages : 0, &key, SP_GetSaveArea(0x11ac1ac), 1);
+            SP_RegisterImagesAsTexture(b2 ? (void*)&b2->mImages : 0, &key, SP_GetSaveArea(0x11ac1ac), 1);
             ServiceObj_s51c6a0* svc = ((ServiceObj_s51c6a0* (*)())&SP::TextureManager)();
             svc->SetTexture(tex.p, 0);
         }
@@ -3194,8 +3146,7 @@ struct ImageDataRef_s0051d270 {
     virtual void AddRef();
     virtual void Release();
 };
-extern "C" void __cdecl FUN_00f47380(unsigned int);                      // 0x00f47380
-__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) FUN_00f47380((unsigned int)(p)); }
+__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) operator delete[](reinterpret_cast<void*>(p)); }
 
 // @ 0x0051d270
 SP::cImageDataRaw** AutoRefVector::erase(SP::cImageDataRaw** pos)

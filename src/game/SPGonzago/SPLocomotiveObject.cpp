@@ -26,6 +26,10 @@ extern "C" void FUN_00c6c390();
 // Declared here, before headers that derive from SP::cLocomotiveObject, so they see the
 // retail-layout stand-in the destructor at 0x00c432e0 needs.
 
+struct ObjVec_s00ad_92d0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void Destroy();                                          // 0x00ad92d0
+};
+
 namespace SP {
 
 struct cILocomotion_s00c432e0 {
@@ -60,7 +64,7 @@ struct FixedBuffer_s00c432e0 {
 };
 
 struct NeighborVector_s00c432e0 {
-    ~NeighborVector_s00c432e0();                             // 0x00ad92d0
+    ~NeighborVector_s00c432e0() { ((::ObjVec_s00ad_92d0*)this)->Destroy(); }
 
     uint32_t mUnknown00[0x218 / 4];
 };
@@ -452,7 +456,14 @@ virtual void v17();
 
 // ---- items of slice s00c41dc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vec3_s00cb2770 : RwVector3 { };
-float SegmentDistance(const Vec3_s00cb2770* p, const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);
+namespace SP {
+float DistanceToLine(const RwVector3& point, const RwVector3& lineStart, const RwVector3& lineEnd);                // 0x00698b30
+float DistanceToLine(const RwVector3& point, const RwVector3& lineStart, const RwVector3& lineEnd, int& outKind);  // 0x00698ca0
+}
+inline float SegmentDistance(const Vec3_s00cb2770* p, const Vec3_s00cb2770* a, const Vec3_s00cb2770* b)
+{
+    return SP::DistanceToLine(*p, *a, *b);
+}
 // ---- items of slice s00c41dc0 end
 
 // ---- items of slice s00c436a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -604,25 +615,22 @@ struct SpatialObjectVector {
     ISpatialObject** mpEnd;
     ISpatialObject** mpCapacity;
 };
-bool __cdecl WriteUint32(
-    void* stream,
-    const unsigned int* value,
-    unsigned int count,
-    int flags
-);
+namespace EA { namespace IO {
+class IStream;
+bool WriteUint32(IStream* stream, const unsigned int* value, unsigned int count, int endian);  // 0x0093aa70
+} }
 __forceinline void WriteCount(
     IStreamInner* inner,
     unsigned int count
 )
 {
     void* writer = inner->GetWriter();
-    WriteUint32(writer, &count, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)writer, &count, 1, 0);
 }
 // ---- items of slice s00c43790 end
 
 // ---- items of slice s00c43810 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef bool (__cdecl* Pred)(void* p);
-void** remove_copy_if(void** first, void** last, void** dest, Pred pred); // 0x00c43270
 // ---- items of slice s00c43810 end
 
 // ---- items of slice s00c43c10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -701,7 +709,11 @@ struct cGoalData {
     int32_t  m5c;                    // +0x5c
     uint32_t m60[5];                 // +0x60 .. +0x73
 
-    cGoalData& operator=(const cGoalData& o); // 0x00c43de0
+    cGoalData& operator=(const cGoalData& o) // 0x00c43de0
+    {
+        *(LocoCopy*)this = *(const LocoCopy*)&o;
+        return *this;
+    }
 };
 struct cPathGraph {
 };
@@ -710,7 +722,6 @@ struct cGoalCache {
     ~cGoalCache();
 };
 extern "C" bool   FUN_0059ab70(const RwVector3* pPos);    // 0x0059ab70
-extern RwVector3    kNoGoalPosition;                      // 0x0168e7e4
 struct cLocomotiveObject {
     uint8_t  m00[0xd4];              // +0x000 .. +0x0d3
     uint32_t mPath;                  // +0x0d4
@@ -847,7 +858,7 @@ struct Simulator_cCreatureBase {
 
     RwVector3 const& GetPosition();                    // vtable slot 11, 0x00c41e00-ish
     RwVector3 GetSteeringDirection();                  // vtable slot 23 (returns by value)
-    RwVector3* GetGoalPosition();                      // 0x00c42de0
+    RwVector3* GetGoalPosition();                      // 0x00c42de0 (CLocoObject's)
     bool IsWithinGoalRadius(float radius);           // 0x00c42210
     RwVector3 EvaluateForces(tSteeringDataStub& sd);   // 0x00c42710
     RwVector3 ExecuteSteeringFunctions();
@@ -888,7 +899,7 @@ struct cLocomotiveObject_s00d8_a2a0 {
     void  InsertUnique(uint32_t id);                         // 0x00c43fe0
     void  UpdateSteeringForMovementStyle();                  // 0x00c44610
 };
-extern Vec3_s00cb2770  kZeroGoalPosition;        // 0x0168e7e4 / 0x0168e7e8 / 0x0168e7ec
+Vec3_s00cb2770  kZeroGoalPosition;               // 0x0168e7e4 / 0x0168e7e8 / 0x0168e7ec
 // ---- items of slice s00c44610 end
 
 // ---- items of slice s00c423d0 begin (locomotive-object goal/force helpers)
@@ -925,7 +936,10 @@ struct SteeringData {       // SP::tSteeringData
 };
 
 extern float kEpsilon;      // 0x013ec4b8 (1e-8)
-float __cdecl PointSegmentDistance(const Vec3_s00cb2770* p, const Vec3_s00cb2770* a, const Vec3_s00cb2770* b, int* region); // 0x00698ca0
+inline float PointSegmentDistance(const Vec3_s00cb2770* p, const Vec3_s00cb2770* a, const Vec3_s00cb2770* b, int* region)
+{
+    return SP::DistanceToLine(*p, *a, *b, *region);
+}
 float __cdecl Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);                             // 0x00455cc0
 
 inline float SmoothFalloff(float dist, float lo, float hi)
@@ -1064,14 +1078,13 @@ struct CLocoObject {
     void UpdateWhilePaused(unsigned int deltaMs);
     bool InRange(float dist2, float radius);    // 0x00c41ed0 (other slice)
 };
+inline bool cLocomotiveObject_s00d8_a2a0::HasId(uint32_t id) { return ((CLocoObject*)this)->HasId(id); }
+inline RwVector3* Simulator_cCreatureBase::GetGoalPosition() { return ((CLocoObject*)this)->GetGoalPosition(); }
 // ---- items of slice s00c423d0 end
 
 // ---- items of slice s00c43860 begin (locomotive-object constructor)
 extern "C" char  g_146cf40[];                // vtable
 extern "C" char  g_146cf34[];                // sub-object vtable
-extern "C" float g_168e7e4;
-extern "C" float g_168e7e8;
-extern "C" float g_168e7ec;
 extern "C" float g_157424c;
 extern "C" float g_1470f1c;                  // 2.0f
 extern "C" float g_146cf2c;
@@ -1133,7 +1146,7 @@ struct BigObj {
 // ---- items of slice s00c43860 end
 
 // ---- items of slice s00c448a0 begin (archive writer, machine-shaped lifted form)
-extern "C" void __cdecl FUN_0093aa70(void* io, const void* value, unsigned int count, int flags);
+
 extern "C" void __cdecl FUN_0116dd1b();
 extern "C" unsigned char g_01574258[];  // 0x01574258 serializer table
 struct il2c_vc0 {
@@ -1146,7 +1159,6 @@ struct il2c_vc1 {
     virtual void s4(); virtual void s5(); virtual int s6();
 };
 struct C_00692f90 { void FUN_00692f90(unsigned int, unsigned int, unsigned int); };
-struct C_00b48e40 { void FUN_00b48e40(unsigned int, unsigned int); };
 typedef int (__cdecl* Fun00c42310)(IdLookupSource*);
 // ---- items of slice s00c448a0 end
 
@@ -1423,7 +1435,7 @@ namespace SP { struct cSpatialObject_s00d3_2330 { Vector3_s0059aed0 const* GetPo
 SP::Vector3_s0059aed0 const* SP::cSpatialObject_s00d3_2330::GetPosition() { return (SP::Vector3_s0059aed0 const*)FUN_00c423c0((cRoadTail*)this); }
 
 // @ 0x00c426e0
-bool CLocoObject::HasId(unsigned int id)
+__declspec(noinline) bool CLocoObject::HasId(unsigned int id)
 {
     uint32_t* end = mpIdEnd;
     uint32_t* it = mpIdBegin;
@@ -1542,7 +1554,7 @@ OutVec* __stdcall EvaluateForces(OutVec* out, SteeringData* sd)
 }
 
 // @ 0x00c42de0
-Vec3_s00cb2770* CLocoObject::GetGoalPosition()
+__declspec(noinline) Vec3_s00cb2770* CLocoObject::GetGoalPosition()
 {
     uint32_t* end = mpIdEnd;
     uint32_t* it = mpIdBegin;
@@ -1625,7 +1637,7 @@ void CLocoObject::UpdateWhilePaused(unsigned int deltaMs)
 }
 
 // @ 0x00c43270
-AutoRefCount<CSpatialObject>* __cdecl RemoveCopyIfNeighbors(AutoRefCount<CSpatialObject>* first, AutoRefCount<CSpatialObject>* last, AutoRefCount<CSpatialObject>* result, bool (__cdecl* pred)(CSpatialObject*))
+__declspec(noinline) AutoRefCount<CSpatialObject>* __cdecl RemoveCopyIfNeighbors(AutoRefCount<CSpatialObject>* first, AutoRefCount<CSpatialObject>* last, AutoRefCount<CSpatialObject>* result, bool (__cdecl* pred)(CSpatialObject*))
 {
     for (; first != last; ++first) {
         if (!pred(*first)) {
@@ -1669,9 +1681,9 @@ cSteerState_s00c433f0* cSteerState_s00c433f0::Reset()
 {
     const float k6c = (_ReadWriteBarrier(), g_1470f1c);
     m0c = 0; m10 = 0; m14 = 0;
-    m20 = g_168e7e4;
-    m24 = g_168e7e8;
-    m28 = g_168e7ec;
+    m20 = kZeroGoalPosition.x;
+    m24 = kZeroGoalPosition.y;
+    m28 = kZeroGoalPosition.z;
     m2c = kOne;
     m30 = 0;
     m58 = 0;
@@ -1834,7 +1846,8 @@ void** FUN_00c43810(void** first, void** last, Pred pred)
     }
     if (first != last) {
         void** next = first;
-        return remove_copy_if(++next, last, first, pred);
+        return (void**)RemoveCopyIfNeighbors((AutoRefCount<CSpatialObject>*)++next, (AutoRefCount<CSpatialObject>*)last,
+                                             (AutoRefCount<CSpatialObject>*)first, (bool (__cdecl*)(CSpatialObject*))pred);
     }
     return first;
 }
@@ -1853,22 +1866,22 @@ BigObj* BigObj::ctor()
     mF8 = buf108 + 0x80;
     m188 = 0.0f;
     m18c = 0.0f;
-    m190 = g_168e7e4; m194 = g_168e7e8; m198 = g_168e7ec;
+    m190 = kZeroGoalPosition.x; m194 = kZeroGoalPosition.y; m198 = kZeroGoalPosition.z;
     m19c = 0;
     m1a0 = 0.0f;
     m1a4 = 0;
-    m1a8 = g_168e7e4; m1ac = g_168e7e8; m1b0 = g_168e7ec;
-    m1b4 = g_168e7e4; m1b8 = g_168e7e8; m1bc = g_168e7ec;
+    m1a8 = kZeroGoalPosition.x; m1ac = kZeroGoalPosition.y; m1b0 = kZeroGoalPosition.z;
+    m1b4 = kZeroGoalPosition.x; m1b8 = kZeroGoalPosition.y; m1bc = kZeroGoalPosition.z;
     m1c0 = 0.0f; m1c4 = 0.0f;
-    m1c8 = g_168e7e4; m1cc = g_168e7e8; m1d0 = g_168e7ec;
-    m1d4 = g_168e7e4; m1d8 = g_168e7e8; m1dc = g_168e7ec;
+    m1c8 = kZeroGoalPosition.x; m1cc = kZeroGoalPosition.y; m1d0 = kZeroGoalPosition.z;
+    m1d4 = kZeroGoalPosition.x; m1d8 = kZeroGoalPosition.y; m1dc = kZeroGoalPosition.z;
     m1e0 = 0.0f;
     m1e4 = kOne;
     m1e8 = g_157424c;
     m1ec = 0.0f;
     m1f0 = 1;
     m1f4 = 0; m1f8 = 0; m1fc = 0;
-    m208 = g_168e7e4; m20c = g_168e7e8; m210 = g_168e7ec;
+    m208 = kZeroGoalPosition.x; m20c = kZeroGoalPosition.y; m210 = kZeroGoalPosition.z;
     m214 = kOne;
     m218 = 0;
     m240 = 0;
@@ -1989,7 +2002,7 @@ uint32_t Vec16_s00c4_3cc0::Insert(Elem16_s00c4_3cc0* pos, const Elem16_s00c4_3cc
 }
 
 // @ 0x00c43de0
-LocoCopy& LocoCopy::operator=(const LocoCopy& o)
+__declspec(noinline) LocoCopy& LocoCopy::operator=(const LocoCopy& o)
 {
     Base14::operator=(o);
     mArr = o.mArr;
@@ -2009,7 +2022,7 @@ LocoCopy& LocoCopy::operator=(const LocoCopy& o)
 void cLocomotiveObject::SetGoal(cGoalData* pGoal)
 {
     bool bApply = GetUniverseContext() != 0 || pGoal->m5c == 0
-                  || (pGoal->mPos != kNoGoalPosition && FUN_0059ab70(&pGoal->mPos));
+                  || (pGoal->mPos != kZeroGoalPosition && FUN_0059ab70(&pGoal->mPos));
 
     if (bApply) {
         if (mFlags & 4) {
@@ -2065,7 +2078,7 @@ void cLocomotiveObject_s00c4_32e0::Shutdown()
 
 // @ 0x00c43fe0
 namespace SP {
-void cLocomotiveObject_s00c4_32e0::InsertUnique(uint32_t value)
+__declspec(noinline) void cLocomotiveObject_s00c4_32e0::InsertUnique(uint32_t value)
 {
     if (mVectors.contains(value))
         return;
@@ -2288,12 +2301,25 @@ struct PathRequest_s00c44760 {    // 0x74 bytes; first word is the waypoint arra
     ~PathRequest_s00c44760() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
 };
 
+namespace s004b5690 { namespace eastl {
+struct sp_vector_allocator_s5690;
+template <class T, class A> struct vector_s5690 {  // SPBake/_at_004b0000.cpp
+    void DoInsertValue(T* position, const T& value);  // 0x004b5ad0
+};
+} }
+class cVector3Vector;                 // SPGonzago/SPCreatureBase.cpp
+extern cVector3Vector gVec168e81c;    // 0x0168e81c
+
 class cVector3Vector_s00c44760 {
 public:
     cSPVector3* mpBegin;
     cSPVector3* mpEnd;
     cSPVector3* mpCapacity;
-    void DoInsertValue(cSPVector3* position, const cSPVector3& value);  // 0x004b5ad0
+    void DoInsertValue(cSPVector3* position, const cSPVector3& value)    // 0x004b5ad0
+    {
+        ((s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690>*)this)
+            ->DoInsertValue(position, value);
+    }
     void push_back(const cSPVector3& value)
     {
         if (mpEnd < mpCapacity)
@@ -2302,7 +2328,6 @@ public:
             DoInsertValue(mpEnd, value);
     }
 };
-extern cVector3Vector_s00c44760 gVec168e81c_s00c44760;   // 0x0168e81c
 
 struct cSpatialObject_s00c44760 {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
@@ -2350,8 +2375,8 @@ void cLocomotiveObject_s00c44760::OnPathCompleted(bool completed)
     } else {
         mMoveStatusFlags = kLastPathFailed;
 
-        gVec168e81c_s00c44760.push_back(mPrStart);
-        gVec168e81c_s00c44760.push_back(mPrEnd);
+        ((cVector3Vector_s00c44760*)&gVec168e81c)->push_back(mPrStart);
+        ((cVector3Vector_s00c44760*)&gVec168e81c)->push_back(mPrEnd);
     }
 }
 // ---- items of slice s00c44760 end
@@ -2384,7 +2409,7 @@ extern "C" void __fastcall FUN_00c448a0(char* self, int edx_unused, SP::cIObject
                               (Pred)(Fun00c42310)&FUN_00c42310);
     t1010 = (int)(*(int*)((char*)(t1003) + 636));
     t1011 = (int)(t1006);
-    ((C_00b48e40*)(t1011))->FUN_00b48e40((unsigned int)(t1007), (unsigned int)(t1010));
+    ((cSpatialVec*)(t1011))->erase((cGameObject**)(t1007), (cGameObject**)(t1010));
     t1018 = (int)((int)(a4));
     t1019 = (int)((il2c_vc0*)(t1018))->s8();
     t1023 = (int)(t1019);
@@ -2392,7 +2417,7 @@ extern "C" void __fastcall FUN_00c448a0(char* self, int edx_unused, SP::cIObject
     v_l2584 = (int)((int)&FUN_0116dd1b);
     t1025 = (int)rq1->s6();
     t1028 = (int)((int)&v_l2584);
-    FUN_0093aa70((void*)(t1025), (const void*)(t1028), (unsigned int)1, (int)0);
+    EA::IO::WriteUint32((EA::IO::IStream*)(t1025), (const unsigned int*)(t1028), (unsigned int)1, (int)0);
     t1032 = (int)((int)(t1003));
     ((SP::cSpatialObject*)(t1032))->SP::cSpatialObject::Write(*a4);
     t1036 = (int)((int)&v_l2580);
@@ -2406,6 +2431,7 @@ extern "C" void __fastcall FUN_00c448a0(char* self, int edx_unused, SP::cIObject
 float g_HkRealZero = 0.0f;  // 0x01485378
 
 // ---- items of slice s0133a3b0 begin
+namespace SP { bool AlwaysTrue(); }   // SPGonzago/SPGameNounManager.cpp
 namespace Simulator {
 struct Attribute {
     const char* name;            // 0x00
@@ -2426,18 +2452,16 @@ struct Attribute {
 };
 }
 extern Simulator::Attribute g_1574258[11];   // 0x01574258
-void __cdecl FUN_00572810_6();
 void* Info_AddOffset(SP::cDataSerializerGeneric*);
-void __cdecl FUN_00ac8780_0();
-extern "C" bool FUN_00ac88f0(void* stream, float* pValue);
-void __cdecl FUN_00b1fbf0();
 void __cdecl FUN_00b1fbf0_4();
 void __cdecl FUN_00b1fbf0_6();
 void __cdecl FUN_00b1fbf0_7();
 void __cdecl FUN_00b1fbf0_9();
+void __cdecl FUN_00572810_6();
+extern "C" void FUN_00ac8780();   // SPGonzago/_at_00ac0000.cpp
+extern "C" bool FUN_00ac88f0(void* stream, float* pValue);
 struct ARCObj; namespace Simulator { bool Valid_00b6f860(unsigned int, ARCObj**); }
 void __cdecl FUN_00bf50f0_0();
-void __cdecl FUN_00c43790_0();
 
 // @ 0x0133a3b0
 void FUN_0133a3b0()
@@ -2447,7 +2471,7 @@ void FUN_0133a3b0()
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
       a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
       a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x1e0;
       g_1574258[0] = a; }
     { Simulator::Attribute a;
@@ -2455,7 +2479,7 @@ void FUN_0133a3b0()
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
       a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
       a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x1e4;
       g_1574258[1] = a; }
     { Simulator::Attribute a;
@@ -2463,7 +2487,7 @@ void FUN_0133a3b0()
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
       a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
       a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x1e8;
       g_1574258[2] = a; }
     { Simulator::Attribute a;
@@ -2471,13 +2495,13 @@ void FUN_0133a3b0()
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
       a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
       a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x1ec;
       g_1574258[3] = a; }
     { Simulator::Attribute a;
       a.name = "mbSelfPowered"; a.id = 0x02415689;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
-      a.readFunction = (void*)FUN_00ac8750; a.writeFunction = (void*)FUN_00ac8780_0;
+      a.readFunction = (void*)FUN_00ac8750; a.writeFunction = (void*)FUN_00ac8780;
       a.readTextFunction = (void*)ParseULong; a.writeTextFunction = (void*)FormatBool8;
       a.validateFunction = (void*)FUN_00b1fbf0_4; a.toXmlFunction = (void*)Simulator::ToXmlBool;
       a.offset = 0x268;
@@ -2487,7 +2511,7 @@ void FUN_0133a3b0()
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
       a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
       a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x26c;
       g_1574258[5] = a; }
     { Simulator::Attribute a;
@@ -2511,7 +2535,7 @@ void FUN_0133a3b0()
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
       a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0;
       a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
+      a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x1a0;
       g_1574258[8] = a; }
     { Simulator::Attribute a;
@@ -2525,7 +2549,7 @@ void FUN_0133a3b0()
     { Simulator::Attribute a;
       a.name = "mNeighbors"; a.id = 0x02415693;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)Info_AddOffset;
-      a.readFunction = (void*)FUN_00bf50f0_0; a.writeFunction = (void*)FUN_00c43790_0;
+      a.readFunction = (void*)FUN_00bf50f0_0; a.writeFunction = (void*)WriteSTLSequenceT_00c43790;
       a.readTextFunction = (void*)NoOp; a.writeTextFunction = (void*)ClearBuffer;
       a.validateFunction = (void*)Simulator::Valid_00b6f860; a.toXmlFunction = (void*)FUN_00c6c390;
       a.offset = 0x278;

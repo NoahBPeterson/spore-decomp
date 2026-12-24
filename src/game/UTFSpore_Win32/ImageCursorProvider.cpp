@@ -20,6 +20,18 @@ struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
     void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
 };
 void operator delete[](void*);  // 0x00f47380
+struct PoolRehashPolicy {  // defined in UTFSpore_Win32/_at_00920000.cpp
+    int GetBucketCount(int key);  // 0x009213c0
+};
+struct Batch2D;
+struct IRenderMode;
+struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
+    void End2D();                        // 0x0095bb20
+    Batch2D* Begin2D(IRenderMode* m);    // 0x0095bc10
+};
+struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
+    virtual void SetFlag(unsigned int flag, bool on);  // 0x00961760
+};
 struct Mat4 {  // defined in UTFSpore_Win32/_at_00950000.cpp
     void Translate(float const*);  // 0x0095e890
 };
@@ -131,8 +143,8 @@ struct Table {                           // eastl::hashtable<unsigned, pair<..>,
     HNode*  AllocNodeCopy(const CursorPair* src);                  // 0x97dd80
     HNode** AllocBuckets(unsigned n);                              // 0xa21e40, ret 4
     HIter*  Find(HIter* out, const unsigned* key) throw();        // 0xdb4780
-    void    DoFreeNodes(HNode** buckets, unsigned n);              // 0x97e030
-    void    DoRehash(unsigned n);                                  // 0x97dc30
+    __declspec(noinline) void DoFreeNodes(HNode** buckets, unsigned n);  // 0x97e030
+    __declspec(noinline) void DoRehash(unsigned n);                                  // 0x97dc30
     HIter*  DoInsertValue(HIter* out, const CursorPair* v, TrueTag t) throw(); // 0x97df70
     ImageCursor* Index(const unsigned* key);                       // 0x97e0b0
 };
@@ -211,8 +223,8 @@ virtual void v23();
 }
 namespace Cur {
 struct RenderContext {
-    Batch2D* Begin2D(int);              // 0x95bc10, thiscall ret 4
-    void End2D();                        // 0x95bb20, thiscall
+    Batch2D* Begin2D(int mode) { return (Batch2D*)((::RenderCtx*)this)->Begin2D((::IRenderMode*)mode); }
+    void End2D() { ((::RenderCtx*)this)->End2D(); }
 };
 }
 namespace Cur {
@@ -270,7 +282,6 @@ bool CursorListMarshaller_Read(ReadOwner* self, ReadList* list);   // 0x97e140, 
 
 // ---- items of slice s0097e1f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int    __cdecl GetDefaultAllocator_009512c0() throw(...);                                                 // 0x009512c0
-void __fastcall CursorWindow_ctor(void* self);      // 0x0097dad0  ?CursorWindow_ctor@@YAXPAX@Z
 #define VT_s0097_e1f0(o, i) ((*(void***)(o))[i])
 #define VCALL0_s0097_e1f0(R, o, i)        (((R(__thiscall*)(void*))VT_s0097_e1f0(o, i))(o))
 struct HNode_s0097_e1f0;
@@ -302,7 +313,10 @@ struct FixedHashTable {                         // eastl::hashtable<...ImageCurs
     void*     mInlineBuckets[65];               // +0x34
     char      mNodeBuffer[0x500];               // +0x138
 
-    void DoFreeNodes(HNode_s0097_e1f0** buckets, unsigned n);  // 0x0097e030
+    void DoFreeNodes(HNode_s0097_e1f0** buckets, unsigned n)
+    {
+        ((Cur::Table*)this)->DoFreeNodes((Cur::HNode**)buckets, n);
+    }
 };
 struct FixedMap : FixedHashTable {              // eastl::fixed_hash_map<unsigned,ImageCursor,64,64,1,...>
     struct HashT {};
@@ -354,7 +368,10 @@ namespace Cur
 struct Win {
     virtual void w0();                                       // 0x7f31d0
     virtual void w1();                                       // 0x7f31c0
-    void SetFlag(unsigned int flag, unsigned char value);    // 0x961760
+    void SetFlag(unsigned int flag, bool value)
+    {
+        ((WindowLayout*)this)->WindowLayout::SetFlag(flag, value);
+    }
 };
 } struct IWindow {
     virtual void i0();                                       // 0x95f990
@@ -374,7 +391,7 @@ struct CursorWindowCtor : Window {
     virtual void cw6();                                      // 0x950bb0
     ImageCursor* mpCursor;   // +0x20c
     MousePoint   mMouse;     // +0x210
-    CursorWindowCtor();
+    __declspec(noinline) CursorWindowCtor();
 };
 CursorWindowCtor::CursorWindowCtor() : mpCursor(0) {
     SetFlag(0x40, 1);
@@ -470,8 +487,6 @@ struct il2c_vc0 {
 
 
 
-extern "C" int __cdecl FUN_00f473a0(...);
-
 extern "C" int __fastcall FUN_0097dd80(char* self, int edx_unused, int a4)
 {
     int t1002;
@@ -490,7 +505,7 @@ extern "C" int __fastcall FUN_0097dd80(char* self, int edx_unused, int a4)
         *(int*)((char*)((int)(self)) + 28) = (int)(t1003);
     } else {
         t1004 = (int)(*(int*)((char*)((int)(self)) + 44));
-        t1007 = (int)FUN_00f473a0((unsigned int)(t1004), (unsigned int)((int)kEastlTag), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)kEastlAllocFile), (unsigned int)((int)209));
+        t1007 = (int)operator new[](t1004, kEastlTag, 0, 0, kEastlAllocFile, 209);
         t1002 = (int)(t1007);
     }
     if (t1002 != (int)0) {
@@ -715,11 +730,6 @@ typedef unsigned char u8;
 
 namespace port_0097e2b0 {
 namespace SP {
-struct OrnamentPoolBase { void FUN_00921260(unsigned char *arena, unsigned int size, unsigned int nodeSize, unsigned int align, unsigned int offset); };
-}}
-
-namespace port_0097e2b0 {
-namespace SP {
 struct OrnamentAllocator {                 // eastl::fixed_hashtable_allocator
     void* mpHead;                          // +0x00
     void* mpNext;                          // +0x04
@@ -736,7 +746,6 @@ namespace SP {
     float mMaxLoadFactor;                  // +0x00
     float mGrowthFactor;                   // +0x04
     u32   mNextResize;                     // +0x08
-    int FUN_009213c0(int elementCount);  // 0x009213c0 GetBucketCount
 }; namespace port_0097e2b0 { namespace SP { using ::OrnamentRehashPolicy;
 }}
 
@@ -758,7 +767,6 @@ struct OrnamentPool {                      // strategy +0x2c0, 0x638 bytes
 
     void FUN_0097dcd0(u32 bucketCount, u32 hash, u32* modRange, u32* rangedHash, u32 equal,
                       u32* useFirst, OrnamentAllocator* pool);   // 0x0097dcd0
-    void FUN_0097dc30(u32 bucketCount);    // 0x0097dc30 DoRehash
     void* FUN_0097e2b0(u32 arg1, u32 arg2);    // 0x0097e2b0
 };
 }}
@@ -772,7 +780,7 @@ void* OrnamentPool::FUN_0097e2b0(u32 arg1, u32 arg2)
         OrnamentAllocator pool;
         pool.mpHead = 0;
         u8* nodes = mNodes;
-        ((OrnamentPoolBase*)&pool)->FUN_00921260(nodes, 0x500, 0x14, 4, 0);
+        ((FixedPool*)&pool)->init(nodes, 0x500, 0x14, 4, 0);
         pool.mpPoolBegin = nodes;
         nodes += 0x500;
         pool.mpPoolEnd = nodes;
@@ -788,9 +796,9 @@ void* OrnamentPool::FUN_0097e2b0(u32 arg1, u32 arg2)
         policy.mGrowthFactor = 2.0f;
         policy.mNextResize = 0;
         mRehashPolicy = policy;
-        u32 wanted = policy.FUN_009213c0(mElementCount);
+        u32 wanted = ((PoolRehashPolicy*)&policy)->GetBucketCount(mElementCount);
         if (wanted > mBucketCount)
-            FUN_0097dc30(wanted);
+            ((Cur::Table*)this)->DoRehash(wanted);
     }
     return this;
 }
@@ -811,11 +819,7 @@ ImageCursorProvider_s0097_e1f0::ImageCursorProvider_s0097_e1f0()
     mpCursorWindow.mpObject = 0;
     grp = GetDefaultAllocator_009512c0();
     p = (CursorWindow*)AllocAligned(0x218, 4, (char const*)0x014433d4, (EA::Allocator::ICoreAllocator*)grp);
-    if (p != 0) {
-        CursorWindow_ctor(p);
-    } else {
-        p = 0;
-    }
+    p = (CursorWindow*)new (p) Cur::CursorWindowCtor;
     old = mpCursorWindow.mpObject;
     if (p != old) {
         if (p != 0)

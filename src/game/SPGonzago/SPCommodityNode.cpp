@@ -9,6 +9,7 @@
 #include "Simulator/Serialization.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/LoadSaveHelp.h"
+#include "SP/GameNounManagerHelpers.h"
 void NoOp();  // 0x00c2e4e0
 namespace Simulator { class ISerializerWriteStream; }
 namespace Simulator { bool WriteTimer(Simulator::ISerializerWriteStream*, void*); }  // 0x00ae3490
@@ -122,44 +123,15 @@ struct Attribute
     /* 38h */ ToXmlFunction_t toXmlFunction;
 };
 }
-namespace Simulator {
-#define DECL_FAMILY(S) \
-    void WriteText_00694fc0_##S(char* pBuffer, void* pData);                 /* 0x00694fc0 */ \
-    bool Write_00572840_##S(ISerializerWriteStream* pStream, void* pData);   /* 0x00572840 */ \
-    void ReadText_006930b0_##S(const string8_s0133_29c0& text, void* pData);            /* 0x006930b0 */ \
-    void ReadText_00693090_##S(const string8_s0133_29c0& text, void* pData);            /* 0x00693090 */ \
-    bool Write_00ac88f0_##S(ISerializerWriteStream* pStream, void* pData);   /* 0x00ac88f0 */ \
-    void ReadText_00692ff0_##S(const string8_s0133_29c0& text, void* pData);            /* 0x00692ff0 */ \
-    bool Read_00572810_##S(ISerializerReadStream* pStream, void* pData);     /* 0x00572810 */ \
-    void WriteText_00694f00_##S(char* pBuffer, void* pData);                 /* 0x00694f00 */ \
-    bool Validate_00b1fbf0_##S();                                            /* 0x00b1fbf0 */ \
-    bool ToXml_00675ca0_##S(void* pData, const char* pName, int depth);      /* 0x00675ca0 */ \
-    bool ToXml_00acbb80_##S(void* pData, const char* pName, int depth);      /* 0x00acbb80 */
-}
-namespace Simulator {
-DECL_FAMILY(s)
-}
-namespace Simulator {
-DECL_FAMILY(r0) DECL_FAMILY(r1) DECL_FAMILY(r2) DECL_FAMILY(r3) DECL_FAMILY(r4)
-}
-namespace Simulator {
-DECL_FAMILY(r5) DECL_FAMILY(r6) DECL_FAMILY(r7) DECL_FAMILY(r8) DECL_FAMILY(r9)
-}
-namespace Simulator {
-DECL_FAMILY(r10) DECL_FAMILY(r11) DECL_FAMILY(r12) DECL_FAMILY(r13) DECL_FAMILY(r14)
-}
-// 0x00ac88f0 is defined with C linkage as FUN_00ac88f0 in _at_00ac0000.cpp; the r11
-// write callback in the table below is that same function, so spell its call site with
-// the definition's name/linkage (token-paste rescan maps Write_00ac88f0_r11 -> FUN_00ac88f0).
 extern "C" bool FUN_00ac88f0(Simulator::ISerializerWriteStream* pStream, void* pData) throw(...);  // 0x00ac88f0
-#define Write_00ac88f0_r11 FUN_00ac88f0
+namespace Simulator {
+bool ReadInt32(ISerializerReadStream* pStream, void* pData);             // 0x00572810
+bool Read_00bd0cb0_s01357f40(ISerializerReadStream* pStream, void* pData);  // 0x00bd0cb0
+}
 namespace Simulator {
 extern "C" bool FUN_00ac8750(ISerializerReadStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-}
-namespace Simulator {
-bool Read_00bd0cb0(ISerializerReadStream* pStream, void* pData);
 }
 namespace Simulator {
 bool Read_00bfeca0(ISerializerReadStream* pStream, void* pData);
@@ -171,9 +143,6 @@ namespace Simulator {
 }
 namespace Simulator {
 extern "C" bool FUN_00bca960(ISerializerWriteStream* pStream, void* pData) throw(...);
-}
-namespace Simulator {
-void ReadText_00c2e4e0(const string8_s0133_29c0& text, void* pData);
 }
 namespace Simulator {
 }
@@ -259,22 +228,22 @@ namespace Simulator {
 float cCommodityNode_sDefault_0168d1a4 = 0.0f;   // 0x0168d1a4
 }
 namespace Simulator {
-#define FLOAT_ATTR(R, W, RT, WT, V, TX) Read_00572810_##R, Write_00ac88f0_##W, ReadText_006930b0_##RT, \
-    WriteText_00694fc0_##WT, Validate_00b1fbf0_##V, ToXml_00acbb80_##TX
+#define FLOAT_ATTR Simulator::ReadInt32, FUN_00ac88f0, (Simulator::ReadTextFunction_t)&ParseFloat, \
+    (Simulator::WriteTextFunction_t)&FormatFloat, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlFloat
 }
 namespace Simulator {
-#define UINT_ATTR(R, W, RT, V, TX) Read_00572810_##R, Write_00572840_##W, ReadText_00693090_##RT, \
-    WriteText_00694f00_##R, Validate_00b1fbf0_##V, ToXml_00675ca0_##TX
+#define UINT_ATTR Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseULong, \
+    (Simulator::WriteTextFunction_t)&FormatInt32, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlUint32
 }
 namespace Simulator {
-#define INT_ATTR(S) Read_00572810_##S, Write_00572840_##S, ReadText_00692ff0_##S, (Simulator::WriteTextFunction_t)&FormatUInt32, \
-    Validate_00b1fbf0_##S, Simulator::ToXmlInt32
+#define INT_ATTR Simulator::ReadInt32, (Simulator::WriteFunction_t)&WriteUint32Value, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, \
+    (Simulator::ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlInt32
 }
 namespace Simulator {
-#define BOOL_ATTR(S) FUN_00ac8750, FUN_00ac8780, ReadText_00693090_##S, (Simulator::WriteTextFunction_t)&FormatBool8, Validate_00b1fbf0_##S, Simulator::ToXmlBool
+#define BOOL_ATTR FUN_00ac8750, FUN_00ac8780, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatBool8, (Simulator::ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlBool
 }
 namespace Simulator {
-#define PTR_ATTR(R, W, V)  R, W, ReadText_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer, V, Simulator::ToXmlObjectPtr
+#define PTR_ATTR(R, W, V)  R, W, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer, V, Simulator::ToXmlObjectPtr
 }
 namespace Simulator {
 #define ADD(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cCommodityNode_sAttributes[IDX] = a; }
@@ -285,30 +254,29 @@ namespace Simulator {
 namespace Simulator {
 void InitCommodityNodeAttributes()
 {
-#undef DECL_FAMILY  // the declarations above are all the table below needs
-    ADD(0,  "mResourcePoints", 0x0403e5f1, 0x1d0, FLOAT_ATTR(r0, s, s, r0, r0, r0))
-    ADD(1,  "mMaxResourcePoints", 0x0403e5f2, 0x1d4, FLOAT_ATTR(r1, s, s, r1, r1, r1))
-    ADD(2,  "mpHitSphere", 0x0403e5f3, 0x1d8, PTR_ATTR(Read_00bd0cb0, FUN_00bca960, (ValidateFunction_t)&Simulator::Valid_00b6f550))
-    ADD(3,  "mbMineInitialized", 0x0521d43e, 0x1e4, BOOL_ATTR(r3), (SetDefaultFunction_t)&FUN_00bfe310)
+    ADD(0,  "mResourcePoints", 0x0403e5f1, 0x1d0, FLOAT_ATTR)
+    ADD(1,  "mMaxResourcePoints", 0x0403e5f2, 0x1d4, FLOAT_ATTR)
+    ADD(2,  "mpHitSphere", 0x0403e5f3, 0x1d8, PTR_ATTR(Simulator::Read_00bd0cb0_s01357f40, FUN_00bca960, (ValidateFunction_t)&Simulator::Valid_00b6f550))
+    ADD(3,  "mbMineInitialized", 0x0521d43e, 0x1e4, BOOL_ATTR, (SetDefaultFunction_t)&FUN_00bfe310)
     cCommodityNode_sDefault_0168d181 = 0;
-    ADD(4,  "mMineState", 0x0521d43f, 0x1ec, INT_ATTR(r4), SetDefault_00bfe330)
+    ADD(4,  "mMineState", 0x0521d43f, 0x1ec, INT_ATTR, SetDefault_00bfe330)
     ADD(5,  "mMineStateTimer", 0x0521d440, 0x1f0, PTR_ATTR(Simulator::ReadTimer, Simulator::WriteTimer, FUN_00ae3310_00ae3310))
-    ADD(6,  "mMineStateTimeout", 0x0521d441, 0x210, UINT_ATTR(r6, r6, r6, s, s), SetDefault_00bfe350)
-    ADD(7,  "mConstructingPoliticalID", 0x0521d442, 0x214, UINT_ATTR(r7, r7, r7, s, s), SetDefault_00bfe370)
-    ADD(8,  "mCapturePoliticalID", 0x0521d443, 0x218, UINT_ATTR(r8, r8, r8, s, s), SetDefault_00bfe390)
+    ADD(6,  "mMineStateTimeout", 0x0521d441, 0x210, UINT_ATTR, SetDefault_00bfe350)
+    ADD(7,  "mConstructingPoliticalID", 0x0521d442, 0x214, UINT_ATTR, SetDefault_00bfe370)
+    ADD(8,  "mCapturePoliticalID", 0x0521d443, 0x218, UINT_ATTR, SetDefault_00bfe390)
     cCommodityNode_sDefault_0168d184 = 0;
     cCommodityNode_sDefault_0168d188 = 0;
     cCommodityNode_sDefault_0168d18c = -1;
     cCommodityNode_sDefault_0168d190 = -1;
-    ADD(9,  "mConvertPoliticalID", 0x0521d444, 0x21c, UINT_ATTR(r9, r9, r9, s, s), SetDefault_00bfe3b0)
-    ADD(10, "mBuyPoliticalID", 0x0521d445, 0x220, UINT_ATTR(r10, r10, r10, s, s), SetDefault_00bfe3d0)
-    ADD(11, "mCapturePercent", 0x0521d446, 0x224, FLOAT_ATTR(s, r11, r11, s, r11, r11), SetDefault_00bfe3f0)
-    ADD(12, "mConvertPercent", 0x0521d447, 0x228, FLOAT_ATTR(s, r12, r12, s, r12, r12), SetDefault_00bfe410)
+    ADD(9,  "mConvertPoliticalID", 0x0521d444, 0x21c, UINT_ATTR, SetDefault_00bfe3b0)
+    ADD(10, "mBuyPoliticalID", 0x0521d445, 0x220, UINT_ATTR, SetDefault_00bfe3d0)
+    ADD(11, "mCapturePercent", 0x0521d446, 0x224, FLOAT_ATTR, SetDefault_00bfe3f0)
+    ADD(12, "mConvertPercent", 0x0521d447, 0x228, FLOAT_ATTR, SetDefault_00bfe410)
     cCommodityNode_sDefault_0168d194 = -1;
     cCommodityNode_sDefault_0168d198 = -1;
     cCommodityNode_sDefault_0168d19c = 0.0f;
     cCommodityNode_sDefault_0168d1a0 = 0.0f;
-    ADD(13, "mBuyPercent", 0x0521d448, 0x22c, FLOAT_ATTR(s, r13, r13, s, r13, r13), SetDefault_00bfe430)
+    ADD(13, "mBuyPercent", 0x0521d448, 0x22c, FLOAT_ATTR, SetDefault_00bfe430)
     ADD(14, "mConstructingVehicle", 0x05776f58, 0x1e0, PTR_ATTR(Read_00bfeca0, FUN_00bca960, (ValidateFunction_t)&Simulator::Valid_00b6f550))
     cCommodityNode_sDefault_0168d1a4 = 0.0f;
 }
@@ -316,11 +284,12 @@ void InitCommodityNodeAttributes()
 
 // Dynamic initializer of a 2-record serializer attribute table (0x3c-byte stride).
 // The callbacks live outside this file and are named by their addresses.
-void __cdecl FUN_00b1fbf0_0();
+// One retail function (SP::AlwaysTrue) under two more names: one name for all
+// three uses below would be kept in a register, unlike retail.
 void __cdecl FUN_00b1fbf0_1();
 void __cdecl FUN_00b1fbf0_2();
-void __cdecl FUN_00c7e9f0_0();
-void __cdecl FUN_00cd44e0_0();
+bool FUN_00c7e9f0(void*, void**);  // 0x00c7e9f0
+struct TM { static bool F_cd44e0(SP::cIObjectDatabaseOStream*, void*); };  // 0x00cd44e0
 typedef bool (__cdecl* SerReadFn)(SP::cIObjectDatabaseIStream&, void*);
 typedef bool (__cdecl* SerWriteFn)(SP::cIObjectDatabaseOStream&, void*);
 typedef void (__cdecl* SerStringFn)(eastl::basic_string<char, eastl::allocator>&, void*);
@@ -336,13 +305,13 @@ void FUN_01333010()
       a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0; a.mpDataBinderFunc = (SerBinderFn)Info_AddOffset;
       a.mpReadFunc = (SerReadFn)Simulator::ReadInt32; a.mpWriteFunc = (SerWriteFn)WriteUint32Value;
       a.mpReadStringFunc = (SerStringFn)ParseULong; a.mpWriteStringFunc = (SerStringFn)FormatInt32;
-      a.mpWriteWideFunc = (SerWideFn)FUN_00b1fbf0_0; a.mpReserved38 = (void*)Simulator::ToXmlUint32;
+      a.mpWriteWideFunc = (SerWideFn)SP::AlwaysTrue; a.mpReserved38 = (void*)Simulator::ToXmlUint32;
       a.mData[0] = 0x0;
       g_1570e20[0] = a; }
     { SP::cDataSerializerGeneric a;
       a.mpStaticFieldName = "mMineState"; a.mId = 0x052aae70;
       a.mpBinderContext = 0; a.mpSetDefaultValueFunc = 0; a.mpDataBinderFunc = (SerBinderFn)Info_AddOffset;
-      a.mpReadFunc = (SerReadFn)FUN_00c7e9f0_0; a.mpWriteFunc = (SerWriteFn)FUN_00cd44e0_0;
+      a.mpReadFunc = (SerReadFn)FUN_00c7e9f0; a.mpWriteFunc = (SerWriteFn)TM::F_cd44e0;
       a.mpReadStringFunc = (SerStringFn)NoOp; a.mpWriteStringFunc = (SerStringFn)ClearBuffer;
       a.mpWriteWideFunc = (SerWideFn)FUN_00b1fbf0_1; a.mpReserved38 = (void*)FUN_00b1fbf0_2;
       a.mData[0] = 0x4;
@@ -351,3 +320,4 @@ void FUN_01333010()
 
 // globals this file uses, with the values the game starts with
 namespace Simulator { AttrSlot cCommodityNode_sAttributes[15]; }  // 0x01570a60
+SP::cDataSerializerGeneric g_1570e20[2];   // 0x01570e20

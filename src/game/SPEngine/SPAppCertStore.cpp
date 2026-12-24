@@ -16,16 +16,6 @@ extern char UNK_01410e24[];
 // ---- items of slice s007c6750 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 extern char UNK_01410e24[];
-struct cBitLength {
-    int pad0;
-    int mValue;      // +0x04
-    u32 mMask;       // +0x08
-    int pad0c;
-    u32 mTableA;     // +0x10
-    u32 mTableB;     // +0x14
-    int mLimit;      // +0x18
-    void BitLengthInit(int value, u32 mask);
-};
 // ---- items of slice s007c6750 end
 
 // ---- items of slice s007c77e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -40,7 +30,7 @@ struct cRandom {
     uint32_t mState;        // +0x14
     uint32_t mMask;         // +0x18
 
-    void Init(const uint8_t* data, uint32_t size);  // 0x007c7770
+    __declspec(noinline) void Init(const uint8_t* data, uint32_t size);  // 0x007c7770
     bool Seed(const char* name);                    // 0x007c77e0
     int  Mode();                                    // 0x007c78c0
     int  Query(int which);                          // 0x007c78e0
@@ -51,10 +41,11 @@ extern cRandom g_random;    // 0x0153cf9c
 // ---- items of slice s007c77e0 end
 
 // @ 0x007c7770
-void cBitLength::BitLengthInit(int value, u32 mask)
+void cRandom::Init(const uint8_t* data, uint32_t size)
 {
-    mValue = value;
-    mMask = mask;
+    mData = data;
+    mSize = size;
+    uint32_t mask = size;
     int bits = 0;
     if (mask & 0xffff0000) { bits = 0x10; mask >>= 16; }
     if (mask & 0xff00)     { bits += 8;  mask >>= 8; }
@@ -63,9 +54,9 @@ void cBitLength::BitLengthInit(int value, u32 mask)
     if (mask & 2)          { bits += 1; }
     int count = ++bits;
     u32 v = g_BitLengthTable[count - 1];
-    mTableA = v;
-    mTableB = v;
-    mLimit = (1 << count) - 1;
+    mPoly = v;
+    mState = v;
+    mMask = (1 << count) - 1;
 }
 
 // @ 0x007c77e0

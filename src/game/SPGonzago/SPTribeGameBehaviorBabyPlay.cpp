@@ -8,11 +8,13 @@
 #include "SP/cLocomotiveObject.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureCitizen.h"
+#include "SP/cSPCreatureBase.h"
+#include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cTribe.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern const float kOneF;          // 0x01470f1c  1.0f
-extern const float kSqEps;         // 0x013ec4b8  1e-8f
+extern const float kVectorEpsilon; // 0x013ec4b8  1e-8f
 extern "C" float gGroupMaxSpeed;               // 0x0157206c
 extern float kZeroB;               // 0x01572070
 extern const float kFearScaleF;    // 0x01581340
@@ -39,6 +41,27 @@ struct cSPCreatureBase_s00c0_bb10 {  // defined in SPGonzago/SmallFunctions.cpp
     float SomeValue();  // 0x00c0bb10
 };
 namespace SP { void* SpeciesRelationshipManager(); }  // 0x00b3d4c0
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }  // 0x01601760
+struct CLocoObject {  // defined in SPGonzago/SPLocomotiveObject.cpp
+    bool IsNearGoal();  // 0x00c42e20
+};
+struct cCreatureModeStrategy {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
+    static void NotifyEvent(float);  // 0x00d2e8a0
+};
+class Citizen;
+namespace SP { void EatFood(Citizen*, float, unsigned int, bool); }  // 0x00d85ad0
+class cSPCreatureBase_s00d8_4c50;
+void FUN_00d85540(cSPCreatureBase_s00d8_4c50*);  // 0x00d85540
+struct cSPVector3;
+namespace SP { class cPlanetModel_s00b8_15a0__match {  // defined in SPGonzago/SPPlanetModel.cpp
+public:
+    ::cSPVector3* DirectionToSurfacePosition(::cSPVector3*, ::cSPVector3 const*) const;  // 0x00b815a0
+}; }
+struct cVec3 { float x, y, z; };
+struct cQuat;
+namespace mig59acb0 {  // defined in SPEditors/_at_00590000.cpp
+namespace port59aed0 { cVec3 Rotate(cVec3 const&, cQuat const&); }  // 0x0059aed0
+}
 struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
 };
@@ -89,18 +112,16 @@ namespace SP {
 struct cPlanetModel_s00d7_1f80 {
     float       GetWaterHeight();                                             // 0x00b7e390
     float       GetRadiusAt(const cSPVector3* pos);                           // 0x00b7ef70
-    cSPVector3* DirectionToSurfacePosition(cSPVector3* out, cSPVector3* dir);  // 0x00b815a0
     cSPVector3* MakeRandomWorldPosition(cSPVector3* out, const cSPVector3* center,
                                         float r0, float r1);                  // 0x00b81780
 };
 }
 namespace SP {
-cPlanetModel_s00d7_1f80* PlanetModel();                                                  // 0x00b3d350
+cPlanetModel* PlanetModel();                                                  // 0x00b3d350
 }
 namespace SP {
 }
 namespace SP {
-cSPVector3* SomeRotate(cSPVector3* out, const cSPVector3* a, const cSPVector3* b);   // 0x0059aed0
 }
 namespace SP {
 struct cVt32 {
@@ -196,7 +217,6 @@ virtual void vd8();
     virtual void GetSteerParams(void* params);       // +0xdc
 
     char  mTail[0x3e0 - 4];                          // pad the class out to 0x3e0
-    bool IsNearGoal();                               // 0x00c42e20
 };
 }
 namespace SP {
@@ -210,12 +230,7 @@ class cTribeMember {
 public:
 virtual void v00();
 virtual void v04();
-    cTribe_s00d7_1f80* GetTribe();                                                // 0x00c22f50
     void SetCurrentToolEffect(int tool, unsigned a);                   // 0x00c24f40
-    void PlayAnimation(unsigned animID, int a, int b);                 // 0x00c12190
-    void MoveToPointAndFacingAtSpeed(int speed, const cSPVector3* pt,
-                                     const cSPVector3* facing, float f1, float f2); // 0x00c1c5c0
-    bool  QueryFlagB770();                                             // 0x00c0b770
 
     char pad00[0xc0];
     cLocomotiveObject_s00d7_1f80 mLoco;            // +0xc0
@@ -230,12 +245,7 @@ public:
     void* mpLeader_260;                 // +0x260  (object whose +0x34 is a spatial base)
 };
 }
-namespace SP {
-extern "C" void* GetOrderManager(int a, void* fn, void** key) throw(...);          // 0x00bc9b00
-}
-namespace SP {
-void* AgentOrderFindNode(void* a, int b, int c);            // 0x00bca620
-}
+extern "C" void* GetOrderManager() throw(...);             // 0x00bc9b00
 namespace SP {
 class cSPCreatureCitizen_s00d7_1f80 : public cTribeMember {
 public:
@@ -251,7 +261,7 @@ struct SteerParams {
 };
 }
 extern const float kOneF;          // 0x01470f1c  1.0f
-extern const float kSqEps;         // 0x013ec4b8  1e-8f
+extern const float kVectorEpsilon; // 0x013ec4b8  1e-8f
 extern "C" float gGroupMaxSpeed;               // 0x0157206c
 extern float kZeroB;               // 0x01572070
 extern const float kFearScaleF;    // 0x01581340
@@ -284,12 +294,6 @@ extern float   g_f0148fde0;          // 0x0148fde0 (10.0)
 bool  Vector3Equal(const Vector3* a, const Vector3* b);        // 0x004232c0
 bool  Vector3_NotEqual(const Vector3* a, const Vector3* b);    // 0x0041dd30
 
-class cPlanetModel {
-public:
-    void ToSurface(Vector3* out, const Vector3* in);            // 0x00b81630
-    void DirectionToSurfacePosition(Vector3* out, const Vector3* in);  // 0x00b815a0
-};
-cPlanetModel* PlanetModel();                                   // 0x00b3d350
 
 // ---------------------------------------------------------------------------
 // stimuli and the behaviour-side object at creature+0xb4c
@@ -339,7 +343,6 @@ public:
     virtual void vec();                     // +0xec
     virtual void vf0();
 
-    bool IsNearGoal();                      // 0x00c42e20
 };
 
 // ---------------------------------------------------------------------------
@@ -413,16 +416,12 @@ public:
     void SetStimuli(int a, int b, float c, void* d);     // 0x00c8f470
 };
 
-class cAgentOrderNode {
-public:
-};
+struct cAgentOrder;
 
 class cAgentOrderManager {
 public:
-    cAgentOrderNode* FindNode(int a, void* fn, void* ctx);  // 0x00bca620
+    cAgentOrder* FindNode(int a, bool (*fn)(void*, void*), void* ctx);  // 0x00bca620
 };
-
-cAgentOrderManager* AgentOrderManager();                 // 0x00bc9b00
 
 namespace SP {
 SP::cSPUIEventLog* EventLog();                               // 0x00b3d3e0
@@ -478,12 +477,7 @@ public:
 // ---- external helpers used by the two large behaviour ticks -----------------
 int    FUN_00c0b8e0(cSPCreatureBase* animal);            // 0x00c0b8e0
 void   FUN_00ba48b0(int a, void* b, int c);              // 0x00ba48b0
-int    RandomUint32Uniform(int range);                   // 0x00a68fb0
-void   FUN_00f924e0(float f);                            // 0x00f924e0
-void   EatFood(cSPCreatureBase* self, float fAmount, int a, int b);  // 0x00d85ad0
-void   FUN_00d85540(cSPCreatureBase* self);              // 0x00d85540
 void   FUN_00d39360(int event, void* data);              // 0x00d39360
-void   NotifyEvent(float f);                             // 0x00d2e8a0
 void   FUN_00d52e40(int a);                              // 0x00d52e40
 extern "C" void*  GetController_00675250() throw(...);                                   // 0x00675250
 extern "C" void*  FUN_00675370(void* c) throw(...);                    // 0x00675370
@@ -508,27 +502,27 @@ bool SP_FOOD_CRY_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int,
 {
     switch (*state) {
     case 0: {
-        SP::cTribe_s00d7_1f80* tribe = citizen->GetTribe();
+        SP::cTribe_s00d7_1f80* tribe = (SP::cTribe_s00d7_1f80*)((SP::cSPCreatureCitizen*)citizen)->GetTribe();
         void* leader = tribe->mpLeader_260;
         SP::cVt32* sp = (SP::cVt32*)((char*)leader + 0x34);
         SP::cSPVector3 buf;
-        SP::PlanetModel()->MakeRandomWorldPosition(&buf, sp->GetPosition(), 0.0f,
+        ((SP::cPlanetModel_s00d7_1f80*)SP::PlanetModel())->MakeRandomWorldPosition(&buf, sp->GetPosition(), 0.0f,
                                                    sp->GetFacingAngle());
         SP::cSPVector3* pos = ((SP::cLocomotiveObject_s00d7_1f80*)((char*)citizen + 0xc0))->GetPosition();
         SP::cSPVector3 diff;
         diff.x = buf.x - pos->x;
         diff.y = buf.y - pos->y;
         diff.z = buf.z - pos->z;
-        float inv = 1.0f / sqrtf(diff.x * diff.x + diff.z * diff.z + diff.y * diff.y + kSqEps);
+        float inv = 1.0f / sqrtf(diff.x * diff.x + diff.z * diff.z + diff.y * diff.y + kVectorEpsilon);
         SP::cSPVector3 facing(inv * diff.x, inv * diff.y, inv * diff.z);
-        citizen->MoveToPointAndFacingAtSpeed(2, &buf, &facing, gGroupMaxSpeed, kZeroB);
+        ((::cSPCreatureBase_s00c1_bad0*)citizen)->MoveToPointAndFacingAtSpeed((void*)2, (Vec3f*)&buf, (Vec3f*)&facing, gGroupMaxSpeed, kZeroB);
         *state = 1;
         break;
     }
     case 1:
-        if (((SP::cLocomotiveObject_s00d7_1f80*)((char*)citizen + 0xc0))->IsNearGoal()) {
+        if (((CLocoObject*)((char*)citizen + 0xc0))->IsNearGoal()) {
             *state = 2;
-            citizen->PlayAnimation(0x2fc3666, 1, 0xffffffff);
+            ((CreatureBase*)citizen)->PlayAnimation(0x2fc3666, true, -1);
             return true;
         }
         break;
@@ -539,14 +533,13 @@ bool SP_FOOD_CRY_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int,
 // @ 0x00d72100
 bool SP_FEAR_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int, int, uint32_t*)
 {
-    if (citizen->QueryFlagB770())
+    if (((SP::cSPCreatureBase*)citizen)->IsAdult())
         return false;
 
     void* p = 0;
     if (citizen != 0)
         p = (char*)citizen + 0x5a8;
-    void* mgr = SP::GetOrderManager(0x060995fc, (void*)0x00d995c0, &p);
-    void* order = SP::AgentOrderFindNode(mgr, 0, 0);
+    cAgentOrder* order = ((cAgentOrderManager*)GetOrderManager())->FindNode(0x060995fc, (bool (*)(void*, void*))RingNodeMatches, &p);
     if (order != 0) {
         SP::SteerParams s;
         for (unsigned i = 0; i < sizeof(s); ++i)
@@ -556,14 +549,14 @@ bool SP_FEAR_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int, int
             operator delete[](s.mpVec);
         ((CCB_s00c0_ce80*)citizen)->cff0(0);
         if (!((CCM*)citizen)->e0c0(0x2fc3667))
-            citizen->PlayAnimation(0x2fc3667, 1, 0xffffffff);
+            ((CreatureBase*)citizen)->PlayAnimation(0x2fc3667, true, -1);
         return true;
     }
 
     if ((*(uint32_t*)((char*)citizen->mpOrderManager + 0x1cc) & 0x100) != 0) {
         SP::cLocomotiveObject_s00d7_1f80* loco = (SP::cLocomotiveObject_s00d7_1f80*)((char*)citizen + 0xc0);
-        if (loco->IsNearGoal() || ((*(byte*)((char*)citizen + 0x330) & 1) != 0)) {
-            SP::cTribe_s00d7_1f80* tribe = citizen->GetTribe();
+        if (((CLocoObject*)loco)->IsNearGoal() || ((*(byte*)((char*)citizen + 0x330) & 1) != 0)) {
+            SP::cTribe_s00d7_1f80* tribe = (SP::cTribe_s00d7_1f80*)((SP::cSPCreatureCitizen*)citizen)->GetTribe();
             float scale = kFearScaleF;
             SP::cSPVector3* tpos = tribe->mpLeader_120->GetPosition();
             SP::cSPVector3* cpos = loco->GetPosition();
@@ -575,18 +568,17 @@ bool SP_FEAR_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int, int
             float ch = cosf(kSinHalfF * kRotConstF);
             SP::cSPVector3 quat(n2.x * sh, n2.y * sh, n2.z * sh);
             (void)ch;
-            SP::cSPVector3 rot;
-            SP::SomeRotate(&rot, &n1, &quat);
+            cVec3 rot = mig59acb0::port59aed0::Rotate(*(cVec3*)&n1, *(cQuat*)&quat);
             SP::cSPVector3* tpos2 = tribe->mpLeader_120->GetPosition();
             SP::cSPVector3 pt(rot.x * scale + tpos2->x,
                               rot.y * scale + tpos2->y,
                               rot.z * scale + tpos2->z);
             SP::cSPVector3 surf;
-            SP::PlanetModel()->DirectionToSurfacePosition(&surf, &pt);
+            ((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition((::cSPVector3*)&surf, (::cSPVector3*)&pt);
             ((::cSPCreatureBase_s00c1_bad0*)citizen)->MoveToPointAtSpeed((void*)(3), (Vec3f*)(&surf), kOneF, kOneF);
         }
         if (!((CCM*)citizen)->e0c0(0x2c38d92))
-            citizen->PlayAnimation(0x2c38d92, 1, 0xffffffff);
+            ((CreatureBase*)citizen)->PlayAnimation(0x2c38d92, true, -1);
         return true;
     }
     return false;
@@ -609,7 +601,7 @@ bool TRIBE_BABY_FEAR_Activate(cSPCreatureCitizen* self)
         EventLog()->PostFeedbackEvent(0x9cb7ee45, 0x182cd6ce, (const float*)loco->v2c(), 0, 1, 0);
         return true;
     }
-    cAgentOrderNode* node = AgentOrderManager()->FindNode(0x60995fc, (void*)RingNodeMatches, self);
+    cAgentOrder* node = ((cAgentOrderManager*)GetOrderManager())->FindNode(0x60995fc, (bool (*)(void*, void*))RingNodeMatches, self);
     if (node)
     {
         int id = ((EntryState*)node)->CurrentId();
@@ -667,7 +659,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
                 dest.y = selfPos->y + dirN.y * 10.0f;
                 dest.z = selfPos->z + dirN.z * 10.0f;
                 Vector3 surf;
-                PlanetModel()->DirectionToSurfacePosition(&surf, &dest);
+                ((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition((::cSPVector3*)&surf, (::cSPVector3*)&dest);
                 ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&surf), (Vec3f*)(&dirN), 1.0f, 2.0f);
                 ctx->mTimer = 0.0f;
             }
@@ -701,7 +693,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
             ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&dest), (Vec3f*)(&dirN),
                                               foodAngle + myAngle, foodAngle + myAngle + 1.0f);
         }
-        if (loco->IsNearGoal())
+        if (((CLocoObject*)loco)->IsNearGoal())
         {
             if (loco->v58())
                 ((cNotificationMgr*)SP::SpeciesRelationshipManager())->Send(6, (char*)food->mpField1f4 + 0x98, 0);
@@ -718,7 +710,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
         {
             if (((self->mFlagsB58 >> 9) & 1) == 0)
             {
-                int r = RandomUint32Uniform(3000);
+                int r = SP::sMathRandom.RandomUint32Uniform(3000);
                 ctx->mTimer = (float)r * 0.001f + 4.0f;
                 ((CreatureBase*)self)->PlayAnimation(0xf14faa42, 1, -1);
             }
@@ -729,7 +721,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
                 ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack((unsigned int)((cSPCreatureBase*)target), 0);
             }
         }
-        FUN_00d85540(self);
+        FUN_00d85540((cSPCreatureBase_s00d8_4c50*)self);
         if (food->mField1e8 == 4)
         {
             ctx->mAnimId = ((CreatureBase*)self)->PlayAnimation(0x282d205, 1, -1);
@@ -743,14 +735,14 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
                 v = 0.0f;
             if (maxv <= v)
                 v = maxv;
-            FUN_00f924e0(v);
+            ((SP::cCombatant*)&self->mObj5a8)->SetHealthPoints(v);
 
             if (loco->v58())
-                NotifyEvent(g_f0169e278);
+                cCreatureModeStrategy::NotifyEvent(g_f0169e278);
             if (loco->v58())
                 ((cNotificationMgr*)SP::SpeciesRelationshipManager())->Send(7, (char*)food->mpField1f4 + 0x98, 0);
 
-            EatFood(self, g_f01687a48, 0x133b8599, 1);
+            SP::EatFood((Citizen*)self, g_f01687a48, 0x133b8599, true);
             AchievementCtx ac;
             ac.mpSelf = self;
             ac.mpTarget = food;
@@ -769,10 +761,10 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
         break;
 
     case 3:
-        if (loco->IsNearGoal())
+        if (((CLocoObject*)loco)->IsNearGoal())
         {
             self->PlayAnimationWithTargetObj(0x320446ba, food->mpField34, -1, -1);
-            int r = RandomUint32Uniform(3000);
+            int r = SP::sMathRandom.RandomUint32Uniform(3000);
             ctx->mTimer = (float)r * 0.001f + 2.0f;
             ctx->mState = 0;
         }

@@ -325,7 +325,7 @@ inline bool IsNormalOrZero(float f)
 }
 struct C7C;
 extern "C" SP::cRelationshipManager* __cdecl FUN_010212f0() throw(...);   // 0x010212f0
-C7C* __cdecl FUN_00b3d3c0();                  // 0x00b3d3c0
+namespace SP { class cObstacleManager; __declspec(noinline) cObstacleManager* ObstacleManager(); }  // 0x00b3d3c0
 // The object behind SP::cCollidable::pObject, as the methods below read it.
 struct SP::cCollidable::Object {
     char pad0[0x44];
@@ -461,14 +461,14 @@ void* SP::cCollidable::M_d6a0()
     switch (mType) {
     case 0: {
         Object* o = pObject;
-        return FUN_00b3d3c0()->f360(((VAC*)o)->fAC(), ((VB0*)o)->fB0());
+        return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c360((::cSpatialObject*)((VAC*)o)->fAC(), ((VB0*)o)->fB0());
     }
     case 1: {
         Object* o = pObject;
-        return FUN_00b3d3c0()->f360(((VAC*)o)->fAC(), ((VB0*)o)->fB0());
+        return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c360((::cSpatialObject*)((VAC*)o)->fAC(), ((VB0*)o)->fB0());
     }
     case 2:
-        return ((cSPPieMenu*)FUN_00b3d3c0())->sub_b7c480(pObject);
+        return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c480(pObject);
     }
     return 0;
 }
@@ -677,7 +677,7 @@ SP::cGamePlantManager* SP::GamePlantManager()
 }
 
 // @ 0x00b3d3c0
-SP::cObstacleManager* SP::ObstacleManager()
+__declspec(noinline) SP::cObstacleManager* SP::ObstacleManager()
 {
     return gGonzagoSystems.mpObstacleManager;
 }

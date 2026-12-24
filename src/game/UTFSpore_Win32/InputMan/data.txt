@@ -1,0 +1,2 @@
+014f8f44 IID_IDirectInput8W
+014f8e9c c_dfDIJoystick2

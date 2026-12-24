@@ -34,7 +34,7 @@
 ../src/game/SPAudio/_at_00a10000.cpp  ??0Group_00a145c0@@QAE@I@Z  00a145c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?FUN_00a150e0@@YAXPAXH@Z  00a150e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  _FUN_00a15150  00a15150  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPAudio/_at_00a10000.cpp  @FUN_00a151a0@8  00a151a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ??1DelayLineStorage@@QAE@XZ  00a151a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ??1DelayEffectStorage@@QAE@XZ  00a151d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  _FUN_00a15890  00a15890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ??0EffBase@@QAE@XZ  00a15c20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

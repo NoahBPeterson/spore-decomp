@@ -109,7 +109,7 @@ extern const float gTwoToNegativeQuarterPower[256] = {
     2.64057016e-16f, 2.22044605e-16f, 1.86716515e-16f, 1.57009243e-16f
 };
 
-extern System* g_audioSystem;                   // 0x016e61a8
+extern System* gSystem;                         // 0x016e61a8
 
 class CMpegBase {                               // size 0x50
 public:
@@ -238,7 +238,7 @@ MpegLayer3Base_s01135a30::~MpegLayer3Base_s01135a30()
     *(void* volatile*)&vftable = MPEGL3BASE_VFTABLE;
     _ReadWriteBarrier();
     if (old)
-        g_audioSystem->Free(old, 0);
+        gSystem->Free(old, 0);
 }
 }}}  // namespace rw::audio::core
 
@@ -247,7 +247,7 @@ namespace rw { namespace audio { namespace core {
 // Allocate the hybrid history block (n * 0x900 bytes) and zero it.
 int MpegLayer3Base_s01135a30::AllocateHybrid(int n)
 {
-    void* p = g_audioSystem->Alloc(n * 0x900, "MP3HybridHistory", 0x10, 0);
+    void* p = gSystem->Alloc(n * 0x900, "MP3HybridHistory", 0x10, 0);
     mpPrevBlockX4 = (float*)p;
     if (p == 0)
         return -1;
@@ -264,7 +264,7 @@ void* MpegLayer3Base_s01135a30::ScalarDeletingDtor(unsigned int flags)
     *(void* volatile*)&vftable = MPEGL3BASE_VFTABLE;
     _ReadWriteBarrier();
     if (old)
-        g_audioSystem->Free(old, 0);
+        gSystem->Free(old, 0);
     this->CMpegBase::~CMpegBase();
     if (flags & 1)
         operator delete[](this);
@@ -418,7 +418,7 @@ __declspec(noinline) CMpegBase::~CMpegBase()
 {
     vftable = MPEGBASE_VFTABLE;
     if (mpPolySynthHistory)
-        g_audioSystem->Free(mpPolySynthHistory, 0);
+        gSystem->Free(mpPolySynthHistory, 0);
 }
 }}}  // namespace rw::audio::core
 

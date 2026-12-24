@@ -94,6 +94,7 @@ extern "C" int kGroupTypeCameraConfig = 1078001920;   // 0x0153cd9c camera-confi
 // ---- items of slice s007c5a90 end
 
 // ---- items of slice s007c6750 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct WideHashtable { void DoFreeNodes(void** buckets, unsigned count) throw(); };  // defined in SPLoadSaveHelp.cpp
 struct HTStub {                     // 0x20-byte EASTL hashtable head
     u8    mEmpty[4];                // +0x00
     int   mpBucketArray;            // +0x04
@@ -171,7 +172,7 @@ struct HMap {
 };
 struct HMapHolder { int pad; HMap m; };
 extern HMapHolder gTable;
-extern "C" int FUN_007625d0(const char*) throw(...);
+void* FUN_007625d0(const char*) throw();   // 0x007625d0
 // ---- items of slice s007c2ab0 end
 
 // @ 0x007c3af0
@@ -181,7 +182,7 @@ int FUN_007c3af0(const char* name)
     HIter it = gTable.m.find(h);
     int v;
     if (it.node == gTable.m.mpBucketArray[gTable.m.mnBucketCount] || (v = it.node->value) == 0) {
-        v = FUN_007625d0(name);
+        v = (int)FUN_007625d0(name);
         if (v) gTable.m[h] = v;
     }
     return v;
@@ -377,14 +378,13 @@ int cCameraManager::ControllerIDByIndex(int idx)
     return 0;
 }
 
-extern "C" void __cdecl FUN_00f47380(void*);   // operator delete 0x00f47380
 struct WStr16_s007c64e0 {
     wchar_t* b;
     wchar_t* e;
     wchar_t* c;
     int alloc;
     ~WStr16_s007c64e0() {
-        if ((((char*)c - (char*)b) & ~1) > 2 && b) FUN_00f47380(b);
+        if ((((char*)c - (char*)b) & ~1) > 2 && b) operator delete[](b);
     }
 };
 extern "C" void __cdecl FUN_0093c5a0(WStr16_s007c64e0* out, const char* s, int len);   // EA::ConvertToString16 0x0093c5a0
@@ -817,7 +817,6 @@ void SP::cCameraManager::RegisterController(unsigned int id, SP::cICameraControl
 }
 
 // @ 0x007c74a0
-extern "C" void FUN_00f47380(void*);   // 0x00f47380 (C-linkage deallocator, does not throw)
 struct IMsgHandlerBase_s007c74a0 { virtual ~IMsgHandlerBase_s007c74a0() {} virtual void h1() = 0; };
 struct GmeRefCountBase_s007c74a0 {
     GmeRefCountBase_s007c74a0() : mRefCount(0) {}
@@ -829,7 +828,7 @@ struct CheatStr_s007c74a0 {
     char* mpEnd;
     char* mpCapacity;
     int   mAlloc;
-    ~CheatStr_s007c74a0() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin) FUN_00f47380(mpBegin); }
+    ~CheatStr_s007c74a0() { if ((int)(mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
     void assign(const char* first, const char* last);   // 0x00454cb0 (thiscall, ret 8)
 };
 struct HTStr {
@@ -845,7 +844,7 @@ struct HTStr {
     ~HTStr() {
         DoFreeNodes(mpBucketArray, mnBucketCount);
         mnElementCount = 0;
-        if (mnBucketCount > 1) FUN_00f47380((void*)mpBucketArray);
+        if (mnBucketCount > 1) operator delete[]((void*)mpBucketArray);
     }
 };
 struct VMHash {
@@ -862,7 +861,7 @@ struct VMHash {
     ~VMHash() {
         DoFreeNodes(mpBucketArray, mnBucketCount);
         mnElementCount = 0;
-        if (mnBucketCount > 1) FUN_00f47380((void*)mpBucketArray);
+        if (mnBucketCount > 1) operator delete[]((void*)mpBucketArray);
     }
     int* OperatorIndex(const void* key);   // 0x007c3a90 (thiscall, ret 4)
 };
@@ -903,11 +902,10 @@ cCameraManager_s007c74a0::~cCameraManager_s007c74a0()
     mControllerNames.DestroyValues(mControllerNames.mpBegin, mControllerNames.mpEnd);
     int* names = mControllerNames.mpBegin;
     if (names && names[-1])
-        FUN_00f47380(names);
+        operator delete[](names);
     mControllers.Destroy();
 }
 
-extern char gEmptyStr8_007c75e0[];
 
 struct Base0_007c75e0 {
     virtual ~Base0_007c75e0();
@@ -923,9 +921,9 @@ struct Str8_007c75e0 {
     char* mpCapacity;
     void* mAlloc;
     Str8_007c75e0() {
-        mpBegin = gEmptyStr8_007c75e0;
-        mpEnd = gEmptyStr8_007c75e0;
-        mpCapacity = gEmptyStr8_007c75e0 + 1;
+        mpBegin = (char*)gEmptyString16;
+        mpEnd = (char*)gEmptyString16;
+        mpCapacity = (char*)gEmptyString16 + 1;
     }
     ~Str8_007c75e0();
 };

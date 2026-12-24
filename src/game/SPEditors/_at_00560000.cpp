@@ -7,6 +7,7 @@
 #include "SP/cISPObjectTemplateDB.h"
 #include "SP/cSPObjectTemplateDB.h"
 #include "SP/EditorUtils/ExportContainers.h"
+#include "eastl/map.h"
 extern "C" char vtbl_cEditorResource[];
 
 // ---- items of slice s005609a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -72,7 +73,16 @@ inline void* operator new(unsigned int, void* p) { return p; }
 template <int N> inline void ScratchSlots() { uint32_t s[N]; }
 
 extern "C" void EASTL_allocator_deallocate(void* p);                 // 0x00f47380
-void FUN_00511f70(void* first, void* last, void* dst);
+namespace eastl {
+rbtree_node_base* RBTreeDecrement(const rbtree_node_base* pNode);              // 0x009215c0
+void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pNodeAnchor);      // 0x00921880
+template<class First, class Last, class Result>
+Result uninitialized_copy_ptr(First first, Last last, Result result);
+}
+struct NodeCursor {
+    void* node;
+    NodeCursor* Advance();                                                     // 0x00422c50
+};
 extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int side) throw(...);  // 0x009216a0
 
 namespace rbc_568110 {
@@ -86,44 +96,6 @@ inline NodeBase* MinChild(NodeBase* pNode) { while (pNode->mpNodeRight) pNode = 
 inline NodeBase* MaxChild(NodeBase* pNode) { while (pNode->mpNodeLeft) pNode = pNode->mpNodeLeft; return pNode; }
 struct EmptyCompare {};
 }
-struct RBTreeFloatStub {
-    rbc_568110::EmptyCompare mCompare;
-    rbc_568110::NodeBase     mAnchor;
-    unsigned                 mnSize;
-    RBTreeFloatStub(const RBTreeFloatStub& x);
-    rbc_568110::NodeBase* DoCopySubtree(const rbc_568110::NodeBase* pSrc, rbc_568110::NodeBase* pDest); // 0x00569b80
-    void reset()
-    {
-        mAnchor.mpNodeRight  = &mAnchor;
-        mAnchor.mpNodeLeft   = &mAnchor;
-        mAnchor.mpNodeParent = 0;
-        mAnchor.mColor       = 0;
-        mnSize               = 0;
-    }
-    int InsertFloat(int retval, void* pos, float* key, char flag);
-};
-struct RBTreeOps {
-    void* FUN_005699f0(void* src, void* dst);
-    void* FUN_00569b10(void* key);
-    void* FUN_00569b80(void* src, void* dst);
-};
-struct NodeSlot { void FUN_00566c50(void* node); };                   // 0x00566c50
-struct RBTreeIntInsert {
-    void* FUN_00569980(int* key);                                    // 0x00569980
-    int FUN_005681f0(int retval, void* pos, int* key, bool flag);     // 0x005681f0
-};
-
-struct OwnedTree {
-    char pad[0xc];
-    void* mpRoot;                      // +0xc
-    void FUN_00566900(void* node);     // 0x00566900
-};
-struct TreeOwner {
-    char pad[0x14];
-    OwnedTree mTree;                   // +0x14
-};
-struct TreeOwnerOps { void FUN_005684b0(TreeOwner* p); };
-
 struct RefCountedObj {
     virtual void v0();
     virtual void v1();
@@ -133,8 +105,6 @@ struct RefOwner {
     char pad[0x14];
     RefCountedObj* mpRef;              // +0x14
 };
-struct RefOwnerOps { void FUN_00568590(RefOwner* p); };
-
 struct RangeRecord40 {
     struct Constraints {
         unsigned storage[5];
@@ -760,49 +730,6 @@ namespace SP { namespace FunctionalMatch {
     void Set(uint32_t key, ConstraintCursor c, unsigned n);
   };
 
-  // @ 0x00565500
-  void ConstraintList::AddFirst(uint32_t key, const Constraint_s005646b0* p, unsigned n)
-  {
-    if(n > 0 && !p->IsCompound())
-    {
-        Add(key, *p);
-        ++p;
-        --n;
-    }
-    AddRange(key, p, n);
-  }
-
-  // @ 0x00565560
-  void ConstraintList::AddFirst(uint32_t key, ConstraintCursor c, unsigned n)
-  {
-    if(n > 0 && !c->IsCompound())
-    {
-        Add(key, *c);
-        ++c;
-        --n;
-    }
-    AddRange(key, c, n);
-  }
-
-  // @ 0x005655f0
-  void ConstraintList::Set(uint32_t key, const Constraint_s005646b0* p, unsigned n)
-  {
-    ScratchSlots<10>();
-    Add(key, Constraint_s005646b0(0x54a32960, 0, true));
-    AddRange(key, p, n);
-    AddEnd(key, Constraint_s005646b0(0xcd6e902c, 0, false));
-  }
-
-  // @ 0x00565660
-  void ConstraintList::Set(uint32_t key, ConstraintCursor c, unsigned n)
-  {
-    ScratchSlots<5>();
-    Add(key, Constraint_s005646b0(0x54a32960, 0, true));
-    AddRange(key, c, n);
-    AddEnd(key, Constraint_s005646b0(0xcd6e902c, 0, false));
-    ScratchSlots<5>();
-  }
-
 }}
 
 struct Pod4 { uint32_t v; };
@@ -936,14 +863,8 @@ namespace eastl {
   template<class FI, class T, class Compare> FI upper_bound(FI first, FI last, const T& value, Compare compare);
 
   // ------------------------------------------------------------------ rbtree
-  struct rbtree_node_base_s00565760 {
-    rbtree_node_base_s00565760* mpNodeRight;
-    rbtree_node_base_s00565760* mpNodeLeft;
-    rbtree_node_base_s00565760* mpNodeParent;
-    char              mColor;
-  };
+  typedef ::eastl::rbtree_node_base rbtree_node_base_s00565760;
   template<class V> struct rbtree_node : public rbtree_node_base_s00565760 { V mValue; };
-  void RBTreeErase(rbtree_node_base_s00565760* pNode, rbtree_node_base_s00565760* pNodeAnchor); // 0x921880
 
   template<class V, class Pointer = V*> struct rbtree_iterator {
     typedef rbtree_node<V> node_type;
@@ -954,6 +875,11 @@ namespace eastl {
     rbtree_iterator& operator++();                                     // 0x422c50
     V* operator->() const;
   };
+  // 0x566c50 and 0x5673e0: retail folded every instantiation of these into one copy each
+  template<class V, class P> rbtree_iterator<V, P>::rbtree_iterator(const node_type* pNode)
+    : mpNode(const_cast<node_type*>(pNode)) {}
+  template<class V, class P> rbtree_iterator<V, P>::rbtree_iterator(const rbtree_iterator<V, const V*>& x)
+    : mpNode(x.mpNode) {}
   template<class V, class P> inline bool operator==(const rbtree_iterator<V, P>& a, const rbtree_iterator<V, P>& b) { return a.mpNode == b.mpNode; }
   template<class V, class P> inline bool operator!=(const rbtree_iterator<V, P>& a, const rbtree_iterator<V, P>& b) { return a.mpNode != b.mpNode; }
 
@@ -1018,8 +944,8 @@ namespace eastl {
   {
     const iterator iErase(position);
     --mnSize;
-    ++position;
-    RBTreeErase(iErase.mpNode, &mAnchor);
+    ((::NodeCursor*)&position)->Advance();
+    ::eastl::RBTreeErase(iErase.mpNode, &mAnchor);
     DoFreeNode(iErase.mpNode);
     return position;
   }
@@ -1372,7 +1298,6 @@ using namespace eastl;
 extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);
 namespace eastl {
   template<class T> inline void swap(T& a, T& b) { T temp(a); a = b; b = temp; }
-  void* RBTreeDecrement(const rbtree_node_base_s00565760* pNode);    // 0x9215c0
 
   template<class K, class V, class C, class E, class I>
   typename rbtree<K,V,C,E,I>::iterator rbtree<K,V,C,E,I>::lower_bound(const key_type& key)
@@ -1429,7 +1354,7 @@ namespace eastl {
     if(bValueLessThanNode)
     {
         if(pLowerBound != (node_type*)mAnchor.mpNodeLeft)
-            pLowerBound = (node_type*)RBTreeDecrement(pLowerBound);
+            pLowerBound = (node_type*)::eastl::RBTreeDecrement(pLowerBound);
         else
         {
             const iterator itResult(DoInsertKeyImpl(pLowerBound, key, false));
@@ -1657,7 +1582,8 @@ namespace eastl {
   }
 
   // 0x50-byte record vector members (uninitialized copy goes through a relocating helper)
-  template<class T> void uninitialized_copy_finish(T* first, T* last, T* result); // 0x5680a0
+  template<class T> T* uninitialized_copy_finish(T* first, T* last, T* result); // 0x5680a0
+  template<> ::m57::Record50* uninitialized_copy_finish(::m57::Record50* first, ::m57::Record50* last, ::m57::Record50* result);
   template<class T> inline T* uninitialized_copy_impl(T* first, T* last, T* dest)
   {
     ScratchSlots<3>();
@@ -1742,9 +1668,7 @@ struct FloatRangeMap : public FloatVecTree {
 // insert_iterator<vector_set<uint>>::operator= (out-of-line copy)
 struct UIntVectorSet;
 template<> class insert_iterator<UIntVectorSet>;
-struct UIntVectorSet : public vector<uint32_t> {
-    iterator insert(iterator position, const uint32_t& value);    // 0x566060
-};
+struct UIntVectorSet : public vector_set2<uint32_t> {};     // insert is 0x566060
 template<> class insert_iterator<UIntVectorSet> {
 public:
     UIntVectorSet&           container;
@@ -1850,6 +1774,7 @@ typedef rbtree<float, float, less<float>, use_self<float>, FloatIterC> FloatTree
 template UIntTree::iterator UIntTree::erase(UIntTree::iterator);
 // @ 0x00566570
 template UIntVecTree::iterator UIntVecTree::erase(UIntVecTree::iterator);
+template<> IntTreeC::iterator IntTreeC::DoInsertKeyImpl(node_type* pNodeParent, const int& key, bool bForceToLeft);
 // @ 0x00566600
 template pair<IntTreeC::iterator, bool> IntTreeC::DoInsertKey(const int&, true_type);
 // @ 0x00566880
@@ -1886,14 +1811,8 @@ namespace eastl {
   template<class FI, class T, class Compare> FI upper_bound(FI first, FI last, const T& value, Compare compare);
 
   // ------------------------------------------------------------------ rbtree
-  struct rbtree_node_base_s00566970 {
-    rbtree_node_base_s00566970* mpNodeRight;
-    rbtree_node_base_s00566970* mpNodeLeft;
-    rbtree_node_base_s00566970* mpNodeParent;
-    char              mColor;
-  };
+  typedef ::eastl::rbtree_node_base rbtree_node_base_s00566970;
   template<class V> struct rbtree_node : public rbtree_node_base_s00566970 { V mValue; };
-  void RBTreeErase(rbtree_node_base_s00566970* pNode, rbtree_node_base_s00566970* pNodeAnchor); // 0x921880
 
   template<class V, class Pointer = V*> struct rbtree_iterator {
     typedef rbtree_node<V> node_type;
@@ -1904,6 +1823,11 @@ namespace eastl {
     rbtree_iterator& operator++();                                     // 0x422c50
     V* operator->() const;
   };
+  // 0x566c50 and 0x5673e0: retail folded every instantiation of these into one copy each
+  template<class V, class P> rbtree_iterator<V, P>::rbtree_iterator(const node_type* pNode)
+    : mpNode(const_cast<node_type*>(pNode)) {}
+  template<class V, class P> rbtree_iterator<V, P>::rbtree_iterator(const rbtree_iterator<V, const V*>& x)
+    : mpNode(x.mpNode) {}
   template<class V, class P> inline bool operator==(const rbtree_iterator<V, P>& a, const rbtree_iterator<V, P>& b) { return a.mpNode == b.mpNode; }
   template<class V, class P> inline bool operator!=(const rbtree_iterator<V, P>& a, const rbtree_iterator<V, P>& b) { return a.mpNode != b.mpNode; }
 
@@ -1968,8 +1892,8 @@ namespace eastl {
   {
     const iterator iErase(position);
     --mnSize;
-    ++position;
-    RBTreeErase(iErase.mpNode, &mAnchor);
+    ((::NodeCursor*)&position)->Advance();
+    ::eastl::RBTreeErase(iErase.mpNode, &mAnchor);
     DoFreeNode(iErase.mpNode);
     return position;
   }
@@ -2321,7 +2245,6 @@ using namespace eastl;
 extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);
 namespace eastl {
   template<class T> inline void swap(T& a, T& b) { T temp(a); a = b; b = temp; }
-  void* RBTreeDecrement(const rbtree_node_base_s00566970* pNode);    // 0x9215c0
 
   template<class K, class V, class C, class E, class I>
   typename rbtree<K,V,C,E,I>::iterator rbtree<K,V,C,E,I>::lower_bound(const key_type& key)
@@ -2379,7 +2302,7 @@ namespace eastl {
     if(bValueLessThanNode)
     {
         if(pLowerBound != (node_type*)mAnchor.mpNodeLeft)
-            pLowerBound = (node_type*)RBTreeDecrement(pLowerBound);
+            pLowerBound = (node_type*)::eastl::RBTreeDecrement(pLowerBound);
         else
         {
             const iterator itResult(DoInsertKeyImpl(pLowerBound, key, false));
@@ -2404,6 +2327,7 @@ namespace eastl {
     DequeIterator2(const DequeIterator2& x);                           // 0x420050
     DequeIterator2(const DequeIterator2& x, Decrement);                // 0x5677a0
     T& operator*() const;                                              // 0x5658b0
+    DequeIterator2& operator--();                                      // 0x5692d0
     DequeIterator2& operator++();
     void SetSubarray(T** pCurrentArrayPtr);                            // 0x569340
   };
@@ -2659,7 +2583,6 @@ using namespace eastl;
 // ---------------------------------------------------------------------- additional EASTL members
 namespace eastl {
   struct false_type {};
-  void* RBTreeDecrement(const rbtree_node_base_s00566970* pNode);    // 0x9215c0
 
   template<class K, class V, class C, class E, class I>
   typename rbtree<K,V,C,E,I>::iterator rbtree<K,V,C,E,I>::upper_bound(const key_type& key)
@@ -2894,6 +2817,7 @@ template<> inline void vector2<Elem28>::DoFree(pointer p, size_type n)
         mAllocator.deallocate(p, n);
 }
 template<class T> T* uninitialized_copy_ptr3(T* first, T* last, T* result);   // 0x568680
+template<> Elem28* uninitialized_copy_ptr3(Elem28* first, Elem28* last, Elem28* out);
 struct copy_backward_impl_s00566970 {
     template<class BI1, class BI2> static BI2 do_copy(BI1 first, BI1 last, BI2 resultEnd)
     {
@@ -2958,9 +2882,37 @@ template vector2<uint32_t>::iterator vector2<uint32_t>::insert(uint32_t*, const 
 template uint32_t* eastl::lower_bound(uint32_t*, uint32_t*, const uint32_t&);
 
 // ---------------------------------------------------------------------- trees
-struct X568110Base { uint32_t d[4]; X568110Base(const X568110Base&); };   // copy 0x568110
+struct X568110Base {                                   // a tree; copy 0x568110
+    rbc_568110::EmptyCompare mCompare;
+    rbc_568110::NodeBase     mAnchor;
+    unsigned                 mnSize;
+    unsigned                 mAllocator;
+    X568110Base(const X568110Base& x);
+    void reset()
+    {
+        mAnchor.mpNodeRight  = &mAnchor;
+        mAnchor.mpNodeLeft   = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor       = 0;
+        mnSize               = 0;
+    }
+};
 struct X568110 : X568110Base {};   // implicit (inlined) copy ctor
-struct X568320Base { uint32_t d[4]; X568320Base(const X568320Base&); };   // copy 0x568320
+struct X568320Base {                                   // a tree; copy 0x568320
+    rbc_568110::EmptyCompare mCompare;
+    rbc_568110::NodeBase     mAnchor;
+    unsigned                 mnSize;
+    unsigned                 mAllocator;
+    X568320Base(const X568320Base& x);
+    void reset()
+    {
+        mAnchor.mpNodeRight  = &mAnchor;
+        mAnchor.mpNodeLeft   = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor       = 0;
+        mnSize               = 0;
+    }
+};
 struct X568320 : X568320Base {};
 struct UIntVector : vector2<uint32_t> {};   // implicit copy ctor calls vector2's (0x50d440)
 typedef pair<uint32_t, X568110> PairA;
@@ -2983,6 +2935,7 @@ typedef rbtree<uint32_t, PairA, less<uint32_t>, use_first<PairA> > TreeA;
 typedef rbtree<uint32_t, PairC, less<uint32_t>, use_first<PairC> > TreeC;
 typedef rbtree_multi<uint32_t, uint32_t, less<uint32_t>, use_self<uint32_t>, rbtree_iterator<uint32_t> > UIntMultiTree;
 
+template<> FloatTreeC::iterator FloatTreeC::DoInsertKeyImpl(node_type* pNodeParent, const float& key, bool bForceToLeft);
 template<> void TreeA::DoFreeNode(node_type* pNode);   // 0x5684b0 (out of line)
 template<> void TreeC::DoFreeNode(node_type* pNode);   // 0x568590 (out of line)
 
@@ -3006,6 +2959,7 @@ template hashtable<UIntPair>::node_type** hashtable<UIntPair>::DoAllocateBuckets
 
 // ---------------------------------------------------------------------- deque
 struct Pod8 { uint32_t a, b; };
+template<> eastl::DequeIterator2<Pod8>::DequeIterator2(const DequeIterator2& x, Decrement);
 // @ 0x005676a0
 template deque2<Pod8>::iterator deque2<Pod8>::insert(deque2<Pod8>::iterator, const Pod8&);
 // @ 0x00567740
@@ -3017,11 +2971,18 @@ template deque_multiset<Pod8>::iterator deque_multiset<Pod8>::upper_bound(const 
 
 // ---------------------------------------------------------------------- rbtree_iterator members
 // @ 0x00566c50
-template<> rbtree_iterator<uint32_t>::rbtree_iterator(const node_type* pNode)
-    : mpNode(const_cast<node_type*>(pNode)) {}
+template rbtree_iterator<uint32_t>::rbtree_iterator(const node_type*);
 // @ 0x005673e0
-template<> rbtree_iterator<uint32_t, const uint32_t*>::rbtree_iterator(const rbtree_iterator<uint32_t, const uint32_t*>& x)
-    : mpNode(x.mpNode) {}
+template rbtree_iterator<uint32_t, const uint32_t*>::rbtree_iterator(const rbtree_iterator<uint32_t, const uint32_t*>&);
+
+// ---------------------------------------------------------------------- deque iterator copies
+template<class T> DequeIterator2<T>::DequeIterator2(const DequeIterator2& x)          // 0x420050
+{
+    mpCurrent = x.mpCurrent;
+    mpBegin = x.mpBegin;
+    mpEnd = x.mpEnd;
+    mpCurrentArrayPtr = x.mpCurrentArrayPtr;
+}
 
 // ---------------------------------------------------------------------- set_union
 namespace eastl {
@@ -3060,9 +3021,7 @@ namespace eastl {
     return eastl::copy_padded<7>(first2, last2, eastl::copy_padded<4>(first1, last1, result));
   }
 }
-struct UIntVectorSet : public vector<uint32_t> {
-    iterator insert(iterator position, const uint32_t& value);    // 0x566060
-};
+struct UIntVectorSet : public ::m57::eastl::vector_set2<uint32_t> {};   // insert is 0x566060
 // @ 0x00567400
 template insert_iterator<UIntVectorSet> eastl::set_union(uint32_t*, uint32_t*, uint32_t*, uint32_t*, insert_iterator<UIntVectorSet>);
 
@@ -3088,40 +3047,18 @@ struct Wrapper_00567680 {
 // @ 0x00567680
 Wrapper_00567680::Wrapper_00567680(int b) { Init_00569210(0, b); }
 
-struct DequePairIterator {
-    Pair* current;
-    Pair* first;
-    Pair* last;
-    Pair** subarray;
-
-    DequePairIterator(const DequePairIterator& other, int);
-    DequePairIterator& Decrement_005692d0();
-};
 // @ 0x005677a0
-DequePairIterator::DequePairIterator(const DequePairIterator& other, int)
+namespace m69 {
+template<> eastl::DequeIterator2<Pod8>::DequeIterator2(const DequeIterator2& x, Decrement)
 {
-    current = other.current;
-    first = other.first;
-    last = other.last;
-    subarray = other.subarray;
-    Decrement_005692d0();
+    mpCurrent = x.mpCurrent;
+    mpBegin = x.mpBegin;
+    mpEnd = x.mpEnd;
+    mpCurrentArrayPtr = x.mpCurrentArrayPtr;
+    --*this;
 }
+}  // namespace m69
 
-struct RBTreeIntStub {
-    rbc_568110::EmptyCompare mCompare;
-    rbc_568110::NodeBase     mAnchor;
-    unsigned                 mnSize;
-    RBTreeIntStub(const RBTreeIntStub& x);
-    rbc_568110::NodeBase* DoCopySubtree(const rbc_568110::NodeBase* pSrc, rbc_568110::NodeBase* pDest); // 0x005699f0
-    void reset()
-    {
-        mAnchor.mpNodeRight  = &mAnchor;
-        mAnchor.mpNodeLeft   = &mAnchor;
-        mAnchor.mpNodeParent = 0;
-        mAnchor.mColor       = 0;
-        mnSize               = 0;
-    }
-};
 // Vector helpers whose host is passed in ecx (the migrated markers omitted the hidden this).
 struct Vec12Stub {
     void DoInsertValue(void* pos, int n, void* value);    // 0x567a90
@@ -3333,106 +3270,38 @@ static __forceinline void DestroyRangeRecord(RangeRecord80* record, unsigned fla
 }
 
 // @ 0x005680a0
-RangeRecord80* FUN_005680a0(RangeRecord80* first, RangeRecord80* last, RangeRecord80* out)
+namespace m57 { namespace eastl {
+template<> Record50* uninitialized_copy_finish(Record50* first, Record50* last, Record50* out)
 {
     unsigned inlineFrame[8];  // Unused slots from the inlined range helper.
     bool tag = false;
-    RangeRecord80* result = out;
-    RangeRecord80* begin = first;
+    Record50* result = out;
+    Record50* begin = first;
     for (; begin != last; ++begin, ++result)
-        DestroyRangeRecord(begin, 0);
+        DestroyRangeRecord((RangeRecord80*)begin, 0);
     return result;
 }
-
-// @ 0x00568110
-RBTreeIntStub::RBTreeIntStub(const RBTreeIntStub& x)
-    : mAnchor(), mnSize(0)
-{
-    using namespace rbc_568110;
-    reset();
-    if (x.mAnchor.mpNodeParent) {
-        mAnchor.mpNodeParent = DoCopySubtree(x.mAnchor.mpNodeParent, &mAnchor);
-        mAnchor.mpNodeRight  = MinChild(mAnchor.mpNodeParent);
-        mAnchor.mpNodeLeft   = MaxChild(mAnchor.mpNodeParent);
-        mnSize               = x.mnSize;
-    }
-}
-
-// @ 0x005681f0
-int RBTreeIntInsert::FUN_005681f0(int retval, void* pos, int* key, bool flag) {
-    char* self = (char*)this;
-    int local;
-    if (flag == 0 && pos != self + 4 && *(int*)((char*)pos + 0x10) <= *key)
-        local = 1;
-    else
-        local = 0;
-    void* node = FUN_00569980(key);
-    RBTreeInsert_009216a0(node, pos, self + 4, local);
-    *(int*)(self + 0x14) += 1;
-    ((NodeSlot*)retval)->FUN_00566c50(node);
-    return retval;
-}
-
-// @ 0x00568320
-RBTreeFloatStub::RBTreeFloatStub(const RBTreeFloatStub& x)
-    : mAnchor(), mnSize(0)
-{
-    using namespace rbc_568110;
-    reset();
-    if (x.mAnchor.mpNodeParent) {
-        mAnchor.mpNodeParent = DoCopySubtree(x.mAnchor.mpNodeParent, &mAnchor);
-        mAnchor.mpNodeRight  = MinChild(mAnchor.mpNodeParent);
-        mAnchor.mpNodeLeft   = MaxChild(mAnchor.mpNodeParent);
-        mnSize               = x.mnSize;
-    }
-}
-
-// @ 0x00568400
-int RBTreeFloatStub::InsertFloat(int retval, void* pos, float* key, char flag) {
-    void* this_ = this;
-    int local;
-    if (flag == 0 && pos != (char*)this_ + 4 && !(*(float*)((char*)pos + 0x10) > *key))
-        local = 1;
-    else
-        local = 0;
-    void* node = ((RBTreeOps*)this_)->FUN_00569b10(key);
-    RBTreeInsert_009216a0(node, pos, (char*)this_ + 4, local);
-    *(int*)((char*)this_ + 0x14) += 1;
-    ((NodeSlot*)retval)->FUN_00566c50(node);
-    return retval;
-}
-
-// @ 0x005684b0
-void TreeOwnerOps::FUN_005684b0(TreeOwner* p) {
-    p->mTree.FUN_00566900(p->mTree.mpRoot);
-    EASTL_allocator_deallocate(p);
-}
-
-// @ 0x00568590
-void RefOwnerOps::FUN_00568590(RefOwner* p) {
-    if (p->mpRef != 0)
-        p->mpRef->Release();
-    EASTL_allocator_deallocate(p);
-}
+}}  // namespace m57::eastl
 
 // @ 0x00568680
-RangeRecord40* FUN_00568680(RangeRecord40* first, RangeRecord40* last, RangeRecord40* out)
+namespace m69 {
+template<> Elem28* uninitialized_copy_ptr3(Elem28* first, Elem28* last, Elem28* out)
 {
-    RangeRecord40* copyEnd;
+    Elem28* copyEnd;
     bool copyTag = false;
-    RangeRecord40* storageValue;
+    Elem28* storageValue;
     unsigned copyReservedFrame[2];
-    RangeRecord40* copyTo = out;
-    RangeRecord40* copyBeginLocal = first;
+    Elem28* copyTo = out;
+    Elem28* copyBeginLocal = first;
     bool destroyTag;
     unsigned destroySlotsRecord[5];
-    RangeRecord40* sourcePtr;
-    RangeRecord40* destroyTo;
+    Elem28* sourcePtr;
+    Elem28* destroyTo;
     RangeRecord40* copiedElement;
     for (; copyBeginLocal != last; ++copyBeginLocal, ++copyTo) {
         storageValue = copyTo;
         if (storageValue)
-            copiedElement = storageValue->Copy_00565920(*copyBeginLocal);
+            copiedElement = ((RangeRecord40*)storageValue)->Copy_00565920(*(RangeRecord40*)copyBeginLocal);
         else
             copiedElement = 0;
     }
@@ -3441,9 +3310,10 @@ RangeRecord40* FUN_00568680(RangeRecord40* first, RangeRecord40* last, RangeReco
     destroyTo = out;
     sourcePtr = first;
     for (; sourcePtr != last; ++sourcePtr, ++destroyTo)
-        DestroyRangeRecord(sourcePtr, 0);
+        DestroyRangeRecord((RangeRecord40*)sourcePtr, 0);
     return copyEnd;
 }
+}  // namespace m69
 
 // @ 0x00568740
 void VecRangeStub::RangeCtor(int* first, int* last, int flag) {
@@ -3458,7 +3328,8 @@ void VecRangeStub::RangeCtor(int* first, int* last, int flag) {
     dst[0] = (int)mem;
     dst[2] = (int)mem + n * 4;
     dst[1] = dst[2];
-    FUN_00511f70(first, last, (void*)dst[0]);
+    ::eastl::uninitialized_copy_ptr<unsigned int*, unsigned int*, unsigned int*>(
+        (unsigned int*)first, (unsigned int*)last, (unsigned int*)dst[0]);
 }
 
 // @ 0x00568840
@@ -3873,3 +3744,143 @@ struct Pod8 { uint32_t a, b; };
 typedef DequeIterator_s00569690<Pod8> Pod8Iter;
 
 }  // namespace s69_
+
+// Members of s69_'s trees that this file only calls (retail's copies live elsewhere).
+namespace s69_ {
+template<> TreeUV::node_type* TreeUV::DoCreateNode(const value_type& value);
+template<> TreeFV::node_type* TreeFV::DoCreateNode(const value_type& value);
+template<> TreeUV::node_type* TreeUV::DoCopySubtree(const node_type* pNodeSource, node_type* pNodeDest);
+template<> TreeFV::node_type* TreeFV::DoCopySubtree(const node_type* pNodeSource, node_type* pNodeDest);
+}
+
+namespace m57 {
+// @ 0x005681f0 ?DoInsertKeyImpl@?$rbtree@HHU?$less@H@eastl@m57@@U?$use_self@H@23@U?$rbtree_iterator@HPBH@23@@eastl@m57@@QAE?AU?$rbtree_iterator@HPBH@23@PAU?$rbtree_node@H@23@ABH_N@Z
+template<> IntTreeC::iterator IntTreeC::DoInsertKeyImpl(node_type* pNodeParent, const int& key, bool bForceToLeft) {
+    char* self = (char*)this;
+    int local;
+    if (bForceToLeft == 0 && (char*)pNodeParent != self + 4 && *(int*)((char*)pNodeParent + 0x10) <= key)
+        local = 1;
+    else
+        local = 0;
+    void* node = ((::s69_::TreeUV*)this)->DoCreateNode(*(const ::s69_::TreeUV::value_type*)&key);
+    RBTreeInsert_009216a0(node, pNodeParent, self + 4, local);
+    *(int*)(self + 0x14) += 1;
+    return iterator((node_type*)node);
+}
+
+}  // namespace m57
+
+namespace m69 {
+// @ 0x00568110
+X568110Base::X568110Base(const X568110Base& x)
+    : mAnchor(), mnSize(0)
+{
+    using namespace rbc_568110;
+    reset();
+    if (x.mAnchor.mpNodeParent) {
+        mAnchor.mpNodeParent = (rbc_568110::NodeBase*)((s69_::TreeUV*)this)->DoCopySubtree(
+            (const s69_::TreeUV::node_type*)x.mAnchor.mpNodeParent, (s69_::TreeUV::node_type*)&mAnchor);
+        mAnchor.mpNodeRight  = MinChild(mAnchor.mpNodeParent);
+        mAnchor.mpNodeLeft   = MaxChild(mAnchor.mpNodeParent);
+        mnSize               = x.mnSize;
+    }
+}
+
+// @ 0x00568320
+X568320Base::X568320Base(const X568320Base& x)
+    : mAnchor(), mnSize(0)
+{
+    using namespace rbc_568110;
+    reset();
+    if (x.mAnchor.mpNodeParent) {
+        mAnchor.mpNodeParent = (rbc_568110::NodeBase*)((s69_::TreeFV*)this)->DoCopySubtree(
+            (const s69_::TreeFV::node_type*)x.mAnchor.mpNodeParent, (s69_::TreeFV::node_type*)&mAnchor);
+        mAnchor.mpNodeRight  = MinChild(mAnchor.mpNodeParent);
+        mAnchor.mpNodeLeft   = MaxChild(mAnchor.mpNodeParent);
+        mnSize               = x.mnSize;
+    }
+}
+
+// @ 0x00568400 ?DoInsertKeyImpl@?$rbtree@MMU?$less@M@eastl@m69@@U?$use_self@M@23@U?$rbtree_iterator@MPBM@23@@eastl@m69@@QAE?AU?$rbtree_iterator@MPBM@23@PAU?$rbtree_node@M@23@ABM_N@Z
+template<> FloatTreeC::iterator FloatTreeC::DoInsertKeyImpl(node_type* pNodeParent, const float& key, bool bForceToLeft) {
+    void* this_ = this;
+    int local;
+    if ((char&)bForceToLeft == 0 && (char*)pNodeParent != (char*)this_ + 4 && !(*(float*)((char*)pNodeParent + 0x10) > key))
+        local = 1;
+    else
+        local = 0;
+    void* node = ((::s69_::TreeFV*)this_)->DoCreateNode(*(const ::s69_::TreeFV::value_type*)&key);
+    RBTreeInsert_009216a0(node, pNodeParent, (char*)this_ + 4, local);
+    *(int*)((char*)this_ + 0x14) += 1;
+    return iterator((node_type*)node);
+}
+
+// @ 0x005684b0 ?DoFreeNode@?$rbtree@IU?$pair@IUX568110@m69@@@eastl@m69@@U?$less@I@23@U?$use_first@U?$pair@IUX568110@m69@@@eastl@m69@@@23@U?$rbtree_iterator@U?$pair@IUX568110@m69@@@eastl@m69@@PAU123@@23@@eastl@m69@@QAEXPAU?$rbtree_node@U?$pair@IUX568110@m69@@@eastl@m69@@@23@@Z
+struct TreeOwner {
+    char mNodeAndKey[0x14];
+    ::m57::UIntVecTree mTree;          // +0x14
+};
+template<> void TreeA::DoFreeNode(node_type* pNode) {
+    ((TreeOwner*)pNode)->mTree.DoNukeSubtree(
+        (::m57::UIntVecTree::node_type*)((TreeOwner*)pNode)->mTree.mAnchor.mpNodeParent);
+    EASTL_allocator_deallocate(pNode);
+}
+
+// @ 0x00568590 ?DoFreeNode@?$rbtree@IU?$pair@IUX568320@m69@@@eastl@m69@@U?$less@I@23@U?$use_first@U?$pair@IUX568320@m69@@@eastl@m69@@@23@U?$rbtree_iterator@U?$pair@IUX568320@m69@@@eastl@m69@@PAU123@@23@@eastl@m69@@QAEXPAU?$rbtree_node@U?$pair@IUX568320@m69@@@eastl@m69@@@23@@Z
+template<> void TreeC::DoFreeNode(node_type* pNode) {
+    if (((RefOwner*)pNode)->mpRef != 0)
+        ((RefOwner*)pNode)->mpRef->Release();
+    EASTL_allocator_deallocate(pNode);
+}
+
+}  // namespace m69
+
+namespace m46 { namespace SP { namespace FunctionalMatch {
+  // @ 0x00565500
+  void ConstraintList::AddFirst(uint32_t key, const Constraint_s005646b0* p, unsigned n)
+  {
+    if(n > 0 && !p->IsCompound())
+    {
+        Add(key, *p);
+        ++p;
+        --n;
+    }
+    ((::m69::SP::FunctionalMatch::ConstraintList*)this)->AddRange(
+        (::m69::ConstraintBuilder*)key, (const ::m69::SP::FunctionalMatch::Constraint_s00566970*)p, n);
+  }
+
+  // @ 0x00565560
+  void ConstraintList::AddFirst(uint32_t key, ConstraintCursor c, unsigned n)
+  {
+    if(n > 0 && !c->IsCompound())
+    {
+        Add(key, *c);
+        ++c;
+        --n;
+    }
+    ((::m69::SP::FunctionalMatch::ConstraintList*)this)->AddRange(
+        (::m69::ConstraintBuilder*)key, *(const ::m69::SP::FunctionalMatch::ConstraintCursor*)&c, n);
+  }
+
+  // @ 0x005655f0
+  void ConstraintList::Set(uint32_t key, const Constraint_s005646b0* p, unsigned n)
+  {
+    ScratchSlots<10>();
+    Add(key, Constraint_s005646b0(0x54a32960, 0, true));
+    ((::m69::SP::FunctionalMatch::ConstraintList*)this)->AddRange(
+        (::m69::ConstraintBuilder*)key, (const ::m69::SP::FunctionalMatch::Constraint_s00566970*)p, n);
+    AddEnd(key, Constraint_s005646b0(0xcd6e902c, 0, false));
+  }
+
+  // @ 0x00565660
+  void ConstraintList::Set(uint32_t key, ConstraintCursor c, unsigned n)
+  {
+    ScratchSlots<5>();
+    Add(key, Constraint_s005646b0(0x54a32960, 0, true));
+    ((::m69::SP::FunctionalMatch::ConstraintList*)this)->AddRange(
+        (::m69::ConstraintBuilder*)key, *(const ::m69::SP::FunctionalMatch::ConstraintCursor*)&c, n);
+    AddEnd(key, Constraint_s005646b0(0xcd6e902c, 0, false));
+    ScratchSlots<5>();
+  }
+
+}}}

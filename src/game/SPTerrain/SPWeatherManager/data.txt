@@ -1,3 +1,3 @@
 015b1714 gWeatherFloat_s015b1714
-016d7150 gAutoRef_s016d7150
-016d714c gAutoRef_s016d714c
+016d7150 gGlobalCloudMap
+016d714c gGlobalWindMap

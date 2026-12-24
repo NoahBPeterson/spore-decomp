@@ -52,15 +52,15 @@ struct Codec {               // object stored in SndDecoder::codec
     void FUN_01157430();             // 0x1157430
     void FUN_01157410();             // 0x1157410
     int FUN_01156dd0();             // 0x1156dd0
-    void FUN_01156d70(void* p, int n, void* q); // 0x1156d70
+    int FUN_01156d70(int p, int n, int q);    // 0x1156d70
     void FUN_01156df0(void** out, int n);       // 0x1156df0
 };
 
 extern "C" void  FUN_01141780(SndFilter* f, int n, int unused, int buf); // 0x01141780
 extern "C" void  FUN_01141920(SndFilter* f);                             // 0x01141920
 extern "C" void* FUN_011402c0(int);                                      // 0x011402c0
-extern "C" int   FUN_01140a00(int);                                      // 0x01140a00
-extern "C" uint8_t FUN_01140a20(int);                                    // 0x01140a20
+int   F_01140a00(int);                                                   // 0x01140a00
+int   F_01140a20(int);                                                 // 0x01140a20
 // ---- items of slice s01140b70 end
 
 // ===========================================================================
@@ -93,14 +93,14 @@ extern "C" void SFILTER_unpackealayer3pinit(SndFilter* f, SndPatch* patch)
 
     f->filterfn = (void*)&FUN_01141780;
     f->restorefn = (void*)&FUN_01141920;
-    f->f2c = (void *)(FindStream(FUN_01140a00(patch->f18)));
+    f->f2c = (void *)(FindStream(F_01140a00(patch->f18)));
     f->decoder->f08 = 0;
     f->f20 = 0;
     f->f24 = 0;
     f->b34 = (uint8_t)patch->f08;
     f->f30 = 0;
     f->f28 = 0;
-    f->b35 = FUN_01140a20(patch->f18);
+    f->b35 = (uint8_t)F_01140a20(patch->f18);
 }
 
 // Globals this file owns

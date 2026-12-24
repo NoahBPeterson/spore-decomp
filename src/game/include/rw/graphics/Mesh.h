@@ -27,6 +27,7 @@ class Mesh : public rw::graphics::EmbeddedMesh /* +0x0 */ {
   static void Refix(void *, void *, rw::core::arena::ArenaIterator *);   // dev only
   static unsigned int Fixup(void *, rw::core::arena::ArenaIterator *);   // dev only
   static void Destruct(void *);                                          // dev only
+  void SetNumIndices(unsigned int);                                      // 0x011f96b0
   static void RegisterArenaWriteCallbacks();                             // dev only
   static void D3D9ResetStreams();                                        // dev only
   void DispatchAgain() const;                                            // dev only

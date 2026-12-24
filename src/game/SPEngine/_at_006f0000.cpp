@@ -11,6 +11,8 @@
 #include "EA/IO/StreamAdapter.h"
 #include "game/types.h"
 #include "SP/cViewer.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "rw/math/fpu/VectorTemplates.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char  g_15342b0;   // 0x15342b0
@@ -35,14 +37,15 @@ struct GfxConst {  // defined in SPEngine/_at_00770000.cpp
 };
 
 // ---- items of slice s006f3410 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl EASTL_allocator_allocate(unsigned size, const char* name, int a, int b,
-                                       const char* file, int line);                 // 0xf473a0
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
 extern "C" char  g_15342b0;   // 0x15342b0
 extern "C" char  g_1619530;   // 0x1619530
 static inline void** Vt(void* p) { return *(void***)p; }
 struct cViewer {
-    void f4be0(void* p, int a);           // 0x7c4be0
+    void f4be0(void* p, int a)
+    {
+        ((SP::cViewer*)this)->SetRenderTarget(*(const SP::cRenderTargetRectID*)p, a != 0);
+    }
 };
 class cRenderInstanceSet {
 public:
@@ -107,8 +110,12 @@ struct cGraphicsHash {
 // ---- items of slice s006f3410 end
 
 // ---- items of slice s006f43e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  cSPMatrix3_Assign(void* self, const void* src);   // 0x0041cb40
-extern "C" unsigned SP_ColorRGBAToU32(float* rgba);     // 0x004580c0
+__forceinline void cSPMatrix3_Assign(float* self, const float* src)
+{
+    typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
+    ((Matrix33*)self)->Assign(*(const Matrix33*)src);
+}
+unsigned int ColorRGBAToU32(const float* c);             // 0x004580c0
 float g_CameraPosX = 0.0f;   // 0x16194f8 camera position x
 float g_CameraPosY = 0.0f;   // 0x16194fc camera position y
 float g_CameraPosZ = 0.0f;   // 0x1619500 camera position z
@@ -130,8 +137,6 @@ extern "C" char  __cdecl FUN_006ddcc0(int a, int b, void* c, void* d) throw(...)
 void  __cdecl FUN_006ddd10(int a, void* b);
 void  __cdecl FUN_00921440(void* out, unsigned a, unsigned b, int c);
 void* __cdecl FUN_011f1120();
-void* __cdecl operator_new_graphics(unsigned n, const char* name, int a, int b,
-                                    const char* file, int line);
 static inline void* CallSlot0(void* p, int slot) {
     return ((void* (__thiscall*)(void*))Vt(p)[slot])(p);
 }
@@ -640,8 +645,6 @@ void  __cdecl Destroy78(Elem78* first, Elem78* last);                           
 // ---- items of slice s006f9250 end
 
 // ---- items of slice s006fc540 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_00f473a0(unsigned int n, const char* name, int flags, unsigned debugFlags,
-                              const char* file, int line);               // 0x00f473a0 eastl allocator
 extern "C" void* FUN_00847ff0(void*, void*, void*);                      // 0x00847ff0 range move
 extern "C" void  FUN_006fd220(void*, unsigned, const void*);             // 0x006fd220 construct range
 extern "C" void  FUN_006fd170(void*, void*, void*, void*, void*);        // 0x006fd170
@@ -827,7 +830,7 @@ struct VsTableRec {                 // 0x44 SP::cVertexFragmentInfo
 };
 extern VsTableRec g_fragTable[0x100];   // 0x1624710
 static void* AllocGraphics_s006f_f170(unsigned n) {
-    return FUN_00f473a0(n, "Graphics", 0, 0, "allocator.h", 0xd1);
+    return operator new[](n, "Graphics", 0, 0, "allocator.h", 0xd1);
 }
 struct TempString {
     char* mpBegin;                  // +0x00
@@ -860,12 +863,15 @@ struct VertexCtx {
 // ---- items of slice s006ff170 end
 
 // ---- migrated from slice s006f1770 (SP::cEffectsRenderer helpers) ------------
+unsigned int EffectsResources(void);                                                  // 0x0067ddf0
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    void DoInsertValue(unsigned* position, const unsigned& value);                     // 0x004558a0
+};
+
 namespace port_006f1770 {
 
 #pragma intrinsic(_InterlockedDecrement, _InterlockedExchange, _InterlockedIncrement, _InterlockedExchangeAdd)
 
-void* __cdecl EAAllocate(unsigned int n, const char* name, int flags, int align, const char* file, int line); // 0xf473a0
-extern "C" void* __cdecl FUN_0067ddf0();   // 0x0067ddf0
 extern unsigned gKeyHigh;          // 0x01533f68
 
 static const char kAllocatorFile[] =
@@ -1099,7 +1105,7 @@ template<class T>
 struct evec2 {
     T* mpBegin; T* mpEnd; T* mpCapacity; char mAllocator[4];
     void push_back(const T& v) { if (mpEnd < mpCapacity) ::new(mpEnd++) T(v); else DoInsertValue(mpEnd, v); }
-    void DoInsertValue(T* pos, const T& v);
+    void DoInsertValue(T* pos, const T& v) { ((SpUIntVector*)this)->DoInsertValue((unsigned*)pos, *(const unsigned*)&v); }
 };
 struct Owner23d0 {
     char pad0[0x60];
@@ -1127,7 +1133,7 @@ static __forceinline ResSub** LookupSlotByKey(unsigned key)
 {
     Key8Bits kb;
     kb.q = (unsigned long long)key | ((unsigned long long)gKeyHigh << 32);
-    ResOwnerB* owner = (ResOwnerB*)FUN_0067ddf0();
+    ResOwnerB* owner = (ResOwnerB*)EffectsResources();
     return owner->FindOrInsert(&kb.k);
 }
 
@@ -1261,7 +1267,6 @@ bool EffectsRenderer::ClearAll()
 // 0x006f2510: the same code as 0x0091af40, for the type used here.
 // ---------------------------------------------------------------------------
 namespace port_006f2510 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
 extern const char kAllocatorName[];
 extern const char kAllocatorFile[];
@@ -1361,7 +1366,7 @@ __declspec(noinline) InsertResult Map::DoInsertValue(const Pair& value, InsertTa
     if (!pNode) {
         unsigned   nNewCount;
         const bool bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1, &nNewCount);
-        Node* const pNodeNew = (Node*)Allocate(sizeof(Node), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        Node* const pNodeNew = (Node*)operator new[](sizeof(Node), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
         if (&pNodeNew->mValue)
             new (&pNodeNew->mValue) Pair(value);
         pNodeNew->mpNext = 0;
@@ -1397,12 +1402,11 @@ namespace eastl { extern void* gpEmptyBucketArray[]; }
 // 0x006f2fb0  EA::Swarm::cResourcesBase::cResourcesBase (byte-exact only in its slice).
 // 0x006f31b0  cEffectsResources31b0 constructor (byte-exact only in its slice).
 // 0x006f3290 / 0x006f32e0 / 0x006f33d0  effect-state helpers (byte-exact only in their slice).
+namespace SP {
+class cPropertyList;
+bool GetPropertyAsFloatArray(const cPropertyList* list, unsigned id, int* count, float** out);  // 0x006a08b0
+}
 namespace port_006f2710 {
-extern "C" void ::operator delete[](void* p);                          // 0x00f47380
-void* EAAllocate(unsigned int n, const char* name, int flags, int align,
-                 const char* file, int line);                                // 0x00f473a0
-extern "C" bool GetPropertyAsFloatArray(void* p, unsigned id, int* count,
-                                         void** out);                         // 0x006a08b0
 void __stdcall FreeChainsA(void** buckets, unsigned count);                  // 0x006f2270
 void __stdcall FreeChainsB(void** buckets, unsigned count);                  // 0x006f22c0
 void __stdcall FreeChainsC(void** buckets, unsigned count);                  // 0x006f2430
@@ -1497,7 +1501,7 @@ struct SurfaceTable_s006f2fb0 : HtTable_s006f2fb0 {
         mElementCount = 0;
         mNextResize = 0;
         if (nBucketCount > 0)
-            mBuckets = (void**)EAAllocate(nBucketCount * sizeof(void*), "EASTL", 0, 0, 0, 0);
+            mBuckets = (void**)operator new[](nBucketCount * sizeof(void*), "EASTL", 0, 0, 0, 0);
     }
     ~SurfaceTable_s006f2fb0() {
         FreeChains(mBuckets, mBucketCount);
@@ -1519,7 +1523,7 @@ struct MapTable_s006f2fb0 : HtTable_s006f2fb0 {
         mElementCount = 0;
         mNextResize = 0;
         if (nBucketCount > 0)
-            mBuckets = (void**)EAAllocate(nBucketCount * sizeof(void*), "EASTL", 0, 0, 0, 0);
+            mBuckets = (void**)operator new[](nBucketCount * sizeof(void*), "EASTL", 0, 0, 0, 0);
     }
     ~MapTable_s006f2fb0() {
         FreeChains(mBuckets, mBucketCount);
@@ -1542,7 +1546,7 @@ struct cResourcesBase_s006f2fb0 {
     cResourcesBase_s006f2fb0();
 };
 // @ 0x006f2e80
-cResourcesBase_s006f2fb0::~cResourcesBase_s006f2fb0()
+__declspec(noinline) cResourcesBase_s006f2fb0::~cResourcesBase_s006f2fb0()
 {
 }
 
@@ -1551,11 +1555,10 @@ struct cEffectsResources_s006f2f70 {
     char  pad0[0x44];
     void* mpSecA;              // +0x44
 };
-extern "C" void __fastcall BaseDtor2f70(void* this_);   // 0x006f2e80
 void __fastcall Dtor2f70(cEffectsResources_s006f2f70* this_)
 {
     this_->mpSecA = (void**)kRefCountBaseVtbl;
-    BaseDtor2f70(this_);
+    ((cResourcesBase_s006f2fb0*)this_)->cResourcesBase_s006f2fb0::~cResourcesBase_s006f2fb0();
 }
 
 
@@ -1702,7 +1705,7 @@ void __cdecl ApplyStateFromProperty(void* propList, float threshold)
 {
     int count;
     float* arr;
-    if (!GetPropertyAsFloatArray(propList, 0x1524f2e, &count, (void**)&arr) || count <= 0)
+    if (!SP::GetPropertyAsFloatArray((const SP::cPropertyList*)propList, 0x1524f2e, &count, &arr) || count <= 0)
     {
         ResetEffectStates();
         return;
@@ -1992,7 +1995,7 @@ struct GraphicsHashNode { unsigned short mKey; unsigned short mPad2; unsigned in
 void cGraphicsHash::Resize(unsigned int newSize)
 {
     unsigned int bytes = newSize * 4;
-    GraphicsHashNode** pNew = (GraphicsHashNode**)EASTL_allocator_allocate(bytes + 4, "Graphics", 0, 0,
+    GraphicsHashNode** pNew = (GraphicsHashNode**)operator new[](bytes + 4, "Graphics", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
         0xd1);
     memset(pNew, 0, (size_t)bytes);
@@ -2093,7 +2096,7 @@ void __fastcall FUN_006f4b90(char* self, void* state, unsigned a, float b, float
         col[1] = c * kByteToUnitFloat;
         col[2] = d * kByteToUnitFloat;
         col[3] = e * kByteToUnitFloat;
-        unsigned packed = SP_ColorRGBAToU32(col);
+        unsigned packed = ColorRGBAToU32(col);
         base->d[0x00 / 4] = packed;   // placeholder overwritten below by rgba store
         // The original writes the packed colour to 0x00,0x24,0x3c,0x54 of the state block.
         base->d[0x00 / 4] = packed;
@@ -2115,7 +2118,7 @@ void __fastcall FUN_006f4b90(char* self, void* state, unsigned a, float b, float
 // @ 0x006f5260
 void __fastcall FUN_006f5260(char* self, unsigned a2, int a3, unsigned a4, void** params)
 {
-    void* raw = operator_new_graphics(0x174, "Graphics", 0, 0, 0, 0);
+    void* raw = operator new[](0x174, "Graphics", 0, 0, 0, 0);
     void* viewer;
     if (raw == 0)
         viewer = 0;
@@ -2291,7 +2294,7 @@ struct ByteVector_006f8710 {
     {
         uint8_t* result = 0;
         if (count != 0)
-            result = (uint8_t*)EASTL_allocator_allocate(count, "Graphics", 0, 0,
+            result = (uint8_t*)operator new[](count, "Graphics", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
         return result;
     }

@@ -19,11 +19,22 @@ struct System_s0112_ce20 {  // defined in plugins/sndplayer1.cpp
     rw::audio::core::DecoderRegistry_s0112_ce20* GetDecoderRegistry();  // 0x0112dc80
 }; } } }
 namespace rw { namespace audio { namespace core {
-class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp
+class TimerHandle_01138ec0 {  // defined in plugins/sndplayer1.cpp
 public:
-    rw::audio::core::PlugIn_s0112_ce20* Initialize_SndPlayer1();  // 0x0112dbb0
+    rw::audio::core::TimerHandle_01138ec0* Initialize_SndPlayer1();  // 0x0112dbb0
 }; } } }
 #pragma intrinsic(_ReadWriteBarrier)
+
+namespace s0112be40 {
+struct System {  // defined in Havok/_at_01120000.cpp
+    void Lock();     // 0x0112c600
+    void Unlock();   // 0x0112c620
+}; }
+namespace rw { namespace audio { namespace core {
+class SlotPool {  // defined in cmn/_at_01140000.cpp
+public:
+    unsigned char AddSlot(void* data, int state, unsigned char channel, int length, int offset, unsigned char flags);  // 0x0114c8c0
+}; }}}
 
 // Definition in cmn/_at_01133ed0_b.cpp (spelled as its definer spells it).
 extern "C" int __fastcall FUN_01133ed0(char* self, int edx_unused, int a4); // 0x1133ed0
@@ -43,10 +54,7 @@ struct SlotPool {
     void     PlugInInit16();                 // 0x114f4f0  PlugIn::Initialize<Pan3D>
     bool     AddTimer(void*, void*, void*, const char*, int, int); // 0x112d8e0
     void     RemoveTimer(void*);             // 0x112dad0
-    void     SysLock();                      // 0x112c600
-    void     SysUnlock();                    // 0x112c620
     void*    DecoderFactory(void*, uint8_t, int, void*); // 0x1133fc0
-    uint32_t AddSlot(void*, int, int, int, int, int); // 0x114c8c0
     void     Ctor1153b00();                  // 0x1153b00
     void     Ctor11546f0();                  // 0x11546f0
     void     Ctor11547b0();                  // 0x11547b0
@@ -129,7 +137,7 @@ bool SlotPool::FUN_0113bb90(int param_2)
         uint8_t* slot = (uint8_t*)((char*)this + 0x4c + (uint32_t)cur * 0xc);
         W(slot, 4) = 0;
         B(slot, 9) = 1;
-        uint8_t ok = (uint8_t)((SlotPool*)W(this, 0x148))->AddSlot((void*)W(got, 8), W(got, 0),
+        uint8_t ok = (uint8_t)((rw::audio::core::SlotPool*)W(this, 0x148))->AddSlot((void*)W(got, 8), W(got, 0),
                                                               param_2 != 1, 0, 0, 0);
         B(slot, 8) = ok;
         W(feed, 0) += W(got, 0);
@@ -169,10 +177,10 @@ struct PlayerDecoder_0113bc60 {
 bool SlotPool::FUN_0113bc60()
 {
     PlayerDecoder_0113bc60* const player = (PlayerDecoder_0113bc60*)this;
-    SlotPool* const system = (SlotPool*)player->mpSystem;
+    s0112be40::System* const system = (s0112be40::System*)player->mpSystem;
     Feed_0113bc60* const feed = player->mpFeed;
     bool ok = false;
-    system->SysLock();
+    system->Lock();
     DecoderRegistry_0113bc60* const registry = (DecoderRegistry_0113bc60*)player->mpSystem->GetDecoderRegistry();
     void* const name = g_tbl_014bb508[feed->mnFormat];
     DecoderInfo_0113bc60* const info = registry->Find(name);
@@ -182,14 +190,12 @@ bool SlotPool::FUN_0113bc60()
         FUN_0113bb90(1);
         ok = true;
     }
-    system->SysUnlock();
+    system->Unlock();
     return ok;
 }
 
 // @ 0x0113bcf0
 // Lifted from retail's machine code (match/slices/s0113bcf0): the start-playback record handler.
-struct C_0113bc60 { void FUN_0113bc60(); };
-
 extern "C" int __cdecl FUN_0113bcf0(int a4)
 {
     int t1001;
@@ -213,7 +219,7 @@ extern "C" int __cdecl FUN_0113bcf0(int a4)
     *(unsigned char*)((char*)(t1004) + 4) = (unsigned char)(t1005);
     t1006 = (int)(*(unsigned char*)((char*)(t1001) + 338));
     if (t1006 == (int)4 || t1006 == (int)0) {
-        ((C_0113bc60*)(t1001))->FUN_0113bc60();
+        ((SlotPool*)(t1001))->FUN_0113bc60();
     }
     t1010 = (int)((int)20);
     return (int)(t1010);
@@ -255,15 +261,20 @@ extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 class TimerHandle_0113cbf0 { public:
     int mData[6];
-    TimerHandle_0113cbf0();   // 0x0112dbb0
+    TimerHandle_0113cbf0()   // 0x0112dbb0 (the same code as PlugIn::Initialize<SndPlayer1>)
+    {
+        ((rw::audio::core::TimerHandle_01138ec0*)this)->Initialize_SndPlayer1();
+    }
 };
-struct TimerManager_s00a168c0 {
+namespace rw { namespace audio { namespace core {
+class TimerManager_s00a168c0 {  // defined in cmn/timermanager.cpp
+public:
     int mnField00;
     bool AddTimer(TimerHandle_0113cbf0 *handle, void *callback, void *user, char const *name, int first, unsigned char second);   // 0x0112d8e0
-};
+}; }}}
 struct System_0113be10 {
     char mPad00[0x60];
-    TimerManager_s00a168c0 mScheduler;   // +0x60
+    rw::audio::core::TimerManager_s00a168c0 mScheduler;   // +0x60
     char mPad64[0x5c];
     float mfRate;                    // +0xc0
 };

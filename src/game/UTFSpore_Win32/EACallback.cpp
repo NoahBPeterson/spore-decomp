@@ -9,7 +9,6 @@
 #include "EA/Thread/Thread.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern void EA_operator_delete_cdecl(void* p);
 namespace EA { namespace CallbackSystem {
 struct CallbackProcessor;   // forward (removed when 0x929f80/0x92a220 stop being verbatim)
 inline CallbackProcessor* ProcFor(int proc);
@@ -39,10 +38,7 @@ inline CallbackProcessor* ProcFor(int proc)
     return p;
 }
 } }
-// manual: EA_operator_delete_cdecl is reached only by the verbatim 0x929a70 and is declared nowhere in this TU
-extern void EA_operator_delete_cdecl(void* p);
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-void  EA_operator_delete_cdecl(void* p);
 extern "C" unsigned g_timeNone;                                // 0x143e340
 namespace EA {
 namespace Thread {
@@ -176,7 +172,7 @@ struct EntryVec {
     ~EntryVec()
     {
         if (b && ((int*)b)[-1] != 0) {
-            EA_operator_delete_cdecl(b);
+            operator delete[](b);
         }
     }
     void erase(Entry* first, Entry* last)
@@ -285,8 +281,8 @@ struct IRefCount_s00929a70 { virtual void AddRef() = 0; virtual void Release() =
 struct Callback_s00929a70;
 struct CallbackProcessor_s00929a70;
 
-extern CallbackProcessor_s00929a70* g_pProcA_s00929a70;
-extern CallbackProcessor_s00929a70* g_pProcB_s00929a70;
+CallbackProcessor_s00929a70* g_pProcA_s00929a70 = 0;  // 0x01668eec
+CallbackProcessor_s00929a70* g_pProcB_s00929a70 = 0;  // 0x01668ef0
 
 typedef void (__cdecl* CallbackFn_s00929a70)(void*, int, int);
 void CallbackCancel_s00929a70(Callback_s00929a70* cb);
@@ -368,7 +364,6 @@ namespace mig_00929e00 {
 struct IRefCount_s00929e00 { virtual void AddRef() = 0; virtual void Release() = 0; };
 struct Callback_s00929e00;
 typedef void (__cdecl* CallbackFn_s00929e00)(void*, int, int);
-void CallbackCancel_s00929e00(Callback_s00929e00* cb);
 
 struct Callback_s00929e00 {
     int mProc; int mTimeType; int mPeriod; int mJitter;
@@ -385,7 +380,7 @@ struct Callback_s00929e00 {
     }
     void Set(CallbackFn_s00929e00 fn, void* ctx, IRefCount_s00929e00* obj) {
         if (fn == 0) {
-            mpFn = (CallbackFn_s00929e00)CallbackCancel_s00929e00;
+            mpFn = (CallbackFn_s00929e00)mig_00929a70::CallbackCancel_s00929a70;
             mpCtx = this;
         } else {
             mpFn = fn;

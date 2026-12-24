@@ -27,6 +27,7 @@ using rw::math::vpu::Vector2;
 #include "EA/Swarm/cBoundingBox.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
+#include "EA/Random/RandomLinearCongruential.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
@@ -34,12 +35,6 @@ struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
-namespace EA {
-namespace Random {
-struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    double RandomDoubleUniform();  // 0x009360d0
-    unsigned int RandomUint32Uniform(unsigned int);  // 0x00a68fb0
-}; } }
 namespace SP {
 struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
     void RotateZ(float);  // 0x007d1ac0
@@ -233,8 +228,12 @@ struct cTransform {                     // 0x38 bytes (== cSPTransform)
 
     // out of line in the original
     void Assign(const void* pSrc);      // 0x00537DC0 (cSPTransformOps::Assign)
-    void Transform(Vector3& v) const;   // 0x007CDEE0
-    void InverseTransformPoint(Vector3& v) const;   // 0x007CDA70
+    __forceinline void Transform(Vector3& v) const {               // 0x007CDEE0
+        ((GroundCoverTransform*)this)->TransformVectorByMatrix((float*)&v);
+    }
+    __forceinline void InverseTransformPoint(Vector3& v) const {   // 0x007CDA70
+        ((const EA::Swarm::cTransform*)this)->BackTransformPoint((rw::math::fpu::Vector3Template<float, 0>&)v);
+    }
 
     // row 0 is written as two statements so /fp:fast keeps the original ((r10*y + r20*z) + x*r00)
     // summation order (the binary does); rows 1 and 2 are plain left-to-right sums.
@@ -354,7 +353,7 @@ extern "C" Vector3 FUN_007cdbe0(const cBoundingBox& box);                  // ra
 extern "C" Vector3 FUN_00a816d0(const cBoundingBox& box);                  // random point in an ellipsoid
 extern "C" Vector3 FUN_00a817c0(const cBoundingBox& box, float width);     // random point on a torus
 extern "C" double  FUN_007cdb90(const Vector2& range);                     // random float of a pair
-extern "C" void    FUN_00705290(Vector3* dst, const Vector4* src);         // component-wise colour mul
+void MulVec3(rw::math::fpu::Vector3Template<float, 0>* dst, const rw::math::fpu::Vector3Template<float, 0>* src);   // 0x00705290: component-wise colour mul
 class cDistributeEffectOld {
 public:
     uint32_t      mPad00[32];           // +0x00
@@ -2877,7 +2876,7 @@ bool UpdateParticle(cParticle* particle, float dt, const cParticlesDescription* 
                 Vector4 color;
                 effect->mEmitColorMap->ColorAlpha(&color, p);
                 particle->mAlpha *= color.w;
-                FUN_00705290(&particle->mColor, &color);
+                MulVec3((rw::math::fpu::Vector3Template<float, 0>*)&particle->mColor, (const rw::math::fpu::Vector3Template<float, 0>*)&color);
             }
         }
 

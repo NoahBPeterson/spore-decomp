@@ -4,7 +4,6 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_014ab18c[];  // 0x014ab18c rw::audio::core::SubMix vtable
-extern "C" char g_014ab19c[];  // 0x014ab19c "rw::audio::core::SubMix::mpSubMixBuffer"
 
 #include "game/types.h"
 #include "rw/audio/core/SubMix.h"
@@ -41,7 +40,7 @@ bool __cdecl FUN_01137590(int* param_1, int* param_2)
 	}
 	uint32_t size = (uint32_t)*(uint8_t*)((char*)param_1 + 0x21) << 10;
 	*(uint16_t*)(param_1 + 0x23) = 0;
-	void* buf = ((rw::audio::core::System*)*(int*)((char*)param_1 + 4))->Alloc(size, g_014ab19c, 0x80, 0);
+	void* buf = ((rw::audio::core::System*)*(int*)((char*)param_1 + 4))->Alloc(size, "rw::audio::core::SubMix::mpSubMixBuffer", 0x80, 0);
 	param_1[9] = (int)buf;
 	if (buf == 0)
 		return 0;

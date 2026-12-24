@@ -158,15 +158,15 @@ void RemoveArtifact(void* pPlanetSlot, const Vec3& pos, uint32_t nNounId);
 static inline SP::cSPUIEventLog* EventLog() { return (SP::cSPUIEventLog*)SP::EventLog(); }
 
 // Cross-file definitions, spelled exactly as the files that define them do.
-struct W3 { int x, y, z; };
-struct cArtifact_s00ad_2620 { W3 FUN_00ad2620(); };    // 0x00ad2620, defined in SmallFunctions.cpp
+struct Key_s0107_1a00 { int x, y, z; };
+struct cArtifact_s00ad_2620 { Key_s0107_1a00 FUN_00ad2620(); };    // 0x00ad2620, defined in SmallFunctions.cpp
 void** __fastcall ReleaseRefMember(void** self);       // 0x00c463d0, defined in SPMission.cpp
 struct cDescNode;
 struct cDescTree { void Free(cDescNode* pNode); };     // 0x00e4b990, defined in SPAppData.cpp
 // ---- items of slice s0107c1e0 end
 
 // ---- items of slice s0107c4b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_BoolVecBuf[2];      // 0x01667bac: static storage of a fixed_vector<bool,1>
+extern wchar_t gEmptyString16[1];  // 0x01667bac: shared empty storage, used here by a fixed_vector<bool,1>
 extern char g_BoolVecDefault[];   // 0x013ec47c: default (empty) vector<bool> prototype
 extern char g_ConnName[];      // 0x0149c750
 void __cdecl operator delete[](void*);
@@ -219,10 +219,10 @@ virtual void v10();
 Dispatcher* GetDispatcher();   // FUN_00b3d240
 static inline void MakeA(BoolVec& v)
 {
-    char* p = g_BoolVecBuf;
+    char* p = (char*)gEmptyString16;
     v.b = p; v.cap = p + 1;
     memcpy(p, g_BoolVecDefault, (size_t)0);
-    *(v.e = g_BoolVecBuf) = 0;
+    *(v.e = (char*)gEmptyString16) = 0;
 }
 static inline void MakeB(BoolVec& v)
 {
@@ -433,16 +433,27 @@ struct Avatar_0107bf40 {
     Spatial_0107bf40 mSpatial;            // +0xc0
 };
 struct Hud_0107bf40 {
-    bool IsActive();                // 0x00a98020
+    __forceinline bool IsActive() { return ((cHud_s00a9_8020*)this)->IsActive(); }
     Avatar_0107bf40* GetAvatar();         // 0x00ff0420
 };
+namespace SP {
+struct IMessageData;
+class cCreatureModeInputStrategy_s00d3_5190 {   // defined in SPCreatureInputStrategy.cpp
+public:
+    virtual bool HandleMessage(unsigned int message, IMessageData* data);   // 0x00d35190
+};
+}
 // HandleMessage belongs to the handler base at +0x48 of the strategy: +0xd4 here is mpCollectingArtifact at +0x11c.
 struct Handler_0107bf40 {
     uint32_t pad00[0xd4 / 4];
     AutoRefCount_s0107_b260<Artifact_0107bf40> mpCollectingArtifact;
-    bool HandleBaseMessage(uint32_t message, Event_0107bf40* event);   // 0x00d35190
+    __forceinline bool HandleBaseMessage(uint32_t message, Event_0107bf40* event)   // 0x00d35190
+    {
+        return ((SP::cCreatureModeInputStrategy_s00d3_5190*)this)
+            ->SP::cCreatureModeInputStrategy_s00d3_5190::HandleMessage(message, (SP::IMessageData*)event);
+    }
 };
-extern const float gCollectDistance_0107bf40;   // 0x01473c70
+extern float kScale10;                          // 0x01473c70 (10.0f): collect distance
 inline Castable_0107bf40* CastTo_0107bf40(Castable_0107bf40* object, uint32_t type) { return object ? (Castable_0107bf40*)object->Cast(type) : 0; }
 
 // @ 0x0107bf40
@@ -466,7 +477,7 @@ bool cWalkAroundInputStrategy_s0107_b260::HandleMessage(uint32_t nMessage, cTool
             if ((void*)artifact == (void*)noun) {
                 const Vec3_0107bf40& avatarPosition = ((Hud_0107bf40*)GetHud())->GetAvatar()->mSpatial.GetPosition();
                 const Vec3_0107bf40 offset = artifact->mSpatial.GetPosition() - avatarPosition;
-                if ((float)sqrt((double)((offset.z * offset.z + offset.y * offset.y) + offset.x * offset.x)) < gCollectDistance_0107bf40) {
+                if ((float)sqrt((double)((offset.z * offset.z + offset.y * offset.y) + offset.x * offset.x)) < kScale10) {
                     ((Handler_0107bf40*)this)->mpCollectingArtifact = artifact;
                     ((Handler_0107bf40*)this)->mpCollectingArtifact.mpObject->mCollectTime = 1.0f;
                     return true;
@@ -515,8 +526,8 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                     }
                     else if (eState == 5)
                     {
-                        W3 posW3 = ((cArtifact_s00ad_2620*)pNoun)->FUN_00ad2620();
-                        Vec3 pos = *(Vec3*)&posW3;
+                        Key_s0107_1a00 posKey = ((cArtifact_s00ad_2620*)pNoun)->FUN_00ad2620();
+                        Vec3 pos = *(Vec3*)&posKey;
                         CreateMultiDeliveryObject(pos, (CToolRef*)ReleaseRefMember((void**)&tool.mpTool));
                         if (tool.mpTool != 0)
                             SpaceGameGet()->GetPlayerInventory()->UseTool(tool.mpTool, 0, 1);
@@ -525,8 +536,8 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
                     }
                     else
                     {
-                        W3 posW3 = ((cArtifact_s00ad_2620*)pNoun)->FUN_00ad2620();
-                        Vec3 pos = *(Vec3*)&posW3;
+                        Key_s0107_1a00 posKey = ((cArtifact_s00ad_2620*)pNoun)->FUN_00ad2620();
+                        Vec3 pos = *(Vec3*)&posKey;
                         CToolRef* pToolOut = (CToolRef*)ReleaseRefMember((void**)&tool.mpTool);
                         if (((cSPToolManager*)SP::ToolManager())->CreateToolFromToolID((Key const*)&pos, (cSPSpaceToolData_s0104_e060**)pToolOut))
                         {

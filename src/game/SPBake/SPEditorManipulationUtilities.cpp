@@ -511,7 +511,7 @@ struct BlockVector {   // eastl::vector<EA::AutoRefCount<cSPEditorBlock>, sp_vec
 }
 namespace SP {
 class EditorPart {
-public:
+public: void F_43bf90(unsigned int, bool);
     virtual void v00();
     virtual int AddRef();                                                // +0x04
     virtual int Release();                                               // +0x08
@@ -4505,7 +4505,7 @@ class cSPEditorModel_s0048_6910 { public:
 };
 }
 namespace SP {
-class IMessageManager { public:
+class IMessageManager { public: bool HasZeroKey(int);
     virtual void _v0();
     virtual int Release();
     char pad0[0x28 - 4];
@@ -16220,3 +16220,33 @@ rwVec3 sNegX;   // 0x015d60d8
 LimbVectorData g_UpAxis_s0049_b340;   // 0x015d6370
 Matrix33Const g_DefaultMatrix;   // 0x015d63a8
 cSPVector3_s0049_42b0 g_SymmetryAxis;   // 0x015d63f4
+
+// Forwarders: the calls above reach each function through this file's views of its classes.
+struct IObjV;
+struct LimbMatrix;
+struct Vector3_s0041ddb0;
+struct XformMsg { XformMsg(); };
+struct D_s004b5690 { void push_back_fixed(cSPVector3 const &); };
+float Dot3_s00cb2770(Vec3_s00cb2770 const *, Vec3_s00cb2770 const *);   // 0x00455cc0
+void RecordEvent2(unsigned int, unsigned int);
+__forceinline EditorVec3::EditorVec3(EditorVec3 const & a0) { ((Vec3_s00cb2770&)*this).Vec3_s00cb2770::Vec3_s00cb2770((Vec3_s00cb2770 const&)a0); }
+__forceinline RwVec3::RwVec3(RwVec3 const & a0) { ((Vec3_s00cb2770&)*this).Vec3_s00cb2770::Vec3_s00cb2770((Vec3_s00cb2770 const&)a0); }
+__forceinline RwVec3_s00491b40::RwVec3_s00491b40(RwVec3_s00491b40 const & a0) { ((Vec3_s00cb2770&)*this).Vec3_s00cb2770::Vec3_s00cb2770((Vec3_s00cb2770 const&)a0); }
+__forceinline Matrix3_s00491b40 & Matrix3_s00491b40::Assign(Matrix3_s00491b40 const & a0) { return (Matrix3_s00491b40&)((rw::math::fpu::Matrix33Template<float, 0>&)*this).Assign((rw::math::fpu::Matrix33Template<float, 0> const&)a0); }
+__forceinline rwVec3 * Vec3Normalize(rwVec3 * a0, rwVec3 const * a1) { return &(rwVec3&)*::Vector3_Normalize(&(cSPVector3&)*a0, &(cSPVector3 const&)*a1); }
+__forceinline V3_s004a_89e0b * VecNormalize_89e0(V3_s004a_89e0b * a0, V3_s004a_89e0b const * a1) { return &(V3_s004a_89e0b&)*::Vector3_Normalize(&(cSPVector3&)*a0, &(cSPVector3 const&)*a1); }
+__forceinline void Vector3_Normalize(Vector3 * a0, Vector3 const * a1) { ::Vector3_Normalize(&(cSPVector3&)*a0, &(cSPVector3 const&)*a1); }
+__forceinline bool cSPEditorBlock_s00491b40::IsSnapFlagSet(int a0) { return ((SP::IMessageManager&)*this).HasZeroKey(a0); }
+__forceinline void TransformSource::AddChild(TransformSource * a0) { ((SP::IMessageManager&)*this).AddChildBlock(&(SP::IMessageManager&)*a0); }
+__forceinline void cSPEditorBlock::AddChild(Tracker * a0) { ((SP::IMessageManager&)*this).AddChildBlock(&(SP::IMessageManager&)*a0); }
+__forceinline void cSPEditorBlock_s004a4d60::SetModelBit(unsigned int a0, bool a1) { ((SP::EditorPart&)*this).F_43bf90(a0, a1); }
+__forceinline V3_s004a_89e0b * VecCross_89e0(V3_s004a_89e0b * a0, V3_s004a_89e0b const * a1, V3_s004a_89e0b const * a2) { return &(V3_s004a_89e0b&)*::Cross(&(cSPVector3&)*a0, &(cSPVector3 const&)*a1, &(cSPVector3 const&)*a2); }
+__forceinline float VecDot3_89e0(V3_s004a_89e0b const * a0, V3_s004a_89e0b const * a1) { return ::Dot3_s00cb2770(&(Vec3_s00cb2770 const&)*a0, &(Vec3_s00cb2770 const&)*a1); }
+__forceinline bool IsNAN_481f00(float const * a0) { return ::IsNAN(a0); }
+__forceinline void UpdateModelPaint(cSPEditorBlockModel * a0, float a1) { ::MoveHandle(&(HolderA&)*a0, a1); }
+__forceinline unsigned int Deque4::GetSize() const { return ((SP::deque<SP::cSPEditorPart *>&)*this).GetSize(); }
+__forceinline void Wrapper_004aa100::Init_004ab1c0(int a0, int a1) { ((DequeHead&)*this).BuildLimb(a0, a1); }
+__forceinline void DequeHead::DequeAlloc(unsigned int a0) { ((cCoordArray&)*this).DequeAlloc(a0); }
+__forceinline cSPEditorBlock_s00491b40 * cSPEditorModel_s00491b40::GetBlock(int a0) { return &(cSPEditorBlock_s00491b40&)*((SP::cSPEditorModel&)*this).GetBlock(a0); }
+__forceinline cSPEditorBlock_s004a4d60 * cSPEditorModel_s004a4d60::GetBlock(int a0) { return &(cSPEditorBlock_s004a4d60&)*((SP::cSPEditorModel&)*this).GetBlock(a0); }
+__forceinline SP::cSPEditorBlock_s0048ca10 * SP::cSPEditorModel_s0048ca10::GetPart(int a0) { return &(SP::cSPEditorBlock_s0048ca10&)*((SP::cSPEditorModel&)*this).GetBlock(a0); }

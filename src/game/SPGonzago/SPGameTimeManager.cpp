@@ -188,7 +188,7 @@ struct Stopwatch {
         mnTotalElapsedTime = 0;
     }
 };
-extern Stopwatch sBaseTimer;                                  // 0167e908
+Stopwatch sBaseTimer;                                         // 0167e908
 struct cGonzagoSubsystemBase {
     virtual int  AddRef();                  // 0x00c6a960
     virtual int  Release();                 // 0x007b86e0
@@ -214,9 +214,12 @@ struct cGonzagoSubsystemBase {
 struct cRefCountBase { virtual ~cRefCountBase(); int mnRefCount; };
 struct MessageServer { virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3(); virtual void m4();
                        virtual void Post(unsigned msgId, int data, int flag); };
-MessageServer* __cdecl GetMessageServer();                    // 00883860
+namespace EA { namespace Messaging { class Server; } }
+namespace SP { EA::Messaging::Server* MessageServer(); }      // 0x0067dcc0
+__forceinline MessageServer* GetMessageServer() { return (MessageServer*)SP::MessageServer(); }
 struct AppSystemObj;
-AppSystemObj* __cdecl SP_AppSystem();                         // 0067dd00
+namespace SP { class cIAppSystem; cIAppSystem* AppSystem(); }   // 0x0067dd00
+__forceinline AppSystemObj* SP_AppSystem() { return (AppSystemObj*)SP::AppSystem(); }
 #include "SP/cGameTimeManager.h"
 struct RBNode;
 RBNode * RBTreeIncrement(RBNode *);
@@ -325,7 +328,12 @@ static __forceinline void UninitFillTail(Entry* dest, unsigned n, const Entry* v
     InsertUninitFillN(dest, n, value, tag);
 }
 
-template <> void VecT<Entry>::DoInsertValues(Entry* position, uint32_t n, const Entry& value);  // 0x00642ec0, in SPEditors/_at_00640000.cpp
+struct QueryKey;
+template <> void VecT<QueryKey>::DoInsertValues(QueryKey* position, uint32_t n, const QueryKey& value);  // 0x00642ec0, in SPEditors/_at_00640000.cpp
+template <> __forceinline void VecT<Entry>::DoInsertValues(Entry* position, uint32_t n, const Entry& value)
+{
+    ((VecT<QueryKey>*)this)->DoInsertValues((QueryKey*)position, n, *(const QueryKey*)&value);
+}
 
 // ---- hinted map insert (slice s00642530) -----------------------------------
 struct KVHintIter {
@@ -789,13 +797,13 @@ void SP::cGameTimeManager::UpdatePauseState()
             ((EA::Stopwatch*)&sBaseTimer)->Stop();
         else
             sBaseTimer.StartIfStopped();
-        MessageServer* srv = GetMessageServer();
+        ::MessageServer* srv = GetMessageServer();
         if (srv)
             srv->Post(0x03867294, nb0 ? 1 : 0, 0);
     }
     bool nb2 = ((mCachedPauseState >> 2) & 1) != 0;
     if (nb2 != (((old >> 2) & 1) != 0)) {
-        MessageServer* srv = GetMessageServer();
+        ::MessageServer* srv = GetMessageServer();
         if (srv)
             srv->Post(0x0546bbb8, nb2 ? 1 : 0, 0);
     }
@@ -879,7 +887,7 @@ void cCameraCtl::init(void* pArg, const rw::math::fpu::Vector3Template<float, 0>
 // The 0x38-byte transform handed to the notifier: RenderWare's cTransform layout.  Its rotation
 // assignment is out of line (Matrix3::Assign, 0x0041cb40), so the type declares it without a body.
 struct cXformMatrix : public rw::math::fpu::Matrix33Template<float, 0> {
-    cXformMatrix& operator=(const rw::math::fpu::Matrix33Template<float, 0>&);
+    __forceinline cXformMatrix& operator=(const rw::math::fpu::Matrix33Template<float, 0>& m) { Assign(m); return *this; }
 };
 struct cXform {
     uint16_t mFlags;                                             // 0x00

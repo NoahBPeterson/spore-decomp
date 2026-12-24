@@ -27,6 +27,17 @@ struct Buf {
 
 // zlib 1.2.3 is rebuilt from its published sources (tools/ci/setup_oss.sh); the wrapper
 // includes the canonical headers from work/ rather than copying third-party source here.
+// trees.c is compiled as C (_at_00870000/zlib_trees.cpp): its function and tables have C names.
+struct internal_state;
+#ifdef __cplusplus
+extern "C" {
+#endif
+void _tr_flush_block(struct internal_state*, char*, unsigned long, int);
+extern const unsigned char _dist_code[];
+extern const unsigned char _length_code[];
+#ifdef __cplusplus
+}
+#endif
 #include "../../../work/third_party/src/zlib-1.2.3/deflate.h"
 
 // ---- deflate.c local data, as compiled verbatim in the slice translation unit ----

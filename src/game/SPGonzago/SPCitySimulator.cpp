@@ -149,9 +149,6 @@ namespace Simulator {
 extern "C" bool FUN_00bca960(Simulator::ISerializerWriteStream* pStream, void* pData) throw(...);
 }
 namespace Simulator {
-void ReadText_00c2e4e0(eastl::string8& text, void* pData);
-}
-namespace Simulator {
 }
 struct IRefLite;
 namespace Simulator {
@@ -165,12 +162,6 @@ extern AttrSlot cCity_sAttributes[16];   // 0x015665f0
 }
 namespace Simulator {
 void ReadTextShort(eastl::string8& text, void* pData);
-}
-namespace Simulator {
-bool Write4(Simulator::ISerializerWriteStream* pStream, void* pData);                  // 0x00572840
-}
-namespace Simulator {
-bool AlwaysValid();
 }
 namespace Simulator {
 bool AV_short();
@@ -206,10 +197,10 @@ namespace Simulator {
 #define INT_ATTR_B(N) IRead<N>, IWrite<N>, rtB, IWriteText<N>, IValid<N>, txB
 }
 namespace Simulator {
-#define INT_ATTR Simulator::ReadInt32, Write4, ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, AlwaysValid, Simulator::ToXmlInt32
+#define INT_ATTR Simulator::ReadInt32, (Simulator::WriteFunction_t)WriteUint32Value, ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32, SP::AlwaysTrue, Simulator::ToXmlInt32
 }
 namespace Simulator {
-#define SHORT_ATTR Simulator::ReadInt32, (Simulator::WriteFunction_t)WriteUint32Value, ReadTextShort, FormatInt32, AV_short, Simulator::ToXmlUint32
+#define SHORT_ATTR Simulator::ReadInt32, (Simulator::WriteFunction_t)WriteUint32Value, ParseULong, FormatInt32, SP::AlwaysTrue, Simulator::ToXmlUint32
 }
 namespace Simulator {
 #define BOOL_ATTR  FUN_00ac8750, FUN_00ac8780, ParseULong, FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool
@@ -237,7 +228,7 @@ void InitCityAttributes()
     ADD(9,  "mbHasAppeared", 0x04a3c9c7, 0x30, FUN_00ac8750, FUN_00ac8780, ParseULong, FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool)
     ADD(10, "mbIsCoastalCity", 0x050a4cd0, 0x31, FUN_00ac8750, FUN_00ac8780, ParseULong, FormatBool8, SP::AlwaysTrue, Simulator::ToXmlBool)
     ADD(11, "miWallOffset", 0x050a4ceb, 0x34, INT_ATTR_B(11))
-    ADD(12, "mpTribe", 0x050f758c, 0x38, Simulator::ReadObjectPtr_4f396a66, FUN_00bca960, ReadText_00c2e4e0, ClearBuffer, (ValidateFunction_t)&Valid_00b6f550, Simulator::ToXmlObjectPtr)
+    ADD(12, "mpTribe", 0x050f758c, 0x38, Simulator::ReadObjectPtr_4f396a66, FUN_00bca960, (Simulator::ReadTextFunction_t)NoOp, ClearBuffer, (ValidateFunction_t)&Valid_00b6f550, Simulator::ToXmlObjectPtr)
     ADD(13, "mPoliticalID", 0x052f20e5, 0x3c, Simulator::ReadInt32, (Simulator::WriteFunction_t)WriteUint32Value, ReadTextShort, FormatInt32, AV_short, Simulator::ToXmlUint32)
     ADD(14, "miCivColorID", 0x0549651f, 0x44, INT_ATTR_B(14))
     ADD(15, "mWallPropKey", 0x0667bfd9, 0x48, ReadKey_00ae3430, Simulator::WriteKey, ParseColorRGB, FormatColorRGB, AV_v3, Simulator::ToXmlResourceKey)
@@ -246,9 +237,11 @@ void InitCityAttributes()
 
 // ---- items of slice s01313370 (variant _g7) begin
 extern "C" bool FUN_00ae3310_00ae3310() throw(...);   // 0x00ae3310
-namespace Simulator {
-bool Read_00ae6060(ISerializerReadStream* pStream, void* pData);   // 0x00ae6060
-}
+namespace Ns00ae4fd0 { namespace GameplayMarkers {
+struct IMarkerStream;
+struct MarkerVector;
+void ReadMarkers(IMarkerStream* pStream, MarkerVector* pMarkers);   // 0x00ae6060
+} }
 namespace Simulator {
 bool Write_00ae3930(Simulator::ISerializerWriteStream* pStream, void* pData); // 0x00ae3930
 }
@@ -271,13 +264,13 @@ namespace Simulator {
 void InitGlobalAttributes()
 {
     ADD_GBL(0, "mTimer",               0x042ca8cb, 0x38,
-            Simulator::ReadTimer, Simulator::WriteTimer, ReadText_00c2e4e0, ClearBuffer, FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr)
+            Simulator::ReadTimer, Simulator::WriteTimer, (Simulator::ReadTextFunction_t)NoOp, ClearBuffer, FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr)
     ADD_GBL(1, "mCityAppearanceTimer", 0x04a07c9f, 0x58,
-            Simulator::ReadTimer, Simulator::WriteTimer, ReadText_00c2e4e0, ClearBuffer, FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr)
+            Simulator::ReadTimer, Simulator::WriteTimer, (Simulator::ReadTextFunction_t)NoOp, ClearBuffer, FUN_00ae3310_00ae3310, Simulator::ToXmlObjectPtr)
     ADD_GBL(2, "mNumCitiesTotal",      0x04a37f39, 0xac, INT_ATTR)
     ADD_GBL(3, "mNumCitiesNotAppearedYet", 0x04a37f66, 0xb0, INT_ATTR)
     ADD_GBL(4, "mCityAppearanceInfo",  0x04a38663, 0x14,
-            Read_00ae6060, Write_00ae3930, (ReadTextFunction_t)NoOp, ClearBuffer, Validate_00ae39d0, ToXml_00ae5a20)
+            (ReadFunction_t)Ns00ae4fd0::GameplayMarkers::ReadMarkers, Write_00ae3930, (ReadTextFunction_t)NoOp, ClearBuffer, Validate_00ae39d0, ToXml_00ae5a20)
 }
 }  // namespace Simulator
 

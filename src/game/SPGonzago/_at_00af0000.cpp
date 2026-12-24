@@ -19,14 +19,13 @@ extern "C" extern const float g_msPerSec;       // 0x013ec5b4 (1000.0f)
 extern "C" extern const float g_minScale;       // 0x013ebc4c (60.0f)
 extern "C" extern const float g_minScale2;      // 0x0145c19c (60000.0f)
 extern "C" extern const float g_eps;            // 0x0145c190 (1.5258789e-05f)
-extern "C" extern const char g_allocFile[];     // 0x013ebb38 (EASTL/allocator.h)
-extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 #include <math.h>
 #include <string.h>
 #include <intrin.h>
 #include "cSPTransform.h"
 #include "SP/cITerrainSphere.h"
 #include "SP/cPlanetModel.h"
+#include "SP/cGonzagoTimer.h"
 #include "cSPMatrix3.h"
 #include "cSPVector3.h"
 #include <float.h>
@@ -54,6 +53,7 @@ struct Stopwatch {  // defined in UTFSpore_Win32/EAStopwatch.cpp
     void SetUnits(int);  // 0x0093a1a0
 }; }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+#define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #pragma intrinsic(sqrt)
 
 // ---- items of slice s00af08e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -111,7 +111,6 @@ struct TimerOwner
 };
 struct XGonzago
 {
-    void __thiscall Dtor();
     void __thiscall Ctor();
 };
 struct XSPTimer
@@ -152,8 +151,6 @@ extern "C" extern const float g_msPerSec;       // 0x013ec5b4 (1000.0f)
 extern "C" extern const float g_minScale;       // 0x013ebc4c (60.0f)
 extern "C" extern const float g_minScale2;      // 0x0145c19c (60000.0f)
 extern "C" extern const float g_eps;            // 0x0145c190 (1.5258789e-05f)
-extern "C" extern const char g_allocFile[];     // 0x013ebb38 (EASTL/allocator.h)
-extern "C" extern const char g_allocName[];     // 0x013f09b4 ("Simulator")
 union LI { struct { u32 lo; int hi; } s; u64 q; };
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LI* li);
 // ---- items of slice s00af08e0 end
@@ -176,7 +173,7 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LI* li);
 // @ 0x00af08e0
 Node* RBTree::NewNode(const Node* src, void* parent)
 {
-    Node* n = (Node*)operator new[](0x20, g_allocName, 0, 0, g_allocFile, 0xd1);
+    Node* n = (Node*)operator new[](0x20, "Simulator", 0, 0, EASTL_ALLOC_FILE, 0xd1);
     if (&n->key)
     {
         u32* d = (u32*)&n->key;
@@ -242,7 +239,7 @@ Node* __thiscall RBTree::Clone(Node* src, void* parent)
     Node* prev = head;
     for (Node* p = src->right; p != 0; p = p->right)
     {
-        Node* n = (Node*)operator new[](0x20, g_allocName, 0, 0, g_allocFile, 0xd1);
+        Node* n = (Node*)operator new[](0x20, "Simulator", 0, 0, EASTL_ALLOC_FILE, 0xd1);
         if (&n->key)
         {
             u32* d = (u32*)&n->key;
@@ -267,7 +264,7 @@ Node* __thiscall RBTree::Clone(Node* src, void* parent)
 void __thiscall TimerOwner::Dtor()
 {
     vtable = (int)g_145c1bc;
-    ((XGonzago*)timer)->Dtor();
+    ((SP::cGonzagoTimer*)timer)->SP::cGonzagoTimer::~cGonzagoTimer();
     ((cStrList*)&head)->DoClear();
 }
 
@@ -279,7 +276,7 @@ void __thiscall TimerOwner::Add(const void* wstr)
     ListHead* h = &head;
     h->next = (ListNode*)h;
     h->prev = (ListNode*)h;
-    ListNode* n = (ListNode*)operator new[](0x18, g_allocName, 0, 0, g_allocFile, 0xd1);
+    ListNode* n = (ListNode*)operator new[](0x18, "Simulator", 0, 0, EASTL_ALLOC_FILE, 0xd1);
     if (&n->str)
         ((XWString*)&n->str)->Ctor(wstr);
     n->next = (ListNode*)h;
@@ -320,7 +317,7 @@ TimerOwner* __thiscall TimerOwner::Ctor()
 TimerOwner* __thiscall TimerOwner::Delete(u32 flags)
 {
     vtable = (int)g_145c1bc;
-    ((XGonzago*)timer)->Dtor();
+    ((SP::cGonzagoTimer*)timer)->SP::cGonzagoTimer::~cGonzagoTimer();
     ((cStrList*)&head)->DoClear();
     if (flags & 1)
         operator delete[](this);
@@ -343,9 +340,9 @@ SPShape* __thiscall SPShape::InitDefault2()
 }
 
 // ---- items of slice s00afc640 begin
-extern "C" extern const cSPVector3 g_167aec4;   // 0x0167aec4 (centre / zero vector)
-extern "C" extern const cSPVector3 g_167af18;   // 0x0167af18 (up vector)
-extern "C" extern const float g_167af14;        // 0x0167af14 (two pi)
+extern float g_defCenter[3];   // 0x0167aec4 (centre / zero vector)
+extern float gSurfaceAltUp[3];   // 0x0167af18 (up vector)
+extern float g_PI;        // 0x0167af14 (two pi)
 
 struct IRefCounted_s00af_c640 {
     virtual void AddRef();
@@ -367,12 +364,12 @@ struct cSlotVec {
     tSlot* mpEnd;
     tSlot* mpCapacity;
     tSlot *EraseRange(tSlot *first, tSlot *last);           // 0x00afc0d0
-    void DoInsertValue(tSlot* pos, const tSlot& v);  // 0x00afc150
+    void InsertOne(tSlot* pos, tSlot* v);             // 0x00afc150
     void push_back(const tSlot& v) {
         if (mpEnd < mpCapacity) {
             ::new((void*)mpEnd++) tSlot(v);
         } else {
-            DoInsertValue(mpEnd, v);
+            InsertOne(mpEnd, (tSlot*)&v);
         }
     }
     void clear() { EraseRange(mpBegin, mpEnd); }
@@ -408,7 +405,7 @@ static inline float InvLength_s00af_c640(float x, float y, float z)
 void cHexPointGenerator_s00af_c640::Generate(float startDist)
 {
     mCount = 0;
-    const cSPVector3* pc = &g_167aec4;
+    const cSPVector3* pc = (const cSPVector3*)g_defCenter;
     if (!mbFlat) pc = &mDirection;
     cSPVector3 center = *pc;
 
@@ -421,7 +418,7 @@ void cHexPointGenerator_s00af_c640::Generate(float startDist)
         normal.z = mDirection.z * inv;
         pn = &normal;
     } else {
-        pn = &g_167af18;
+        pn = (const cSPVector3*)gSurfaceAltUp;
     }
     cSPVector3 up = *pn;
 
@@ -437,7 +434,7 @@ void cHexPointGenerator_s00af_c640::Generate(float startDist)
     side.z = up.x * mAxis.y - up.y * mAxis.x;
 
     float angle = 0.0f;
-    float step = g_167af14 * 0.16666667f;
+    float step = g_PI * 0.16666667f;
     cSPVector3 ring[6];
     for (int k = 0; k < 6; ++k) {
         float s = (float)sin(angle);
@@ -507,7 +504,7 @@ void cHexPointGenerator_s00af_c640::Generate(float startDist)
 // vector already holds (no clear, no mCount reset).
 void cHexPointGenerator_s00af_c640::GenerateRing(int ringCount)
 {
-    const cSPVector3* pc = &g_167aec4;
+    const cSPVector3* pc = (const cSPVector3*)g_defCenter;
     if (!mbFlat) pc = &mDirection;
     cSPVector3 center = *pc;
 
@@ -520,7 +517,7 @@ void cHexPointGenerator_s00af_c640::GenerateRing(int ringCount)
         normal.z = mDirection.z * inv;
         pn = &normal;
     } else {
-        pn = &g_167af18;
+        pn = (const cSPVector3*)gSurfaceAltUp;
     }
     cSPVector3 up = *pn;
 
@@ -539,7 +536,7 @@ void cHexPointGenerator_s00af_c640::GenerateRing(int ringCount)
     int numRings = (newRings < oldRings + 1) ? oldRings + 1 : newRings;
 
     float angle = 0.0f;
-    float step = g_167af14 * 0.16666667f;
+    float step = g_PI * 0.16666667f;
     cSPVector3 ring[6];
     for (int k = 0; k < 6; ++k) {
         float s = (float)sin(angle);
@@ -602,4 +599,4 @@ uint32_t SmearBits(uint32_t nValue)
 }
 
 // Globals this file owns
-extern "C" XStopwatch g_stopwatch;   // 0x0167adf0
+extern "C" XStopwatch g_stopwatch = { 0 };   // 0x0167adf0

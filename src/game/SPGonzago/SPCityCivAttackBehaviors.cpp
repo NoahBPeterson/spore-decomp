@@ -9,6 +9,8 @@
 #include "SP/cInteraction.h"
 #include "SP/cInteractionAgent.h"
 #include "SP/cSPTimer.h"
+#include "SP/cGonzagoTimer.h"
+#include "SP/cIPropertyManager.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern float gsSpaceHelixStep;                                  // 0x0169ebf0
@@ -45,7 +47,6 @@ using EA::Random::RandomLinearCongruential;
 
 // ---- items of slice s00d54ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* gInteractionAgentTypeInfo;                         // 0x013f94d4
-void* gsAirRaidEffect = 0;                                   // 0x0169ebe0
 extern void* g_vtbl_147b900;                                    // 0x0147b900
 extern void* g_vtbl_147b8ec;                                    // 0x0147b8ec
 class cCombatant : public SP::cCombatant {
@@ -55,15 +56,32 @@ class cInteractionAgent {
 public:
     void* mpVtable;                                             // 0x00
 };
-extern cSPTimer gsAirRaidTimer;                                 // 0x0169ebc0
+struct T12;
+class Vec12 {                              // defined in SPGonzago/SPStarManager.cpp
+public:
+    T12* erase(T12* first, T12* last);     // 0x0050f740
+};
+namespace s004b5690 { namespace eastl {
+struct sp_vector_allocator_s5690;
+template <class T, class Allocator> struct vector_s5690 {
+    void DoInsertValue(T* pos, const T& v);                     // 0x004b5ad0
+};
+} }
+typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> SpVectorInsert;
 struct cVector3Array {
     float* mpBegin;                                             // 0x00
     float* mpEnd;                                               // 0x04
     float* mpCapacity;                                          // 0x08
 
-    float* erase(float* pFirst, float* pLast);                  // 0x0050f740 ret 8
+    __forceinline float* erase(float* pFirst, float* pLast)
+    {
+        return (float*)((Vec12*)this)->erase((T12*)pFirst, (T12*)pLast);   // 0x0050f740
+    }
     void   reserve(uint32_t nCount);                            // 0x00473890 ret 4
-    void   DoInsertValue(float* pPos, const float* pValue);     // 0x004b5ad0 ret 8
+    __forceinline void DoInsertValue(float* pPos, const float* pValue)
+    {
+        ((SpVectorInsert*)this)->DoInsertValue((cSPVector3*)pPos, *(const cSPVector3*)pValue);   // 0x004b5ad0
+    }
     void   Clear() { erase(mpBegin, mpEnd); }
     void   Push(const float* pValue)
     {
@@ -144,8 +162,8 @@ struct cGonzagoTimerData {
     uint32_t mnUnk20;                                           // 0x20
     uint32_t mnUnk24;                                           // 0x24
 
-    void Construct();                                           // 0x00b63890
-    void Destruct();                                            // 0x00b638b0
+    void Construct() { ((SP::cGonzagoTimer*)this)->SP::cGonzagoTimer::cGonzagoTimer(); }     // 0x00b63890
+    void Destruct() { ((SP::cGonzagoTimer*)this)->SP::cGonzagoTimer::~cGonzagoTimer(); }      // 0x00b638b0
 };
 struct cRBNodeBase {
     cRBNodeBase* mpNodeRight;                                   // 0x00
@@ -191,8 +209,8 @@ class cBehaviorSpaceTurret : public cInteraction {
 public:
     cBehaviorSpaceTurret();                                     // 0x00d54fa0
     ~cBehaviorSpaceTurret();                                    // 0x00d54e50
-    int GetActiveTurretCount();                                 // 0x00d54ce0
-    int CountAttackableTurrets();                               // 0x00d54d90
+    __declspec(noinline) int GetActiveTurretCount();            // 0x00d54ce0
+    __declspec(noinline) int CountAttackableTurrets();                               // 0x00d54d90
 
     uint32_t mUnk48[11];                                        // 0x48
     cTurretStateTree mStateTree;                                // 0x74
@@ -284,7 +302,7 @@ namespace SP {
 extern cSPTimer                  sAirRaidTimer;                        // 0x0169ebc0
 }
 namespace SP {
-extern AutoRef<IVisualEffect> spAirRaidEffect;              // 0x0169ebe0 (AutoRefCount)
+AutoRef<IVisualEffect> spAirRaidEffect;                     // 0x0169ebe0 (AutoRefCount)
 }
 namespace SP {
 void StopAirRaidEffect();                                   // 0x00d54760
@@ -302,14 +320,7 @@ struct PropertySet
 };
 }
 namespace SP {
-struct PropertyManager
-{
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11)
-    virtual bool FindPropertySet(uint32_t nID, PropertySet** ppOut);   // +0x30
-};
-}
-namespace SP {
-PropertyManager* GetPropertyManager();                      // 0x0067de30
+cIPropertyManager* PropertyManager();                       // 0x0067de30
 }
 namespace SP {
 struct Matrix33 : rw::math::fpu::Matrix33Template<float, 0>
@@ -326,6 +337,7 @@ struct EffectParams                                         // what SetParams ta
     Matrix33 mMatrix;                                       // +0x14
 };
 }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
 namespace SP {
 struct IEffectsManager
 {
@@ -334,7 +346,7 @@ struct IEffectsManager
 };
 }
 namespace SP {
-IEffectsManager* EffectsManagerPtr();                       // 0x0067ddd0
+EA::Swarm::cIEffectsManager* EffectsManager();              // 0x0067ddd0
 }
 namespace SP {
 struct cSPSpaceCombatTuning
@@ -343,7 +355,7 @@ struct cSPSpaceCombatTuning
 };
 }
 namespace SP {
-cSPSpaceCombatTuning* GetSpaceCombatTuning();               // 0x01029940
+extern "C" void* GetSpaceCombatTuning();                    // 0x01029940
 }
 namespace SP {
 struct TurretTransform
@@ -360,6 +372,7 @@ struct WeaponEffectSlot
     virtual void Stop(int bImmediate);                      // +0x50
 };
 }
+struct cTurret_s00bc_e480 { void FaceAtTarget(RefObj4* nTarget); };   // SPGonzago/SmallFunctions.cpp
 namespace SP {
 struct cTurret_s00bc_e480
 {
@@ -369,7 +382,7 @@ struct cTurret_s00bc_e480
     TurretTransform   mTransform;                           // +0x120
     char              pad124[0x588 - 0x124];
     WeaponEffectSlot  mEffect;                              // +0x588
-    void FaceAtTarget(RefObj4 *nTarget);                         // 0x00bce480
+    void FaceAtTarget(RefObj4* nTarget) { ((::cTurret_s00bc_e480*)this)->FaceAtTarget(nTarget); }   // 0x00bce480
 };
 }
 namespace SP {
@@ -412,21 +425,21 @@ struct cBehaviorSpaceTurret_s00d5_3b50
     char     padD8[0x120 - 0xd8];
     TurretTransform mTransform;                             // +0x120
 
-    void UpdateWeaponData();                                // 0x00d547e0
+    __declspec(noinline) void UpdateWeaponData();           // 0x00d547e0
     void UpdateAirRaidSiren();                              // 0x00d54940
 };
 }
 namespace SP {
-bool __cdecl UpdateAirRaidSiren(cBehaviorSpaceTurret_s00d5_3b50* pTurret);   // 0x00d54940
+__declspec(noinline) bool __cdecl UpdateAirRaidSiren(cBehaviorSpaceTurret_s00d5_3b50* pTurret);   // 0x00d54940
 }
 namespace SP {
-void __cdecl ClearAllTargets(SlotVector* pVec);                   // 0x00d54c10
+__declspec(noinline) void __cdecl ClearAllTargets(SlotVector* pVec);                   // 0x00d54c10
 }
 namespace SP {
-extern Vector3 sAirRaidSirenOffset;                         // 0x0169ec18
+Vector3 sAirRaidSirenOffset;                                // 0x0169ec18
 }
 namespace SP {
-extern Matrix33 sAirRaidSirenMatrix;                        // 0x0169ebf4
+Matrix33 sAirRaidSirenMatrix;                               // 0x0169ebf4
 }
 static int SlotEnd(SP::SlotVector* pVec)
 {
@@ -459,8 +472,14 @@ template <class T> struct SpVector {
     void clear() { erase(mpBegin, mpEnd); }
 };
 typedef SpVector<cSPVector3> Vec3Vector;
-template <> cSPVector3* Vec3Vector::erase(cSPVector3* first, cSPVector3* last);          // 0x50f740
-template <> void Vec3Vector::DoInsertValue(cSPVector3* pos, const cSPVector3& v);     // 0x4b5ad0
+template <> __forceinline cSPVector3* Vec3Vector::erase(cSPVector3* first, cSPVector3* last)
+{
+    return (cSPVector3*)((Vec12*)this)->erase((T12*)first, (T12*)last);
+}
+template <> __forceinline void Vec3Vector::DoInsertValue(cSPVector3* pos, const cSPVector3& v)
+{
+    ((SpVectorInsert*)this)->DoInsertValue(pos, v);
+}
 static __forceinline void AddStarRing(Vec3Vector& out, const cSPVector3& p, const cSPVector3& d,
                                float scale, float angle, const float& step)
 {
@@ -536,17 +555,18 @@ struct StateMap {
 
     void Insert(StateNode** out, StateNode* position, const StatePair* value,
                 InsertTag unique);   // 0x00d54ed0
-    cSpaceTurretStateInfo& GetOrInsert(const int& key);
+    __declspec(noinline) cSpaceTurretStateInfo& GetOrInsert(const int& key);   // 0x00d56510
 };
+struct Loco_s00d2_0610 { int* GetVelocity(); };
 struct cLocomotiveObject {
-    cSPVector3* GetVelocity();          // 0x00d20610
+    cSPVector3* GetVelocity() { return (cSPVector3*)((Loco_s00d2_0610*)this)->GetVelocity(); }   // 0x00d20610
 };
 struct cInteractionAgent;
 struct cInteraction_s00ab_f0b0 {
     char mBase[0x74];
     bool AddAgent(cInteractionAgent* pAgent);   // 0x00abf640
 };
-extern cSPVector3 g_169ebe4;           // 0x0169ebe4 reference direction constant
+cSPVector3 g_169ebe4;                  // 0x0169ebe4 reference direction constant
 static __forceinline cSPVector3* GetObjectDirection(void* obj)
 {
     void** vtbl = *(void***)obj;
@@ -558,10 +578,30 @@ struct cPlanetModel {
     cSPVector3* MakeRandomWorldPosition(cSPVector3* out, const cSPVector3* dir, float a, float b); // 0x00b81780
 };
 struct Matrix3 { float m[9]; };
-void __cdecl MatrixFromTwoVectors(Matrix3* out, const cSPVector3* a, const cSPVector3* b);  // 0x0069b1c0
-void FUN_00d55060(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d1, cSPVector3 d2, float r);
-void FUN_00d552c0(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d1, cSPVector3 d2, float r);
-void FUN_00d554f0(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d1, cSPVector3 d2, float r);
+namespace SP {
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromDirections(rw::math::fpu::Matrix33Template<float, 0>* out,
+                                                                const Vector3& a, const Vector3& b);   // 0x0069b1c0
+}
+__forceinline void MatrixFromTwoVectors(Matrix3* out, const cSPVector3* a, const cSPVector3* b)
+{
+    SP::Matrix3FromDirections((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const Vector3*)a, *(const Vector3*)b);
+}
+struct cVector3Array;
+void SpaceTurret_SampleHelix(int count, cVector3Array* out, float, float, float, float, float, float, float, float, float, float);
+__forceinline void FUN_00d55060(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d1, cSPVector3 d2, float r)
+{
+    SpaceTurret_SampleHelix(count, (cVector3Array*)&out, p.x, p.y, p.z, d1.x, d1.y, d1.z, d2.x, d2.y, d2.z, r);
+}
+void SpaceTurret_SampleGrid(int count, cVector3Array* out, float, float, float, float, float, float, float, float, float, float);
+__forceinline void FUN_00d552c0(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d1, cSPVector3 d2, float r)
+{
+    SpaceTurret_SampleGrid(count, (cVector3Array*)&out, p.x, p.y, p.z, d1.x, d1.y, d1.z, d2.x, d2.y, d2.z, r);
+}
+void SpaceTurret_SampleCorners(unsigned int count, cVector3Array* out, float, float, float, float, float, float, float, float, float, float);
+__forceinline void FUN_00d554f0(int count, Vec3Vector& out, cSPVector3 p, cSPVector3 d1, cSPVector3 d2, float r)
+{
+    SpaceTurret_SampleCorners(count, (cVector3Array*)&out, p.x, p.y, p.z, d1.x, d1.y, d1.z, d2.x, d2.y, d2.z, r);
+}
 struct cBehaviorSpaceTurret_s00d5_57f0 : cInteraction_s00ab_f0b0 {
     StateMap mMap;                   // +0x74
     char mPad8c[0xb8 - (0x74 + sizeof(StateMap))];
@@ -676,13 +716,16 @@ virtual void v48();
 virtual void v4c();
     virtual void   SetTarget(void* target); // 0x50
 };
+namespace SP { class cSPSpaceToolData_s0104_bcc0 { public: int GetCooldown(); double FUN_0104be30(); }; }
 struct cTool {
-    int GetRefireMs();                     // 0x0104bde0
+    int GetRefireMs() { return ((SP::cSPSpaceToolData_s0104_bcc0*)this)->GetCooldown(); }   // 0x0104bde0
 };
 struct cPointerList {                      // turret+0x2ac
     IAgent** mpBegin;
     IAgent** mpEnd;
 };
+struct cCommunity_s00fe_2ec0;
+struct cCreatureLike_s00bc_e5c0 { cCommunity_s00fe_2ec0* GetCommunity(); };
 struct cTurret {
     uint32_t pad00[0x34 / 4];
     ISpatial mSpatial;                     // 0x34
@@ -697,7 +740,7 @@ struct cTurret {
 
     cTurret* GetSomething() { return this; }
     cTool* GetPrimaryTool();
-    IObj*  FUN_00bce5c0();
+    IObj*  FUN_00bce5c0() { return (IObj*)((cCreatureLike_s00bc_e5c0*)this)->GetCommunity(); }   // 0x00bce5c0
     cPointerList* GetCandidateList();      // 0x00c420d0 -> &mCandidateList
 };
 struct cCity {                             // cast target 0xee9b2232
@@ -747,8 +790,13 @@ struct cSpaceTurretStateInfo_s00d5_6630 {              // mStateMap value
     uint64_t mBeamEndTime;                  // +0x18
     int      mBeamOn;                       // +0x20
 };
-float Dot3_s00cb2770(const Vector3& a, const Vector3& b);       // 0x00455cc0
-void* FUN_00ae33b0(void* obj);                        // 0x00ae33b0 (OnAbduction)
+struct Vec3_s00cb2770;
+float Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);   // 0x00455cc0
+__forceinline float Dot3_s00cb2770(const Vector3& a, const Vector3& b)
+{
+    return Dot3_s00cb2770((const Vec3_s00cb2770*)&a, (const Vec3_s00cb2770*)&b);
+}
+extern "C" void* FUN_00ae33b0(void* obj);             // 0x00ae33b0 (OnAbduction)
 struct cCreatureFlags_s00d5_6630 {
     bool FUN_00c0c0e0();                                // 0x00c0c0e0 (IsEpic)
 };
@@ -756,9 +804,12 @@ struct cBehaviorSpaceTurret_s00d5_6630 {
     uint32_t pad00[3];
     SlotVector_s00d5_6630 mTargetList;               // 0x0c
     SlotVector_s00d5_6630 mAgentList;                // 0x2c
-    uint32_t pad48[(0x74 - 0x48) / 4];
-    cSpaceTurretStateInfo_s00d5_6630* GetState(IObj* agent);   // 0x00d56510 (mStateMap)
-    uint32_t pad74[(0x90 - 0x78) / 4];
+    uint32_t pad4c[(0x74 - 0x4c) / 4];
+    cSpaceTurretStateInfo_s00d5_6630* GetState(IObj* agent)    // 0x00d56510 (mStateMap)
+    {
+        return (cSpaceTurretStateInfo_s00d5_6630*)&((StateMap*)pad74)->GetOrInsert(*(const int*)&agent);
+    }
+    uint32_t pad74[(0x90 - 0x74) / 4];
     SP::cSPTimer mLifeTimer;                // 0x90
     uint64_t mNextFiringTime;             // 0xb0
     uint32_t padb8;
@@ -770,7 +821,7 @@ struct cBehaviorSpaceTurret_s00d5_6630 {
     uint32_t paddc;
     SP::cSPTimer mScanTimer;                // 0xe0
 
-    void UpdateWeaponData();              // 0x00d547e0
+    void UpdateWeaponData() { ((SP::cBehaviorSpaceTurret_s00d5_3b50*)this)->UpdateWeaponData(); }   // 0x00d547e0
     void Init(int arg);                   // 0x00d56630
     void StopDefense();                   // 0x00d56870
 };
@@ -936,13 +987,18 @@ virtual void m10();
     virtual bool CreateEffect(const void* pTypeId, int nFlags,
                               AutoRefCount* ppEffect);             // +0x2c
 };
-cEffectManager* EffectsManagerPtr_s00d5_6c30__action();                              // 0x0067ddd0
+__forceinline cEffectManager* EffectsManagerPtr_s00d5_6c30__action()                 // 0x0067ddd0
+{
+    return (cEffectManager*)SP::EffectsManager();
+}
+class C_0104be20 { public: float Get(); };      // SPGonzago/MoreSmallFunctions.cpp
+class C_00e21850 { public: float Get(); };      // SPGonzago/MoreSmallFunctions.cpp
 class cSpaceToolData {
 public:
-    int    GetCooldown();                                          // 0x0104bde0
-    float  GetMinRange();                                          // 0x0104be20
-    float  GetMaxRange();                                          // 0x0104be30
-    float  GetField1e8();                                          // 0x00e21850
+    int    GetCooldown() { return ((SP::cSPSpaceToolData_s0104_bcc0*)this)->GetCooldown(); }            // 0x0104bde0
+    float  GetMinRange() { return ((C_0104be20*)this)->Get(); }                                        // 0x0104be20
+    float  GetMaxRange() { return (float)((SP::cSPSpaceToolData_s0104_bcc0*)this)->FUN_0104be30(); }    // 0x0104be30
+    float  GetField1e8() { return ((C_00e21850*)this)->Get(); }                                        // 0x00e21850
 };
 class cCombatant_s00d5_6c30__action {
 public:
@@ -997,7 +1053,7 @@ virtual void t18();
     cSpaceToolData* GetToolData694();                              // 0x00bce3f0
     cSpaceToolData* GetToolData698();                              // 0x00bce3d0
     cSpaceToolData* GetToolData69c();                              // 0x00bce3e0
-    void FaceAtTarget(const Vec3f* pTarget);                       // 0x00bce480
+    void FaceAtTarget(const Vec3f* pTarget) { ((::cTurret_s00bc_e480*)this)->FaceAtTarget((RefObj4*)pTarget); }   // 0x00bce480
     bool AcceptTarget(int nMode);                                  // 0x00c38990
 
     char           mPad04[0x30];                                   // +0x04..+0x33
@@ -1047,7 +1103,10 @@ struct cTurretState {
 };
 class cTurretStateTree_s00d5_6c30__action {
 public:
-    cTurretState* Find(cInteractionAgent_s00d5_6c30__action* const* ppAgent);          // 0x00d56510
+    cTurretState* Find(cInteractionAgent_s00d5_6c30__action* const* ppAgent)           // 0x00d56510
+    {
+        return (cTurretState*)&((StateMap*)this)->GetOrInsert(*(const int*)ppAgent);
+    }
     char mPad00[0x24];
 };
 struct cFireSlot {
@@ -1061,22 +1120,25 @@ struct cFirePattern {
     void DestroyFirePattern();                                  // 0x00540520
 };
 namespace SP {
+void* GetActivePlanet();                                          // 0x01021260
+}
+namespace SP {
 class cSPLivingUniverse {
 public:
-    static Obj4c* GetActivePlanet();                              // 0x01021260
+    static Obj4c* GetActivePlanet() { return (Obj4c*)SP::GetActivePlanet(); }   // 0x01021260
 };
 }
 namespace SP {
-void ClearAllTargets(cSlotVector* pAgents);                         // 0x00d54c10
+__forceinline void ClearAllTargets(cSlotVector* pAgents)            // 0x00d54c10
+{
+    ClearAllTargets((SlotVector*)pAgents);
+}
 }
 namespace SP {
 bool IsMissionOfTypeActiveAtPlanet(Obj4c* pPlanet);               // 0x0102ae60
 }
 namespace SP {
 bool FUN_01041cf0();                                                // 0x01041cf0
-}
-namespace SP {
-bool UpdateAirRaidSiren(cCivilization_s00d5_6c30__action* pCiv, const void* pTarget);   // 0x00d54940
 }
 namespace SP {
 cTurret_s00d5_6c30__action* ResolveTurret(cInteractionAgent_s00d5_6c30__action* pAgent);                   // 0x00d546f0
@@ -1091,14 +1153,21 @@ namespace SP {
 void UpdateFirePattern(cFirePattern* pPattern, int nCount,
                        cTurret_s00d5_6c30__action* pTarget);                           // 0x00d56070
 }
+::cSPVector3* Vector3_Normalize(::cSPVector3* out, const ::cSPVector3* in);   // 0x00436ce0
 namespace SP {
-Vec3f* Vec3_Normalize(Vec3f* pOut, const Vec3f* pIn);                // 0x00436ce0
+__forceinline Vec3f* Vec3_Normalize(Vec3f* pOut, const Vec3f* pIn)   // 0x00436ce0
+{
+    return (Vec3f*)::Vector3_Normalize((::cSPVector3*)pOut, (const ::cSPVector3*)pIn);
+}
 }
 namespace SP {
 Vec3f* OrthogonalVector(Vec3f* pOut, const Vec3f* pIn);              // 0x006985b0
 }
 namespace SP {
-float Dot3_s00cb2770(const Vec3f* pA, const Vec3f* pB);                        // 0x00455cc0
+__forceinline float Dot3_s00cb2770(const Vec3f* pA, const Vec3f* pB)          // 0x00455cc0
+{
+    return ::Dot3_s00cb2770((const Vec3_s00cb2770*)pA, (const Vec3_s00cb2770*)pB);
+}
 }
 namespace SP {
 Matrix3Rows* Matrix3FromFacingAndUp(Matrix3Rows* pOut,
@@ -1119,11 +1188,10 @@ namespace SP {
 class cBehaviorSpaceTurret_s00d5_6c30__action : public cInteraction_s00d5_6c30__action {
 public:
     int  Action();  // 0x00d56c30 (SP::cBehaviorSpaceTurret::Action)
-    int  GetActiveTurretCount();                                    // 0x00d54ce0
-    int  CountAttackableTurrets();                                  // 0x00d54d90
-    void UpdateWeaponData();                                        // 0x00d547e0
+    int  GetActiveTurretCount() { return ((::cBehaviorSpaceTurret*)this)->GetActiveTurretCount(); }       // 0x00d54ce0
+    int  CountAttackableTurrets() { return ((::cBehaviorSpaceTurret*)this)->CountAttackableTurrets(); }   // 0x00d54d90
+    void UpdateWeaponData() { ((SP::cBehaviorSpaceTurret_s00d5_3b50*)this)->UpdateWeaponData(); }   // 0x00d547e0
     void FUN_00d56630();                                            // 0x00d56630
-    void FUN_00d56870();                                            // 0x00d56870
 
     char            mPad4c[0x28];                                   // +0x4c..+0x73
     cTurretStateTree_s00d5_6c30__action mStateTree;                                    // +0x74
@@ -1197,9 +1265,9 @@ static __forceinline void TurretPropGetFloat(SP::PropertySet* ps, uint32_t id, f
 void SP::cBehaviorSpaceTurret_s00d5_3b50::UpdateWeaponData()
 {
     SP::AutoRef<SP::PropertySet> pSet;
-    SP::PropertyManager* pMgr = SP::GetPropertyManager();
+    SP::cIPropertyManager* pMgr = SP::PropertyManager();
     pSet.reset();
-    if (pMgr->FindPropertySet(0xa4c2f6bd, &pSet.mpObject)) {
+    if (pMgr->GetPropertyList(0xa4c2f6bd, (SP::cPropertyList**)&pSet.mpObject)) {
         float f;
         TurretPropGetInt(pSet.mpObject, 0x244ea3d, mSdrBeamLifetime);
         TurretPropGetFloat(pSet.mpObject, 0x24a0740, f);
@@ -1219,7 +1287,7 @@ bool __cdecl SP::UpdateAirRaidSiren(SP::cBehaviorSpaceTurret_s00d5_3b50* pTurret
     if (!SP::sAirRaidTimer.IsRunning()) {
         SP::sAirRaidTimer.Restart();
         if (!SP::spAirRaidEffect.mpObject) {
-            SP::IEffectsManager* pMgr = SP::EffectsManagerPtr();
+            SP::IEffectsManager* pMgr = (SP::IEffectsManager*)SP::EffectsManager();
             SP::spAirRaidEffect.reset();
             pMgr->CreateEffect(0x9254cd2, 0, &SP::spAirRaidEffect.mpObject);
             if (!SP::spAirRaidEffect.mpObject)
@@ -1244,7 +1312,7 @@ bool __cdecl SP::UpdateAirRaidSiren(SP::cBehaviorSpaceTurret_s00d5_3b50* pTurret
         return false;
     }
 
-    unsigned long long nSirenTime = SP::GetSpaceCombatTuning()->GetAirRaidSirenTimeMS();
+    unsigned long long nSirenTime = ((SP::cSPSpaceCombatTuning*)SP::GetSpaceCombatTuning())->GetAirRaidSirenTimeMS();
     if (SP::sAirRaidTimer.GetElapsedTime() < nSirenTime)
         return false;
     SP::sAirRaidTimer.Stop();
@@ -1326,8 +1394,8 @@ cBehaviorSpaceTurret::~cBehaviorSpaceTurret()
     mpVtable = (void*)0x147b900;
     mpRefCountVtable = (void*)0x147b8ec;
     if (mbAirRaidDone == 0) {
-        gsAirRaidTimer.Stop();
-        void* pEffect = gsAirRaidEffect;
+        SP::sAirRaidTimer.Stop();
+        void* pEffect = SP::spAirRaidEffect.mpObject;
         if (pEffect != 0) {
             void** ppVtable = *(void***)pEffect;
             ((void (__thiscall*)(void*, int))ppVtable[0x0c / 4])(pEffect, 0);
@@ -1770,7 +1838,7 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
 
     if (!mbAirRaidOn) {
         if (bAttack)
-            bAttack = UpdateAirRaidSiren(pCiv, pTarget);
+            bAttack = SP::UpdateAirRaidSiren((SP::cBehaviorSpaceTurret_s00d5_3b50*)this);
         else
             StopAirRaidEffect();
     } else if (!bAttack) {
@@ -1784,7 +1852,7 @@ int cBehaviorSpaceTurret_s00d5_6c30__action::Action()
 
     if (!bRaid) {
         // Raid over: drop the effect on every turret that still owns one.
-        FUN_00d56870();
+        ((::cBehaviorSpaceTurret_s00d5_6630*)this)->StopDefense();
         cSlotIterator_s00d5_6c30__action it;
         mAgentList.Begin(&it);
         while (it != mAgentList.End()) {

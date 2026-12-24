@@ -35,12 +35,30 @@ inline void operator delete(void*, void*) {}
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0 (EASTL allocate)
 
+struct CSpuiLayout;
+struct LayoutStreamRefOps {  // defined in SPGonzago/SmallFunctions.cpp
+    LayoutStreamRefOps& assign(CSpuiLayout* q);                     // 0x00572620
+};
+namespace eastl {
+class StoredList_00a66170 {  // defined in SPEditors/SPUIRegistration.cpp
+public:
+    ~StoredList_00a66170();
+};
+}
+namespace Style {
+struct StyleState {  // defined in UTFSpore_Win32/Form.cpp
+    int GetCounter(const wchar_t* pName);                           // 0x008fbda0
+};
+}
+
 // ---- Throttle helper (0x00615c70) ----
 template <typename T>
 struct ThrottleRefPtr {
     T* mpObject;
     ThrottleRefPtr() : mpObject(0) {}
-    void AssignOutOfLine(T* o);                                     // 0x00572620
+    __forceinline void AssignOutOfLine(T* o) {                      // 0x00572620
+        reinterpret_cast<LayoutStreamRefOps*>(this)->assign(reinterpret_cast<CSpuiLayout*>(o));
+    }
     __forceinline ThrottleRefPtr& operator=(T* o) {
         if (o != mpObject) {
             T* t = mpObject;
@@ -135,9 +153,11 @@ struct StyleHashTable {
     unsigned int mReserved[4];
 };
 
-class StyleState_s008fa050 {
+class StyleState {
 public:
-    int GetCounter(const wchar_t* pName) const;                     // 0x008fbda0
+    __forceinline int GetCounter(const wchar_t* pName) const {      // 0x008fbda0
+        return reinterpret_cast< ::Style::StyleState*>(const_cast<StyleState*>(this))->GetCounter(pName);
+    }
     struct Edge {
         Length mMargin;
         Length mPadding;
@@ -146,7 +166,7 @@ public:
         unsigned int mBorderColor;
     };
 
-    StyleState_s008fa050* mpBase;                                             // +0x000
+    StyleState* mpBase;                                             // +0x000
     unsigned int mReserved004[(0x250 - 0x004) / 4];
     unsigned int mBoxWidthPx;                                       // +0x250
     unsigned int mReserved254;
@@ -193,13 +213,14 @@ struct IntrusiveListNode {
 };
 
 struct IntrusiveListMember : IntrusiveListNode {
-    void Destroy();                                                 // 0x00620230
-    ~IntrusiveListMember() { Destroy(); }
+    ~IntrusiveListMember() { reinterpret_cast<eastl::StoredList_00a66170*>(this)->~StoredList_00a66170(); }  // 0x00620230
 };
 
 class TypesetterHelper : public EA::Text::Typesetter {
 public:
 };
+
+class StackingContext;
 
 class RenderingContext {
 public:
@@ -226,20 +247,20 @@ public:
     Item(Page* pPage, int nType);                                   // 0x008eae40
     virtual ~Item() {}                                              // +0x00
     virtual void v04(unsigned int nColor) = 0;                          // +0x04
-    virtual void Measure(void* sc, Style::StyleState_s008fa050& style) = 0;       // +0x08
-    virtual void LayoutFlow(RenderingContext& ctx, Style::StyleState_s008fa050& style); // +0x0c
+    virtual void Measure(void* sc, Style::StyleState& style) = 0;       // +0x08
+    virtual void LayoutFlow(StackingContext& ctx, Style::StyleState& style) = 0; // +0x0c
     virtual void PlaceControls(unsigned int nArg) = 0;                  // +0x10
     virtual void Render(RenderingContext& ctx) = 0;                     // +0x14
     virtual bool Pick(PickingContext& ctx, PickEntry* pEntry) = 0;      // +0x18
     virtual void v1c() = 0;                                             // +0x1c
-    virtual void MeasureContent(void* sc, Style::StyleState_s008fa050& style) = 0;// +0x20
-    virtual void v24(RenderingContext& ctx, Style::StyleState_s008fa050& style) = 0; // +0x24
+    virtual void MeasureContent(void* sc, Style::StyleState& style) = 0;// +0x20
+    virtual void v24(RenderingContext& ctx, Style::StyleState& style) = 0; // +0x24
     virtual void PlaceControlsContent(unsigned int nArg) = 0;           // +0x28
     virtual void RenderContent(void* pArg) = 0;                         // +0x2c
     virtual bool PickContent(PickingContext& ctx, PickEntry* pEntry) = 0; // +0x30
-    virtual void Layout(RenderingContext& ctx, Style::StyleState_s008fa050& style) = 0; // +0x34
+    virtual void Layout(StackingContext& ctx, Style::StyleState& style) = 0; // +0x34
     virtual void Scroll(EA::RectT<float> rect) = 0;                     // +0x38
-    virtual void PlaceOutOfFlow(RenderingContext& ctx, Style::StyleState_s008fa050& style) = 0; // +0x3c
+    virtual void PlaceOutOfFlow(RenderingContext& ctx, Style::StyleState& style) = 0; // +0x3c
 
     Page* mpPage;                                                   // +0x0c
     int mItemType;                                                  // +0x10
@@ -249,7 +270,7 @@ public:
 class ContainerItem : public Item {
 public:
     __forceinline ContainerItem(Page* pPage, int type) : Item(pPage, type) {}
-    virtual void LayoutFlow(RenderingContext& ctx, Style::StyleState_s008fa050& style); // +0x0c, 0x008eaaf0
+    virtual void LayoutFlow(StackingContext& ctx, Style::StyleState& style); // +0x0c, 0x008eaaf0
     IntrusiveListMember mChildItems;                                // +0x18
     DOM::Element* mpElement;                                        // +0x20
 };
@@ -258,7 +279,7 @@ class Block : public ContainerItem {
 public:
     Block(Page* pPage, DOM::Element* pElement, int nType);          // 0x008e7f90
     void DrawContent(RenderingContext& ctx);                        // 0x008e6a20
-    void PlaceContent(RenderingContext& ctx, Style::StyleState_s008fa050& style); // 0x008e95c0
+    virtual void Layout(StackingContext& ctx, Style::StyleState& style); // +0x34, 0x008e95c0
 
     Style::Rule** mStyleRules;                                      // +0x24
     unsigned int mnRuleCount;                                       // +0x28
@@ -299,10 +320,10 @@ public:
     ListItem(Page* pPage, DOM::Element* pElement);                  // 0x008eb250
     ~ListItem();                                                    // 0x008eb2e0
 
-    void Place(RenderingContext& ctx, Style::StyleState_s008fa050& style);    // 0x008eafa0
+    void Place(RenderingContext& ctx, Style::StyleState& style);    // 0x008eafa0
     void DrawContent(RenderingContext& ctx);                        // 0x008eb000
     void FormatMarkerText(unsigned int index);                      // 0x008eb350
-    void PlaceContent(RenderingContext& ctx, const Style::StyleState_s008fa050& s); // 0x008eb520
+    void PlaceContent(RenderingContext& ctx, const Style::StyleState& s); // 0x008eb520
 
     int mListStyleType;                                             // +0xd0
     const wchar_t* mMarkerImageURI;                                 // +0xd4
@@ -348,9 +369,9 @@ bool __stdcall UpdateThrottle(cThrottleOwner* o)
 }
 
 // @ 0x008eafa0
-void EA::XHTML::Layout::ListItem::Place(EA::XHTML::Layout::RenderingContext& ctx, Style::StyleState_s008fa050& style)
+void EA::XHTML::Layout::ListItem::Place(EA::XHTML::Layout::RenderingContext& ctx, Style::StyleState& style)
 {
-    Block::PlaceContent(ctx, style);
+    Block::Layout(reinterpret_cast<StackingContext&>(ctx), style);
     mLineY = ctx.mFirstLineBaseline;
     mLineHeight = ctx.mFirstLineHeight;
 }
@@ -528,7 +549,7 @@ void EA::XHTML::Layout::ListItem::FormatMarkerText(unsigned int index)
 }
 
 // @ 0x008eb520
-void EA::XHTML::Layout::ListItem::PlaceContent(EA::XHTML::Layout::RenderingContext& ctx, const Style::StyleState_s008fa050& s)
+void EA::XHTML::Layout::ListItem::PlaceContent(EA::XHTML::Layout::RenderingContext& ctx, const Style::StyleState& s)
 {
     int counter = s.GetCounter(kStr_list);
 
@@ -559,7 +580,7 @@ void EA::XHTML::Layout::ListItem::PlaceContent(EA::XHTML::Layout::RenderingConte
             }
         }
     } else if (mListStyleType) {
-        mpTextStyle = mpPage->GetTextStyle((EA::XHTML::Style::StyleState &)((EA::XHTML::Style::StyleState_s008fa050 &)(const_cast<Style::StyleState_s008fa050&>(s))));
+        mpTextStyle = mpPage->GetTextStyle(const_cast<Style::StyleState&>(s));
         FormatMarkerText(static_cast<unsigned int>(counter));
 
         ctx.mTypesetter.Reset(true);
@@ -571,5 +592,5 @@ void EA::XHTML::Layout::ListItem::PlaceContent(EA::XHTML::Layout::RenderingConte
         mMarkerWidth = line.mLineMetrics.mfSpace;
         ctx.mTypesetter.Reset(true);
     }
-    EA::XHTML::Layout::ContainerItem::LayoutFlow(ctx, const_cast<Style::StyleState_s008fa050&>(s));
+    EA::XHTML::Layout::ContainerItem::LayoutFlow(reinterpret_cast<EA::XHTML::Layout::StackingContext&>(ctx), const_cast<Style::StyleState&>(s));
 }

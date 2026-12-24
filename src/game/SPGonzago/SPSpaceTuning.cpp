@@ -88,13 +88,15 @@ public:
     virtual ~cSpaceRelationshipTuning();
 };
 
-extern uint32_t gSpaceRelationshipMessageIds[];   // 0x01499ca8
+extern uint32_t gSpaceRelationshipMessageIds[];   // 0x01499ca8, defined below
 
 // PropertyValue / message ids (names guessed from the call sites).
 static const uint32_t kPropListGroupInstance = 0x86017d53;  // relationship tuning group
 static const uint32_t kPropListGroupKind     = 0x02ae0c7e;
 static const uint32_t kUIPropListInstance    = 0x5c770db7;  // relationship UI tuning group
 static const uint32_t kTuningChangedMessage  = 0x00f62def;
+// Init registers one id with the message server.
+uint32_t gSpaceRelationshipMessageIds[1] = { kTuningChangedMessage };
 
 #define PV(n) virtual void _pv##n();
 
@@ -107,7 +109,6 @@ enum PropertyType { kPropBool = 1, kPropInt32 = 9, kPropFloat = 13 };
   char mPad00[0x10];  // size, payload pointer, item count, flags
   uint16_t mnFlags;   // +0x10
   uint16_t mnType;    // +0x12
-  bool* GetBool();    // 0x0041e920
 }; namespace App { using ::PropertyValue;
 
 class PropertyList {
@@ -246,7 +247,9 @@ class cTuningEntryVector {
 // Base of every message handler: the server, the handler id and its priority.
 class CMessageHandlerBase {
  public:
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8)
+  virtual void _pv0() = 0; virtual void _pv1() = 0; virtual void _pv2() = 0;
+  virtual void _pv3() = 0; virtual void _pv4() = 0; virtual void _pv5() = 0;
+  virtual void _pv6() = 0; virtual void _pv7() = 0; virtual void _pv8() = 0;
   virtual ~CMessageHandlerBase() {}   // restores the base vtable
 
   IMessageServer* mpServer;   // +0x04
@@ -288,7 +291,7 @@ static inline bool GetPropBool(App::PropertyList* pList, uint32_t id, bool& dst)
 {
   App::PropertyValue* p;
   if (pList && pList->GetProperty(id, &p) && p->mnType == App::kPropBool) {
-    dst = *p->GetBool();
+    dst = *((EA::Variant*)p)->GetBool();
     return true;
   }
   return false;

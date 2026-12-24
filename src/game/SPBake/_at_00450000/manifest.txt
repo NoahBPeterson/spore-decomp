@@ -63,7 +63,7 @@
 ../src/game/SPBake/_at_00450000.cpp  ?Dot3_s00cb2770@@YAMPBUVec3_s00cb2770@@0@Z  00455cc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?FUN_00455fa0@D_00455fa0@@QAEXHHH@Z  00455fa0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?insert@ElemVector@@QAEPAUElem32@@PAU2@PBU2@@Z  00456360  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPBake/_at_00450000.cpp  ?lower_bound_Elem32@@YAPAUElem32@@PAU1@0PBH@Z  00456410  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?lower_bound_Elem32@@YAPAUElem32@@PAU1@0PBHE@Z  00456410  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?DoInsertValue@HintTree@@QAE?AUHintIterator@@U2@ABUHintValue@@UHintTag@@@Z  00456490  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?Vec3_InvLength@@YAMPBUVec3_s004565f0@@@Z  004565f0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?Vec3_Scale@@YAPAUVec3_s004565f0@@PAU1@PBU1@M@Z  00456650  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -76,4 +76,4 @@
 ../src/game/SPBake/_at_00450000.cpp  ?DoCreateNode@NodeAlloc@@QAEPADPBUNodeValue@@@Z  004572b0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  _FUN_00457450  00457450  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?copy_ref_backward@@YAPAPAURefObj@@PAPAU1@00@Z  004574c0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPBake/_at_00450000.cpp  _FUN_00457540  00457540  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?uninitialized_copy_Elem32@@YAPAUElem32@@PAU1@00@Z  00457540  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include

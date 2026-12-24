@@ -33,6 +33,8 @@ extern "C" void* const kRefCountBaseVtbl[];
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace COM { class IUnknown32; } }
 struct cRetailEffectParams {  // defined in SPEngine/SPAppGameModelEffect.cpp
+    cRetailEffectParams() throw();                 // 0x007d55e0
+    ~cRetailEffectParams();                        // 0x007d4ae0
     void UnknownStore(int, EA::COM::IUnknown32*);  // 0x007d4620
 };
 
@@ -157,6 +159,13 @@ class IEffectsWorldMethods {
   virtual EffectsDirectoryLayout* GetDirectory();     // slot 12 (+0x30)
 };
 
+namespace SP {
+struct EffectParamsRetail {   // defined in SPTerrain/SPTerrainDistributeEffect.cpp
+    bool FloatStore(int index, const float* data, int count);                 // 0x00a83fd0
+    bool IntStore(int index, const int* data, int count);                     // 0x00a84040
+};
+}
+
 // Retail cEffectParams layout (size 0xd8: mIntParams[10], vs dev header cEffectParams.h size 0xd4 with [9]).
 struct EffectParamsRetail {
     cParamRec mFloatParams[25];                                               // +0x00
@@ -165,11 +174,7 @@ struct EffectParamsRetail {
     eastl::VectorBase<int, eastl::sp_vector_allocator> mIntParamStorage;      // +0xa0
     EA::COM::IUnknown32* mUnknownParams[9];                                   // +0xb4
 
-    EffectParamsRetail() throw();                                             // 0x007d55e0
-    ~EffectParamsRetail();                                                    // 0x007d4ae0
     bool GetIntParam(int idx, int** outPtr, uint32_t* outCount);              // 0x00a826c0
-    bool FloatStore(int index, const float* data, int count);                 // 0x00a83fd0
-    bool IntStore(int index, const int* data, int count);                     // 0x00a84040
 };
 typedef char sizeof_check_EffectParamsRetail[(sizeof(EffectParamsRetail) == 0xd8) ? 1 : -1];
 
@@ -193,16 +198,16 @@ struct ComponentRecVector {
     void clear() { erase(mpBegin, mpEnd); }
 };
 
-ComponentRecLayout* CopyComponentRecRange(ComponentRecLayout* first,
-                                          ComponentRecLayout* last,
-                                          ComponentRecLayout* dst);           // 0x00a71260
+EA::Swarm::cVisualEffect::cComponentRec* CopyTransformRange(EA::Swarm::cVisualEffect::cComponentRec* first,
+                                                            EA::Swarm::cVisualEffect::cComponentRec* last,
+                                                            EA::Swarm::cVisualEffect::cComponentRec* dst); // 0x00a71260
 void __stdcall DestroyRange(EA::Swarm::cVisualEffect::cComponentRec* first,
                             EA::Swarm::cVisualEffect::cComponentRec* last);   // 0x00a70980
 
 // eastl::vector::erase(first, last), inlined.
 inline ComponentRecLayout* ComponentRecVector::erase(ComponentRecLayout* first, ComponentRecLayout* last)
 {
-    ComponentRecLayout* const pNewEnd = CopyComponentRecRange(last, mpEnd, first);
+    ComponentRecLayout* const pNewEnd = static_cast<ComponentRecLayout*>(CopyTransformRange(last, mpEnd, first));
     DestroyRange(pNewEnd, mpEnd);
     mpEnd -= (last - first);
     return first;
@@ -302,7 +307,7 @@ class VisualEffectRetail : public IVisualEffectMethods, public ComponentBaseReta
   void UpdateDescription(const EA::Swarm::cVisualEffectDescription* desc);    // 0x00a823e0
   bool CheckIfStopped();                                                      // 0x00a82430
   void SelectDescriptionState(int idx);                                       // 0x00a82500
-  void PrerollEffect(int unused, int* stats);                                 // 0x00a825c0
+  void PrerollEffect(float unusedDt, int* stats);                             // 0x00a825c0
   virtual void Start(int param);                                              // 0x00a82700
   virtual void SetRigidTransform(const cSPTransform& src);                    // 0x00a82830
   virtual void SetSourceTransform(const cSPTransform& src);                   // 0x00a82850
@@ -736,7 +741,7 @@ void VisualEffectRetail::SelectDescriptionState(int idx)
 inline const float& PrerollMin(const float& a, const float& b) { return b < a ? b : a; }
 inline bool PrerollFlag(uint32_t flags, int bit) { return ((flags >> bit) & 1) != 0; }
 // @ 0x00a825c0
-void VisualEffectRetail::PrerollEffect(int unused, int* stats)
+void VisualEffectRetail::PrerollEffect(float unusedDt, int* stats)
 {
     const float step = g_prerollTimeStep;
     float t = mDesc->mTimestepPreroll;
@@ -912,7 +917,6 @@ struct il2c_vc2_s00a828a0 {
     virtual void s8();
     virtual int s9(int, int);
 };
-struct C_00a82500_s00a828a0 { int FUN_00a82500(unsigned int); };
 
 // @ 0x00a828a0
 extern "C" void __fastcall FUN_00a828a0(char* self, int edx_unused)
@@ -1016,7 +1020,7 @@ extern "C" void __fastcall FUN_00a828a0(char* self, int edx_unused)
                     t1040 = (int)(*(int*)((char*)(t1038) + 160));
                     t1041 = (int)(*(int*)((char*)(t1040) + (t1039)*4));
                     t1042 = (int)(t1002);
-                    t1024 = (int)((C_00a82500_s00a828a0*)(t1042))->FUN_00a82500((unsigned int)(t1041));
+                    ((VisualEffectRetail*)(t1042))->SelectDescriptionState(t1041);
                 }
             }
             t1023 = (int)(t1023 + (int)1);
@@ -1136,7 +1140,7 @@ bool VisualEffectRetail::SetUnknownParam(uint32_t idx, EA::COM::IUnknown32* val)
             return false;
         if (!mParams) {
             void* mem = operator new[](sizeof(EffectParamsRetail), "Swarm/EffectParams", 0, 0, 0, 0);
-            EffectParamsRetail* p = mem ? new (mem) EffectParamsRetail() : 0;
+            EffectParamsRetail* p = mem ? reinterpret_cast<EffectParamsRetail*>(new (mem) cRetailEffectParams()) : 0;
             mParams = p;
         }
         ((cRetailEffectParams*)mParams)->UnknownStore(idx, val);
@@ -1187,9 +1191,9 @@ typedef Matrix4_s00a82d90 Matrix4;
 extern const Vector3 kSwarmVector3Zero;      // 0x01677a2c
 extern const Matrix3 kSwarmMatrix3Identity;  // 0x01677ad8
 
-Vector3 Normalize(const Vector3& v);        // 0x006e6df0 (cdecl, sret)
-float SmoothStepClamp(float x, float lo, float hi);  // 0x00a81de0
-} float FastAtan2(float y, float x); namespace mig_a82d90 { using ::FastAtan2;          // 0x00a78d90
+extern "C" float* Normalize3(float* out, const float* in) throw(...);  // 0x006e6df0
+using EA::Swarm::SmoothStepClamp;  // 0x00a81de0
+} long double FastAtan2(float y, float x); namespace mig_a82d90 { using ::FastAtan2;          // 0x00a78d90
 
 static inline Vector3 Cross(const Vector3& a, const Vector3& b) {
     return Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
@@ -1222,9 +1226,14 @@ template <int N> struct bitset_s00a82d90 {
     GroundCoverTransform(const GroundCoverTransform& t)
         : mFlags(t.mFlags), mModCount(t.mModCount), mOffset(t.mOffset), mScale(t.mScale),
           mRotation(t.mRotation) {}
-    GroundCoverTransform& operator=(const GroundCoverTransform& t);  // 0x00537dc0
-    void PreTransformBy(const GroundCoverTransform& t);              // 0x00537f40
-    void TransformVectorByMatrix(Vector3& v) const;                                    // 0x007cdee0
+    GroundCoverTransform& operator=(const GroundCoverTransform& t) {  // 0x00537dc0
+        reinterpret_cast<cSPTransform*>(this)->operator=(reinterpret_cast<const cSPTransform&>(t));
+        return *this;
+    }
+    void PreTransformBy(const GroundCoverTransform& t) {             // 0x00537f40
+        reinterpret_cast<EA::Swarm::cTransform*>(this)->PreTransformBy(reinterpret_cast<const EA::Swarm::cTransform&>(t));
+    }
+    void TransformVectorByMatrix(float* v);                          // 0x007cdee0
     void RotateZ(float angle);                                       // 0x007d1ac0
     void Reset();                                                    // 0x00832dc0
     void FixPoint(const Vector3& p);                                 // 0x00a72bf0
@@ -1381,7 +1390,7 @@ void cVisualEffect_s00a82d90::UpdateTransforms() {
 
     if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagScreenSizeRange)) {
         Vector3 pos(mCmptSourceTransform.mOffset);
-        mCmptRigidTransform.TransformVectorByMatrix(pos);
+        mCmptRigidTransform.TransformVectorByMatrix(&pos.x);
         const Matrix4& proj = mGlobalParams->mProjectionMatrix;
         float x0 = proj.row[0].v3.x, x1 = proj.row[0].v3.y, x2 = proj.row[0].v3.z;
         float y0 = proj.row[1].v3.x, y1 = proj.row[1].v3.y, y2 = proj.row[1].v3.z;
@@ -1433,13 +1442,14 @@ void cVisualEffect_s00a82d90::UpdateTransforms() {
     if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagViewRelative)) {
         cTransform t;
         Vector3 pos(mCmptSourceTransform.mOffset);
-        mCmptRigidTransform.TransformVectorByMatrix(pos);
+        mCmptRigidTransform.TransformVectorByMatrix(&pos.x);
         const cGlobalParams* gp = mGlobalParams;
         if (mpDescription->mFlags.test(cVisualEffectDescription::kFlagCameraFacing)) {
             Vector3 up(gp->mCameraOrientation.row[2]);
             Vector3 dir(gp->mCameraTranslation.x - pos.x, gp->mCameraTranslation.y - pos.y,
                         gp->mCameraTranslation.z - pos.z);
-            Vector3 f = Normalize(dir);
+            Vector3 f;
+            Normalize3(&f.x, &dir.x);
             Vector3 r = Cross(up, f);
             Matrix3 m;
             m.row[0] = f;
@@ -1509,7 +1519,10 @@ struct cTransform_s00a83bd0 {
     Vector3 mOffset;
     float mScale;
     Matrix3 mRotation;
-    cTransform_s00a83bd0& operator=(const cTransform_s00a83bd0& t);  // 0x00537dc0
+    cTransform_s00a83bd0& operator=(const cTransform_s00a83bd0& t) {  // 0x00537dc0
+        reinterpret_cast<cSPTransform*>(this)->operator=(reinterpret_cast<const cSPTransform&>(t));
+        return *this;
+    }
 };
 typedef cTransform_s00a83bd0 cTransform;
 
@@ -1588,8 +1601,10 @@ class cVisualEffect_s00a83bd0 : public cIVisualEffect_s00a83bd0, public cCompone
     };
     virtual void ApplyEffect(float timeScale, float dt, cComponentStats* stats);
     virtual void SetTransforms(const cTransform& source, const cTransform& rigid);
-    void PrerollEffect(float dt, cComponentStats* stats);
-    void UpdateTransforms();
+    void PrerollEffect(float dt, cComponentStats* stats) {
+        reinterpret_cast<VisualEffectRetail*>(this)->PrerollEffect(dt, &stats->mPad0);
+    }
+    void UpdateTransforms() { reinterpret_cast<mig_a82d90::cVisualEffect_s00a82d90*>(this)->UpdateTransforms(); }
 
     int mRefCount;
     uint32_t mName[4];
@@ -1823,10 +1838,10 @@ bool VisualEffectRetail::SetFloatParams(uint32_t type, const float* data, int co
     if (mParams == 0) {
         void* mem = operator new[](sizeof(EffectParamsRetail), "Swarm/EffectParams", 0, 0, 0, 0);
         if (mem)
-            new (mem) EffectParamsRetail();
+            new (mem) cRetailEffectParams();
         mParams = static_cast<EffectParamsRetail*>(mem);
     }
-    if (!mParams->FloatStore(static_cast<int>(type), data, count))
+    if (!reinterpret_cast<SP::EffectParamsRetail*>(mParams)->FloatStore(static_cast<int>(type), data, count))
         return false;
     if (type == 0xb) {
         if ((mFlags >> 13) & 1)
@@ -1864,10 +1879,10 @@ bool VisualEffectRetail::SetIntParams(uint32_t type, const int* data, int count)
     if (mParams == 0) {
         void* mem = operator new[](sizeof(EffectParamsRetail), "Swarm/EffectParams", 0, 0, 0, 0);
         if (mem)
-            new (mem) EffectParamsRetail();
+            new (mem) cRetailEffectParams();
         mParams = static_cast<EffectParamsRetail*>(mem);
     }
-    if (!mParams->IntStore(static_cast<int>(type), data, count))
+    if (!reinterpret_cast<SP::EffectParamsRetail*>(mParams)->IntStore(static_cast<int>(type), data, count))
         return false;
     if (type == 3)
         SelectDescriptionState(data[0]);
@@ -1896,7 +1911,7 @@ void VisualEffectRetail::Shutdown()
     mWorld = 0;
     mGlobalParams = 0;
     if (params != 0) {
-        params->~EffectParamsRetail();
+        reinterpret_cast<cRetailEffectParams*>(params)->~cRetailEffectParams();
         operator delete[](params);
         mParams = 0;
     }

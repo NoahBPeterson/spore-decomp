@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/Swarm/Help.cpp  ?OpenEffectsFile@Swarm@EA@@YA_NPBD0@Z  00a72cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/Help.cpp  ?InsertValues@CountedPointerVector@@QAEXPAUCountedRef_s00a72db0@@IABU2@@Z  00a72db0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Swarm/Help.cpp  ?OpenEffects@port_00a72f70@@YA_NPBD@Z  00a72f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/Help.cpp  ?OpenEffectsFile@Swarm@EA@@YA_NPBD@Z  00a72f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/Help.cpp  ?resize@IntVector@@QAEXI@Z  00a730c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/Help.cpp  ??0cEffectCheat_s00a73ef0@Swarm@EA@@QAE@PAVcEffectsManager@12@@Z  00a73ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/Help.cpp  ??1cEffectCheat_s00a73ef0@Swarm@EA@@UAE@XZ  00a74150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

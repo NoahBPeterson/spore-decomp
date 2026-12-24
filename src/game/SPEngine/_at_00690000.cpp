@@ -17,7 +17,7 @@ struct Quad16;
 extern "C" __declspec(dllimport) double __cdecl strtod(const char*, char**);
 extern "C" void* memcpy(void*, const void*, unsigned int);
 void FUN_0067e070(unsigned int x);                              // 0x0067e070
-extern "C" void FUN_00883780();                                 // 0x00883780
+char EA_Locale_InstallFallback_s00883780();                     // 0x00883780
 __declspec(noinline) void* FUN_00920090();
 extern "C" double __cdecl sqrt(double);
 #pragma intrinsic(sqrt)
@@ -186,7 +186,7 @@ extern "C" bool __fastcall FUN_00695c30(void* self)
             ((void(__thiscall*)(void*, int))VFN(p, 0))(p, 1);
         *(void**)((char*)self + kOwnedObjectOffset) = 0;
         FUN_0067e070(0);
-        FUN_00883780();
+        EA_Locale_InstallFallback_s00883780();
     }
     *(char*)((char*)self + kActiveFlagOffset) = 0;
     return true;

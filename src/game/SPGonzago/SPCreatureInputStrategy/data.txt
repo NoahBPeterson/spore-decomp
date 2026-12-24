@@ -1,1 +1,16 @@
 016c7aa4 gpGlobalUI
+0147a610 gMessageIds
+01582bb4 SP::sTunable1582bb4
+01582bb8 SP::sTunable1582bb8
+01582bbc SP::sTunable1582bbc
+01582bc0 SP::sTunable1582bc0
+01582bc4 SP::sTunable1582bc4
+01582bc8 SP::g_ClickMoveTimeMs_s00d3_0990
+0169e170 SP::g_bAutoRunLocked
+0169e17c SP::g_NoGoal
+0169e370 SP::g_CheatEventKind
+0169e37c SP::g_bAutoRun
+0169e37e SP::g_bShowAvatarGoal
+0169e380 SP::g_bKeyboardMoving
+0169e381 SP::g_KeyboardGoalActive
+0169e388 SP::g_KeyboardGoalDir

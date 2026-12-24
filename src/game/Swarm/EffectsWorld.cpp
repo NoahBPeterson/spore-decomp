@@ -19,6 +19,7 @@
 #include "EA/Swarm/cVisualEffectDescription.h"
 #include "cSPTransform.h"
 #include "eastl/allocator.h"
+#include "eastl/memory.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -59,7 +60,9 @@ struct RefPtr {
 };
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void  operator delete(void* p);
+namespace EA { namespace Text {
 bool WildcardMatch(const char* text, const char* pattern, bool ignoreCase);     // 0x0093D5D0
+} }
 
 extern char gEmptyString;                                                       // 0x01667BAC
 extern "C" char g_1667bad;                                                    // 0x01667BAD
@@ -70,14 +73,18 @@ float gDescF4 = 0.0f;                                                           
 float gDescF8 = 0.0f;                                                           // 0x1676b30
 float gDescFC = 0.0f;                                                           // 0x1676b34
 extern Matrix33Template<float, 0> gDescM33;                                     // 0x1676bd8
-extern EA::Random::RandomLinearCongruential sRandom;
+EA::Random::RandomLinearCongruential sRandom;                                   // 0x016778dc
 
 struct Matrix44Ops : public Matrix44Template<float, 0> {
     void Ctor(const Matrix44Template<float, 0>* src);                           // 0x45dca0
 };
 
 struct SpUIntVector : public eastl::VectorBase<int, eastl::sp_vector_allocator> {
-    void DoInsertValue(int* pos, const int& v);                                 // 0x4558a0
+    void DoInsertValue(unsigned int* pos, const unsigned int& v);               // 0x4558a0
+    __forceinline void DoInsertValue(int* pos, const int& v)
+    {
+        DoInsertValue(reinterpret_cast<unsigned int*>(pos), reinterpret_cast<const unsigned int&>(v));
+    }
     void CtorGrow(int count, const void* alloc);                                // 0x4aa350
     // The real template's fourth argument is an empty eastl::forward_iterator_tag;
     // it is never read, so retail materialises the slot without initialising it.
@@ -144,6 +151,11 @@ struct FloatVecOps : public eastl::vector<float, eastl::sp_vector_allocator> {
     }
 };
 
+static __forceinline void AssignXform(cTransform& dst, const cTransform& src)    // 0x00537dc0
+{
+    reinterpret_cast<cSPTransform&>(dst) = reinterpret_cast<const cSPTransform&>(src);
+}
+
 struct cEffectParamsOps : public cEffectParams {
     cEffectParams* Clone(const cEffectParams* src);                             // 0x00a70df0
 };
@@ -153,18 +165,21 @@ struct cComponentRecOps : public cVisualEffect::cComponentRec {
     void CopyConstruct(const cVisualEffect::cComponentRec& src);                // 0x00a70cc0
 };
 
-struct cGlobalParamsOps : public cGlobalParams {
-    cGlobalParams* CopyFrom(const cGlobalParams* src);                          // 0x00a704b0
+struct BasicString {                                                            // eastl::basic_string<char>
+    __declspec(noalias) BasicString* assign(const char* first, const char* last);  // 0x00454cb0
 };
-
 struct StringOps : public eastl::string8 {
     void Init() { mpBegin = &gEmptyString; mpEnd = &gEmptyString; mpCapacity = &g_1667bad; }
     void Reset() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
     void Destroy() { if (mpCapacity - mpBegin > 1 && mpBegin) ::operator delete(mpBegin); }
-    __declspec(noalias) void Assign(const char* first, const char* last);                           // 0x00454cb0
+    __forceinline void Assign(const char* first, const char* last)
+    {
+        reinterpret_cast<BasicString*>(this)->assign(first, last);
+    }
 };
 
-void StrSprintf(void* str, const char* fmt, ...);                             // 0x00472fe0
+struct BasicString8;
+BasicString8* StrSprintf(BasicString8* str, const char* fmt, ...);             // 0x00472fe0
 
 // Plain stand-in for a cEffectInfo temporary: retail inlines its init and cleanup by hand.
 struct EffectInfoStrings {
@@ -256,6 +271,16 @@ struct NamePair {
     int mSecond;
 };
 
+// Retail layouts of cVisualEffect (Swarm/VisualEffect.cpp).
+class VisualEffectRetail {
+public:
+    void SetDescription(const cVisualEffectDescription* desc);                  // 0x00a82370
+    void UpdateDescription(const cVisualEffectDescription* desc);               // 0x00a823e0
+};
+struct VisualEffectStorage {
+    VisualEffectStorage* Construct();                                           // 0x00a83c00
+};
+
 struct EffectDescTable {
     virtual void v00();                                                         // slot 0 (unused: retail calls UseCollision directly)
     bool UseCollision(unsigned int index, eastl::string8* out);                 // 0x00950ea0
@@ -274,7 +299,7 @@ struct cEffectsManagerView {
     virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
     virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
     virtual void* Resolve(int type, int name, int page);                        // +0x70
-    unsigned int ResolveName(int type, int name);                                        // 0x00a6d7b0
+    unsigned int ResolveName(int type, int name);                               // 0x00a6d7b0
     char mPad04[0x2c - 0x04];
     EffectDescTable** mpTables;                                                 // +0x2c
     char mPad30[0x4c - 0x30];
@@ -327,7 +352,6 @@ cVisualEffect::cComponentRec* CopyRange(cVisualEffect::cComponentRec* first, cVi
 void __stdcall DestroyRange(cVisualEffect::cComponentRec* first, cVisualEffect::cComponentRec* last); // 0x00a70980
 cVisualEffect::cComponentRec* CopyTransformRange(cVisualEffect::cComponentRec* first, cVisualEffect::cComponentRec* last, cVisualEffect::cComponentRec* dst); // 0x00a71260
 cVisualEffect::cComponentRec* CopyTransformBackward(cVisualEffect::cComponentRec* first, cVisualEffect::cComponentRec* last, cVisualEffect::cComponentRec* dstEnd); // 0x00a712e0
-cVisualEffect::cComponentRec* UninitializedCopyComponentRecs(cVisualEffect::cComponentRec* first, cVisualEffect::cComponentRec* last, cVisualEffect::cComponentRec* dst); // 0x00a70d60
 struct EffectInfoOps : public cIEffectsManager::cEffectInfo {
     __declspec(noalias) void CopyConstruct(const EffectInfoTemp* src);                              // 0x00a69b20
 };
@@ -560,7 +584,7 @@ void __stdcall cDistributeWorldExt_00a92d90::UpdateComponentLODs(cVisualEffectDe
 }
 
 // @ 0x00a704b0
-cGlobalParams::cGlobalParams(const cGlobalParams& src)
+__declspec(noinline) cGlobalParams::cGlobalParams(const cGlobalParams& src)
 {
     mParticleDensity = src.mParticleDensity;
     mParticleScale = src.mParticleScale;
@@ -644,11 +668,7 @@ cDistributeWorldExt_00a92d90::cDistributeWorldExt_00a92d90(unsigned flags, const
     m10 = 0;
     mManager = reinterpret_cast<cEffectsManagerView*>(flags);
     void* mem = operator new[](sizeof(cGlobalParams), "Swarm", 0, 0, 0, 0);
-    cGlobalParams* gp;
-    if (mem != 0)
-        gp = static_cast<cGlobalParamsOps*>(mem)->CopyFrom(static_cast<const cGlobalParams*>(params));
-    else
-        gp = 0;
+    cGlobalParams* gp = new (mem) cGlobalParams(*static_cast<const cGlobalParams*>(params));
     _ReadWriteBarrier();
     mGlobalParams = gp;
     mpRenderer = 0;
@@ -813,7 +833,7 @@ cVisualEffect* cDistributeWorldExt_00a92d90::NewVisualEffect()
         return mVE[mPending.back()];
     }
     void* mem = operator new[](sizeof(cVisualEffect), "Swarm/VisualEffect", 0, 0, 0, 0);
-    cVisualEffect* ve = mem ? new (mem) cVisualEffect : 0;
+    cVisualEffect* ve = mem ? reinterpret_cast<cVisualEffect*>(static_cast<VisualEffectStorage*>(mem)->Construct()) : 0;
     mPending.push_back(mVE.size());
     mVE.push_back(ve);
     return ve;
@@ -908,7 +928,7 @@ void* cDistributeWorldExt_00a92d90::CreateInternalEffect(unsigned a, unsigned b,
     {
         int idx = index;
         EffectDescTable* desc = mManager->mpTables[idx >> 24];
-        ve->SetDescription(&desc->mpRecords[idx & 0xffffff]);
+        reinterpret_cast<VisualEffectRetail*>(ve)->SetDescription(&desc->mpRecords[idx & 0xffffff]);
     }
     return ve;
 }
@@ -916,7 +936,7 @@ void* cDistributeWorldExt_00a92d90::CreateInternalEffect(unsigned a, unsigned b,
 // @ 0x00a70f70
 cVisualEffect::cComponentRec& cVisualEffect::cComponentRec::operator=(const cVisualEffect::cComponentRec& src)
 {
-    mLocalXform = src.mLocalXform;
+    AssignXform(mLocalXform, src.mLocalXform);
     cIComponent* const p = src.mComponent;
     cIComponent* const old = mComponent;
     if (p != old) {
@@ -950,7 +970,7 @@ void cDistributeWorldExt_00a92d90::CreateComponentFromDescription(cVisualEffectD
                 effect->mDescID = static_cast<int>((name & 0xff000000) | id);
             }
             const int resolved = effect->mDescID;
-            effect->SetDescription(&mManager->mpTables[resolved >> 24]->mpRecords[resolved & 0xffffff]);
+            reinterpret_cast<VisualEffectRetail*>(effect)->SetDescription(&mManager->mpTables[resolved >> 24]->mpRecords[resolved & 0xffffff]);
         }
         effect->mFlags |= 0x20;
 
@@ -1016,7 +1036,7 @@ cVisualEffect::cComponentRec* CopyTransformRange(cVisualEffect::cComponentRec* f
 {
     if (first != last) {
         do {
-            dst->mLocalXform = first->mLocalXform;
+            AssignXform(dst->mLocalXform, first->mLocalXform);
             cIComponent* const p = first->mComponent;
             cIComponent* const old = dst->mComponent;
             if (p != old) {
@@ -1043,7 +1063,7 @@ cVisualEffect::cComponentRec* CopyTransformBackward(cVisualEffect::cComponentRec
         do {
             --last;
             --dstEnd;
-            dstEnd->mLocalXform = last->mLocalXform;
+            AssignXform(dstEnd->mLocalXform, last->mLocalXform);
             cIComponent* const p = last->mComponent;
             cIComponent* const old = dstEnd->mComponent;
             if (p != old) {
@@ -1079,7 +1099,7 @@ bool cDistributeWorldExt_00a92d90::CreateEffectForDescription(int type, int name
     id.mParts.mName = name;
     effect->mEffectID = id.mID;
     effect->mDescID = resolved;
-    effect->SetDescription(&mManager->mpTables[resolved >> 24]->mpRecords[resolved & 0xffffff]);
+    reinterpret_cast<VisualEffectRetail*>(effect)->SetDescription(&mManager->mpTables[resolved >> 24]->mpRecords[resolved & 0xffffff]);
     ActivateNewVisualEffects(0);
     *out = effect;
     effect->AddRef();
@@ -1108,7 +1128,7 @@ cVisualEffect* cDistributeWorldExt_00a92d90::Make(unsigned int name, int page, c
     }
     effect->mDescID = (int)name;
     if ((int)name >= 0) {
-        effect->SetDescription(&mManager->mpTables[(int)name >> 24]->mpRecords[(int)name & 0xffffff]);
+        reinterpret_cast<VisualEffectRetail*>(effect)->SetDescription(&mManager->mpTables[(int)name >> 24]->mpRecords[(int)name & 0xffffff]);
     }
     return effect;
 }
@@ -1164,9 +1184,9 @@ void cDistributeWorldExt_00a92d90::GetActiveEffectInfo(EffectInfoVector* out, co
         else
             table = mManager->mpTables[desc >> 24];
         if (!table->UseCollision(desc_lo, &name)) {
-            StrSprintf(&name, "0x%08x", mVE.mpBegin[id]->mEffectID);
+            StrSprintf(reinterpret_cast<BasicString8*>(&name), "0x%08x", mVE.mpBegin[id]->mEffectID);
         }
-        if (filter != 0 && !WildcardMatch(name.mpBegin, filter, false))
+        if (filter != 0 && !EA::Text::WildcardMatch(name.mpBegin, filter, false))
             continue;
 
         EffectInfoTemp info;
@@ -1213,12 +1233,12 @@ void ComponentRecVectorOps::Insert(cVisualEffect::cComponentRec* pos, const cVis
                            "EASTL/allocator.h", 0xd1));
     }
     cVisualEffect::cComponentRec* const oldBegin = mpBegin;
-    cVisualEffect::cComponentRec* const first = UninitializedCopyComponentRecs(oldBegin, pos, mem);
+    cVisualEffect::cComponentRec* const first = eastl::uninitialized_copy_ptr<cVisualEffect::cComponentRec>(oldBegin, pos, mem);
     CopyRange(oldBegin, pos, mem);
     if (first)
         ::new(first) cVisualEffect::cComponentRec(*value);
     cVisualEffect::cComponentRec* const oldEnd = mpEnd;
-    cVisualEffect::cComponentRec* const newEnd = UninitializedCopyComponentRecs(pos, oldEnd, first + 1);
+    cVisualEffect::cComponentRec* const newEnd = eastl::uninitialized_copy_ptr<cVisualEffect::cComponentRec>(pos, oldEnd, first + 1);
     CopyRange(pos, oldEnd, first + 1);
     if (oldBegin && *(reinterpret_cast<int*>(oldBegin) - 1) != 0)
         ::operator delete(oldBegin);
@@ -1377,7 +1397,7 @@ void cDistributeWorldExt_00a92d90::UpdateVisualEffect(cVisualEffect* effect, int
                         cIComponent* __restrict component = rec.mComponent;
                         if (component != 0) {
                             UpdateComponentLODsCall(def, &rec, lod);
-                            rec.mLocalXform = def->mLocalXform;
+                            AssignXform(rec.mLocalXform, def->mLocalXform);
                             component = rec.mComponent;
                             rec.mTimeScale = def->mTimeScale;
                             cTransform tr;
@@ -1443,7 +1463,7 @@ void cDistributeWorldExt_00a92d90::ResetVisualEffectDescription(cVisualEffect* e
     if (effect->mDescID >= 0) {
         int handle = effect->mDescID;
         EffectDescTable** tables = mManager->mpTables;
-        effect->UpdateDescription(&tables[handle >> 24]->mpRecords[handle & 0xffffff]);
+        reinterpret_cast<VisualEffectRetail*>(effect)->UpdateDescription(&tables[handle >> 24]->mpRecords[handle & 0xffffff]);
     } else {
         effect->mDesc = 0;
     }
@@ -1527,8 +1547,6 @@ void init_1676bfc()
     *(int*)0x1676c04 = (int)0xff0000ff;
     *(int*)0x1676c08 = (int)0xff000000;
 }
-
-#include "eastl/memory.h"
 
 // @ 0x00a70d60
 template EA::Swarm::cVisualEffect::cComponentRec* eastl::uninitialized_copy_ptr<EA::Swarm::cVisualEffect::cComponentRec>(EA::Swarm::cVisualEffect::cComponentRec*, EA::Swarm::cVisualEffect::cComponentRec*, EA::Swarm::cVisualEffect::cComponentRec*);

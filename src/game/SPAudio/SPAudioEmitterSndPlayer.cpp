@@ -13,15 +13,18 @@ struct AudioObject {  // defined in cmn/system.cpp
 namespace EA {
 namespace Audio {
 class EmitterSndPlayer { public:
-    char pad0[0x10];
+    char pad0[0xc];                    // +0x04 (after the vptr)
     ResponseCurve mAttenuationCurve;   // +0x10..+0x373
     char pad374[0x18];                 // +0x374..+0x38b
     char pad38c[0x984];                // +0x38c..+0xd0f
     int md10;                          // +0xd10
     char padd14[0xec];                 // +0xd14..+0xdff
-    bool CreateVoice();                        // 0x00a13300
+    virtual bool CreateVoice();                // 0x00a13300
+    virtual bool DestroyVoice();               // 0x00a124a0
+    virtual void UpdateParameters(float a, bool force);       // 0x00a11f50
+    bool Create();                                            // 0x00a113c0
+    bool SetProperty(uint32_t key, float value, bool force);  // 0x00a116f0
     bool GetProperty(uint32_t key, float* out);   // 0x00a11a60
-    void Reset();                              // 0x00a124a0
 };
 struct VoiceContainer_s00a2_6e10 {
     AttributeSet *FindPlugin(unsigned int id);   // 0x00a34230
@@ -36,14 +39,17 @@ struct System_s00a3_8e40 {
 }
 }
 }
-struct AudioLockObj {
+namespace s0112be40 {
+struct System {
     void Lock();     // 0x0112c600
     void Unlock();   // 0x0112c620
 };
-extern AudioLockObj* gAudioLockObj;   // 0x016e61a8
+}
+namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }   // 0x016e61a8
+static __forceinline s0112be40::System* LockableSystem() { return (s0112be40::System*)rw::audio::core::gSystem; }
 struct AudioLockGuard_s00a3 {
-    AudioLockGuard_s00a3() { if (gAudioLockObj) gAudioLockObj->Lock(); }
-    ~AudioLockGuard_s00a3() { if (gAudioLockObj) gAudioLockObj->Unlock(); }
+    AudioLockGuard_s00a3() { if (LockableSystem()) LockableSystem()->Lock(); }
+    ~AudioLockGuard_s00a3() { if (LockableSystem()) LockableSystem()->Unlock(); }
 };
 namespace SP {
 namespace Audio {
@@ -59,7 +65,10 @@ class cEmitterSndPlayer : public EmitterSndPlayer { public:
 
     long double ComputeGainAttenuation(float a, float b, float c, float d);
     bool CreateVoice();
-    void Reset();
+    bool DestroyVoice();
+    bool Create();
+    bool SetProperty(uint32_t key, float value, bool force);
+    void UpdateParameters(float a, bool force);
     void SetCommandComplete(float t);
     bool GetProperty(uint32_t key, float* out);
 };
@@ -74,50 +83,25 @@ static const uint32_t kLevelMeterPluginId = 0x56754d31;
 
 namespace SP { namespace Audio {
 
-// ---- items of slice s00a37dd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-typedef unsigned int   u32;
-namespace EA {
-namespace Audio {
-class EmitterSndPlayer_s00a3_7dd0 { public:
-    EmitterSndPlayer_s00a3_7dd0();                                    // 0xa12d80
-    char  Create();                                        // 0xa113c0
-    bool  SetProperty(int id, float v, u32 b);             // 0xa116f0
-    void  UpdateParameters(float a, u32 b);                 // 0xa11f50
-};
-}
-}
-namespace SP {
-namespace Audio {
-class cEmitterSndPlayer_s00a3_7dd0 : public EA::Audio::EmitterSndPlayer_s00a3_7dd0 { public:
-    cEmitterSndPlayer_s00a3_7dd0();                                   // 0xa38d90
-    bool Create();                                         // 0xa38dd0
-    bool SetProperty(int id, float v, u32 b);              // 0xa38de0
-    void UpdateParameters(float a, u32 b);                 // 0xa38e20
-};
-}
-}
-// ---- items of slice s00a37dd0 end
-
 // @ 0x00a38dd0
-bool SP::Audio::cEmitterSndPlayer_s00a3_7dd0::Create()
+bool SP::Audio::cEmitterSndPlayer::Create()
 {
-    return ((EA::Audio::EmitterSndPlayer_s00a3_7dd0*)this)->Create();
+    return EmitterSndPlayer::Create();
 }
 
 // @ 0x00a38de0
-bool SP::Audio::cEmitterSndPlayer_s00a3_7dd0::SetProperty(int id, float v, u32 b)
+bool SP::Audio::cEmitterSndPlayer::SetProperty(uint32_t key, float value, bool force)
 {
-    char* self = (char*)this;
-    if (id != 0x913e6b64)
-        return ((EA::Audio::EmitterSndPlayer_s00a3_7dd0*)self)->SetProperty(id, v, b);
-    *(float*)(self + 0xe04) = v;
+    if (key != 0x913e6b64)
+        return EmitterSndPlayer::SetProperty(key, value, force);
+    mE04 = value;
     return true;
 }
 
 // @ 0x00a38e20
-void SP::Audio::cEmitterSndPlayer_s00a3_7dd0::UpdateParameters(float a, u32 b)
+void SP::Audio::cEmitterSndPlayer::UpdateParameters(float a, bool force)
 {
-    ((EA::Audio::EmitterSndPlayer_s00a3_7dd0*)this)->UpdateParameters(a, b);
+    EmitterSndPlayer::UpdateParameters(a, force);
 }
 
 // @ 0x00a38e40
@@ -144,10 +128,10 @@ bool cEmitterSndPlayer::CreateVoice()
 
 // @ 0x00a38ed0
 namespace SP { namespace Audio {
-void cEmitterSndPlayer::Reset()
+bool cEmitterSndPlayer::DestroyVoice()
 {
     mpE00 = 0;
-    EmitterSndPlayer::Reset();
+    return EmitterSndPlayer::DestroyVoice();
 }
 }}  // namespace SP::Audio
 

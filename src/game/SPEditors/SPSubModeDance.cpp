@@ -19,13 +19,21 @@ void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 struct cAudioSys { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void v7(); virtual int GetState(); };    // +0x20
 extern "C" cAudioSys* GetSystemAT() throw(...);                                               // 0x00A206F0
+namespace SP {
+class cAppModeEditorBase_s0057_3520 {  // defined in SPEditors/SPAppModeEditorBase.cpp
+public:
+    void EmitEmotion(unsigned int id, int a, float b, float c);   // 0x00574110
+};
+}
 namespace SP { class cAppModeEditorBasePhoto {
 public:
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
     virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual char* GetSaveInfo();   // +0x40
     void SaveModel(char* p, bool b);                                    // 0x0057F6C0
-    void EmitEmotion(uint32_t id, int a, float b, float c);            // 0x00574110
+    __forceinline void EmitEmotion(uint32_t id, int a, float b, float c) {
+        ((SP::cAppModeEditorBase_s0057_3520*)this)->EmitEmotion(id, a, b, c);
+    }
     void OnLayout(int a, int b);                                        // 0x00B267F0
 }; } using ::SP::cAppModeEditorBasePhoto;
 class cPlayModeUI2 { public: void SetEnabled(uint32_t id, bool b); };   // 0x00634EF0

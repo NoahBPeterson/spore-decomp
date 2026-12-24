@@ -1,0 +1,2 @@
+015d992c gFollowerScaleBonus
+015d9930 gMassThreshold

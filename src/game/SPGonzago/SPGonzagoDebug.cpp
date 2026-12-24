@@ -61,12 +61,8 @@ void* operator new(size_t size, const char* pName, int flags, unsigned debugFlag
 void operator delete(void* p);  // 0x00f47380
 namespace EA {
 namespace IO {
-void WriteUint32(void* writer, void* src, int n, int flags);
-}
-}
-namespace EA {
-namespace IO {
-void WriteUint16(void* writer, void* src, int n, int flags);
+bool WriteUint16(IStream* pStream, const uint16_t* pData, uint32_t count, int endian);   // 0x0093a9d0
+bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian);   // 0x0093aa70
 }
 }
 #define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
@@ -176,7 +172,7 @@ extern "C" void* WriteVec3Vec(void* writer, Vec3Vec* v)
 {
   uint32_t size = (uint32_t)(v->mpEnd - v->mpBegin);
   uint32_t n = size;
-  EA::IO::WriteUint32(writer, &n, 1, 0);
+  EA::IO::WriteUint32((EA::IO::IStream*)writer, &n, 1, 0);
   for (uint32_t i = 0; i < size; ++i)
     WriteBytes(writer, &v->mpBegin[i], 0xc);
   return writer;
@@ -251,14 +247,14 @@ extern "C" void WriteSwarmEffect(EA::IO::IStream* writer, char* e)
   int32_t n = (*(int*)(e + 0x10) - *(int*)(e + 0xc)) >> 1;
   t = (uint32_t)n;
   EA::IO::WriteUint32(writer, &t, 1, 0);
-  EA::IO::WriteUint16(writer, *(void**)(e + 0xc), n, 0);
+  EA::IO::WriteUint16(writer, *(const uint16_t**)(e + 0xc), n, 0);
   int64_t v = *(int64_t*)(e + 0x20);
-  EA::IO::WriteUint32(writer, &v, 1, 0);
-  EA::IO::WriteUint32(writer, &v, 2, 0);
+  EA::IO::WriteUint32(writer, (const uint32_t*)&v, 1, 0);
+  EA::IO::WriteUint32(writer, (const uint32_t*)&v, 2, 0);
   t = *(uint32_t*)(e + 0x28);
   EA::IO::WriteUint32(writer, &t, 1, 0);
   v = *(int64_t*)(e + 0x30);
-  EA::IO::WriteUint32(writer, &v, 2, 0);
+  EA::IO::WriteUint32(writer, (const uint32_t*)&v, 2, 0);
   WriteBytes(writer, e + 0x38, 8);
   uint32_t zero = 0;
   EA::IO::WriteUint32(writer, &zero, 1, 0);

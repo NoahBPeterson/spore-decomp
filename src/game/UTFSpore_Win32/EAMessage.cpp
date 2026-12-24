@@ -93,17 +93,22 @@ struct HashValPair {
     HashValPair(unsigned int k, HandlerInfoList* v) : first(k), second(v) {}
 };
 
+struct WideHashtable { void DoFreeNodes(void** ppBuckets, unsigned nBuckets); };  // 0x00693230
+
 struct HashTableOps : public HandlerInfoMap {
-    void allocateBuckets(HandlerMapNode** buckets, unsigned int count); // 0x00693230
     void find(void* outIter, const unsigned int* key);                  // 0x00645ed0
     __declspec(noalias) void findNoAlias(void* outIter, const unsigned int* key) const; // 0x00645ed0
     HashInsertResult insertValue(const HashValPair& val, HashTrueType); // 0x00902290
     HashMapIter end() { return HashMapIter(mpBucketArray + mnBucketCount); }
 };
 
-struct MutexCtorOps : public EA::Thread::Mutex {
-    void construct(const void* params, bool dflt); // 0x009222a0
+namespace EA { namespace Thread {
+struct MutexParameters;
+class Mutex_s0092_15c0 {
+public:
+    Mutex_s0092_15c0(const MutexParameters* p, bool bDefault);  // 0x009222a0
 };
+}}
 
 struct ServerCtorHelper : public EA::Messaging::Server {
     EA::Messaging::Server* ctor_impl(); // 0x00884a20
@@ -218,8 +223,8 @@ struct ListIterArg {
 };
 
 struct HandlerListOps : public HandlerInfoList {
-    void initFirst(HandlerListNode* list, const HandlerInfo* info);        // 0x00883d30
-    HandlerListIter insertBefore(ListIterArg position, const HandlerInfo& info); // 0x00884260
+    __declspec(noinline) void initFirst(HandlerListNode* list, const HandlerInfo* info);  // 0x00883d30
+    __declspec(noinline) HandlerListIter insertBefore(ListIterArg position, const HandlerInfo& info); // 0x00884260
 };
 
 struct MessageDeque : public MessageDequeBase {
@@ -236,7 +241,6 @@ struct MessageDeque : public MessageDequeBase {
     void pushBackAux(const Message* value);                                 // 0x00884390
     void pushFront(const Message* value);                                   // 0x008848a0
     void pushBack(const Message* value);                                    // 0x008848e0
-    HandlerListIter insertNode(HandlerListIter position, const HandlerInfo& info); // 0x00884260
     MessageDequeIter insert(MessageDequeIter position, const Message* value); // 0x00885610
     MessageDequeIter DoInsertValue(MessageDequeIter position, const Message* value); // 0x00885010
     void destroy();                                                         // 0x008841f0
@@ -434,7 +438,7 @@ MessageDequeIter* DequeCopyBackward(MessageDequeIter* out, MessageDequeIter firs
 }
 
 // @ 0x00883d30
-void __stdcall HandlerList_Init(HandlerListNode* list, const HandlerInfo* info)
+void HandlerListOps::initFirst(HandlerListNode* list, const HandlerInfo* info)
 {
     HandlerListNode* node = static_cast<HandlerListNode*>(operator new[](sizeof(HandlerListNode), "EASTL", 0, 0, kAllocFile, 0xd1));
     if (&node->mValue != 0)
@@ -555,7 +559,7 @@ unsigned int EA::Messaging::Server::ProcessQueue(unsigned int threshold, unsigne
 }
 
 // @ 0x00884260
-HandlerListIter MessageDeque::insertNode(HandlerListIter position, const HandlerInfo& info)
+HandlerListIter HandlerListOps::insertBefore(ListIterArg position, const HandlerInfo& info)
 {
     HandlerListNode* node = static_cast<HandlerListNode*>(operator new[](sizeof(HandlerListNode), "EASTL", 0, 0, kAllocFile, 0xd1));
     if (&node->mValue != 0)
@@ -787,7 +791,7 @@ EA::Messaging::Server* ServerCtorHelper::ctor_impl()
     dq.mItEnd.mpCurrentArrayPtr = 0;
     dq.init(0);
     // Placement-construct mutexes via helper or direct call
-    static_cast<MutexCtorOps&>(self->mQueueMutex).construct(0, true);
+    ((EA::Thread::Mutex_s0092_15c0*)&self->mQueueMutex)->EA::Thread::Mutex_s0092_15c0::Mutex_s0092_15c0(0, true);
     self->mHandlerInfoMap.mRehashPolicy.mfMaxLoadFactor = 1.0f;
     self->mnQueueProcessedMessageCount = 0;
     self->mHandlerInfoMap.mRehashPolicy.mfGrowthFactor = 2.0f;
@@ -795,7 +799,7 @@ EA::Messaging::Server* ServerCtorHelper::ctor_impl()
     self->mHandlerInfoMap.mpBucketArray = reinterpret_cast<HandlerMapNode**>(&g_154df28);
     self->mHandlerInfoMap.mnElementCount = 0;
     self->mHandlerInfoMap.mRehashPolicy.mnNextResize = 0;
-    static_cast<MutexCtorOps&>(self->mHandlerInfoMapMutex).construct(0, true);
+    ((EA::Thread::Mutex_s0092_15c0*)&self->mHandlerInfoMapMutex)->EA::Thread::Mutex_s0092_15c0::Mutex_s0092_15c0(0, true);
     self->mbThreadSafetyEnabled = true;
     self->mbReentrantSafetyEnabled = true;
     self->mbQueueProcessingEnabled = true;
@@ -981,7 +985,7 @@ void ServerDtorHelper::dtor_impl()
     this->EA::Messaging::Server::Shutdown();
     this->mHandlerInfoMapMutex.~Mutex();
     HashTableOps* ht = static_cast<HashTableOps*>(&this->mHandlerInfoMap);
-    ht->allocateBuckets(ht->mpBucketArray, ht->mnBucketCount);
+    ((WideHashtable*)ht)->DoFreeNodes((void**)ht->mpBucketArray, ht->mnBucketCount);
     ht->mnElementCount = 0;
     if (ht->mnBucketCount > 1)
         operator delete[](ht->mpBucketArray);

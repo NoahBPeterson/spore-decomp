@@ -1,7 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?OnRegister@cSPSkinPaintFloodEffectBlockCommand@?A0x4bc36c5b@@QAEXPAVcIParser@2@PAUcState@2@@Z  00534cf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?ParseLine@?$cPaintVariableCommand@UcSPSkinPaintFloodEffectBlockCommand@?A0x4bc36c5b@@@?A0x4bc36c5b@@UAEXABUcArguments@2@@Z  00535280  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?ParseLine@cFloodHairFaceCameraCommand@?A0x4bc36c5b@@UAEXABUcArguments@2@@Z  005352d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?ParseLine@?$cPaintVariableCommand@UcSPSkinPaintFloodEffectBlockCommand@?A0x4bc36c5b@@@?A0x4bc36c5b@@UAEXABVcArguments@ArgScript@EA@@@Z  00535280  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?ParseLine@cFloodHairFaceCameraCommand@?A0x4bc36c5b@@UAEXABVcArguments@ArgScript@EA@@@Z  005352d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?Read@nSPSkinner@@YAXPAVIStream@IO@EA@@HPAUcSPSkinPaintFloodDescription_s0053_4cf0@1@@Z  00535320  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?Write@nSPSkinner@@YAXPAVIStream@IO@EA@@PBUcSPSkinPaintFloodDescription_s0053_4cf0@1@@Z  005353c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?Create@cSPSkinPaintFloodDescription_s0053_4cf0@nSPSkinner@@SAPAU12@PAVIStream@IO@EA@@H@Z  005354a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -9,14 +9,14 @@
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?SWARM_SPSkinPaintFloodAddCommands@@YAXPAUcICommandList@?A0x4bc36c5b@@0@Z  00535720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ??0cPaintVarEvalList_s0053_4cf0@nSPSkinner@@QAE@ABU01@@Z  00535c60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ??0Vec16@@QAE@ABU0@@Z  00535d00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?ParseLine@cSPSkinPaintFloodEffectCommand@?A0x4bc36c5b@@UAEXABUcArguments@2@@Z  00535cc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?ParseLine@cSPSkinPaintFloodEffectCommand@?A0x4bc36c5b@@UAEXABVcArguments@ArgScript@EA@@@Z  00535cc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?RegisterPaintEvalCommands@@YAXPAUPaintRegistry@?A0x4bc36c5b@@@Z  00535e40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?Execute@cPaintVariableCommand@ns535d00@@QAEXAAVcArguments_s53x@2@@Z  005361a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?Execute@cPaintAddVariableCommand@ns535d00@@QAEXAAVcArguments_s53x@2@@Z  005365b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?Execute@cPaintComparePositionCommand@ns535d00@@QAEXAAVcArguments_s53x@2@@Z  00536910  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?Execute@cPaintCompareNormalCommand@ns535d00@@QAEXAAVcArguments_s53x@2@@Z  00536b00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?FUN_00536d40@cPaintVariableCommand@ns536d40@@QAEXAAVcArguments_s53x@ArgScript@EA@2@PAPBDH@Z  00536d40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?FUN_00536d40@cPaintVariableCommand@ns536d40@@QAEXAAVcArguments@ArgScript@EA@@PBQBDH@Z  00536d40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?resize@?$sp_vector@UModifier@cPaintVarEvalList_s53x@ns535d00@@@ns535d00@@QAEXIABUModifier@cPaintVarEvalList_s53x@2@@Z  005370b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  _FUN_00537240  00537240  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ??4T16@@QAEAAU0@ABU0@@Z  00537330  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?ParseLine@cFloodDiffuseColorCommand@?A0xd7e14bb1@@UAEXABUcArguments@2@@Z  00534f80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?ParseLine@cFloodDiffuseColorCommand@?A0xd7e14bb1@@UAEXABVcArguments@ArgScript@EA@@@Z  00534f80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -28,7 +28,9 @@ namespace EA { namespace IO { namespace File { bool Exists(wchar_t const*); } } 
 extern char g_emptyString[];       // 0x01667bac shared empty buffer
 
 // ---- items of slice s00919620 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int __cdecl Vsnprintf8(char* buf, unsigned cap, const char* fmt, void* args);
+int Vsnprintf8(char* buf, unsigned cap, const char* fmt, char* args);   // EASprintf.cpp
+static __forceinline int Vsnprintf8(char* buf, unsigned cap, const char* fmt, void* args)
+{ return Vsnprintf8(buf, cap, fmt, (char*)args); }
 extern char g_emptyString[];       // 0x01667bac shared empty buffer
 struct VString {
     char* mpBegin; char* mpEnd; char* mpCapacity;
@@ -147,10 +149,10 @@ struct cStrStub {
 extern "C" void* FUN_006abeb0(int nSize) throw(...);                                        // 0x006abeb0
 void* __fastcall FUN_0091d480(void* pMem);                            // 0x0091d480
 extern "C" void* __fastcall MapCtorBig(void* pMem) throw(...);                            // 0x0091c210
-void* __fastcall FUN_0091d7a0(void* pMem);                            // 0x0091d7a0
-void* __fastcall FUN_00919510(void* pMem);                            // 0x00919510
+struct SymbolEngine { char mData[0x10]; SymbolEngine(); };            // _at_00910000.cpp
+struct DWARF2File { char mData[0x2e8]; DWARF2File(); };               // DWARF2File.cpp
 void GetApplicationPath(wchar_t* buf);  // 0x00935d30
-void* FUN_00921150(const wchar_t* pText, const wchar_t* pToken,
+extern "C" void* FUN_00921150(const wchar_t* pText, const wchar_t* pToken,
                    const void* pTable);                               // 0x00921150
 void  __fastcall FUN_0091a4f0(cAddressRepEntry* pEntry);              // 0x0091a4f0
 void  __stdcall vector_ctor_iterator_00401930(cAddressRepEntry* pDst, int nSize, int nCount,
@@ -255,13 +257,13 @@ bool cAddressRepLookupSet::AddDatabaseFile(const void* pDatabase, void* pA, void
         case 2:
         case 3: {
             void* pMem = FUN_006abeb0(0x10);
-            IAddressRepLookup* pTmp = pMem ? (IAddressRepLookup*)FUN_0091d7a0(pMem) : 0;
+            IAddressRepLookup* pTmp = pMem ? (IAddressRepLookup*)new (pMem) SymbolEngine : 0;
             p0 = pTmp;
             break;
         }
         case 4: {
             void* pMem = FUN_006abeb0(0x2e8);
-            IAddressRepLookup* pTmp = pMem ? (IAddressRepLookup*)FUN_00919510(pMem) : 0;
+            IAddressRepLookup* pTmp = pMem ? (IAddressRepLookup*)new (pMem) DWARF2File : 0;
             p0 = pTmp;
             break;
         }

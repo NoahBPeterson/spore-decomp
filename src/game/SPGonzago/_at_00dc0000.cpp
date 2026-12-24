@@ -37,7 +37,6 @@ float g_fA24 = 0.0f;     // 0x0169fa24
 float g_fA28 = 0.0f;     // 0x0169fa28
 float g_fA2c = 0.0f;     // 0x0169fa2c
 extern "C" void* GetBestUFOTarget(void*, unsigned, int);     // 0x0102bc90
-extern "C" void* PlanetModel(void*, void*, float, float);    // 0x00b3d350
 #include <intrin.h>
 #include "SP/cPlanetModel.h"
 #include <math.h>
@@ -102,6 +101,29 @@ struct Stimuli {  // defined in SPGonzago/SPBehaviorTreeHelpers.cpp
 struct cVarListEditor {  // defined in SPGonzago/_at_00bc0000.cpp
     void SetListObject(VarSource*);  // 0x00bcb660
 };
+struct cSPVector3;
+struct IRefObject_s00c3_ae70;
+struct cSPGameDataUFO_s00c3_ae70 {  // defined in SPGonzago/SPGameDataUFO.cpp
+    void SetHeading(const cSPVector3* dir);                                  // 0x00c3be70
+    float GetScale();                                                        // 0x00c3ae70
+    void SetNPCTool(void* tool);                                             // 0x00c3b5c0
+    int ClearAttackBehaviorTarget(IRefObject_s00c3_ae70* target);             // 0x00c3b630
+};
+inline cSPGameDataUFO_s00c3_ae70* UfoData(void* p) { return (cSPGameDataUFO_s00c3_ae70*)p; }
+struct Key;
+class cSPSpaceToolData_s0104_e060;
+struct cSPToolManager {  // defined in SPGonzago/SPToolManager.cpp
+    bool CreateToolFromToolID(const Key* toolKey, cSPSpaceToolData_s0104_e060** out);  // 0x0104e340
+};
+struct cSPToolManager_s0105_0070 {  // defined in SPGonzago/SPToolManager.cpp
+    char UseToolStart(cSPToolManager_s0105_0070* tool, int a2, int a3, int a4, int a5, int a6, int a7);  // 0x01050070
+};
+namespace SP { struct cSPSpaceToolData_s0104_bcc0 {  // defined in SPGonzago/SPToolManager.cpp
+    double FUN_0104be30();  // 0x0104be30
+}; }
+struct V_00b93c60 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    V_00b93c60* init(unsigned int n, int src);  // 0x00b93c60
+};
 struct UFOThing {  // defined in SPGonzago/SPGameDataUFO.cpp
     void FUN_00c38b10();  // 0x00c38b10
 };
@@ -137,20 +159,14 @@ void CopyStimulusFlat(sStimulusFlat const*, sStimulusRotated*);  // 0x00d996e0
 float RandomSigned(float);  // 0x00572a60
 
 // ---- items of slice s00dc0040 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_x444;     // 0x0169f444
-float g_xF448 = 0.0f;    // 0x0169f448
-float g_xF44c = 0.0f;    // 0x0169f44c
 float g_9d578 = 140.0f;    // 0x0159d578
 float g_9d5e8 = -10.0f;    // 0x0159d5e8
 typedef unsigned char byte;
 struct Vec3 { float x, y, z; };
 struct Sub {                             // view on the outer object (this in ecx)
-    void  Be70(void* p);                 // 0x00c3be70
-    char* B00();                         // 0x00c38b00  -> returns an object*
     bool  C8990(int a);                  // 0x00c38990
 };
-struct Planet { float* MakeRandomWorldPosition(); };   // 0x00b81780 (thiscall, 0 args)
-struct Sub2 { float F10(); };                          // 0x0104be30 (thiscall, 0 args)
+struct Planet;
 struct RRngObj {                         // 0x01601760 (RNG instance, direct object)
 };
 // ---- items of slice s00dc0040 end
@@ -553,7 +569,7 @@ using SP::cLocomotion;
 using SP::cCombatant_s00dc_2720;
 using SP::cGroup;
 using SP::cCommunity_s00dc_2720;
-extern const RwVector3  g_originThread;                            // 0x0169f444 (x/y/z)
+RwVector3 g_originThread;                                          // 0x0169f444 (x/y/z)
 class cGameNounManager_s00dc_2720 {
 public:
     cSpatialObject_s00dc_2720* GetAvatar();                              // 0x00b1fdb0
@@ -585,9 +601,6 @@ struct GameDataVector {
 static const float k4890_3 = 3.0f;                       // 0x013eb95c
 extern const float k3940_6b4;                     // 0x0159d5b4
 extern const float k3940_6b8;                     // 0x0159d5b8
-extern const float k3940_out0;                    // 0x0169f444
-extern const float k3940_out1;                    // 0x0169f448
-extern const float k3940_out2;                    // 0x0169f44c
 extern const float k3940_basis[9];                // 0x0169fa0c
 extern const float k3c20_basis[9];                // 0x0169fa18
 extern const float k3c20_scale;                   // 0x0169fa08
@@ -649,18 +662,14 @@ struct GroundObj {
 extern "C" void Fn_00d3d420() throw(...);                                 // 0x00d3d420
 extern "C" void FUN_00ad48b0() throw(...);                                 // 0x00ad48b0
 extern "C" void FUN_00b1e500() throw(...);                                 // 0x00b1e500
-void F_00ad4930();                                 // 0x00ad4930
+void FUN_00ad4930(Owner*, Src*);                   // 0x00ad4930
 extern "C" void FUN_00dc3250() throw(...);                                 // 0x00dc3250
 float* FUN_0059aed0(float* out, const float* m, const float* q);   // 0x0059aed0
 extern "C" void*  SpaceGameGet() throw(...);                                          // 0x01002bd0
-int    FUN_00c38b00(void* self);                                   // 0x00c38b00
-int    FUN_00c38b80(void* self);                                   // 0x00c38b80
 namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); }                                             // 0x010212a0
 extern "C" char   FUN_01029a10(void* self, int target) throw(...);                       // 0x01029a10
 extern "C" void   FUN_00c37130(void* self, int a) throw(...);                            // 0x00c37130
-void   FUN_00c3b630(void* self, void* a);                          // 0x00c3b630
 void   FUN_00dc3170(int a, int b, float x, float y, float z);      // 0x00dc3170
-void   FUN_00b93c60(void* self, int count, void* src);             // 0x00b93c60
 struct PlanetModel_s00dc_3940 {
     void ToGround(Vec3f* out);                                     // 0x00b81720
     Vec3f* MakeRandomWorldPosition(Vec3f* out, const Vec3f* p, float a, float b); // 0x00b81780
@@ -780,16 +789,16 @@ void FUN_00dc0040(char* self)
         *(void**)(self + 0x68c) = 0;
         (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p);
     }
-    ((Sub*)self)->Be70(self + 0x718);
+    UfoData(self)->SetHeading((const cSPVector3*)(self + 0x718));
 }
 namespace SP { void* GetUFOSimulator(); }
 
 // @ 0x00dc00a0
 Vec3* FUN_00dc00a0(Vec3* out, unsigned flags, void* arg)
 {
-    out->x = g_x444;
-    out->y = g_xF448;
-    out->z = g_xF44c;
+    out->x = g_originThread.x;
+    out->y = g_originThread.y;
+    out->z = g_originThread.z;
     char* inv = (char*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory();
     unsigned b = (flags >> 0xc) & 1;
     void* best = GetBestUFOTarget(inv, b, 0);
@@ -827,7 +836,7 @@ void FUN_00dc01c0(char* self)
         *(void**)(self + 0x68c) = 0;
         (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p);
     }
-    ((Sub*)self)->Be70(self + 0x718);
+    UfoData(self)->SetHeading((const cSPVector3*)(self + 0x718));
     (*(void (__thiscall**)(char*, int))((char*)*(void**)(self + 0x508) + 0x50))(self + 0x508, 0);
 }
 
@@ -848,7 +857,7 @@ bool FUN_00dc0230(char* self)
         v.x = pa2[0] + x1;
         v.y = pa2[1] + y1;
         v.z = pa2[2] + z1;
-        ((Sub*)self)->Be70(&v);
+        UfoData(self)->SetHeading((const cSPVector3*)(&v));
         ((UFO*)self)->func3daa0(((cSpaceShip_s00c3_7120*)*(void**)(self + 0x68c))->GetReach());
         *(byte*)(self + 0x624) = 1;
     }
@@ -864,7 +873,7 @@ bool FUN_00dc0230(char* self)
         v.x = pa[0] + x1;
         v.y = pa[1] + y1;
         v.z = pa[2] + z1;
-        ((Sub*)self)->Be70(&v);
+        UfoData(self)->SetHeading((const cSPVector3*)(&v));
         ((UFO*)self)->func3daa0(((cSpaceShip_s00c3_7120*)*(void**)(self + 0x68c))->GetReach());
         *(byte*)(self + 0x624) = 1;
     }
@@ -935,7 +944,7 @@ struct TargetInfo_dc06a0 {
 // @ 0x00dc06a0
 bool FUN_00dc06a0(char* self)
 {
-    if (TargetInfo_dc06a0* o = (TargetInfo_dc06a0*)((Sub*)self)->B00()) {
+    if (TargetInfo_dc06a0* o = (TargetInfo_dc06a0*)((Behaviour_s00c3_8b00*)self)->GetTargetComponent()) {
         if (TargetInfo_dc06a0* info = o->Cast(0xb033b403)) {
             if (info->IsLocked() != 0) {
                 ((UFOThing*)self)->FUN_00c38b10();
@@ -996,10 +1005,9 @@ bool FUN_00dc07d0(char* self, void* a2, void* a3, void* a4, void* a5, Vec3* out)
     neg.y = pa[1] * kRingWeightA;
     neg.z = pa[2] * kRingWeightA;
     Vec3 loc;
-    char* m = (char*)PlanetModel(&loc, &neg, g_3eecd8, g_3ec4d0);
-    float* r = ((Planet*)m)->MakeRandomWorldPosition();
+    float* r = (float*)((PlanetModel_s00dc_3940*)SP::PlanetModel())->MakeRandomWorldPosition((Vec3f*)&loc, (Vec3f*)&neg, g_3eecd8, g_3ec4d0);
     loc = *(Vec3*)r;
-    ((Sub*)self)->Be70(&loc);
+    UfoData(self)->SetHeading((const cSPVector3*)(&loc));
     ((UFO*)self)->func3daa0(g_9d614);
     if (*(int*)(self + 0x714) == 5) {
         *(float*)(self + 0x6b4) = g_9d630;
@@ -1022,7 +1030,7 @@ bool FUN_00dc08f0(char* self, void* a2, void* a3, void* a4, void* a5, Vec3* out)
             float* p = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)info + 0x2c))(info);
             *out = *(Vec3*)p;
             void* r = (*(void* (__thiscall**)(char*))((char*)*(void**)info + 0x2c))(info);
-            ((Sub*)self)->Be70(r);
+            UfoData(self)->SetHeading((const cSPVector3*)(r));
         }
     }
     ((UFO*)self)->func3daa0(g_9d628);
@@ -1058,13 +1066,13 @@ bool FUN_00dc0980(char* self, void* a2, void* a3, void* a4, void* a5, void* a6, 
             pos->y = ph[1];
             pos->z = ph[2];
             void* r = (*(void* (__thiscall**)(char*))((char*)*(void**)infoH + 0x2c))(infoH);
-            ((Sub*)self)->Be70(r);
+            UfoData(self)->SetHeading((const cSPVector3*)(r));
             return true;
         }
     }
     char* u = ((Sub_s00c3_7720*)self)->B7720();
     if (u != 0) {
-        float f = ((Sub2*)u)->F10();
+        float f = ((SP::cSPSpaceToolData_s0104_bcc0*)u)->FUN_0104be30();
         float* ps = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)(self + 0x34) + 0x2c))(self + 0x34);
         float* pm = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)infoX + 0x2c))(infoX);
         float dx = pm[0] - ps[0];
@@ -1082,13 +1090,12 @@ extern "C" char g_169f574[];     // 0x0169f574
 extern "C" char g_169f838[];     // 0x0169f838
 extern "C" long double __cdecl FUN_004e1c70(int, int, float); // 0x004e1c70
 extern "C" void* __cdecl FUN_00436ce0(void*, void*);          // 0x00436ce0 Vector3_Normalize
-extern "C" long double __cdecl FUN_0040ae50(void*);           // 0x0040ae50 VectorLength
-extern "C" int  __cdecl FUN_01029940();                       // 0x01029940 GetSpaceCombatTuning
-extern "C" int  __fastcall FUN_00bddd10(int);                 // 0x00bddd10
-extern "C" long double __fastcall FUN_00c37120(int);          // 0x00c37120
-namespace dc {
-    extern "C" int __fastcall FUN_00c38b00(int);              // 0x00c38b00
-}
+extern "C" float __cdecl VectorLength(const cSPVector3* v) throw(...);  // 0x0040ae50
+struct SpaceCombatTuningCalls;
+extern "C" SpaceCombatTuningCalls* __cdecl GetSpaceCombatTuning() throw(...);  // 0x01029940
+struct Opaque_s00bd_dd10 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* F_bddd10();  // 0x00bddd10
+};
 // Stand-in view of the abduction/UFO helper object.  Member names encode their
 // retail addresses, so calls bind directly (same direct E8 rel32 as the slice).
 namespace mig_s00c3a180 { struct cSPGameDataUFO_s00c3a180 {
@@ -1097,22 +1104,14 @@ namespace mig_s00c3a180 { struct cSPGameDataUFO_s00c3a180 {
     bool        __thiscall FUN_00c38990(int);
     void        __thiscall FUN_00c389c0(int, int);
     void __thiscall SetNPCToolIndexed(void *, int);
-    long double __thiscall FUN_00c3ae70();
-    long double __thiscall FUN_00c387b0(float, float, float);
-    void        __thiscall FUN_00c3b5c0(int);
-    void        __thiscall FUN_00c3be70(void*);
-    void        __thiscall FUN_00c3daa0(float);
     void        __thiscall FUN_00c37e60();
-    int         __thiscall FUN_00bc96a0(int, int);
-    void        __thiscall FUN_00bc98f0(int, int);
+    long double __thiscall FUN_00c387b0(float, float, float);
     int         __thiscall FUN_00d516d0(int);
     int         __thiscall FUN_00d4cb50(int);
     long double __thiscall LootChanceA(float);
     long double __thiscall LootChanceB(float);
     long double __thiscall FUN_0102a9b0();
     long double __thiscall FUN_0102aa00();
-    void        __thiscall FUN_0104e340(void*, void*);
-    void        __thiscall FUN_01050070(void*, void*, void*, int, int, int, int);
     bool        __thiscall FUN_00ac0730(void*, void*);
 }; } using ::mig_s00c3a180::cSPGameDataUFO_s00c3a180;
 #define VTOBJ(o) (*(void***)(o))
@@ -1130,7 +1129,7 @@ bool __cdecl FUN_00dc0b00(void* p1, int a2, int a3, uint32_t p4, int a5,
     {
         int edi = iVar7 + 0x508;
         int eax = (int)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator());
-        int r = FUN_00bddd10(eax);
+        int r = (int)((Opaque_s00bd_dd10*)eax)->F_bddd10();
         if (edi != r)
             return 0;
     }
@@ -1150,7 +1149,7 @@ bool __cdecl FUN_00dc0b00(void* p1, int a2, int a3, uint32_t p4, int a5,
             return 0;
         }
     }
-    int obj = dc::FUN_00c38b00((int)s);
+    int obj = (int)((Behaviour_s00c3_8b00*)s)->GetTargetComponent();
     if (obj != 0)
     {
         int iv = (*(int(__thiscall*)(int, int))(VTOBJ(obj)[0xc / 4]))(obj, 0xee9b2232);
@@ -1202,7 +1201,7 @@ bool __cdecl FUN_00dc0b00(void* p1, int a2, int a3, uint32_t p4, int a5,
     pf8[0] = pf9[0];
     pf8[1] = pf9[1];
     pf8[2] = pf9[2];
-    long double fVar11 = ((cSPGameDataUFO_s00c3a180*)s)->FUN_00c3ae70();
+    long double fVar11 = UfoData(s)->GetScale();
     float fVar13 = *(float*)(p6 + 1);
     float fVar3 = (float)fVar11;
     float fVar1 = pf8[1];
@@ -1212,7 +1211,7 @@ bool __cdecl FUN_00dc0b00(void* p1, int a2, int a3, uint32_t p4, int a5,
     pf8[2] = (pv2 * fVar13) * fVar3;
 
     float* pf9b = (float*)(*(int(__thiscall*)(int))(VTOBJ(*(int*)(s + 0x68c) + 0x34)[0x2c / 4]))(*(int*)(s + 0x68c) + 0x34);
-    ((cSPGameDataUFO_s00c3a180*)s)->FUN_00c3daa0((float)(sqrtf(*pf9b * *pf9b + pf9b[1] * pf9b[1] + pf9b[2] * pf9b[2]) + *(float*)(s + 0x6ac)));
+    ((UFO*)s)->func3daa0((float)(sqrtf(*pf9b * *pf9b + pf9b[1] * pf9b[1] + pf9b[2] * pf9b[2]) + *(float*)(s + 0x6ac)));
 
     iVar7 = *(int*)(s + 0x68c);
     int uVar10 = (*(int(__thiscall*)(int))(VTOBJ(iVar7 + 0x34)[0x30 / 4]))(iVar7 + 0x34);
@@ -1222,7 +1221,7 @@ bool __cdecl FUN_00dc0b00(void* p1, int a2, int a3, uint32_t p4, int a5,
     tmp[0] = pf9c[0] + pf8b[0];
     tmp[1] = pf9c[1] + pf8b[1];
     tmp[2] = pf9c[2] + pf8b[2];
-    ((cSPGameDataUFO_s00c3a180*)s)->FUN_00c3be70(tmp);
+    UfoData(s)->SetHeading((const cSPVector3*)(tmp));
     *(uint8_t*)(s + 0x624) = 1;
     float df0 = *(float*)(s + 0x750) - *(float*)(s + 0x718);
     float df1 = *(float*)(s + 0x754) - *(float*)(s + 0x71c);
@@ -1280,7 +1279,7 @@ bool __cdecl FUN_00dc0b00(void* p1, int a2, int a3, uint32_t p4, int a5,
             if (*(uint8_t*)(p6 + 4) == 0)
             {
                 ((cSPGameDataUFO_s00c3a180*)s)->SetNPCToolIndexed((void *)uVar, 1);
-                int t = FUN_01029940();
+                int t = (int)GetSpaceCombatTuning();
                 long double lim = ((cSPGameDataUFO_s00c3a180*)t)->FUN_0102a9b0();
                 if ((long double)*(float*)(p6 + 2) < lim)
                     return 1;
@@ -1289,7 +1288,7 @@ bool __cdecl FUN_00dc0b00(void* p1, int a2, int a3, uint32_t p4, int a5,
             else
             {
                 (*(void(__thiscall*)(void*, int))(VTOBJ(s + 0x508)[0x50 / 4]))(s + 0x508, 0);
-                int t = FUN_01029940();
+                int t = (int)GetSpaceCombatTuning();
                 long double lim = ((cSPGameDataUFO_s00c3a180*)t)->FUN_0102aa00();
                 if ((long double)*(float*)(p6 + 2) < lim)
                     return 1;
@@ -1306,21 +1305,21 @@ bool __cdecl FUN_00dc0b00(void* p1, int a2, int a3, uint32_t p4, int a5,
         return 1;
     }
     *(float*)(p6 + 2) = *(float*)(p6 + 2) + p8;
-    float fLen = (float)FUN_0040ae50(p6 + 5);
-    ((cSPGameDataUFO_s00c3a180*)s)->FUN_00c3daa0(fLen);
-    ((cSPGameDataUFO_s00c3a180*)s)->FUN_00c3be70(p6 + 5);
+    float fLen = (float)VectorLength((const cSPVector3*)(p6 + 5));
+    ((UFO*)s)->func3daa0(fLen);
+    UfoData(s)->SetHeading((const cSPVector3*)(p6 + 5));
     *(uint8_t*)(s + 0x624) = 1;
     ((cSPGameDataUFO_s00c3a180*)s)->FUN_00c37e60();
     float fArg = *(float*)(s + 0x714);
     long double lim2;
     if (*(int*)(p6 + 3) == 2)
     {
-        int t = FUN_01029940();
+        int t = (int)GetSpaceCombatTuning();
         lim2 = ((cSPGameDataUFO_s00c3a180*)t)->LootChanceA(fArg);
     }
     else
     {
-        int t = FUN_01029940();
+        int t = (int)GetSpaceCombatTuning();
         lim2 = ((cSPGameDataUFO_s00c3a180*)t)->LootChanceB(fArg);
     }
     if ((long double)*(float*)(p6 + 2) < lim2)
@@ -1346,8 +1345,8 @@ bool __cdecl FUN_00dc1060(void* p1)
     pd[0] = pf4[0] * c;
     pd[1] = pf4[1] * c;
     pd[2] = pf4[2] * c;
-    long double fVar7 = FUN_00c37120(*(int*)(s + 0x68c));
-    ((cSPGameDataUFO_s00c3a180*)s)->FUN_00c3daa0((float)(fVar7 + (long double)*(float*)(s + 0x6ac)));
+    long double fVar7 = ((cSpaceShip_s00c3_7120*)*(int*)(s + 0x68c))->GetReach();
+    ((UFO*)s)->func3daa0((float)(fVar7 + (long double)*(float*)(s + 0x6ac)));
     int iVar6 = *(int*)(s + 0x68c);
     int uVar3b = (*(int(__thiscall*)(int))(VTOBJ(iVar6 + 0x34)[0x30 / 4]))(iVar6 + 0x34);
     float* pf4b = (float*)FUN_0059aed0(fStack, (float*)(s + 0x694), (const float*)uVar3b);
@@ -1356,7 +1355,7 @@ bool __cdecl FUN_00dc1060(void* p1)
     v[0] = pf5[0] + pf4b[0];
     v[1] = pf5[1] + pf4b[1];
     v[2] = pf5[2] + pf4b[2];
-    ((cSPGameDataUFO_s00c3a180*)s)->FUN_00c3be70(v);
+    UfoData(s)->SetHeading((const cSPVector3*)(v));
     *(uint8_t*)(s + 0x624) = 1;
     int arg = (*(int*)(s + 0x68c) == 0) ? 0 : *(int*)(s + 0x68c) + 0x508;
     (*(void(__thiscall*)(void*, int))(VTOBJ(s + 0x508)[0x50 / 4]))(s + 0x508, arg);
@@ -1368,7 +1367,7 @@ bool __cdecl FUN_00dc1190(void* p1, int a2, int a3, int a4, int a5, int a6,
                                int a7, float p8)
 {
     char* s = (char*)p1;
-    int pi4 = dc::FUN_00c38b00((int)s);
+    int pi4 = (int)((Behaviour_s00c3_8b00*)s)->GetTargetComponent();
     if (pi4 != 0)
     {
         int p = (*(int(__thiscall*)(int, int))(VTOBJ(pi4)[0xc / 4]))(pi4, 0xee9b2232);
@@ -1402,8 +1401,8 @@ bool __cdecl FUN_00dc1190(void* p1, int a2, int a3, int a4, int a5, int a6,
                     tmp[0] = fv0;
                     tmp[1] = fv1;
                     tmp[2] = fv2;
-                    ((cSPGameDataUFO_s00c3a180*)s)->FUN_00c3daa0((float)sqrtf(fv0 * fv0 + (fv1 * fv1 + fv2 * fv2)));
-                    ((cSPGameDataUFO_s00c3a180*)s)->FUN_00c3be70(tmp);
+                    ((UFO*)s)->func3daa0((float)sqrtf(fv0 * fv0 + (fv1 * fv1 + fv2 * fv2)));
+                    UfoData(s)->SetHeading((const cSPVector3*)(tmp));
                     (*(void(__thiscall*)(void*, int))(VTOBJ(s + 0x508)[0x50 / 4]))(s + 0x508, 0);
                     *(uint8_t*)(s + 0x624) = 1;
                     float df0 = *(float*)(s + 0x718) - fv0;
@@ -1433,7 +1432,7 @@ bool __cdecl FUN_00dc13d0(void* p1, int a2, int a3, int a4, int a5, float* p6,
     {
         if (*(uint8_t*)(s + 0x74c) == 0)
         {
-            ((cSPGameDataUFO_s00c3a180*)s)->FUN_00c3be70(s + 0x718);
+            UfoData(s)->SetHeading((const cSPVector3*)(s + 0x718));
             ((cSPGameDataUFO_s00c3a180*)s)->FUN_00c37e60();
         }
         float f2 = p6[1];
@@ -1443,8 +1442,8 @@ bool __cdecl FUN_00dc13d0(void* p1, int a2, int a3, int a4, int a5, float* p6,
             if (*(int*)(s + 0x714) != 5)
             {
                 void* local = 0;
-                ((cSPGameDataUFO_s00c3a180*)SP::ToolManager())->FUN_0104e340(g_169f838, &local);
-                ((cSPGameDataUFO_s00c3a180*)SP::ToolManager())->FUN_01050070(local, (void*)(s + 0x34), (void*)&g_x444, -1, 0, 0, 1);
+                ((cSPToolManager*)SP::ToolManager())->CreateToolFromToolID((const Key*)g_169f838, (cSPSpaceToolData_s0104_e060**)&local);
+                ((cSPToolManager_s0105_0070*)SP::ToolManager())->UseToolStart((cSPToolManager_s0105_0070*)local, (int)(s + 0x34), (int)&g_originThread, -1, 0, 0, 1);
                 if (local != 0)
                     (*(void(__thiscall*)(void*))(VTOBJ(local)[8 / 4]))(local);
             }
@@ -1460,7 +1459,7 @@ bool __cdecl FUN_00dc14a0(void* p1, int a2, int a3, int a4, int a5, int* out)
     char* s = (char*)p1;
     if (out != 0)
         *out = 0;
-    int uVar2 = ((cSPGameDataUFO_s00c3a180*)(*(int*)(s + 0x6c8) + 8))->FUN_00bc96a0(1, 0);
+    int uVar2 = (int)((Stimuli*)(*(int*)(s + 0x6c8) + 8))->Find(1, 0);
     int* piVar3 = (int*)QueryStimulus((cStimulusContext *)uVar2, 0x13f94d4);
     int* piVar1 = (int*)*out;
     if (piVar3 != piVar1)
@@ -1473,10 +1472,10 @@ bool __cdecl FUN_00dc14a0(void* p1, int a2, int a3, int a4, int a5, int* out)
     }
     if (*out != 0)
     {
-        ((cSPGameDataUFO_s00c3a180*)s)->FUN_00c3b5c0((int)g_169f574);
+        UfoData(s)->SetNPCTool((void*)g_169f574);
         *(float*)(out + 1) = 0.0f;
     }
-    ((cSPGameDataUFO_s00c3a180*)(*(int*)(s + 0x6c8) + 8))->FUN_00bc98f0(1, 0);
+    ((Stimuli*)(*(int*)(s + 0x6c8) + 8))->ClearAll(1, 0);
     return *out != 0;
 }
 
@@ -1636,9 +1635,9 @@ char __cdecl FUN_00dc3940(void* owner, int, int, int, int, float* out)
         F(o, 0x698) = r[1];
         F(o, 0x69c) = r[2];
     }
-    out[0] = k3940_out0;
-    out[1] = k3940_out1;
-    out[2] = k3940_out2;
+    out[0] = g_originThread.x;
+    out[1] = g_originThread.y;
+    out[2] = g_originThread.z;
     double r = SP::sMathRandom.RandomDoubleUniform() * k3940_randmul;
     r -= k3940_randhi;
     if (k3940_randhi <= r)
@@ -1700,8 +1699,8 @@ char __cdecl FUN_00dc3c20(void* self, int, int, int, int, void* src)
         t = (void*)VC1((void*)D(src, 8), 0xc, 0xee9b2232);
     else
         t = 0;
-    FUN_00c3b630(self, t);
-    void* target = (void*)FUN_00c38b00(self);
+    UfoData(self)->ClearAttackBehaviorTarget((IRefObject_s00c3_ae70*)t);
+    void* target = (void*)((Behaviour_s00c3_8b00*)self)->GetTargetComponent();
     int count;
     void* anchor;
     if (target == 0) {
@@ -1724,7 +1723,7 @@ char __cdecl FUN_00dc3c20(void* self, int, int, int, int, void* src)
     int i = 0;
     for (; p != end; ++p) {
         void* o = (void*)*p;
-        if (FUN_00c38b00(o) != FUN_00c38b00(self))
+        if (((Behaviour_s00c3_8b00*)o)->GetTargetComponent() != ((Behaviour_s00c3_8b00*)self)->GetTargetComponent())
             continue;
         D(o, 0x6b0) = i++;
         float a = ((float)D(o, 0x6b0) / (float)count) * k3c20_scale;
@@ -1759,7 +1758,6 @@ struct Noun_00dc3f10 {
     Spatial_00dc3f10 mSpatial;            // +0x34
     uint32_t pad38[(0x658 - 0x38) / 4];
     int mState;                     // +0x658
-    Noun_00dc3f10* GetTarget();           // 0x00c38b80
 };
 struct NounList_00dc3f10 {
     Noun_00dc3f10** mpBegin;
@@ -1777,7 +1775,7 @@ __forceinline bool IsTaken_00dc3f10(const NounList_00dc3f10& others, void* self,
 {
     const int count = others.size();
     for (int i = 0; i < count; i++) {
-        if (self != others[i] && others[i]->GetTarget() == nouns[index])
+        if (self != others[i] && (Noun_00dc3f10*)((Behaviour_s00c3_8b80*)others[i])->GetService() == nouns[index])
             return true;
     }
     return false;
@@ -1787,7 +1785,7 @@ __forceinline bool IsTaken_00dc3f10(const NounList_00dc3f10& others, void* self,
 double __cdecl FUN_00dc3f10(void* self, int, int, int, Stim* stim, char* out)
 {
     cGameNounManager* const manager = NounManager_s00dc_3940();
-    const NounList_00dc3f10& nouns = (const NounList_00dc3f10&)manager->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&F_00ad4930, (void*)&FUN_00b1e500, 0x2dd8c42)->mData;
+    const NounList_00dc3f10& nouns = (const NounList_00dc3f10&)manager->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00ad4930, (void*)&FUN_00b1e500, 0x2dd8c42)->mData;
     Noun_00dc3f10* nearest = 0;
     float nearestDistance = k3f10_near;
     const int count = nouns.size();
@@ -1816,14 +1814,14 @@ double __cdecl FUN_00dc3f10(void* self, int, int, int, Stim* stim, char* out)
 // @ 0x00dc40a0
 double __cdecl FUN_00dc40a0(void* self, int, int, int, Stim* stim, char* out)
 {
-    if (FUN_00c38b80(self) != 0)
+    if (((Behaviour_s00c3_8b80*)self)->GetService() != 0)
         return 0.0;
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* list = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
                                          (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, 0x18c43e8);
     int n = (int)(list->mData.mpEnd - list->mData.mpBegin);
     void* buf[1];
-    FUN_00b93c60(buf, n, (char*)list + 0x10);
+    ((V_00b93c60*)buf)->init(n, (int)((char*)list + 0x10));
     float* a = (float*)VC0((char*)self + 0x34, 0x2c);
     FUN_00dc3170((int)buf, 0, a[0], a[1], a[2]);
     void* pick = 0;
@@ -2276,7 +2274,6 @@ cTarget_s00dce8c0* FUN_00ac9310(void*, Vec3*, cFlag_s00dce8c0);  // 0x00ac9310
 // ---- items of slice s00dce8c0 end
 
 // globals this file uses, with the values the game starts with
-float g_x444 = 0.0f;  // 0x0169f444
 extern "C" uint8_t DAT_015a25e8 = 20;  // 0x015a25e8
 extern "C" uint8_t DAT_015a2560 = 118;  // 0x015a2560
 

@@ -62,11 +62,11 @@
 ../src/game/RenderWare/_at_01200000.cpp  ?setTimeInformation@hkSweptTransformUtil@@SAXMMAAVhkMotionState@@@Z  01209b70  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?resizeTable@hkStringMapBase@@IAEXH@Z  01209ad0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?setCentreOfRotationLocal@hkSweptTransformUtil@@SAXABVhkVector4@@AAVhkMotionState@@@Z  01209b90  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/RenderWare/_at_01200000.cpp  ?warpToRotation@hkSweptTransformUtil@@SAXABUhkQuaternionOps@@AAVhkMotionState@@@Z  0120aba0  /O2 /MD /Gy /TP /fp:fast /vc71 /Isrc/game/include
-../src/game/RenderWare/_at_01200000.cpp  ?initSweptTransform@hkSweptTransform@@QAEXABUhkVector4_s01209f50@@ABUhkQuaternionOps@@@Z  0120abc0  /O2 /MD /Gy /TP /fp:fast /vc71 /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?warpToRotation@hkSweptTransformUtil@@SAXABVhkQuaternionOps@@AAVhkMotionState@@@Z  0120aba0  /O2 /MD /Gy /TP /fp:fast /vc71 /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?initSweptTransform@hkSweptTransform@@QAEXABUhkVector4_s01209f50@@ABVhkQuaternionOps@@@Z  0120abc0  /O2 /MD /Gy /TP /fp:fast /vc71 /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?atan2fApproximation@hkMath@@SAMMM@Z  0120adb0  /O2 /MD /Gy /TP /fp:fast /vc71 /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?warpToPosition@hkSweptTransformUtil@@SAXABUhkVector4_s01209f50@@AAVhkMotionState@@@Z  0120aab0  /O2 /MD /Gy /TP /fp:fast /vc71 /Isrc/game/include
-../src/game/RenderWare/_at_01200000.cpp  ?warpTo@hkSweptTransformUtil@@SAXABUhkVector4_s01209f50@@ABUhkQuaternionOps@@AAVhkMotionState@@@Z  0120a880  /O2 /MD /Gy /TP /fp:fast /vc71 /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?warpTo@hkSweptTransformUtil@@SAXABUhkVector4_s01209f50@@ABVhkQuaternionOps@@AAVhkMotionState@@@Z  0120a880  /O2 /MD /Gy /TP /fp:fast /vc71 /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?warpTo@hkSweptTransformUtil@@SAXABUhkTransform_s01209f50@@AAVhkMotionState@@@Z  0120a9a0  /O2 /MD /Gy /TP /fp:fast /vc71 /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?hkFloor@hkMath@@SAMM@Z  0120ac90  /O2 /MD /Gy /TP /fp:fast /vc71 /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?f_0120bc40@@YAXPADIPBDPAX@Z  0120bc40  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

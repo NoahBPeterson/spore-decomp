@@ -73,53 +73,45 @@ virtual void v24();
 virtual void v28();
     virtual bool GetPropertyList(uint32_t instance, uint32_t group, PList** ppList);   // 0x2c
 };
-namespace SP {
-class cString_s0056_a7b0 {
-public:
-    cString_s0056_a7b0();                         // 0x006b5060
-    ~cString_s0056_a7b0();                        // 0x006b5240
-    const wchar_t* GetText();          // 0x006b55c0
-private:
-    uint32_t mData[5];
+extern wchar_t gEmptyString16[];   // 0x01667bac
+struct WString : eastl::basic_string<wchar_t> {                    // no ctor/dtor: the forms below add them
+    void FreeBuffer();                                             // @ 0x004237d0
+    void AllocateSelf(const wchar_t* first, const wchar_t* last);  // @ 0x00423820
 };
-}
-struct WString {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    uint32_t mAllocator;
-    WString() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; mpBegin = kEmpty; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
-    ~WString() { FreeBuffer(); }
-    bool empty() const { return mpBegin == mpEnd; }
-    const wchar_t* c_str() const { const wchar_t* p0 = mpBegin; return p0; }
-    void FreeBuffer();                // @ 0x004237d0
-    static wchar_t kEmpty[];          // 0x01667bac
-};
-struct TwoPtr {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
+struct TwoPtr : WString {              // ctor body out of line
     TwoPtr() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; Init(); }
+    TwoPtr(TwoPtr& o);                // @ 0x0056e2d0 (copy)
     ~TwoPtr() { FreeBuffer(); }
     void Init();                      // @ 0x0045dac0
-    void FreeBuffer();                // @ 0x004237d0
+};
+struct WStringInit : WString {         // ctor inline
+    WStringInit() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; mpBegin = gEmptyString16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    WStringInit(TwoPtr& src);          // @ 0x0056e2d0
+    ~WStringInit() { FreeBuffer(); }
+    const wchar_t* c_str() const { const wchar_t* p0 = mpBegin; return p0; }
 };
 struct AnnotN {                       // cAnnotation with the inline default ctor
     float value;
     TwoPtr str;
     AnnotN() {}
 };
-struct Annot {
+struct DescSrcI {                     // same layout; copied into an Annot inline
     float value;
-    WString str;
-    Annot() { InitEmpty(); }          // @ 0x0056afc0 (default)
+    TwoPtr str;
+};
+struct Annot {                        // weight + description string
+    float value;
+    WStringInit str;
+    Annot();                          // @ 0x0056afc0 (default)
     Annot(AnnotN& src);               // @ 0x0056b020 (copy)
-    void InitEmpty();                 // @ 0x0056afc0
+    Annot(DescSrcI& src) : value(src.value), str(src.str) {}
     Annot(Annot& src);                // @ 0x0056b020 (copy)
 };
 namespace SP {
     bool GetPropertyAsKey(PList* p, uint32_t id, uint32_t* out3);                     // 0x006a1250
 }
 namespace SP {
-    bool GetPropertyAsText(PList* p, uint32_t id, cString_s0056_a7b0* out);                      // 0x006a1360
+    extern "C" bool GetPropertyAsText(PList* p, uint32_t id, cString* out);                      // 0x006a1360
 }
 struct Block { char pad[0x1d8]; };
 struct Creature {
@@ -127,30 +119,29 @@ struct Creature {
     Block* mpBegin;       // +0x98
     Block* mpEnd;         // +0x9c
 };
-struct cID_s0056_a7b0 { uint32_t cls; uint32_t type; };
-struct FVEntry { cID_s0056_a7b0 id; float weight; };
-struct cFeatureVector_s0056_a7b0 {
+struct FVEntry { cID id; float weight; };
+struct cFeatureVector {
     FVEntry* mpBegin;
     FVEntry* mpEnd;
     FVEntry* mpCapacity;
     uint32_t mAllocator;
     uint32_t mPad[2];
     float mLen;                                  // +0x18
-    cFeatureVector_s0056_a7b0();                            // @ 0x00571640
-    ~cFeatureVector_s0056_a7b0();                           // @ 0x00564470
-    float add(const Key12& id, float weight);               // forwards to cFeatureVector::add (0x00571790)
+    cFeatureVector();                                       // @ 0x00571640
+    ~cFeatureVector();                                      // @ 0x00564470
+    float add(const Key12& id, float weight);               // @ 0x00571790
 };
 struct AnnotPair {
-    cID_s0056_a7b0 first;
+    cID first;
     Annot second;
-    AnnotPair(const cID_s0056_a7b0& id, Annot& a) : first(id), second(a) {}
+    AnnotPair(const cID& id, Annot& a) : first(id), second(a) {}
 };
 struct AnnotInsRes { AnnotPair* first; bool second; AnnotInsRes() {} };
 struct cAnnotatedFeatureVector {
     char mMap[0x18];
     float mLen;                                                  // +0x18
     AnnotInsRes insert(const AnnotPair& p);                      // @ 0x0056e580
-    float Add(const cID_s0056_a7b0& id, Annot a);                           // @ 0x0056aec0
+    float Add(const cID& id, Annot a);                                      // @ 0x0056aec0
 };
 struct cBlockTypePercentClassifier {
 virtual void v0();
@@ -160,7 +151,7 @@ virtual void v3();
 virtual void v4();
 virtual void v5();
     virtual const wchar_t* GetName();                                               // 0x18
-    bool ExtractTraits(Creature* c, float** weights, cFeatureVector_s0056_a7b0* fv);            // @ 0x0056b080
+    bool ExtractTraits(Creature* c, float** weights, cFeatureVector* fv);            // @ 0x0056b080
     bool DescribeTraits(Creature* c, float** weights, cAnnotatedFeatureVector* out);  // @ 0x0056b120
 };
 struct V3 {
@@ -192,7 +183,7 @@ struct Box3 {
     V3 mx;   // +0xc
     Box3();                               // @ 0x00409c00 (BoundingBox reset)
     Box3* AddPoint(const V3& p);          // @ 0x0056aba0
-    void Transform(const Xf& t);          // @ 0x00409dd0
+    void Transform(const Xf& t);                 // @ 0x00409dd0
 };
 struct Sizer {
 virtual void v00();
@@ -242,24 +233,12 @@ virtual void v3();
 virtual void v4();
 virtual void v5();
     virtual const wchar_t* GetName();                                                       // 0x18
-    virtual bool ExtractTraits(Creature* c, float** weights, cFeatureVector_s0056_a7b0* fv);      // @ 0x0056a7b0 (0x1c)
+    virtual bool ExtractTraits(Creature* c, float** weights, cFeatureVector* fv);      // @ 0x0056a7b0 (0x1c)
     bool DescribeTraits(Creature* c, float** weights, cAnnotatedFeatureVector* out);        // @ 0x0056ad20
-};
-struct WStr {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    uint32_t mAllocator;
-    void AllocateSelf(wchar_t* p, wchar_t* q);   // @ 0x00423820
-};
-struct WStrHolder {
-    uint32_t pad0;
-    WStr str;
-    WStrHolder* InitEmpty();   // @ 0x0056afc0
 };
 struct WStrSrc {
     float value;
-    WStr str;
+    WString str;
     WStrSrc* CopyInit(WStrSrc* src);   // @ 0x0056b020
 };
 struct cEditorRigBlockType {
@@ -270,7 +249,7 @@ virtual void v3();
 virtual void v4();
 virtual void v5();
     virtual const wchar_t* GetName();                                                       // 0x18
-    bool ExtractTraits(Creature* c, float** weights, cFeatureVector_s0056_a7b0* fv);                   // @ 0x0056b2e0
+    bool ExtractTraits(Creature* c, float** weights, cFeatureVector* fv);                   // @ 0x0056b2e0
     bool DescribeTraits(Creature* c, float** weights, cAnnotatedFeatureVector* out);        // @ 0x0056b440
 };
 // ---- items of slice s0056a7b0 end
@@ -296,43 +275,14 @@ public:
     virtual void v20(); virtual void v24(); virtual void v28();
     virtual bool GetPropertyList(uint32_t instance, uint32_t group, PList** ppList);   // 0x2c
 };
-struct WStr_s0056_b680 {                         // eastl::basic_string<wchar_t>, 16 bytes
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    uint32_t mAllocator;
-    WStr_s0056_b680() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; mpBegin = kEmpty; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
-    ~WStr_s0056_b680() { FreeBuffer(); }
-    bool empty() const { return mpBegin == mpEnd; }
-    const wchar_t* c_str() const { const wchar_t* p0 = mpBegin; return p0; }
-    void FreeBuffer();                // @ 0x004237d0
-    static wchar_t kEmpty[];          // 0x01667bac
-};
-struct WStrSrc_s0056_b680 {                      // weight + description string (by-value arg of cFeatureVector::AddDescribed)
-    float value;
-    WStr_s0056_b680 str;
-    WStrSrc_s0056_b680() { InitEmpty(); }        // @ 0x0056afc0 (default)
-    WStrSrc_s0056_b680(WStrSrc_s0056_b680& src);            // @ 0x0056b020 (copy)
-    void InitEmpty();                 // @ 0x0056afc0
-};
-struct Feature { uint32_t id; uint32_t value; };
 struct Key12 {   // the key passed to cFeatureVector::add (Key12 in TraitVector.cpp)
     union { uint32_t id; uint32_t cls; uint32_t field0; uint32_t mA; };
     union { uint32_t value; uint32_t type; uint32_t field1; uint32_t mB; };
+    bool operator<(const Key12& x) const;   // @ 0x005715d0
 };
-struct cFeatureVector {
-    float add(const Key12& f, float weight);            // @ 0x00571790
-    float addDescribed(const Feature& f, WStrSrc_s0056_b680 d);    // @ 0x0056aec0
-};
-float cFeatureVector_s0056_a7b0::add(const Key12& id, float weight)
-{
-    return ((cFeatureVector*)this)->add(id, weight);
-}
-
 namespace SP {
-    bool GetPropertyAsString16(PList* p, uint32_t id, WStr_s0056_b680* out);                     // 0x006a1400
+    extern "C" bool GetPropertyAsString16(PList* p, uint32_t id, WStringInit* out);              // 0x006a1400
 }
-int WStr_Format(WStr_s0056_b680* s, const wchar_t* fmt, ...);                                    // 0x0041e050
 inline wchar_t* wfind(wchar_t* first, wchar_t* last, const char& value, const Alloc& a = Alloc())
 {
     while (first != last && *first != value)
@@ -359,7 +309,7 @@ struct cEditorPartCount {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual const wchar_t* GetName();                                               // 0x18
     bool ExtractTraits(Creature* c, float** weights, cFeatureVector* fv);           // @ 0x0056b680
-    bool DescribeTraits(Creature* c, float** weights, cFeatureVector* fv);          // @ 0x0056b7d0
+    bool DescribeTraits(Creature* c, float** weights, cAnnotatedFeatureVector* fv);          // @ 0x0056b7d0
 };
 struct BlockKey { uint32_t k0, k1; BlockKey(uint32_t a, uint32_t b) { k0 = a; k1 = b; } };
 struct BlockEntry {                      // hashtable value_type: pair<BlockKey, vector_set<uint>>
@@ -381,7 +331,7 @@ struct cRigBlockTag {
     char pad[4];
     BlockHash mTable;                                                               // +8
     bool ExtractTraits(Creature* c, float** weights, cFeatureVector* fv);           // @ 0x0056b9e0
-    bool DescribeTraits(Creature* c, float** weights, cFeatureVector* fv);          // @ 0x0056bd30
+    bool DescribeTraits(Creature* c, float** weights, cAnnotatedFeatureVector* fv);          // @ 0x0056bd30
 };
 struct TexHash {                         // eastl::vector_map<uint, vector_set<uint>> at tag+8
     struct Entry { uint32_t first; VSet second; Entry(uint32_t k, const VSet& v) : first(k), second(v) {} };
@@ -394,7 +344,7 @@ struct cTextureTag {
     char pad[4];
     TexHash mTable;                                                                 // +8
     bool ExtractTraits(Creature* c, float** weights, cFeatureVector* fv);           // @ 0x0056bfa0
-    bool DescribeTraits(Creature* c, float** weights, cFeatureVector* fv);          // @ 0x0056c2d0
+    bool DescribeTraits(Creature* c, float** weights, cAnnotatedFeatureVector* fv);          // @ 0x0056c2d0
 };
 // ---- items of slice s0056b680 end
 
@@ -976,15 +926,24 @@ struct Elem1cB {                        // 0x1c-byte element: 4-byte key + 0x18-
     ~Elem1cB() { body.DoDestroyValues(); }
 };
 Elem1cB* UninitCopyB(Elem1cB* first, Elem1cB* last, Elem1cB* dst);   // 0x00570400 (cdecl)
-struct Str16 {                          // eastl::basic_string<wchar_t> (16 bytes with allocator)
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAlloc;
+struct Str16 : WString {                // eastl::basic_string<wchar_t> (16 bytes with allocator)
     Str16(const Str16& x);              // 0x0056e2d0
-    void FreeBuffer();                  // 0x004237d0 (thiscall ret 0)
+    Str16& operator=(const Str16& rhs) {
+        if (&rhs != this) {
+            assign(rhs.mpBegin, rhs.mpEnd);
+        }
+        return *this;
+    }
 };
 struct MetaI {                          // float weight + description string
     float f;
     Str16 str;
     MetaI(const MetaI& s) : f(s.f), str(s.str) {}
+    MetaI& operator=(const MetaI& rhs) {
+        f = rhs.f;
+        str = rhs.str;
+        return *this;
+    }
     void* CopyInit(const MetaI* src);   // 0x0056b020 (thiscall ret 4)
     void  FreeBuffer();                 // 0x004237d0 (thiscall ret 0, frees str's buffer)
 };
@@ -1070,12 +1029,6 @@ struct HashTable {
 extern "C" __declspec(dllimport) int __cdecl wcsncmp(const wchar_t*, const wchar_t*, unsigned int);
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 #pragma intrinsic(wcscmp)
-struct Feature_s0056_c570 { uint32_t field0; uint32_t field1; };
-struct WStrSrc_s0056_c570;
-struct cFeatureVector_s0056_c570 : cFeatureVector {  // @ 0x00571790 / 0x0056aec0
-    // add(const Key12&, float) is inherited from cFeatureVector (0x00571790)
-    float addDescribed(const Feature_s0056_c570& f, WStrSrc_s0056_c570 d);
-};
 struct PListRefInline_s0056_c570 {
     PList* mpObject;
     PListRefInline_s0056_c570() : mpObject(0) {}
@@ -1099,33 +1052,11 @@ virtual void v2();
     virtual bool GetResource(ResKey* key, PList** out, int a, int b, int c, int d);   // 0x0c
 };
 struct Meta : SP::Pollen::PollinatorAssetMetadata {
-    int64_t GetAssetKey();           // @ 0x005508a0 (thiscall, edx:eax)
     const wchar_t* GetName();        // @ 0x00550880 (thiscall)
     unsigned GetTagCount();          // @ 0x005509b0 (thiscall)
     unsigned GetCount2();            // @ 0x005508e0 (thiscall)
-    const char* GetItem(unsigned i); // @ 0x00550910 (thiscall, ret 4)
     // GetTag(unsigned) is inherited from SP::Pollen::PollinatorAssetMetadata (0x005509e0).
 };
-struct WStr_s0056_c570 {                         // eastl::basic_string<wchar_t>, 16 bytes
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    uint32_t mAllocator;
-    WStr_s0056_c570() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; mpBegin = kEmpty; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
-    ~WStr_s0056_c570() { FreeBuffer(); }
-    bool empty() const { return mpBegin == mpEnd; }
-    const wchar_t* c_str() const { const wchar_t* p0 = mpBegin; return p0; }
-    void FreeBuffer();                // @ 0x004237d0
-    static wchar_t kEmpty[];          // 0x01667bac
-};
-struct WStrSrc_s0056_c570 {                      // weight + description string (by-value arg of cFeatureVector::AddDescribed)
-    float value;
-    WStr_s0056_c570 str;
-    WStrSrc_s0056_c570() { InitEmpty(); }        // @ 0x0056afc0 (default)
-    WStrSrc_s0056_c570(WStrSrc_s0056_c570& src);            // @ 0x0056b020 (copy)
-    void InitEmpty();                 // @ 0x0056afc0
-};
-int WStr_Format(WStr_s0056_c570* s, const wchar_t* fmt, ...);                                    // 0x0041e050
 Meta* GetModelInfo(PListRefInline_s0056_c570* r);   // 0x00421f60 (cdecl)
 struct cAuthorClassifier {
 virtual void v0();
@@ -1135,11 +1066,11 @@ virtual void v3();
 virtual void v4();
 virtual void v5();
     virtual const wchar_t* GetName();                                             // 0x18
-    bool ExtractTraits(void* creature, void* weights, cFeatureVector_s0056_c570* features);  // @ 0x0056c570
-    bool DescribeTraits(void* creature, void* weights, cFeatureVector_s0056_c570* features);   // @ 0x0056c670
+    bool ExtractTraits(void* creature, void* weights, cFeatureVector* features);  // @ 0x0056c570
+    bool DescribeTraits(void* creature, void* weights, cAnnotatedFeatureVector* features);   // @ 0x0056c670
 };
 struct cMetadataSummarizer {
-    bool ExtractParameters(void* a, void* b, cFeatureVector_s0056_c570* features);  // @ 0x0056c7d0
+    bool ExtractParameters(void* a, void* b, cFeatureVector* features);  // @ 0x0056c7d0
 };
 struct cAssetMetadata {
 virtual void v0();
@@ -1149,7 +1080,7 @@ virtual void v3();
 virtual void v4();
 virtual void v5();
     virtual const wchar_t* GetName();                                             // 0x18
-    bool SetMetadata(void* creature, void* weights, cFeatureVector_s0056_c570* features);   // @ 0x0056c910
+    bool SetMetadata(void* creature, void* weights, cAnnotatedFeatureVector* features);   // @ 0x0056c910
 };
 struct cFeedClassifier {
 virtual void v0();
@@ -1159,8 +1090,8 @@ virtual void v3();
 virtual void v4();
 virtual void v5();
     virtual const wchar_t* GetName();                                             // 0x18
-    bool ExtractTraits(void* creature, void* weights, cFeatureVector_s0056_c570* features);  // @ 0x0056cb30
-    bool DescribeTraits(void* creature, void* weights, cFeatureVector_s0056_c570* features); // @ 0x0056cc50
+    bool ExtractTraits(void* creature, void* weights, cFeatureVector* features);  // @ 0x0056cb30
+    bool DescribeTraits(void* creature, void* weights, cAnnotatedFeatureVector* features); // @ 0x0056cc50
 };
 struct cPropertyManager {
 virtual void v00();
@@ -1244,11 +1175,6 @@ struct cSwatchColorLookup {
     SpVecV3 mTabColors;
     cSwatchColorLookup() { mTabColors.mpBegin = 0; mTabColors.mpEnd = 0; mTabColors.mpCapacity = 0; }
     bool Init();   // @ 0x0056cde0
-};
-struct VecFloat {
-    float* mpBegin;
-    float* mpEnd;
-    float* mpCapacity;
     unsigned GetAllocated(const void* a);   // @ 0x0056cf70 (index of nearest colour)
 };
 struct Vec3 {
@@ -1257,7 +1183,7 @@ struct Vec3 {
     Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {}
 };
 const Vec3& Vec3Sub(Vec3* out, const Vec3* a, const Vec3* b);   // @ 0x0041db10 cdecl
-float VectorLength(const Vec3* v);            // @ 0x0040ae50 cdecl, x87 return
+extern "C" float VectorLength(const Vec3* v); // @ 0x0040ae50 cdecl, x87 return
 struct Block_s0056_c570 {                       // creature part, 0x1d8 bytes
     char pad0[0xd4];
     uint32_t mnKeys;                 // +0xd4
@@ -1276,7 +1202,7 @@ struct Creature_s0056_c570 {
     Block_s0056_c570* mpBegin;                  // +0x98
     Block_s0056_c570* mpEnd;                    // +0x9c
 };
-extern cSwatchColorLookup* gSwatchColors;   // 0x015e4468
+cSwatchColorLookup* gSwatchColors = 0;      // 0x015e4468
 struct cTextureClassifier {
 virtual void v0();
 virtual void v1();
@@ -1285,12 +1211,11 @@ virtual void v3();
 virtual void v4();
 virtual void v5();
     virtual const wchar_t* GetName();                                             // 0x18
-    bool ExtractTraits(Creature_s0056_c570* creature, float** weights, cFeatureVector_s0056_c570* features);  // @ 0x0056d080
+    bool ExtractTraits(Creature_s0056_c570* creature, float** weights, cFeatureVector* features);  // @ 0x0056d080
 };
 // ---- items of slice s0056c570 end
 
 // ---- items of slice s0056d2b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cFeatureVector_s0056_d2b0 : cFeatureVector { };   // add(const Key12&, float) is inherited from cFeatureVector (0x00571790)
 struct Alloc_s0056_d2b0 { char pad[1]; Alloc_s0056_d2b0() {} };
 struct Block_s0056_d2b0 {                       // creature part, 0x1d8 bytes
     char pad0[0xd4];
@@ -1321,48 +1246,6 @@ struct cSwatchColorLookupB {
     SwatchVecBase mTabColors;
     cSwatchColorLookupB() {}
     cSwatchColorLookupB(const Alloc_s0056_d2b0& a) : mTabColors(a) {}
-    bool Init();                     // @ 0x0056cde0
-    unsigned GetAllocated(const void* a);   // @ 0x0056cf70
-};
-cSwatchColorLookupB* gSwatchColors_s0056_d2b0 = 0;   // 0x015e4468
-struct WStrB_s0056_d2b0 {                       // eastl::basic_string<wchar_t>; ctor body out of line (0x0045dac0)
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
-    WStrB_s0056_d2b0() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; Init(); }
-    WStrB_s0056_d2b0(WStrB_s0056_d2b0& o);                 // 0x0056e2d0 (copy)
-    ~WStrB_s0056_d2b0() { FreeBuffer(); }
-    void Init();                     // @ 0x0045dac0
-    void FreeBuffer();               // @ 0x004237d0
-};
-struct DescSrc {                     // weight + description (by-value arg of cAnnotatedFeatureVector::Add)
-    float value;
-    WStrB_s0056_d2b0 str;
-    DescSrc() {}
-    DescSrc(DescSrc& src);           // @ 0x0056b020 (copy)
-};
-struct DescSrcI {                    // same layout, implicit copy inlined
-    float value;
-    WStrB_s0056_d2b0 str;
-    DescSrcI(DescSrcI& src) : value(src.value), str(src.str) {}
-};
-struct WString_s0056_d2b0 {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
-    WString_s0056_d2b0() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; mpBegin = kEmpty; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
-    ~WString_s0056_d2b0() { FreeBuffer(); }
-    void FreeBuffer();               // @ 0x004237d0
-    static wchar_t kEmpty[];         // 0x01667bac
-};
-struct Annot_s0056_d2b0 {
-    float value;
-    WString_s0056_d2b0 str;
-    Annot_s0056_d2b0() { InitEmpty(); }          // @ 0x0056afc0 (default)
-    Annot_s0056_d2b0(Annot_s0056_d2b0& src);               // @ 0x0056b020 (copy)
-    void InitEmpty();                // @ 0x0056afc0
-};
-int WStr_Format(void* s, const wchar_t* fmt, ...);   // 0x0041e050
-struct cAnnotatedFeatureVector_s0056_d2b0 {
-    float Add(const cID& id, DescSrc a);   // @ 0x0056aec0
-    float Add(const cID& id, DescSrcI a);   // @ 0x0056aec0
-    float Add(const cID& id, Annot_s0056_d2b0 a);     // @ 0x0056aec0
 };
 struct cRegionColorClassifier {
 virtual void v0();
@@ -1372,7 +1255,7 @@ virtual void v3();
 virtual void v4();
 virtual void v5();
     virtual const wchar_t* GetName();                                                       // 0x18
-    bool DescribeTraits(Creature_s0056_d2b0* c, float** weights, cAnnotatedFeatureVector_s0056_d2b0* out);   // 0x0056d2b0
+    bool DescribeTraits(Creature_s0056_d2b0* c, float** weights, cAnnotatedFeatureVector* out);   // 0x0056d2b0
 };
 struct cBaseColorClassifier {
 virtual void v0();
@@ -1382,8 +1265,8 @@ virtual void v3();
 virtual void v4();
 virtual void v5();
     virtual const wchar_t* GetName();                                                       // 0x18
-    bool ExtractTraits(Creature_s0056_d2b0* c, float** weights, cFeatureVector_s0056_d2b0* fv);   // 0x0056d650
-    bool DescribeTraits(Creature_s0056_d2b0* c, float** weights, cAnnotatedFeatureVector_s0056_d2b0* out);   // 0x0056d810
+    bool ExtractTraits(Creature_s0056_d2b0* c, float** weights, cFeatureVector* fv);   // 0x0056d650
+    bool DescribeTraits(Creature_s0056_d2b0* c, float** weights, cAnnotatedFeatureVector* out);   // 0x0056d810
 };
 struct cRegionKeyClassifier {
 virtual void v0();
@@ -1393,7 +1276,7 @@ virtual void v3();
 virtual void v4();
 virtual void v5();
     virtual const wchar_t* GetName();                                                       // 0x18
-    bool ExtractTraits(Creature_s0056_d2b0* c, float** weights, cFeatureVector_s0056_d2b0* fv);   // 0x0056da90
+    bool ExtractTraits(Creature_s0056_d2b0* c, float** weights, cFeatureVector* fv);   // 0x0056da90
 };
 struct cTextureClassifier_s0056_d2b0 {
 virtual void v0();
@@ -1403,7 +1286,7 @@ virtual void v3();
 virtual void v4();
 virtual void v5();
     virtual const wchar_t* GetName();                                                       // 0x18
-    bool DescribeTraits(Creature_s0056_d2b0* c, float** weights, cAnnotatedFeatureVector_s0056_d2b0* out);   // 0x0056dbe0
+    bool DescribeTraits(Creature_s0056_d2b0* c, float** weights, cAnnotatedFeatureVector* out);   // 0x0056dbe0
 };
 template <class A, class B> struct Pair2 {
     A first;
@@ -1447,44 +1330,8 @@ struct cClassifierRegistry {
 };
 // ---- items of slice s0056d2b0 end
 
-// ---- items of slice s00570140 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Inner0_00570140 {
-    int a;
-    int b;
-};
-struct Inner2_00570140 {
-    int a;
-    int b;
-
-    void Assign_00423650(int a, int b);
-
-    Inner2_00570140& operator=(const Inner2_00570140& rhs) {
-        if (&rhs != this) {
-            Assign_00423650(rhs.a, rhs.b);
-        }
-        return *this;
-    }
-};
-struct Inner1_00570140 {
-    float f;
-    Inner2_00570140 y;
-
-    Inner1_00570140& operator=(const Inner1_00570140& rhs) {
-        f = rhs.f;
-        y = rhs.y;
-        return *this;
-    }
-};
-struct Obj_00570140 {
-    Inner0_00570140 m0;
-    Inner1_00570140 m8;
-
-    Obj_00570140& Match_00570140(const Obj_00570140& rhs);
-};
-// ---- items of slice s00570140 end
-
 // @ 0x0056a7b0
-bool cTallnessClassifier::ExtractTraits(Creature* c, float** weights, cFeatureVector_s0056_a7b0* fv)
+bool cTallnessClassifier::ExtractTraits(Creature* c, float** weights, cFeatureVector* fv)
 {
     bool i = false;
     if (c) {
@@ -1539,8 +1386,8 @@ Box3* Box3::AddPoint(const V3& p)
 // @ 0x0056ad20
 bool cTallnessClassifier::DescribeTraits(Creature* c, float** weights, cAnnotatedFeatureVector* out)
 {
-    cFeatureVector_s0056_a7b0 fv;
-    ScratchSlots<32>();
+    cFeatureVector fv;
+    ScratchSlots<33>();
     if (ExtractTraits(c, weights, &fv)) {
         FVEntry* it = fv.mpBegin;
         FVEntry* end = fv.mpEnd;
@@ -1549,16 +1396,16 @@ bool cTallnessClassifier::DescribeTraits(Creature* c, float** weights, cAnnotate
             Annot desc;
             switch (e->id.type) {
             case 0:
-                WStr_Format(&desc.str, L"(%ls) tall/wide", GetName());
+                desc.str.sprintf(L"(%ls) tall/wide", GetName());
                 break;
             case 1:
-                WStr_Format(&desc.str, L"(%ls) tall/thin", GetName());
+                desc.str.sprintf(L"(%ls) tall/thin", GetName());
                 break;
             case 2:
-                WStr_Format(&desc.str, L"(%ls) thin/wide", GetName());
+                desc.str.sprintf(L"(%ls) thin/wide", GetName());
                 break;
             default:
-                WStr_Format(&desc.str, L"(%ls) Error", GetName());
+                desc.str.sprintf(L"(%ls) Error", GetName());
                 break;
             }
             desc.value = it->weight;
@@ -1572,7 +1419,7 @@ bool cTallnessClassifier::DescribeTraits(Creature* c, float** weights, cAnnotate
 // @ 0x0056aec0
 extern const float kAddEpsilon;   // 0x0013f4b68 (1.5258789e-05f)
 
-float cAnnotatedFeatureVector::Add(const cID_s0056_a7b0& id, Annot a)
+float cAnnotatedFeatureVector::Add(const cID& id, Annot a)
 {
     if (fabsf(a.value) > kAddEpsilon) {
         ScratchSlots<21>();
@@ -1586,28 +1433,18 @@ float cAnnotatedFeatureVector::Add(const cID_s0056_a7b0& id, Annot a)
         return 0.0f;
     }
 }
-extern wchar_t gEmptyString16[];
-
 // @ 0x0056afc0
-WStrHolder* WStrHolder::InitEmpty()
+Annot::Annot()
 {
-    WStr* pStr = &str;
     int tmp;
-    pStr->mpBegin = 0;
-    pStr->mpEnd = 0;
-    pStr->mpCapacity = 0;
-    pStr->mpBegin = gEmptyString16;
-    pStr->mpEnd = pStr->mpBegin;
-    pStr->mpCapacity = pStr->mpBegin + 1;
-    return this;
 }
 
 // @ 0x0056b020
 WStrSrc* WStrSrc::CopyInit(WStrSrc* src)
 {
     value = src->value;
-    WStr* d = &src->str;
-    WStr* s = &str;
+    WString* d = &src->str;
+    WString* s = &str;
     s->mpBegin = 0;
     s->mpEnd = 0;
     s->mpCapacity = 0;
@@ -1616,7 +1453,7 @@ WStrSrc* WStrSrc::CopyInit(WStrSrc* src)
 }
 
 // @ 0x0056b080
-bool cBlockTypePercentClassifier::ExtractTraits(Creature* c, float** weights, cFeatureVector_s0056_a7b0* fv)
+bool cBlockTypePercentClassifier::ExtractTraits(Creature* c, float** weights, cFeatureVector* fv)
 {
     bool p30 = false;
     if (c) {
@@ -1646,17 +1483,17 @@ bool cBlockTypePercentClassifier::DescribeTraits(Creature* c, float** weights, c
         Block* num = c->mpEnd;
         for (; pl != num && p30; pl++) {
             uint32_t* j = (uint32_t*)pl;
-            cID_s0056_a7b0 w;
+            cID w;
             w.cls = 0x1f71e85;
             w.type = j[1];
             PListRefInline weight;
             bool t = SP::PropertyManager()->GetPropertyList(j[1], j[0], weight.AsPointer());
             if (t) {
-                SP::cString_s0056_a7b0 left;
+                SP::cString left;
                 if (SP::GetPropertyAsText(weight.get(), 0x8f6fc401, &left)) {
                     Annot buf;
-                    ScratchSlots<25>();
-                    WStr_Format(&buf.str, L"(%ls) %ls", GetName(), left.GetText());
+                    ScratchSlots<26>();
+                    buf.str.sprintf(L"(%ls) %ls", GetName(), left.c_str());
                     buf.value = (*weights)[pl - self];
                     out->Add(w, buf);
                 }
@@ -1667,7 +1504,7 @@ bool cBlockTypePercentClassifier::DescribeTraits(Creature* c, float** weights, c
 }
 
 // @ 0x0056b2e0
-bool cEditorRigBlockType::ExtractTraits(Creature* c, float** weights, cFeatureVector_s0056_a7b0* fv)
+bool cEditorRigBlockType::ExtractTraits(Creature* c, float** weights, cFeatureVector* fv)
 {
     bool p30 = false;
     if (c) {
@@ -1708,17 +1545,17 @@ bool cEditorRigBlockType::DescribeTraits(Creature* c, float** weights, cAnnotate
             PListRefInline t25;
             bool p32 = SP::PropertyManager()->GetPropertyList(n30[1], n30[0], t25.AsPointer());
             if (p32) {
-                WString n37;
+                WStringInit n37;
                 uint32_t buf[3] = { 0, 0, 0 };
                 if (SP::GetPropertyAsKey(t25.get(), 0x186609d, buf)) {
-                    cID_s0056_a7b0 owner;
+                    cID owner;
                     owner.cls = 0x4ea801f;
                     owner.type = buf[0];
                     if (n37.empty())
-                        WStr_Format(&n37, L"0x%08x", buf[0]);
+                        n37.sprintf(L"0x%08x", buf[0]);
                     ScratchSlots<1>();
                     AnnotN n6;
-                    WStr_Format(&n6.str, L"(%ls) %ls", GetName(), n37.c_str());
+                    n6.str.sprintf(L"(%ls) %ls", GetName(), n37.c_str());
                     n6.value = (*weights)[t32 - begin];
                     ScratchSlots<25>();
                     out->Add(owner, n6);
@@ -1757,7 +1594,7 @@ bool cEditorPartCount::ExtractTraits(Creature* c, float** weights, cFeatureVecto
 }
 
 // @ 0x0056b7d0
-bool cEditorPartCount::DescribeTraits(Creature* c, float** weights, cFeatureVector* fv)
+bool cEditorPartCount::DescribeTraits(Creature* c, float** weights, cAnnotatedFeatureVector* fv)
 {
     bool p30 = false;
     if (c) {
@@ -1771,20 +1608,20 @@ bool cEditorPartCount::DescribeTraits(Creature* c, float** weights, cFeatureVect
             PListRefInline t25;
             bool p32 = SP::PropertyManager()->GetPropertyList(n30[1], n30[0], t25.AsPointer());
             if (p32) {
-                WStr_s0056_b680 n37;
+                WStringInit n37;
                 uint32_t buf[3] = { 0, 0, 0 };
                 if (SP::GetPropertyAsKey(t25.get(), 0x186609d, buf)) {
-                    Feature owner;
-                    owner.id = 0x4eab460;
-                    owner.value = buf[0];
+                    cID owner;
+                    owner.cls = 0x4eab460;
+                    owner.type = buf[0];
                     if (n37.empty())
-                        WStr_Format(&n37, L"0x%08x", buf[0]);
-                    WStrSrc_s0056_b680 n6;
-                    ScratchSlots<1>();
-                    WStr_Format(&n6.str, L"(%ls) %ls", GetName(), n37.c_str());
+                        n37.sprintf(L"0x%08x", buf[0]);
+                    Annot n6;
+                    ScratchSlots<2>();
+                    n6.str.sprintf(L"(%ls) %ls", GetName(), n37.c_str());
                     n6.value = kPartCountWeight;
                     ScratchSlots<25>();
-                    fv->addDescribed(owner, n6);
+                    fv->Add(owner, n6);
                 }
             }
         }
@@ -1817,7 +1654,7 @@ bool cRigBlockTag::ExtractTraits(Creature* c, float** weights, cFeatureVector* f
                 PListRefCall pl;
                 bool ok = SP::PropertyManager()->GetPropertyList(e[1], e[0], pl.AsBasePointer());
                 if (ok) {
-                    WStr_s0056_b680 s;
+                    WStringInit s;
                     if (SP::GetPropertyAsString16(pl.get(), 0x4ebb27e, &s)) {
                         VSet* vs = (VSet*)set;
                         wchar_t* cur = s.mpBegin;
@@ -1849,7 +1686,7 @@ bool cRigBlockTag::ExtractTraits(Creature* c, float** weights, cFeatureVector* f
 }
 
 // @ 0x0056bd30
-bool cRigBlockTag::DescribeTraits(Creature* c, float** weights, cFeatureVector* fv)
+bool cRigBlockTag::DescribeTraits(Creature* c, float** weights, cAnnotatedFeatureVector* fv)
 {
     bool p30 = false;
     if (c) {
@@ -1862,7 +1699,7 @@ bool cRigBlockTag::DescribeTraits(Creature* c, float** weights, cFeatureVector* 
             PListRefInline t25;
             bool p32 = SP::PropertyManager()->GetPropertyList(n30[1], n30[0], t25.AsPointer());
             if (p32) {
-                WStr_s0056_b680 n37;
+                WStringInit n37;
                 if (SP::GetPropertyAsString16(t25.get(), 0x4ebb27e, &n37)) {
                     wchar_t* owner = n37.mpBegin;
                     wchar_t* buf = owner;
@@ -1872,15 +1709,15 @@ bool cRigBlockTag::DescribeTraits(Creature* c, float** weights, cFeatureVector* 
                         *buf = 0;
                         if (buf != owner) {
                             uint32_t n28 = EA::Hash::FNV1_String16(owner, 0x811c9dc5, 1);
-                            Feature nSize;
-                            nSize.id = 0x4ebfebd;
-                            nSize.value = n28;
-                            WStrSrc_s0056_b680 val;
-                            ScratchSlots<1>();
-                            WStr_Format(&val.str, L"(%ls) %ls", GetName(), owner);
+                            cID nSize;
+                            nSize.cls = 0x4ebfebd;
+                            nSize.type = n28;
+                            Annot val;
+                            ScratchSlots<2>();
+                            val.str.sprintf(L"(%ls) %ls", GetName(), owner);
                             val.value = (*weights)[t32 - begin];
                             ScratchSlots<25>();
-                            fv->addDescribed(nSize, val);
+                            fv->Add(nSize, val);
                             owner = buf + 1;
                         }
                     } while (buf != n6 && owner != n6);
@@ -1916,7 +1753,7 @@ bool cTextureTag::ExtractTraits(Creature* c, float** weights, cFeatureVector* fv
                     PListRefCall pl;
                     bool ok = SP::PropertyManager()->GetPropertyList(blk->mKeys[i], gTextureGroup, pl.AsBasePointer());
                     if (ok) {
-                        WStr_s0056_b680 s;
+                        WStringInit s;
                         if (SP::GetPropertyAsString16(pl.get(), 0x4ebb27e, &s)) {
                             wchar_t* cur = s.mpBegin;
                             wchar_t* tokEnd = cur;
@@ -1949,7 +1786,7 @@ bool cTextureTag::ExtractTraits(Creature* c, float** weights, cFeatureVector* fv
 }
 
 // @ 0x0056c2d0
-bool cTextureTag::DescribeTraits(Creature* c, float** weights, cFeatureVector* fv)
+bool cTextureTag::DescribeTraits(Creature* c, float** weights, cAnnotatedFeatureVector* fv)
 {
     bool p30 = false;
     if (c) {
@@ -1964,7 +1801,7 @@ bool cTextureTag::DescribeTraits(Creature* c, float** weights, cFeatureVector* f
                 PListRefInline t25;
                 bool p32 = SP::PropertyManager()->GetPropertyList(n31->mKeys[v1], gTextureGroup, t25.AsPointer());
                 if (p32) {
-                    WStr_s0056_b680 n37;
+                    WStringInit n37;
                     if (SP::GetPropertyAsString16(t25.get(), 0x4ebb27e, &n37)) {
                         wchar_t* owner = n37.mpBegin;
                         wchar_t* buf = owner;
@@ -1974,15 +1811,15 @@ bool cTextureTag::DescribeTraits(Creature* c, float** weights, cFeatureVector* f
                             *buf = 0;
                             if (buf != owner) {
                                 uint32_t n28 = EA::Hash::FNV1_String16(owner, 0x811c9dc5, 1);
-                                Feature nSize;
-                                nSize.id = 0x5833344;
-                                nSize.value = n28;
-                                WStrSrc_s0056_b680 val;
-                                ScratchSlots<1>();
-                            WStr_Format(&val.str, L"(%ls) %ls", GetName(), owner);
+                                cID nSize;
+                                nSize.cls = 0x5833344;
+                                nSize.type = n28;
+                                Annot val;
+                                ScratchSlots<2>();
+                            val.str.sprintf(L"(%ls) %ls", GetName(), owner);
                                 val.value = (*weights)[t32 - begin];
                                 ScratchSlots<25>();
-                            fv->addDescribed(nSize, val);
+                            fv->Add(nSize, val);
                                 owner = buf + 1;
                             }
                         } while (buf != n6 && owner != n6);
@@ -1996,7 +1833,7 @@ bool cTextureTag::DescribeTraits(Creature* c, float** weights, cFeatureVector* f
 namespace EA { namespace ResourceMan { Manager* GetManager(); } }
 
 // @ 0x0056c570
-bool cAuthorClassifier::ExtractTraits(void* creature, void*, cFeatureVector_s0056_c570* features)
+bool cAuthorClassifier::ExtractTraits(void* creature, void*, cFeatureVector* features)
 {
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
@@ -2005,9 +1842,9 @@ bool cAuthorClassifier::ExtractTraits(void* creature, void*, cFeatureVector_s005
         Meta* p = GetModelInfo(&ref);
         if (p) {
             Key12 f;
-            f.field0 = 0x518af1d;
-            int64_t k = p->GetAssetKey();
-            f.field1 = EA::Hash::FNV1((const uint8_t *)&k, 8, 0x811c9dc5);
+            f.cls = 0x518af1d;
+            int64_t k = p->GetAuthorServerID();
+            f.type = EA::Hash::FNV1((const uint8_t *)&k, 8, 0x811c9dc5);
             features->add(f, 100.0f);
         }
     }
@@ -2015,7 +1852,7 @@ bool cAuthorClassifier::ExtractTraits(void* creature, void*, cFeatureVector_s005
 }
 
 // @ 0x0056c670
-bool cAuthorClassifier::DescribeTraits(void* creature, void*, cFeatureVector_s0056_c570* features)
+bool cAuthorClassifier::DescribeTraits(void* creature, void*, cAnnotatedFeatureVector* features)
 {
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
@@ -2023,22 +1860,22 @@ bool cAuthorClassifier::DescribeTraits(void* creature, void*, cFeatureVector_s00
     if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
         Meta* p = GetModelInfo(&ref);
         if (p) {
-            Feature_s0056_c570 f;
-            f.field0 = 0x518af1d;
-            int64_t k = p->GetAssetKey();
-            f.field1 = EA::Hash::FNV1((const uint8_t *)&k, 8, 0x811c9dc5);
-            WStrSrc_s0056_c570 d;
-            ScratchSlots<28>();
-            WStr_Format(&d.str, L"(%ls) %ls", GetName(), p->GetName());
+            cID f;
+            f.cls = 0x518af1d;
+            int64_t k = p->GetAuthorServerID();
+            f.type = EA::Hash::FNV1((const uint8_t *)&k, 8, 0x811c9dc5);
+            Annot d;
+            ScratchSlots<29>();
+            d.str.sprintf(L"(%ls) %ls", GetName(), p->GetName());
             d.value = 100.0f;
-            features->addDescribed(f, d);
+            features->Add(f, d);
         }
     }
     return true;
 }
 
 // @ 0x0056c7d0
-bool cMetadataSummarizer::ExtractParameters(void* creature, void*, cFeatureVector_s0056_c570* features)
+bool cMetadataSummarizer::ExtractParameters(void* creature, void*, cFeatureVector* features)
 {
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
@@ -2047,12 +1884,12 @@ bool cMetadataSummarizer::ExtractParameters(void* creature, void*, cFeatureVecto
         Meta* p = GetModelInfo(&ref);
         if (p) {
             Key12 f;
-            f.field0 = 0x68375d7;
+            f.cls = 0x68375d7;
             unsigned count = p->GetTagCount();
             for (unsigned i = 0; i < count; i++) {
                 const wchar_t* str = p->GetTag(i);
                 if (wcsncmp(str, L"set:", 4) == 0) {
-                    f.field1 = EA::Hash::FNV1_String16(str, 0x811c9dc5, 0);
+                    f.type = EA::Hash::FNV1_String16(str, 0x811c9dc5, 0);
                     features->add(f, 100.0f);
                     break;
                 }
@@ -2063,7 +1900,7 @@ bool cMetadataSummarizer::ExtractParameters(void* creature, void*, cFeatureVecto
 }
 
 // @ 0x0056c910
-bool cAssetMetadata::SetMetadata(void* creature, void*, cFeatureVector_s0056_c570* features)
+bool cAssetMetadata::SetMetadata(void* creature, void*, cAnnotatedFeatureVector* features)
 {
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
@@ -2071,18 +1908,18 @@ bool cAssetMetadata::SetMetadata(void* creature, void*, cFeatureVector_s0056_c57
     if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
         Meta* p = GetModelInfo(&ref);
         if (p) {
-            Feature_s0056_c570 f;
-            f.field0 = 0x68375d7;
+            cID f;
+            f.cls = 0x68375d7;
             unsigned count = p->GetTagCount();
             for (unsigned i = 0; i < count; i++) {
                 const wchar_t* str = p->GetTag(i);
                 if (wcscmp(str, L"set:") == 0) {
-                    f.field1 = EA::Hash::FNV1_String16(str, 0x811c9dc5, 0);
-                    WStrSrc_s0056_c570 d;
-                    ScratchSlots<28>();
-                    WStr_Format(&d.str, L"(%ls) %ls", GetName(), str);
+                    f.type = EA::Hash::FNV1_String16(str, 0x811c9dc5, 0);
+                    Annot d;
+                    ScratchSlots<29>();
+                    d.str.sprintf(L"(%ls) %ls", GetName(), str);
                     d.value = 100.0f;
-                    features->addDescribed(f, d);
+                    features->Add(f, d);
                     break;
                 }
             }
@@ -2092,7 +1929,7 @@ bool cAssetMetadata::SetMetadata(void* creature, void*, cFeatureVector_s0056_c57
 }
 
 // @ 0x0056cb30
-bool cFeedClassifier::ExtractTraits(void* creature, void*, cFeatureVector_s0056_c570* features)
+bool cFeedClassifier::ExtractTraits(void* creature, void*, cFeatureVector* features)
 {
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
@@ -2101,10 +1938,10 @@ bool cFeedClassifier::ExtractTraits(void* creature, void*, cFeatureVector_s0056_
         Meta* p = GetModelInfo(&ref);
         if (p) {
             Key12 f;
-            f.field0 = 0x518b883;
+            f.cls = 0x518b883;
             unsigned count = p->GetCount2();
             for (unsigned i = 0; i < count; i++) {
-                f.field1 = EA::Hash::FNV1_String8(p->GetItem(i), 0x811c9dc5, 0);
+                f.type = EA::Hash::FNV1_String8(p->GetFeedURI(i), 0x811c9dc5, 0);
                 features->add(f, 100.0f);
             }
         }
@@ -2113,7 +1950,7 @@ bool cFeedClassifier::ExtractTraits(void* creature, void*, cFeatureVector_s0056_
 }
 
 // @ 0x0056cc50
-bool cFeedClassifier::DescribeTraits(void* creature, void*, cFeatureVector_s0056_c570* features)
+bool cFeedClassifier::DescribeTraits(void* creature, void*, cAnnotatedFeatureVector* features)
 {
     ResKey key = *(ResKey*)((char*)creature + 8);
     key.type = 0x30bdee3;
@@ -2121,16 +1958,16 @@ bool cFeedClassifier::DescribeTraits(void* creature, void*, cFeatureVector_s0056
     if (((IObjectService*)EA::ResourceMan::GetManager())->GetResource(&key, ref.AsPointer(), 0, 0, 0, 0)) {
         Meta* p = GetModelInfo(&ref);
         if (p) {
-            Feature_s0056_c570 f;
-            f.field0 = 0x518b883;
+            cID f;
+            f.cls = 0x518b883;
             unsigned count = p->GetCount2();
             for (unsigned i = 0; i < count; i++) {
-                f.field1 = EA::Hash::FNV1_String8(p->GetItem(i), 0x811c9dc5, 0);
-                WStrSrc_s0056_c570 d;
-                ScratchSlots<28>();
-                WStr_Format(&d.str, L"(%ls) %hs", GetName(), p->GetItem(i));
+                f.type = EA::Hash::FNV1_String8(p->GetFeedURI(i), 0x811c9dc5, 0);
+                Annot d;
+                ScratchSlots<29>();
+                d.str.sprintf(L"(%ls) %hs", GetName(), p->GetFeedURI(i));
                 d.value = 100.0f;
-                features->addDescribed(f, d);
+                features->Add(f, d);
             }
         }
     }
@@ -2158,7 +1995,7 @@ bool cSwatchColorLookup::Init()
 }
 
 // @ 0x0056cf70
-unsigned VecFloat::GetAllocated(const void* a)
+unsigned cSwatchColorLookup::GetAllocated(const void* a)
 {
     // @ 0x0056cf70: index of the element (stride 12) whose distance to the query is smallest
     int value = 0;
@@ -2167,8 +2004,8 @@ unsigned VecFloat::GetAllocated(const void* a)
     Vec3* v8;
     Vec3* mem;
     float j;
-    left = (Vec3*)mpBegin;
-    mem = (Vec3*)mpEnd;
+    left = (Vec3*)mTabColors.mpBegin;
+    mem = (Vec3*)mTabColors.mpEnd;
     v8 = left;
     {
         Vec3 t14;
@@ -2188,7 +2025,7 @@ unsigned VecFloat::GetAllocated(const void* a)
 }
 
 // @ 0x0056d080
-bool cTextureClassifier::ExtractTraits(Creature_s0056_c570* creature, float** weights, cFeatureVector_s0056_c570* features)
+bool cTextureClassifier::ExtractTraits(Creature_s0056_c570* creature, float** weights, cFeatureVector* features)
 {
     bool result = false;
     if (creature) {
@@ -2203,12 +2040,12 @@ bool cTextureClassifier::ExtractTraits(Creature_s0056_c570* creature, float** we
         result = true;
         if (creature->mType == 0x2b978c46) {
             Key12 f;
-            f.field0 = 0x52b27b5;
-            f.field1 = ((VecFloat*)gSwatchColors)->GetAllocated(&creature->mColor0);
+            f.cls = 0x52b27b5;
+            f.type = gSwatchColors->GetAllocated(&creature->mColor0);
             features->add(f, 33.333f);
-            f.field1 = ((VecFloat*)gSwatchColors)->GetAllocated(&creature->mColor1) | 0x10000;
+            f.type = gSwatchColors->GetAllocated(&creature->mColor1) | 0x10000;
             features->add(f, 33.333f);
-            f.field1 = ((VecFloat*)gSwatchColors)->GetAllocated(&creature->mColor2) | 0x20000;
+            f.type = gSwatchColors->GetAllocated(&creature->mColor2) | 0x20000;
             features->add(f, 33.333f);
         } else {
             Block_s0056_c570* p15 = creature->mpBegin;
@@ -2221,7 +2058,7 @@ bool cTextureClassifier::ExtractTraits(Creature_s0056_c570* creature, float** we
                 unsigned tmp = t14->mnKeys;
                 for (unsigned i = 0; i < tmp; i++) {
                     Vec3* col = &t14->mColors[i];
-                    v18.field1 = (t14->mKeys[i] << 16) | ((VecFloat*)gSwatchColors)->GetAllocated(col);
+                    v18.field1 = (t14->mKeys[i] << 16) | gSwatchColors->GetAllocated(col);
                     features->add(v18, (*weights)[n35 - p15]);
                 }
             }
@@ -2235,14 +2072,14 @@ struct cSwatchColorLookupD : cSwatchColorLookupB {
 };
 
 // @ 0x0056d2b0
-bool cRegionColorClassifier::DescribeTraits(Creature_s0056_d2b0* c, float** weights, cAnnotatedFeatureVector_s0056_d2b0* out)
+bool cRegionColorClassifier::DescribeTraits(Creature_s0056_d2b0* c, float** weights, cAnnotatedFeatureVector* out)
 {
     bool result = false;
     if (c) {
-        if (!gSwatchColors_s0056_d2b0) {
-            cSwatchColorLookupB* lookup = new ("OTDB", 0, 0, 0, 0) cSwatchColorLookupD;
+        if (!gSwatchColors) {
+            cSwatchColorLookup* lookup = (cSwatchColorLookup*)new ("OTDB", 0, 0, 0, 0) cSwatchColorLookupD;
             if (lookup->Init())
-                gSwatchColors_s0056_d2b0 = lookup;
+                gSwatchColors = lookup;
             else
                 return true;
         }
@@ -2250,17 +2087,17 @@ bool cRegionColorClassifier::DescribeTraits(Creature_s0056_d2b0* c, float** weig
         if (c->mType == 0x2b978c46) {
             cID id;
             id.cls = 0x52b27b5;
-            DescSrc d;
-            ScratchSlots<76>();
+            AnnotN d;
+            ScratchSlots<77>();
             d.value = 33.333f;
-            id.type = gSwatchColors_s0056_d2b0->GetAllocated(&c->mColor0);
-            WStr_Format(&d.str, L"(%ls) %d: swatch %d", GetName(), 0, c->mColor0);
+            id.type = gSwatchColors->GetAllocated(&c->mColor0);
+            d.str.sprintf(L"(%ls) %d: swatch %d", GetName(), 0, c->mColor0);
             out->Add(id, d);
-            id.type = gSwatchColors_s0056_d2b0->GetAllocated(&c->mColor1) | 0x10000;
-            WStr_Format(&d.str, L"(%ls) %d: swatch %d", GetName(), 1, gSwatchColors_s0056_d2b0->GetAllocated(&c->mColor1));
+            id.type = gSwatchColors->GetAllocated(&c->mColor1) | 0x10000;
+            d.str.sprintf(L"(%ls) %d: swatch %d", GetName(), 1, gSwatchColors->GetAllocated(&c->mColor1));
             out->Add(id, d);
-            id.type = gSwatchColors_s0056_d2b0->GetAllocated(&c->mColor2) | 0x20000;
-            WStr_Format(&d.str, L"(%ls) %d: swatch %d", GetName(), 2, gSwatchColors_s0056_d2b0->GetAllocated(&c->mColor2));
+            id.type = gSwatchColors->GetAllocated(&c->mColor2) | 0x20000;
+            d.str.sprintf(L"(%ls) %d: swatch %d", GetName(), 2, gSwatchColors->GetAllocated(&c->mColor2));
             out->Add(id, d);
         } else {
             Block_s0056_d2b0* p15 = c->mpBegin;
@@ -2273,9 +2110,9 @@ bool cRegionColorClassifier::DescribeTraits(Creature_s0056_d2b0* c, float** weig
                 unsigned tmp = t14->mnKeys;
                 for (unsigned i = 0; i < tmp; i++) {
                     Vector3* j = &t14->mColors[i];
-                    v18.type = (t14->mKeys[i] << 16) | gSwatchColors_s0056_d2b0->GetAllocated(j);
-                    Annot_s0056_d2b0 desc;
-                    WStr_Format(&desc.str, L"(%ls) %d: swatch %d", GetName(), t14->mKeys[i], gSwatchColors_s0056_d2b0->GetAllocated(j));
+                    v18.type = (t14->mKeys[i] << 16) | gSwatchColors->GetAllocated(j);
+                    Annot desc;
+                    desc.str.sprintf(L"(%ls) %d: swatch %d", GetName(), t14->mKeys[i], gSwatchColors->GetAllocated(j));
                     desc.value = (*weights)[n35 - p15];
                     out->Add(v18, desc);
                 }
@@ -2286,15 +2123,15 @@ bool cRegionColorClassifier::DescribeTraits(Creature_s0056_d2b0* c, float** weig
 }
 
 // @ 0x0056d650
-bool cBaseColorClassifier::ExtractTraits(Creature_s0056_d2b0* c, float** weights, cFeatureVector_s0056_d2b0* fv)
+bool cBaseColorClassifier::ExtractTraits(Creature_s0056_d2b0* c, float** weights, cFeatureVector* fv)
 {
     bool result = false;
     if (c) {
-        if (!gSwatchColors_s0056_d2b0) {
+        if (!gSwatchColors) {
             ScratchSlots<1>();
-            cSwatchColorLookupB* lookup = new ("OTDB", 0, 0, 0, 0) cSwatchColorLookupB();
+            cSwatchColorLookup* lookup = (cSwatchColorLookup*)new ("OTDB", 0, 0, 0, 0) cSwatchColorLookupB();
             if (lookup->Init())
-                gSwatchColors_s0056_d2b0 = lookup;
+                gSwatchColors = lookup;
             else
                 return true;
         }
@@ -2303,7 +2140,7 @@ bool cBaseColorClassifier::ExtractTraits(Creature_s0056_d2b0* c, float** weights
             Vector3* col = &c->mColor0;
             Key12 id;
             id.cls = 0x52c812a;
-            id.type = gSwatchColors_s0056_d2b0->GetAllocated(col);
+            id.type = gSwatchColors->GetAllocated(col);
             fv->add(id, 100.0f);
         } else {
             Block_s0056_d2b0* p15 = c->mpBegin;
@@ -2316,7 +2153,7 @@ bool cBaseColorClassifier::ExtractTraits(Creature_s0056_d2b0* c, float** weights
                 unsigned tmp = t14->mnKeys;
                 for (unsigned i = 0; i < tmp; i++) {
                     Vector3* col = &t14->mColors[i];
-                    v18.type = gSwatchColors_s0056_d2b0->GetAllocated(col);
+                    v18.type = gSwatchColors->GetAllocated(col);
                     fv->add(v18, (*weights)[n35 - p15]);
                 }
             }
@@ -2326,14 +2163,14 @@ bool cBaseColorClassifier::ExtractTraits(Creature_s0056_d2b0* c, float** weights
 }
 
 // @ 0x0056d810
-bool cBaseColorClassifier::DescribeTraits(Creature_s0056_d2b0* c, float** weights, cAnnotatedFeatureVector_s0056_d2b0* out)
+bool cBaseColorClassifier::DescribeTraits(Creature_s0056_d2b0* c, float** weights, cAnnotatedFeatureVector* out)
 {
     bool result = false;
     if (c) {
-        if (!gSwatchColors_s0056_d2b0) {
-            cSwatchColorLookupB* lookup = new ("OTDB", 0, 0, 0, 0) cSwatchColorLookupD;
+        if (!gSwatchColors) {
+            cSwatchColorLookup* lookup = (cSwatchColorLookup*)new ("OTDB", 0, 0, 0, 0) cSwatchColorLookupD;
             if (lookup->Init())
-                gSwatchColors_s0056_d2b0 = lookup;
+                gSwatchColors = lookup;
             else
                 return true;
         }
@@ -2342,10 +2179,10 @@ bool cBaseColorClassifier::DescribeTraits(Creature_s0056_d2b0* c, float** weight
             cID v18;
             v18.cls = 0x52c812a;
             Vector3* j = &c->mColor0;
-            v18.type = gSwatchColors_s0056_d2b0->GetAllocated(j);
-            DescSrc item;
-            ScratchSlots<42>();
-            WStr_Format(&item.str, L"(%ls) swatch %d", GetName(), v18.type);
+            v18.type = gSwatchColors->GetAllocated(j);
+            AnnotN item;
+            ScratchSlots<43>();
+            item.str.sprintf(L"(%ls) swatch %d", GetName(), v18.type);
             item.value = 100.0f;
             out->Add(v18, item);
         } else {
@@ -2359,9 +2196,9 @@ bool cBaseColorClassifier::DescribeTraits(Creature_s0056_d2b0* c, float** weight
                 unsigned tmp = t14->mnKeys;
                 for (unsigned i = 0; i < tmp; i++) {
                     Vector3* j = &t14->mColors[i];
-                    v18.type = gSwatchColors_s0056_d2b0->GetAllocated(j);
-                    Annot_s0056_d2b0 desc;
-                    WStr_Format(&desc.str, L"(%ls) swatch %d", GetName(), v18.type);
+                    v18.type = gSwatchColors->GetAllocated(j);
+                    Annot desc;
+                    desc.str.sprintf(L"(%ls) swatch %d", GetName(), v18.type);
                     desc.value = (*weights)[n35 - p15];
                     out->Add(v18, desc);
                 }
@@ -2372,7 +2209,7 @@ bool cBaseColorClassifier::DescribeTraits(Creature_s0056_d2b0* c, float** weight
 }
 
 // @ 0x0056da90
-bool cRegionKeyClassifier::ExtractTraits(Creature_s0056_d2b0* c, float** weights, cFeatureVector_s0056_d2b0* fv)
+bool cRegionKeyClassifier::ExtractTraits(Creature_s0056_d2b0* c, float** weights, cFeatureVector* fv)
 {
     bool result = false;
     if (c) {
@@ -2406,27 +2243,27 @@ bool cRegionKeyClassifier::ExtractTraits(Creature_s0056_d2b0* c, float** weights
 }
 
 // @ 0x0056dbe0
-bool cTextureClassifier_s0056_d2b0::DescribeTraits(Creature_s0056_d2b0* c, float** weights, cAnnotatedFeatureVector_s0056_d2b0* out)
+bool cTextureClassifier_s0056_d2b0::DescribeTraits(Creature_s0056_d2b0* c, float** weights, cAnnotatedFeatureVector* out)
 {
     bool result = false;
     if (c) {
         result = true;
         if (c->mType == 0x2b978c46) {
             ScratchSlots<1>();
-            DescSrc d;
+            AnnotN d;
             ScratchSlots<32>();
             cID id;
             id.cls = 0x52c8ca5;
             id.type = c->mKey0;
-            WStr_Format(&d.str, L"(%ls) 0x%08x", GetName(), id.type);
+            d.str.sprintf(L"(%ls) 0x%08x", GetName(), id.type);
             d.value = 33.333f;
             out->Add(id, d);
             id.type = c->mKey1;
-            WStr_Format(&d.str, L"(%ls) 0x%08x", GetName(), id.type);
+            d.str.sprintf(L"(%ls) 0x%08x", GetName(), id.type);
             d.value = 33.333f;
             out->Add(id, d);
             id.type = c->mKey2;
-            WStr_Format(&d.str, L"(%ls) 0x%08x", GetName(), id.type);
+            d.str.sprintf(L"(%ls) 0x%08x", GetName(), id.type);
             d.value = 33.333f;
             out->Add(id, *(DescSrcI*)&d);
             ScratchSlots<18>();
@@ -2441,9 +2278,9 @@ bool cTextureClassifier_s0056_d2b0::DescribeTraits(Creature_s0056_d2b0* c, float
                 unsigned tmp = t14->mnKeys;
                 for (unsigned i = 0; i < tmp; i++) {
                     v18.type = t14->mKeys[8 + i];
-                    DescSrc d;
+                    AnnotN d;
                     ScratchSlots<19>();
-                    WStr_Format(&d.str, L"(%ls) 0x%08x", GetName(), v18.type);
+                    d.str.sprintf(L"(%ls) 0x%08x", GetName(), v18.type);
                     d.value = (*weights)[n35 - p15];
                     out->Add(v18, d);
                 }
@@ -2577,16 +2414,12 @@ void ElemVec::DoInsertValue(ElemI* position, const ElemI& value)
     }
 }
 
-struct Key1c {
-    uint32_t a; uint32_t b;
-};
-struct Elem1c {
-    char pad[0x1c];
-    bool operator<(const Key1c& k) const;   // @ 0x005715d0
+struct Elem1c : Key12 {
+    char pad[0x1c - sizeof(Key12)];
 };
 
 // @ 0x0056fe60
-Elem1c* LowerBound1c(Elem1c* first, Elem1c* last, Key1c* key)
+Elem1c* LowerBound1c(Elem1c* first, Elem1c* last, Key12* key)
 {
     // Names chosen from od_names.py fit 5 to reproduce the original /Od slot order.
     int it = (int)((char*)last - (char*)first) / 0x1c;
@@ -2637,10 +2470,10 @@ void Vec12Vector::DoAssign(const Vec12* first, const Vec12* last, const FalseTag
 }
 
 // @ 0x00570140
-Obj_00570140& Obj_00570140::Match_00570140(const Obj_00570140& rhs)
+ElemI& ElemI::operator=(const ElemI& rhs)
 {
-    m0 = rhs.m0;
-    m8 = rhs.m8;
+    key = rhs.key;
+    meta = rhs.meta;
     return *this;
 }
 
@@ -2730,15 +2563,13 @@ ElemI* UninitCopy(ElemI* first, ElemI* last, ElemI* dst)
 // ---- items of slice s005709b0_g7 end
 
 // ---- byte-exact version migrated from slice s00570400 ----
-struct C_0050d440 { void FUN_0050d440(unsigned int); };
-
 struct Fr0_00570400 {
-    int v_l100;
-    int v_l96;
-    int v_l92;
-    int v_l88;
+    Elem1cB* v_l100;
+    Elem1cB* v_l96;
+    Elem1cB* v_l92;
+    Elem1cB::Payload* v_l88;
     int dead0[18];
-    int v_l12;
+    Elem1cB* v_l12;
     char dead1;
     char dead2;
     char dead3;
@@ -2746,18 +2577,18 @@ struct Fr0_00570400 {
 };
 
 // @ 0x00570400
-extern "C" int __cdecl FUN_00570400(int a4, int a8, int a12)
+Elem1cB* UninitCopyB(Elem1cB* first, Elem1cB* last, Elem1cB* dst)
 {
     Fr0_00570400 fb;
     fb.v_l5 = (unsigned char)0;
-    fb.v_l96 = a12;
-    fb.v_l92 = a4;
-    for (; fb.v_l92 != a8; fb.v_l92 = fb.v_l92 + 28, fb.v_l96 = fb.v_l96 + 28) {
+    fb.v_l96 = dst;
+    fb.v_l92 = first;
+    for (; fb.v_l92 != last; fb.v_l92 = fb.v_l92 + 1, fb.v_l96 = fb.v_l96 + 1) {
         fb.v_l12 = fb.v_l96;
         if (fb.v_l12 != 0) {
-            *(int*)(char*)fb.v_l12 = (int)(int)*(int*)(char*)fb.v_l92;
-            fb.v_l88 = fb.v_l12 + 4;
-            ((C_0050d440*)fb.v_l88)->FUN_0050d440((unsigned int)(fb.v_l92 + 4));
+            fb.v_l12->key = fb.v_l92->key;
+            fb.v_l88 = &fb.v_l12->body;
+            fb.v_l88->AssignFrom(&fb.v_l92->body);
             fb.v_l100 = fb.v_l12;
         } else {
             fb.v_l100 = 0;
@@ -2780,7 +2611,6 @@ void RigBlockSetInsert(uint32_t key, bool bInsert)
 
 // ---- items of slice s00553cc0 begin (names renamed to avoid collisions in this translation unit)
 namespace eastl_s00553_cc0 {
-  void EASTLFree(void* p);   // 0x00f47380
   void* allocate_memory(class allocator_s00553_cc0& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);   // 0x0042dee0
   extern "C" void* memmove(void* dst, const void* src, unsigned int n);
   template <class T1, class T2> struct pair {
@@ -2829,17 +2659,17 @@ namespace eastl_s00553_cc0 {
   struct allocator_s00553_cc0 {
     allocator_s00553_cc0() {}
     void* allocate(uint32_t n, int flags = 0) { return allocate_memory(*this, n, 4, 0); }
-    void deallocate(void* p, uint32_t) { void* const pMemory = p; EASTLFree(pMemory); }
+    void deallocate(void* p, uint32_t) { void* const pMemory = p; operator delete[](pMemory); }
   };
   struct vector_allocator_s00553_cc0 {
     const char* mpName;
     uint32_t mFlags;
-    void deallocate(void* p, uint32_t) { void* const pMemory = p; EASTLFree(pMemory); }
+    void deallocate(void* p, uint32_t) { void* const pMemory = p; operator delete[](pMemory); }
   };
   struct sp_vector_allocator_s00553_cc0 {
     const char* mpName;
     uint32_t mFlags;
-    static void FreeBlock(void* p) { void* const pMemory = p; EASTLFree(pMemory); }
+    static void FreeBlock(void* p) { void* const pMemory = p; operator delete[](pMemory); }
     void deallocate(void* p, uint32_t) {
         if (*((uint32_t*)p - 1))
             FreeBlock(p);

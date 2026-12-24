@@ -14,6 +14,12 @@ void* FUN_012057f0(void*);                                  // 0x012057f0  arena
 
 // FUN_011e2240 / FUN_011e2670 are __thiscall: ecx = the field-table object, one stack argument (the 0x20-byte
 // scratch buffer).
+namespace rw { namespace core { namespace arena {
+struct rwArena;
+struct ArenaStream;
+struct ArenaDictEntry_s011e2b30;
+}}}
+
 struct RwFieldTableRef
 {
 	int  lookup(void* out);      // 0x011e2240
@@ -81,7 +87,9 @@ __forceinline unsigned int BaseResourceIndex(unsigned int nTypeId)
 }
 
 // @ 0x11eb530
-int ArenaAccumulateNextResource(int index, int base, int end, unsigned int* out, int** pOut, int* pIndex)
+int ArenaAccumulateNextResource(unsigned int index, rw::core::arena::ArenaDictEntry_s011e2b30* base,
+	rw::core::arena::ArenaDictEntry_s011e2b30* end, unsigned int* out,
+	rw::core::arena::ArenaDictEntry_s011e2b30** pOut, unsigned int* pIndex)
 {
 	ArenaResourceEntry* const entry = (ArenaResourceEntry*)base + index;
 	if (entry != (ArenaResourceEntry*)end)
@@ -90,7 +98,7 @@ int ArenaAccumulateNextResource(int index, int base, int end, unsigned int* out,
 			out[0] = entry->mnSize;
 		else
 			out[BaseResourceIndex(entry->mnTypeId)] = entry->mnSize;
-		*pOut = (int*)entry;
+		*pOut = (rw::core::arena::ArenaDictEntry_s011e2b30*)entry;
 		*pIndex = index + 1;
 		return 1;
 	}
@@ -140,8 +148,9 @@ __forceinline unsigned int Larger(unsigned int a, unsigned int b)
 }
 
 // @ 0x11eb630
-ArenaDescriptor rw_iter_manifest_a(int param)
+ArenaDescriptor rw_iter_manifest_a(rw::core::arena::ArenaStream* pIterator)
 {
+	const int param = (int)pIterator;
 	ArenaDescriptor total = *(const ArenaDescriptor*)(param + 0xc0);
 	ArenaDescriptor other = *(const ArenaDescriptor*)(param + 0x0c);
 	unsigned int nUsed = 0;
@@ -246,8 +255,10 @@ Totals_s011eb790 FUN_011eb790(const Section_s011eb790* cur, const Section_s011eb
 // resource chain, sizes the block and calls the allocator callback.
 // ---------------------------------------------------------------------------------------------------------
 // @ 0x11eb830
-void FUN_011eb830(int* param_1, int param_2)
+void rw_iter_manifest_b(rw::core::arena::rwArena* pArena, rw::core::arena::ArenaStream* pIterator)
 {
+	int* const param_1 = (int*)pArena;
+	const int param_2 = (int)pIterator;
 	int  iVar2 = param_2;
 	int* pSrc  = (param_2 == 0) ? 0 : (int*)(param_2 + 0x0c);
 	unsigned int uVar8 = 0;

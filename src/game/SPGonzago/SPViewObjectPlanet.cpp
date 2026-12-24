@@ -27,6 +27,7 @@ struct cCreature_s00c7_1460 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct CPlanet {  // defined in SPGonzago/_at_00c71bf0.cpp
     void FUN_00c723d0();  // 0x00c723d0
+    void FUN_00c72450(int, int);  // 0x00c72450
 };
 namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 namespace SP { class cIModelWorld; }
@@ -108,7 +109,7 @@ virtual void v9();
     RefPtr        mHiddenEffect;   // +0x64
 
     cCreatureCameraEffects();
-    void ClearEffects(PtrVec* list);
+    __declspec(noinline) void ClearEffects(PtrVec* list);
     void AddModelGroupImpostors();      // 0x00e97350
     void UpdateSelectionEffect();       // 0x00e978e0
 };
@@ -209,14 +210,15 @@ struct cMapDescription
 };
 // 0x00b3d240 and 0x00b3d360 are SP:: accessors declared in SP/GonzagoSystems.h (GameViewManager / PlanetImpostorManager).
 void  FUN_00b7daf0(void*);                                         // 0x00b7daf0
-void  FUN_00c72450(void*, void*);                                  // 0x00c72450
 // 0x00b7d4f0 / 0x00b7d440: defined in SPGonzago/_at_00b70000.cpp (C++ linkage, __stdcall).
 int   __stdcall FUN_00b7d4f0(int*);                                // 0x00b7d4f0
 void  __stdcall FUN_00b7d440(int, int, unsigned int, int*, int*, int*, int, int*, int*);  // 0x00b7d440
 // 0x00c713e0: defined in SPGonzago/SmallFunctions.cpp as a __thiscall member.
 struct cPlanet_s00c8_30f0 { char pad[316]; void* p; void FUN_00c713e0(); };
-void  VectorInsertU32(unsigned* end, const unsigned* value);       // 0x004558a0
-void  v0a360(void* end, void** value);                             // 0x00a0a360
+struct SpUIntVector { void DoInsertValue(unsigned* position, const unsigned& value); };   // 0x004558a0
+struct SL71 {
+    void v0a360(void* position, void* value);                      // 0x00a0a360
+};
 typedef void* (__thiscall *PF_this_v)(void*);
 typedef void* (__thiscall *PF_this_iii)(void*, int, int, int);
 typedef void  (__thiscall *PF_this_ppv)(void*, void*, void*, int);
@@ -231,7 +233,10 @@ struct Matrix33
 {
     float m[9];
     Matrix33() {}
-    Matrix33(const Matrix33& o);                     // 0x0041cb40 (Matrix3::Assign, out of line)
+    Matrix33(const Matrix33& o)                      // 0x0041cb40 (Matrix3::Assign, out of line)
+    {
+        ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&o);
+    }
 };
 struct cTransform                   // 0x38
 {
@@ -347,13 +352,20 @@ namespace n00bb9950 { struct cPlanetRecord_s00bb9950                            
     bool HasPlanetObjectFlag_09Tech2();                                // 0x00bb9d90 (name guessed)
 }; } using ::n00bb9950::cPlanetRecord_s00bb9950;
 struct RefPtr_s00e9_7bf0;
+struct P;                                            // element of RefVecObj (Swarm/SmallFunctions.cpp)
+struct RefVecObj
+{
+    void push_back(const P& v);                      // 0x00a7f430
+    void FUN_004b5440();                             // 0x004b5440
+    void Clear() { FUN_004b5440(); }
+};
 struct W00a7f430                                    // eastl::vector<AutoRefCount<cIVisualEffect>>
 {
     cIVisualEffect_s00e9_7bf0** mpBegin;
     cIVisualEffect_s00e9_7bf0** mpEnd;
     cIVisualEffect_s00e9_7bf0** mpCapacity;
     uint32_t         mAllocator;
-    void push_back(RefPtr_s00e9_7bf0 const &ref);                     // 0x00a7f430 (name guessed)
+    void push_back(RefPtr_s00e9_7bf0 const &ref) { ((RefVecObj*)this)->push_back(*(const P*)&ref); }
 };
 struct cCreatureExtra { void Scale(const Vector3* pos, float s); };   // 0x00c3f160 (name guessed)
 struct cCreature_s00e9_7bf0
@@ -385,7 +397,10 @@ virtual void v9();
 
 };
 extern "C" int   __cdecl FUN_01034680(cCreature_s00e9_7bf0* c) throw(...);                          // 0x01034680 (name guessed)
-void  __cdecl Matrix3FromQuaternion(Matrix33* out, const float* q);   // 0x0059c190
+namespace SP {
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out,
+                                                                 const rw::math::fpu::QuaternionTemplate<float, 0>& q);   // 0x0059c190
+}
 extern "C" void  __cdecl ScaleMat(cTransform* t, const Matrix33* m) throw(...);        // 0x0073a850 (name guessed)
 extern "C" void  __cdecl CopyPtrs_0042f530(cIVisualEffect_s00e9_7bf0** first, cIVisualEffect_s00e9_7bf0** last, cIVisualEffect_s00e9_7bf0** dest) throw(...);   // 0x0042f530 (name guessed)
 struct cAvatarHolder { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
@@ -414,7 +429,6 @@ virtual void v17();
 virtual void v18();
 virtual void v19();
     virtual cViewerHolder* GetViewerHolder(); };                       // +0x50
-cApp* __cdecl GetApp();                                               // 0x0067dd10
 Matrix33 gIdentityMatrix;                                      // 0x016c6320
 class cCreatureCameraEffects_s00e9_7bf0
 {
@@ -440,7 +454,7 @@ virtual void v9();
     RefPtr_s00e9_7bf0          mSelectedEffect;                                              // +0x60
     RefPtr_s00e9_7bf0          mHiddenEffect;                                                // +0x64
 
-    void ClearEffects(W00a7f430* list);                                          // 0x00e97310 (name guessed)
+    void ClearEffects(W00a7f430* list) { ((cCreatureCameraEffects*)this)->ClearEffects((PtrVec*)list); }
     void Update(int, int);                                                        // 0x00e97bf0 (name guessed)
 };
 static __forceinline void SetModelTransform(cModelInstance* m, const Vector3* pos, const Matrix33& rot, float scale)
@@ -473,7 +487,6 @@ static __forceinline void FaceModelOutward(cCreature_s00e9_7bf0* creature, cMode
     }
 }
 struct CreatureOps { };                   // 0x00c723d0 (thiscall, this=creature)
-struct RefVecObj { void Clear(); };                  // 0x004b5440 (thiscall, this=PtrVec)
 struct ViewEffectList
 {
     cIVisualEffect_s00e9_7bf0** mpBegin;                        // +0x00
@@ -510,7 +523,7 @@ public:
     cIVisualEffect_s00e9_7bf0* mpSelected;                      // +0x60
     cIVisualEffect_s00e9_7bf0* mpHidden;                        // +0x64
 
-    void ClearEffects(ViewEffectList* list);         // 0x00e97310
+    void ClearEffects(ViewEffectList* list) { ((cCreatureCameraEffects*)this)->ClearEffects((PtrVec*)list); }
 };
 // ---- items of slice s00e97bf0 end
 
@@ -597,13 +610,13 @@ void cCreatureCameraEffects::AddModelGroupImpostors()
         }
         else
         {
-            VectorInsertU32(pAbility->mpVecEnd, &value);
+            ((SpUIntVector*)&pAbility->mpVecBegin)->DoInsertValue(pAbility->mpVecEnd, value);
         }
 
         VTSLOT(pMgr, 0xa4, PF_this_ppv)(pMgr, pAtmo, pAbility, -1);
 
         if (mpCreature != 0)
-            FUN_00c72450(pAtmo, pMgr);
+            ((CPlanet*)mpCreature)->FUN_00c72450((int)pAtmo, (int)pMgr);
     }
 
     if (pDefault)
@@ -651,7 +664,7 @@ void cCreatureCameraEffects::AddModelGroupImpostors()
         }
         else
         {
-            VectorInsertU32(pAbility->mpVecEnd, &value);
+            ((SpUIntVector*)&pAbility->mpVecBegin)->DoInsertValue(pAbility->mpVecEnd, value);
         }
 
         VTSLOT(pMgr, 0xa4, PF_this_ppv)(pMgr, pDefault, pAbility, -1);
@@ -741,7 +754,7 @@ void cCreatureCameraEffects::UpdateSelectionEffect()
         }
         else
         {
-            v0a360(mpCreature->mpVec170End, (void**)&pEffect);              // 0x00a0a360
+            ((SL71*)&mpCreature->mpVec170Begin)->v0a360(mpCreature->mpVec170End, &pEffect);              // 0x00a0a360
         }
         pEffect->Configure(5, &sel, 1);                                     // vtbl + 0x40
         pEffect->SetEnabled(0);                                             // vtbl + 0x08
@@ -758,7 +771,7 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
     int universeContext = GetUniverseContext();
 
     Vector3 camPos;
-    cViewer* viewer = GetApp()->GetViewerHolder()->GetViewer();
+    cViewer* viewer = ((cApp*)SP::App())->GetViewerHolder()->GetViewer();
     ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&camPos, 0, 0, 0);
     const Vector3* cp = mpCreature->GetPosition();
     Vector3 delta;
@@ -770,7 +783,8 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
                                            GetUniverseContext() == 0);
     const Vector3* pos = mpCreature->GetPosition();
     Matrix33 quatMatrix;
-    Matrix3FromQuaternion(&quatMatrix, mpCreature->GetOrientation());
+    SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&quatMatrix,
+                              *(const rw::math::fpu::QuaternionTemplate<float, 0>*)mpCreature->GetOrientation());
 
     Matrix33 rot;
     {

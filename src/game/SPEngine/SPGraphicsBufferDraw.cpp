@@ -1,4 +1,5 @@
 #include <intrin.h>
+#include <string.h>
 // src/game/SPEngine/SPGraphicsBufferDraw.cpp
 // Object file: SPEngine/SPGraphicsBufferDraw.obj.
 
@@ -72,8 +73,9 @@ struct AppPropertiesState {
 };
 
 // unnamed retail callees and globals (address in the comment)
-extern ID3D9Device* g_d3d9Device;                                             // _m_d3d9Device_ActiveState
-extern ID3D9Shader* g_shader;                                                 // _m_shader_ActiveState
+struct IDirect3DDevice9;
+extern IDirect3DDevice9* g_d3dDevice;                                         // ActiveState::m_d3d9Device
+extern "C" void* g_16f6568;                                                   // ActiveState::m_shader
 
 extern "C" rw::graphics::VertexDescriptor* g_vertexDescriptor;                    // _m_vertexDescriptor_ActiveState
 StreamSourceCache gStream0Source;                                             // stream 0's last SetStreamSource arguments
@@ -83,12 +85,19 @@ extern void* DAT_016079a0;
 rw::graphics::IndexBuffer* DAT_016079a4 = 0;
 int DAT_016f9200 = 0;
 
-extern AppPropertiesState* _sAppProperties;
+namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 
 int* gBufferDrawImpl = 0;                                                       // cBufferDrawImpl singleton (0x01607728)
-void __fastcall CompiledState_Dispatch(void* cs);
+struct VertexDescriptor_s011f2bc0;
+void __fastcall GlobalState_D3D9SetActiveVertexDescriptor(VertexDescriptor_s011f2bc0* desc);
+struct VertexDescriptor_s011f21a0 {
+  static int __cdecl AreEqual(const VertexDescriptor_s011f21a0& a, const VertexDescriptor_s011f21a0& b);
+};
+struct IBuf {
+  unsigned int Lock(unsigned int flags, void* locked);                         // 0x011f4f20
+  void* Unlock(void** locked);                                                 // 0x011f4fd0
+};
 
-void __cdecl VecBool_DoInsertValue(void* dst, void* src, uint32_t size);
 void __cdecl GlobalState_D3D9Sync();
 BufferDrawTargetContext* __cdecl GetRenderContext();                          // 0x011f1120
 void __cdecl SubmitBufferDrawQuad(int primType, int state, int arg2, int stats); // 0x006ddd80
@@ -122,7 +131,6 @@ class CBufferDraw {
   int Lock(int vertexCount, void** outVertices, uint32_t* outStride, DrawStats* stats); // 0x006dd9b0
   bool LockIndexed(int vertexCount, void** outVertices, uint32_t* outStride,
                    int indexCount, int* outIndices, DrawStats* stats);        // 0x006ddb40
-  bool FUN_006ddb40(int param_2, void* param_3, uint32_t* param_4, int param_5, int* param_6, int param_7); // 0x006ddb40 (slice spelling)
   void Unlock();                                                              // 0x006dd8b0
   static void* operator new(size_t size, const char* name, int a, int b, const char* file, int line);
 };
@@ -130,36 +138,36 @@ class CBufferDraw {
 CBufferDraw* g_bufferDraw = 0;                                             // 0x01607728
 
 // @ 0x006dd250
-rw::graphics::VertexBuffer* LockVertexBatch(
-    rw::graphics::VertexBuffer* vb, uint32_t flags,
-    rw::graphics::VertexBuffer::BatchIterator* outIter,
-    int, uint32_t startVertex, uint32_t numVertices)
+rw::graphics::VertexBuffer* rw::graphics::VertexBuffer::Lock(
+    unsigned int flags, rw::graphics::VertexBuffer::BatchIterator& outIter,
+    unsigned int&, unsigned int startVertex, unsigned int numVertices)
 {
   if (numVertices == 0)
-    numVertices = vb->m_numVertices;
-  uint32_t stride = vb->m_desc->m_stride;
-  void* locked = vb->D3D9Lock(flags, (vb->m_base + startVertex) * stride,
-                              stride * numVertices);
+    numVertices = m_numVertices;
+  uint32_t stride = m_desc->m_stride;
+  void* locked = D3D9Lock(flags, (m_base + startVertex) * stride,
+                          stride * numVertices);
   if (!locked)
     return 0;
-  outIter->m_lockedBuffer = locked;
-  outIter->m_vb = vb;
-  return vb;
+  outIter.m_lockedBuffer = locked;
+  outIter.m_vb = this;
+  return this;
 }
 
 // @ 0x006dd2a0
 void SetActiveVertexDescriptor(rw::graphics::VertexDescriptor* desc)
 {
-  if (!g_vertexDescriptor || !rw::graphics::VertexDescriptor::AreEqual(g_vertexDescriptor, desc))
+  if (!g_vertexDescriptor || !VertexDescriptor_s011f21a0::AreEqual(*(VertexDescriptor_s011f21a0*)g_vertexDescriptor,
+                                                               *(VertexDescriptor_s011f21a0*)desc))
     g_softStateUpdated |= 0x100000;
   g_vertexDescriptor = desc;
-  desc->D3D9Set();
+  GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0*)desc);
 }
 
 // @ 0x006dd540
 void CBufferDraw::IssueDraw(DrawStats* stats)
 {
-  ID3D9Device* dev = g_d3d9Device;
+  ID3D9Device* dev = (ID3D9Device*)g_d3dDevice;
   int slot = mActiveSlot;
   if (slot == 0xc || mPrimitiveType == 6)
     return;
@@ -170,7 +178,7 @@ void CBufferDraw::IssueDraw(DrawStats* stats)
     return;
 
   SetActiveVertexDescriptor(mVertexDescs[slot]);
-  if (g_shader->Apply(DAT_016079a0) == 0)
+  if (((ID3D9Shader*)g_16f6568)->Apply(DAT_016079a0) == 0)
     return;
 
   g_softStateUpdated = 0;
@@ -277,13 +285,13 @@ void CBufferDraw::Unlock()
     } else {
       uint32_t stride = mVertexDescs[slot]->m_stride;
       if (mStripHeadPtr[slot] != 0) {
-        VecBool_DoInsertValue((void*)mStripHeadPtr[slot], (void*)mStripLastVertex[slot], stride);
+        memcpy((void*)mStripHeadPtr[slot], (void*)mStripLastVertex[slot], stride);
         uint32_t headPtr = mStripHeadPtr[mActiveSlot];
-        VecBool_DoInsertValue((void*)(headPtr + stride), (void*)(headPtr + stride * 2), stride);
+        memcpy((void*)(headPtr + stride), (void*)(headPtr + stride * 2), stride);
         mStripHeadPtr[mActiveSlot] = 0;
       }
       mStripLastVertex[mActiveSlot] = mStripPrevVertex[mActiveSlot];
-      VecBool_DoInsertValue((void*)mStripLastVertex[mActiveSlot],
+      memcpy((void*)mStripLastVertex[mActiveSlot],
                             (void*)mStripTailPtr[mActiveSlot], stride);
       mStripTailPtr[mActiveSlot] = 0;
     }
@@ -291,7 +299,7 @@ void CBufferDraw::Unlock()
     mbVertexLocked = 0;
   }
   if (mbIndexLocked != 0) {
-    mpIndexBuffer->Unlock(mIndexLocked);
+    ((IBuf*)mpIndexBuffer)->Unlock((void**)&mIndexLocked);
     mbIndexLocked = 0;
   }
 }
@@ -374,7 +382,7 @@ bool CBufferDraw::LockIndexed(int vertexCount, void** outVertices, uint32_t* out
   if (!mVertexBuffers[mActiveSlot]->Lock(lockMode | 2, batch, lockedStride, writePos, (uint32_t)vertexCount))
     return false;
 
-  if (mpIndexBuffer->Lock(2, mIndexLocked) != 0) {
+  if (((IBuf*)mpIndexBuffer)->Lock(2, &mIndexLocked) != 0) {
     *outVertices = batch.m_lockedBuffer;
     *outStride = mVertexBuffers[mActiveSlot]->m_desc->m_stride;
     _ReadWriteBarrier();
@@ -395,7 +403,7 @@ bool CBufferDraw::LockIndexed(int vertexCount, void** outVertices, uint32_t* out
 // @ 0x006ddcc0
 extern "C" bool FUN_006ddcc0(int param_1, int param_2, int param_3, int param_4) throw(...) // @ 0x006ddcc0
 {
-    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a0) = param_1;
+    ((CBufferDraw*)gBufferDrawImpl)->mActiveSlot = param_1;
     int iVar1 = ((CBufferDraw*)gBufferDrawImpl)->Lock(param_2, (void**)param_3, (uint32_t*)param_4, 0);
     if (param_2 == iVar1)
         return true;
@@ -406,24 +414,24 @@ extern "C" bool FUN_006ddcc0(int param_1, int param_2, int param_3, int param_4)
 // @ 0x006ddde0
 void SetPrimitive(int param_1, int param_2) // @ 0x006ddde0
 {
-    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a4) = param_1;
-    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a0) = param_2;
-    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a8) = 0;
-    *(uint32_t*)((char*)gBufferDrawImpl + 0x1ac) = 0;
+    ((CBufferDraw*)gBufferDrawImpl)->mPrimitiveType = param_1;
+    ((CBufferDraw*)gBufferDrawImpl)->mActiveSlot = param_2;
+    ((CBufferDraw*)gBufferDrawImpl)->mReserved1A8[0] = 0;
+    ((CBufferDraw*)gBufferDrawImpl)->mReserved1A8[1] = 0;
     GlobalState_D3D9Sync();
-    *(uint8_t*)((char*)gBufferDrawImpl + 0x1b0) = 1;
+    ((CBufferDraw*)gBufferDrawImpl)->mbActive = 1;
 }
 
 // @ 0x006dde30
 extern "C" void FUN_006dde30(int param_1, int param_2, int param_3) throw(...) // @ 0x006dde30
 {
-    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a4) = param_1;
-    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a0) = param_2;
-    *(uint32_t*)((char*)gBufferDrawImpl + 0x1a8) = param_3;
-    *(uint32_t*)((char*)gBufferDrawImpl + 0x1ac) = 0;
-    CompiledState_Dispatch(*(void**)(param_3 + 4));
+    ((CBufferDraw*)gBufferDrawImpl)->mPrimitiveType = param_1;
+    ((CBufferDraw*)gBufferDrawImpl)->mActiveSlot = param_2;
+    ((CBufferDraw*)gBufferDrawImpl)->mReserved1A8[0] = param_3;
+    ((CBufferDraw*)gBufferDrawImpl)->mReserved1A8[1] = 0;
+    (*(rw::graphics::CompiledState**)(param_3 + 4))->Dispatch();
     GlobalState_D3D9Sync();
-    *(uint8_t*)((char*)gBufferDrawImpl + 0x1b0) = 1;
+    ((CBufferDraw*)gBufferDrawImpl)->mbActive = 1;
 }
 
 // @ 0x006dde90
@@ -433,24 +441,10 @@ extern "C" void FUN_006dde90(int param_1, int param_2, int param_3, int param_4)
 }
 
 // @ 0x006ddeb0
-extern "C" void __cdecl FUN_006ddeb0(int a4, int a8, int a12, int a16, int a20, int a24)
+extern "C" void __cdecl FUN_006ddeb0(int vertexCount, void** outVertices, uint32_t* outStride, int indexCount,
+                                     int* outIndices, DrawStats* stats)
 {
-    int t1000;
-    int t1001;
-    int t1002;
-    int t1003;
-    int t1004;
-    int t1005;
-    int t1006;
-    t1000 = (int)((int)(a24));
-    t1001 = (int)((int)(a20));
-    t1002 = (int)((int)(a16));
-    t1003 = (int)((int)(a12));
-    t1004 = (int)((int)(a8));
-    t1005 = (int)((int)(a4));
-    t1006 = (int)((int)(gBufferDrawImpl));
-    ((CBufferDraw*)t1006)->FUN_006ddb40((int)t1005, (void*)t1004, (uint32_t*)t1003,
-                                        (int)t1002, (int*)t1001, (int)t1000);
+    ((CBufferDraw*)gBufferDrawImpl)->LockIndexed(vertexCount, outVertices, outStride, indexCount, outIndices, stats);
 }
 
 struct Vec2_s006ddf80 {
@@ -458,8 +452,8 @@ struct Vec2_s006ddf80 {
   Vec2_s006ddf80() {}
   Vec2_s006ddf80(float a, float b) : x(a), y(b) {}
 };
-extern Vec2_s006ddf80 g_defaultOffset_s006ddf80;
-extern Vec2_s006ddf80 g_activeOffset_s006ddf80;
+Vec2_s006ddf80 g_defaultOffset_s006ddf80;                                    // 0x0160772c
+Vec2_s006ddf80 g_activeOffset_s006ddf80;                                     // 0x016077c4
 
 // @ 0x006ddf80
 void FUN_006ddf80(void)
@@ -467,7 +461,7 @@ void FUN_006ddf80(void)
   CBufferDraw* inst = new ("Graphics/BufferDraw", 0, 0, 0, 0) CBufferDraw();
   g_bufferDraw = inst;
   inst->Init();
-  if (_sAppProperties->mpFlags[0x110 / 4] != 0) {
+  if (((AppPropertiesState*)SP::sAppProperties)->mpFlags[0x110 / 4] != 0) {
     g_activeOffset_s006ddf80 = Vec2_s006ddf80(0.5f, -0.5f);
   } else {
     g_activeOffset_s006ddf80 = g_defaultOffset_s006ddf80;
@@ -481,7 +475,7 @@ extern "C" void DrawFullscreenQuad(int compiledState, int arg2, int stats) throw
   DAT_016f9200 = 3;
   float offsetX = 0.0f;
   float offsetY = 0.0f;
-  if (_sAppProperties->mpFlags[0x110 / 4] != 0) {
+  if (((AppPropertiesState*)SP::sAppProperties)->mpFlags[0x110 / 4] != 0) {
     BufferDrawTargetContext* ctx = GetRenderContext();
     offsetX = -1.0f / (float)ctx->mpTargetDesc->mWidth;
     ctx = GetRenderContext();

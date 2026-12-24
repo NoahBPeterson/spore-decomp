@@ -6,8 +6,8 @@
 ../src/game/SPEditors/_at_00620000.cpp  ?w_6249d0@@YGPAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PAV1234@PBUVector3@@1@Z  006249d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?w_6249f0@@YGPAXPAXPAUT9f0@@@Z  006249f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?w_624a10@@YGPAUVector3@@PAU1@PBU1@1M@Z  00624a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00620000.cpp  ?w_624a40@@YGXMMM@Z  00624a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00620000.cpp  ?w_624a70@@YGXHHH@Z  00624a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00620000.cpp  ?w_624a40@@YGMMMM@Z  00624a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00620000.cpp  ?w_624a70@@YGMPBV?$Vector3Template@M$0A@@fpu@math@rw@@00@Z  00624a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?w_624ab0@@YGXMM@Z  00624ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?W624b00@ISlot54@@QAEXM@Z  00624b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?W624b30@ISlot54@@QAEXMM@Z  00624b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

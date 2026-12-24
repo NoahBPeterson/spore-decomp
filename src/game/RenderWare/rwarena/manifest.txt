@@ -1,13 +1,13 @@
 # source  symbol  va  flags
 ../src/game/RenderWare/rwarena.cpp  ?AlignUpTo@AlignInfo@@QAEIPBU1@@Z  011e20a0  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/rwarena.cpp  ?UpdateSubreferencesData@ArenaStream@arena@core@rw@@QAEXXZ  011e26f0  /O2 /MD /Gy /EHsc /TP
-../src/game/RenderWare/rwarena.cpp  @FUN_011e2b30@16  011e2b30  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwarena.cpp  ?Lookup@ArenaAtomField@@QAEXPAUAtomLookupResult@@PBI@Z  011e2b30  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/rwarena.cpp  ?AddSubref@UnfixContextImpl_s011e2b30@arena@core@rw@@QAEIPAXII@Z  011e2c60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/RenderWare/rwarena.cpp  ??0RefixContextImpl_s011e2b30@arena@core@rw@@QAE@XZ  011e2cd0  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/rwarena.cpp  ?Init@RefixContextImpl_s011e2b30@arena@core@rw@@QAEXPAUSizeAndAlignment_s011e2b30@234@@Z  011e2d50  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/rwarena.cpp  ?AtomTableSingleton@@YAPAUAtomTableRoot@arena@core@rw@@XZ  011e3100  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/rwarena.cpp  ?GetResourceDescriptor@rwArena@arena@core@rw@@SA?AUArenaDescriptor@@IIPAXPAUArenaSectionList@234@PAUSizeAndAlignment_s011e2b30@234@@Z  011e3190  /vc71 /O2 /MD /Gy /TP
-../src/game/RenderWare/rwarena.cpp  ?AddObject@rwArena@arena@core@rw@@QAEIIII@Z  011e3300  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwarena.cpp  ?AddObject@rwArena@arena@core@rw@@QAEIPAUBaseResources_s011e2b30@234@IPBUArenaDescriptor@@@Z  011e3300  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/rwarena.cpp  ?UnfixStart@rwArena@arena@core@rw@@QAEIPAUArenaStream@234@I@Z  011e3350  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/rwarena.cpp  ?UnfixNext@rwArena@arena@core@rw@@SAIPAUArenaStream@234@@Z  011e34d0  /vc71 /O2 /MD /Gy /TP
 ../src/game/RenderWare/rwarena.cpp  ?RefixStart@rwArena@arena@core@rw@@SAIPAUArenaStream@234@@Z  011e3780  /vc71 /O2 /MD /Gy /TP

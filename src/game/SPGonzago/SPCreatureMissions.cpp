@@ -34,8 +34,8 @@ extern "C" char g_1572a18[];
 // unnamed retail callees and globals (address in the comment)
 extern "C" void __fastcall FUN_00c45140(void*);  // base dtor
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
-extern "C" int   FUN_004e1c30(void*, int, int) throw(...);   // 0x004e1c30 cTribeTool::GetTutorialToolPrice
-extern "C" char  SP_GetPropertyAsText(int, int, void*) throw(...);   // 0x006a1360
+extern "C" int   GetTutorialToolPrice(void*, int, int) throw(...);   // 0x004e1c30
+extern "C" char  GetPropertyAsText(int, int, void*) throw(...);   // 0x006a1360
 #include <intrin.h>
 #include <stdlib.h>
 #include <float.h>
@@ -60,6 +60,7 @@ extern "C" char  SP_GetPropertyAsText(int, int, void*) throw(...);   // 0x006a13
 #include "SP/EditorBaseHelpers.h"
 #include "SP/GameNounManagerHelpers.h"
 namespace SP { void * TribeModeStrategy(); }
+extern "C" int IsHUDHidden();  // 0x00d2e490
 using SP::cVarListSerializer;
 namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cSPCreatureAnimal; }
@@ -112,7 +113,6 @@ struct ThiscallStub {
     int  FUN_00d00780();
     void FUN_00ac9480(int* src);
     void FUN_00ac9480();
-    int  FUN_00d2e490();
 };
 struct PropMgr {
 virtual void v00();
@@ -128,7 +128,8 @@ virtual void v24();
 virtual void v28();
     virtual void GetProperty(int obj, int key, int* out);   // +0x2c
 };
-struct ImageRes { void Set(void* img); };         // __thiscall 0x00576650
+struct cAtomicRefObject;
+struct cAtomicRefPtr { cAtomicRefPtr& operator=(cAtomicRefObject*); };  // 0x00576650
 #define VT_FIND              (int)g_146b338
 #define VT_FIND_2            (int)g_146b328
 #define VT_FIND_3            (int)g_146b318
@@ -178,7 +179,10 @@ struct cMission {
 void __fastcall FUN_00c2fa50(int* self);  // 0x00c2fa50 (stays in the slice: not this object's)
 
 // ---- items of slice s01335f70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char J_ae3430_0[];
+extern "C" bool ReadKey_00ae3430(void*, void*);
+extern "C" void FUN_00ac8750();
+struct SerObj;
+extern "C" bool FUN_00ac8780(SerObj*, char*);
 extern "C" char J_572810_2[], J_572810_3[], J_572810_4[];
 extern "C" char J_572810_5[], J_572810_6[], J_572810_7[];
 extern "C" char J_572840_2[], J_572840_3[], J_572840_4[];
@@ -191,7 +195,7 @@ extern "C" char J_b1fbf0_0[];
 extern "C" char J_572810_8[], J_572810_9[], J_572840_8[], J_572840_9[];
 extern "C" char J_692ff0_8[], J_692ff0_9[], J_694ee0_8[], J_694ee0_9[];
 extern "C" char J_b1fbf0_gB[];
-extern "C" char J_ac8750_10[], J_ac8780_10[], J_693090_10[];
+extern "C" char J_693090_10[];
 extern "C" char J_b1fbf0_10[];
 extern "C" char J_572810_11[], J_572810_12[], J_572840_11[], J_572840_12[];
 extern "C" char J_692ff0_12[], J_694ee0_12[];
@@ -224,11 +228,11 @@ extern "C" AttrDesc g_tbl_1572618[];   // 0x01572618  table written by $E222
 // its own arguments), as retail's callee is.  The address is in the member's name.
 struct GoalMgrStub {                                    // FUN_00b3d4c0()
 };
-struct CreatureKeyStub { int FUN_00c0bc00(); };          // 0x00c0bc00
+extern "C" int __fastcall FUN_00c0bc00(void*);             // 0x00c0bc00
 struct NounMgrStub {                                    // FUN_00b3d300()
 };
 struct PollStub { };  // 0x0060d860
-struct PosseStub { int FUN_00d52e10(); };                // 0x00d52e10
+int __fastcall FUN_00d52e10(void*);                        // 0x00d52e10
 struct TribeStub {                                      // FUN_00cd40b0()
 };
 struct ActionTargetStub {
@@ -238,19 +242,18 @@ struct TriggerMgrStub {                                 // FUN_00b3d4d0()
     void FUN_00ae09b0(unsigned int id, ActionTargetStub* target, int t);  // 0x00ae09b0 PostAction
 };
 struct RelClassifyStub { };  // 0x00d00a70 ClampClassify
-PosseStub* PosseSim_Instance();  // 0x00d539d0 cPosseSimulator::Instance
-extern "C" void  FUN_00c449c0();
-extern "C" void __cdecl SP_cCreatureModeStrategy_NotifyEvent(float); // 0x00d2e8a0
-extern "C" int   SP_GetPropertyAsKey(int, int, int) throw(...);
+void* PosseSim_Instance();  // 0x00d539d0 cPosseSimulator::Instance
+struct C_00c449c0 { void FUN_00c449c0(); };
+class cCreatureModeStrategy { public: static void NotifyEvent(float); }; // 0x00d2e8a0
+extern "C" int   GetPropertyAsKey_006a1250(int, int, int) throw(...);
 extern "C" void FUN_00b18600();         // 0x00b18600 SP::cGameData::Read     (this in ECX, stack stream)
-extern "C" void* FUN_00d37cb0() throw(...);                  // 0x00d37cb0
-extern "C" MissionMgr* FUN_00cd3440() throw(...);            // 0x00cd3440
-extern "C" void* FUN_00d004b0();                  // 0x00d004b0
-extern "C" void  FUN_00d2e8a0(float);             // 0x00d2e8a0 cCreatureModeStrategy::NotifyEvent
+extern "C" void* GetCreatureMissionManager() throw(...);                  // 0x00d37cb0
+extern "C" MissionMgr* TribeMissionManager() throw(...);            // 0x00cd3440
+unsigned int FUN_00d004b0();                      // 0x00d004b0
 extern "C" void  FUN_00e39710(unsigned, int, void*, int*, int*); // 0x00e39710
-extern "C" void  FUN_00ba58e0(int, int);          // 0x00ba58e0
+namespace ba5650 { struct TelemetryObject; void* FUN_00ba58e0(TelemetryObject*, int); } // 0x00ba58e0
 extern "C" void* FUN_00b3d240();                  // 0x00b3d240
-extern "C" float FUN_00c03440(int);               // 0x00c03440 (cdecl, returns float in st0)
+float FUN_00c03440(int);               // 0x00c03440 (cdecl, returns float in st0)
 extern "C" char  __cdecl CreateImageFromResource2(void*, void**, char, int, int) throw(...); // 0x00806230
 extern "C" void* __cdecl GetSystemAT() throw(...);                                          // 0x00a206f0 audio system
 namespace SP { void* __cdecl Telemetry() throw(...); }                                          // 0x0067cb30
@@ -420,7 +423,7 @@ char MissionStub::FUN_00c2e4f0(int param)
     char* self = (char*)this;
     int r = ((int (__thiscall*)(void*))((*(void***)self)[0xc0 / 4]))(self);
     if (r != 0)
-        return (char)SP_GetPropertyAsKey(r, (int)0xff60c676, param);
+        return (char)GetPropertyAsKey_006a1250(r, (int)0xff60c676, param);
     return 0;
 }
 
@@ -444,8 +447,8 @@ void MissionStub::FUN_00c2e520()
             ((SP::cSPTimer*)timer)->Stop();
             MissionListener* obj;
             switch (SP::GetCurrentGameMode()) {
-            case SP::kCreatureMode: obj = (MissionListener*)FUN_00d37cb0(); break;
-            case SP::kTribeMode: obj = (MissionListener*)FUN_00cd3440(); break;
+            case SP::kCreatureMode: obj = (MissionListener*)GetCreatureMissionManager(); break;
+            case SP::kTribeMode: obj = (MissionListener*)TribeMissionManager(); break;
             case SP::kCivMode: obj = (MissionListener*)FUN_00d004b0(); break;
             default: return;
             }
@@ -463,13 +466,13 @@ void MissionStub::FUN_00c2e520()
 void MissionStub::FUN_00c2e5a0()
 {
     char* self = (char*)this;
-    ((void(__thiscall*)(void*))FUN_00c449c0)(self);
+    ((C_00c449c0*)self)->FUN_00c449c0();
     void* obj;
     switch (SP::GetCurrentGameMode())
     {
-    case SP::kCreatureMode: obj = FUN_00d37cb0(); break;
-    case SP::kTribeMode: obj = FUN_00cd3440(); break;
-    case SP::kCivMode: obj = FUN_00d004b0(); break;
+    case SP::kCreatureMode: obj = GetCreatureMissionManager(); break;
+    case SP::kTribeMode: obj = TribeMissionManager(); break;
+    case SP::kCivMode: obj = (void*)FUN_00d004b0(); break;
     default: return;
     }
 
@@ -557,7 +560,7 @@ void MissionStub::FUN_00c2e980()
         int mAmount84;
     };
     const MissionEventValueView* mission = (const MissionEventValueView*)this;
-    SP_cCreatureModeStrategy_NotifyEvent((float)mission->mAmount84);
+    cCreatureModeStrategy::NotifyEvent((float)mission->mAmount84);
 }
 
 // @ 0x00c2e9b0
@@ -689,7 +692,7 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
             int keyB[3] = { 0, 0, 0 };
             NounMgrStub* noun = ((NounMgrStub*(*)())SP::NounManager)();
             int avatar = ((int)((SP::cGameNounManager*)noun)->GetAvatar());
-            int ch = ((CreatureKeyStub*)avatar)->FUN_00c0bc00();
+            int ch = FUN_00c0bc00((void*)avatar);
             FUN_00e39710(0x43715491, ch, p80, keyB, keyA);
 
             ((void(__thiscall*)(void*))(*(void***)self)[0x6c / 4])(self);
@@ -698,7 +701,7 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
             int v = (int)(f * *(int*)(self + 0x94));
             *(int*)(self + 0x9c) = v;
             float fv = (float)v;
-            FUN_00d2e8a0(fv);
+            cCreatureModeStrategy::NotifyEvent(fv);
 
             noun = ((NounMgrStub*(*)())SP::NounManager)();
             ((cPlayer*)((SP::cTerrainEditor*)noun)->GetCurrentTerrainSphere())->AddTraitProgress(fv, 1);
@@ -717,7 +720,7 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
             int keyB[3] = { 0, 0, 0 };
             NounMgrStub* noun = ((NounMgrStub*(*)())SP::NounManager)();
             int avatar = ((int)((SP::cGameNounManager*)noun)->GetAvatar());
-            int ch = ((CreatureKeyStub*)avatar)->FUN_00c0bc00();
+            int ch = FUN_00c0bc00((void*)avatar);
             FUN_00e39710(0xb4987e04, ch, p80, keyB, keyA);
 
             ((void(__thiscall*)(void*))(*(void***)self)[0x6c / 4])(self);
@@ -726,14 +729,14 @@ void MissionStub::FUN_00c2ed20(int* out1, int* out2)
             int v = (int)(f * *(int*)(self + 0x98));
             *(int*)(self + 0x9c) = v;
             float fv = (float)v;
-            FUN_00d2e8a0(fv);
+            cCreatureModeStrategy::NotifyEvent(fv);
 
             noun = ((NounMgrStub*(*)())SP::NounManager)();
             ((cPlayer*)((SP::cTerrainEditor*)noun)->GetCurrentTerrainSphere())->AddTraitProgress(fv, 0);
         }
     }
 
-    int r = PosseSim_Instance()->FUN_00d52e10();
+    int r = FUN_00d52e10(PosseSim_Instance());
 
     if ((unsigned int)*(int*)(self + 0x90) >= (unsigned int)*(int*)(self + 0xb0))
     {
@@ -1072,11 +1075,11 @@ char MissionStub::FUN_00c2f690()
         void* eng = ((void*(*)())FUN_00b3d240)();
         int tmp = ((int(__thiscall*)(void*, int))(*(void***)sub)[0x2c / 4])(sub, (int)0x0168de6c);
         ((void(__thiscall*)(void*, unsigned int, int))(*(void***)eng)[0x60 / 4])(eng, 0x1046f5ef, tmp);
-        FUN_00ba58e0(*(int*)(self + 0x80), 6);
+        ba5650::FUN_00ba58e0((ba5650::TelemetryObject*)*(int*)(self + 0x80), 6);
         code = 1;
     }
 
-    MissionMgr* s1 = FUN_00cd3440();
+    MissionMgr* s1 = TribeMissionManager();
     s1->HintClear(0xdcdf2f2f);
 
     TribeStub* s2 = (TribeStub *)SP::TribeModeStrategy();
@@ -1278,7 +1281,7 @@ struct SpeciesMissionView {
 int* cMission::FUN_00c2fb30()
 {
     SpeciesMissionView* mission = (SpeciesMissionView*)this;
-    int approach = ((ThiscallStub*)this)->FUN_00d2e490();  // 0: social, 1: combat
+    int approach = ((int(__fastcall*)(void*))IsHUDHidden)(this);  // 0: social, 1: combat
     MissionPropertyListRef properties;
     if (mission->GetState() == 5 && mission->mRelationship == 6)
         properties = mission->mpSocialMissionProps.mpObject;
@@ -1312,7 +1315,7 @@ void cMission::FUN_00c2fc10()
         key.mB = 0x2f7d0004;
         void* mgr = SP::TextureManager();
         int img = ((int(__thiscall*)(void*, ImageKey, int))(*(void***)mgr)[0x1c / 4])(mgr, key, 0);
-        ((ImageRes*)((char*)this + 0xc8))->Set((void*)img);
+        *(cAtomicRefPtr*)((char*)this + 0xc8) = (cAtomicRefObject*)img;
     }
 }
 
@@ -1410,7 +1413,7 @@ void cMission::FUN_00c2fde0()
     }
     g_169e3e8[0x20 / 4] = self[0x21];
     if (g_pSList != 0) {
-        int r = FUN_004e1c30(gPropertyList, 0xb79e0065, 0x28);
+        int r = GetTutorialToolPrice(gPropertyList, 0xb79e0065, 0x28);
         g_pSList[0xc / 4] = r;
     }
     if (obj != 0)
@@ -1627,7 +1630,7 @@ void cMission::FUN_00c302b0(char* out)
     if (obj == 0)
         return;
     cString cs;
-    char ok = SP_GetPropertyAsText((int)obj, 0x15e95780, &cs);
+    char ok = GetPropertyAsText((int)obj, 0x15e95780, &cs);
     if (!ok) {
         ((void(__thiscall*)(void*, char*))(*(void***)self)[0x8c / 4])(self, out);
         return;
@@ -1646,7 +1649,7 @@ void cMission::FUN_00c30350(char* out)
     if (obj == 0)
         return;
     cString cs;
-    char ok = SP_GetPropertyAsText((int)obj, 0xcbbe0580, &cs);
+    char ok = GetPropertyAsText((int)obj, 0xcbbe0580, &cs);
     if (!ok) {
         ((void(__thiscall*)(void*, char*))(*(void***)self)[0x98 / 4])(self, out);
         return;
@@ -1665,7 +1668,7 @@ void cMission::GetTitleText(char* out)
     if (obj == 0)
         return;
     cString cs;
-    SP_GetPropertyAsText((int)obj, 0xa7696d50, &cs);
+    GetPropertyAsText((int)obj, 0xa7696d50, &cs);
     const wchar_t* t = cs.c_str();
     const wchar_t* e = t;
     while (*e) e++;
@@ -1680,7 +1683,7 @@ void cMission::GetBodyText(char* out)
     if (obj == 0)
         return;
     cString cs;
-    SP_GetPropertyAsText((int)obj, 0xb6496990, &cs);
+    GetPropertyAsText((int)obj, 0xb6496990, &cs);
     const wchar_t* t = cs.c_str();
     const wchar_t* e = t;
     while (*e) e++;
@@ -1695,7 +1698,7 @@ void cMission::GetSummaryText(char* out)
     if (obj == 0)
         return;
     cString cs;
-    SP_GetPropertyAsText((int)obj, 0xfc89a37e, &cs);
+    GetPropertyAsText((int)obj, 0xfc89a37e, &cs);
     const wchar_t* t = cs.c_str();
     const wchar_t* e = t;
     while (*e) e++;
@@ -1710,7 +1713,7 @@ void cMission::GetRewardText(char* out)
     if (obj == 0)
         return;
     cString cs;
-    SP_GetPropertyAsText((int)obj, 0xadf78285, &cs);
+    GetPropertyAsText((int)obj, 0xadf78285, &cs);
     const wchar_t* t = cs.c_str();
     const wchar_t* e = t;
     while (*e) e++;
@@ -1728,13 +1731,13 @@ void cMission::GetStatusText(char* out)
     switch (kind) {
     case 3: {
         cString cs;
-        SP_GetPropertyAsText((int)obj, 0x34255d1e, &cs);
+        GetPropertyAsText((int)obj, 0x34255d1e, &cs);
         ((WStr*)out)->append(cs.c_str());
         break;
     }
     case 5: {
         cString cs;
-        SP_GetPropertyAsText((int)obj, 0xd2f7cd25, &cs);
+        GetPropertyAsText((int)obj, 0xd2f7cd25, &cs);
         ((WStr*)out)->append(cs.c_str());
         break;
     }
@@ -1816,7 +1819,7 @@ void FUN_013366e0(void)
 {
     AttrDesc d;
     REC222(0,  "mSpeciesKey",                0x540ff31f, 0x80,
-            Info_AddOffset, J_ae3430_0, Simulator::WriteKey, ParseColorRGB, FormatColorRGB, J_b1fbf0_0, Simulator::ToXmlResourceKey)
+            Info_AddOffset, ReadKey_00ae3430, Simulator::WriteKey, ParseColorRGB, FormatColorRGB, J_b1fbf0_0, Simulator::ToXmlResourceKey)
     REC222(1,  "mNumBefriended",             0x140ff31e, 0x8c,
             Info_AddOffset, Simulator::ReadInt32, WriteUint32Value, ParseULong, FormatInt32, SP::AlwaysTrue, Simulator::ToXmlUint32)
     REC222(2,  "mNumKilled",                 0x140ff320, 0x90,
@@ -1836,7 +1839,7 @@ void FUN_013366e0(void)
     REC222(9,  "mCombatEvoPointReward",      0x54113b0f, 0x98,
             Info_AddOffset, J_572810_9, J_572840_9, J_692ff0_9, J_694ee0_9, J_b1fbf0_gB, Simulator::ToXmlInt32)
     REC222(10, "mbMiniBoss",                 0xb52f62df, 0xc4,
-            Info_AddOffset, J_ac8750_10, J_ac8780_10, J_693090_10, FormatBool8, J_b1fbf0_10, Simulator::ToXmlBool)
+            Info_AddOffset, FUN_00ac8750, FUN_00ac8780, J_693090_10, FormatBool8, J_b1fbf0_10, Simulator::ToXmlBool)
     REC222(11, "mFoodChainLevel",            0x61dc170, 0xc0,
             Info_AddOffset, J_572810_11, J_572840_11, ParseLong, FormatUInt32, J_b1fbf0_gB, Simulator::ToXmlInt32)
     REC222(12, "mRelationship",              0x943c7a58, 0xa0,

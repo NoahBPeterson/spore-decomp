@@ -65,6 +65,20 @@ using SP::Pollen::cAssetMetadata;
 #include "EA/Hash/HashString.h"
 #include "EA/IO/StreamAdapter.h"
 #include "SP/Pollen/PollinatorAssetDirectory.h"
+struct RetailHTTPRequest {  // UTFSpore_Win32/HTTPClient.cpp
+    void SetURL(const char* url);   // 0x00942f70
+    void SetMethod(int method);     // 0x009438c0
+    static bool CreateHTTPPostRequest(const char* url, void* body, EA::IO::IStream* response, RetailHTTPRequest** out);  // 0x00945b20
+};
+namespace EA { namespace Internet { bool CreateHTTPGetRequest(const char* url, void* stream, RetailHTTPRequest** out); } }  // 0x00944450
+struct BasicString {  // eastl::basic_string<char>
+    BasicString* assign(const char* pBegin, const char* pEnd);  // 0x00454cb0 (SPGonzago/InteractionAgent.cpp)
+};
+struct URL { static bool ConvertPathToEncodedForm(const char* path, BasicString& out, const char* allowed); };  // 0x0094b610
+namespace s005419c0 { namespace SP { namespace Feed {
+    enum FeedType;
+    FeedType GetFeedTypeFromURI(const char* uri);  // 0x005419c0
+} } }
 namespace ImportRead { struct IStream_s005f_b430; }
 namespace ImportRead { struct ImportInfoData; }
 namespace EA { namespace ResourceMan { class Manager; }}
@@ -366,7 +380,6 @@ public:
 };
 }
 }
-EA::ResourceMan::Manager* GetManager();    // 0x0067dcd0
 struct IFactory { virtual void slot0(); virtual int AddRef(); virtual int Release(); };
 template <typename T> struct RefPtr {
     T* p;
@@ -391,7 +404,7 @@ struct cAssetMetadata_s0061_4f20 {                       // SP::Pollen::cAssetMe
     int Fn5508c0(int a, int b);                // 0x005508c0
     int Fn414e10(int a);                       // 0x00414e10
     void Fn551240(ResourceKey* key, int c);    // 0x00551240
-    void SetServerID(uint32_t lo, uint32_t hi);   // 0x00551af0
+    void SetServerID(uint32_t lo, uint32_t hi) { ((SP::Pollen::PollinatorAssetMetadata*)this)->SetID(((u64)hi << 32) | lo); }  // 0x00551af0
 };
 struct cAssetDirectory_s0061_4f20 {
     void AddMapping(uint32_t lo, uint32_t hi, ResourceKey* key);   // 0x0054e250
@@ -482,10 +495,12 @@ struct cSmallC {
 
 // ---- items of slice s00616360 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* __cdecl memset(void*, int, size_t);
-extern void* kBaseVtbl[];             // 0x013ec458 (cITransaction base vtable)
+extern "C" char g_13ec458[];
+#define kBaseVtbl ((void**)g_13ec458)
+             // 0x013ec458 (cITransaction base vtable)
 extern void* kVtbl13fc52c[]; extern void* kVtbl13fc550[]; extern void* kVtbl13fc574[];
 extern void* kVtbl13fc598[]; extern void* kVtbl13fc5bc[]; extern void* kVtbl13fc484[]; extern void* kVtbl13fc4a8[];
-extern char gEmptyString8[];            // 0x01667bac
+#define gEmptyString8 ((char*)::gEmptyString16)            // 0x01667bac
 void* gFreeListA = 0;   // 0x015f52e4
 void* gFreeListB = 0;   // 0x015f5194
 void* gFreeListC = 0;   // 0x015f51d8 (cAssetUploadTransaction pool)
@@ -616,7 +631,7 @@ struct cTimeGreaterInl {
 template <typename T> inline const T& emax(const T& a, const T& b) { return (a < b) ? b : a; }
 struct string8 {
     char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator;
-    void SetCapacity(size_type n);              // 0x0061c280
+    __forceinline void SetCapacity(size_type n);  // 0x0061c280 (FixedString8::set_capacity, below)
     string8& append(size_type n, char c);       // 0x00616960
     void AllocateSelf(size_type n);             // 0x00616aa0
     static size_type GetNewCapacity(size_type nCurrentCapacity) { return (nCurrentCapacity > 8) ? (2 * nCurrentCapacity) : 8; }
@@ -657,10 +672,8 @@ virtual int s4();
     virtual int GetState();               // +0x14
     virtual bool Close();                 // +0x18
 };
-struct cAssetDirectory {
+struct cAssetDirectory : SP::Pollen::PollinatorAssetDirectory {
     void AddMapping(uint32_t lo, uint32_t hi, ResourceKey_s0061_6360* key);   // 0x0054e250
-    void Fn54ed50(uint32_t lo, uint32_t hi, int a);                // 0x0054ed50
-    void Fn54e7b0(uint32_t lo, uint32_t hi, int a);                // 0x0054e7b0
 };
 struct cTransactionQueue { void Enqueue(void* t, bool b); };        // 0x0060eaf0
 struct cModelUploadTransactionLite {                                 // ctor 0x00615e50
@@ -742,7 +755,7 @@ virtual int s11();
 virtual int s12();
     virtual bool OpenRecord(const ResourceKey_s0061_6360* key, IRel2** pOut, int access, int createMode, int a, int b);   // +0x34
 };
-bool __cdecl CreateHTTPGetRequest(const char* url, void* stream, void** ppOut);   // 0x00944450
+inline bool CreateHTTPGetRequest(const char* url, void* stream, void** ppOut) { return EA::Internet::CreateHTTPGetRequest(url, stream, (RetailHTTPRequest**)ppOut); }  // 0x00944450
 // ---- items of slice s00616360 end
 
 // ---- items of slice s00617130 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -860,7 +873,6 @@ struct cPollinatorDir_s0061_7130 { char pad[0x58]; SP::Pollen::PollinatorAssetDi
 cPollinatorDir_s0061_7130* GetPollinatorDir_s0061_7130();     // 0x0067cb30
 struct cPollinatorNotify { virtual int s0(); virtual int Notify(uint32_t id, void* data); };
 cPollinatorNotify* GetPollinatorNotify();   // 0x0067cb30 (same object)
-void CreateDownloadJob(IObj* pDb, void* pOwner, const ResourceKey_s0061_7130* pKey);   // 0x00616d60 (defined in s00614f20/s00616360)
 struct cHttpResult_s0061_7130 {
     char pad[0xf3c];
     IRel2_s0061_7130* mpResponse;                    // +0xf3c
@@ -896,7 +908,7 @@ static __forceinline void UnsubscribeAsset(const ResourceKey_s0061_7130& src, co
             void* area = SP_GetSaveArea(0x11ac19d);
             FUN_006ac0a0(10, (CacheHolder*)p.mp);
             FUN_006ad010((char*)p.mp);
-            CreateDownloadJob((IObj*)p.mp, area, 0);
+            CreateDownloadJob((IAddRef*)p.mp, (SubOwner_s0061_6360*)area, 0);
             msg->key = orig;
             EA::Messaging::GetServer()->MessageSend(0x64e331c, msg, 0);
         }
@@ -952,7 +964,7 @@ struct HTTPRequest {                    // EA::Internet::HTTPRequest (refcount a
     }
 };
 struct StreamObj { StreamObj* Ctor(); };                       // 0x0093c430 (thiscall ctor)
-bool __cdecl CreateHTTPGetRequest(const char* url, void* stream, HTTPRequest** ppOut);   // 0x00944450
+inline bool CreateHTTPGetRequest(const char* url, void* stream, HTTPRequest** ppOut) { return EA::Internet::CreateHTTPGetRequest(url, stream, (RetailHTTPRequest**)ppOut); }  // 0x00944450
 namespace SP { struct HttpReqRef {
     HTTPRequest* mp;
     void Dtor();                                  // 0x0060d210 (out of line release)
@@ -1054,12 +1066,12 @@ struct IRefHolder {
         return this;
     }
 };
-bool __cdecl CreateHTTPPostRequest(const char* url, void* body, void* image, HTTPRequest** ppOut);   // 0x00945b20
+inline bool CreateHTTPPostRequest(const char* url, void* body, void* image, HTTPRequest** ppOut) { return RetailHTTPRequest::CreateHTTPPostRequest(url, body, (EA::IO::IStream*)image, (RetailHTTPRequest**)ppOut); }  // 0x00945b20
 // ---- items of slice s00617130 end
 
 // ---- items of slice s00618150 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned int __cdecl strlen(const char*);
-extern char gEmptyString[];  // 0x01667bac (shared "" for char strings)
+#define gEmptyString ((char*)::gEmptyString16)  // 0x01667bac (shared "" for char strings)
 #pragma intrinsic(memcpy)
 #pragma intrinsic(strlen)
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
@@ -1167,6 +1179,12 @@ class cITransaction_s0061_8150 : public EA::RefCountVTemplate_s0061_8150<int> {
 }
 }
 typedef eastl::basic_string_s0061_8150<wchar_t> string16_s0061_8150;
+template <> __forceinline string8_s0061_8150& string8_s0061_8150::assign(const char* pBegin, const char* pEnd) {  // 0x00454cb0
+  return *(string8_s0061_8150*)((::BasicString*)this)->assign(pBegin, pEnd);
+}
+template <> __forceinline string16_s0061_8150& string16_s0061_8150::assign(const wchar_t* pBegin, const wchar_t* pEnd) {  // 0x00423650
+  return *(string16_s0061_8150*)&((::eastl::string16*)this)->assign(pBegin, pEnd);
+}
 namespace SP {
 namespace Pollen {
 using namespace eastl;
@@ -1300,7 +1318,7 @@ struct ReqPtr {  // EA::AutoRefCount<HTTPRequest>
 }
 namespace SP {
 namespace Pollen {
-bool CreateHTTPPostRequest(const char* url, HttpRequestBody* body, AsyncRequest* async, HTTPRequest_s0061_8150** out);
+inline bool CreateHTTPPostRequest(const char* url, HttpRequestBody* body, AsyncRequest* async, HTTPRequest_s0061_8150** out) { return ::RetailHTTPRequest::CreateHTTPPostRequest(url, body, (EA::IO::IStream*)async, (::RetailHTTPRequest**)out); }
 }
 }
 namespace SP {
@@ -1367,8 +1385,8 @@ struct RetailHTTPRequest {  // retail HTTPRequest, size 0xd98, ctor 0x009442e0
   CountedPtr_00618670 mpAsync;  // +0xd90
   uint32_t mCallbackVtbl;  // +0xd94
   RetailHTTPRequest();
-  void SetMethod(int m);               // 0x009438c0
-  void SetURL(const char* url);        // 0x00942f70
+  void SetMethod(int m) { ((::RetailHTTPRequest*)this)->SetMethod(m); }               // 0x009438c0
+  void SetURL(const char* url) { ((::RetailHTTPRequest*)this)->SetURL(url); }        // 0x00942f70
   void AddHeader(int id, const char* v);  // 0x00944db0 (on mHeaders)
   void AddRef() { _InterlockedIncrement(&mRefCount); }
   void Release() {
@@ -1521,7 +1539,7 @@ struct string8N {
   char* mpCapacity;
   uint32_t mPad;
   NamedAlloc mAllocator;
-  void AllocateSelf(unsigned int n);  // 0x00616aa0
+  void AllocateSelf(unsigned int n) { ((::string8*)this)->AllocateSelf(n); }  // 0x00616aa0
   static char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination) {
     memcpy(pDestination, pSource, (unsigned int)(pSourceEnd - pSource));
     return pDestination + (pSourceEnd - pSource);
@@ -1927,8 +1945,16 @@ struct TimeGreater {
 };
 void AdjustHeap(unsigned int* first, int topPosition, int heapSize, int position, unsigned int value,
                 TimeGreater cmp);  // 0x00617530
-void MakeHeap(unsigned int* first, unsigned int* last, TimeGreater cmp);   // 0x00618a60
-void SortHeap(unsigned int* first, unsigned int* last, TimeGreater cmp);  // 0x00618aa0
+namespace SP { namespace Pollen {
+void make_heap(unsigned int* first, unsigned int* last, EntryKeyGreater cmp);  // 0x00618a60
+void sort_heap(unsigned int* first, unsigned int* last, cTimeGreaterInl cmp);  // 0x00618aa0
+} }
+__forceinline void MakeHeap(unsigned int* first, unsigned int* last, TimeGreater cmp) {
+  SP::Pollen::make_heap(first, last, *(const SP::Pollen::EntryKeyGreater*)&cmp);
+}
+__forceinline void SortHeap(unsigned int* first, unsigned int* last, TimeGreater cmp) {
+  SP::Pollen::sort_heap(first, last, *(const cTimeGreaterInl*)&cmp);
+}
 // ---- items of slice s00619150 end
 
 // ---- items of slice s006196c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2081,15 +2107,21 @@ class UTFHTTPRequest {
   RefPtr_s0061_96c0<EA::IO::IStream> mpRequestBodyStream;     // +0xd8c
   RefPtr_s0061_96c0<SP::Pollen::IResponseHandler> mpHandler;  // +0xd90
   const void* mpCallbacks;                          // +0xd94
-  void SetURL(const char* url);                              // 0x00942f70
-  void SetMethod(HTTPMethod method);                         // 0x009438c0
+  void SetURL(const char* url) { ((::RetailHTTPRequest*)this)->SetURL(url); }  // 0x00942f70
+  void SetMethod(HTTPMethod method) { ((::RetailHTTPRequest*)this)->SetMethod(method); }  // 0x009438c0
   bool AddRequestParameter(const char* name, const char* value);        // 0x00944660
   void SetFieldStr(const string8_s0061_96c0& name, const string8_s0061_96c0& value);  // 0x00944a10
   static bool CreateHTTPPostRequest(const char* url, HTTPMultipartFormDataPostBodyStream_s0061_96c0* body, int flags,
-                                    struct HTTPRequestRef* out);  // 0x00945b20 (cdecl)
+                                    struct HTTPRequestRef* out) {  // 0x00945b20 (cdecl)
+    return ::RetailHTTPRequest::CreateHTTPPostRequest(url, body, (EA::IO::IStream*)flags, (::RetailHTTPRequest**)out);
+  }
   static bool CreateHTTPPostRequest(const char* url, IHTTPPostBodyStream* body, SP::Pollen::AsyncRequest* responseStream,
-                                    UTFHTTPRequest** ppRequest);  // 0x00945b20 (cdecl)
-  static bool CreateHTTPGetRequest(const char* url, void* pResponseStream, UTFHTTPRequest** ppRequest);  // 0x00944450 (cdecl)
+                                    UTFHTTPRequest** ppRequest) {  // 0x00945b20 (cdecl)
+    return ::RetailHTTPRequest::CreateHTTPPostRequest(url, body, (EA::IO::IStream*)responseStream, (::RetailHTTPRequest**)ppRequest);
+  }
+  static bool CreateHTTPGetRequest(const char* url, void* pResponseStream, UTFHTTPRequest** ppRequest) {  // 0x00944450 (cdecl)
+    return EA::Internet::CreateHTTPGetRequest(url, pResponseStream, (::RetailHTTPRequest**)ppRequest);
+  }
 };
 }
 }
@@ -2427,7 +2459,7 @@ class cGetAssetFeedTransactionEx_s0061_a650 : public cFeedTransactionBase_s0061_
 }
 namespace SP {
 namespace Pollen {
-extern void* gEmptyBucketArray;  // 0x0154df28
+}} namespace eastl { extern void* gpEmptyBucketArray[]; } namespace SP { namespace Pollen {  // 0x0154df28
 }
 }
 namespace SP {
@@ -2472,7 +2504,7 @@ struct hash_set_u64_s0061_a650 {  // eastl::hash_set<uint64_t>, 0x20 bytes
     mLoadFactor = 1.0f;
     mGrowFactor = 2.0f;
     mnBucketCount = 1;
-    mpBucketArray = &gEmptyBucketArray;
+    mpBucketArray = eastl::gpEmptyBucketArray;
     mnElementCount = 0;
     pad0 = 0;
   }
@@ -2569,7 +2601,7 @@ struct AddOnNames : public AddOnVector<eastl::string16> {
   ~AddOnNames() { DoDestroyValues(mpBegin, mpEnd); }
   void DoDestroyValues(eastl::string16* first, eastl::string16* last);  // 0x0084aad0
 };
-void Iterate2(AddOnNames* names, AddOnIDs* ids);  // 0x00687a20
+extern "C" void Iterate2(AddOnNames* names, AddOnIDs* ids);  // 0x00687a20
 }
 }
 // ---- items of slice s0061a650 end
@@ -2639,6 +2671,7 @@ struct FixedString8 {
 };
 }
 }
+__forceinline void string8::SetCapacity(size_type n) { ((SP::Pollen::FixedString8*)this)->set_capacity(n); }
 namespace SP {
 namespace Pollen {
 struct Rec70 {  // 0x70-byte record with out-of-line ctor/dtor
@@ -3157,12 +3190,10 @@ struct TxB { TxB* Init(EA::ResourceMan::Key* key, void* feed, void* entry); };  
 }
 namespace SP {
 namespace Pollen {
-void WStr_Format(void* wstr, const wchar_t* fmt, ...);                 // 0x41e050 cdecl
 }
 }
 namespace SP {
 namespace Pollen {
-extern wchar_t gEmptyWide[];   // 0x01667bac (shared empty string)
 }
 }
 namespace SP {
@@ -3338,7 +3369,7 @@ class RequestTime {  // EA::DateTime::DateTime with the constructors retail inli
   explicit RequestTime(__int64 nSeconds) : mnSeconds(nSeconds) {}
   explicit RequestTime(EA::DateTime::TimeFrame timeFrame) { Set(timeFrame); }
   int GetParameter(EA::DateTime::Parameter parameter) const;  // 0x0092df80
-  void Set(EA::DateTime::TimeFrame timeFrame);                // 0x0092e3d0
+  void Set(EA::DateTime::TimeFrame timeFrame) { ((EA::DateTime::DateTime*)this)->Set(timeFrame); }                // 0x0092e3d0
   void AddHeaderEntryFieldV(EA::DateTime::Parameter parameter, int amount);    // 0x0092e470
 };
 template <int kCapacity>
@@ -3429,8 +3460,8 @@ bool cModelUploadTransaction_s0061_4f20::HandleResult(int err, cHttpResult* r, c
             if (code != 0) {
                 if (mnRetries < 3) {
                     mpAssetMetadata->SetServerID(mnNextLo, mnNextHi);
-                    GetManager()->WriteResource((EA::ResourceMan::Resource *)mpAssetMetadata, 0, 0, 0, 0);
-                    GetManager()->CacheResource((EA::ResourceMan::Resource *)mpAssetMetadata, result);
+                    SP::ResourceManager()->WriteResource((EA::ResourceMan::Resource *)mpAssetMetadata, 0, 0, 0, 0);
+                    SP::ResourceManager()->CacheResource((EA::ResourceMan::Resource *)mpAssetMetadata, result);
                     ((cImportExportView*)GetImportExport())->UpdateExportThumb(&mKey);
                     mnNextLo = 0xffffffffu;
                     mnNextHi = 0xffffffffu;
@@ -3997,8 +4028,8 @@ bool cTxDownload::HandleResult(int err, void* a, void* b)
     uint32_t* id = (uint32_t*)&scratch;
     if (((SP::Pollen::PollinatorAssetDirectory*)dir)->GetServerId((*(EA::ResourceMan::Key const*)(&mKey)), (unsigned __int64*)(id), false)) {
         if (err != 0xb)
-            dir->Fn54ed50(id[0], id[1], 0);
-        dir->Fn54e7b0(id[0], id[1], 0);
+            dir->PurgeAssetById(*(u64*)id, false);
+        dir->SetPending(*(u64*)id, false);
     }
     return false;}
 
@@ -4026,7 +4057,7 @@ struct IMgr2_s0061_7130 {  // 0x008de1a0
     virtual int s0(); virtual int s1(); virtual int s2(); virtual int s3(); virtual int s4();
     virtual bool Fn14(const ResourceKey_s0061_7130* key, int a);   // +0x14
 };
-void __cdecl Fn6b4b60_s0061_7130(void* a, void* b, int c, int d);   // 0x006b4b60
+extern "C" void __cdecl WriteTextureAsyncFallback(void* a, void* b, int c, int d);   // 0x006b4b60
 struct cFeedAssetTx {
     void** vtbl; int mnRef;
     bool mb8; bool mb9;
@@ -4100,7 +4131,7 @@ bool cFeedAssetTx::HandleResult(int err, void* a, void* b)
       void* const area = SP_GetSaveArea(0x11ac19d);
       FUN_006ac0a0(10, (CacheHolder*)metadata);
       FUN_006ad010((char*)metadata);
-      Fn6b4b60_s0061_7130(metadata, area, 0, 0);
+      WriteTextureAsyncFallback(metadata, area, 0, 0);
       CloseStream();
       EA::Messaging::GetServer()->MessageSend(0x1a7f758, &mKey, 0);
       if (mb9) {
@@ -4225,7 +4256,7 @@ void __cdecl RemoveFeedFromAll(AssetIDSet& assets, const string8_s0061_7130& fee
             void* const area = SP_GetSaveArea(0x11ac19d);
             FUN_006ac0a0(10, (CacheHolder*)resource.mpObject);
             FUN_006ad010((char*)resource.mpObject);
-            CreateDownloadJob((IObj*)resource.mpObject, area, 0);
+            CreateDownloadJob((IAddRef*)resource.mpObject, (SubOwner_s0061_6360*)area, 0);
             message.key = assetKey;
             EA::Messaging::GetServer()->MessageSend(0x64e331c, &message, 0);
           }
@@ -4650,9 +4681,6 @@ cMsgString8::~cMsgString8()
 }}  // namespace SP::Pollen
 
 // @ 0x00618c70
-struct C_00423650 { void FUN_00423650(unsigned int, unsigned int); };  // eastl::basic_string<wchar_t>::assign
-struct BasicString { void FUN_00454cb0(unsigned int, unsigned int); };  // eastl::basic_string<char>::assign
-extern "C" int __cdecl FUN_005419c0(...);  // 0x005419c0 (GetFeedTypeFromURI)
 extern "C" int __cdecl FUN_00618c70(int a4, int a8)
 {
   int t1003;
@@ -4688,65 +4716,65 @@ extern "C" int __cdecl FUN_00618c70(int a4, int a8)
   int t1050;
   int t1054;
   int t1055;
-  t1003 = (int)((int)(a8));
-  t1005 = (int)((int)(a4));
-  t1006 = (int)(t1005 + (int)8);
-  t1007 = (int)(t1003 + (int)84);
+  t1003 = ((a8));
+  t1005 = ((a4));
+  t1006 = (t1005 + 8);
+  t1007 = (t1003 + 84);
   if (t1006 != t1007) {
-    t1008 = (int)(*(int*)((char*)(t1006) + 4));
-    t1009 = (int)(*(int*)((char*)(t1006)));
-    t1010 = (int)(t1007);
-    ((BasicString*)(t1010))->FUN_00454cb0((unsigned int)(t1009), (unsigned int)(t1008));
+    t1008 = (*(int*)((char*)(t1006) + 4));
+    t1009 = (*(int*)((char*)(t1006)));
+    t1010 = (t1007);
+    ((BasicString*)(t1010))->assign((const char*)(t1009), (const char*)(t1008));
   }
-  t1014 = (int)(*(int*)((char*)(t1007)));
-  t1017 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)(t1014)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
-  *(int*)((char*)(t1003) + 100) = (int)(t1017);
-  t1018 = (int)(t1005 + (int)28);
-  t1019 = (int)(t1003 + (int)24);
+  t1014 = (*(int*)((char*)(t1007)));
+  t1017 = EA::Hash::FNV1_String8((const char *)((unsigned int)(t1014)), 0x811c9dc5u, (unsigned int)(1));
+  *(int*)((char*)(t1003) + 100) = (t1017);
+  t1018 = (t1005 + 28);
+  t1019 = (t1003 + 24);
   if (t1018 != t1019) {
-    t1020 = (int)(*(int*)((char*)(t1018) + 4));
-    t1021 = (int)(*(int*)((char*)(t1018)));
-    ((C_00423650*)(t1019))->FUN_00423650((unsigned int)(t1021), (unsigned int)(t1020));
+    t1020 = (*(int*)((char*)(t1018) + 4));
+    t1021 = (*(int*)((char*)(t1018)));
+    ((eastl::string16*)(t1019))->assign((const wchar_t*)(t1021), (const wchar_t*)(t1020));
   }
-  t1025 = (int)(t1005 + (int)44);
-  t1026 = (int)(t1003 + (int)40);
+  t1025 = (t1005 + 44);
+  t1026 = (t1003 + 40);
   if (t1025 != t1026) {
-    t1027 = (int)(*(int*)((char*)(t1025) + 4));
-    t1028 = (int)(*(int*)((char*)(t1025)));
-    ((C_00423650*)(t1026))->FUN_00423650((unsigned int)(t1028), (unsigned int)(t1027));
+    t1027 = (*(int*)((char*)(t1025) + 4));
+    t1028 = (*(int*)((char*)(t1025)));
+    ((eastl::string16*)(t1026))->assign((const wchar_t*)(t1028), (const wchar_t*)(t1027));
   }
-  t1032 = (int)(*(int*)((char*)(t1005) + 64));
-  *(int*)((char*)(t1003) + 56) = (int)(t1032);
-  t1033 = (int)(*(int*)((char*)(t1005) + 68));
-  *(int*)((char*)(t1003) + 60) = (int)(t1033);
-  t1034 = (int)(*(int*)((char*)(t1005) + 72));
-  *(int*)((char*)(t1003) + 64) = (int)(t1034);
-  t1035 = (int)(t1005 + (int)80);
-  t1036 = (int)(t1003 + (int)68);
+  t1032 = (*(int*)((char*)(t1005) + 64));
+  *(int*)((char*)(t1003) + 56) = (t1032);
+  t1033 = (*(int*)((char*)(t1005) + 68));
+  *(int*)((char*)(t1003) + 60) = (t1033);
+  t1034 = (*(int*)((char*)(t1005) + 72));
+  *(int*)((char*)(t1003) + 64) = (t1034);
+  t1035 = (t1005 + 80);
+  t1036 = (t1003 + 68);
   if (t1035 != t1036) {
-    t1037 = (int)(*(int*)((char*)(t1035) + 4));
-    t1038 = (int)(*(int*)((char*)(t1035)));
-    ((BasicString*)(t1036))->FUN_00454cb0((unsigned int)(t1038), (unsigned int)(t1037));
+    t1037 = (*(int*)((char*)(t1035) + 4));
+    t1038 = (*(int*)((char*)(t1035)));
+    ((BasicString*)(t1036))->assign((const char*)(t1038), (const char*)(t1037));
   }
-  t1042 = (int)(*(int*)((char*)(t1006)));
-  t1045 = (int)FUN_005419c0((unsigned int)(t1042));
-  *(int*)((char*)(t1003) + 104) = (int)(t1045);
-  t1046 = (int)(*(int*)((char*)(t1005) + 76));
-  if (t1046 != (int)0) {
-    t1047 = (int)(t1046 + (int)8);
+  t1042 = (*(int*)((char*)(t1006)));
+  t1045 = s005419c0::SP::Feed::GetFeedTypeFromURI((const char*)(t1042));
+  *(int*)((char*)(t1003) + 104) = (t1045);
+  t1046 = (*(int*)((char*)(t1005) + 76));
+  if (t1046 != 0) {
+    t1047 = (t1046 + 8);
     if (t1047 != t1003) {
-      t1048 = (int)(*(int*)((char*)(t1047) + 4));
-      t1049 = (int)(*(int*)((char*)(t1047)));
-      t1050 = (int)(t1003);
-      ((C_00423650*)(t1050))->FUN_00423650((unsigned int)(t1049), (unsigned int)(t1048));
+      t1048 = (*(int*)((char*)(t1047) + 4));
+      t1049 = (*(int*)((char*)(t1047)));
+      t1050 = (t1003);
+      ((eastl::string16*)(t1050))->assign((const wchar_t*)(t1049), (const wchar_t*)(t1048));
     }
-    t1054 = (int)(*(int*)((char*)(t1005) + 76));
-    t1046 = (int)(*(int*)((char*)(t1054) + 24));
-    *(int*)((char*)(t1003) + 16) = (int)(t1046);
-    t1055 = (int)(*(int*)((char*)(t1054) + 28));
-    *(int*)((char*)(t1003) + 20) = (int)(t1055);
+    t1054 = (*(int*)((char*)(t1005) + 76));
+    t1046 = (*(int*)((char*)(t1054) + 24));
+    *(int*)((char*)(t1003) + 16) = (t1046);
+    t1055 = (*(int*)((char*)(t1054) + 28));
+    *(int*)((char*)(t1003) + 20) = (t1055);
   }
-  return (int)(t1046);
+  return t1046;
 }
 
 // @ 0x00618d40
@@ -5247,7 +5275,6 @@ bool cUserLookupTransaction_s0061_96c0::ConstructRequest(EA::Internet::UTFHTTPRe
 }
 }}  // namespace SP::Pollen
 
-extern "C" bool __cdecl URL_ConvertPathToEncodedForm(const char* path, void* out, int mode);  // 0x0094b610
 
 // @ 0x0061ad70
 namespace SP { namespace Pollen {
@@ -5266,9 +5293,9 @@ bool cHandshakeTransaction_s0061_a650::ConstructRequest(EA::Internet::UTFHTTPReq
     if (EA::Internet::UTFHTTPRequest::CreateHTTPGetRequest(url.mpBegin, responseStream, request.AsPPTypeParam())) {
       request->mpCallbacks = (const void*)kResponseCallbacks;
       request->AddRef();
-      URL_ConvertPathToEncodedForm(mUser.c_str(), &mUser, 0);
+      URL::ConvertPathToEncodedForm(mUser.c_str(), (BasicString&)mUser, 0);
       request->mRequestHeaders.AddHeaderEntry("Spore-User", mUser);
-      URL_ConvertPathToEncodedForm(mPass.c_str(), &mPass, 0);
+      URL::ConvertPathToEncodedForm(mPass.c_str(), (BasicString&)mPass, 0);
       request->mRequestHeaders.AddHeaderEntry("Spore-Password", mPass);
       if (mProductCode.size() != 0) request->mRequestHeaders.AddHeaderEntry("Spore-ProductCode", mProductCode);
 
@@ -5621,7 +5648,7 @@ bool cGetFeedEntryImageTransaction::ConstructRequest(EA::Internet::UTFHTTPReques
         IRecordLite* const record = mpRecord.mpObject;
         const char* const url = image->second.mpBegin;
         HTTPRequestHolder request;
-        if (EA::Internet::UTFHTTPRequest::CreateHTTPGetRequest(url, record->GetStream(), request.AsPPTypeParam())) {
+        if (EA::Internet::CreateHTTPGetRequest(url, record->GetStream(), (::RetailHTTPRequest**)request.AsPPTypeParam())) {
           request.mpObject->mpCallbacks = (const void*)kResponseCallbacks;
           request.mpObject->AddRef();
           *ppRequest = request.mpObject;
@@ -5664,7 +5691,7 @@ bool SP::Pollen::cGetFeedEntryThumbnailTransactionRetail::ConstructRequest(EA::I
         IRecordLite* const record = mpRecord.mpObject;
         const char* const url = feedEntry.mThumbnailURL;
         HTTPRequestHolder pHTTPRequest;
-        if (EA::Internet::UTFHTTPRequest::CreateHTTPGetRequest(url, record->GetStream(), pHTTPRequest.AsPPTypeParam())) {
+        if (EA::Internet::CreateHTTPGetRequest(url, record->GetStream(), (::RetailHTTPRequest**)pHTTPRequest.AsPPTypeParam())) {
           pHTTPRequest.mpObject->mpCallbacks = (const void*)kResponseCallbacks;
           pHTTPRequest.mpObject->AddRef();
           *ppRequest = pHTTPRequest.mpObject;
@@ -6177,7 +6204,7 @@ struct AssetNameString {  // eastl::basic_string<wchar_t>
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
   uint32_t mAllocatorName;
-  AssetNameString() : mpBegin(gEmptyWide), mpEnd(gEmptyWide), mpCapacity(gEmptyWide + 1) {}
+  AssetNameString() : mpBegin(::gEmptyString16), mpEnd(::gEmptyString16), mpCapacity(::gEmptyString16 + 1) {}
   ~AssetNameString() {
     if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);
   }
@@ -6191,18 +6218,16 @@ struct AssetMetadataRetail {
   AssetKey mKey;           // +0x8
   uint32_t mData[(0xd8 - 0x14) / 4];
   AssetMetadataRetail();                                                                        // 0x00550450
-  bool SetMetadata(const AssetKey& key, const AtomEntry* pEntry, const string8_s0061_8150& feedID);  // 0x00550da0
-  bool UpdateMetadata(const AtomEntry* pEntry, const string8_s0061_8150& feedID);               // 0x00551ba0
+  bool SetMetadata(const AssetKey& key, const AtomEntry* pEntry, const string8_s0061_8150& feedID) {  // 0x00550da0
+    return ((PollinatorAssetMetadata*)this)->SetMetadataFromEntry((const EA::ResourceMan::Key&)key, (const PollenAtomEntry*)pEntry, (const PollenString8&)feedID);
+  }
+  bool UpdateMetadata(const AtomEntry* pEntry, const string8_s0061_8150& feedID) {               // 0x00551ba0
+    return ((PollinatorAssetMetadata*)this)->UpdateFromEntry((const PollenAtomEntry*)pEntry, (const PollenString8&)feedID);
+  }
   int GetFeedCount() const;                                                                     // 0x005508e0
   const uint64_t& GetAssetID() const;                                                           // 0x005507a0
 };
 typedef EA::AutoRefCount<AssetMetadataRetail> AssetMetadataPtr;
-struct AssetDirectoryRetail {
-  bool GetLocalKey(uint64_t nAssetID, AssetKey* pKey);        // 0x0054e460
-  void AddAsset(uint64_t nAssetID, const AssetKey& key);      // 0x0054e250
-  void SetIsPending(uint64_t nAssetID, bool bPending);        // 0x0054e7b0
-  bool GetIsPending(uint64_t nAssetID);                       // 0x0054e740
-};
 struct IAssetKeyGenerator {
   virtual void v0();
   virtual void CreateKey(AssetKey& key, uint32_t typeID, uint32_t entity, uint32_t a, uint32_t mask, uint32_t b);
@@ -6245,7 +6270,7 @@ unsigned RequestAssetsFromFeed(AtomDocument* pFeed, unsigned nMaxCount, Deque& t
 unsigned SP::Pollen::RequestAssetsFromFeed(AtomDocument* pFeed, unsigned nMaxCount, Deque& transactionQueue, char bCachedOnly)
 {
   unsigned nDLCount = 0;
-  AssetDirectoryRetail* const pAssetDir = (AssetDirectoryRetail*)Pollinator_0067cb30()->mpDirectory;
+  SP::Pollen::PollinatorAssetDirectory* const pAssetDir = (SP::Pollen::PollinatorAssetDirectory*)Pollinator_0067cb30()->mpDirectory;
   if (!GetEntryList(pFeed).empty()) {
   const bool bNotify = pFeed->mbNotify;
   SP_GetSaveArea(0x11ac19d);
@@ -6263,7 +6288,7 @@ unsigned SP::Pollen::RequestAssetsFromFeed(AtomDocument* pFeed, unsigned nMaxCou
     const uint64_t nAssetID = pEntry->mnAssetID;
     if (nAssetID == 0 || nAssetID == ~(uint64_t)0) continue;
     AssetKey assetKey = { 0, 0, 0 };
-    if (!pAssetDir->GetLocalKey(nAssetID, &assetKey)) {
+    if (!pAssetDir->GetLocalKey(nAssetID, (EA::ResourceMan::Key*)&assetKey)) {
       if (!bCachedOnly) {
         AssetMetadataPtr pMetadata(new ("Pollinator", 0, 0, 0, 0) AssetMetadataRetail);
         const bool bBakeable = IsBakeableType((void*)pEntry->mResourceType, 0);
@@ -6271,13 +6296,13 @@ unsigned SP::Pollen::RequestAssetsFromFeed(AtomDocument* pFeed, unsigned nMaxCou
         ((IAssetKeyGenerator*)IDGenerator_0067de60())->CreateKey(assetKey, pEntry->mResourceType, EditorResourceTypeToEntity_004bbc70(pEntry->mResourceType, 1), 0, nMask, 0);
         assetKey.typeID = pEntry->mResourceType;
         AssetNameString savePrefix;
-        WStr_Format(&savePrefix, L"%s(%llu)", pEntry->mName, nAssetID);
+        ((eastl::string16*)&savePrefix)->sprintf(L"%s(%llu)", pEntry->mName, nAssetID);
         AssetKey recordKey = assetKey;
         recordKey.typeID = 0x30bdee3;
         if (pMetadata->SetMetadata(assetKey, pEntry, pFeed->mID)) {
           pMetadata->mKey = recordKey;
-          pAssetDir->AddAsset(pMetadata->GetAssetID(), assetKey);
-          pAssetDir->SetIsPending(pMetadata->GetAssetID(), true);
+          pAssetDir->AddMapping(pMetadata->GetAssetID(), (const EA::ResourceMan::Key&)assetKey);
+          pAssetDir->SetPending(pMetadata->GetAssetID(), true);
           if (bBakeable) {
             transactionQueue.Push(new cGetEntryThumbnailTransaction(assetKey, pMetadata.mpObject, pFeed, nEntry, false), 1);
             transactionQueue.Push(new cGetEntryAssetTransaction(assetKey, pFeed, nEntry), 1);
@@ -6301,7 +6326,7 @@ unsigned SP::Pollen::RequestAssetsFromFeed(AtomDocument* pFeed, unsigned nMaxCou
           FUN_006ac0a0(10, (CacheHolder*)pResource.mpObject);
           FUN_006ad010((char*)pResource.mpObject);
           CreateDownloadJob((IAddRef*)pResource.mpObject, (SubOwner_s0061_6360*)pSaveArea, 0);
-          if (!pAssetDir->GetIsPending(pMetadata->GetAssetID()) && nFeedCount != pMetadata->GetFeedCount()) {
+          if (!pAssetDir->IsPending(pMetadata->GetAssetID()) && nFeedCount != pMetadata->GetFeedCount()) {
             AssetUpdatedMessage message;
             const char* const pFeedID = pFeed->mID.mpBegin;
             message.mnFeedIDHash = EA::Hash::FNV1_String8(pFeedID, 0x811c9dc5, 0);

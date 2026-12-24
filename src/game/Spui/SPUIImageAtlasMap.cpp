@@ -9,10 +9,9 @@ namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); }
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
 // unnamed retail callees and globals (address in the comment)
-extern char g_data_13f6b3c;
+extern "C" const char kAllocNameUI[];
 
 // ---- items of slice s00809700 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern char g_data_13f6b3c;
 struct Blob {
     int i0, i1, i2, i3, i4, i5;
     float f0, f1, f2, f3;
@@ -23,7 +22,7 @@ struct Blob {
 // @ 0x0080a470
 void __stdcall FUN_0080a470(Blob* src)
 {
-    Blob* p = (Blob*)operator new[](0x34, &g_data_13f6b3c, 0, 0,
+    Blob* p = (Blob*)operator new[](0x34, kAllocNameUI, 0, 0,
                             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                             0xd1);
     if (p) {

@@ -13,6 +13,12 @@ using SP::cFaceCluster;
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
 #include "SP/MeshDataFunctions.h"
+struct SpUIntVector { void DoInsertValue(unsigned int*, unsigned int const&); };   // UTFSpore_Win32/instantiate.cpp
+inline void VecInt::DoInsertValue(int* position, const int& value)   // 0x004558a0
+{
+    reinterpret_cast<SpUIntVector*>(this)->DoInsertValue(reinterpret_cast<unsigned int*>(position),
+                                                        reinterpret_cast<const unsigned int&>(value));
+}
 void operator delete[](void*);  // 0x00f47380
 struct Rend;
 struct Stream;
@@ -76,7 +82,6 @@ struct Mesh {
     Prim14* mpPrimBegin;            // +0x30
     Prim14* mpPrimEnd;              // +0x34
 };
-void WriteUint32(IStream* s, const void* data, unsigned count, int endian);   // 0x0093aa70
 struct PrimCursor {
     RefCounted* mpMesh;             // +0x00
     int mIndex;                     // +0x04
@@ -119,7 +124,11 @@ struct KeyPair {
 };
 struct VecKeyPair {
     KeyPair* mpBegin; KeyPair* mpEnd; KeyPair* mpCapacity;
-    void DoInsertValue(KeyPair* position, const KeyPair& v);    // 0x00476fe0
+    void DoInsertValue(int* position, const int& v);            // 0x00476fe0
+    void DoInsertValue(KeyPair* position, const KeyPair& v)     // a KeyPair is one 4-byte value
+    {
+        DoInsertValue(reinterpret_cast<int*>(position), reinterpret_cast<const int&>(v));
+    }
     void push_back(const KeyPair& v)
     {
         if (mpEnd < mpCapacity) {
@@ -240,7 +249,15 @@ struct Rend {
     virtual void v34() = 0;                         // +0x88
     virtual void v35(int a, int b, float f) = 0;    // +0x8C
 };
-bool __cdecl WriteUint32(Rend* s, const uint32_t* p, uint32_t n, int flags);   // 0x0093aa70
+namespace EA { namespace IO { bool WriteUint32(IStream*, const unsigned int*, unsigned int, int); } }   // 0x0093aa70
+inline bool WriteUint32(Rend* s, const uint32_t* p, uint32_t n, int flags)
+{
+    return EA::IO::WriteUint32(reinterpret_cast<EA::IO::IStream*>(s), p, n, flags);
+}
+inline void WriteUint32(IStream* s, const void* data, unsigned count, int endian)
+{
+    EA::IO::WriteUint32(s, static_cast<const unsigned int*>(data), count, endian);
+}
 struct IntVec {                    // eastl-style vector of ints (8 bytes)
     int* mpBegin;                  // +0x00
     int* mpEnd;                    // +0x04
@@ -765,10 +782,10 @@ struct FVec_s0071ea40 {
 struct FCIterator_s0071ea40 { FCell_s0071ea40* mpCurrent; };
 struct FCNotTrivial_s0071ea40 {};
 FCIterator_s0071ea40 FCUninitCopyImpl(const FCell_s0071ea40* first, const FCell_s0071ea40* last, FCell_s0071ea40* dest, FCNotTrivial_s0071ea40); // 0x008f05f0
-FCell_s0071ea40* FCUninitCopyPtrImpl(FCell_s0071ea40* first, FCell_s0071ea40* last, FCell_s0071ea40* dest);                                  // 0x00951bb0
 void FCUninitFillNImpl(FCell_s0071ea40* dest, unsigned n, const FCell_s0071ea40* value, FCNotTrivial_s0071ea40);                            // 0x008f0640
 FCell_s0071ea40* FCCopyBackward(FCell_s0071ea40* first, FCell_s0071ea40* last, FCell_s0071ea40* destEnd);                                   // 0x00c50ad0
 void FCFill(FCell_s0071ea40* first, FCell_s0071ea40* last, const FCell_s0071ea40* value);                                                    // 0x00f96e70
+FCell_s0071ea40* FCUninitCopyPtrImpl(FCell_s0071ea40* first, FCell_s0071ea40* last, FCell_s0071ea40* dest);                                  // 0x00951bb0
 static __forceinline FCell_s0071ea40* FCUninitCopy(FCell_s0071ea40* first, FCell_s0071ea40* last, FCell_s0071ea40* dest)
 {
     FCNotTrivial_s0071ea40 tag;

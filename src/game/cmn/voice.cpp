@@ -15,11 +15,12 @@ namespace rw { namespace audio { namespace core { int FUN_0112e700(int param); }
 // ---- items of slice s01132ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 extern void*   g_voice;                   // 0x016e6260  Snd9 service voice
+namespace s0112be40 { struct System { void Lock(); void Unlock(); }; }
 class SndSysObj
 {
 public:
-	void Lock(void);                 // 0x0112c600
-	void Unlock(void);               // 0x0112c620
+	void Lock(void) { ((s0112be40::System*)this)->Lock(); }
+	void Unlock(void) { ((s0112be40::System*)this)->Unlock(); }
 	bool FUN_0112c640(int);          // 0x0112c640
 	int  FUN_0112ce00(void);         // 0x0112ce00
 	int  FUN_0112cd60(int);          // 0x0112cd60

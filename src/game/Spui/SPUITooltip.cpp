@@ -23,7 +23,7 @@ using EA::UTFWin::MultiHeapObject;
 // unnamed retail callees and globals (address in the comment)
 extern char  g_vtblTooltipMgr;   // 0x141aec8
 extern char  g_vtblContentValid; // 0x13ec458
-extern void* g_p164f328;         // 0x164f328
+extern void* g_tooltipMgrPtr;    // 0x164f328 (points at manager+8)
 float gTooltipRecentWindowSeconds;  // 0x164f45c
 float gTooltipShowDelaySeconds;  // 0x164f44c
 float gTooltipTimeoutSeconds;  // 0x164f46c
@@ -44,7 +44,7 @@ typedef void   (__thiscall *VFv)(void*);
 static inline void** VT(void* o) { return *(void***)o; }
 extern char  g_vtblTooltipMgr;   // 0x141aec8
 extern char  g_vtblContentValid; // 0x13ec458
-extern void* g_p164f328;         // 0x164f328
+extern void* g_tooltipMgrPtr;    // 0x164f328 (points at manager+8)
 struct TooltipManager {
     void*    vptr;   // +0x00
     int      rc;     // +0x04
@@ -67,15 +67,12 @@ struct TooltipManager {
     bool ShouldDisplayTooltip(void* w);
     int  ShouldTimeoutTooltip();
     int  ShouldDisplayDetailedTooltip();
-    void SetTooltipText(int a, int b);
-    void MakeFullyVisibleInMainWindow(int dummy);
     bool LoadTooltipProps();
 };
 // ---- items of slice s00834a00 end
 
 // ---- items of slice s008356e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t g_emptyStr;     // 0x1667bac
-extern wchar_t g_emptyCap;     // 0x1667bae
+extern wchar_t gEmptyString16[];  // 0x1667bac
 float g_tipOffX = 0.0f;        // 0x1548558
 float g_tipOffY = 30.0f;        // 0x154855c
 extern void* g_tooltipMgrPtr;  // 0x164f328 (points at manager+8)
@@ -83,19 +80,19 @@ static inline void** Vtbl(void* o) { return *(void***)o; }
 template <class F> static F VFn(void* o, int byteOff) {
     return (F)(*(void**)((char*)Vtbl(o) + byteOff));
 }
-namespace SPUIHelpers { void  __cdecl AnchorTooltipToWindow(void*, void*, int); }            // 0x808b20
+void PositionPopupWindow(UIWindowInterface* anchor, UIWindowInterface* w, char useChildren);  // 0x808b20
 
-uint32_t __cdecl SPKeyFromName(void*, const wchar_t*, int, int); // 0x68d840
+bool SPKeyFromNameW(EA::ResourceMan::Key* key, const wchar_t* name, uint32_t type, uint32_t defGroup); // 0x68d840
 struct WString {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     uint32_t mAllocator;
-    WString() : mpBegin(&g_emptyStr), mpEnd(&g_emptyStr), mpCapacity(&g_emptyCap) {}
+    WString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
     WString(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(s); }
     ~WString() { DeallocateSelf(); }
     void DeallocateSelf();
-    void assign(const wchar_t* first, const wchar_t* last);
+    void assign(const wchar_t* first, const wchar_t* last) { ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(first, last); }
 };
 void WString::DeallocateSelf() {
     if ((((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2) && mpBegin) {
@@ -183,15 +180,15 @@ unsigned int cSPUITooltipWinProc::GetEventMask() const
 // @ 0x008352c0
 void* FUN_008352c0()
 {
-    if (g_p164f328 != 0)
-        return (char*)g_p164f328 - 8;
+    if (g_tooltipMgrPtr != 0)
+        return (char*)g_tooltipMgrPtr - 8;
     return 0;
 }
 
 // @ 0x008352d0
 TooltipManager::TooltipManager()
 {
-    g_p164f328 = (void*)((char*)this + 8);
+    g_tooltipMgrPtr = (void*)((char*)this + 8);
     rc = 0;
     vptr = &g_vtblTooltipMgr;
     layout = 0;
@@ -221,7 +218,7 @@ void TooltipManager::Dtor()
     void* p8 = *(void* volatile*)((char*)this + 0x08);
     if (p8) ((VFv)VT(p8)[8 / 4])(p8);
     *(void* volatile*)this = &g_vtblContentValid;
-    g_p164f328 = 0;
+    g_tooltipMgrPtr = 0;
 }
 
 // @ 0x008353a0
@@ -268,14 +265,14 @@ int TooltipManager::ShouldDisplayDetailedTooltip()
 }
 
 // @ 0x008354a0
-void TooltipManager::SetTooltipText(int a, int b)
+__declspec(noinline) void cSPUITooltipManager::SetTooltipText(const wchar_t* text, uint32_t data)
 {
-    ((void (__thiscall*)(void*, int))VT(window)[0x80 / 4])(window, a);
-    ((void (__thiscall*)(void*, int))VT(window)[0x5c / 4])(window, b);
-    if (void* w = window) {
+    ((void (__thiscall*)(void*, const wchar_t*))VT(mpTooltipWindow)[0x80 / 4])(mpTooltipWindow, text);
+    ((void (__thiscall*)(void*, uint32_t))VT(mpTooltipWindow)[0x5c / 4])(mpTooltipWindow, data);
+    if (void* w = mpTooltipWindow) {
         void* p = ((void* (__thiscall*)(void*, void*))(*(void***)w)[0xc / 4])(w, (void*)0xf15f4bd);
         if (p) {
-            ((void (__thiscall*)(void*, float, float))VT(window)[0x68 / 4])(window, kTooltipWindowWidth, kTooltipWindowHeight);
+            ((void (__thiscall*)(void*, float, float))VT(mpTooltipWindow)[0x68 / 4])(mpTooltipWindow, kTooltipWindowWidth, kTooltipWindowHeight);
             ((void (__thiscall*)(void*, int))VT(p)[0x14 / 4])(p, 1);
             ((void (__thiscall*)(void*, int))VT(p)[0x14 / 4])(p, 0);
         }
@@ -314,12 +311,12 @@ struct IWindow_s00835520 {
     virtual void SetLocation(float x, float y);   // +0x70
 };
 // @ 0x00835520
-void TooltipManager::MakeFullyVisibleInMainWindow(int dummy)
+__declspec(noinline) void cSPUITooltipManager::MakeFullyVisibleInMainWindow(float* rect)
 {
-    (void)dummy;
+    (void)rect;
     float area[4];
     SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)area);
-    float* r = ((IWindow_s00835520*)window)->GetArea();
+    float* r = ((IWindow_s00835520*)mpTooltipWindow)->GetArea();
     float sx = 0.0f;
     float* p = r;
     if (!(*r > 0.0f)) p = &sx;
@@ -330,7 +327,7 @@ void TooltipManager::MakeFullyVisibleInMainWindow(int dummy)
     sy = *q;
     if (area[2] < r[2]) sx = r[0] - (r[2] - area[2]);
     if (area[3] < r[3]) sy = r[1] - (r[3] - r[1]);
-    ((IWindow_s00835520*)window)->SetLocation(sx, sy);
+    ((IWindow_s00835520*)mpTooltipWindow)->SetLocation(sx, sy);
 }
 
 // property-manager view: slot 0x30 fetches a property list by key
@@ -434,7 +431,7 @@ uint32_t cSPUITooltipManager::ShowTooltip(char bShow, void* pParent, float* pRec
                 VFn<void(__thiscall*)(void*, void*)>(r, 0xe8)(r, tw);
             }
             if (data == 0) {
-                SPUIHelpers::AnchorTooltipToWindow(mpParentWindow, tw, 0);
+                PositionPopupWindow((UIWindowInterface*)mpParentWindow, (UIWindowInterface*)tw, 0);
             } else if (data == 1) {
                 float bounds[4];
                 ComputeWindowScreenRect((WindowAreaVec4*)bounds, (UIWindowInterface*)mpParentWindow);
@@ -448,7 +445,7 @@ uint32_t cSPUITooltipManager::ShowTooltip(char bShow, void* pParent, float* pRec
                 UpdateMouseFocus(1);
                 return 0;
             } else if (data == 2) {
-                SPUIHelpers::AnchorTooltipToWindow(mpParentWindow, tw, 0);
+                PositionPopupWindow((UIWindowInterface*)mpParentWindow, (UIWindowInterface*)tw, 0);
                 float* pb = VFn<float*(__thiscall*)(void*)>(tw, 0x38)(tw);
                 VFn<void(__thiscall*)(void*, float, float)>(tw, 0x70)(tw, pRect[0] + pb[0],
                                                                       pb[1] + pRect[1]);
@@ -535,7 +532,7 @@ uint32_t cSPUITooltipWinProc_s0063_4490_b::DoMessage(void* pWindow, int* msg)
         }
         break;
     case 17:
-        result = SPKeyFromName(&mKeyInstance, mLayoutName.mpBegin, 0x510a95b, 0x40464100);
+        result = ((uint32_t (*)(EA::ResourceMan::Key*, const wchar_t*, uint32_t, uint32_t))&SPKeyFromNameW)((EA::ResourceMan::Key*)&mKeyInstance, mLayoutName.mpBegin, 0x510a95b, 0x40464100);
         mpMyWindow = pWindow;
         return result & 0xffffff00u;
     case 18:
@@ -625,5 +622,5 @@ void cSPUITooltipWinProc_s0063_4490_b::SetText(const wchar_t* text, void* data, 
 }
 
 // globals this file uses, with the values the game starts with
-void* g_p164f328 = 0;  // 0x0164f328
+void* g_tooltipMgrPtr = 0;  // 0x0164f328
 extern "C" char sTooltipProperties = 0;  // 0x01548560

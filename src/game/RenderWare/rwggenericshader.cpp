@@ -1,10 +1,14 @@
 // RenderWare Native Release: rwggenericshader. Functions migrated from match/slices/s006ab3d0.
 // Library callees (eastl wstring, the EAText key compare) stay declared only.
 #include "game/types.h"
+#include "eastl/string.h"
+#include "SP/EditorBaseHelpers.h"
 #include <intrin.h>
 extern wchar_t gEmptyString16[];
 bool LanguageEquals(void const *, wchar_t const *);
 
+
+typedef eastl::basic_string<wchar_t, eastl::allocator> EString;
 
 // eastl::basic_string<wchar_t>
 struct WStr6 {
@@ -21,16 +25,14 @@ struct WStr6 {
             operator delete[](mpBegin);
     }
 
-    void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
+    void assign(const wchar_t* first, const wchar_t* last) { ((EString*)this)->assign(first, last); }
     void assign(const wchar_t* p, unsigned n);                 // 0x006ab7e0
-    void range_initialize(const wchar_t* p);                   // 0x00579a90
+    void range_initialize(const wchar_t* p) { ((cWString*)this)->RangeInitialize(p); }
     int rfind(wchar_t c, unsigned int pos);                 // 0x0041dfc0
     WStr6 &Erase(unsigned int pos, unsigned int count);                  // 0x004228e0
     WStr6(const WStr6& src, unsigned pos, unsigned count); // 0x0065bce0
 };
 
-struct WStr;
-WStr* __cdecl WStr_Format(WStr* out, const wchar_t* fmt, ...);        // 0x0041e050
 
 // Win32 registry API (imported, stdcall)
 extern "C" __declspec(dllimport) long __stdcall RegOpenKeyExW(void* hKey, const wchar_t* lpSubKey,
@@ -41,11 +43,6 @@ extern "C" __declspec(dllimport) long __stdcall RegCloseKey(void* hKey);
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13fa490[];   // registry DWORD format string
-extern "C" char g_1409350[];   // L"HKEY_CLASSES_ROOT"
-extern "C" char g_140932c[];   // L"HKEY_CURRENT_USER"
-extern "C" char g_1409304[];   // L"HKEY_LOCAL_MACHINE"
-extern "C" char g_14092ec[];   // L"HKEY_USERS"
-extern "C" char g_14092c4[];   // L"HKEY_CURRENT_CONFIG"
 
 // @ 0x006ab800
 void __fastcall FUN_006ab800(WStr6* self, int /*edx unused*/, WStr6* src, int idx, unsigned count)
@@ -71,7 +68,7 @@ bool FUN_006ab840(void* hRoot, const wchar_t* subKey, const wchar_t* valueName, 
             if (type == 4) {
                 size = type;
                 if (RegQueryValueExW(hKey, valueName, 0, &type, (unsigned char*)&value, &size) == 0) {
-                    WStr_Format((WStr*)out, (const wchar_t*)g_13fa490, value);
+                    ((EString*)out)->sprintf( (const wchar_t*)g_13fa490, value);
                     ok = true;
                 }
             } else if (type == 1) {
@@ -127,15 +124,15 @@ bool D3D9ShaderGeneric3DMorphingInitialize(const wchar_t* path, WStr6* out)
     s.Erase(0, idx + 1);
 
     void* key;
-    if (LanguageEquals(&root, (const wchar_t*)g_1409350))        // HKEY_CLASSES_ROOT
+    if (LanguageEquals(&root, L"HKEY_CLASSES_ROOT"))        // HKEY_CLASSES_ROOT
         key = (void*)0x80000000;
-    else if (LanguageEquals(&root, (const wchar_t*)g_140932c))   // HKEY_CURRENT_USER
+    else if (LanguageEquals(&root, L"HKEY_CURRENT_USER"))   // HKEY_CURRENT_USER
         key = (void*)0x80000001;
-    else if (LanguageEquals(&root, (const wchar_t*)g_1409304))   // HKEY_LOCAL_MACHINE
+    else if (LanguageEquals(&root, L"HKEY_LOCAL_MACHINE"))   // HKEY_LOCAL_MACHINE
         key = (void*)0x80000002;
-    else if (LanguageEquals(&root, (const wchar_t*)g_14092ec))   // HKEY_USERS
+    else if (LanguageEquals(&root, L"HKEY_USERS"))   // HKEY_USERS
         key = (void*)0x80000003;
-    else if (LanguageEquals(&root, (const wchar_t*)g_14092c4))   // HKEY_CURRENT_CONFIG
+    else if (LanguageEquals(&root, L"HKEY_CURRENT_CONFIG"))   // HKEY_CURRENT_CONFIG
         key = (void*)0x80000005;
     else
         return false;

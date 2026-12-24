@@ -1,5 +1,5 @@
 // Functions near 0x010825a0 whose own source file is not known yet.
-extern "C" void __cdecl FUN_0107f530(...);
+struct hkArrayUtil_s0107 { static void _reserveMore(void* array, int elemSize); };   // 0x0107f530
 
 // @ 0x010825a0
 extern "C" int __fastcall FUN_010825a0(char* self, int edx_unused, int a4, int a8, int a12)
@@ -37,7 +37,7 @@ extern "C" int __fastcall FUN_010825a0(char* self, int edx_unused, int a4, int a
     t1009 = (int)(*(int*)((char*)(t1008) + 4));
     t1010 = (int)(t1007 & (int)1073741823);
     if (t1009 == t1010) {
-        FUN_0107f530((unsigned int)(t1008), (unsigned int)((int)16));
+        hkArrayUtil_s0107::_reserveMore((void*)(t1008), 16);
     }
     t1014 = (int)(*(int*)((char*)(t1008) + 4));
     t1015 = (int)(*(int*)((char*)(t1008)));

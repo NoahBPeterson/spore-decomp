@@ -147,13 +147,13 @@ public:
 };
 }
 }
-extern EA::Random::RandomLinearCongruential_s0062_3f90 sMathRandomA;   // 0x1601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x1601760
 EA::Random::RandomLinearCongruential_s0062_3f90 sMathRandomB;   // 0x15f6470
 __forceinline float RandomRangeClampedA(float a, float b)
 {
     const double lo = a;
     const double hi = b;
-    double d = lo + (hi - lo) * ((EA::Random::RandomLinearCongruential*)&sMathRandomA)->RandomDoubleUniform();
+    double d = lo + (hi - lo) * ((EA::Random::RandomLinearCongruential*)&SP::sMathRandom)->RandomDoubleUniform();
     if (d >= hi)
         return (float)hi;
     if (d < lo)
@@ -163,7 +163,7 @@ __forceinline float RandomRangeClampedA(float a, float b)
 __forceinline float RandomMaxA(float b)
 {
     const double hi = b;
-    double d = ((EA::Random::RandomLinearCongruential*)&sMathRandomA)->RandomDoubleUniform() * hi;
+    double d = ((EA::Random::RandomLinearCongruential*)&SP::sMathRandom)->RandomDoubleUniform() * hi;
     if (d >= hi)
         d = hi;
     else if (d < 0)
@@ -200,8 +200,8 @@ struct RandomOwner {
 namespace SP {
 RwVector3* __cdecl MoveTowardsVectorByAmount(RwVector3* out, const RwVector3& from, const RwVector3& to, float amount);
 }
-void __cdecl AngleStepToward(float a, float b, float c);
-void __cdecl FUN_0069b760(int a, int b, int c);
+float __cdecl AngleStepToward(float a, float b, float c);
+float __cdecl SignedAngleNormalized(const RwVector3* a, const RwVector3* b, const RwVector3* axis);   // 0x0069b760
 namespace SP {
 float __cdecl DifferenceBetweenAnglesRad(float a, float b);
 }
@@ -584,8 +584,10 @@ void cXHTMLControlAppearance::Apply(WinXHTML* w)
   ControlDrawable* e = mpEnd;
   for (; p != e; ++p)
     ((EA::UTFWinExtras::WinXHTML*)w)->SetFormControlDrawable(p->mId, (EA::UTFWin::IDrawable*)p->mpDrawable);
-  w->SetScrollbarDrawable(0, mpScroll2 ? (char*)mpScroll2 + 0xc : 0);
-  w->SetScrollbarDrawable(1, mpScroll1 ? (char*)mpScroll1 + 0xc : 0);}
+  typedef EA::UTFWinExtras::WinXHTML Html;
+  typedef EA::UTFWinControls::IScrollbarDrawable Scroll;
+  ((Html*)w)->SetScrollbarDrawable((Html::tScrollbar)0, (Scroll*)(mpScroll2 ? (char*)mpScroll2 + 0xc : 0));
+  ((Html*)w)->SetScrollbarDrawable((Html::tScrollbar)1, (Scroll*)(mpScroll1 ? (char*)mpScroll1 + 0xc : 0));}
 
 // @ 0x00621c80
 void SetGlobalAppearance(Drawable* p)
@@ -650,15 +652,15 @@ Vector3* __stdcall w_624a10(Vector3* out, const Vector3* a, const Vector3* b, fl
 }
 
 // @ 0x00624a40
-void __stdcall w_624a40(float a, float b, float c)
+float __stdcall w_624a40(float a, float b, float c)
 {
-    AngleStepToward(a, b, c);
+    return AngleStepToward(a, b, c);
 }
 
 // @ 0x00624a70
-void __stdcall w_624a70(int a, int b, int c)
+float __stdcall w_624a70(const RwVector3* a, const RwVector3* b, const RwVector3* c)
 {
-    FUN_0069b760(a, b, c);
+    return SignedAngleNormalized(a, b, c);
 }
 
 // @ 0x00624ab0

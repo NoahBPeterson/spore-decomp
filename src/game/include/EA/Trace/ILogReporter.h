@@ -17,21 +17,21 @@ namespace Trace {
 class ILogReporter : public EA::COM::IUnknown32 /* +0x0 */ {
  public:
   // vtable retail address unknown ((retail vtable not located)): 15 retail slots, 15 dev slots
-  virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from EA::Trace::LogReporter)
-  virtual int Release();                                                 // slot 1, (no retail slot), pure (name from EA::Trace::LogReporter)
+  virtual int AddRef() = 0;                                                  // slot 0, (no retail slot), pure (name from EA::Trace::LogReporter)
+  virtual int Release() = 0;                                                 // slot 1, (no retail slot), pure (name from EA::Trace::LogReporter)
   virtual ~ILogReporter();                                               // slot 2, (no retail slot), dtor body dev only
-  virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 3, (no retail slot), pure (name from EA::Trace::LogReporter)
-  virtual bool IsFiltered(EA::Trace::TraceHelper const &);               // slot 5, (no retail slot), pure (name from EA::Trace::LogReporter)
-  virtual bool IsFiltered(EA::Trace::LogRecord const &);                 // slot 4, (no retail slot), pure (name from EA::Trace::LogReporter)
-  virtual int Report(EA::Trace::LogRecord const &);                      // slot 6, (no retail slot), pure (name from EA::Trace::LogReporterDebugger)
-  virtual char const * GetName() const;                                  // slot 7, (no retail slot), pure (name from EA::Trace::LogReporter)
-  virtual void SetName(char const *);                                    // slot 8, (no retail slot), pure (name from EA::Trace::LogReporter)
-  virtual bool IsEnabled() const;                                        // slot 9, (no retail slot), pure (name from EA::Trace::LogReporter)
-  virtual void SetEnabled(bool);                                         // slot 10, (no retail slot), pure (name from EA::Trace::LogReporter)
-  virtual void SetFilter(EA::Trace::ILogFilter *);                       // slot 11, (no retail slot), pure (name from EA::Trace::LogReporter)
-  virtual EA::Trace::ILogFilter * GetFilter();                           // slot 12, (no retail slot), pure (name from EA::Trace::LogReporter)
-  virtual void SetFormatter(EA::Trace::ILogFormatter *);                 // slot 13, (no retail slot), pure (name from EA::Trace::LogReporter)
-  virtual EA::Trace::ILogFormatter * GetFormatter();                     // slot 14, (no retail slot), pure (name from EA::Trace::LogReporter)
+  virtual void * AsInterface(EA::COM::InterfaceId) = 0;                      // slot 3, (no retail slot), pure (name from EA::Trace::LogReporter)
+  virtual bool IsFiltered(EA::Trace::TraceHelper const &) = 0;               // slot 5, (no retail slot), pure (name from EA::Trace::LogReporter)
+  virtual bool IsFiltered(EA::Trace::LogRecord const &) = 0;                 // slot 4, (no retail slot), pure (name from EA::Trace::LogReporter)
+  virtual int Report(EA::Trace::LogRecord const &) = 0;                      // slot 6, (no retail slot), pure (name from EA::Trace::LogReporterDebugger)
+  virtual char const * GetName() const = 0;                                  // slot 7, (no retail slot), pure (name from EA::Trace::LogReporter)
+  virtual void SetName(char const *) = 0;                                    // slot 8, (no retail slot), pure (name from EA::Trace::LogReporter)
+  virtual bool IsEnabled() const = 0;                                        // slot 9, (no retail slot), pure (name from EA::Trace::LogReporter)
+  virtual void SetEnabled(bool) = 0;                                         // slot 10, (no retail slot), pure (name from EA::Trace::LogReporter)
+  virtual void SetFilter(EA::Trace::ILogFilter *) = 0;                       // slot 11, (no retail slot), pure (name from EA::Trace::LogReporter)
+  virtual EA::Trace::ILogFilter * GetFilter() = 0;                           // slot 12, (no retail slot), pure (name from EA::Trace::LogReporter)
+  virtual void SetFormatter(EA::Trace::ILogFormatter *) = 0;                 // slot 13, (no retail slot), pure (name from EA::Trace::LogReporter)
+  virtual EA::Trace::ILogFormatter * GetFormatter() = 0;                     // slot 14, (no retail slot), pure (name from EA::Trace::LogReporter)
 
   ILogReporter();                                                        // dev only
 

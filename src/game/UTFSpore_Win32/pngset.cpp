@@ -92,7 +92,7 @@ struct PngInfo {
 #define PNG_INFO_oFFs               0x0100
 #define PNG_INFO_pHYs               0x0080
 
-void  png_warning(PngStruct* png_ptr, const char* msg);
+extern "C" void png_warning(PngStruct* png_ptr, const char* msg);
 
 // Small payloads passed in by the callers of the setters below.
 struct PngOneValue_s00876730 {
@@ -302,7 +302,7 @@ extern "C" __declspec(noinline) void __cdecl FUN_00876730(PngStruct* png_ptr, Pn
 }
 
 // @ 0x00876b00
-extern "C" __declspec(noinline) void __cdecl FUN_00876b00(PngStruct* png_ptr, PngInfo* info_ptr, PngTwoValues_s00876b00* data)
+extern "C" __declspec(noinline) void __cdecl png_set_tIME(PngStruct* png_ptr, PngInfo* info_ptr, PngTwoValues_s00876b00* data)
 {
     if (png_ptr == 0)
         return;

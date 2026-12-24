@@ -55,7 +55,6 @@ extern PropertyDesc g_15b4568[5];   // 0x015b4568
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
-void Row0_00b1fbf0();
 void Row1_00b1fbf0();
 void Row2_00b1fbf0();
 void Row3_00b1fbf0();
@@ -74,7 +73,7 @@ void init_15b4568()
     d.fn4 = (const void*)FUN_00ac8780;
     d.fn5 = (const void*)ParseULong;
     d.fn6 = (const void*)FormatBool8;
-    d.fn7 = (const void*)Row0_00b1fbf0;
+    d.fn7 = (const void*)SP::AlwaysTrue;
     d.fn8 = (const void*)Simulator::ToXmlBool;
     d.size = 0x00;
     g_15b4568[0] = d;

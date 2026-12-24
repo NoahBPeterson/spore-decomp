@@ -425,7 +425,7 @@ static inline char Vb2(void* p, int off, int a, int b) {
 }
 struct EString {
     EString& operator=(const EString&);
-    void     Load(u32, u32, const wchar_t*);
+    void     Load(u32 table, u32 instance, const wchar_t* fallback) { ((SP::cString*)this)->Load(table, instance, fallback); }
 };
 
 struct MsgBoxB {
@@ -527,10 +527,9 @@ extern const ResourceKeyW gLayoutKey;       // 0x01545b10
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct cSPUILayoutR {
     char pad_00[0x18];
-    cSPUILayoutR();                                           // 0x00810000
     void SetReloadCallback(void (__cdecl* fn)(void*, void*, bool), void* data); // 0x00810090
 };
-cSPUILayoutManager* GetLayoutManagerW();              // 0x00805070
+namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }   // 0x00805070
 struct cTokBase {
     void* mVt;      // +0
     int   mRef;     // +4
@@ -779,10 +778,10 @@ void MatEffect::sub8167d0(IObj* p, float f)
 extern "C" char g_1418d00[];   // 0x01418d00 MatEffect vtable
 extern "C" char g_1418ce4[];   // 0x01418ce4 MatEffect vtable (2nd base)
 extern "C" char g_1418ca8[];   // 0x01418ca8 MatEffect vtable (3rd base)
-struct FadeEffectBase { void Ctor(); };   // 0x00963db0  FadeEffect base ctor
+void* __fastcall FadeEffect_Ctor(void* self);   // 0x00963db0  FadeEffect base ctor
 MatEffect* MatEffect::ctor816860()
 {
-    ((FadeEffectBase*)this)->Ctor();
+    FadeEffect_Ctor(this);
     *(void* volatile*)((char*)this + 0x00) = g_1418d00;
     *(void**)((char*)this + 0x04) = g_1418ce4;
     *(void**)((char*)this + 0x0c) = g_1418ca8;
@@ -919,10 +918,10 @@ void cSPUIMovieRecordUIFull::SetupStrings(int arg)
         for (u32 i = 0; i < 0x10; i += 4)
             Vv2c(server, 0x24, (int)user, (int)*(const u32*)((const char*)gMsgIds + i));
     }
-    cSPUILayoutManager* lm = GetLayoutManagerW();
+    cSPUILayoutManager* lm = SPUIHelpers::GetLayoutManager();
     lm->SetWorldVisibility(0x62efc8c, true);
-    void* world = GetLayoutManagerW()->GetWorldMainWindow(0x62efc8c);
-    cSPUILayoutR* lay = new ("UI/cSPUIMovieRecordUI", 0, 0, 0, 0) cSPUILayoutR();
+    void* world = SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x62efc8c);
+    cSPUILayoutR* lay = (cSPUILayoutR*)new ("UI/cSPUIMovieRecordUI", 0, 0, 0, 0) ::cSPUILayout();
     void* old = mLayout;
     if (lay != old) {
         if (lay) Vv0c(lay, 0x04);

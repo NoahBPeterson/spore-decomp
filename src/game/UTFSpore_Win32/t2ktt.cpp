@@ -222,7 +222,7 @@ int fnt_Execute(TTZone* ctx, unsigned char* ip, unsigned char* end, TTGraphicsSt
 extern "C" i32   fnt_RoundToGrid(void) throw(...);                                                     // 0x8ac040
 
 // @ 0x008cc770
-T2KTTClass* New_T2KTTClass(void* mem, InputStream* file, sfntClass* face)
+extern "C" T2KTTClass* New_T2KTTClass(void* mem, InputStream* file, sfntClass* face)
 {
     T2KTTClass* t = (T2KTTClass*)tsi_AllocMem(mem, sizeof(T2KTTClass));
     maxpClass* maxp = face->maxp;
@@ -551,7 +551,7 @@ void GridOutline_T2KTTClass(T2KTTClass* t, GlyphClass* src)
 
 // @ 0x008cd0f0
 // Releases every allocation owned by a T2KTTClass object, then the object itself.
-void Delete_T2KTTClass(T2KTTClass* t)
+extern "C" void Delete_T2KTTClass(T2KTTClass* t)
 {
     if (t == 0) return;
     tsi_DeAllocMem(t->mem, t->globalGS.stackBase);

@@ -19,6 +19,12 @@ struct Mutex_s0092_15c0 {  // defined in UTFSpore_Win32/eathread_mutex.cpp
 extern "C" __declspec(dllimport) void  __stdcall GetSystemInfo(void* info);
 
 // ---- items of slice s0112be40 begin (TODO(rewrite): local stubs, replace by canonical classes)
+namespace s0112be40 {
+struct System { void Lock(); void Unlock(); };
+}
+namespace s0112ce20 { struct TimerManager_s0112ce20 { void ExecuteTimers(int collectionIndex); }; }
+void __fastcall FUN_01133ea0(int node);                               // 0x01133ea0
+namespace rw { namespace audio { namespace core { extern System* gSystem; } } }
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
@@ -37,7 +43,7 @@ struct Mutex
     Mutex* ctor(void* p, int recursive);   // @ 0x9222a0
     Mutex(void* p, int recursive);         // @ 0x9222a0
 
-    void   Lock(u32 id);                   // @ 0x9221b0
+    __forceinline void Lock(u32 id) { ((EA::Thread::Mutex*)this)->Lock(*(const unsigned int*)id); }
     void   Unlock();                       // @ 0x922270
     void   dtor();                         // @ 0x922130
 };
@@ -56,7 +62,7 @@ struct Voice
 struct TimerManager
 {
     u8   pad0[0x20];
-    void ExecuteTimers(int reset);  // @ 0x112d9b0
+    __forceinline void ExecuteTimers(int reset) { ((s0112ce20::TimerManager_s0112ce20*)this)->ExecuteTimers(reset); }
     void Defragment();              // @ 0x112da30
     void Release();                 // @ 0x112da60
     void dtor();                    // @ 0xc2e4e0
@@ -170,13 +176,13 @@ struct System
     u8  m_f7[6];                   // +0xf7
 
     System* ctor0();                          // @ 0x11341c0
-    void Lock();                              // @ 0x112c600
-    void Unlock();                            // @ 0x112c620
+    __forceinline void Lock() { ((s0112be40::System*)this)->Lock(); }
+    __forceinline void Unlock() { ((s0112be40::System*)this)->Unlock(); }
     bool someCheck(u32 v);                    // @ 0x112c640
     void updateVoices();                      // @ 0x112c690
     void pump();                              // @ 0x112c6e0
-    __declspec(noinline) void* Alloc(u32 size, u32 flags, int align, ICoreAllocator* a); // @ 0x112c820
-    void  Free(void* ptr, ICoreAllocator* a); // @ 0x112c850
+    __forceinline void* Alloc(u32 size, u32 flags, int align, ICoreAllocator* a) { return ((rw::audio::core::System*)this)->Alloc(size, (const char*)flags, align, (EA::Allocator::ICoreAllocator*)a); }
+    __forceinline void Free(void* ptr, ICoreAllocator* a) { ((rw::audio::core::System*)this)->Free(ptr, (EA::Allocator::ICoreAllocator*)a); }
     void  shutdown();                         // @ 0x112c880
     static System* CreateInstance(ICoreAllocator* alloc, u32 cmdBufBytes); // @ 0x112c9e0
     void lockVoiceList();                     // @ 0x112c560
@@ -209,7 +215,7 @@ struct AllocNode
 };
 struct AVoiceNode
 {
-    void dtorA();              // @ 0x1133ea0
+    __forceinline void dtorA() { FUN_01133ea0((int)this); }
 };
 struct VoiceList
 {
@@ -230,7 +236,6 @@ struct BaseObject
     virtual void v2();
     virtual void release(int);               // +0xc
 };
-extern System* g_audioSystem;   // @ 0x16e61a8
 struct InitData
 {
     u8  m_a0;
@@ -240,7 +245,6 @@ struct InitData
 // ---- items of slice s0112be40 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern System* g_audioSystem;   // @ 0x16e61a8
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
 
@@ -309,7 +313,7 @@ void System::pump()
 }
 
 // @ 0x0112c820
-void * rw::audio::core::System::Alloc(unsigned int size, char const * flags, unsigned int align, EA::Allocator::ICoreAllocator * a)
+__declspec(noinline) void * rw::audio::core::System::Alloc(unsigned int size, char const * flags, unsigned int align, EA::Allocator::ICoreAllocator * a)
 {
     if (a == 0)
         a = mpAllocator;
@@ -317,7 +321,7 @@ void * rw::audio::core::System::Alloc(unsigned int size, char const * flags, uns
 }
 
 // @ 0x0112c850
-void rw::audio::core::System::Free(void * ptr, EA::Allocator::ICoreAllocator * a)
+__declspec(noinline) void rw::audio::core::System::Free(void * ptr, EA::Allocator::ICoreAllocator * a)
 {
     if (a == 0)
         a = mpAllocator;
@@ -374,7 +378,7 @@ void System::shutdown()
     }
 
     mpAllocator->Free(this, 0);
-    g_audioSystem = 0;
+    rw::audio::core::gSystem = 0;
 }
 
 // @ 0x0112c9e0
@@ -393,7 +397,7 @@ System* System::CreateInstance(ICoreAllocator* alloc, u32 cmdBufBytes)
     s->mpCmdBuffer = 0;
     s->mpVoiceNodes = 0;
     s->m_c4 = 1.0f;
-    g_audioSystem = s;
+    rw::audio::core::gSystem = (rw::audio::core::System*)s;
     s->mpAllocator = alloc;
     s->m_a18 = 0;
     s->m_a1c = 0;
@@ -481,7 +485,7 @@ u8* audio_createObject(u8* obj, u32 a2, Factory* factory, const InitData* init, 
     *(float*)(obj + 0x18) = 0.0f;
     *(u32*)(obj + 0x1c) = 0;
     *(u32*)(obj + 0x10) = (u32)factory;
-    *(u32*)(obj + 4) = (u32)g_audioSystem;
+    *(u32*)(obj + 4) = (u32)rw::audio::core::gSystem;
     obj[0x20] = flag;
     obj[0x21] = init->m_a8;
 
@@ -599,7 +603,7 @@ void AllocNode::freeSelf()
 void* VoiceList::GetVoiceList()
 {
     if (m_a28 == 0)
-        m_a28 = audio_allocNode(g_audioSystem);
+        m_a28 = audio_allocNode((System*)rw::audio::core::gSystem);
     return m_a28;
 }
 

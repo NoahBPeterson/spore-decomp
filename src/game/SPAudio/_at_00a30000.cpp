@@ -27,6 +27,7 @@ extern "C" char kMapDescriptionVtable[];
 #include "EA/IO/StreamAdapter.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/AutoRefCount.h"
+#include "EA/Swarm/cTransform.h"
 struct PoolRehashPolicy {
 public:
     int GetNextBucketCount(unsigned int); int GetBucketCount(int); };
@@ -261,7 +262,7 @@ extern "C" float g_prX_default;   // 0x015530bc
 extern "C" char  g_prX_data[];    // 0x01452330
 extern "C" char  g_prX_base0;     // 0x014531cc
 extern "C" char  g_prX_base1;     // 0x014531c8
-extern "C" void __cdecl FUN_00f47380(void* pBuffer);   // 0x00f47380 operator delete
+void operator delete[](void*) throw();   // 0x00f47380
 
 struct IPrimVec_s00a3_6d60 {
     void* mpBegin;   // +0x00
@@ -349,7 +350,7 @@ struct PRespCounted_s00a3_6d60 {
 };
 struct PRespCurve_s00a3_6d60 : ResponseCurve_s00a3_6d60 {
     PRespCurve_s00a3_6d60(int) { Ctor(); }
-    ~PRespCurve_s00a3_6d60() { void* buf = *(void**)this; if (buf && buf != *(void**)((char*)this + 0x10)) FUN_00f47380(buf); }
+    ~PRespCurve_s00a3_6d60() { void* buf = *(void**)this; if (buf && buf != *(void**)((char*)this + 0x10)) operator delete[](buf); }
 };
 struct PRespPrimitive_s00a3_6d60 {
     IPrimitive_s00a3_6d60* mpObject;
@@ -384,14 +385,14 @@ struct PRespX_s00a3_6d60 : PRespIface_s00a3_6d60, PRespCounted_s00a3_6d60 {
 // ---- slice s00a36d60: SoundEffect stand-ins --------------------------------
 typedef unsigned short u16;
 void PostSoundMessage(unsigned int, unsigned int);
-void FUN_009fbc50(void* p, float x, float y, float z); // 0x009fbc50
+extern "C" void AudioSetListener3(int a1, float b, float c, float d) throw(...); // 0x009fbc50
 extern "C" char  g_se_vtbl0;   // 0x01453254
 extern "C" char  g_se_vtbl1;   // 0x014599e8
 extern "C" float g_se_one;     // 0x01485720
 
 struct SndPos { float x, y, z; };
 // The position reaches 0x9fbc50 through an inline taking the handle and a const& position.
-static inline void SetListenerPos(void* h, const SndPos& p) { FUN_009fbc50(h, p.x, p.y, p.z); }
+static inline void SetListenerPos(void* h, const SndPos& p) { AudioSetListener3((int)h, p.x, p.y, p.z); }
 
 void SetSoundGain(void* handle, float gain);   // 0xa37240
 
@@ -464,7 +465,7 @@ struct cListener_s00a3_af80 {
 // ---- items of slice s00a3bc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float kTinyX = 0.01f;                         // 0x013eb960 (0.01f)
 static const float kOne = 1.0f;                           // 0x01485720 (1.0f)
-extern "C" void __cdecl FUN_00f47380(void* pBuffer);   // 0x00f47380 operator delete
+void operator delete[](void*) throw();   // 0x00f47380
 struct V3 { float x, y, z; V3() {} V3(const V3& o) : x(o.x), y(o.y), z(o.z) {} V3(float a, float b, float c) : x(a), y(b), z(c) {}
     V3 operator*(float s) const { return V3(x * s, y * s, z * s); }
     friend V3 operator*(float s, const V3& v) { return V3(s * v.x, s * v.y, s * v.z); }
@@ -486,11 +487,11 @@ static inline bool IsFiniteInline(float f)
     FloatBits u; u.f = f;
     return (u.i & 0x7fffffff) == 0 || ((u.i - 0x800000) & 0x7f800000) < 0x7f000000;
 }
-bool Vector3_NotEqual(const V3* a, const V3* b);   // 0x0041dd30 (cdecl)
+namespace rw { namespace math { namespace fpu { bool operator!=(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b); }}}   // 0x0041dd30
 class IConfiguration_s00a3_bc70;
 struct ResponseCurve_s00a3_bc70 {
     ResponseCurve_s00a3_bc70();                               // 0x00a1aa50 thiscall
-    ~ResponseCurve_s00a3_bc70() { if (mpBegin != 0 && mpBegin != mpCapacity) FUN_00f47380(mpBegin); }
+    ~ResponseCurve_s00a3_bc70() { if (mpBegin != 0 && mpBegin != mpCapacity) operator delete[](mpBegin); }
     bool InitFromConfiguration(IConfiguration_s00a3_bc70* pConfig, uint32_t tag);   // 0x00a1a9d0 thiscall ret 8
     void*    mpBegin;                              // +0x00
     void*    mpEnd;                                // +0x04
@@ -602,7 +603,7 @@ struct IReader : public EA::IO::IStream {};
 }
 namespace EA {
 namespace IO {
-void WriteUint32(IWriter* pWriter, const void* pValue, int32_t nCount, int32_t nFlags);   // 0x0093aa70
+bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian);   // 0x0093aa70
 }
 }
 struct cMapDescription {
@@ -642,7 +643,7 @@ extern int s_mixer, spMixerClass;
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void*);
-void operator delete[](void*);
+void operator delete[](void*) throw();
 inline void* operator new(unsigned int, void* p) { return p; }
 inline void operator delete(void*, void*) {}
 #define VP virtual void CAT(pad_, __COUNTER__)();
@@ -653,7 +654,7 @@ struct HTable28Ctor {
 };
 struct RetailFxPrimitive_s00fc_cdd0 { void SetKey(int); };  // 0x00fccdd0
 void FUN_00a16fd0(int a);
-int  FUN_00a17090(int n);
+void* FUN_00a17090(unsigned int n);
 int  FUN_00a17100(int self);
 struct TrackCopyElem_00a3db50 {
     int pad[8];
@@ -690,7 +691,11 @@ struct TrackCopy : TrackCopyBase_00a3db50 {
 };
 void FUN_00a3cb20(void);
 bool eastl_hashtable_find(void* map, void* key);                    // 0x00645ed0
-bool __cdecl eastl_string_equals(const void* str, const void* chars);   // 0x00555020 (eastl::operator==(basic_string, const char*))
+namespace eastl {
+class allocator;
+template <class T, class Allocator> class basic_string;
+template <class T> bool operator==(const basic_string<T, allocator>& a, const T* p);   // 0x00555020
+}
 struct Mixee_00a3d2a0;
 namespace EA {
 namespace ArgScript {
@@ -888,11 +893,11 @@ extern "C" void  __cdecl outlet_bang(void* o);                                  
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  __cdecl outlet_float(void* o, float f);                                        // 0x00a49570
+class _outlet;
+void  __cdecl outlet_float(_outlet* o, float f);                                     // 0x00a49570
 }
 }
 }
-bool  __cdecl KeyEq(const void* a, const void* b);                                   // 0x00555020 (eastl hashtable DoFindNode)
 struct TeString_s00a3_ec00 {
     char* mpBegin;      // +0x00
     char* mpEnd;        // +0x04
@@ -985,9 +990,11 @@ struct Sys2 {
     VP VP VP VP VP VP VP                                          // 100..106
     virtual void* Slot1ac();                                      // +0x1ac
 };
+struct Serializer {
+    void BeginTree(unsigned int id);        // 0x00a102e0
+    void WriteFloat(int id, float v);       // 0x00a10390
+};
 struct DbgCtx {
-    void M_102e0(void* a);           // 0x00a102e0
-    void M_10390(void* a, float f);  // 0x00a10390
     void M_103b0(void* a, int v);    // 0x00a103b0
 };
 // ---- items of slice s00a3ec00 end
@@ -1082,7 +1089,7 @@ PRespX_s00a3_6d60::PRespX_s00a3_6d60(int arg)
     mbDirty = true; mModify = 0; mValue = def;
     mb384 = false;
     m388 = a;
-    mCurve.SetResponseCurveData(g_prX_data, 2);
+    ((EA::Audio::ResponseCurve*)&mCurve)->SetResponseCurveData((const float*)g_prX_data, 2);
 }
 
 // SetSoundGain @ 0x00a37240
@@ -1202,7 +1209,7 @@ void SoundEffect::ApplyEffect(float dt, int, void* ctx)
 }
 
 // @ 0x00a376f0
-struct Matrix3 { float f0,f1,f2,f3,f4,f5,f6,f7,f8; void Assign(const void*); }; // 0x0041cb40
+struct Matrix3 { float f0,f1,f2,f3,f4,f5,f6,f7,f8; };
 struct cTransform_s00a3_76f0 {                        // 0x38 bytes
     u16    w0;                                        // +0x00
     u16    w2;                                        // +0x02
@@ -1211,7 +1218,6 @@ struct cTransform_s00a3_76f0 {                        // 0x38 bytes
     float  z;                                         // +0x0c
     float  w10;                                       // +0x10
     Matrix3 mat;                                      // +0x14
-    void PreTransformBy(const void*);                 // 0x00537f40
 };
 
 void SoundEffect::SetLocation(void* t, void* loc)
@@ -1224,8 +1230,8 @@ void SoundEffect::SetLocation(void* t, void* loc)
     m.z   = *(float*)(src + 0xc);
     m.w10 = *(float*)(src + 0x10);
     m.w2  = *(u16*)(src + 2);
-    m.mat.Assign(src + 0x14);
-    m.PreTransformBy(t);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)&m.mat)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)(src + 0x14));
+    ((EA::Swarm::cTransform*)&m)->PreTransformBy(*(const EA::Swarm::cTransform*)t);
     if (m.x != m10 || m.y != m14 || m.z != m18)
         b1d = true;
     m10 = m.x;
@@ -1267,7 +1273,7 @@ SP::Audio::cEmitterSndPlayer::cEmitterSndPlayer()
 
 // ---- items of slice s00a3af80 begin (stand-ins, _s00a3_af80 names) ----------
 extern char gStrEmpty[];   // 0x1667bac (shared empty eastl string)
-void operator delete[](void*);   // 0x00f47380
+void operator delete[](void*) throw();   // 0x00f47380
 
 struct String8_s00a3_af80 {
     char* mpBegin;
@@ -1321,9 +1327,11 @@ struct StrHashTable_s00a3_af80 {
     String8_s00a3_af80& OperatorIndex(const uint32& key);
 };
 
+struct cString8 { void RangeInitialize(int n); };   // 0x00475ab0
+
 // == port_00a3b640: eastl::hash_map<unsigned,String8>::operator[] ============
 namespace port_00a3b640 {
-void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+                                                                            // 0x00f47380
 extern const char kAllocatorName[];
 extern const char kAllocatorFile[];
 struct String {
@@ -1344,17 +1352,17 @@ struct String {
     ~String()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
-            Deallocate(mpBegin);
+            operator delete[](mpBegin);
     }
     void RangeInitialize(const char* pBegin, const char* pEnd)
     {
         const unsigned n = (unsigned)(pEnd - pBegin);
-        AllocateSelf(n + 1);
+        ((cString8*)this)->RangeInitialize(n + 1);   // 0x00475ab0
         memcpy(mpBegin, pBegin, n);
         mpEnd = mpBegin + n;
         *mpEnd = 0;
     }
-    void AllocateSelf(unsigned n);                                                                                   // 0x00475ab0
+                                                                                   // 0x00475ab0
 };
 static __forceinline unsigned GetHash(unsigned n) { return n; }
 static __forceinline bool IsEqual(unsigned a, unsigned b) { return a == b; }
@@ -1476,9 +1484,10 @@ struct ObjectError {
     V4 V4 V4 V V
     virtual void GetList(void* pOut, void* pParam, int nFlags); // slot 14 +0x38
 };
-ObjectError* ObjectErrorFunc();                                // 0x008de1a0
 }}
 }}
+
+namespace EA { namespace ResourceMan { class Manager; Manager* GetManager(); } }   // 0x008de1a0
 
 struct RBKeyNode_s00a3_af80 {
     RBKeyNode_s00a3_af80* mpRight;   // +0x00
@@ -1487,7 +1496,8 @@ struct RBKeyNode_s00a3_af80 {
     int    mColor;    // +0x0c
     uint32 mKey;      // +0x10
 };
-extern RBKeyNode_s00a3_af80* RBTreeIncrement(RBKeyNode_s00a3_af80* pNode);   // 0x00921580
+struct RBNode;
+extern RBNode* RBTreeIncrement(RBNode* pNode);   // 0x00921580
 struct KeyTree_s00a3_af80 {
     RBKeyNode_s00a3_af80* mpRight;
     RBKeyNode_s00a3_af80* mpLeft;
@@ -1523,12 +1533,11 @@ struct cEventModifierPrimitiveMouthType_s00a3_af80 : cEventModifierPrimitive_s00
 };
 }}
 struct RebuildEntry_s00a3_af80 { uint32 mId; uint32 mPad[2]; };          // stride 0xc
-void __cdecl FreeNoThrow_s00a3_af80(void*) throw();   // 0x00f47380
 struct RebuildVec_s00a3_af80 {
     RebuildEntry_s00a3_af80* mpBegin; RebuildEntry_s00a3_af80* mpEnd; RebuildEntry_s00a3_af80* mpCapacity;
     uint32 mAllocator[2];
     RebuildVec_s00a3_af80() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~RebuildVec_s00a3_af80() { if (mpBegin && *((int*)mpBegin - 1) != 0) FreeNoThrow_s00a3_af80(mpBegin); }
+    ~RebuildVec_s00a3_af80() { if (mpBegin && *((int*)mpBegin - 1) != 0) operator delete[](mpBegin); }
 };
 struct RebuildParamBase_s00a3_af80 {
     virtual ~RebuildParamBase_s00a3_af80() {}
@@ -1559,7 +1568,7 @@ void cEventModifierPrimitiveMouthType_s00a3_af80::Rebuild(uint32 nInstance, int 
         KeyTree_s00a3_af80 keys;
         pConfiguration->GetKeys(&keys, 1);
         RBKeyNode_s00a3_af80* const pEnd = (RBKeyNode_s00a3_af80*)&keys;
-        for (RBKeyNode_s00a3_af80* pNode = keys.mpLeft; pNode != pEnd; pNode = RBTreeIncrement(pNode)) {
+        for (RBKeyNode_s00a3_af80* pNode = keys.mpLeft; pNode != pEnd; pNode = (RBKeyNode_s00a3_af80*)RBTreeIncrement((RBNode*)pNode)) {
             uint32 nKey = pNode->mKey;
             char* pName = pConfiguration->GetDisplayName(nKey);
             if (pName) {
@@ -1584,7 +1593,7 @@ namespace SP { namespace Audio {
 bool cEventModifierPrimitiveMouthType_s00a3_af80::RebuildAll() {
     RebuildVec_s00a3_af80 vec;
     RebuildParam_s00a3_af80 param(g_layoutManager);
-    EA::Audio::Eapd::Debug::ObjectError* pError = EA::Audio::Eapd::Debug::ObjectErrorFunc();
+    EA::Audio::Eapd::Debug::ObjectError* pError = (EA::Audio::Eapd::Debug::ObjectError*)EA::ResourceMan::GetManager();
     pError->GetList(&vec, &param, 0);
     for (RebuildEntry_s00a3_af80* p = vec.mpBegin, *end = vec.mpEnd; p != end; ++p)
         Rebuild(p->mId, 1);
@@ -1663,7 +1672,7 @@ void cListener::Update(cViewer* viewer)
                 boom = AsAudioSystem(SP::AudioSystem())->GetMode() == 1;
                 break;
             }
-            if (Vector3_NotEqual(&camPos, &mAnchorPos)) {
+            if (*(const rw::math::fpu::Vector3Template<float, 0>*)&camPos != *(const rw::math::fpu::Vector3Template<float, 0>*)&mAnchorPos) {
                 V3 nrm;
                 V3 dir(boom ? *(V3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&nrm, (rw::math::fpu::Vector3Template<float, 0> const*)&mAnchorPos) : vB);
                 float dx = camPos.x - mAnchorPos.x;
@@ -1734,15 +1743,15 @@ void FUN_00a3cac0(cMapDescription* pDesc, EA::IO::IWriter* pWriter)
 {
     {
         uint32_t nValue = pDesc->m08;
-        EA::IO::WriteUint32(pWriter, &nValue, 1, 0);
+        EA::IO::WriteUint32((EA::IO::IStream*)pWriter, &nValue, 1, 0);
     }
     {
         float fValue = pDesc->m0c;
-        EA::IO::WriteUint32(pWriter, &fValue, 1, 0);
+        EA::IO::WriteUint32((EA::IO::IStream*)pWriter, (const uint32_t*)&fValue, 1, 0);
     }
     {
         float fValue = pDesc->m10;
-        EA::IO::WriteUint32(pWriter, &fValue, 1, 0);
+        EA::IO::WriteUint32((EA::IO::IStream*)pWriter, (const uint32_t*)&fValue, 1, 0);
     }
 }
 
@@ -1886,7 +1895,7 @@ void EA::Audio::Mixer::Command(int a, int b, int count, int* entries)
                 if (mo) mo->Slot3(a, entries[1], 1);
             } else {
                 if (eastl_hashtable_find((void*)((char*)this + 0xc), &key)) {
-                    int obj = FUN_00a17090(0x1c);
+                    int obj = (int)FUN_00a17090(0x1c);
                     if (obj) obj = FUN_00a17100((int)this);
                     if (obj) {
                         (*(void(__thiscall**)(int))VT(obj))(obj);
@@ -2078,7 +2087,7 @@ int EA::Audio::Mixer::FindByName(int key)
     int b = (int)mpEnd;
     for (;;) {
         if (a == b) return 0;
-        if (eastl_string_equals((void*)(a + 0x18), (void*)key)) break;
+        if (eastl::operator==<char>(*(const eastl::basic_string<char, eastl::allocator>*)(a + 0x18), (const char*)key)) break;
         a += 0x28;
     }
     return a;
@@ -2191,7 +2200,7 @@ void sendgame_anything(int self, int sym, int b, int argc, int* argv)
     Sys2* sys = (Sys2*)EA::Audio::GetSystemAT();
     if (!sys) return;
     DbgCtx* d = (DbgCtx*)sys->Slot1ac();
-    d->M_102e0(((char*)0x040fdf2f));
+    ((Serializer*)d)->BeginTree(0x040fdf2f);
     if (gEmptySymbol == *(int*)(self + 0x28)) {
         d->M_103b0(((char*)0x040fdfd9), sym);
     } else {
@@ -2205,7 +2214,7 @@ void sendgame_anything(int self, int sym, int b, int argc, int* argv)
         int n = argc;
         do {
             if (it[-1] == 1)
-                d->M_10390(((char*)0x040fdffb), *(float*)it);
+                ((Serializer*)d)->WriteFloat(0x040fdffb, *(float*)it);
             else
                 d->M_103b0(((char*)0x040fe010), *it);
             it += 3;
@@ -2221,7 +2230,7 @@ Track* TrackList::FindByName(void* key)
     Track* end = mpEnd;
     for (;;) {
         if (p == end) return 0;
-        if (KeyEq(p, key)) break;
+        if (eastl::operator==<char>(*(const eastl::basic_string<char, eastl::allocator>*)p, (const char*)key)) break;
         p += 1;
     }
     return p;
@@ -2257,7 +2266,7 @@ void trixie_read(int self, int sym, int b, int argc, int* argv)
             if (idx == 0) {
                 if (acc == fval) break;
             } else {
-                if (KeyEq(begin, (void*)idx)) break;
+                if (eastl::operator==<char>(*(const eastl::basic_string<char, eastl::allocator>*)begin, (const char*)idx)) break;
             }
             acc += 1.0f;
             begin = (TrackEntry*)((char*)begin + 0x24);
@@ -2282,7 +2291,7 @@ void trixie_read(int self, int sym, int b, int argc, int* argv)
         if (g < 1000) {
             int* p = *(int**)(*(int*)(self + 0x2c) + 8);
             while (p) {
-                EA::Audio::Eapd::outlet_float((void*)p[1], f);
+                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)p[1], f);
                 p = (int*)*p;
             }
         }
@@ -2298,7 +2307,7 @@ void trixie_read(int self, int sym, int b, int argc, int* argv)
         if (g < 1000) {
             int* p = *(int**)(*(int*)(self + 0x2c) + 8);
             while (p) {
-                EA::Audio::Eapd::outlet_float((void*)p[1], f);
+                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)p[1], f);
                 p = (int*)*p;
             }
         }

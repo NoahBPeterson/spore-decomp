@@ -11,13 +11,16 @@ extern uint8_t  g_vtbl_014c258c[];          // 0x14c258c  Delay vtable
 #include <xmmintrin.h>
 namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 namespace rw { namespace audio { namespace core {
-class PlugIn_s0112_ce20 {  // defined in plugins/sndplayer1.cpp
+class TimerHandle_01138ec0 {  // defined in plugins/sndplayer1.cpp
 public:
-    rw::audio::core::PlugIn_s0112_ce20* Initialize_SndPlayer1();  // 0x0112dbb0
+    rw::audio::core::TimerHandle_01138ec0* Initialize_SndPlayer1();  // 0x0112dbb0
 }; } } }
 namespace rw { namespace audio { namespace core {
-struct DelayLine {  // defined in cmn/delayline.cpp
-    bool Init(int, int, int);  // 0x0114d7b0
+class DelayLine {  // defined in cmn/delayline.cpp and cmn/_at_01140000.cpp
+public:
+    int mData[15];
+    DelayLine();                                         // 0x0114d730
+    bool Init(int channels, int samples, int size);      // 0x0114d7b0
 }; } } }
 
 // ---- items of slice s0113baf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -69,15 +72,20 @@ void FUN_0113cb50(uint8_t* p);  // 0x0113cb50 (stays in the slice: not this obje
 
 class TimerHandle_0113cbf0 { public:
     int mData[6];
-    TimerHandle_0113cbf0();   // 0x0112dbb0
+    TimerHandle_0113cbf0()   // 0x0112dbb0 (the same code as PlugIn::Initialize<SndPlayer1>)
+    {
+        ((rw::audio::core::TimerHandle_01138ec0*)this)->Initialize_SndPlayer1();
+    }
 };
-struct TimerManager_s00a168c0 {
+namespace rw { namespace audio { namespace core {
+class TimerManager_s00a168c0 {  // defined in cmn/timermanager.cpp
+public:
     int mnField00;
     bool AddTimer(TimerHandle_0113cbf0 *handle, void *callback, void *user, char const *name, int first, unsigned char second);   // 0x0112d8e0
-};
+}; }}}
 struct System_0113cbf0 {
     char mPad00[0x60];
-    TimerManager_s00a168c0 mScheduler;   // +0x60
+    rw::audio::core::TimerManager_s00a168c0 mScheduler;   // +0x60
 };
 union Attribute_0113cbf0 {
     float mfValue;
@@ -87,11 +95,6 @@ struct DelayState_0113cbf0 {
     int mData[6];
     DelayState_0113cbf0();   // 0x011546f0
 };
-namespace rw { namespace audio { namespace core { struct DelayBuffer_0113cbf0 {
-    int mData[15];
-    DelayBuffer_0113cbf0();   // 0x0114d730
-    bool Init(int channels, int samples, int size);   // 0x0114d7b0
-}; }}} using ::rw::audio::core::DelayBuffer_0113cbf0;
 struct PlugPlace_0113cbf0 {};
 inline void* operator new(size_t, PlugPlace_0113cbf0* where) throw() { return where; }
 #pragma pack(push, 4)
@@ -108,7 +111,7 @@ struct Delay_0113cbf0 {
     float mfRate;                    // +0x3c
     float mfDelay;                   // +0x40
     DelayState_0113cbf0 mState;             // +0x44
-    DelayBuffer_0113cbf0 mBuffer;           // +0x5c
+    rw::audio::core::DelayLine mBuffer;     // +0x5c
     TimerHandle_0113cbf0 mTimer;            // +0x98
     bool mbActive;                   // +0xb0
     Delay_0113cbf0() {}

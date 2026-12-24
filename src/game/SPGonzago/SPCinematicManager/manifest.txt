@@ -13,7 +13,7 @@
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?SprintfCore@Str@@QAEPAU1@PBDPAX@Z  0045de10  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?BuildMatrix@@YA?AURowMatrix_s0045eac0@@ABU1@PAX@Z  0045eac0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?Determinant@fpu@math@rw@@YAMABV?$Matrix44Template_s0045_df90@M$0A@@123@@Z  0045ec30  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCinematicManager.cpp  _FUN_0045edf0  0045edf0  /Od /Ob1 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  _TransformRow  0045edf0  /Od /Ob1 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?FUN_0045efa0@D_0045efa0@@QAEHHH@Z  0045efa0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?erase@BasicString@@QAEPADPAD0@Z  0045f080  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?FUN_0045f430@VecD@@QAEHHH@Z  0045f430  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

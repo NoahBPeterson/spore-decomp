@@ -10,6 +10,7 @@ extern "C" char g_14422f8[];
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "rw/graphics/BuildState.h"
+#include "rw/graphics/VertexBuffer.h"
 #include "EA/Stopwatch.h"
 #include <math.h>
 #include "EA/Text/GlyphLayoutInfo.h"
@@ -20,7 +21,15 @@ void* operator new[](unsigned int, const char* pName, int flags, unsigned debugF
 using EA::Text::GlyphLayoutInfo;
 
 // unnamed retail callees and globals (address in the comment)
-extern int  FUN_011f2e70(void*, void*);
+struct VertexDescriptor_s011f21a0 {   // rw::graphics::VertexDescriptor
+  static int AreEqual(const VertexDescriptor_s011f21a0& a, const VertexDescriptor_s011f21a0& b);  // 0x011f2e70
+};
+struct VertexDescriptor_s011f2bc0;
+void __fastcall GlobalState_D3D9SetActiveVertexDescriptor(VertexDescriptor_s011f2bc0* pDesc);   // 0x011f2bc0
+void __fastcall EmbeddedStateCleanupShaders(char* state);   // 0x011ed910
+void __fastcall FUN_011f3130(void* desc);                   // 0x011f3130
+void __fastcall FUN_011f3580(int buffer);                   // 0x011f3580
+void __fastcall FUN_011f4e90(unsigned int* p);              // 0x011f4e90
 extern int   g_16f8afc;
 extern "C" void* g_vertexDescriptor;         // active vertex descriptor
 extern unsigned int   g_softStateUpdated;         // soft-state dirty flags
@@ -31,14 +40,9 @@ extern "C" void* gRendererFns;         // shader state object pointer 0x016f6568
 
 // ---- items of slice s00961db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void (*g_free_16f4aec)(void*);   // operator delete(void*) thunk in the IAT
-extern int  FUN_011f2e70(void*, void*);
 extern int   g_16f8afc;
-struct S962da0c {
-  void f();                            // 0x00962da0
-};
 struct VertexBufferRaw {
-  void f();                            // 0x011f36a0
-  unsigned FUN_011f3620(unsigned char flags, unsigned a, unsigned b);  // 0x011f3620
+  unsigned FUN_011f3620(unsigned flags, unsigned a, unsigned b);  // 0x011f3620
 };
 struct Vtbl190 { char pad[0x190]; int (__stdcall *fn)(void*, int, int, int, int); };
 struct Vtbl1a0 { char pad[0x1a0]; int (__stdcall *fn)(void*, int); };
@@ -48,10 +52,6 @@ struct S962d10 { void f(); };
 struct BlobObj { bool f(); };
 struct S962e80 { unsigned f(unsigned, unsigned); };
 struct S962f00 { void f(); };
-struct Cln_e { void f(); };
-struct Cln_4e { void f(); };
-struct Cln_35 { void f(); };
-struct Cln_31 { void f(); };
 extern unsigned int   g_softStateUpdated;         // soft-state dirty flags
 extern int   g_16f9138;
 extern int   g_16f913c;
@@ -131,7 +131,6 @@ extern "C" void  FUN_00898520(void* a, void* b, void* v);        // fill
 extern "C" void  FUN_00898f90(void* a, void* b, void* c);        // copy_backward
 #pragma intrinsic(sqrt)
 struct ExtBase {
-    void ctor963db0();      // 0x963db0
     void dtor980420();      // 0x980420 Navigator::~Navigator
     void ctor980430();      // 0x980430 ExplicitNavigator ctor
 };
@@ -157,11 +156,11 @@ struct FadeEffect {
 void S962d10::f()
 {
   int* self = (int*)this;
-  if (self[1]) { ((Cln_e*)self[1])->f(); g_free_16f4aec((void*)self[1]); self[1] = 0; }
+  if (self[1]) { EmbeddedStateCleanupShaders((char*)self[1]); g_free_16f4aec((void*)self[1]); self[1] = 0; }
   if (self[8]) { g_free_16f4aec((void*)self[8]); self[8] = 0; }
-  if (self[7]) { ((Cln_4e*)self[7])->f(); g_free_16f4aec((void*)self[7]); self[7] = 0; }
-  if (self[6]) { ((Cln_35*)self[6])->f(); g_free_16f4aec((void*)self[6]); self[6] = 0; }
-  if (self[2]) { ((Cln_31*)self[2])->f(); g_free_16f4aec((void*)self[2]); self[2] = 0; }
+  if (self[7]) { FUN_011f4e90((unsigned int*)self[7]); g_free_16f4aec((void*)self[7]); self[7] = 0; }
+  if (self[6]) { FUN_011f3580(self[6]); g_free_16f4aec((void*)self[6]); self[6] = 0; }
+  if (self[2]) { FUN_011f3130((void*)self[2]); g_free_16f4aec((void*)self[2]); self[2] = 0; }
 }
 
 // @ 0x00962da0
@@ -170,10 +169,10 @@ bool BlobObj::f()
   char* self = (char*)this;
   void* dev = ((void*)g_d3dDevice);
   void* vd = *(void**)(self + 8);
-  if (g_vertexDescriptor == 0 || !FUN_011f2e70(g_vertexDescriptor, vd))
+  if (g_vertexDescriptor == 0 || !VertexDescriptor_s011f21a0::AreEqual(*(VertexDescriptor_s011f21a0*)g_vertexDescriptor, *(VertexDescriptor_s011f21a0*)vd))
     g_softStateUpdated |= 0x100000;
   g_vertexDescriptor = vd;
-  ((S962da0c*)vd)->f();
+  GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0*)vd);
   int a = *(int*)(*(int*)(self + 0x18) + 4);
   unsigned s = *(unsigned char*)(*(int*)(self + 8) + 0xf);
   if (g_16f9138 != a || g_16f913c != 0 || g_16f9140 != s) {
@@ -219,14 +218,14 @@ unsigned S962e80::f(unsigned a, unsigned b)
   if (b == 0)
     n = (unsigned)p[3];
   VDesc* desc = (VDesc*)p[0];
-  return ((VertexBufferRaw*)p)->FUN_011f3620((unsigned char)flags, (unsigned)(p[2] + old) * desc->GetStride(),
+  return ((VertexBufferRaw*)p)->FUN_011f3620(flags, (unsigned)(p[2] + old) * desc->GetStride(),
                                      (unsigned)desc->GetStride() * n);}
 
 // @ 0x00962f00
 void S962f00::f()
 {
   char* self = (char*)this;
-  ((VertexBufferRaw*)*(void**)(self + 0x18))->f();
+  (*(rw::graphics::VertexBuffer**)(self + 0x18))->Unlock();
   void* dev = ((void*)g_d3dDevice);
   GlobalState_D3D9Sync();
   void* shader = gRendererFns;
@@ -432,7 +431,7 @@ void FUN_0096ef80(void)
 // @ 0x0096f060
 FadeEffect::FadeEffect()
 {
-    ((ExtBase*)this)->ctor963db0();
+    FadeEffect_Ctor(this);
     *(void**)((char*)this + 0x00) = (void*)g_14422f8;
     *(void**)((char*)this + 0x04) = (void*)g_14422e0;
     *(void**)((char*)this + 0x0c) = (void*)g_14422a4;

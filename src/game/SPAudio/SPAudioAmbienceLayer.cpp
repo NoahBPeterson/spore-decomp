@@ -46,7 +46,6 @@ void  __fastcall SetResponsePrimitiveSource(void* prim, uint32_t dummy, void* sr
 
 // Retail string literals & globals.
 extern char kSuffixUnderscoreXBegin[];   // 0x014530c8
-extern char kSuffixUnderscoreXEnd[];     // 0x014530ca
 char kSuffixDensityBegin[] = "_density";       // 0x014530bc "_density"
 extern char kSuffixDensityEnd[];         // 0x014530c4
 extern char kAxisYStr[];                 // 0x014335e8
@@ -84,6 +83,10 @@ struct IAmbienceAggregate {
 };
 
 void* __cdecl AllocPrimitiveAggregate(int size);
+namespace EA { namespace Allocator {   // defined in UTFSpore_Win32/EAFixedAllocator.cpp
+struct CoreBlock_s0092_6410;
+class FixedAllocatorBase_s0092_6410 { public: bool AddCore(CoreBlock_s0092_6410*, unsigned int); };  // 0x00926650
+}}
 struct PrimitiveAggregateObj : IRetailAudioPrimitive, IAmbienceAggregate {
     uint8_t mPadding[0x64];
     int AddRef();
@@ -1070,7 +1073,7 @@ struct RetailResponsePrimitive : IRetailAudioPrimitive {
     static void  operator delete(void* ptr, size_t size);   // 0x00a36f40
 
     RetailResponsePrimitive(cAmbienceLayer* owner);               // 0x00a37160
-    void SetCurveData(void* data, int count);                  // 0x00a171c0
+    bool SetCurveData(float const* data, int count);           // 0x00a171c0
     void SetPrimitive(IRetailAudioPrimitive* src);               // 0x00a37080
 };
 
@@ -1140,7 +1143,7 @@ bool cAmbienceLayer::ConfigurePrimitives()
             void* curveData;
             if (mpConfig->GetData(curveKey, &curveCount, &curveData)) {
                 responsePrim = new RetailResponsePrimitive(this);
-                responsePrim->SetCurveData(curveData, curveCount >> 1);
+                responsePrim->SetCurveData((float const*)curveData, curveCount >> 1);
             }
         }
 
@@ -1189,7 +1192,7 @@ bool cAmbienceLayer::Init()
         return false;
     AmbienceString propName;
     propName.copyCtor(&mName);
-    propName.append(kSuffixUnderscoreXBegin, kSuffixUnderscoreXEnd);
+    propName.append(kSuffixUnderscoreXBegin, kSuffixUnderscoreXBegin + 2);
     mPropIdX = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
     ((EStr*)&propName)->replace_0091ba20((int)(propName.mpEnd - propName.mpBegin) - 1, 1, kAxisYStr);
     mPropIdY = EA::Hash::FNV1_String8(propName.mpBegin, 0x811c9dc5, 1);
@@ -1218,7 +1221,7 @@ void* __cdecl AllocPrimitiveAggregate(int size)
                 gPrimitiveAggregateAllocator.mpHeadChunk = chunk->mpNext;
                 return chunk;
             }
-            added = gPrimitiveAggregateAllocator.AddCore(0, 0);
+            added = ((EA::Allocator::FixedAllocatorBase_s0092_6410*)&gPrimitiveAggregateAllocator)->AddCore(0, 0);
         } while (added);
         return 0;
     }
@@ -1230,6 +1233,7 @@ char kAxisZStr[4] = { 122, 0, 0, 0 };  // 0x014335e4
 char kAxisYStr[44] = { 121, 0, 0, 0, 120, 0, 0, 0, 118, 0, 0, 0, 117, 0, 0, 0, 116, 0, 0, 0, 115, 0, 0, 0, 113, 0, 0, 0, 112, 0, 0, 0, 111, 0, 0, 0, 110, 0, 0, 0, 109, 0, 0, 0 };  // 0x014335e8
 char kSuffixDensityEnd[4];  // 0x014530c4
 char kSuffixUnderscoreXBegin[2] = { 95, 120 };  // 0x014530c8
+const Vector3_00a35aa0 gZeroVector_00a35aa0;   // 0x0166e110
 
 // @ 0x01219660 __unwindfunclet$?ConfigurePrimitives@cAmbienceLayer@Audio@SP@@QAE_NXZ$0
 // (the unwind funclet the compiler emits for the function at 0x00a36250)

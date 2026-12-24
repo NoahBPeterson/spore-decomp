@@ -3,6 +3,8 @@ extern "C" char g_1416460[];
 // Object file: Spui/_at_007f0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Stopwatch.h"
+#include "EA/UTFWin/Window.h"
 #include "game/types.h"
 #include <string.h>
 #include <new>
@@ -482,7 +484,6 @@ struct IAnimatedIcon {
 extern "C" void __cdecl FUN_0105a93d(...);
 extern "C" void __cdecl FUN_0106f146(...);
 extern "C" void __cdecl FUN_010edf11(...);
-struct C_0095f960 { int FUN_0095f960(unsigned int); };
 
 // ---- items of slices s007f2340, s007f5300, s007f5410 end
 
@@ -519,7 +520,7 @@ extern "C" int __fastcall FUN_007f5410(char* self, int edx_unused, int a4)
         if (t1000 != (int)&FUN_0106f146) {
             if (t1000 != (int)&FUN_010edf11) {
                 *(int*)&(a4) = (int)(t1000);
-                t6 = (int)((C_0095f960*)((int)(self)))->FUN_0095f960((unsigned int)((int)(a4)));
+                t6 = (int)((EA::UTFWin::Window*)self)->EA::UTFWin::Window::AsInterface((EA::COM::InterfaceId)a4);
                 return (int)(t6);
             }
             if ((int)(self) != (int)0) {
@@ -579,13 +580,13 @@ bool IAnimatedIcon::M54E0()
             float f = 0.0f;
             void* sw = (char*)this + 0x250;
             if (*(int64_t*)sw != 0) {
-                int64_t t = ((RenderCtx*)sw)->i64();
+                int64_t t = ((EA::Stopwatch*)sw)->GetElapsedTimeCycles();
                 f = (float)t * *(float*)((char*)sw + 0x14);
             } else {
                 void* q = (char*)this + 0x270;
                 ((FV0)VTOBJ(q)[0x24 / 4])(q);
             }
-            ((RenderCtx*)sw)->f();
+            ((EA::Stopwatch*)sw)->Restart();
             if (f > g_c200)
                 f = g_c10;
             int iv = SseTruncToInt(f);

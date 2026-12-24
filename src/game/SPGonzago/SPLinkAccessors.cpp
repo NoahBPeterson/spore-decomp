@@ -35,6 +35,10 @@ unsigned int SP::GetActiveStarID()
     return DAT_016dda8c->mActiveStarID;
 }
 
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    int GetEmpireByID(unsigned int id);  // 0x00ba9370
+};
+
 // @ 0x01021300
 SP::cEmpire * SP::GetPlayerEmpire()
 {
@@ -42,7 +46,7 @@ SP::cEmpire * SP::GetPlayerEmpire()
     if (id != 0xffffffff) {
         SP::cEmpire * current = DAT_016dda8c->mpPlayerEmpire.mpObject;
         if (!(current && current->mPoliticalID == id))
-            DAT_016dda8c->mpPlayerEmpire = SP::StarManager()->GetEmpireByID(id);
+            DAT_016dda8c->mpPlayerEmpire = (SP::cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(id);
         return DAT_016dda8c->mpPlayerEmpire.mpObject;
     }
     return 0;
@@ -88,7 +92,7 @@ cSPDramaManagerObject * SP::DramaManagerInstance()
 
 // Singletons and constants the link pass reads (relocated addresses).
 extern "C" void * g_168b56c;           // the agent order manager
-extern "C" void * g_15f1f38;           // the import/export helper
+extern unsigned int g_015f1f38;        // the import/export helper (SPEditors/MoreSmallFunctions.cpp)
 extern "C" cSPVector3 g_1606b50;       // the default zero vector
 extern "C" EA::ResourceMan::Key g_1531cdc;   // the default resource key
 
@@ -108,7 +112,7 @@ void * SP::GetOrderManager()
 // @ 0x005f7930
 void * SP::GetImportExport()
 {
-    return g_15f1f38;
+    return (void*)g_015f1f38;
 }
 
 // @ 0x006bb5e0
@@ -124,16 +128,19 @@ EA::ResourceMan::Key const & EA::ResourceMan::DefaultKey()
 }
 
 // Singletons the link pass reads (relocated addresses; the types behind them are not recovered).
-extern "C" void * g_164cf5c;
+class cSPUILayoutManager;
+extern cSPUILayoutManager* g_spLayoutManager;   // Spui/SPUILayout.cpp
 extern "C" void * g_167eb40;
-extern "C" void * g_16a15fc;
+extern void* g_016a15fc;                 // SPGonzago/SPGalaxyGameEntry.cpp
 extern "C" void * g_16c8eac;
 extern "C" void * g_16c8eb4;
-extern "C" void * g_15f5628;
-extern "C" void * g_15fd914;
-extern "C" void * g_166ae74;
-extern "C" void * g_166f118;
-extern "C" void * g_169dca8;
+extern unsigned int g_015f5628;          // SPEditors/MoreSmallFunctions.cpp
+extern unsigned int g_015fd914;          // SPEngine/MoreSmallFunctions.cpp
+struct IFontMgr;
+extern IFontMgr* g_pFontMgr;             // UTFSpore_Win32/Draw2D.cpp
+namespace SP { namespace Audio { class cAudioSystem; } }
+extern SP::Audio::cAudioSystem* gpAudioSystem;      // SPAudio/SPAudioSystem.cpp
+extern void* g_sInstance;                // the edit mode (SPGonzago/SPGameEditModeStrategy.cpp)
 extern "C" int g_169e394;      // HUD hidden flag
 extern "C" float g_1606d44[];  // default colour
 namespace SP {
@@ -154,7 +161,7 @@ extern "C" float const * DefaultColor() throw(...);
 // @ 0x0080fee0
 void * SP::SPUILayoutManager()
 {
-    return g_164cf5c;
+    return g_spLayoutManager;
 }
 
 // @ 0x00b3d490
@@ -166,7 +173,7 @@ void * SP::GetUiCtl()
 // @ 0x00df5f40
 void * SP::PollenManager()
 {
-    return g_16a15fc;
+    return g_016a15fc;
 }
 
 // @ 0x00f48a60
@@ -184,31 +191,31 @@ void * SP::PlanetGenerator()
 // @ 0x0061df20
 void * SP::EditorModelCache()
 {
-    return g_15f5628;
+    return (void*)g_015f5628;
 }
 
 // @ 0x0067dea0
 void * SP::PackageManager()
 {
-    return g_15fd914;
+    return (void*)g_015fd914;
 }
 
 // @ 0x00951d50
 void * SP::GetDefaultMode()
 {
-    return g_166ae74;
+    return g_pFontMgr;
 }
 
 // @ 0x00a421f0
 void * SP::SPGetSystem()
 {
-    return g_166f118;
+    return gpAudioSystem;
 }
 
 // @ 0x00d1bf00
 void * SP::GetEditMode()
 {
-    return g_169dca8;
+    return g_sInstance;
 }
 
 // @ 0x00d2e490
@@ -290,9 +297,9 @@ extern "C" void * g_167eb40 = 0;   // 0x0167eb40
 extern "C" int g_169e394 = 0;   // 0x0169e394
 extern "C" float g_169e398 = 0;   // 0x0169e398
 extern "C" void * g_16c8eb4 = 0;   // 0x016c8eb4
-
-// Globals this file owns
-extern "C" cSPVector3 g_1606b50;   // 0x01606b50
+extern "C" { cSPVector3 g_1606b50; }   // 0x01606b50
+extern "C" void * g_16c8eac = 0;   // 0x016c8eac
+extern "C" void * g_16758d4 = 0;   // 0x016758d4
 
 // constants and tables shared by many files, with the values the game starts with
 extern const float g_f1470f1c = 2.0f;                                      // 0x01470f1c

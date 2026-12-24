@@ -8,10 +8,17 @@
 #include "eastl/map.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
-struct Quat;
 struct Vec3;
+namespace rw { namespace math { namespace fpu {
+template <class T, int N> class Matrix33Template;
+template <class T, int N> class QuaternionTemplate;
+} } }
+namespace SP {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out,
+                                                                const rw::math::fpu::QuaternionTemplate<float, 0>& q);  // 0x0059c190
+}
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
-    Quat* BuildSurfaceOrientation(Quat*, Vec3 const*);  // 0x00b7f190
+    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>*, Vec3 const*);  // 0x00b7f190
 };
 using eastl::rbtree_node_base;
 
@@ -95,7 +102,11 @@ virtual void v9();
 struct PlanetModel {
     const Vec3* SnapToSurface(Vec3* out, const Vec3* in);        // 0x00b81630 (stdcall)
 };
-Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quat* q);   // 0x0059c190 (cdecl)
+__forceinline Matrix3* Matrix3FromQuaternion(Matrix3* out, const Quat* q)   // 0x0059c190 (cdecl)
+{
+    return (Matrix3*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)out,
+                                               *(const rw::math::fpu::QuaternionTemplate<float, 0>*)q);
+}
 struct Timer {                           // cSPTimer / cGonzagoTimer, 0x20 bytes
     uint32_t pad[8];
     ~Timer();                            // 0x00b638b0
@@ -203,9 +214,12 @@ struct WorldMap {
     }
 };
 bool AreEffectsActive();                           // 0x00ebb8b0 (cdecl)
-void GetFocusPoint(Vec3* out, Vec3* out2);         // 0x00ebb980 (cdecl)
+void GetFocusPoint(int* out, float* out2);          // 0x00ebb980, defined in SPGonzago/_at_00eb0000.cpp
+__forceinline void GetFocusPoint(Vec3* out, Vec3* out2) { GetFocusPoint((int*)out, (float*)out2); }
 const Vec3* OrthogonalVector(Vec3* out, const Vec3* in);   // 0x006985b0 (cdecl)
-void RandomDiskPoint(float* out);                  // 0x00ebbb40 (cdecl)
+void FUN_00ebbb40(float* out);                     // 0x00ebbb40, defined in SPGonzago/_at_00eb0000.cpp
+__forceinline void RandomDiskPoint(float* out) { FUN_00ebbb40(out); }
+struct Effects_s00ebd220 { void PreUpdate(float dt); };  // 0x00ebd420, defined in SPGonzago/_at_00eb0000.cpp
 struct Effects {
     uint32_t  pad00[2];
     Entry*    mpBegin;        // +08
@@ -217,7 +231,7 @@ struct Effects {
     void PostUpdate(Mover* mover, float dt);         // 0x00ebcc80
     void Finish(GameObj* obj);                       // 0x00ebbfb0
     void Update(GameObj* obj, float dt);             // 0x00ebdc20
-    void PreUpdate(float dt);                        // 0x00ebd420
+    __forceinline void PreUpdate(float dt) { ((Effects_s00ebd220*)this)->PreUpdate(dt); }   // 0x00ebd420
     void Tick(float dt);                             // 0x00ebe3e0
 };
 // ---- items of slice s00ebdc20 end
@@ -333,7 +347,7 @@ void Effects::Tick(float dt)
         xf.mfScale = d->scale;
         xf.mnCount = 2;
         Quat qtmp;
-        Quat* q = ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&qtmp, &e->pos);
+        Quat* q = (Quat*)((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)&qtmp, &e->pos);
         Matrix3 mtmp;
         xf.mRotation = *Matrix3FromQuaternion(&mtmp, q);
         xf.mnFlags |= 2;

@@ -3,6 +3,10 @@
 #include <string.h>
 #include "SP/cSPUIEventLog.h"
 #include "SP/LoadSaveHelp.h"
+#include "SP/cVarListSerializer.h"
+#include "EA/IO/StreamAdapter.h"
+#include "EA/Variant.h"
+#include "cSPUILayout.h"
 struct SimCivObject_c7;
 void SimCivObject_SetPlanetTechLevel(SimCivObject_c7 *, int);
 struct Node;
@@ -744,7 +748,6 @@ struct Obj2 { virtual void v0(); virtual void v1(); virtual void v2(); virtual v
 
 struct Strm { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual Obj2* v8(); };
 
-void __cdecl ScopeInit(void* o, void* local, int a, int b);
 
 struct cGameObject {
     virtual int v0(unsigned id) = 0;
@@ -1336,7 +1339,6 @@ struct RefObj4 {
 
 struct Nd { Nd* l; Nd* r; };
 
-float* ExtF();
 
 struct Rec { char p[0x12]; unsigned short t; };
 
@@ -1409,22 +1411,19 @@ struct QObj {
     virtual bool q63(unsigned int id, Rec3** out) = 0;
 };
 
-unsigned int* GetterX();
 
 extern "C" void* memset(void*, int, size_t);
 
-void* EASTL_allocator_allocate(void* a, const char* name, int flags, int dflags, const char* file, int line);
 
 struct Link { Link* mpNext; };
 
 struct Alloc { void* mCtx;
-  void* allocate(const char* nm) { return EASTL_allocator_allocate(mCtx, nm, 0, 0, "allocator.h", 209); } };
+  void* allocate(const char* nm) { return operator new[]((unsigned int)mCtx, nm, 0, 0, "allocator.h", 209); } };
 
 struct Pool { Link* mpHead;
   void* allocate() { Link* l = mpHead; if (l) { mpHead = l->mpNext; return l; } return 0; } };
 
 extern "C" {
-void* __cdecl EASTL_allocator_allocate(unsigned, const char*, int, int, const char*, int);
 }
 extern const char s_file[];
 
@@ -1435,7 +1434,6 @@ struct RC { virtual void AddRef(); };
 
 struct P { RC* p; P(const P& o) : p(o.p) { if (p) p->AddRef(); } };
 
-int* ExtI();
 
 // @ 0x00473810
 struct T_00473810 { unsigned d[3]; };
@@ -1706,8 +1704,8 @@ void ObjVec_s00ad_92d0::Destroy() {
 }
 
 // @ 0x00ae3310
-extern char g_0156ad88;
-extern "C" bool FUN_00ae3310_00ae3310(ProfileParent* self, void* p) throw(...) { if (p) self->AddChild((unsigned int)p, &g_0156ad88, L"n00ae3310"); return true; }
+extern "C" char gSig2;   // 0x0156ad88
+extern "C" bool FUN_00ae3310_00ae3310(ProfileParent* self, void* p) throw(...) { if (p) self->AddChild((unsigned int)p, &gSig2, L"n00ae3310"); return true; }
 
 // @ 0x00ae3350
 extern "C" void* FUN_00ae3350(VObj* p) throw(...) {
@@ -1884,9 +1882,8 @@ void* cGameData_s00b1_8460::AsInterface(unsigned int type) const {
 
 // @ 0x00b18600
 extern const char g_01567e48;
-struct R_00b18600 { R_00b18600(void* o, const void* d, const wchar_t* n); bool Read(void* x); unsigned int pad[645]; };
 struct cGameData_s00b1_8600 { void Read(Strm* x); };
-void cGameData_s00b1_8600::Read(Strm* x) { unsigned int l; void* o = x->v8()->v6(); ScopeInit(o, &l, 1, 0); R_00b18600 r(this, &g_01567e48, ((const wchar_t*)0x01a80d26)); r.Read(x); }
+void cGameData_s00b1_8600::Read(Strm* x) { unsigned int l; void* o = x->v8()->v6(); EA::IO::ReadInt32((EA::IO::IStream*)o, (int*)&l, 1, 0); SP::cVarListSerializer r(this, (SP::cDataSerializerGeneric*)&g_01567e48, 0x01a80d26); r.Serialize(*(SP::cIObjectDatabaseIStream*)x); }
 
 // @ 0x00b18700
 extern "C" void* FUN_00b18700(VObj* p) throw(...) {
@@ -2126,8 +2123,8 @@ extern "C" bool FUN_00b6fa30(VSink* s, VObj3** pp) throw(...) {
 }
 
 // @ 0x00b7c780
-extern unsigned char g_01688154;
-extern "C" unsigned char FUN_00b7c780() throw(...) { return g_01688154; }
+extern unsigned char g_bPieMenuVisible;   // 0x01688154
+extern "C" unsigned char FUN_00b7c780() throw(...) { return g_bPieMenuVisible; }
 
 // @ 0x00b7e0a0
 #pragma pack(push, 1)
@@ -2194,13 +2191,18 @@ struct cPlanetRef_s00b8_dae0 { char pad[408]; V3_ m; void SetSpiceKey(const V3_&
 void cPlanetRef_s00b8_dae0::SetSpiceKey(const V3_& v) { m = v; }
 
 // @ 0x00b8eec0
-struct V_00b8eec0 { unsigned* b; unsigned* e; unsigned* c; void ins(unsigned*, const unsigned&);
+struct S96600 { void fn(unsigned int* pos, unsigned int* value); };   // 0x00b96600, _at_00b90000.cpp
+struct V_00b8eec0 { unsigned* b; unsigned* e; unsigned* c;
+    __forceinline void ins(unsigned* pos, const unsigned& value) { ((S96600*)this)->fn(pos, (unsigned*)&value); }
+   
   void push_back(const unsigned& x) { if (e < c) { ::new((void*)e++) unsigned(x); } else ins(e, x); } };
 struct O_00b8eec0 { char pad[348]; V_00b8eec0 v; void push(unsigned x); };
 void O_00b8eec0::push(unsigned x) { v.push_back(x); }
 
 // @ 0x00b8ef00
-struct V_00b8ef00 { unsigned* b; unsigned* e; unsigned* c; void ins(unsigned*, const unsigned&);
+struct V_00b8ef00 { unsigned* b; unsigned* e; unsigned* c;
+    __forceinline void ins(unsigned* pos, const unsigned& value) { ((S96600*)this)->fn(pos, (unsigned*)&value); }
+   
   void push_back(const unsigned& x) { if (e < c) { ::new((void*)e++) unsigned(x); } else ins(e, x); } };
 struct O_00b8ef00 { char pad[368]; V_00b8ef00 v; void push(unsigned x); };
 void O_00b8ef00::push(unsigned x) { v.push_back(x); }
@@ -3022,7 +3024,8 @@ struct Op_s00c3_f9a0 { char pad[0x110]; int field; void M3f9a0(int a0); };
 void Op_s00c3_f9a0::M3f9a0(int a0) { field = a0; }
 
 // @ 0x00c41d00
-struct B_00c41d00 { void* Get34b(unsigned int type) const; };
+struct cSpatialObject_s00c8_84f0 { __declspec(noinline) void* Cast_00c884f0(unsigned int type) const; };
+struct B_00c41d00 { __forceinline void* Get34b(unsigned int type) const { return ((const cSpatialObject_s00c8_84f0*)this)->Cast_00c884f0(type); } };
 struct PropHost_s00c4_1d00 : B_00c41d00 { void* Get34b(unsigned int type) const; };
 void* PropHost_s00c4_1d00::Get34b(unsigned int type) const {
     if (type != 0x0116dd1bu) return B_00c41d00::Get34b(type);
@@ -3055,12 +3058,12 @@ void LocoPart_s00c4_21b0::SetLocomotion(RefObj3* q) {
 // @ 0x00c45b80
 struct O_00c45b80 { virtual void d0();virtual void d1();virtual void d2();virtual void d3();virtual void d4();virtual void d5();virtual void d6();virtual void d7();virtual void d8(); virtual bool vf(unsigned id, Rec** out); };
 struct cSPMissionMultiDelivery_s00c4_5b80 { char pad[0x180]; O_00c45b80* m; float ReadMinRange(); };
-float cSPMissionMultiDelivery_s00c4_5b80::ReadMinRange() { float r = 0.0f; O_00c45b80* o = m; if (o) { Rec* p; if (o->vf(0x17706bf8u, &p) && p->t == 13) r = *ExtF(); } return r; }
+float cSPMissionMultiDelivery_s00c4_5b80::ReadMinRange() { float r = 0.0f; O_00c45b80* o = m; if (o) { Rec* p; if (o->vf(0x17706bf8u, &p) && p->t == 13) r = *((EA::Variant*)p)->GetFloat(); } return r; }
 
 // @ 0x00c45bd0
 struct O_00c45bd0 { virtual void d0();virtual void d1();virtual void d2();virtual void d3();virtual void d4();virtual void d5();virtual void d6();virtual void d7();virtual void d8(); virtual bool vf(unsigned id, Rec** out); };
 struct cSPMissionMultiDelivery_s00c4_5bd0 { char pad[0x180]; O_00c45bd0* m; float ReadMaxRange(); };
-float cSPMissionMultiDelivery_s00c4_5bd0::ReadMaxRange() { float r = 0.0f; O_00c45bd0* o = m; if (o) { Rec* p; if (o->vf(0x1f707856u, &p) && p->t == 13) r = *ExtF(); } return r; }
+float cSPMissionMultiDelivery_s00c4_5bd0::ReadMaxRange() { float r = 0.0f; O_00c45bd0* o = m; if (o) { Rec* p; if (o->vf(0x1f707856u, &p) && p->t == 13) r = *((EA::Variant*)p)->GetFloat(); } return r; }
 
 // @ 0x00c45c20
 struct H_00c45c20 { unsigned int pad[96]; QObj* p;
@@ -3068,7 +3071,7 @@ struct H_00c45c20 { unsigned int pad[96]; QObj* p;
 };
 unsigned int H_00c45c20::f() {
     unsigned int r0 = 0; Rec3* r; QObj* o = p;
-    if (o && o->q9(0x1f707858u, &r) && r->type == 9) r0 = *GetterX();
+    if (o && o->q9(0x1f707858u, &r) && r->type == 9) r0 = *((EA::Variant*)r)->GetInt();
     return r0;
 }
 
@@ -3090,8 +3093,8 @@ void __stdcall FUN_00c47cc0(int);
 void FUN_00c485e0() { FUN_00c47cc0(5); }
 
 // @ 0x00c48e50
-struct SpUIntVector { unsigned* b; unsigned* e; unsigned* c; void ins(unsigned*, const unsigned&);
-  void push_back(const unsigned& x) { if (e < c) { ::new((void*)e++) unsigned(x); } else ins(e, x); } };
+struct SpUIntVector { unsigned* b; unsigned* e; unsigned* c; void DoInsertValue(unsigned*, const unsigned&);
+  void push_back(const unsigned& x) { if (e < c) { ::new((void*)e++) unsigned(x); } else DoInsertValue(e, x); } };
 struct O_00c48e50 { char pad[308]; SpUIntVector v; void push(unsigned x); };
 void O_00c48e50::push(unsigned x) { v.push_back(x); }
 
@@ -3373,7 +3376,6 @@ bool FUN_00c87630(VSink* s, VObj3** pp) {
 }
 
 // @ 0x00c884f0
-struct cSpatialObject_s00c8_84f0 { void* Cast_00c884f0(unsigned int type) const; };
 void* cSpatialObject_s00c8_84f0::Cast_00c884f0(unsigned int type) const {
     if (type == 0x01186577u) return (void*)this;
     else if (type == 0x07bbc4ffu) return (void*)this;
@@ -3386,9 +3388,8 @@ bool cSpatialObjectData::IsActive() { return *(int*)((char*)this + 192) != *(int
 
 // @ 0x00c88b00
 extern const char g_0157a1f8;
-struct R_00c88b00 { R_00c88b00(void* o, const void* d, const wchar_t* n); bool Read(void* x); unsigned int pad[645]; };
 struct SpatialObjPart { void Read(Strm* x); };
-void SpatialObjPart::Read(Strm* x) { unsigned int l; void* o = x->v8()->v6(); ScopeInit(o, &l, 1, 0); R_00c88b00 r(this, &g_0157a1f8, ((const wchar_t*)0x01a80d26)); r.Read(x); }
+void SpatialObjPart::Read(Strm* x) { unsigned int l; void* o = x->v8()->v6(); EA::IO::ReadInt32((EA::IO::IStream*)o, (int*)&l, 1, 0); SP::cVarListSerializer r(this, (SP::cDataSerializerGeneric*)&g_0157a1f8, 0x01a80d26); r.Serialize(*(SP::cIObjectDatabaseIStream*)x); }
 
 // @ 0x00c8b360
 struct M_00c8b360_005c65e0 { void FUN_005c65e0(); };
@@ -3401,12 +3402,13 @@ struct EditObj { char pad[72]; M_00c8b370_00989360* p; void Active(); };
 void EditObj::Active() { ((SP::cStarRecord*)p)->GetStarterWorldID(); }
 
 // @ 0x00c8b540
-struct M_00c8b540_00bb9de0 { void FUN_00bb9de0(); };
+namespace n00bb9950 { struct String16; struct cStarRecord { String16* EnsureName(); }; }   // _at_00bb0000.cpp
+struct M_00c8b540_00bb9de0 { __forceinline void FUN_00bb9de0() { ((n00bb9950::cStarRecord*)this)->EnsureName(); } };
 struct Obj48 { char pad[72]; M_00c8b540_00bb9de0* p; void GetName(); };
 void Obj48::GetName() { p->FUN_00bb9de0(); }
 
 // @ 0x00c8b550
-struct M_00c8b550_00801920 { void FUN_00801920(); };
+struct M_00c8b550_00801920 { __forceinline void FUN_00801920() { ((C_00801920*)this)->Get(); } };
 struct cStar_s00c8_5a30 { char pad[72]; M_00c8b550_00801920* p; void GetType(); };
 void cStar_s00c8_5a30::GetType() { p->FUN_00801920(); }
 
@@ -3889,8 +3891,8 @@ void cVehicle_s00dc_4d00::SetTarget(RefObj4* q) {
 }
 
 // @ 0x00dd1230
-extern unsigned char g_015a2911;
-extern "C" unsigned char FUN_00dd1230() throw(...) { return g_015a2911; }
+namespace SP { extern bool gbBanModeActive; }   // 0x015a2911
+extern "C" unsigned char FUN_00dd1230() throw(...) { return SP::gbBanModeActive; }
 
 // @ 0x00dd1ca0
 extern char g_016a0810;
@@ -3928,8 +3930,8 @@ void* FUN_00e06770(VObj* const& p) {
 }
 
 // @ 0x00e09540
-extern unsigned char g_015a4bd5;
-extern "C" unsigned char FUN_00e09540() throw(...) { return g_015a4bd5; }
+extern bool g_bSpyglassActive;   // 0x015a4bd5
+extern "C" unsigned char FUN_00e09540() throw(...) { return g_bSpyglassActive; }
 
 // @ 0x00e09c80
 struct S_00e09c80 { char pad[24]; struct E { char b[4]; } *mBegin; E *mEnd; int Count() const; };
@@ -3969,7 +3971,7 @@ struct SyncPosse_s00e2_1950 { char pad[0x1e5]; bool field; void SetField1e5(bool
 void SyncPosse_s00e2_1950::SetField1e5(bool a0) { field = a0; }
 
 // @ 0x00e31160
-struct M_00e31160_00810590 { void FUN_00810590(int a0); };
+struct M_00e31160_00810590 { __forceinline void FUN_00810590(int a0) { ((cSPUILayout*)this)->SetVisibility((bool&)a0); } };
 struct ModeStrategy { char pad[12]; M_00e31160_00810590* p; void SetFlag(int a0); };
 void ModeStrategy::SetFlag(int a0) { if (p) p->FUN_00810590(a0); }
 
@@ -3996,7 +3998,7 @@ extern "C" void* FUN_00e34f10(VObj* p) throw(...) {
 }
 
 // @ 0x00e352b0
-struct M_00e352b0_00e2a6c0 { void FUN_00e2a6c0(); };
+struct M_00e352b0_00e2a6c0 { __forceinline void FUN_00e2a6c0() { ((cSPUIRolloverRelationship*)this)->HideRelationshipRollover(); } };
 struct cAssetView_s00e3_52b0 { char pad[24]; M_00e352b0_00e2a6c0* p; void HideRelationship(); };
 void cAssetView_s00e3_52b0::HideRelationship() { p->FUN_00e2a6c0(); }
 
@@ -4037,8 +4039,9 @@ struct Thiscall_s00ea_d820 { bool FUN_00ead820(); };
 bool Thiscall_s00ea_d820::FUN_00ead820() { return *(int*)((char*)this + 252) != *(int*)((char*)this + 236); }
 
 // @ 0x00eb0230
+struct V { void ins(unsigned int* pos, unsigned int n, const unsigned int& value); };   // SPAudioPlayerCityMusic.cpp
 struct V_00eb0230 { unsigned* b; unsigned* e; unsigned* c;
- void fill(unsigned* pos, unsigned n, const unsigned& v); void FUN_00eb0230(unsigned n); };
+ __forceinline void fill(unsigned* pos, unsigned n, const unsigned& value) { ((V*)this)->ins(pos, n, value); } void FUN_00eb0230(unsigned n); };
 void V_00eb0230::FUN_00eb0230(unsigned n) {
   unsigned sz = (unsigned)(e - b);
   if (n > sz) { unsigned v = 0; fill(e, n - sz, v); }
@@ -4183,7 +4186,9 @@ struct ItemObj_s00ff_03c0 { char pad[0x3c]; float field; void SetValue(float a0)
 void ItemObj_s00ff_03c0::SetValue(float a0) { field = a0; }
 
 // @ 0x00ff2d20
-struct V_00ff2d20 { unsigned* b; unsigned* e; unsigned* c; void ins(unsigned*, const unsigned&);
+struct V_00ff2d20 { unsigned* b; unsigned* e; unsigned* c;
+    __forceinline void ins(unsigned* pos, const unsigned& value) { ((S96600*)this)->fn(pos, (unsigned*)&value); }
+   
   void push_back(const unsigned& x) { if (e < c) { ::new((void*)e++) unsigned(x); } else ins(e, x); } };
 struct O_00ff2d20 { char pad[40]; V_00ff2d20 v; void push(unsigned x); };
 void O_00ff2d20::push(unsigned x) { v.push_back(x); }
@@ -4264,7 +4269,9 @@ void* cUFOSimulator_s00ff_c320::GetPlayerShip() { return field; }
 void __fastcall FUN_01002be0(char* p) { p[108] = 1; }
 
 // @ 0x01003480
-struct M_01003480_00ff3e80 { void FUN_00ff3e80(); };
+struct cSpaceInventory;
+void __fastcall FUN_00ff3e80(cSpaceInventory*);            // SPPlayerInventory.cpp
+struct M_01003480_00ff3e80 { __forceinline void FUN_00ff3e80() { ::FUN_00ff3e80((cSpaceInventory*)this); } };
 struct cGameNounManager_s0100_3480 { char pad[64]; M_01003480_00ff3e80* p; void Fn3480(); };
 void cGameNounManager_s0100_3480::Fn3480() { if (p) p->FUN_00ff3e80(); }
 
@@ -4313,7 +4320,7 @@ void* FUN_01029790() { return &g_015b749c; }
 // @ 0x0102ff00
 struct O_0102ff00 { virtual void d0();virtual void d1();virtual void d2();virtual void d3();virtual void d4();virtual void d5();virtual void d6();virtual void d7();virtual void d8(); virtual bool vf(unsigned id, Rec** out); };
 struct cSpaceEconomyTuning_s0102_ff00 { char pad[0x8]; O_0102ff00* m; int GetMaxCargo(); };
-int cSpaceEconomyTuning_s0102_ff00::GetMaxCargo() { int r = 99; O_0102ff00* o = m; if (o) { Rec* p; if (o->vf(0x0480bc3du, &p) && p->t == 9) r = *ExtI(); } return r; }
+int cSpaceEconomyTuning_s0102_ff00::GetMaxCargo() { int r = 99; O_0102ff00* o = m; if (o) { Rec* p; if (o->vf(0x0480bc3du, &p) && p->t == 9) r = *((EA::Variant*)p)->GetInt(); } return r; }
 
 // @ 0x01030e40
 extern "C" void* FUN_01030e40(VObj* p) throw(...) {

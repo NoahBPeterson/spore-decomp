@@ -86,35 +86,7 @@ void* binop1_plus_new(float f);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void binop1_plus_bang(void* x);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop1_plus_float(void* x, float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 void* binop1_minus_new(float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop1_minus_bang(void* x);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop1_minus_float(void* x, float f);
 }
 }
 }
@@ -128,35 +100,7 @@ void* binop1_times_new(float f);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void binop1_times_bang(void* x);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop1_times_float(void* x, float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 void* binop1_div_new(float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop1_div_bang(void* x);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop1_div_float(void* x, float f);
 }
 }
 }
@@ -170,35 +114,7 @@ void* binop1_pow_new(float f);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void binop1_pow_bang(void* x);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop1_pow_float(void* x, float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 void* binop1_max_new(float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop1_max_bang(void* x);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop1_max_float(void* x, float f);
 }
 }
 }
@@ -212,35 +128,7 @@ void* binop1_min_new(float f);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void binop1_min_bang(void* x);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop1_min_float(void* x, float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 void* binop2_ee_new(float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop2_ee_bang(void* x);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop2_ee_float(void* x, float f);
 }
 }
 }
@@ -254,35 +142,7 @@ void* binop2_ne_new(float f);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void binop2_ne_bang(void* x);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop2_ne_float(void* x, float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 void* binop2_gt_new(float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop2_gt_bang(void* x);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop2_gt_float(void* x, float f);
 }
 }
 }
@@ -338,35 +198,7 @@ void* binop2_le_new(float f);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void binop2_le_bang(void* x);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop2_le_float(void* x, float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 void* binop3_ba_new(float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop3_ba_bang(void* x);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop3_ba_float(void* x, float f);
 }
 }
 }
@@ -401,20 +233,6 @@ void* binop3_bo_new(float f);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void binop3_bo_bang(void* x);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop3_bo_float(void* x, float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 void* binop3_lo_new(float f);
 }
 }
@@ -443,35 +261,7 @@ void* binop3_ls_new(float f);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void binop3_ls_bang(void* x);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop3_ls_float(void* x, float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 void* binop3_rs_new(float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop3_rs_bang(void* x);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop3_rs_float(void* x, float f);
 }
 }
 }
@@ -485,20 +275,6 @@ void* binop3_pc_new(float f);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void binop3_pc_bang(void* x);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop3_pc_float(void* x, float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 void* binop3_mod_new(float f);
 }
 }
@@ -506,77 +282,7 @@ void* binop3_mod_new(float f);
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void binop3_mod_bang(void* x);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop3_mod_float(void* x, float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 void* binop3_div_new(float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop3_div_bang(void* x);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void binop3_div_float(void* x, float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void* sin_new();
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void sin_float(void* x, float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void* cos_new();
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void cos_float(void* x, float f);
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void* tan_new();
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-void tan_float(void* x, float f);
 }
 }
 }
@@ -884,11 +590,11 @@ t_class* abs_class;            // 0x167557c
 namespace EA {
 namespace Audio {
 namespace Eapd {
-#define BINOP(cls, name, pfx, help)                                                          \
-    cls = class_new(gensym(name), (void*)pfx##_new, 0, 0x30, 0, A_DEFFLOAT, A_NULL); \
+#define BINOP(cls, name, factory, bang, setter, help)                                                          \
+    cls = class_new(gensym(name), (void*)factory, 0, 0x30, 0, A_DEFFLOAT, A_NULL); \
     ok &= (cls != 0);                                                                        \
-    ok &= FUN_00a47f10((S_00a47f10*)cls, (void*)pfx##_bang);                                             \
-    ok &= FUN_00a47f30((S_00a47f30*)cls, (void*)pfx##_float);                                         \
+    ok &= FUN_00a47f10((S_00a47f10*)cls, (void*)bang);                                             \
+    ok &= FUN_00a47f30((S_00a47f30*)cls, (void*)setter);                                         \
     class_sethelpsymbol(cls, help);
 }
 }
@@ -896,10 +602,10 @@ namespace Eapd {
 namespace EA {
 namespace Audio {
 namespace Eapd {
-#define MATHOP(cls, name, pfx, size)                                                         \
-    cls = class_new(gensym(name), (void*)pfx##_new, 0, size, 0, A_NULL); \
+#define MATHOP(cls, name, factory, setter, size)                                                          \
+    cls = class_new(gensym(name), (void*)factory, 0, size, 0, A_NULL); \
     ok &= (cls != 0);                                                                        \
-    ok &= FUN_00a47f30((S_00a47f30*)cls, (void*)pfx##_float);                                         \
+    ok &= FUN_00a47f30((S_00a47f30*)cls, (void*)setter);                                         \
     class_sethelpsymbol(cls, math_sym);
 }
 }
@@ -933,6 +639,58 @@ bool clip_setup()
 }
 }}}  // namespace EA::Audio::Eapd
 
+// The float operator and compare/math node methods, defined in _at_00a50000.cpp.
+namespace port_00a53f90 {
+struct FAtom;
+void add_bang(FAtom* x);
+void add_float(FAtom* x, float f);
+void sub_bang(FAtom* x);
+void sub_float(FAtom* x, float f);
+void mul_bang(FAtom* x);
+void mul_float(FAtom* x, float f);
+void div_bang(FAtom* x);
+void div_float(FAtom* x, float f);
+void pow_bang(FAtom* x);
+void pow_float(FAtom* x, float f);
+void max_bang(FAtom* x);
+void max_float(FAtom* x, float f);
+void min_bang(FAtom* x);
+void min_float(FAtom* x, float f);
+}
+namespace port_00a550e0 {
+struct tOutNode;
+void getEq(tOutNode* n);
+void setEq(tOutNode* n, float v);
+void getNe(tOutNode* n);
+void setNe(tOutNode* n, float v);
+void getGt(tOutNode* n);
+void setGt(tOutNode* n, float v);
+void getLe(tOutNode* n);
+void setLe(tOutNode* n, float v);
+void getBitAnd(tOutNode* n);
+void setBitAnd(tOutNode* n, float v);
+void getBitOr(tOutNode* n);
+void setBitOr(tOutNode* n, float v);
+void getShl(tOutNode* n);
+void setShl(tOutNode* n, float v);
+void getShr(tOutNode* n);
+void setShr(tOutNode* n, float v);
+void getMod(tOutNode* n);
+void setMod(tOutNode* n, float v);
+void getFmod(tOutNode* n);
+void setFmod(tOutNode* n, float v);
+void getIntDiv(tOutNode* n);
+void setIntDiv(tOutNode* n, float v);
+int spSinClassFactory();
+void spSinPerform(tOutNode* n, float v);
+int spCosClassFactory();
+void spCosPerform(tOutNode* n, float v);
+int spTanClassFactory();
+void spTanPerform(tOutNode* n, float v);
+}
+namespace FloatMathOps = port_00a53f90;
+namespace FloatNodeOps = port_00a550e0;
+
 // @ 0x00a569c0
 namespace EA {
 namespace Audio {
@@ -943,31 +701,31 @@ bool x_arithmetic_setup()
     // object's other source files (_at_00a60000.cpp, _at_00a00000.cpp); the slice declares them at file scope,
     // which the module TU's preamble drops, so they are declared here (rewrite.py items are dropped unless a
     // function qualifies the name).
-    void* binop1_plus_new(float f);  void binop1_plus_bang(void* x);  void binop1_plus_float(void* x, float f);
-    void* binop1_minus_new(float f); void binop1_minus_bang(void* x); void binop1_minus_float(void* x, float f);
-    void* binop1_times_new(float f); void binop1_times_bang(void* x); void binop1_times_float(void* x, float f);
-    void* binop1_div_new(float f);   void binop1_div_bang(void* x);   void binop1_div_float(void* x, float f);
-    void* binop1_pow_new(float f);   void binop1_pow_bang(void* x);   void binop1_pow_float(void* x, float f);
-    void* binop1_max_new(float f);   void binop1_max_bang(void* x);   void binop1_max_float(void* x, float f);
-    void* binop1_min_new(float f);   void binop1_min_bang(void* x);   void binop1_min_float(void* x, float f);
-    void* binop2_ee_new(float f);    void binop2_ee_bang(void* x);    void binop2_ee_float(void* x, float f);
-    void* binop2_ne_new(float f);    void binop2_ne_bang(void* x);    void binop2_ne_float(void* x, float f);
-    void* binop2_gt_new(float f);    void binop2_gt_bang(void* x);    void binop2_gt_float(void* x, float f);
+    void* binop1_plus_new(float f);
+    void* binop1_minus_new(float f);
+    void* binop1_times_new(float f);
+    void* binop1_div_new(float f);
+    void* binop1_pow_new(float f);
+    void* binop1_max_new(float f);
+    void* binop1_min_new(float f);
+    void* binop2_ee_new(float f);
+    void* binop2_ne_new(float f);
+    void* binop2_gt_new(float f);
     void* binop2_lt_new(float f);    void binop2_lt_bang(void* x);    void binop2_lt_float(void* x, float f);
     void* binop2_ge_new(float f);    void binop2_ge_bang(void* x);    void binop2_ge_float(void* x, float f);
-    void* binop2_le_new(float f);    void binop2_le_bang(void* x);    void binop2_le_float(void* x, float f);
-    void* binop3_ba_new(float f);    void binop3_ba_bang(void* x);    void binop3_ba_float(void* x, float f);
+    void* binop2_le_new(float f);
+    void* binop3_ba_new(float f);
     void* binop3_la_new(float f);    void binop3_la_bang(void* x);    void binop3_la_float(void* x, float f);
-    void* binop3_bo_new(float f);    void binop3_bo_bang(void* x);    void binop3_bo_float(void* x, float f);
+    void* binop3_bo_new(float f);
     void* binop3_lo_new(float f);    void binop3_lo_bang(void* x);    void binop3_lo_float(void* x, float f);
-    void* binop3_ls_new(float f);    void binop3_ls_bang(void* x);    void binop3_ls_float(void* x, float f);
-    void* binop3_rs_new(float f);    void binop3_rs_bang(void* x);    void binop3_rs_float(void* x, float f);
-    void* binop3_pc_new(float f);    void binop3_pc_bang(void* x);    void binop3_pc_float(void* x, float f);
-    void* binop3_mod_new(float f);   void binop3_mod_bang(void* x);   void binop3_mod_float(void* x, float f);
-    void* binop3_div_new(float f);   void binop3_div_bang(void* x);   void binop3_div_float(void* x, float f);
-    void* sin_new();    void sin_float(void* x, float f);
-    void* cos_new();    void cos_float(void* x, float f);
-    void* tan_new();    void tan_float(void* x, float f);
+    void* binop3_ls_new(float f);
+    void* binop3_rs_new(float f);
+    void* binop3_pc_new(float f);
+    void* binop3_mod_new(float f);
+    void* binop3_div_new(float f);
+
+
+
     void* atan_new();   void atan_float(void* x, float f);
     void* atan2_new();  void atan2_float(void* x, float f);
     void* sqrt_new();   void sqrt_float(void* x, float f);
@@ -979,40 +737,40 @@ bool x_arithmetic_setup()
     t_symret math_sym = gensym("math");
     bool ok = true;
 
-    BINOP(binop1_plus_class,  "+",   binop1_plus,  binop1_sym)
-    BINOP(binop1_minus_class, "-",   binop1_minus, binop1_sym)
-    BINOP(binop1_times_class, "*",   binop1_times, binop1_sym)
-    BINOP(binop1_div_class,   "/",   binop1_div,   binop1_sym)
-    BINOP(binop1_pow_class,   "pow", binop1_pow,   binop1_sym)
-    BINOP(binop1_max_class,   "max", binop1_max,   binop1_sym)
-    BINOP(binop1_min_class,   "min", binop1_min,   binop1_sym)
+    BINOP(binop1_plus_class, "+", binop1_plus_new, FloatMathOps::add_bang, FloatMathOps::add_float, binop1_sym)
+    BINOP(binop1_minus_class, "-", binop1_minus_new, FloatMathOps::sub_bang, FloatMathOps::sub_float, binop1_sym)
+    BINOP(binop1_times_class, "*", binop1_times_new, FloatMathOps::mul_bang, FloatMathOps::mul_float, binop1_sym)
+    BINOP(binop1_div_class, "/", binop1_div_new, FloatMathOps::div_bang, FloatMathOps::div_float, binop1_sym)
+    BINOP(binop1_pow_class, "pow", binop1_pow_new, FloatMathOps::pow_bang, FloatMathOps::pow_float, binop1_sym)
+    BINOP(binop1_max_class, "max", binop1_max_new, FloatMathOps::max_bang, FloatMathOps::max_float, binop1_sym)
+    BINOP(binop1_min_class, "min", binop1_min_new, FloatMathOps::min_bang, FloatMathOps::min_float, binop1_sym)
 
-    BINOP(binop2_ee_class, "==", binop2_ee, binop23_sym)
-    BINOP(binop2_ne_class, "!=", binop2_ne, binop23_sym)
-    BINOP(binop2_gt_class, ">",  binop2_gt, binop23_sym)
-    BINOP(binop2_lt_class, "<",  binop2_lt, binop23_sym)
-    BINOP(binop2_ge_class, ">=", binop2_ge, binop23_sym)
-    BINOP(binop2_le_class, "<=", binop2_le, binop23_sym)
+    BINOP(binop2_ee_class, "==", binop2_ee_new, FloatNodeOps::getEq, FloatNodeOps::setEq, binop23_sym)
+    BINOP(binop2_ne_class, "!=", binop2_ne_new, FloatNodeOps::getNe, FloatNodeOps::setNe, binop23_sym)
+    BINOP(binop2_gt_class, ">", binop2_gt_new, FloatNodeOps::getGt, FloatNodeOps::setGt, binop23_sym)
+    BINOP(binop2_lt_class, "<", binop2_lt_new, binop2_lt_bang, binop2_lt_float, binop23_sym)
+    BINOP(binop2_ge_class, ">=", binop2_ge_new, binop2_ge_bang, binop2_ge_float, binop23_sym)
+    BINOP(binop2_le_class, "<=", binop2_le_new, FloatNodeOps::getLe, FloatNodeOps::setLe, binop23_sym)
 
-    BINOP(binop3_ba_class,  "&",   binop3_ba,  binop23_sym)
-    BINOP(binop3_la_class,  "&&",  binop3_la,  binop23_sym)
-    BINOP(binop3_bo_class,  "|",   binop3_bo,  binop23_sym)
-    BINOP(binop3_lo_class,  "||",  binop3_lo,  binop23_sym)
-    BINOP(binop3_ls_class,  "<<",  binop3_ls,  binop23_sym)
-    BINOP(binop3_rs_class,  ">>",  binop3_rs,  binop23_sym)
-    BINOP(binop3_pc_class,  "%",   binop3_pc,  binop23_sym)
-    BINOP(binop3_mod_class, "mod", binop3_mod, binop23_sym)
-    BINOP(binop3_div_class, "div", binop3_div, binop23_sym)
+    BINOP(binop3_ba_class, "&", binop3_ba_new, FloatNodeOps::getBitAnd, FloatNodeOps::setBitAnd, binop23_sym)
+    BINOP(binop3_la_class, "&&", binop3_la_new, binop3_la_bang, binop3_la_float, binop23_sym)
+    BINOP(binop3_bo_class, "|", binop3_bo_new, FloatNodeOps::getBitOr, FloatNodeOps::setBitOr, binop23_sym)
+    BINOP(binop3_lo_class, "||", binop3_lo_new, binop3_lo_bang, binop3_lo_float, binop23_sym)
+    BINOP(binop3_ls_class, "<<", binop3_ls_new, FloatNodeOps::getShl, FloatNodeOps::setShl, binop23_sym)
+    BINOP(binop3_rs_class, ">>", binop3_rs_new, FloatNodeOps::getShr, FloatNodeOps::setShr, binop23_sym)
+    BINOP(binop3_pc_class, "%", binop3_pc_new, FloatNodeOps::getMod, FloatNodeOps::setMod, binop23_sym)
+    BINOP(binop3_mod_class, "mod", binop3_mod_new, FloatNodeOps::getFmod, FloatNodeOps::setFmod, binop23_sym)
+    BINOP(binop3_div_class, "div", binop3_div_new, FloatNodeOps::getIntDiv, FloatNodeOps::setIntDiv, binop23_sym)
 
-    MATHOP(sin_class,   "sin",   sin,   0x28)
-    MATHOP(cos_class,   "cos",   cos,   0x28)
-    MATHOP(tan_class,   "tan",   tan,   0x28)
-    MATHOP(atan_class,  "atan",  atan,  0x28)
-    MATHOP(atan2_class, "atan2", atan2, 0x2c)
-    MATHOP(sqrt_class,  "sqrt",  sqrt,  0x28)
-    MATHOP(log_class,   "log",   log,   0x28)
-    MATHOP(exp_class,   "exp",   exp,   0x28)
-    MATHOP(abs_class,   "abs",   abs,   0x28)
+    MATHOP(sin_class, "sin", FloatNodeOps::spSinClassFactory, FloatNodeOps::spSinPerform, 0x28)
+    MATHOP(cos_class, "cos", FloatNodeOps::spCosClassFactory, FloatNodeOps::spCosPerform, 0x28)
+    MATHOP(tan_class, "tan", FloatNodeOps::spTanClassFactory, FloatNodeOps::spTanPerform, 0x28)
+    MATHOP(atan_class, "atan", atan_new, atan_float, 0x28)
+    MATHOP(atan2_class, "atan2", atan2_new, atan2_float, 0x2c)
+    MATHOP(sqrt_class, "sqrt", sqrt_new, sqrt_float, 0x28)
+    MATHOP(log_class, "log", log_new, log_float, 0x28)
+    MATHOP(exp_class, "exp", exp_new, exp_float, 0x28)
+    MATHOP(abs_class, "abs", abs_new, abs_float, 0x28)
 
     ok &= clip_setup();
     return ok;

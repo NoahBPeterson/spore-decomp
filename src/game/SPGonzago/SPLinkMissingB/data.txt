@@ -1,0 +1,3 @@
+0167a60c g_SimSingleton
+0168aa6c g_editorSim
+0157a1f8 gInteractableSpatialSerializerList

@@ -113,14 +113,6 @@ __declspec(noinline) EntityRange_8e5480 Fn8e5480(const Ent8e5410* first, const E
     return EntityRange_8e5480(first, first);
 }
 
-struct EntityDef_8e5580 { const wchar_t* mpName; wchar_t mValue; };
-struct EntityRange_8e5580 {
-    EntityDef_8e5580* first;
-    EntityDef_8e5580* second;
-    EntityRange_8e5580() {}
-    EntityRange_8e5580(const EntityRange_8e5580& o) : first(o.first), second(o.second) {}
-};
-extern EntityRange_8e5580 __cdecl EqualRange_8e5480(const void* first, const void* last, const wchar_t* const& value);
 
 // @ 0x008e5580
 namespace EA {
@@ -131,8 +123,9 @@ wchar_t LookupStandardHTMLEntity(wchar_t const * entity)
     union { int i; wchar_t w; } zero;
     zero.i = 0;
     const wchar_t* key = entity;
-    EntityRange_8e5580 result = EqualRange_8e5480(gEntityTable, gEntityNumbers, key);
-    const wchar_t* p = (result.first + 1 == result.second) ? &result.first->mValue : &zero.w;
+    EntityRange_8e5480 result = Fn8e5480((const Ent8e5410*)gEntityTable, (const Ent8e5410*)gEntityNumbers,
+                                         (const wchar16* const&)key);
+    const wchar_t* p = (result.first + 1 == result.second) ? (const wchar_t*)&result.first->val : &zero.w;
     return *p;
 }
 }

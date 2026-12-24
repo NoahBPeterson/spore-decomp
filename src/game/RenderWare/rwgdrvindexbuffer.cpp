@@ -10,18 +10,32 @@ typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef signed   int   i32;
 
-// small custom pool allocator (thiscall members; ECX = pool)
-struct Allocator {
-  void* FUN_011fd610();             // 0x011fd610
-  void  FUN_011fd530(u32 a, u32 b); // 0x011fd530
-  void  FUN_011fd5d0();             // 0x011fd5d0
-  void  FUN_011fd6b0(void* p);      // 0x011fd6b0
+// small custom pool allocator (thiscall members; ECX = pool), defined in _at_011f0000.cpp
+class MemBlock {
+public:
+    u32   m_width;      // +0x00 element stride
+    u32   m_capacity;   // +0x04
+    void* m_base;       // +0x08
+    u32   m_count;      // +0x0c
+    void* m_tail;       // +0x10
+    int  Init(u32 width, u32 capacity);   // 0x011fd530
+    void Deinit();                        // 0x011fd5d0
+    void Free(void* p);                   // 0x011fd6b0
 };
+struct Allocator : MemBlock {
+    void* FUN_011fd610();                 // 0x011fd610
+};
+
+class RWSpanPool : public MemBlock {
+public:
+    void* Alloc();                  // 0x011fd610
+};
+
+extern RWSpanPool g_poolTree;
 
 // ------------------------------------------------------------------ globals
 struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
 extern u32   g_idxFreeHead;         // 0x0170a798
-extern Allocator g_pool_7a0;        // 0x0170a7a0
 extern Allocator g_pool_7b4;        // 0x0170a7b4
 extern Allocator g_pool_7c8;        // 0x0170a7c8
 extern u32   g_idxGrowSize;         // 0x015d07c8
@@ -229,10 +243,10 @@ u32 FUN_011f5220(void)
 {
   if (g_vtxInited != 0)
     return 0;
-  g_pool_6e4.FUN_011fd530(0x10, 0x10);
+  g_pool_6e4.Init(0x10, 0x10);
   g_vtxPoolHead = 0;
-  g_pool_6bc.FUN_011fd530(0x14, 100);
-  g_pool_6d0.FUN_011fd530(8, 100);
+  g_pool_6bc.Init(0x14, 100);
+  g_pool_6d0.Init(8, 100);
   return 1;
 }
 
@@ -259,23 +273,23 @@ void FUN_011f5270(void)
   while (g_vtxPoolHead != 0) {
     while (((Pool*)g_vtxPoolHead)->chunks != 0) {
       Chunk* next = ((Pool*)g_vtxPoolHead)->chunks->next;
-      g_pool_6bc.FUN_011fd6b0(((Pool*)g_vtxPoolHead)->chunks);
+      g_pool_6bc.Free(((Pool*)g_vtxPoolHead)->chunks);
       ((Pool*)g_vtxPoolHead)->chunks = next;
     }
     while (((Pool*)g_vtxPoolHead)->items != 0) {
       Item* next = ((Pool*)g_vtxPoolHead)->items->next;
       if (((Pool*)g_vtxPoolHead)->items->object != 0)
         (*(int(__stdcall**)(void*))(*(u32*)((Pool*)g_vtxPoolHead)->items->object + 8))(((Pool*)g_vtxPoolHead)->items->object);
-      g_pool_6d0.FUN_011fd6b0(((Pool*)g_vtxPoolHead)->items);
+      g_pool_6d0.Free(((Pool*)g_vtxPoolHead)->items);
       ((Pool*)g_vtxPoolHead)->items = next;
     }
     Pool* next = ((Pool*)g_vtxPoolHead)->next;
-    g_pool_6e4.FUN_011fd6b0((void*)g_vtxPoolHead);
+    g_pool_6e4.Free((void*)g_vtxPoolHead);
     g_vtxPoolHead = (u32)next;
   }
-  g_pool_6d0.FUN_011fd5d0();
-  g_pool_6bc.FUN_011fd5d0();
-  g_pool_6e4.FUN_011fd5d0();
+  g_pool_6d0.Deinit();
+  g_pool_6bc.Deinit();
+  g_pool_6e4.Deinit();
 }
 
 // Declarations the functions below use (from _at_011f0000.cpp).
@@ -329,7 +343,7 @@ int FUN_011f5330(u32 stride, u32 usage, u32 size, int shared, u32* out, u32* bas
     hr = (*(int(__stdcall**)(void*, u32, u32, u32, u32, void*, u32))(*(u32*)(*(void**)&g_d3dDevice) + 0x68))
            ((*(void**)&g_d3dDevice), range->mSize, usage, 0, 1, &range->mBuffer, 0);
     if (hr < 0) {
-      g_pool_6bc.FUN_011fd6b0(range);
+      g_pool_6bc.Free(range);
       return hr;
     }
     range->mPrev = 0;
@@ -356,7 +370,7 @@ int FUN_011f5330(u32 stride, u32 usage, u32 size, int shared, u32* out, u32* bas
       range->mNext->mPrev = range->mPrev;
     if (range == pool->mRanges)
       pool->mRanges = range->mNext;
-    g_pool_6bc.FUN_011fd6b0(range);
+    g_pool_6bc.Free(range);
   }
   return hr;
 }
@@ -415,7 +429,7 @@ void FUN_011f5500(u32 stride, u32 usage, u32 length, u32 buffer, u32 offset)
             merged->mNext->mPrev = merged->mPrev;
         if (merged == pool->mRanges)
             pool->mRanges = merged->mNext;
-        g_pool_6bc.FUN_011fd6b0(merged);
+        g_pool_6bc.Free(merged);
     }
 }
 
@@ -445,11 +459,8 @@ extern "C" unsigned char g_0170a748[];
 
 extern "C" unsigned char g_0170a74c[];
 
-extern "C" unsigned char g_0170a754[];
-
-extern "C" unsigned char g_0170a75c[];
-
-struct C_011fd5d0 { void FUN_011fd5d0(); };
+extern u32   g_vtxFreeHead;
+extern Allocator g_pool_75c;
 
 // @ 0x011f5630
 extern "C" void __cdecl FUN_011f5630(void)
@@ -458,8 +469,7 @@ extern "C" void __cdecl FUN_011f5630(void)
     int t1003;
     int t1004;
     int t1005;
-    int t1010;
-    t1001 = (int)((int)(*(int*)g_0170a754));
+    t1001 = (int)((int)g_vtxFreeHead);
     t1003 = (int)((int)0);
     *(int*)g_0170a720 = (int)(t1003);
     *(int*)g_0170a724 = (int)(t1003);
@@ -486,8 +496,7 @@ extern "C" void __cdecl FUN_011f5630(void)
             t1001 = (int)(*(int*)((char*)(t1001) + 16));
         } while (t1001 != t1003);
     }
-    t1010 = (int)((int)g_0170a75c);
-    ((C_011fd5d0*)(t1010))->FUN_011fd5d0();
+    g_pool_75c.Deinit();
     return;
 }
 
@@ -729,7 +738,7 @@ u32 FUN_011f5a40(void)
 {
   if (g_vtxInited2 != 0)
     return 0;
-  g_pool_75c.FUN_011fd530(0x14, 4);
+  g_pool_75c.Init(0x14, 4);
   g_vtxFreeHead = 0;
   if (g_vtxPoolSize == 0)
     return 1;
@@ -758,10 +767,10 @@ u32 FUN_011f5ac0(void)
 {
   if (g_idxInited != 0)
     return 0;
-  g_pool_7b4.FUN_011fd530(0x10, 0x10);
+  g_pool_7b4.Init(0x10, 0x10);
   g_idxFreeHead = 0;
-  g_pool_7a0.FUN_011fd530(0x14, 100);
-  g_pool_7c8.FUN_011fd530(8, 100);
+  g_poolTree.Init(0x14, 100);
+  g_pool_7c8.Init(8, 100);
   return 1;
 }
 
@@ -783,23 +792,23 @@ void FUN_011f5b10(void)
   while (g_idxFormats != 0) {
     while (g_idxFormats->buffers != 0) {
       IdxBuffer* next = g_idxFormats->buffers->next;
-      g_pool_7a0.FUN_011fd6b0(g_idxFormats->buffers);
+      g_poolTree.Free(g_idxFormats->buffers);
       g_idxFormats->buffers = next;
     }
     while (g_idxFormats->locks != 0) {
       IdxLock* next = g_idxFormats->locks->next;
       if (g_idxFormats->locks->obj != 0)
         g_idxFormats->locks->obj->Release();
-      g_pool_7c8.FUN_011fd6b0(g_idxFormats->locks);
+      g_pool_7c8.Free(g_idxFormats->locks);
       g_idxFormats->locks = next;
     }
     IdxFormat* next = g_idxFormats->next;
-    g_pool_7b4.FUN_011fd6b0(g_idxFormats);
+    g_pool_7b4.Free(g_idxFormats);
     g_idxFormats = next;
   }
-  g_pool_7c8.FUN_011fd5d0();
-  g_pool_7a0.FUN_011fd5d0();
-  g_pool_7b4.FUN_011fd5d0();
+  g_pool_7c8.Deinit();
+  g_poolTree.Deinit();
+  g_pool_7b4.Deinit();
 }
 
 // ===================================================================================
@@ -835,7 +844,7 @@ int FUN_011f5bd0(u32 stride, u32 usage, u32 size, int shared, u32* out, u32* bas
     range = 0;
   int hr = 0;
   if (range == 0) {
-    range = (VertexRange_s011f4e90*)g_pool_7a0.FUN_011fd610();
+    range = (VertexRange_s011f4e90*)g_poolTree.Alloc();
     if (range == 0)
       return 0x8007000e;
     range->mOffset = 0;
@@ -848,7 +857,7 @@ int FUN_011f5bd0(u32 stride, u32 usage, u32 size, int shared, u32* out, u32* bas
     hr = (*(int(__stdcall**)(void*, u32, u32, u32, u32, void*, u32))(*(u32*)(*(void**)&g_d3dDevice) + 0x6c))
            ((*(void**)&g_d3dDevice), range->mSize, usage, (stride != 2) + 0x65, 1, &range->mBuffer, 0);
     if (hr < 0) {
-      g_pool_7a0.FUN_011fd6b0(range);
+      g_poolTree.Free(range);
       return hr;
     }
     range->mPrev = 0;
@@ -875,26 +884,13 @@ int FUN_011f5bd0(u32 stride, u32 usage, u32 size, int shared, u32* out, u32* bas
       range->mNext->mPrev = range->mPrev;
     if (range == pool->mRanges)
       pool->mRanges = range->mNext;
-    g_pool_7a0.FUN_011fd6b0(range);
+    g_poolTree.Free(range);
   }
   return hr;
 }
 
 // Declarations the functions below use (from _at_011f0000.cpp).
-class RWSpanPool {
-public:
-    void  Init(int n, int align);   // 0x011fd530
-    void* Alloc();                  // 0x011fd610
-    void  Free(void* p);            // 0x011fd6b0
-    void  Deinit();               // 0x011fd5d0
-    int   mElemSize;                // +0
-    int   mCount;                   // +4
-    void* mBase;                    // +8
-    int   mCap;                     // +0xc
-    void* mFreeList;                // +0x10
-};
 
-extern RWSpanPool g_poolTree;
 
 // tree node used by FUN_011f5db0
 struct TreeNode {
@@ -913,7 +909,6 @@ struct RangeItem {
     RangeItem* prev;              // +0x10
 };
 
-extern TreeNode* g_treeRoot;
 
 // ===========================================================================
 // @ 0x011f5db0
@@ -921,7 +916,7 @@ extern TreeNode* g_treeRoot;
 void FUN_011f5db0(int key0, int key1, int length, int itemKey, int offset)
 {
     TreeNode* node;
-    for (node = g_treeRoot; node != 0; node = node->next) {
+    for (node = (TreeNode*)g_idxFreeHead; node != 0; node = node->next) {
         if (key0 == node->k0 && key1 == node->k1)
             break;
     }
@@ -1048,6 +1043,7 @@ Allocator g_pool_7b4;   // 0x0170a7b4
 u32 g_idxInited;   // 0x0170a7bc
 Allocator g_pool_7c8;   // 0x0170a7c8
 IBNode* g_head[2];   // 0x0170a804
+RWSpanPool g_pool[2];   // 0x0170a848
 extern "C" unsigned char g_0170a720[4] = {0};   // 0x0170a720
 extern "C" unsigned char g_0170a724[4] = {0};   // 0x0170a724
 extern "C" unsigned char g_0170a728[4] = {0};   // 0x0170a728

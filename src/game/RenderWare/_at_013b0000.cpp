@@ -10,10 +10,15 @@
 #endif
 
 // addresses retail relocates here, named so the build relocates them too
-extern "C" void FUN_010c4a20();
-extern "C" void FUN_010c98e0();
-extern "C" void FUN_010cb210();
-extern "C" void FUN_01127830();
+class hkTriangleShape_s010c_44d0;
+struct hkCylinderShape_s010c90a0;
+void hkTriangleShapeCtor(hkTriangleShape_s010c_44d0*);
+void hkCylinderShape_init(hkCylinderShape_s010c90a0*);
+void FUN_010cb210(void*);
+namespace s01126f80 {
+class hkMouseSpringAction_s01126f80;
+void constructMouseSpringAction(hkMouseSpringAction_s01126f80*);
+}
 extern "C" char g_14a3c54[];
 extern "C" char g_14a40c4[];
 extern "C" char g_14a416c[];
@@ -67,16 +72,16 @@ void FUN_013b3650() {
 void FUN_013b3680() { (void)&g_016e42b8; }
 
 // ---- intrusive list registration: node.next = head; head = &node
-struct ListNode; struct ListNode2; struct ListNode3;
-extern ListNode*  g_head;             // 0x016E429C
-extern ListNode2* g_head2;            // 0x016E429C
-extern ListNode3* g_head3;            // 0x016E429C
-struct ListNode  { int id; ListNode*  next; ListNode()  { next = g_head;  g_head = this;  } };
-struct ListNode2 { int id; ListNode2* next; ListNode2() { next = g_head2; g_head2 = this; } };
-struct ListNode3 { int id; ListNode3* next; ListNode3() { next = g_head3; g_head3 = this; } };
-ListNode  g_015b9a3c;
-ListNode2 g_015ba420;
-ListNode3 g_015d0b80;
+struct hkSingletonInitNode_s0107 {
+    int id;
+    hkSingletonInitNode_s0107* m_next;
+    hkSingletonInitNode_s0107();
+};
+extern hkSingletonInitNode_s0107* g_hkSingletonInitList;  // 0x016E429C
+inline hkSingletonInitNode_s0107::hkSingletonInitNode_s0107() { m_next = g_hkSingletonInitList; g_hkSingletonInitList = this; }
+hkSingletonInitNode_s0107 g_015b9a3c;
+hkSingletonInitNode_s0107 g_015ba420;
+hkSingletonInitNode_s0107 g_015d0b80;
 
 // @ 0x013B3510
 void FUN_013b3510() { (void)&g_015b9a3c; }
@@ -125,13 +130,13 @@ hkClass g_016e59b0("hkRagdollConstraintData", &g_016e4930, 0x90,
 struct TypeInfo { const char* name; void (*finish)(void*); const void* vtbl; };
 
 struct __declspec(align(16)) hkShapeCollection { unsigned pad[0x20/4]; hkShapeCollection(); };
-extern TypeInfo g_016e58b0, g_016e58ec, g_016e5c70;
+TypeInfo g_016e58b0, g_016e58ec, g_016e5c70;
 
 // @ 0x013B51D0
 void FUN_013b51d0() {
     hkShapeCollection shape;
     g_016e58b0.name   = "hkTriSampledHeightFieldCollection";
-    g_016e58b0.finish = (void (*)(void*))FUN_010c4a20;
+    g_016e58b0.finish = (void (*)(void*))hkTriangleShapeCtor;
     g_016e58b0.vtbl   = (const void*)g_14a3c54;
     (void)shape;
 }
@@ -139,7 +144,7 @@ void FUN_013b51d0() {
 void FUN_013b5300() {
     hkShapeCollection shape;
     g_016e58ec.name   = "hkConvexPieceMeshShape";
-    g_016e58ec.finish = (void (*)(void*))FUN_010cb210;
+    g_016e58ec.finish = FUN_010cb210;
     g_016e58ec.vtbl   = (const void*)g_14a416c;
     (void)shape;
 }
@@ -148,25 +153,25 @@ struct __declspec(align(16)) hkUnaryAction { unsigned pad[0x48/4]; hkUnaryAction
 void FUN_013b55d0() {
     hkUnaryAction action((void*)0, 0);
     g_016e5c70.name   = "hkMouseSpringAction";
-    g_016e5c70.finish = (void (*)(void*))FUN_01127830;
+    g_016e5c70.finish = (void (*)(void*))s01126f80::constructMouseSpringAction;
     g_016e5c70.vtbl   = (const void*)g_14a6254;
     (void)action;
 }
 // ---- the {name, finishFn, vtable} record the shape registration above fills in
-extern TypeInfo g_016e58e0;
-extern float g_015ba2d8;
+TypeInfo g_016e58e0;
 
 // Havok's RTTI helper: registers the type's name, then reports the current x87 rounding mode.
 extern const char hkCylinderShapeName[];
-extern float FUN_010c9050();
+extern float hkFpuRoundingProbe();
+extern float g_hkFpuRoundingValue;
+extern float const kOne;
 
 // @ 0x013B52D0
 void FUN_013b52d0() {
-    extern const float g_01485720;
-    float probe = FUN_010c9050();
+    float probe = hkFpuRoundingProbe();
     g_016e58e0.name   = hkCylinderShapeName;
-    g_016e58e0.finish = (void (*)(void*))FUN_010c98e0;
-    g_015ba2d8 = g_01485720 - probe;
+    g_016e58e0.finish = (void (*)(void*))hkCylinderShape_init;
+    g_hkFpuRoundingValue = kOne - probe;
     g_016e58e0.vtbl   = (const void*)g_14a40c4;
 }
 
@@ -177,43 +182,44 @@ extern unsigned char g_015ba42d;
 void FUN_013b5c20() { g_015ba42d = (unsigned char)(g_014a7638 == 1); }
 
 extern int FUN_01156530();
-extern int g_016f16f0;
+extern int g_cb_mode;   // 0x016f16f0
 // @ 0x013B5D80
-void FUN_013b5d80() { g_016f16f0 = FUN_01156530(); }
+void FUN_013b5d80() { g_cb_mode = FUN_01156530(); }
 
-extern unsigned char FUN_01170140();
-extern unsigned int g_016f1734, g_016f1840;
+extern bool CpuHasSSE();
+extern "C" int g_compactBlocks;   // 0x016f1734
+namespace rw { namespace audio { namespace core { extern int g_floatPath; } } }   // 0x016f1840
 // @ 0x013B5D90
-void FUN_013b5d90() { g_016f1734 = FUN_01170140(); }
+void FUN_013b5d90() { g_compactBlocks = CpuHasSSE(); }
 // @ 0x013B5DA0
-void FUN_013b5da0() { g_016f1840 = FUN_01170140(); }
+void FUN_013b5da0() { rw::audio::core::g_floatPath = CpuHasSSE(); }
 
-extern int g_016f2974, g_016f2978;
+extern int g_16f2974, g_16f2978;
 extern void RegisterHooksA();
 extern void RegisterHooksB();
 
 // @ 0x013B5DB0
 void f_013cb300();
 void FUN_013b5db0() {
-    volatile int& count = *(volatile int*)&g_016f2974;
+    volatile int& count = *(volatile int*)&g_16f2974;
     if (count++ == 0) RegisterHooksA();
     atexit(f_013cb300);
 }
 // @ 0x013B5DE0
 void f_013cb320();
 void FUN_013b5de0() {
-    volatile int& count = *(volatile int*)&g_016f2978;
+    volatile int& count = *(volatile int*)&g_16f2978;
     if (count++ == 0) RegisterHooksB();
     atexit(f_013cb320);
 }
 
 // @ 0x013B5EB0
 extern unsigned __int64 g_015d0358, g_015d0360;
-extern "C" void __cdecl GetFrequencies(unsigned __int64*, unsigned __int64*);
-extern void FUN_011e80a0();
+extern void GetFrequencies(unsigned __int64*, unsigned __int64*);
+extern void TimerInitialize();
 void FUN_013b5eb0() {
     GetFrequencies(&g_015d0358, &g_015d0360);
-    FUN_011e80a0();
+    TimerInitialize();
 }
 
 // @ 0x013B64C0
@@ -224,9 +230,9 @@ extern unsigned long g_015d0690;
 // @ 0x013B64E0
 void FUN_013b64e0() { if (g_015d0690 == 0xfffffffful) g_015d0690 = TlsAlloc(); }
 
-extern volatile long g_016f5b38;
+extern int g_016f5b38;
 // @ 0x013B6500
-long FUN_013b6500() { return _InterlockedExchange(&g_016f5b38, 0); }
+long FUN_013b6500() { return _InterlockedExchange(reinterpret_cast<volatile long*>(&g_016f5b38), 0); }
 
 
 // ---- matrix initializers
@@ -249,13 +255,14 @@ struct Matrix4c {
         return *this;
     }
 };
-extern Matrix4c g_01718aa0, g_01718a60, g_01718a20;
+struct Mat4;
+extern Mat4 g_identity, g_invStorage, g_1718a20;   // 0x01718aa0, 0x01718a60, 0x01718a20
 // @ 0x013B8E50
-void FUN_013b8e50() { g_01718aa0.SetIdentity(); }
+void FUN_013b8e50() { reinterpret_cast<Matrix4c&>(g_identity).SetIdentity(); }
 // @ 0x013B8EF0
-void FUN_013b8ef0() { g_01718a60.SetIdentity(); }
+void FUN_013b8ef0() { reinterpret_cast<Matrix4c&>(g_invStorage).SetIdentity(); }
 // @ 0x013B8F90
-void FUN_013b8f90() { g_01718a20.SetIdentity(); }
+void FUN_013b8f90() { reinterpret_cast<Matrix4c&>(g_1718a20).SetIdentity(); }
 
 // ---- virtual cleanups (/Od, cl 15 only)
 #if _MSC_VER >= 1500
@@ -280,7 +287,7 @@ struct Obj_013bc990 {
     void Release();
 };
 
-extern Obj_013bc990 g_15d15b5;
+Obj_013bc990 g_15d15b5;
 
 // @ 0x013bc990
 void FUN_013bc990()
@@ -292,7 +299,7 @@ struct Obj_013bc9a0 {
     void Release();
 };
 
-extern Obj_013bc9a0 g_15d15b6;
+Obj_013bc9a0 g_15d15b6;
 
 // @ 0x013bc9a0
 void FUN_013bc9a0()
@@ -304,7 +311,7 @@ struct Obj_013bc9b0 {
     void Release();
 };
 
-extern Obj_013bc9b0 g_15d19a4;
+Obj_013bc9b0 g_15d19a4;
 
 // @ 0x013bc9b0
 void FUN_013bc9b0()
@@ -316,7 +323,7 @@ struct Obj_013bc9c0 {
     void Release();
 };
 
-extern Obj_013bc9c0 g_15d191a;
+Obj_013bc9c0 g_15d191a;
 
 // @ 0x013bc9c0
 void FUN_013bc9c0()
@@ -328,7 +335,7 @@ struct Obj_013bc9d0 {
     void Release();
 };
 
-extern Obj_013bc9d0 g_15d244c;
+Obj_013bc9d0 g_15d244c;
 
 // @ 0x013bc9d0
 void FUN_013bc9d0()
@@ -340,7 +347,7 @@ struct Obj_013bc9e0 {
     void Release();
 };
 
-extern Obj_013bc9e0 g_15d23c2;
+Obj_013bc9e0 g_15d23c2;
 
 // @ 0x013bc9e0
 void FUN_013bc9e0()
@@ -352,7 +359,7 @@ struct WideFixedBuf {
     void ReleaseHeap();
 };
 
-extern WideFixedBuf g_15d2c60;
+extern "C" WideFixedBuf g_15d2c60;
 
 // @ 0x013bc9f0
 void FUN_013bc9f0()
@@ -365,7 +372,7 @@ void FUN_013bc9f0()
 
 
 
-extern WideFixedBuf g_15d29c8;
+extern "C" WideFixedBuf g_15d29c8;
 
 // @ 0x013bca10
 void FUN_013bca10()
@@ -378,7 +385,7 @@ void FUN_013bca10()
 
 
 
-extern WideFixedBuf g_15d2964;
+extern "C" WideFixedBuf g_15d2964;
 
 // @ 0x013bca30
 void FUN_013bca30()
@@ -393,7 +400,7 @@ struct Obj_013bca70 {
     void Release();
 };
 
-extern Obj_013bca70 g_015d3ef5;
+Obj_013bca70 g_015d3ef5;
 
 // @ 0x013bca70
 void FUN_013bca70()
@@ -405,7 +412,7 @@ struct Obj_013bca80 {
     void Release();
 };
 
-extern Obj_013bca80 g_15d3e43;
+Obj_013bca80 g_15d3e43;
 
 // @ 0x013bca80
 void FUN_013bca80()
@@ -417,7 +424,7 @@ struct Obj_013bca90 {
     void Release();
 };
 
-extern Obj_013bca90 g_15d6918;
+Obj_013bca90 g_15d6918;
 
 // @ 0x013bca90
 void FUN_013bca90()
@@ -429,7 +436,7 @@ struct Obj_013bcaa0 {
     void Release();
 };
 
-extern Obj_013bcaa0 g_15d688a;
+Obj_013bcaa0 g_15d688a;
 
 // @ 0x013bcaa0
 void FUN_013bcaa0()
@@ -441,7 +448,7 @@ struct Obj_013bcab0 {
     void Release();
 };
 
-extern Obj_013bcab0 g_15d7303;
+Obj_013bcab0 g_15d7303;
 
 // @ 0x013bcab0
 void FUN_013bcab0()
@@ -453,7 +460,7 @@ struct Obj_013bcac0 {
     void Release();
 };
 
-extern Obj_013bcac0 g_15d7458;
+Obj_013bcac0 g_15d7458;
 
 // @ 0x013bcac0
 void FUN_013bcac0()
@@ -465,7 +472,7 @@ struct Obj_013bcad0 {
     void Release();
 };
 
-extern Obj_013bcad0 g_15d8e58;
+Obj_013bcad0 g_15d8e58;
 
 // @ 0x013bcad0
 void FUN_013bcad0()
@@ -477,7 +484,7 @@ struct Obj_013bcae0 {
     void Release();
 };
 
-extern Obj_013bcae0 g_15d8dca;
+Obj_013bcae0 g_15d8dca;
 
 // @ 0x013bcae0
 void FUN_013bcae0()
@@ -489,7 +496,7 @@ struct Obj_013bcaf0 {
     void Release();
 };
 
-extern Obj_013bcaf0 g_15d93a9;
+Obj_013bcaf0 g_15d93a9;
 
 // @ 0x013bcaf0
 void FUN_013bcaf0()
@@ -501,7 +508,7 @@ struct Obj_013bcb00 {
     void Release();
 };
 
-extern Obj_013bcb00 g_15d93a8;
+Obj_013bcb00 g_15d93a8;
 
 // @ 0x013bcb00
 void FUN_013bcb00()
@@ -513,7 +520,7 @@ struct Obj_013bcc10 {
     void ReleaseHeap();
 };
 
-extern Obj_013bcc10 g_15d9780;
+Obj_013bcc10 g_15d9780;
 
 // @ 0x013bcc10
 void FUN_013bcc10()
@@ -535,7 +542,7 @@ struct Obj_013bcc30 {
     void ReleaseHeap();
 };
 
-extern Obj_013bcc30 g_15da7d4;
+extern "C" Obj_013bcc30 g_15da7d4;
 
 // @ 0x013bcc30
 void FUN_013bcc30()
@@ -558,7 +565,7 @@ struct Obj_013bcc90 {
     void Release();
 };
 
-extern Obj_013bcc90 g_15dcc0d;
+Obj_013bcc90 g_15dcc0d;
 
 // @ 0x013bcc90
 void FUN_013bcc90()
@@ -570,7 +577,7 @@ struct Obj_013bcca0 {
     void Release();
 };
 
-extern Obj_013bcca0 g_15dcc0e;
+Obj_013bcca0 g_15dcc0e;
 
 // @ 0x013bcca0
 void FUN_013bcca0()
@@ -578,11 +585,11 @@ void FUN_013bcca0()
     g_15dcc0e.Release();
 }
 
+template <class T> struct SpVector;
+extern SpVector<unsigned char> sVisitedTriangles;   // 0x015DD75C
 struct Obj_013bccb0 {
     void ReleaseHeap();
 };
-
-extern Obj_013bccb0 g_15dd75c;
 
 // @ 0x013bccb0
 void FUN_013bccb0()
@@ -591,14 +598,14 @@ void FUN_013bccb0()
     int unused1;
     int unused2;
     int unused3;
-    g_15dd75c.ReleaseHeap();
+    reinterpret_cast<Obj_013bccb0&>(sVisitedTriangles).ReleaseHeap();
 }
 
 struct Obj_013bcd10 {
     void Release();
 };
 
-extern Obj_013bcd10 g_15de01d;
+Obj_013bcd10 g_15de01d;
 
 // @ 0x013bcd10
 void FUN_013bcd10()
@@ -610,7 +617,7 @@ struct Obj_013bcd20 {
     void Release();
 };
 
-extern Obj_013bcd20 g_15de01e;
+Obj_013bcd20 g_15de01e;
 
 // @ 0x013bcd20
 void FUN_013bcd20()
@@ -620,15 +627,15 @@ void FUN_013bcd20()
 
 // Primary resource interface of the default image; the initializer at
 // 0x0125bd80 owns storage and registers this destruction callback.
-extern AutoRefCount<SP::cResourceBase> g_015de138; // 0x015de138
+extern "C" AutoRefCount<SP::cResourceBase> g_15de138; // 0x015de138
 // @ 0x013bcd30
-void FUN_013bcd30() { g_015de138.ReleaseForDestruction(); }
+void FUN_013bcd30() { g_15de138.ReleaseForDestruction(); }
 
 struct Obj_013bcd50 {
     void Release();
 };
 
-extern Obj_013bcd50 g_015de46c;
+Obj_013bcd50 g_015de46c;
 
 // @ 0x013bcd50
 void FUN_013bcd50()
@@ -640,7 +647,7 @@ struct Obj_013bcd60 {
     void Release();
 };
 
-extern Obj_013bcd60 g_15de3de;
+Obj_013bcd60 g_15de3de;
 
 // @ 0x013bcd60
 void FUN_013bcd60()
@@ -652,7 +659,7 @@ struct Obj_013bcd70 {
     void Release();
 };
 
-extern Obj_013bcd70 g_15de2a0;
+extern "C" Obj_013bcd70 g_15de2a0;
 
 // @ 0x013bcd70
 void FUN_013bcd70()
@@ -664,7 +671,7 @@ struct Obj_013bcdc0 {
     void ReleaseHeap();
 };
 
-extern Obj_013bcdc0 g_15de28c;
+Obj_013bcdc0 g_15de28c;
 
 // @ 0x013bcdc0
 void FUN_013bcdc0()
@@ -680,7 +687,7 @@ struct Obj_013bcde0 {
     void ReleaseHeap();
 };
 
-extern Obj_013bcde0 g_15de544;
+Obj_013bcde0 g_15de544;
 
 // @ 0x013bcde0
 void FUN_013bcde0()
@@ -696,7 +703,7 @@ struct Obj_013bce40 {
     void Release();
 };
 
-extern Obj_013bce40 g_15decd0;
+Obj_013bce40 g_15decd0;
 
 // @ 0x013bce40
 void FUN_013bce40()
@@ -708,7 +715,7 @@ struct Obj_013bce50 {
     void Release();
 };
 
-extern Obj_013bce50 g_15dec4a;
+Obj_013bce50 g_15dec4a;
 
 // @ 0x013bce50
 void FUN_013bce50()
@@ -720,7 +727,7 @@ struct Obj_013bce60 {
     void Release();
 };
 
-extern Obj_013bce60 g_15df2d8;
+Obj_013bce60 g_15df2d8;
 
 // @ 0x013bce60
 void FUN_013bce60()
@@ -732,7 +739,7 @@ struct Obj_013bce70 {
     void Release();
 };
 
-extern Obj_013bce70 g_15df252;
+Obj_013bce70 g_15df252;
 
 // @ 0x013bce70
 void FUN_013bce70()
@@ -740,11 +747,11 @@ void FUN_013bce70()
     g_15df252.Release();
 }
 
-struct Obj_013bce80 {
+struct PointerRange_s0126dae0 {
     void ReleaseHeap();
 };
 
-extern Obj_013bce80 g_15e2e48;
+extern PointerRange_s0126dae0 g_015e2e48;
 
 // @ 0x013bce80
 void FUN_013bce80()
@@ -753,14 +760,10 @@ void FUN_013bce80()
     int unused1;
     int unused2;
     int unused3;
-    g_15e2e48.ReleaseHeap();
+    g_015e2e48.ReleaseHeap();
 }
 
-struct Obj_013bcea0 {
-    void ReleaseHeap();
-};
-
-extern Obj_013bcea0 g_15e2da8;
+extern PointerRange_s0126dae0 g_015e2da8;
 
 // @ 0x013bcea0
 void FUN_013bcea0()
@@ -769,14 +772,14 @@ void FUN_013bcea0()
     int unused1;
     int unused2;
     int unused3;
-    g_15e2da8.ReleaseHeap();
+    g_015e2da8.ReleaseHeap();
 }
 
 struct Obj_013bcec0 {
     void ReleaseHeap();
 };
 
-extern Obj_013bcec0 g_15e2f54;
+namespace SP { namespace Feed { struct LinkMap; extern LinkMap gLinkMap; } }   // 0x015e2f54
 
 // @ 0x013bcec0
 void FUN_013bcec0()
@@ -785,14 +788,15 @@ void FUN_013bcec0()
     int unused1;
     int unused2;
     int unused3;
-    g_15e2f54.ReleaseHeap();
+    reinterpret_cast<Obj_013bcec0&>(SP::Feed::gLinkMap).ReleaseHeap();
 }
 
 struct Obj_013bcee0 {
     void ReleaseHeap();
 };
 
-extern Obj_013bcee0 g_15e4a1c;
+struct VectorSetU32;
+extern VectorSetU32 g_rigBlockSet;   // 0x015e4a1c
 
 // @ 0x013bcee0
 void FUN_013bcee0()
@@ -801,7 +805,7 @@ void FUN_013bcee0()
     int unused1;
     int unused2;
     int unused3;
-    g_15e4a1c.ReleaseHeap();
+    reinterpret_cast<Obj_013bcee0&>(g_rigBlockSet).ReleaseHeap();
 }
 
 extern RBTree g_0151102c;
@@ -853,11 +857,9 @@ void FUN_013be320() {}
 // @ 0x013be400
 void FUN_013be400() {}
 
-struct Variant_s013bed00 { void Destruct(int); };
-extern Variant_s013bed00 g_016027d0;
-extern unsigned char g_016027e0;
+extern EA::Variant g_sNullVariant;   // 0x016027d0
 // @ 0x013bed00
-void FUN_013bed00() { if (g_016027e0 & 4) g_016027d0.Destruct(0); }
+void FUN_013bed00() { if (g_sNullVariant.mFlags & 4) g_sNullVariant.Destruct(0); }
 
 extern "C" void __stdcall eh_vector_dtor(void* p, unsigned int size, int count,
                                          void(__stdcall* dtor)(void*));
@@ -867,9 +869,10 @@ extern "C" void __stdcall arr_dtor3(void*);
 struct Method { void M(); };
 extern char g_16029b0[];
 extern unsigned char g_16029c0;
-extern char g_16032a8[];
+extern char g_caches[];   // 0x016032a8
 extern char g_16198c0[];
-extern char g_1624710[];
+struct VsTableRec;
+extern VsTableRec g_fragTable[];   // 0x01624710
 extern char g_162a386[];
 extern int g_1604b80;
 extern char g_1604b48[];
@@ -880,7 +883,7 @@ void f_013bed20() {
 }
 
 // @ 0x013bed40
-void f_013bed40() { eh_vector_dtor(g_16032a8, 0x150, 0xb, arr_dtor1); }
+void f_013bed40() { eh_vector_dtor(g_caches, 0x150, 0xb, arr_dtor1); }
 
 // @ 0x013bedc0
 void f_013bedc0() {
@@ -894,7 +897,7 @@ void f_013bedc0() {
 void f_013bf360() { eh_vector_dtor(g_16198c0, 0x64, 0x100, arr_dtor2); }
 
 // @ 0x013bf480
-void f_013bf480() { eh_vector_dtor(g_1624710, 0x44, 0x100, arr_dtor3); }
+void f_013bf480() { eh_vector_dtor(g_fragTable, 0x44, 0x100, arr_dtor3); }
 
 // @ 0x013bf600
 void f_013bf600() { ((Method*)g_162a386)->M(); }
@@ -915,13 +918,12 @@ int g_014a7638 = 1;   // 0x014a7638
 void * g_01511038;   // 0x01511038
 extern unsigned char g_015ba42d;   // 0x015ba42d
 unsigned long g_015d0690 = 0xffffffffu;   // 0x015d0690
-unsigned char g_016027e0;   // 0x016027e0
 char g_16029b0[16];   // 0x016029b0
 unsigned char g_16029c0;   // 0x016029c0
 int g_1604b80;   // 0x01604b80
 char g_16198c0[4];   // 0x016198c0
 char g_162a386[2];   // 0x0162a386
-ListNode2* g_head2;   // 0x016e429c
+hkSingletonInitNode_s0107* g_hkSingletonInitList;   // 0x016e429c
 
 // Globals this file owns
 unsigned __int64 g_015d0358 = 1u;   // 0x015d0358

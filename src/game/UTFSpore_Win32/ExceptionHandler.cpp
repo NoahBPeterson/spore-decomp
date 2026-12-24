@@ -67,11 +67,14 @@ struct ReportWriter {
     virtual int  r14();                        // +0x38
 
     // out-of-line members
-    void WriteStackMemoryView(DWORD esp, unsigned n);          // 0x91fe60
+    void WriteStackMemoryView(DWORD esp, unsigned n)           // 0x91fe60
+    {
+        ((EA::Debug::ReportWriter*)this)->WriteStackMemoryView((const unsigned char*)esp, n);
+    }
     bool WriteDisassembly(void* start, unsigned n, void* eip); // 0x91f400
-    void WriteSystemInfo();                                    // 0x91ef30
-    void WriteApplicationInfo();                               // 0x91f300
-    void WriteModuleList();                                    // 0x91f7c0
+    void WriteSystemInfo() { ((EA::Debug::ReportWriter*)this)->WriteSystemInfo(); }                                    // 0x91ef30
+    void WriteApplicationInfo() { ((EA::Debug::ReportWriter*)this)->WriteApplicationInfo(); }                               // 0x91f300
+    void WriteModuleList() { ((EA::Debug::ReportWriter*)this)->WriteModuleList(); }                                    // 0x91f7c0
     void Construct();        // 0x91e970
     void Destroy();          // 0x91fe40
 

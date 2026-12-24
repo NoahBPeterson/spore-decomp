@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_006751a0@@YGXPAX0@Z  006751a0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/SPAchievements.cpp  ?FUN_006751c0@@YG_NPAI@Z  006751c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPAchievements.cpp  ?TestTrigger@cAchievementsController@SP@@QAE_NPAUcAchievementsRec_00676e90@2@@Z  006751c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  @FUN_00675370@4  00675370  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_00675390@@YGPBDH@Z  00675390  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ??1FourHashMaps@@QAE@XZ  00675cc0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

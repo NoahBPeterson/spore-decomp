@@ -159,7 +159,8 @@ struct SystemHeap {
 namespace rw {
 namespace audio {
 namespace core {
-extern SystemHeap* g_pHeap;         // 0x016e61a8
+class System;
+extern System* gSystem;             // 0x016e61a8
 }
 }
 }
@@ -333,6 +334,8 @@ public:
 }
 }
 }
+struct cPolySynth { void Window(int band, float* out, const float* in); };          // 0x01172e10
+struct Layer3DecoderLSF { void III_stereo(int gr, float xr[2][576]); };            // 0x0116c750
 namespace rw {
 namespace audio {
 namespace core {
@@ -345,17 +348,21 @@ public:
 
     void DecodeHuffman(int a, int b, float* out, int endBit);   // 0x0115a710 (ret 0x10)
     void UnpackTableSet(int channel, int granule);              // 0x0115a5b0 (ret 8)
-    void Huffman_UnpackTableSet(int channel, int granule, uint8_t* out); // 0x0115a380 (ret 0xc)
-    void GetSideInfo(int granule);                              // 0x01159950 (ret 4)
+    __forceinline void Huffman_UnpackTableSet(int channel, int granule, uint8_t* out) // 0x0115a380
+    { ((HELPER_CEALayer3*)this)->Huffman_UnpackTableSet(channel, granule, out); }
+    __forceinline void GetSideInfo(int granule)                 // 0x01159950
+    { ((HELPER_CEALayer3*)this)->GetSideInfo(granule); }
     uint32_t ProcessHeader(uint32_t header);                    // 0x0115aeb0 (ret 4)
     int Open(const void* data, unsigned size);                  // 0x0115af60 (ret 8)
     int DecodeMono(float* out);                                 // 0x0115aff0 (ret 4)
     int DecodeStereo(float* out);                               // 0x0115b180 (ret 4)
     void Decode();                                              // 0x0115b3b0 (ret 0)
     void* Destroy(unsigned flags);                              // 0x0115b400 (ret 4)
-    void FUN_01172e10(int ch, float* out, float* p);            // 0x01172e10 (ret 0xc)
+    __forceinline void Window(int ch, float* out, float* p)     // cPolySynth::Window, 0x01172e10
+    { ((::cPolySynth*)this)->Window(ch, out, p); }
     void FUN_01170fc0(int ch, float* out, float* p);            // 0x01170fc0 (ret 0xc)
-    void III_stereo(int gr, float* p);                          // 0x0116c750 (ret 8)
+    __forceinline void III_stereo(int gr, float (*xr)[576])     // Layer3DecoderLSF, 0x0116c750
+    { ((::Layer3DecoderLSF*)this)->III_stereo(gr, xr); }
 };
 }
 }
@@ -381,7 +388,7 @@ public:
 namespace rw {
 namespace audio {
 namespace core {
-extern System_s0115_a5b0* g_pSystem;               // 0x016e61a8
+extern System* gSystem;                             // 0x016e61a8
 }
 }
 }
@@ -409,7 +416,7 @@ extern "C" const uint16_t kSampleRates[];   // 0x014dab04
 namespace rw {
 namespace audio {
 namespace core {
-void __cdecl FUN_01165fa0(float* a, float* b);   // 0x01165fa0
+extern "C" void __cdecl FUN_01165fa0(float* a, float* b);   // 0x01165fa0
 }
 }
 }
@@ -500,14 +507,14 @@ HELPER_CEALayer3::~HELPER_CEALayer3()
     float* pf = mpDecodedFrame;
     vftable = &g_vtbl_EALayer3;
     if (pf != 0)
-        ((rw::audio::core::System*)g_pHeap)->Free(pf, 0);
+        ((rw::audio::core::System*)gSystem)->Free(pf, 0);
     // epilogue: the compiler tail-jumps into ~HELPER_CMpegBase (0x0116c390)
 }
 }}}  // namespace rw::audio::core
 
 // @ 0x01159950
 namespace rw { namespace audio { namespace core {
-bool HELPER_CEALayer3::GetSideInfo(int gr)
+__declspec(noinline) bool HELPER_CEALayer3::GetSideInfo(int gr)
 {
     if (mLSF == 0) {
         if (gr == 1) {
@@ -713,7 +720,7 @@ void HELPER_CEALayer3::GetScaleFactors(int ch, int gr)
 
 // @ 0x0115a380
 namespace rw { namespace audio { namespace core {
-void HELPER_CEALayer3::Huffman_UnpackTableSet(int ch, unsigned gr, void* out)
+__declspec(noinline) void HELPER_CEALayer3::Huffman_UnpackTableSet(int ch, unsigned gr, void* out)
 {
     unsigned int widths[4];              // bit width of each of the four sections
     uint8_t modeExt = mModeExt;
@@ -1099,7 +1106,7 @@ int HELPER_CEALayer3_s0115_a5b0::Open(const void* data, unsigned size)
     if (mpDecodedFrame == 0) {
         mFrameSamples = 0x240;
         unsigned bytes = (unsigned)mChannels * 0x900;
-        mpDecodedFrame = (float*)((rw::audio::core::System*)g_pSystem)->Alloc(bytes, "EaLayer3DecodedFrame", 0x10, 0);
+        mpDecodedFrame = (float*)((rw::audio::core::System*)gSystem)->Alloc(bytes, "EaLayer3DecodedFrame", 0x10, 0);
         if (mpDecodedFrame == 0)
             return -1;
     }
@@ -1143,7 +1150,7 @@ int HELPER_CEALayer3_s0115_a5b0::DecodeMono(float* out)
     if (g_floatPath == 0) {
         FUN_0116ff30(q, p);
         for (int i = 0; i < 0x12; i++) {
-            FUN_01172e10(0, out, p);
+            Window(0, out, p);
             out += 0x20;
             p += 0x20;
         }
@@ -1182,7 +1189,7 @@ int HELPER_CEALayer3_s0115_a5b0::DecodeStereo(float* out)
         DecodeHuffman(ch, granule, bufs[ch], endBit);
         Dequantize(ch, granule, bufs[ch]);
     }
-    III_stereo(granule, bufAll[0]);
+    III_stereo(granule, bufAll);
     for (unsigned ch = 0; ch < mChannels; ch++) {
         const GranuleInfo* g = &mGranuleInfo[ch][granule];
         if (!g->windowSwitchingFlag || g->blockType != 2) {
@@ -1200,7 +1207,7 @@ int HELPER_CEALayer3_s0115_a5b0::DecodeStereo(float* out)
             FUN_0116ff30(bufs[ch], bufs[2]);
             float* t = bufs[2];
             for (int i = 0; i < 0x12; i++) {
-                FUN_01172e10(ch, out, t);
+                Window(ch, out, t);
                 t += 0x20;
                 out += 0x20;
             }
@@ -1245,7 +1252,7 @@ void* HELPER_CEALayer3_s0115_a5b0::Destroy(unsigned flags)
     float* p = mpDecodedFrame;
     vftable = g_vtblEALayer3;
     if (p != 0)
-        ((rw::audio::core::System*)g_pSystem)->Free(p, 0);
+        ((rw::audio::core::System*)gSystem)->Free(p, 0);
     this->HELPER_CMpegLayer3Base::~HELPER_CMpegLayer3Base();
     if (flags & 1)
         operator delete[](this);

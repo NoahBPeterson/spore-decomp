@@ -2,15 +2,18 @@
 
 
 // @ 0x010829d0
-struct M_010829d0_0109afe0 { void FUN_0109afe0(); };
-struct hkWorld_s0108_29d0 { char pad[132]; M_010829d0_0109afe0* p; void queueOperation(); };
-void hkWorld_s0108_29d0::queueOperation() { p->FUN_0109afe0(); }
+struct hkWorldOperation_s0109_afe0;
+struct hkWorldOperationQueue_s0109_afe0 { void push(const hkWorldOperation_s0109_afe0& operation); };   // 0x0109afe0
+struct hkWorld_s0108_29d0 { char pad[132]; hkWorldOperationQueue_s0109_afe0* p; void queueOperation(const hkWorldOperation_s0109_afe0& operation); };
+void hkWorld_s0108_29d0::queueOperation(const hkWorldOperation_s0109_afe0& operation) { p->push(operation); }
 
 // @ 0x01088330
-void __cdecl CALLEE_01088330(void*, void*);
+struct hkTransform_s01209f50;
+class hkMotionState;
+class hkSweptTransformUtil { public: static void warpTo(const hkTransform_s01209f50& transform, hkMotionState& state); };   // 0x0120a9a0
 struct S_01088330 { char pad[16]; char sub; void m(void* a); };
-void S_01088330::m(void* a) { CALLEE_01088330(a, &sub); }
+void S_01088330::m(void* a) { hkSweptTransformUtil::warpTo(*(const hkTransform_s01209f50*)a, *(hkMotionState*)&sub); }
 
 // @ 0x0112c53c
-extern void (*g_013cc748)();
-extern "C" int __stdcall FUN_0112c53c(unsigned s, void* set) throw(...) { return reinterpret_cast<int (__stdcall *)(unsigned, void*)>(g_013cc748)(s, set); }
+extern "C" __declspec(dllimport) int __stdcall __WSAFDIsSet(unsigned s, void* set);
+extern "C" int __stdcall FUN_0112c53c(unsigned s, void* set) throw(...) { return __WSAFDIsSet(s, set); }

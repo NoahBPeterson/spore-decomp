@@ -1,6 +1,12 @@
 // src/game/UTFSpore_Win32/FTPClient.cpp -- EA::Internet::FTPClient retail implementation
 #include "game/types.h"
 #include "EA/IO/FileUtil.h"
+#include "eastl/string.h"
+#include "SP/EditorBaseHelpers.h"
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(const unsigned short* first, const unsigned short* last);  // 0x00429580
+    void AllocateSelf(unsigned int n);                                                 // 0x00429760
+};
 void operator delete[](void*);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" char g_13f09b4[];
@@ -64,10 +70,13 @@ struct WStr_s00688fa0 {
         if (mpEnd - mpBegin > 1 && mpBegin)
             operator delete[](mpBegin);
     }
-    void AllocateSelf(unsigned n);                       // 0x00429760
-    void Append(const wchar_t* b, const wchar_t* e);     // 0x00429580
-    void AssignCStr(const wchar_t* s);                   // 0x00579a90
-    void Assign(const wchar_t* b, const wchar_t* e);     // 0x00423650
+    void AllocateSelf(unsigned n) { ((WStr_s0042_92a0*)this)->AllocateSelf(n); }
+    void Append(const wchar_t* b, const wchar_t* e)
+    {
+        ((WStr_s0042_92a0*)this)->Append((const unsigned short*)b, (const unsigned short*)e);
+    }
+    void AssignCStr(const wchar_t* s) { ((cWString*)this)->RangeInitialize(s); }
+    void Assign(const wchar_t* b, const wchar_t* e) { ((eastl::basic_string<wchar_t>*)this)->assign(b, e); }
 };
 
 WStr_s00688fa0* ConcatW_s00688f00(WStr_s00688fa0* out, const WStr_s00688fa0* a, const WStr_s00688fa0* b)
@@ -86,7 +95,6 @@ WStr_s00688fa0* ConcatW_s00688f00(WStr_s00688fa0* out, const WStr_s00688fa0* a, 
 
 // Localized save-area text provider returned by SP::GetSaveArea (0x006b1f90).
 struct TextSource_s00688fa0 { void* vtbl; };
-extern "C" int IsValidPathPtr(const void* p);                     // 0x00931fa0 (EA::IO::File::Exists)
 
 // Allocation-site tag ("EASTL") and the constant path suffix.
 extern "C" const wchar_t kPathSuffix[];      // 0x01403204
@@ -174,10 +182,10 @@ void JobCommitFile(const wchar_t* a, const wchar_t* b)
         suffix.AssignCStr(kPathSuffix);
         WStr_s00688fa0 name;
         ConcatW_s00688f00(&name, &ext, &suffix);
-        if (IsValidPathPtr(ext.mpBegin))
+        if (EA::IO::File::Exists(ext.mpBegin))
             EA::IO::File::Move(ext.mpBegin, name.mpBegin, 1);
         EA::IO::File::Move(out.mpBegin, ext.mpBegin, 1);
-        if (IsValidPathPtr(name.mpBegin))
+        if (EA::IO::File::Exists(name.mpBegin))
             (void)EA::IO::File::Remove(name.mpBegin);
     }
 }

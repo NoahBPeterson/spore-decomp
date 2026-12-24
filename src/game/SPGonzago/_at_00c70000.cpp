@@ -12,6 +12,7 @@ extern "C" char g_1473354[];
 #include "game/types.h"
 #include "SP/cCivData.h"
 #include "SP/cCombatant.h"
+#include "SP/cTerrainEditor.h"
 #include "SP/PlayerPlanetData.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cCollectableItems.h"
@@ -52,11 +53,19 @@ struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
 struct cInteractiveOrnament {  // defined in SPGonzago/SPInteractableObject.cpp
     void AttachEffect(void*);  // 0x00c3ff10
 };
-struct cSO {  // defined in SPGonzago/SPSpatialObject.cpp
+struct SpatialObjS_s00b308f0 {  // defined in SPGonzago/SPSpatialObject.cpp
     void SetLocalExtents(float*, float);  // 0x00c89160
     bool func7Ch(char, float*);  // 0x00c899a0
 };
 void operator delete[](void*);  // 0x00f47380
+namespace ba5650 { void* FUN_00ba57f0(int*, int); }  // 0x00ba57f0
+namespace SP { struct cResourceKey; class cResourceNoun;
+struct cSelf_fe0160 {  // defined in SPGonzago/SPPlanetSim.cpp
+    cResourceKey* GetResourceKey(cResourceNoun*);  // 0x00ff0cd0
+}; }
+struct cInteractableObject_00c3f9b0 {  // defined in SPGonzago/SPInteractableObject.cpp
+    cInteractableObject_00c3f9b0();  // 0x00c3f9b0
+};
 struct WKey;
 struct VBlk {  // defined in SPGonzago/_at_00ba0000.cpp
     void* FindOrAdd2(WKey const*);  // 0x00ba4520
@@ -79,7 +88,6 @@ static const float g_13f08c0 = 40.0f;   // 0x013f08c0
 // ---- items of slice s00c73cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* eastl_lower_bound_00ba2e50(void* b, void* e, void* k, unsigned char c) throw(...);       // 0x00ba2e50
 extern "C" void* LowerBoundId(void* b, void* e, void* k, unsigned char c) throw(...);            // 0x00d01260
-void* FUN_00ba57f0(void* key, int n);                                      // 0x00ba57f0
 void* __stdcall FUN_00b3d4f0(void* x);                                     // 0x00b3d4f0
 void* FUN_00b21340(void* mgr, void* f1, void* f2, void* f3, void* f4, void* id); // 0x00b21340
 struct Notifier { void Notify(); };
@@ -112,13 +120,11 @@ struct ComCtxRef {                 // the planet data reached through cPlanet::+
     void* mCommCtx;                // +0x184
 };
 struct NounMgr {                   // SP::NounManager() result
-    void* GetCurrentTerrainSphere();   // 0x00f67d90  returns this->+0x74
     void* FUN_00b25f40(int id);        // 0x00b25f40
     void  RemoveNoun(void* noun);      // 0x00b225d0
 };
 struct CivData {
     EaVec* GetCities();                // 0x005c65e0
-    void*  GetResourceKey(void* elem); // 0x00ff0cd0
 };
 struct ScanNode {                  // rbtree node of ComCtxRef's +0x11c0 map
     char mPad00[8];                // +0x000
@@ -298,7 +304,6 @@ public:
     void FUN_00c7cf50(void* arg);                                       // 0x00c7cf50
     bool FUN_00c7cfc0(void* arg);                                       // 0x00c7cfc0
     // base-class routines reached through ecx=this
-    void FUN_00c3f9b0();                                                 // 0x00c3f9b0
     bool FUN_00c3fc80(int a, int b, int c);                              // 0x00c3fc80
     bool FUN_00b183f0(void* arg);                                        // 0x00b183f0
 };
@@ -512,7 +517,7 @@ void PlanetCls::FUN_00c73ff0()
 {
     void* k;
     k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+    PlanetCls* s = (PlanetCls*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
     ScanNode* node = (ScanNode*)s->mScanned.find(&k);
     EaMap* m = &node->mMaps[1];
 
@@ -526,13 +531,13 @@ void PlanetCls::FUN_00c73ff0()
             char* city = ((char**)cities->begin)[j];
             int nBuild = (*(int*)(city + 0x80) - *(int*)(city + 0x7c)) / 0x38;
             for (int p = 0; p < nBuild; ++p) {
-                void* key = ((CivData*)civ)->GetResourceKey(
-                                (void*)(*(int*)(city + 0x7c) + p * 0x38));
+                void* key = ((SP::cSelf_fe0160*)civ)->GetResourceKey(
+                                (SP::cResourceNoun*)(*(int*)(city + 0x7c) + p * 0x38));
                 void* r = eastl_lower_bound_00ba2e50(m->begin, m->end, key, m->mCmp14);
                 if (r == m->end || KeyLess(key, r) || r == (void*)((char*)r + 0x10))
                     r = m->end;
                 if (r == m->end)
-                    ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
+                    ((Notifier*)FUN_00b3d4f0(ba5650::FUN_00ba57f0((int*)key, 2)))->Notify();
                 *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
             }
         }
@@ -544,7 +549,7 @@ struct Planet_s00cf_4660 : PlanetCls { bool Known(unsigned* key); };
 // @ 0x00c74880
 void SpatialDerived::FUN_00c74880(int a, float* b)
 {
-    ((cSO*)this)->func7Ch(a, b);
+    ((SpatialObjS_s00b308f0*)this)->func7Ch(a, b);
     b[1] -= g_13f08c0;
 }
 
@@ -562,7 +567,7 @@ bool cRock::InitFromDefinition(int a, int b, int c)
 // @ 0x00c7cde0
 cRock::cRock()
 {
-    FUN_00c3f9b0();
+    ((cInteractableObject_00c3f9b0*)this)->cInteractableObject_00c3f9b0::cInteractableObject_00c3f9b0();
     mpVtbl00 = (void*)0x14732a8;
     mpVtbl04 = (void*)0x1473294;
     mSpatial.mpVtbl = (void*)0x14731d0;
@@ -645,7 +650,7 @@ bool cRock::FUN_00c7cfc0(void* arg)
 // @ 0x00c7d020
 void cSpatialObject::SetLocalExtentsAndUpdateModel(int a, float b)
 {
-    ((cSO*)this)->SetLocalExtents((float*)a, b);
+    ((SpatialObjS_s00b308f0*)this)->SetLocalExtents((float*)a, b);
     ((cRock*)((char*)this - 0x34))->UpdateModel();
 }
 
@@ -826,7 +831,6 @@ cTargetList::cTargetList() : vptr((void**)g_1473324), m498(0.0f), m49c(0)
 }
 
 struct TargetStateView {
-    int FUN_008e7f80();
 };
 
 // @ 0x00c7d7a0
@@ -850,7 +854,7 @@ void* cTargetList::FindTarget(void* ctx)
         if (!FUN_00c7d090(c, (int*)ctx))
             continue;
         void* cb = RefCast2(c, &g_13f94d4);
-        if (cb && ((TargetStateView*)cb)->FUN_008e7f80() == 2)
+        if (cb && ((SP::cCombatant*)cb)->GetDamageState() == 2)
             continue;
         if (!sel || result)
             return c;

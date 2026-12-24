@@ -1,2 +1,4 @@
 015dfa30 gFormatScratch
 015e0350 g_SPPi
+013f1fd4 kSPSkinPaintClearName
+013f1fd8 kSPSkinPaintSettingsName

@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include <windows.h>
+#include <stdio.h>
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*) throw(...); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
@@ -31,15 +32,18 @@ struct t_symbol {
 }
 }
 using EA::Audio::Eapd::t_symbol;
-void* class_new(const char* name, void* thing, void* newmethod, void* freemethod,
-                int size, int flags, int type, ...);
+namespace EA { namespace Audio { namespace Eapd {
+class _outlet;
+void outlet_float(_outlet* x, float f);
+t_class* class_new(t_symbol name, void* newmethod, void* freemethod, int size, int flags, int t0);
+t_class* class_new(t_symbol name, void* newmethod, void* freemethod, int size, int flags, int t0, int t1);
+} } }
 namespace EA { namespace Audio { namespace Eapd { bool class_addmethod(t_class* c, void* fn, t_symbol sel, int t0); } } }  // 0x00a48a30
 extern "C" int FUN_00a47f30(void* c, void* fn) throw(...);
 extern "C" int FUN_00a47f10(void* c, void* fn) throw(...);
 namespace EA { namespace Audio { namespace Eapd { struct t_object; struct t_symbol; struct t_outlet; t_outlet* outlet_new(t_object* owner, t_symbol s); } } }
 extern "C" void* inlet_new(void* x, void* owner, const char* type, void* sel,
                 const char* type2, void* sel2) throw(...);
-void outlet_float(void* outlet, float f);
 extern "C" void sys_vgui_00a671b0(void* canvas, t_symbol name) throw(...);  // 0x00a671b0
 // "namecanvas" object: binds a canvas to a name
 struct t_namecanvas {
@@ -48,7 +52,6 @@ struct t_namecanvas {
     void* mCanvas;          // +0x30
 };
 void eapd_shell(const char* fmt, ...);
-int sprintf(char* buf, const char* fmt, ...);
 void* g_cputimeClass_167569c;
 void* g_serialClass_16756a0;
 void* g_namecanvasClass_16756a4;
@@ -97,7 +100,7 @@ byte loadbang_setup()
 {
     t_symbol local;
     t_symbol* s = EA::Audio::Eapd::gensym(&local, "loadbang");
-    g_loadbangClass_16756a8 = class_new(s->s_name, s->s_thing, (void*)loadbang_new,
+    g_loadbangClass_16756a8 = EA::Audio::Eapd::class_new(*s, (void*)loadbang_new,
                                         0, 0x28, 8, 0);
     byte ok = (g_loadbangClass_16756a8 != 0) & 1;
     t_symbol* s2 = EA::Audio::Eapd::gensym(&local, "loadbang");
@@ -147,7 +150,7 @@ byte serial_setup()
 {
     t_symbol local;
     t_symbol* s = EA::Audio::Eapd::gensym(&local, "serial");
-    g_serialClass_16756a0 = class_new(s->s_name, s->s_thing, (void*)serial_new, 0, 0x30, 0, 5, 0);
+    g_serialClass_16756a0 = EA::Audio::Eapd::class_new(*s, (void*)serial_new, 0, 0x30, 0, 5, 0);
     byte ok = (g_serialClass_16756a0 != 0) & 1;
     ok = ok & FUN_00a47f30(g_serialClass_16756a0, (void*)serial_float);
     return ok;
@@ -183,7 +186,7 @@ static __forceinline void SendFloat(t_outlet_s* x, float f)
 {
     if (++g_outletCount_167545c < 1000)
         for (t_outconnect* oc = x->o_connections; oc; oc = oc->oc_next)
-            outlet_float(oc->oc_to, f);      // pd_float: sends f to the object
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, f);      // pd_float: sends f to the object
     --g_outletCount_167545c;
 }
 
@@ -226,7 +229,7 @@ byte cputime_setup()
 {
     t_symbol local;
     t_symbol* s = EA::Audio::Eapd::gensym(&local, "cputime");
-    g_cputimeClass_167569c = class_new(s->s_name, s->s_thing, (void*)cputime_new, 0, 0x40, 0, 0);
+    g_cputimeClass_167569c = EA::Audio::Eapd::class_new(*s, (void*)cputime_new, 0, 0x40, 0, 0);
     byte ok = (g_cputimeClass_167569c != 0) & 1;
     ok = ok & FUN_00a47f10(g_cputimeClass_167569c, (void*)cputime_bang);
     t_symbol* s2 = EA::Audio::Eapd::gensym(&local, "bang2");
@@ -243,7 +246,7 @@ bool x_misc_setup()
     t_symbol local;
     loadbang_setup();
     t_symbol* s = EA::Audio::Eapd::gensym(&local, "namecanvas");
-    g_namecanvasClass_16756a4 = class_new(s->s_name, s->s_thing, (void*)namcanvas_new,
+    g_namecanvasClass_16756a4 = EA::Audio::Eapd::class_new(*s, (void*)namcanvas_new,
                                           (void*)namcanvas_free, 0x34, 8, 6, 0);
     serial_setup();
     cputime_setup();

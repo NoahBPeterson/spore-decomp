@@ -46,7 +46,7 @@ public:
     uint8_t SynthesizeAboveTextureDecal(cTerrainSphere* sphere, cTerrainSphereDecal* decal,
                                         const float* pair, int index, RectVal box, int param3); // 0x00f691d0
 };
-cTerrainEditor* TerrainEditor();                                      // 0x00f48a70
+void* TerrainEditor();                                                // 0x00f48a70
 float gDecalAngleScale = 0.0f;                                        // 0x016ca638
 void FixupDecalTransform(EA::Swarm::cTransform* xf);                  // 0x00fad1d0
 void __fastcall AssignMatrix33(Mat33f* dst, int /*edx*/, const Mat33f* src);                      // 0x0041cb40
@@ -96,7 +96,7 @@ struct V3 : Vec3f {
 };
 struct Mat33Init {
     V3 xAxis, yAxis, zAxis;
-    Mat33Init(const Mat33f& src); // 0x0041cb40
+    Mat33Init(const Mat33f& src) { reinterpret_cast<Mat33f*>(this)->Assign(src); }
 };
 static inline V3 MulS(const Vec3f& v, float s) {
     V3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r;
@@ -174,7 +174,7 @@ bool __fastcall DispatchTerrainSphereStaticDecal(SP::cTerrainSphereDecal* self, 
     for (uint32_t i = 0; i < self->mFaceArray.size(); i++) {
         if (static_cast<unsigned int>(index) == self->mFaceArray[i].mFace) {
             U32Pair pair = g_16ca3d4[self->mFaceArray[i].mFace];
-            return SP::TerrainEditor()->SynthesizeAboveTextureDecal(
+            return static_cast<SP::cTerrainEditor*>(SP::TerrainEditor())->SynthesizeAboveTextureDecal(
                 self->mpParentSphere, self,
                 reinterpret_cast<const float*>(&pair),
                 self->mFaceArray[i].mFace,
@@ -312,7 +312,6 @@ static void CopyEntry(DecalEntry* dst, const DecalEntry* src)
     dst->m_box.w = src->m_box.w;
 }
 
-extern const uint8_t gCubeFaceAxes[3][4];   // 0x01491030: {u, v, w, pad}
 struct Vector3_s00fadc20
 {
     float x, y, z;
@@ -418,7 +417,10 @@ struct cFaceRectVector
     cFaceRect_s00fadc20* mpCapacity;
     uint32_t   mAllocator;
 
-    void push_back(const cFaceRect_s00fadc20& value);             // 0x00fada70
+    void push_back(const cFaceRect_s00fadc20& value)
+    {
+        reinterpret_cast<DecalEntryVector*>(this)->push_back(*reinterpret_cast<const DecalEntry*>(&value));
+    }
     cFaceRect_s00fadc20* erase(cFaceRect_s00fadc20* first, cFaceRect_s00fadc20* last);
     void clear() { erase(mpBegin, mpEnd); }
 };
@@ -461,7 +463,10 @@ struct DecalFace_00fadac0 {
     int mnFace;   // +0x00
     DecalBox_00fadac0 mBox;   // +0x04
 };
-DecalFace_00fadac0* CopyFaces_00fadac0(DecalFace_00fadac0* first, DecalFace_00fadac0* last, DecalFace_00fadac0* result);   // 0x00fad0a0
+static inline void CopyFaces_00fadac0(DecalFace_00fadac0* first, DecalFace_00fadac0* last, DecalFace_00fadac0* result)
+{
+    CopyBoxElems(reinterpret_cast<BoxElem const*>(first), reinterpret_cast<BoxElem const*>(last), reinterpret_cast<BoxElem*>(result));
+}
 struct DecalFaceVector_00fadac0 {
     DecalFace_00fadac0* mpBegin;   // +0x00
     DecalFace_00fadac0* mpEnd;   // +0x04
@@ -620,7 +625,7 @@ void DecalEntryVector::DoGrow(DecalEntry* pos, const DecalEntry* value)
 }
 
 // @ 0x00fada70
-void DecalEntryVector::push_back(const DecalEntry& value)
+__declspec(noinline) void DecalEntryVector::push_back(const DecalEntry& value)
 {
     DecalEntry* end = mEnd;
     if (end < mCapacity) {
@@ -695,7 +700,7 @@ void cViewFaceCover::Update(const cViewRect& view, float aspect)
         cFaceCoord f2(1.0f, 1.0f, face);
         cFaceCoord f3(0.0f, 1.0f, face);
 
-        const uint8_t* axes = gCubeFaceAxes[face >> 1];
+        const uint8_t* axes = kDecalAxisSwizzle[face >> 1];
         float sign = (face & 1) ? -1.0f : 1.0f;
         int u = axes[0];
         int v = axes[1];
@@ -738,7 +743,7 @@ void cViewFaceCover::Update(const cViewRect& view, float aspect)
 namespace SP {
 struct Mat33Ctor : Mat33f {
     Mat33Ctor() {}
-    void CopyFrom(const Mat33f* src);                                 // 0x0041cb40
+    void CopyFrom(const Mat33f* src) { Assign(*src); }
 };
 static inline Vec3f VecAdd(const Vec3f& a, const Vec3f& b) {
     Vec3f r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r;
@@ -832,14 +837,20 @@ void cTerrainSphereDecal::UpdateDecal()
             mDecalRadius = fUSize * 0.55f;
         else
             mDecalRadius = fVSize * 0.55f;
-        SetFaceInfoArray(*reinterpret_cast<const cSPTransform*>(&xf), fRepeat);
+        reinterpret_cast<cViewFaceCover*>(this)->Update(*reinterpret_cast<const cViewRect*>(&xf), fRepeat);
     }
 }
 }  // namespace SP
 
+struct cAtomicRefObject;
+struct cAtomicRefPtr { cAtomicRefPtr& operator=(cAtomicRefObject* p); };   // 0x00576650
+
 namespace {
 struct cTextureRefOps : EA::AutoRefCount<SP::cTextureInstance> {
-    void GetImageResource(unsigned int id);                           // 0x00576650
+    void GetImageResource(unsigned int id)
+    {
+        *reinterpret_cast<cAtomicRefPtr*>(this) = reinterpret_cast<cAtomicRefObject*>(id);
+    }
 };
 struct cDecalFlagsOps {
     unsigned int mBits;

@@ -1,0 +1,4 @@
+0167c370 g_classRegistry3
+0167c384 g_classRegistry2
+0167c398 g_classRegistry1
+0167c3ac g_classRegistry0

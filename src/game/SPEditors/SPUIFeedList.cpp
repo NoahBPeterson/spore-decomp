@@ -12,6 +12,7 @@
 #include "SP/cSPUIFeedList.h"
 #include <intrin.h>
 #include <math.h>
+#include <new>
 #include "sse_helpers.h"
 #include "SP/cSPUIFeedListCategory.h"
 #include "Spui/SPUIHelpers.h"
@@ -27,7 +28,8 @@ struct cSteerConfig_s00c3_7480 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
     void FUN_00664390(float, float, float, float);  // 0x00664390
-    void FUN_00663ef0(unsigned int);  // 0x00663ef0
+    void Update(unsigned int);  // 0x00663ef0
+    void Refresh();  // 0x00665870
     void FUN_00664440();  // 0x00664440
     FeedItem* FUN_00664640(int);  // 0x00664640
     FeedItem* FUN_00664680(int);  // 0x00664680
@@ -58,7 +60,6 @@ using EA::UTFWin::IWindow;
 struct ObjX { };
 struct ElemA { };   // 0x00664640
 struct ElemB { };   // 0x00664680
-struct ElemC { void Method(); };           // 0x00665870
 struct ElemD { };           // 0x00664440
 struct Obj50 { virtual int AddRef(); virtual int Release(); };  // 0x006673a0
 struct Obj34 { char pad00[0x10]; int m10; char pad14[4]; int m18; char pad1c[4]; void* m20; };
@@ -148,13 +149,13 @@ struct FeedList {
 struct PropertyHolder;
 extern "C" void  SPUIHelpers_UpdateScrollFrameVertical(void* w);
 extern "C" int   GetTutorialToolPrice(int obj, int key, int def) throw(...); // 0x004e1c30
-extern int gVtA;   // 0x013eb384 (equiv t3)
-extern int gVtB;   // 0x013ec458 (equiv t2)
+extern "C" char vtbl_IHandlerRC[];    // 0x013eb384
+extern "C" char g_13ec458[];         // 0x013ec458 shared base vtable
 extern int gVtC;   // 0x0140016c (equiv t2)
 extern int gVtD;   // 0x0140015c (equiv t2)
 extern int gVtE;   // 0x0140014c (equiv t2)
-extern int gVtF;   // 0x013eb394 (equiv t3)
-extern "C" int vtbl_cEditorResource;   // 0x013eb938 (equiv t3)
+extern "C" void* g_13eb394[];        // 0x013eb394 base-class vtable
+extern "C" char vtbl_cEditorResource[];   // 0x013eb938
 extern "C" int   GetSetting4();                          // 0x00401040
 namespace SP { cSPUIAssetBrowser* SporeGuide(); }        // 0x00401040
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                         // 0x009512c0 (UI heap)
@@ -181,16 +182,11 @@ struct ThLayout : cSPUILayout {                      // cSPUILayout
     void  SetReloadCallback(void* fn, void* ctx);    // 0x00810090
 };
 extern "C" void __fastcall FUN_0082a450(char* self, int edx_unused);  // 0x0082a450
+struct SFV_0082a040 { SFV_0082a040(); };              // defined in Spui/SPUIHelpers.cpp
 struct ThSFV : SFV {                                 // UI::ScrollFrameVertical
-    void* Ctor();                                    // 0x0082a040
     void  Shutdown();                                // 0x0082a450
 };
-struct ThWin {                                       // EA::UTFWin::Window
-    void* Ctor();                                    // 0x00962a10
-};
-struct ThDialog {                                    // cConnectionDialog
-    void* Ctor();                                    // 0x00810000
-};
+struct WindowLayout { WindowLayout(); };            // EA::UTFWin::Window, defined in UTFSpore_Win32/Window.cpp
 struct ObjFeed {                                     // SP::cSPUIFeedListCategory, as seen here
     char  pad00[0x2c];
 };
@@ -343,7 +339,7 @@ void FeedList::FUN_006629e0()
 {
     int n = (int)((int)m3c - (int)m38) >> 2;
     for (int i = 0; i < n; ++i) {
-        ((ElemC*)m38[i])->Method();
+        ((cSPUIFeedListCategory*)m38[i])->Refresh();
     }
 }
 
@@ -560,8 +556,8 @@ char cSPUIFeedList::DoMessage(int msg, int* data)
 void* cSPUIFeedList::Ctor()
 {
     char* p = (char*)this;
-    *(void* volatile*)&p[4] = &gVtA;
-    *(void* volatile*)&p[8] = &gVtB;
+    *(void* volatile*)&p[4] = vtbl_IHandlerRC;
+    *(void* volatile*)&p[8] = g_13ec458;
     *(int* volatile*)(p + 0xc) = 0;
     *(void**)(p + 0) = &gVtC;
     *(void**)(p + 4) = &gVtD;
@@ -607,9 +603,9 @@ void cSPUIFeedList::Dtor()
     a = *(void**)(p + 0x28); if (a) (*(FnP)Vslot(a, 4))(a);
     a = *(void**)(p + 0x24); if (a) (*(FnP)Vslot(a, 4))(a);
     a = *(void**)(p + 0x20); if (a) (*(FnP)Vslot(a, 8))(a);
-    *(void**)(p + 8) = &gVtB;
-    *(void**)(p + 4) = &gVtF;
-    *(void**)(p + 0) = &vtbl_cEditorResource;
+    *(void**)(p + 8) = g_13ec458;
+    *(void**)(p + 4) = g_13eb394;
+    *(void**)(p + 0) = vtbl_cEditorResource;
 }
 
 // @ 0x006631c0
@@ -660,7 +656,7 @@ void cSPUIFeedList::FUN_00663350(int param)
     float y = 0.0f;
     for (int i = 0; i < n; ++i) {
         ObjFeed* cat = ((ObjFeed**)mCatBegin)[i];
-        ((cSPUIFeedListCategory*)cat)->FUN_00663ef0(param);
+        ((cSPUIFeedListCategory*)cat)->Update(param);
         float rad = ((ObjFeed_s00ad_2810*)cat)->GetBoundingRadius();
         float y2 = rad + y;
         ((cSPUIFeedListCategory*)cat)->FUN_00664390(0.0f, y, w, y2);
@@ -698,7 +694,7 @@ void FUN_00663680(char* p, int layout, char reload)
 
     {
         void* mem = operator new[](0x48, "UI/ScrollFrameVertical", 0, 0, 0, 0);
-        AssignRef((void**)(p + 0x34), mem ? ((ThSFV*)mem)->Ctor() : 0);
+        AssignRef((void**)(p + 0x34), mem ? (void*)new (mem) SFV_0082a040 : 0);
     }
     if (((ThSFV*)*(void**)(p + 0x34))->Create(0xaef7d6ba, false, 0)) {
         void* inner = *(void**)((char*)*(void**)(p + 0x34) + 0x10);
@@ -730,7 +726,7 @@ void cSPUIFeedList::ReloadCallback(void* parent, int a, int b, void* cfg)
         void* mem = AllocAligned(0x20c, 4, (char const*)("UI/EA::UTFWin::Window"), (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
         void* o;
         void* w;
-        if (mem && (o = ((ThWin*)mem)->Ctor()) != 0)
+        if (mem && (o = new (mem) WindowLayout) != 0)
             w = (char*)o + 4;
         else
             w = 0;
@@ -753,7 +749,7 @@ void cSPUIFeedList::ReloadCallback(void* parent, int a, int b, void* cfg)
         void* mem = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
         void* layout;
         if (mem)
-            layout = ((ThDialog*)mem)->Ctor();
+            layout = new (mem) cSPUILayout;   // 0x00810000
         else
             layout = 0;
         void* oldLayout = *(void**)(p + 0x20);

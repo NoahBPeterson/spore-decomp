@@ -9,6 +9,7 @@
 #include "SP/cDirectPropertyList.h"
 #include "cSPUILayoutManager.h"
 #include "cSPTransform.h"
+#include "rw/math/fpu/VectorTemplates.h"
 #include "cSPMatrix3.h"
 #include "cSPVector3.h"
 #include "cSPQuaternion.h"
@@ -141,12 +142,16 @@ public:
     void SetFlag(char bSet);
     char GetFlag();
 };
-struct ModelRef {
-    void Assign(void* pValue);                  // 0x00478db0 (thiscall, ret 4)
+struct Counted_s0047_8930;
+struct RefPtr {
+    RefPtr& operator=(Counted_s0047_8930* p);   // 0x00478db0
 };
 void* operator new(unsigned int nSize, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
-void* __cdecl Matrix3FromQuaternion(void* pOut, const cSPQuaternion* pQuat);   // 0x0059c190
+namespace SP {
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* pOut,
+                                                                 const rw::math::fpu::QuaternionTemplate<float, 0>& quat);   // 0x0059c190
+}
 extern "C" float* DefaultColor() throw(...);                                       // 0x006bb610
 extern "C" void* GetDefaultAllocator_009512c0() throw(...);                                           // 0x009512c0
 
@@ -161,7 +166,6 @@ struct Matrix3_s00e8_d880 {
 Matrix3_s00e8_d880 g_16c52f0;                            // 0x016c52f0
 struct TransformOps_s00e8_d880 {
     uint8_t mPad00[0x38];
-    TransformOps_s00e8_d880* Assign(const void* p);             // 0x00537dc0
 };
 struct SpatialTransform_s00e8_d880 {                            // layout of cSPTransform, built field by field
     uint16_t mFlags;                                            // +0x00
@@ -316,7 +320,8 @@ void cGameTerrainCursorView::HandleSimulationUpdate(float dt, float dtGame)
         cSPVector3* pPos = (cSPVector3*)pSub->Call(0x2c);
         cSPQuaternion orient = ((SP::cPlanetModel*)SP::PlanetModel())->BuildSurfaceOrientation(*pPos);   // 0x00b7f190
         Matrix3_s00e8_d880 rotation;
-        Matrix3FromQuaternion(&rotation, &orient);                    // 0x0059c190
+        SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotation,
+                                  *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&orient);   // 0x0059c190
         pRecord->mScale58 = pActor->CallFloat(0xb4);
         xform.mFlags = 0;
         xform.mModificationCount = 0;
@@ -332,7 +337,7 @@ void cGameTerrainCursorView::HandleSimulationUpdate(float dt, float dtGame)
         uint16_t nCount = xform.mModificationCount + 1;
         xform.mScale = ((cDispatchObject*)((uint8_t*)mpAnimated + 0x34))->CallFloat(0x70);
         xform.mModificationCount = nCount + 1;
-        pRecord->mTransform.Assign(&xform);                           // 0x00537dc0
+        *(cSPTransform*)&pRecord->mTransform = *(const cSPTransform*)&xform;                           // 0x00537dc0
     }
 
     if (!pActor->CallChar(0xa8)) {
@@ -445,7 +450,7 @@ cGameTerrainCursorView* __stdcall CreateGameTerrainCursorView(cSpatialObject* pO
     }
 
     void* pLoaded = loadModel();
-    ((ModelRef*)((uint8_t*)pView + 0x38))->Assign(pLoaded);
+    *(RefPtr*)((uint8_t*)pView + 0x38) = (Counted_s0047_8930*)pLoaded;
     ((cDispatchObject*)pView)->Call(0x24, pObject);
     return pView;
 }

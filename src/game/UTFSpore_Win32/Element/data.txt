@@ -1,0 +1,4 @@
+0154c604 g_pAttrId
+0154c608 g_pAttrClass
+0154c60c g_pAttrHref
+0154c610 g_pAttrTarget

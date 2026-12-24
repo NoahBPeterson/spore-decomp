@@ -6,6 +6,11 @@
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
 #include <intrin.h>
+namespace ns0089d3b0 {
+struct Typesetter_lift {  // defined in UTFSpore_Win32/EATextTypesetter.cpp
+    Typesetter_lift(void* allocator);  // 0x0089d820
+};
+}
 namespace SP {
 struct cSPEditorBlock {  // defined in SPGonzago/SPClassGetters.cpp
     int GetBlockComplexity() const;  // 0x00897690
@@ -87,9 +92,6 @@ namespace Layout {
 namespace EA {
 namespace XHTML {
 namespace Layout {
-struct StyleOps {
-    void __thiscall AddTextRun(const wchar_t* s, unsigned n);   // 0x0089b1e0
-};
 }
 }
 }
@@ -132,7 +134,12 @@ void  __fastcall Scroll_End(void* self, int, int);               // 0x0089cdf0
 namespace EA {
 namespace XHTML {
 namespace Layout {
-struct ScrollBaseInit { void Construct(int a); };               // 0x0089d820
+struct ScrollBaseInit {
+    void Construct(int a)
+    {
+        ((ns0089d3b0::Typesetter_lift*)this)->ns0089d3b0::Typesetter_lift::Typesetter_lift((void*)a);
+    }
+};
 }
 }
 }
@@ -312,15 +319,41 @@ struct TVecView { EA::XHTML::Layout::TranslationEntry* mpBegin; EA::XHTML::Layou
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); } };
 inline void* NodeOf(EA::XHTML::Layout::TranslationEntry* p) { return (void*)p->mValue; }
 struct Pt2 { float x, y; Pt2(float a, float b) : x(a), y(b) {} };
-struct PickResultView8e69b0 { void Set(void* node, unsigned a2, unsigned a3, Pt2* pos); };  // 0x008e69b0
-__declspec(dllimport) double __cdecl ceil(double);
+namespace EA {
+template <typename T> class Point2DT;
+namespace XHTML {
+namespace DOM { class Element; }
+namespace Layout {
+struct PickResult {  // defined in UTFSpore_Win32/Table.cpp
+    void Set(DOM::Element* node, unsigned int a2, void* a3, EA::Point2DT<float>* pos);  // 0x008e69b0
+};
+}
+}
+}
+struct PickResultView8e69b0 : EA::XHTML::Layout::PickResult {
+    void Set(void* node, unsigned a2, unsigned a3, Pt2* pos)
+    {
+        PickResult::Set((EA::XHTML::DOM::Element*)node, a2, (void*)a3, (EA::Point2DT<float>*)pos);
+    }
+};
+struct Typesetter_0089c5d0 { void BeginLine(bool bAdvance); };  // 0x0089c5d0, EATextTypesetter.cpp
+struct Typesetter_s0089cf10 { int ProcessLine(); };             // 0x0089cf10, EATextTypesetter.cpp
+static __forceinline void NextLine(EA::Text::Typesetter* ts, bool bAdvance)
+{
+    ((Typesetter_0089c5d0*)ts)->BeginLine(bAdvance);
+}
+static __forceinline int ProcessLine(EA::Text::Typesetter* ts)
+{
+    return ((Typesetter_s0089cf10*)ts)->ProcessLine();
+}
+extern "C" __declspec(dllimport) double __cdecl ceil(double);
 // @ 0x008ee010
 char EA::XHTML::Layout::PickingContext::Flush(void* arg)
 {
     EA::Text::Typesetter* ts = (EA::Text::Typesetter*)this;
     char* ll = (char*)&ts->GetLineLayout();
     ts->SetLayoutSpace(mMarginY558 - mMarginX554, mMarginX554, mExtra55c);
-    while (ts->ProcessLine() == 1) {
+    while (ProcessLine(ts) == 1) {
         ts->FinalizeLine();
         float a = (float)ceil(*(float*)(ll + 0xa0));
         float y = mExtra55c + (a - (float)iat_floor(*(float*)(ll + 0xa4)));
@@ -357,7 +390,7 @@ char EA::XHTML::Layout::PickingContext::Flush(void* arg)
         if (changed)
             RefreshMargins();
         ts->SetLayoutSpace(mMarginY558 - mMarginX554, mMarginX554, mExtra55c);
-        ts->NextLine(false);
+        NextLine(ts, false);
     }
     return 0;
 }
@@ -438,7 +471,7 @@ void EA::XHTML::Layout::PickingContext::PickTextItem(void* item, int a)
     EA::XHTML::Layout::TranslationEntry* e = mVecEnd568 - 1;
     e->mExtra = ((SP::cSPEditorBlock*)this)->GetBlockComplexity();
     ((EA::Text::Typesetter*)this)->AddStyleChange((EA::Text::TextStyle const*)a);
-    ((EA::XHTML::Layout::StyleOps*)this)->AddTextRun(
+    ((EA::Text::Typesetter*)this)->AddTextRun(
         (const wchar_t*)*(int*)((char*)pItem + 0x18),
         *(unsigned int*)((char*)pItem + 0x1c));
 }
@@ -489,7 +522,7 @@ char EA::XHTML::Layout::PickingContext::FlushAll(void* arg)
         if (changed)
             RefreshMargins();
         ts->SetLayoutSpace(mMarginY558 - mMarginX554, mMarginX554, mExtra55c);
-        ts->NextLine(false);
+        NextLine(ts, false);
     }
     ts->Reset(true);
     reinterpret_cast<EA::XHTML::Layout::TranslationVector*>(&mVecBegin564)->erase(mVecBegin564, mVecEnd568);

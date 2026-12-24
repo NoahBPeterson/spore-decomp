@@ -68,12 +68,12 @@ FV_00525cf0::FV_00525cf0(const FV_00525cf0& o) : IntPairVector_s00568d10(Al_0052
   assign(o.begin(), o.end()); }
 
 // @ 0x005333d0
-struct FixedVec8 { unsigned begin_; unsigned end_; void Fin(); void F(); };
+struct FixedVec8 { unsigned begin_; unsigned end_; void Free(); void F(); };
 void FixedVec8::F() {
   unsigned p;
   unsigned q[3];
   for (p = begin_; p < end_; p += 8) {}
-  Fin();
+  Free();
 }
 
 // @ 0x00535da0

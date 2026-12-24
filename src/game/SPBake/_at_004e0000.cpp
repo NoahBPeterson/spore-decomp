@@ -47,9 +47,11 @@ struct PropListRef {
     PropListRef(PropertyList* p) : mp(p) { if (mp) mp->AddRef(); }
     ~PropListRef() { if (mp) mp->Release(); }
 };
+namespace SP {
 struct CapabilityManager {
     static uint32_t __cdecl GetPropIDForAbility(uint32_t id, int flag);  // 0x00459370
 };
+}
 struct cSPEditorVerbIconData {
     cSPEditorVerbIconData();        // 0x005e5a70
     virtual void AddRef();          // +0
@@ -111,7 +113,7 @@ struct VerbEntry {                  // 0x1d8-byte records at owner+0x98
 struct EntryVec {
     VerbEntry* mpBegin;
     VerbEntry* mpEnd;
-    int size() const { return (int)(mpEnd - mpBegin); }
+    int size() const { return mpEnd - mpBegin; }
     VerbEntry& operator[](int i) { return mpBegin[i]; }
 };
 struct EntryOwner {
@@ -327,6 +329,21 @@ struct RWXform {
 // ---- items of slice s004e88a0 end
 
 // ---- items of slice s004e01d0 begin (self-contained EASTL instantiations; stand-ins renamed to avoid header copies)
+#include "EA/RefCountTemplate.h"
+
+// callees defined elsewhere (or further down)
+void* FUN_006bb5d0(void);                                   // SPEngine/MoreSmallFunctions.cpp
+namespace eastl { extern void* gpEmptyBucketArray[]; }      // 0x0154df28
+struct FixedPool {                                          // SPEditorSpeciesManager.cpp, UTFSpore_Win32
+    void init(unsigned char* pMemory, unsigned int memorySize, unsigned int nodeSize, unsigned int alignment, unsigned int alignmentOffset);
+    void* allocate();
+};
+struct InsertConstraint;
+namespace mig_s004e3e10 {
+InsertConstraint* InsertUninitMove(InsertConstraint* first, InsertConstraint* last, InsertConstraint* dest);          // 0x004E4B90
+InsertConstraint* InsertCopyBackward(InsertConstraint* first, InsertConstraint* last, InsertConstraint* resultEnd);   // 0x004E4F60
+}
+
 namespace mig_s004e01d0 {
 #pragma pack(push, 4)
 
@@ -399,7 +416,7 @@ template <class T> class vector { public:
 };
 
 template <class T> struct equal_to_s004e01d0 { bool operator()(const T& a, const T& b) const { return a == b; } };
-template <class T> struct hash { uint32_t operator()(T val) const { return (uint32_t)val; } };
+template <class T> struct hash { uint32_t operator()(T val) const { return val; } };
 struct mod_range_hashing { uint32_t operator()(uint32_t r, uint32_t n) const { return r % n; } };
 struct default_ranged_hash {};
 template <class P> struct use_first_s004e01d0 {};
@@ -412,7 +429,8 @@ struct true_type {};
     PoolRehashPolicy(float fMaxLoadFactor = 1.f) : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(2.f), mnNextResize(0) {}
     static uint32_t GetPrevBucketCountOnly(uint32_t nBucketCountHint);   // 0x00921340
     int GetNextBucketCount(unsigned int nBucketCountHint);        // 0x00921360
-    uint32_t GetBucketCount(uint32_t nElementCount) const;               // 0x009213C0
+    int GetBucketCount(int nElementCount);                                // 0x009213C0
+    void GetRehashRequired(unsigned char* pResult, int nBucketCount, int nElementCount, int nElementAdd);   // 0x00921440
 }; namespace mig_s004e01d0 { namespace eastl { using ::PoolRehashPolicy;
 
 template <class Node> struct hashtable_iterator_base {
@@ -446,7 +464,7 @@ class allocator_s004e01d0 { public:
     void deallocate(void* p, uint32_t) { void* const pMemory = p; operator delete[](pMemory); }
 };
 
-extern void* gpEmptyBucketArray[2];                  // 0x0154DF28
+using ::eastl::gpEmptyBucketArray;
 struct Link { Link* mpNext; };
 struct fixed_pool_base {
     Link* mpHead;
@@ -514,7 +532,7 @@ public:
     void set_max_load_factor(float fMaxLoadFactor);
     void rehash_policy(const PoolRehashPolicy& rehashPolicy) {
         mRehashPolicy = rehashPolicy;
-        const uint32_t nBuckets = rehashPolicy.GetBucketCount((uint32_t)mnElementCount);
+        const uint32_t nBuckets = ((PoolRehashPolicy&)rehashPolicy).GetBucketCount(mnElementCount);
         if (nBuckets > mnBucketCount)
             DoRehash(nBuckets);
     }
@@ -537,8 +555,8 @@ public:
     void DoFreeNodes(node_type** pBucketArray, uint32_t n);
     node_type** DoAllocateBuckets(uint32_t n);
     void DoRehash(uint32_t nBucketCount);
-    uint32_t get_hash_code(const K& key) const { return (uint32_t)m_h1(key); }
-    uint32_t bucket_index(const K&, uint32_t c, uint32_t n) const { return (uint32_t)m_h2(c, n); }
+    uint32_t get_hash_code(const K& key) const { return m_h1(key); }
+    uint32_t bucket_index(const K&, uint32_t c, uint32_t n) const { return m_h2(c, n); }
     bool compare(const K& k, uint32_t, node_type* pNode) const { return m_equal(k, pNode->mValue.first); }
     node_type* DoFindNode(node_type* pNode, const K& k, uint32_t c) const {
         for (; pNode; pNode = pNode->mpNext) {
@@ -563,7 +581,7 @@ template <class K, class V, class H, class A>
 typename hashtable<K, V, H, A>::iterator hashtable<K, V, H, A>::find(const K& k)
 {
     const uint32_t c = get_hash_code(k);
-    const uint32_t n = (uint32_t)bucket_index(k, c, (uint32_t)mnBucketCount);
+    const uint32_t n = bucket_index(k, c, mnBucketCount);
     node_type* const pNode = DoFindNode(mpBucketArray[n], k, c);
     return pNode ? iterator(pNode, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
 }
@@ -572,7 +590,7 @@ template <class K, class V, class H, class A>
 typename hashtable<K, V, H, A>::const_iterator hashtable<K, V, H, A>::find_const(const K& k)
 {
     const uint32_t c = get_hash_code(k);
-    const uint32_t n = (uint32_t)bucket_index(k, c, (uint32_t)mnBucketCount);
+    const uint32_t n = bucket_index(k, c, mnBucketCount);
     node_type* const pNode = DoFindNode(mpBucketArray[n], k, c);
     return pNode ? const_iterator(pNode, mpBucketArray + n) : const_iterator(mpBucketArray + mnBucketCount);
 }
@@ -581,7 +599,7 @@ template <class K, class V, class H, class A>
 uint32_t hashtable<K, V, H, A>::erase(const K& k)
 {
     const uint32_t c = get_hash_code(k);
-    const uint32_t n = (uint32_t)bucket_index(k, c, (uint32_t)mnBucketCount);
+    const uint32_t n = bucket_index(k, c, mnBucketCount);
     const uint32_t nElementCountSaved = mnElementCount;
     node_type** pBucketArray = mpBucketArray + n;
     while (*pBucketArray && !compare(k, c, *pBucketArray))
@@ -625,7 +643,7 @@ hashtable<K, V, H, A>::hashtable(uint32_t nBucketCount, const H& h1, const mod_r
     if (nBucketCount < 2)
         reset();
     else {
-        mnBucketCount = (uint32_t)mRehashPolicy.GetNextBucketCount((uint32_t)nBucketCount);
+        mnBucketCount = mRehashPolicy.GetNextBucketCount(nBucketCount);
         mpBucketArray = DoAllocateBuckets(mnBucketCount);
     }
 }
@@ -740,11 +758,11 @@ template <class T> void eastl::vector<T>::push_back(const T& value)
 
 template <class T> void eastl::vector<T>::reserve(uint32_t n)
 {
-    if (n > (uint32_t)(mpCapacity - mpBegin)) {
+    if (n > (mpCapacity - mpBegin)) {
         T* const pNewData = DoAllocate(n);
         uninitialized_copy_ptr(mpBegin, mpEnd, pNewData);
         destruct(mpBegin, mpEnd);
-        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        DoFree(mpBegin, (mpCapacity - mpBegin));
         const int nPrevSize = mpEnd - mpBegin;
         mpBegin = pNewData;
         mpEnd = pNewData + nPrevSize;
@@ -760,6 +778,682 @@ template void eastl::vector<EA::AutoRefCount<SP::cEditorEvent> >::push_back(cons
 #pragma pack(pop)
 } // namespace mig_s004e01d0
 // ---- items of slice s004e01d0 end
+
+// ---- items of slice s004e2f20 (EASTL hashtable node/bucket helpers and vector<Constraint_s0061_2270> internals); stand-ins live in mig_s004e2f20
+namespace mig_s004e2f20 {
+#pragma pack(push, 4)
+
+extern "C" void* memcpy(void* dst, const void* src, unsigned int n);
+#pragma intrinsic(memcpy)
+
+namespace EA {
+template <class T> class RefCountTemplate {
+public:
+    virtual ~RefCountTemplate();
+    int AddRef() { return mnRefCount++ + 1; }
+    int Release();   // 0x00453540
+    T mnRefCount;
+};
+template <class T> class AutoRefCount {
+public:
+    AutoRefCount(T* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+    AutoRefCount& operator=(const AutoRefCount& x);   // 0x004E4350
+    T* mpObject;
+};
+namespace ResourceMan {
+class Key { public:
+    uint32_t mInstance;
+    uint32_t mType;
+    uint32_t mGroup;
+};
+inline bool operator==(const Key& a, const Key& b) { return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup; }
+struct KeyHash_m004e2f20 { uint32_t operator()(const Key& k) const { return k.mInstance ^ k.mGroup; } };
+} }
+using EA::ResourceMan::Key;
+
+namespace eastl {
+
+struct sp_vector_allocator {
+    const char* mpName;
+    uint32_t mFlags;
+};
+
+template <class T> inline void destruct(T*, T*) {}   // trivial destructor: nothing to do
+template <class T> inline T* copy_memcpy(T* first, T* last, T* result)
+{
+    return (T*)((last - first) * sizeof(T) + (char*)memcpy(result, first, (char*)last - (char*)first));
+}
+template <class T> inline T* uninitialized_copy_ptr(T* first, T* last, T* result)
+{
+    const bool bA = true;
+    T* p = copy_memcpy(first, last, result);
+    const bool bB = true;
+    return p;
+}
+
+template <class T> class vector { public:
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    sp_vector_allocator mAllocator;
+
+    T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0; }
+    void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
+    static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
+    static void FreeBlock(void* p) { void* pBlock = p; operator delete[](pBlock); }
+    void DoInsertValue(T* position, const T& value);
+    void reserve(uint32_t n);
+    void push_back(const T& value);
+};
+
+template <class T> struct equal_to { bool operator()(const T& a, const T& b) const { return a == b; } };
+template <class T> struct hash { uint32_t operator()(T val) const { return val; } };
+struct mod_range_hashing { uint32_t operator()(uint32_t r, uint32_t n) const { return r % n; } };
+struct default_ranged_hash {};
+template <class P> struct use_first {};
+struct true_type {};
+
+struct prime_rehash_policy_m004e2f20 {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    uint32_t mnNextResize;
+    prime_rehash_policy_m004e2f20(float fMaxLoadFactor = 1.f) : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(2.f), mnNextResize(0) {}
+    static uint32_t GetPrevBucketCountOnly(uint32_t nBucketCountHint);   // 0x00921340
+    uint32_t GetNextBucketCount(uint32_t nBucketCountHint) const;        // 0x00921360
+    uint32_t GetBucketCount(uint32_t nElementCount) const;               // 0x009213C0
+};
+
+template <class Node> struct hashtable_iterator_base {
+    Node* mpNode;
+    Node** mpBucket;
+    hashtable_iterator_base(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    void increment() {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+};
+template <class Node> struct hashtable_iterator : public hashtable_iterator_base<Node> {
+    hashtable_iterator(Node* pNode = 0, Node** pBucket = 0) : hashtable_iterator_base<Node>(pNode, pBucket) {}
+    hashtable_iterator(Node** pBucket) : hashtable_iterator_base<Node>(*pBucket, pBucket) {}
+    hashtable_iterator(const hashtable_iterator& x) : hashtable_iterator_base<Node>(x.mpNode, x.mpBucket) {}
+    hashtable_iterator& operator++() { this->increment(); return *this; }
+};
+// A const_iterator in the retail build has no user copy constructor (plain 8-byte copy on return).
+template <class Node> struct hashtable_const_iterator : public hashtable_iterator_base<Node> {
+    hashtable_const_iterator(Node* pNode = 0, Node** pBucket = 0) : hashtable_iterator_base<Node>(pNode, pBucket) {}
+    hashtable_const_iterator(Node** pBucket) : hashtable_iterator_base<Node>(*pBucket, pBucket) {}
+};
+template <class Node> inline bool operator!=(const hashtable_iterator_base<Node>& a, const hashtable_iterator_base<Node>& b) { return a.mpNode != b.mpNode; }
+
+template <class Node> struct insert_return_type {
+    hashtable_iterator<Node> first;
+    bool second;
+};
+
+class allocator_m004e2f20 { public:
+    void deallocate(void* p, uint32_t) { void* const pMemory = p; operator delete[](pMemory); }
+};
+
+// fixed_hash_map node pool
+using ::eastl::gpEmptyBucketArray;
+struct Link { Link* mpNext; };
+struct fixed_pool_base {
+    Link* mpHead;
+    Link* mpNext;
+    void init(void* pMemory, uint32_t memorySize, uint32_t nodeSize, uint32_t alignment, uint32_t alignmentOffset); // 0x00921260
+};
+class fixed_pool_with_overflow : public fixed_pool_base { public:
+    void* mpPoolBegin;
+    void* mpCapacity;
+    uint32_t mnNodeSize;
+    // fixed_hash_map<uint32_t, PartLayout, 32, 33>: 32 nodes of 0x1C bytes
+    __forceinline fixed_pool_with_overflow(void* pMemory) {
+        mpHead = 0;
+        ((FixedPool*)this)->init((unsigned char*)pMemory, 0x380, 0x1c, 4, 0);
+        mpPoolBegin = pMemory;
+        mpCapacity = (char*)pMemory + 0x380;
+        mnNodeSize = 0x1c;
+    }
+    void* allocate();   // 0x004CE850
+    static void OverflowFree(void* p, uint32_t n) { (void)&n; void* const pMemory = p; operator delete[](pMemory); }
+};
+class fixed_hashtable_allocator { public:
+    fixed_pool_with_overflow mPool;
+    void* mpBucketBuffer;
+    fixed_hashtable_allocator(const fixed_hashtable_allocator& x);
+    void* allocate(uint32_t n, int flags = 0) {
+        ScratchSlots<3>();
+        if (n == 0x1c)   // sizeof(node_type)
+            return ((FixedPool*)&mPool)->allocate();
+        return mpBucketBuffer;
+    }
+    void deallocate(void* p, uint32_t) {
+        if (p != mpBucketBuffer) {
+            if ((p >= mPool.mpPoolBegin) && (p < mPool.mpCapacity)) {
+                ((Link*)p)->mpNext = mPool.mpHead;
+                mPool.mpHead = (Link*)p;
+            } else
+                fixed_pool_with_overflow::OverflowFree(p, mPool.mnNodeSize);
+        }
+    }
+};
+
+// @ 0x004E2F20 ??0fixed_hashtable_allocator@eastl@@QAE@ABU01@@Z
+fixed_hashtable_allocator::fixed_hashtable_allocator(const fixed_hashtable_allocator& x)
+    : mPool(x.mPool.mpHead), mpBucketBuffer(x.mpBucketBuffer)
+{
+}
+
+void* allocate_memory(fixed_hashtable_allocator& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);  // 0x004E43C0
+void* allocate_memory(allocator_m004e2f20& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);                  // 0x0042DEE0
+
+template <class K, class V> struct pair {
+    K first;
+    V second;
+    pair(const K& x, const V& y) : first(x), second(y) {}
+};
+
+template <class K, class V> struct hash_node {
+    pair<K, V> mValue;
+    hash_node* mpNext;
+};
+
+template <class K, class V, class H, class A> class hashtable {
+public:
+    typedef hash_node<K, V> node_type;
+    typedef hashtable_iterator<node_type> iterator;
+    typedef hashtable_const_iterator<node_type> const_iterator;
+    typedef pair<K, V> value_type;
+
+    hashtable(uint32_t nBucketCount, const H& h1, const mod_range_hashing& h2, const default_ranged_hash& h,
+              const equal_to<K>& eq, const use_first<value_type>& ek, const A& allocator_m004e2f20);
+    ~hashtable();
+
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    iterator find(const K& k);
+    const_iterator find_const(const K& k);
+    insert_return_type<node_type> DoInsertValue(const value_type& value, true_type);
+    insert_return_type<node_type> insert(const value_type& value) { return DoInsertValue(value, true_type()); }
+    uint32_t erase(const K& k);
+    iterator erase(iterator i);
+    void set_max_load_factor(float fMaxLoadFactor);
+    void rehash_policy(const prime_rehash_policy_m004e2f20& rehashPolicy) {
+        mRehashPolicy = rehashPolicy;
+        const uint32_t nBuckets = rehashPolicy.GetBucketCount(mnElementCount);
+        if (nBuckets > mnBucketCount)
+            DoRehash(nBuckets);
+    }
+    void reset() {
+        ScratchSlots<1>();
+        mnBucketCount = 1;
+        mpBucketArray = (node_type**)&gpEmptyBucketArray[0];
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+    void clear() {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+    void DoFreeBuckets(node_type** pBucketArray, uint32_t n) {
+        if (n > 1)
+            mAllocator.deallocate(pBucketArray, (n + 1) * sizeof(node_type*));
+    }
+    void DoFreeNode(node_type* pNode) {
+        pNode->~node_type();
+        mAllocator.deallocate(pNode, sizeof(node_type));
+    }
+    node_type* DoAllocateNode(const value_type& value);
+    void DoFreeNodes(node_type** pBucketArray, uint32_t n);
+    node_type** DoAllocateBuckets(uint32_t n);
+    void DoRehash(uint32_t nBucketCount);
+    uint32_t get_hash_code(const K& key) const { return m_h1(key); }
+    uint32_t bucket_index(const K&, uint32_t c, uint32_t n) const { return m_h2(c, n); }
+    bool compare(const K& k, uint32_t, node_type* pNode) const { return m_equal(k, pNode->mValue.first); }
+    node_type* DoFindNode(node_type* pNode, const K& k, uint32_t c) const {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (compare(k, c, pNode))
+                return pNode;
+        }
+        return 0;
+    }
+
+    use_first<value_type> m_extract;   // 0x00
+    equal_to<K> m_equal;               // 0x01
+    H m_h1;                            // 0x02
+    mod_range_hashing m_h2;            // 0x03
+    node_type** mpBucketArray;         // 0x04
+    uint32_t mnBucketCount;            // 0x08
+    uint32_t mnElementCount;           // 0x0C
+    prime_rehash_policy_m004e2f20 mRehashPolicy; // 0x10
+    A mAllocator;                      // 0x1C
+};
+
+template <class K, class V, class H, class A>
+typename hashtable<K, V, H, A>::iterator hashtable<K, V, H, A>::find(const K& k)
+{
+    const uint32_t c = get_hash_code(k);
+    const uint32_t n = bucket_index(k, c, mnBucketCount);
+    node_type* const pNode = DoFindNode(mpBucketArray[n], k, c);
+    return pNode ? iterator(pNode, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
+}
+
+template <class K, class V, class H, class A>
+typename hashtable<K, V, H, A>::const_iterator hashtable<K, V, H, A>::find_const(const K& k)
+{
+    const uint32_t c = get_hash_code(k);
+    const uint32_t n = bucket_index(k, c, mnBucketCount);
+    node_type* const pNode = DoFindNode(mpBucketArray[n], k, c);
+    return pNode ? const_iterator(pNode, mpBucketArray + n) : const_iterator(mpBucketArray + mnBucketCount);
+}
+
+template <class K, class V, class H, class A>
+uint32_t hashtable<K, V, H, A>::erase(const K& k)
+{
+    const uint32_t c = get_hash_code(k);
+    const uint32_t n = bucket_index(k, c, mnBucketCount);
+    const uint32_t nElementCountSaved = mnElementCount;
+    node_type** pBucketArray = mpBucketArray + n;
+    while (*pBucketArray && !compare(k, c, *pBucketArray))
+        pBucketArray = &(*pBucketArray)->mpNext;
+    while (*pBucketArray && compare(k, c, *pBucketArray)) {
+        node_type* const pNode = *pBucketArray;
+        *pBucketArray = pNode->mpNext;
+        DoFreeNode(pNode);
+        --mnElementCount;
+    }
+    return nElementCountSaved - mnElementCount;
+}
+
+template <class K, class V, class H, class A>
+typename hashtable<K, V, H, A>::iterator hashtable<K, V, H, A>::erase(iterator i)
+{
+    iterator iNext(i);
+    ++iNext;
+    node_type* pNode = i.mpNode;
+    node_type* pNodeCurrent = *i.mpBucket;
+    if (pNodeCurrent == pNode)
+        *i.mpBucket = pNodeCurrent->mpNext;
+    else {
+        node_type* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
+        }
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
+    }
+    DoFreeNode(pNode);
+    --mnElementCount;
+    return iNext;
+}
+
+template <class K, class V, class H, class A>
+hashtable<K, V, H, A>::hashtable(uint32_t nBucketCount, const H& h1, const mod_range_hashing& h2, const default_ranged_hash& h,
+                                 const equal_to<K>& eq, const use_first<value_type>& ek, const A& allocator_m004e2f20)
+    : mnBucketCount(0), mnElementCount(0), mRehashPolicy(), mAllocator(allocator_m004e2f20)
+{
+    if (nBucketCount < 2)
+        reset();
+    else {
+        mnBucketCount = mRehashPolicy.GetNextBucketCount(nBucketCount);
+        mpBucketArray = DoAllocateBuckets(mnBucketCount);
+    }
+}
+
+template <class K, class V, class H, class A>
+hashtable<K, V, H, A>::~hashtable()
+{
+    clear();
+    DoFreeBuckets(mpBucketArray, mnBucketCount);
+}
+
+template <class K, class V, class H, class A>
+void hashtable<K, V, H, A>::set_max_load_factor(float fMaxLoadFactor)
+{
+    hashtable* const pThis = this;
+    pThis->rehash_policy(prime_rehash_policy_m004e2f20(fMaxLoadFactor));
+}
+
+template <class K, class V, class H, class A>
+typename hashtable<K, V, H, A>::node_type* hashtable<K, V, H, A>::DoAllocateNode(const value_type& value)
+{
+    node_type* const pNode = (node_type*)allocate_memory(mAllocator, sizeof(node_type), 4, 0);
+    ::new (&pNode->mValue) value_type(value);
+    pNode->mpNext = 0;
+    return pNode;
+}
+
+// The fixed-pool DoFreeNode is an inline cl declines to expand in DoFreeNodes; its frame is still reserved.
+template <class A> struct FreeNodeSlots { static void Reserve() {} };
+template <> struct FreeNodeSlots<fixed_hashtable_allocator> { static void Reserve() { ScratchSlots<3>(); } };
+
+template <class K, class V, class H, class A>
+void hashtable<K, V, H, A>::DoFreeNodes(node_type** pNodeArray, uint32_t n)
+{
+    for (uint32_t i = 0; i < n; ++i) {
+        node_type* pNode = pNodeArray[i];
+        while (pNode) {
+            node_type* const pTempNode = pNode;
+            pNode = pNode->mpNext;
+            FreeNodeSlots<A>::Reserve();
+            DoFreeNode(pTempNode);
+        }
+        pNodeArray[i] = 0;
+    }
+}
+
+template <class K, class V, class H, class A>
+void hashtable<K, V, H, A>::DoRehash(uint32_t nNewBucketCount)
+{
+    node_type** const pBucketArray = DoAllocateBuckets(nNewBucketCount);
+    node_type* pNode;
+    for (uint32_t i = 0; i < mnBucketCount; ++i) {
+        while ((pNode = mpBucketArray[i]) != 0) {
+            const uint32_t nNewBucketIndex = m_h2(m_h1(pNode->mValue.first), nNewBucketCount);
+            mpBucketArray[i] = pNode->mpNext;
+            pNode->mpNext = pBucketArray[nNewBucketIndex];
+            pBucketArray[nNewBucketIndex] = pNode;
+        }
+    }
+    DoFreeBuckets(mpBucketArray, mnBucketCount);
+    mnBucketCount = nNewBucketCount;
+    mpBucketArray = pBucketArray;
+}
+
+} // namespace eastl
+
+extern "C" void* __cdecl memset(void* p, int c, unsigned int n);
+#pragma intrinsic(memset)
+
+// Mapped types
+struct PartLayout {   // 0x14-byte value of a fixed_hash_map<uint32_t, PartLayout, 32, 33>
+    uint32_t mFields[3];
+    float mScale;
+    float mWeight;
+    PartLayout() { mFields[0] = 0; mFields[1] = 0; mFields[2] = 0; mScale = 1.0f; mWeight = 1.0f; }
+};
+
+namespace SP {
+class cSpeciesProfile;
+struct cSpeciesArchetype_m004e2f20 { private:
+public:
+    cSpeciesArchetype_m004e2f20();                               // 0x004DA440
+    cSpeciesArchetype_m004e2f20(const cSpeciesArchetype_m004e2f20& x);     // 0x004E1CB0
+    ~cSpeciesArchetype_m004e2f20();                              // 0x004DB1B0
+    uint32_t mData[0x110];
+};
+class cEditorEvent : public EA::RefCountTemplate<int> {
+public:
+    uint32_t mSubType;
+    uint32_t mType;
+};
+}
+
+namespace eastl {
+typedef hashtable<uint32_t, PartLayout, hash<uint32_t>, fixed_hashtable_allocator> PartLayoutTable;
+typedef hashtable<Key, SP::cSpeciesProfile*, EA::ResourceMan::KeyHash_m004e2f20, allocator_m004e2f20> SpeciesTable;
+typedef hashtable<uint32_t, SP::cSpeciesArchetype_m004e2f20, hash<uint32_t>, allocator_m004e2f20> ArchetypeTable;
+
+// The fixed-pool node free is not inlined into DoFreeNodes (0x004D0C20, shared by several maps).
+template <> void PartLayoutTable::DoFreeNode(node_type* pNode);
+
+// @ 0x004E3080 ?DoAllocateBuckets@?$hashtable@IUPartLayout@@
+template <> PartLayoutTable::node_type** PartLayoutTable::DoAllocateBuckets(uint32_t n)
+{
+    node_type** const pBucketArray = (node_type**)mAllocator.allocate((n + 1) * sizeof(node_type*));
+    memset(pBucketArray, 0, n * sizeof(node_type*));
+    pBucketArray[n] = (node_type*)~0;
+    return pBucketArray;
+}
+
+// @ 0x004E2F90 ?DoAllocateNode@?$hashtable@IUPartLayout@@
+// @ 0x004E3010 ?DoFreeNodes@?$hashtable@IUPartLayout@@
+template PartLayoutTable::node_type* PartLayoutTable::DoAllocateNode(const value_type&);
+template void PartLayoutTable::DoFreeNodes(node_type**, uint32_t);
+// @ 0x004E3520 ?DoAllocateNode@?$hashtable@UKey@ResourceMan@EA@@
+// @ 0x004E3590 ?DoFreeNodes@?$hashtable@UKey@ResourceMan@EA@@
+// @ 0x004E3600 ?DoRehash@?$hashtable@UKey@ResourceMan@EA@@
+template SpeciesTable::node_type* SpeciesTable::DoAllocateNode(const value_type&);
+template void SpeciesTable::DoFreeNodes(node_type**, uint32_t);
+template void SpeciesTable::DoRehash(uint32_t);
+// @ 0x004E36E0 ?DoAllocateNode@?$hashtable@IVcSpeciesArchetype@SP@@
+// @ 0x004E3760 ?DoFreeNodes@?$hashtable@IVcSpeciesArchetype@SP@@
+// @ 0x004E37F0 ?DoRehash@?$hashtable@IVcSpeciesArchetype@SP@@
+template ArchetypeTable::node_type* ArchetypeTable::DoAllocateNode(const value_type&);
+template void ArchetypeTable::DoFreeNodes(node_type**, uint32_t);
+template void ArchetypeTable::DoRehash(uint32_t);
+
+// ---------------------------------------------------------------------------
+// vector<AutoRefCount<T>>::DoInsertValue
+// ---------------------------------------------------------------------------
+template <class T> struct AutoRefVector : public vector<T> {
+    uint32_t GetNewCapacity(uint32_t currentCapacity) { return (currentCapacity > 0) ? (2 * currentCapacity) : 1; }
+    void DoInsertValue(T* position, const T& value);
+};
+template <class T> inline T* copy_backward_impl(T* first, T* last, T* resultEnd)
+{
+    ScratchSlots<2>();
+    while (last != first)
+        *--resultEnd = *--last;
+    return resultEnd;
+}
+template <class T> inline T* copy_backward(T* first, T* last, T* resultEnd)
+{
+    const bool bInputIsGenericIterator = false;
+    const bool bOutputIsGenericIterator = false;
+    const bool bHasTrivialCopy = false;
+    return copy_backward_impl(first, last, resultEnd);
+}
+
+template <class T> void AutoRefVector<T>::DoInsertValue(T* position, const T& value)
+{
+    if (this->mpEnd != this->mpCapacity) {
+        const T* pValue = &value;
+        if ((pValue >= position) && (pValue < this->mpEnd))
+            ++pValue;
+        ::new (this->mpEnd) T(*(this->mpEnd - 1));
+        copy_backward(position, this->mpEnd - 1, this->mpEnd);
+        *position = *pValue;
+        ++this->mpEnd;
+        ScratchSlots<2>();
+    } else {
+        const uint32_t nPrevSize = (this->mpEnd - this->mpBegin);
+        const uint32_t nNewSize = GetNewCapacity(nPrevSize);
+        T* const pNewData = this->DoAllocate(nNewSize);
+        T* pNewEnd = uninitialized_copy_ptr(this->mpBegin, position, pNewData);
+        ::new (pNewEnd) T(value);
+        pNewEnd = uninitialized_copy_ptr(position, this->mpEnd, ++pNewEnd);
+        this->DoFree(this->mpBegin, (this->mpCapacity - this->mpBegin));
+        this->mpBegin = pNewData;
+        this->mpEnd = pNewEnd;
+        this->mpCapacity = pNewData + nNewSize;
+    }
+}
+} // namespace eastl
+
+namespace eastl {
+// @ 0x004E3260 ?DoInsertValue@?$AutoRefVector@V?$AutoRefCount@VcEditorEvent@SP@@
+template struct AutoRefVector<EA::AutoRefCount<SP::cEditorEvent> >;
+}
+
+// ---------------------------------------------------------------------------
+// vector<FunctionalMatch::Constraint_s0061_2270> internals
+// ---------------------------------------------------------------------------
+namespace SP { namespace FunctionalMatch { struct Constraint_s0061_2270; } }
+
+namespace eastl {
+struct false_type { false_type() {} };
+
+template <class It> class generic_iterator { public:
+    It mIterator;
+    generic_iterator(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+
+struct ConstraintAllocator_m004e2f20 {
+    uint32_t mData[2];
+    ConstraintAllocator_m004e2f20() {}
+    ConstraintAllocator_m004e2f20(const ConstraintAllocator_m004e2f20&) {}
+};
+void* allocate_memory(ConstraintAllocator_m004e2f20& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);   // 0x0042DEE0
+
+typedef SP::FunctionalMatch::Constraint_s0061_2270 Constraint_s0061_2270;
+
+struct ConstraintVectorBase_m004e2f20 {
+    Constraint_s0061_2270* mpBegin;
+    Constraint_s0061_2270* mpEnd;
+    Constraint_s0061_2270* mpCapacity;
+    ConstraintAllocator_m004e2f20 mAllocator;
+
+    ConstraintVectorBase_m004e2f20() {}
+    ConstraintVectorBase_m004e2f20(uint32_t n, const ConstraintAllocator_m004e2f20& allocator_m004e2f20);
+    ~ConstraintVectorBase_m004e2f20();   // 0x004AB0D0
+    Constraint_s0061_2270* DoAllocate(uint32_t n) { return n ? (Constraint_s0061_2270*)EASTL_Allocate(&mAllocator, n * 0x24, 0, 0) : 0; }
+    void DoFree(Constraint_s0061_2270* p, uint32_t n) { if (p) deallocate(p, n * 0x24); }
+    static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
+    static void FreeBlock(void* p) { void* pBlock = p; operator delete[](pBlock); }
+};
+
+struct CVec : public ConstraintVectorBase_m004e2f20 {   // eastl::vector<FunctionalMatch::Constraint_s0061_2270>
+    CVec(const CVec& x);
+    ~CVec();                                       // 0x004E1780
+    CVec& operator=(const CVec& x);    // 0x004E4410
+    inline uint32_t size() const;
+    uint32_t GetNewCapacity(uint32_t currentCapacity) { return (currentCapacity > 0) ? (2 * currentCapacity) : 1; }
+    void DoDestroyValues(Constraint_s0061_2270* first, Constraint_s0061_2270* last);
+    void DoInsertValue(Constraint_s0061_2270* position, const Constraint_s0061_2270& value);
+};
+} // namespace eastl
+
+namespace SP { namespace FunctionalMatch {
+struct Constraint_s0061_2270 { private:
+public:
+    uint32_t mParameter;    // 0x00
+    uint32_t mType;         // 0x04
+    union {
+        struct { int mMin, mMax; } mIntVal;
+        struct { float mMin, mMax; } mFloatVal;
+    };                      // 0x08
+    eastl::CVec mSubConstraints;   // 0x10
+
+    // Stand-in for the compiler-generated scalar deleting destructor (??_GConstraint, 0x004E4310) that
+    // `p->~Constraint_s0061_2270()` expands to; DoDestroyValues calls it out of line with flags 0.
+    void* DestroyInPlace(unsigned int flags);
+};
+} }
+
+namespace eastl {
+inline uint32_t CVec::size() const { return mpEnd - mpBegin; }
+
+generic_iterator<Constraint_s0061_2270*> uninitialized_copy_impl(generic_iterator<Constraint_s0061_2270*> first, generic_iterator<Constraint_s0061_2270*> last,
+                                                      generic_iterator<Constraint_s0061_2270*> result, false_type);   // 0x004E4AD0
+void uninitialized_fill_n_impl(generic_iterator<Constraint_s0061_2270*> first, uint32_t n, const Constraint_s0061_2270& value, false_type);  // 0x004E4700
+Constraint_s0061_2270* uninitialized_relocate_start(Constraint_s0061_2270* first, Constraint_s0061_2270* last, Constraint_s0061_2270* dest);   // 0x004E4B90
+template <> inline Constraint_s0061_2270* copy_backward(Constraint_s0061_2270* first, Constraint_s0061_2270* last, Constraint_s0061_2270* resultEnd)
+{
+    const bool bInputIsGenericIterator = false;
+    const bool bOutputIsGenericIterator = false;
+    const bool bHasTrivialCopy = false;
+    return (Constraint_s0061_2270*)mig_s004e3e10::InsertCopyBackward((InsertConstraint*)first, (InsertConstraint*)last, (InsertConstraint*)resultEnd);
+}
+
+inline Constraint_s0061_2270* uninitialized_copy_ptr(Constraint_s0061_2270* first, Constraint_s0061_2270* last, Constraint_s0061_2270* result)
+{
+    false_type unusedTag;   // dead 1-byte slot in the original frame
+    ScratchSlots<4>();
+    const generic_iterator<Constraint_s0061_2270*> i(uninitialized_copy_impl(generic_iterator<Constraint_s0061_2270*>(first), generic_iterator<Constraint_s0061_2270*>(last),
+                                                                  generic_iterator<Constraint_s0061_2270*>(result), false_type()));
+    return i.base();
+}
+
+inline Constraint_s0061_2270* uninitialized_relocate_commit_impl(Constraint_s0061_2270* first, Constraint_s0061_2270* last, Constraint_s0061_2270* dest)
+{
+    ScratchSlots<5>();
+    for (; first != last; ++first, ++dest)
+        first->~Constraint_s0061_2270();
+    return dest;
+}
+inline Constraint_s0061_2270* uninitialized_relocate_commit(Constraint_s0061_2270* first, Constraint_s0061_2270* last, Constraint_s0061_2270* dest)
+{
+    const bool bHasTrivialRelocate = false;
+    return uninitialized_relocate_commit_impl(first, last, dest);
+}
+
+// @ 0x004E3D90 ?uninitialized_relocate@eastl@@
+Constraint_s0061_2270* uninitialized_relocate(Constraint_s0061_2270* first, Constraint_s0061_2270* last, Constraint_s0061_2270* dest)
+{
+    const bool bHasTrivialRelocate = false;
+    Constraint_s0061_2270* pResult = (Constraint_s0061_2270*)mig_s004e3e10::InsertUninitMove((InsertConstraint*)first, (InsertConstraint*)last, (InsertConstraint*)dest);
+    ScratchSlots<10>();
+    uninitialized_relocate_commit(first, last, dest);
+    return pResult;
+}
+
+// @ 0x004E3D60 ?uninitialized_fill_n_ptr@eastl@@
+void uninitialized_fill_n_ptr(Constraint_s0061_2270* first, uint32_t n, const Constraint_s0061_2270& value)
+{
+    false_type unusedTag;   // dead 1-byte slot in the original frame
+    uninitialized_fill_n_impl(generic_iterator<Constraint_s0061_2270*>(first), n, value, false_type());
+}
+
+// @ 0x004E3CF0 ??0ConstraintVectorBase@eastl@@QAE@IABUConstraintAllocator@1@@Z
+ConstraintVectorBase_m004e2f20::ConstraintVectorBase_m004e2f20(uint32_t n, const ConstraintAllocator_m004e2f20& allocator_m004e2f20)
+    : mAllocator(allocator_m004e2f20)
+{
+    mpBegin = DoAllocate(n);
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + n;
+}
+
+// @ 0x004E38D0 ??0ConstraintVector@eastl@@QAE@ABU01@@Z
+CVec::CVec(const CVec& x)
+{
+    const uint32_t n = x.size();
+    mpBegin = DoAllocate(n);
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + n;
+    mpEnd = uninitialized_copy_ptr(x.mpBegin, x.mpEnd, mpBegin);
+}
+
+// @ 0x004E39A0 ?DoDestroyValues@CVec@eastl@@
+void CVec::DoDestroyValues(Constraint_s0061_2270* first, Constraint_s0061_2270* last)
+{
+    for (; first < last; ++first) {
+        first->DestroyInPlace(0);   // first->~Constraint_s0061_2270()
+        ScratchSlots<4>();          // frame of the declined inline expansion
+    }
+}
+
+// @ 0x004E39D0 ?DoInsertValue@CVec@eastl@@
+void CVec::DoInsertValue(Constraint_s0061_2270* position, const Constraint_s0061_2270& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Constraint_s0061_2270* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new (mpEnd) Constraint_s0061_2270(*(mpEnd - 1));
+        copy_backward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = (mpEnd - mpBegin);
+        const uint32_t nNewSize = GetNewCapacity(nPrevSize);
+        Constraint_s0061_2270* const pNewData = DoAllocate(nNewSize);
+        Constraint_s0061_2270* pNewEnd = uninitialized_relocate(mpBegin, position, pNewData);
+        ::new (pNewEnd) Constraint_s0061_2270(value);
+        pNewEnd = uninitialized_relocate(position, mpEnd, ++pNewEnd);
+        ScratchSlots<19>();
+        DoFree(mpBegin, (mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+} // namespace eastl
+#pragma pack(pop)
+} // namespace mig_s004e2f20
 
 // ---- items of slice s004e12c0 begin (self-contained functional-match helpers)
 namespace mig_s004e12c0 {
@@ -848,15 +1542,16 @@ ProfileInsertResult ProfileTable::DoInsertValue(const ResourceKey& value, Unique
 {
     const ResourceKey& k = value;
     uint32_t c = k.a ^ k.c;
-    uint32_t n = (uint32_t)c % mnBucketCount;
+    uint32_t n = c % mnBucketCount;
     ProfileNode* pNode = DoFindNode(mpBucketArray[n], k);
 
     if (pNode == 0) {
-        RehashResult bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
-        ProfileNode* pNodeNew = DoAllocateNode(value);
+        RehashResult bRehash;
+        ((PoolRehashPolicy*)&mRehashPolicy)->GetRehashRequired((unsigned char*)&bRehash, mnBucketCount, mnElementCount, 1);
+        ProfileNode* pNodeNew = (ProfileNode*)((mig_s004e2f20::eastl::SpeciesTable*)this)->DoAllocateNode(*(const mig_s004e2f20::eastl::SpeciesTable::value_type*)&value);
         if (bRehash.first) {
-            n = (uint32_t)c % bRehash.second;
-            DoRehash(bRehash.second);
+            n = c % bRehash.second;
+            ((mig_s004e2f20::eastl::SpeciesTable*)this)->DoRehash(bRehash.second);
         }
         pNodeNew->next = mpBucketArray[n];
         mpBucketArray[n] = pNodeNew;
@@ -897,7 +1592,7 @@ struct BigTable {
 BigIter BigTable::find(const uint32_t& k)
 {
     uint32_t c = HashKey(k);
-    uint32_t n = (uint32_t)c % mnBucketCount;
+    uint32_t n = c % mnBucketCount;
     BigNode* pNode = DoFindNode(mpBucketArray[n], k);
     return pNode ? BigIter(pNode, mpBucketArray + n)
                  : BigIter(mpBucketArray + mnBucketCount);
@@ -953,7 +1648,8 @@ void VecC::push_back(const Constraint2& value)
         new (mpEnd++) Constraint2(value);
     else {
         ScratchSlots_s004e12c0<13>();
-        DoInsertValue(mpEnd, value);
+        ((mig_s004e2f20::eastl::CVec*)this)->DoInsertValue((mig_s004e2f20::SP::FunctionalMatch::Constraint_s0061_2270*)mpEnd,
+            *(const mig_s004e2f20::SP::FunctionalMatch::Constraint_s0061_2270*)&value);
     }
 }
 }
@@ -973,14 +1669,13 @@ struct VariantHolder {
         return 0;
     }
 };
-extern "C" void* FUN_006bb5d0(void);
 
 // @ 0x004e1a20
 void* __fastcall ContainerIteratorHelper(void* self)
 {
     if (((VariantHolder*)self)->mType == 0x30 || ((VariantHolder*)self)->mType == 0x10)
         return ((VariantHolder*)self)->Get();
-    return FUN_006bb5d0();
+    return ::FUN_006bb5d0();
 }
 
 struct MapKey {
@@ -1067,676 +1762,6 @@ struct Fr0_004e17e0 {
 struct D_004e17e0 { void FUN_004e17e0(int a4); };
 } // namespace mig_s004e17e0
 // ---- items of slice s004e17e0 end
-
-// ---- items of slice s004e2f20 (EASTL hashtable node/bucket helpers and vector<Constraint_s0061_2270> internals); stand-ins live in mig_s004e2f20
-namespace mig_s004e2f20 {
-#pragma pack(push, 4)
-
-extern "C" void* memcpy(void* dst, const void* src, unsigned int n);
-#pragma intrinsic(memcpy)
-
-namespace EA {
-template <class T> class RefCountTemplate {
-public:
-    virtual ~RefCountTemplate();
-    int AddRef() { return mnRefCount++ + 1; }
-    int Release();   // 0x00453540
-    T mnRefCount;
-};
-template <class T> class AutoRefCount {
-public:
-    AutoRefCount(T* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
-    AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
-    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
-    AutoRefCount& operator=(const AutoRefCount& x);   // 0x004E4350
-    T* mpObject;
-};
-namespace ResourceMan {
-class Key { public:
-    uint32_t mInstance;
-    uint32_t mType;
-    uint32_t mGroup;
-};
-inline bool operator==(const Key& a, const Key& b) { return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup; }
-struct KeyHash_m004e2f20 { uint32_t operator()(const Key& k) const { return k.mInstance ^ k.mGroup; } };
-} }
-using EA::ResourceMan::Key;
-
-namespace eastl {
-
-struct sp_vector_allocator {
-    const char* mpName;
-    uint32_t mFlags;
-};
-
-template <class T> inline void destruct(T*, T*) {}   // trivial destructor: nothing to do
-template <class T> inline T* copy_memcpy(T* first, T* last, T* result)
-{
-    return (T*)((last - first) * sizeof(T) + (char*)memcpy(result, first, (char*)last - (char*)first));
-}
-template <class T> inline T* uninitialized_copy_ptr(T* first, T* last, T* result)
-{
-    const bool bA = true;
-    T* p = copy_memcpy(first, last, result);
-    const bool bB = true;
-    return p;
-}
-
-template <class T> class vector { public:
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    sp_vector_allocator mAllocator;
-
-    T* DoAllocate(uint32_t n) { return n ? (T*)EASTL_Allocate(&mAllocator, n * sizeof(T), 4, 0) : 0; }
-    void DoFree(T* p, uint32_t n) { if (p) deallocate(p, n * sizeof(T)); }
-    static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
-    static void FreeBlock(void* p) { void* pBlock = p; operator delete[](pBlock); }
-    void DoInsertValue(T* position, const T& value);
-    void reserve(uint32_t n);
-    void push_back(const T& value);
-};
-
-template <class T> struct equal_to { bool operator()(const T& a, const T& b) const { return a == b; } };
-template <class T> struct hash { uint32_t operator()(T val) const { return (uint32_t)val; } };
-struct mod_range_hashing { uint32_t operator()(uint32_t r, uint32_t n) const { return r % n; } };
-struct default_ranged_hash {};
-template <class P> struct use_first {};
-struct true_type {};
-
-struct prime_rehash_policy_m004e2f20 {
-    float mfMaxLoadFactor;
-    float mfGrowthFactor;
-    uint32_t mnNextResize;
-    prime_rehash_policy_m004e2f20(float fMaxLoadFactor = 1.f) : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(2.f), mnNextResize(0) {}
-    static uint32_t GetPrevBucketCountOnly(uint32_t nBucketCountHint);   // 0x00921340
-    uint32_t GetNextBucketCount(uint32_t nBucketCountHint) const;        // 0x00921360
-    uint32_t GetBucketCount(uint32_t nElementCount) const;               // 0x009213C0
-};
-
-template <class Node> struct hashtable_iterator_base {
-    Node* mpNode;
-    Node** mpBucket;
-    hashtable_iterator_base(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
-    void increment() {
-        mpNode = mpNode->mpNext;
-        while (mpNode == 0)
-            mpNode = *++mpBucket;
-    }
-};
-template <class Node> struct hashtable_iterator : public hashtable_iterator_base<Node> {
-    hashtable_iterator(Node* pNode = 0, Node** pBucket = 0) : hashtable_iterator_base<Node>(pNode, pBucket) {}
-    hashtable_iterator(Node** pBucket) : hashtable_iterator_base<Node>(*pBucket, pBucket) {}
-    hashtable_iterator(const hashtable_iterator& x) : hashtable_iterator_base<Node>(x.mpNode, x.mpBucket) {}
-    hashtable_iterator& operator++() { this->increment(); return *this; }
-};
-// A const_iterator in the retail build has no user copy constructor (plain 8-byte copy on return).
-template <class Node> struct hashtable_const_iterator : public hashtable_iterator_base<Node> {
-    hashtable_const_iterator(Node* pNode = 0, Node** pBucket = 0) : hashtable_iterator_base<Node>(pNode, pBucket) {}
-    hashtable_const_iterator(Node** pBucket) : hashtable_iterator_base<Node>(*pBucket, pBucket) {}
-};
-template <class Node> inline bool operator!=(const hashtable_iterator_base<Node>& a, const hashtable_iterator_base<Node>& b) { return a.mpNode != b.mpNode; }
-
-template <class Node> struct insert_return_type {
-    hashtable_iterator<Node> first;
-    bool second;
-};
-
-class allocator_m004e2f20 { public:
-    void deallocate(void* p, uint32_t) { void* const pMemory = p; operator delete[](pMemory); }
-};
-
-// fixed_hash_map node pool
-extern void* gpEmptyBucketArray[2];                  // 0x0154DF28
-struct Link { Link* mpNext; };
-struct fixed_pool_base {
-    Link* mpHead;
-    Link* mpNext;
-    void init(void* pMemory, uint32_t memorySize, uint32_t nodeSize, uint32_t alignment, uint32_t alignmentOffset); // 0x00921260
-};
-class fixed_pool_with_overflow : public fixed_pool_base { public:
-    void* mpPoolBegin;
-    void* mpCapacity;
-    uint32_t mnNodeSize;
-    // fixed_hash_map<uint32_t, PartLayout, 32, 33>: 32 nodes of 0x1C bytes
-    __forceinline fixed_pool_with_overflow(void* pMemory) {
-        mpHead = 0;
-        init(pMemory, 0x380, 0x1c, 4, 0);
-        mpPoolBegin = pMemory;
-        mpCapacity = (char*)pMemory + 0x380;
-        mnNodeSize = 0x1c;
-    }
-    void* allocate();   // 0x004CE850
-    static void OverflowFree(void* p, uint32_t n) { (void)&n; void* const pMemory = p; operator delete[](pMemory); }
-};
-class fixed_hashtable_allocator { public:
-    fixed_pool_with_overflow mPool;
-    void* mpBucketBuffer;
-    fixed_hashtable_allocator(const fixed_hashtable_allocator& x);
-    void* allocate(uint32_t n, int flags = 0) {
-        ScratchSlots<3>();
-        if (n == 0x1c)   // sizeof(node_type)
-            return mPool.allocate();
-        return mpBucketBuffer;
-    }
-    void deallocate(void* p, uint32_t) {
-        if (p != mpBucketBuffer) {
-            if ((p >= mPool.mpPoolBegin) && (p < mPool.mpCapacity)) {
-                ((Link*)p)->mpNext = mPool.mpHead;
-                mPool.mpHead = (Link*)p;
-            } else
-                fixed_pool_with_overflow::OverflowFree(p, mPool.mnNodeSize);
-        }
-    }
-};
-
-// @ 0x004E2F20 ??0fixed_hashtable_allocator@eastl@@QAE@ABU01@@Z
-fixed_hashtable_allocator::fixed_hashtable_allocator(const fixed_hashtable_allocator& x)
-    : mPool(x.mPool.mpHead), mpBucketBuffer(x.mpBucketBuffer)
-{
-}
-
-void* allocate_memory(fixed_hashtable_allocator& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);  // 0x004E43C0
-void* allocate_memory(allocator_m004e2f20& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);                  // 0x0042DEE0
-
-template <class K, class V> struct pair {
-    K first;
-    V second;
-    pair(const K& x, const V& y) : first(x), second(y) {}
-};
-
-template <class K, class V> struct hash_node {
-    pair<K, V> mValue;
-    hash_node* mpNext;
-};
-
-template <class K, class V, class H, class A> class hashtable {
-public:
-    typedef hash_node<K, V> node_type;
-    typedef hashtable_iterator<node_type> iterator;
-    typedef hashtable_const_iterator<node_type> const_iterator;
-    typedef pair<K, V> value_type;
-
-    hashtable(uint32_t nBucketCount, const H& h1, const mod_range_hashing& h2, const default_ranged_hash& h,
-              const equal_to<K>& eq, const use_first<value_type>& ek, const A& allocator_m004e2f20);
-    ~hashtable();
-
-    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
-    iterator find(const K& k);
-    const_iterator find_const(const K& k);
-    insert_return_type<node_type> DoInsertValue(const value_type& value, true_type);
-    insert_return_type<node_type> insert(const value_type& value) { return DoInsertValue(value, true_type()); }
-    uint32_t erase(const K& k);
-    iterator erase(iterator i);
-    void set_max_load_factor(float fMaxLoadFactor);
-    void rehash_policy(const prime_rehash_policy_m004e2f20& rehashPolicy) {
-        mRehashPolicy = rehashPolicy;
-        const uint32_t nBuckets = rehashPolicy.GetBucketCount((uint32_t)mnElementCount);
-        if (nBuckets > mnBucketCount)
-            DoRehash(nBuckets);
-    }
-    void reset() {
-        ScratchSlots<1>();
-        mnBucketCount = 1;
-        mpBucketArray = (node_type**)&gpEmptyBucketArray[0];
-        mnElementCount = 0;
-        mRehashPolicy.mnNextResize = 0;
-    }
-    void clear() {
-        DoFreeNodes(mpBucketArray, mnBucketCount);
-        mnElementCount = 0;
-    }
-    void DoFreeBuckets(node_type** pBucketArray, uint32_t n) {
-        if (n > 1)
-            mAllocator.deallocate(pBucketArray, (n + 1) * sizeof(node_type*));
-    }
-    void DoFreeNode(node_type* pNode) {
-        pNode->~node_type();
-        mAllocator.deallocate(pNode, sizeof(node_type));
-    }
-    node_type* DoAllocateNode(const value_type& value);
-    void DoFreeNodes(node_type** pBucketArray, uint32_t n);
-    node_type** DoAllocateBuckets(uint32_t n);
-    void DoRehash(uint32_t nBucketCount);
-    uint32_t get_hash_code(const K& key) const { return (uint32_t)m_h1(key); }
-    uint32_t bucket_index(const K&, uint32_t c, uint32_t n) const { return (uint32_t)m_h2(c, n); }
-    bool compare(const K& k, uint32_t, node_type* pNode) const { return m_equal(k, pNode->mValue.first); }
-    node_type* DoFindNode(node_type* pNode, const K& k, uint32_t c) const {
-        for (; pNode; pNode = pNode->mpNext) {
-            if (compare(k, c, pNode))
-                return pNode;
-        }
-        return 0;
-    }
-
-    use_first<value_type> m_extract;   // 0x00
-    equal_to<K> m_equal;               // 0x01
-    H m_h1;                            // 0x02
-    mod_range_hashing m_h2;            // 0x03
-    node_type** mpBucketArray;         // 0x04
-    uint32_t mnBucketCount;            // 0x08
-    uint32_t mnElementCount;           // 0x0C
-    prime_rehash_policy_m004e2f20 mRehashPolicy; // 0x10
-    A mAllocator;                      // 0x1C
-};
-
-template <class K, class V, class H, class A>
-typename hashtable<K, V, H, A>::iterator hashtable<K, V, H, A>::find(const K& k)
-{
-    const uint32_t c = get_hash_code(k);
-    const uint32_t n = (uint32_t)bucket_index(k, c, (uint32_t)mnBucketCount);
-    node_type* const pNode = DoFindNode(mpBucketArray[n], k, c);
-    return pNode ? iterator(pNode, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
-}
-
-template <class K, class V, class H, class A>
-typename hashtable<K, V, H, A>::const_iterator hashtable<K, V, H, A>::find_const(const K& k)
-{
-    const uint32_t c = get_hash_code(k);
-    const uint32_t n = (uint32_t)bucket_index(k, c, (uint32_t)mnBucketCount);
-    node_type* const pNode = DoFindNode(mpBucketArray[n], k, c);
-    return pNode ? const_iterator(pNode, mpBucketArray + n) : const_iterator(mpBucketArray + mnBucketCount);
-}
-
-template <class K, class V, class H, class A>
-uint32_t hashtable<K, V, H, A>::erase(const K& k)
-{
-    const uint32_t c = get_hash_code(k);
-    const uint32_t n = (uint32_t)bucket_index(k, c, (uint32_t)mnBucketCount);
-    const uint32_t nElementCountSaved = mnElementCount;
-    node_type** pBucketArray = mpBucketArray + n;
-    while (*pBucketArray && !compare(k, c, *pBucketArray))
-        pBucketArray = &(*pBucketArray)->mpNext;
-    while (*pBucketArray && compare(k, c, *pBucketArray)) {
-        node_type* const pNode = *pBucketArray;
-        *pBucketArray = pNode->mpNext;
-        DoFreeNode(pNode);
-        --mnElementCount;
-    }
-    return nElementCountSaved - mnElementCount;
-}
-
-template <class K, class V, class H, class A>
-typename hashtable<K, V, H, A>::iterator hashtable<K, V, H, A>::erase(iterator i)
-{
-    iterator iNext(i);
-    ++iNext;
-    node_type* pNode = i.mpNode;
-    node_type* pNodeCurrent = *i.mpBucket;
-    if (pNodeCurrent == pNode)
-        *i.mpBucket = pNodeCurrent->mpNext;
-    else {
-        node_type* pNodeNext = pNodeCurrent->mpNext;
-        while (pNodeNext != pNode) {
-            pNodeCurrent = pNodeNext;
-            pNodeNext = pNodeCurrent->mpNext;
-        }
-        pNodeCurrent->mpNext = pNodeNext->mpNext;
-    }
-    DoFreeNode(pNode);
-    --mnElementCount;
-    return iNext;
-}
-
-template <class K, class V, class H, class A>
-hashtable<K, V, H, A>::hashtable(uint32_t nBucketCount, const H& h1, const mod_range_hashing& h2, const default_ranged_hash& h,
-                                 const equal_to<K>& eq, const use_first<value_type>& ek, const A& allocator_m004e2f20)
-    : mnBucketCount(0), mnElementCount(0), mRehashPolicy(), mAllocator(allocator_m004e2f20)
-{
-    if (nBucketCount < 2)
-        reset();
-    else {
-        mnBucketCount = (uint32_t)mRehashPolicy.GetNextBucketCount((uint32_t)nBucketCount);
-        mpBucketArray = DoAllocateBuckets(mnBucketCount);
-    }
-}
-
-template <class K, class V, class H, class A>
-hashtable<K, V, H, A>::~hashtable()
-{
-    clear();
-    DoFreeBuckets(mpBucketArray, mnBucketCount);
-}
-
-template <class K, class V, class H, class A>
-void hashtable<K, V, H, A>::set_max_load_factor(float fMaxLoadFactor)
-{
-    hashtable* const pThis = this;
-    pThis->rehash_policy(prime_rehash_policy_m004e2f20(fMaxLoadFactor));
-}
-
-template <class K, class V, class H, class A>
-typename hashtable<K, V, H, A>::node_type* hashtable<K, V, H, A>::DoAllocateNode(const value_type& value)
-{
-    node_type* const pNode = (node_type*)allocate_memory(mAllocator, sizeof(node_type), 4, 0);
-    ::new (&pNode->mValue) value_type(value);
-    pNode->mpNext = 0;
-    return pNode;
-}
-
-// The fixed-pool DoFreeNode is an inline cl declines to expand in DoFreeNodes; its frame is still reserved.
-template <class A> struct FreeNodeSlots { static void Reserve() {} };
-template <> struct FreeNodeSlots<fixed_hashtable_allocator> { static void Reserve() { ScratchSlots<3>(); } };
-
-template <class K, class V, class H, class A>
-void hashtable<K, V, H, A>::DoFreeNodes(node_type** pNodeArray, uint32_t n)
-{
-    for (uint32_t i = 0; i < n; ++i) {
-        node_type* pNode = pNodeArray[i];
-        while (pNode) {
-            node_type* const pTempNode = pNode;
-            pNode = pNode->mpNext;
-            FreeNodeSlots<A>::Reserve();
-            DoFreeNode(pTempNode);
-        }
-        pNodeArray[i] = 0;
-    }
-}
-
-template <class K, class V, class H, class A>
-void hashtable<K, V, H, A>::DoRehash(uint32_t nNewBucketCount)
-{
-    node_type** const pBucketArray = DoAllocateBuckets(nNewBucketCount);
-    node_type* pNode;
-    for (uint32_t i = 0; i < mnBucketCount; ++i) {
-        while ((pNode = mpBucketArray[i]) != 0) {
-            const uint32_t nNewBucketIndex = (uint32_t)m_h2(m_h1(pNode->mValue.first), nNewBucketCount);
-            mpBucketArray[i] = pNode->mpNext;
-            pNode->mpNext = pBucketArray[nNewBucketIndex];
-            pBucketArray[nNewBucketIndex] = pNode;
-        }
-    }
-    DoFreeBuckets(mpBucketArray, mnBucketCount);
-    mnBucketCount = nNewBucketCount;
-    mpBucketArray = pBucketArray;
-}
-
-} // namespace eastl
-
-extern "C" void* __cdecl memset(void* p, int c, unsigned int n);
-#pragma intrinsic(memset)
-
-// Mapped types
-struct PartLayout {   // 0x14-byte value of a fixed_hash_map<uint32_t, PartLayout, 32, 33>
-    uint32_t mFields[3];
-    float mScale;
-    float mWeight;
-    PartLayout() { mFields[0] = 0; mFields[1] = 0; mFields[2] = 0; mScale = 1.0f; mWeight = 1.0f; }
-};
-
-namespace SP {
-class cSpeciesProfile;
-struct cSpeciesArchetype_m004e2f20 { private:
-public:
-    cSpeciesArchetype_m004e2f20();                               // 0x004DA440
-    cSpeciesArchetype_m004e2f20(const cSpeciesArchetype_m004e2f20& x);     // 0x004E1CB0
-    ~cSpeciesArchetype_m004e2f20();                              // 0x004DB1B0
-    uint32_t mData[0x110];
-};
-class cEditorEvent : public EA::RefCountTemplate<int> {
-public:
-    uint32_t mSubType;
-    uint32_t mType;
-};
-}
-
-namespace eastl {
-typedef hashtable<uint32_t, PartLayout, hash<uint32_t>, fixed_hashtable_allocator> PartLayoutTable;
-typedef hashtable<Key, SP::cSpeciesProfile*, EA::ResourceMan::KeyHash_m004e2f20, allocator_m004e2f20> SpeciesTable;
-typedef hashtable<uint32_t, SP::cSpeciesArchetype_m004e2f20, hash<uint32_t>, allocator_m004e2f20> ArchetypeTable;
-
-// The fixed-pool node free is not inlined into DoFreeNodes (0x004D0C20, shared by several maps).
-template <> void PartLayoutTable::DoFreeNode(node_type* pNode);
-
-// @ 0x004E3080 ?DoAllocateBuckets@?$hashtable@IUPartLayout@@
-template <> PartLayoutTable::node_type** PartLayoutTable::DoAllocateBuckets(uint32_t n)
-{
-    node_type** const pBucketArray = (node_type**)mAllocator.allocate((n + 1) * sizeof(node_type*));
-    memset(pBucketArray, 0, n * sizeof(node_type*));
-    pBucketArray[n] = (node_type*)(uint32_t)~0;
-    return pBucketArray;
-}
-
-// @ 0x004E2F90 ?DoAllocateNode@?$hashtable@IUPartLayout@@
-// @ 0x004E3010 ?DoFreeNodes@?$hashtable@IUPartLayout@@
-template PartLayoutTable::node_type* PartLayoutTable::DoAllocateNode(const value_type&);
-template void PartLayoutTable::DoFreeNodes(node_type**, uint32_t);
-// @ 0x004E3520 ?DoAllocateNode@?$hashtable@UKey@ResourceMan@EA@@
-// @ 0x004E3590 ?DoFreeNodes@?$hashtable@UKey@ResourceMan@EA@@
-// @ 0x004E3600 ?DoRehash@?$hashtable@UKey@ResourceMan@EA@@
-template SpeciesTable::node_type* SpeciesTable::DoAllocateNode(const value_type&);
-template void SpeciesTable::DoFreeNodes(node_type**, uint32_t);
-template void SpeciesTable::DoRehash(uint32_t);
-// @ 0x004E36E0 ?DoAllocateNode@?$hashtable@IVcSpeciesArchetype@SP@@
-// @ 0x004E3760 ?DoFreeNodes@?$hashtable@IVcSpeciesArchetype@SP@@
-// @ 0x004E37F0 ?DoRehash@?$hashtable@IVcSpeciesArchetype@SP@@
-template ArchetypeTable::node_type* ArchetypeTable::DoAllocateNode(const value_type&);
-template void ArchetypeTable::DoFreeNodes(node_type**, uint32_t);
-template void ArchetypeTable::DoRehash(uint32_t);
-
-// ---------------------------------------------------------------------------
-// vector<AutoRefCount<T>>::DoInsertValue
-// ---------------------------------------------------------------------------
-template <class T> struct AutoRefVector : public vector<T> {
-    uint32_t GetNewCapacity(uint32_t currentCapacity) { return (currentCapacity > 0) ? (2 * currentCapacity) : 1; }
-    void DoInsertValue(T* position, const T& value);
-};
-template <class T> inline T* copy_backward_impl(T* first, T* last, T* resultEnd)
-{
-    ScratchSlots<2>();
-    while (last != first)
-        *--resultEnd = *--last;
-    return resultEnd;
-}
-template <class T> inline T* copy_backward(T* first, T* last, T* resultEnd)
-{
-    const bool bInputIsGenericIterator = false;
-    const bool bOutputIsGenericIterator = false;
-    const bool bHasTrivialCopy = false;
-    return copy_backward_impl(first, last, resultEnd);
-}
-
-template <class T> void AutoRefVector<T>::DoInsertValue(T* position, const T& value)
-{
-    if (this->mpEnd != this->mpCapacity) {
-        const T* pValue = &value;
-        if ((pValue >= position) && (pValue < this->mpEnd))
-            ++pValue;
-        ::new (this->mpEnd) T(*(this->mpEnd - 1));
-        copy_backward(position, this->mpEnd - 1, this->mpEnd);
-        *position = *pValue;
-        ++this->mpEnd;
-        ScratchSlots<2>();
-    } else {
-        const uint32_t nPrevSize = (uint32_t)(this->mpEnd - this->mpBegin);
-        const uint32_t nNewSize = GetNewCapacity(nPrevSize);
-        T* const pNewData = this->DoAllocate(nNewSize);
-        T* pNewEnd = uninitialized_copy_ptr(this->mpBegin, position, pNewData);
-        ::new (pNewEnd) T(value);
-        pNewEnd = uninitialized_copy_ptr(position, this->mpEnd, ++pNewEnd);
-        this->DoFree(this->mpBegin, (uint32_t)(this->mpCapacity - this->mpBegin));
-        this->mpBegin = pNewData;
-        this->mpEnd = pNewEnd;
-        this->mpCapacity = pNewData + nNewSize;
-    }
-}
-} // namespace eastl
-
-namespace eastl {
-// @ 0x004E3260 ?DoInsertValue@?$AutoRefVector@V?$AutoRefCount@VcEditorEvent@SP@@
-template struct AutoRefVector<EA::AutoRefCount<SP::cEditorEvent> >;
-}
-
-// ---------------------------------------------------------------------------
-// vector<FunctionalMatch::Constraint_s0061_2270> internals
-// ---------------------------------------------------------------------------
-namespace SP { namespace FunctionalMatch { struct Constraint_s0061_2270; } }
-
-namespace eastl {
-struct false_type { false_type() {} };
-
-template <class It> class generic_iterator { public:
-    It mIterator;
-    generic_iterator(const It& x) : mIterator(x) {}
-    It base() const { return mIterator; }
-};
-
-struct ConstraintAllocator_m004e2f20 {
-    uint32_t mData[2];
-    ConstraintAllocator_m004e2f20() {}
-    ConstraintAllocator_m004e2f20(const ConstraintAllocator_m004e2f20&) {}
-};
-void* allocate_memory(ConstraintAllocator_m004e2f20& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);   // 0x0042DEE0
-
-typedef SP::FunctionalMatch::Constraint_s0061_2270 Constraint_s0061_2270;
-
-struct ConstraintVectorBase_m004e2f20 {
-    Constraint_s0061_2270* mpBegin;
-    Constraint_s0061_2270* mpEnd;
-    Constraint_s0061_2270* mpCapacity;
-    ConstraintAllocator_m004e2f20 mAllocator;
-
-    ConstraintVectorBase_m004e2f20() {}
-    ConstraintVectorBase_m004e2f20(uint32_t n, const ConstraintAllocator_m004e2f20& allocator_m004e2f20);
-    ~ConstraintVectorBase_m004e2f20();   // 0x004AB0D0
-    Constraint_s0061_2270* DoAllocate(uint32_t n) { return n ? (Constraint_s0061_2270*)allocate_memory(mAllocator, n * 0x24, 0, 0) : 0; }
-    void DoFree(Constraint_s0061_2270* p, uint32_t n) { if (p) deallocate(p, n * 0x24); }
-    static void deallocate(void* p, uint32_t) { if (*((uint32_t*)p - 1)) FreeBlock(p); }
-    static void FreeBlock(void* p) { void* pBlock = p; operator delete[](pBlock); }
-};
-
-struct CVec : public ConstraintVectorBase_m004e2f20 {   // eastl::vector<FunctionalMatch::Constraint_s0061_2270>
-    CVec(const CVec& x);
-    ~CVec();                                       // 0x004E1780
-    CVec& operator=(const CVec& x);    // 0x004E4410
-    inline uint32_t size() const;
-    uint32_t GetNewCapacity(uint32_t currentCapacity) { return (currentCapacity > 0) ? (2 * currentCapacity) : 1; }
-    void DoDestroyValues(Constraint_s0061_2270* first, Constraint_s0061_2270* last);
-    void DoInsertValue(Constraint_s0061_2270* position, const Constraint_s0061_2270& value);
-};
-} // namespace eastl
-
-namespace SP { namespace FunctionalMatch {
-struct Constraint_s0061_2270 { private:
-public:
-    uint32_t mParameter;    // 0x00
-    uint32_t mType;         // 0x04
-    union {
-        struct { int mMin, mMax; } mIntVal;
-        struct { float mMin, mMax; } mFloatVal;
-    };                      // 0x08
-    eastl::CVec mSubConstraints;   // 0x10
-
-    // Stand-in for the compiler-generated scalar deleting destructor (??_GConstraint, 0x004E4310) that
-    // `p->~Constraint_s0061_2270()` expands to; DoDestroyValues calls it out of line with flags 0.
-    void* DestroyInPlace(unsigned int flags);
-};
-} }
-
-namespace eastl {
-inline uint32_t CVec::size() const { return (uint32_t)(mpEnd - mpBegin); }
-
-generic_iterator<Constraint_s0061_2270*> uninitialized_copy_impl(generic_iterator<Constraint_s0061_2270*> first, generic_iterator<Constraint_s0061_2270*> last,
-                                                      generic_iterator<Constraint_s0061_2270*> result, false_type);   // 0x004E4AD0
-void uninitialized_fill_n_impl(generic_iterator<Constraint_s0061_2270*> first, uint32_t n, const Constraint_s0061_2270& value, false_type);  // 0x004E4700
-Constraint_s0061_2270* uninitialized_relocate_start(Constraint_s0061_2270* first, Constraint_s0061_2270* last, Constraint_s0061_2270* dest);   // 0x004E4B90
-template <> Constraint_s0061_2270* copy_backward_impl(Constraint_s0061_2270* first, Constraint_s0061_2270* last, Constraint_s0061_2270* resultEnd);   // 0x004E4F60
-
-inline Constraint_s0061_2270* uninitialized_copy_ptr(Constraint_s0061_2270* first, Constraint_s0061_2270* last, Constraint_s0061_2270* result)
-{
-    false_type unusedTag;   // dead 1-byte slot in the original frame
-    ScratchSlots<4>();
-    const generic_iterator<Constraint_s0061_2270*> i(uninitialized_copy_impl(generic_iterator<Constraint_s0061_2270*>(first), generic_iterator<Constraint_s0061_2270*>(last),
-                                                                  generic_iterator<Constraint_s0061_2270*>(result), false_type()));
-    return i.base();
-}
-
-inline Constraint_s0061_2270* uninitialized_relocate_commit_impl(Constraint_s0061_2270* first, Constraint_s0061_2270* last, Constraint_s0061_2270* dest)
-{
-    ScratchSlots<5>();
-    for (; first != last; ++first, ++dest)
-        first->~Constraint_s0061_2270();
-    return dest;
-}
-inline Constraint_s0061_2270* uninitialized_relocate_commit(Constraint_s0061_2270* first, Constraint_s0061_2270* last, Constraint_s0061_2270* dest)
-{
-    const bool bHasTrivialRelocate = false;
-    return uninitialized_relocate_commit_impl(first, last, dest);
-}
-
-// @ 0x004E3D90 ?uninitialized_relocate@eastl@@
-Constraint_s0061_2270* uninitialized_relocate(Constraint_s0061_2270* first, Constraint_s0061_2270* last, Constraint_s0061_2270* dest)
-{
-    const bool bHasTrivialRelocate = false;
-    Constraint_s0061_2270* pResult = uninitialized_relocate_start(first, last, dest);
-    ScratchSlots<10>();
-    uninitialized_relocate_commit(first, last, dest);
-    return pResult;
-}
-
-// @ 0x004E3D60 ?uninitialized_fill_n_ptr@eastl@@
-void uninitialized_fill_n_ptr(Constraint_s0061_2270* first, uint32_t n, const Constraint_s0061_2270& value)
-{
-    false_type unusedTag;   // dead 1-byte slot in the original frame
-    uninitialized_fill_n_impl(generic_iterator<Constraint_s0061_2270*>(first), n, value, false_type());
-}
-
-// @ 0x004E3CF0 ??0ConstraintVectorBase@eastl@@QAE@IABUConstraintAllocator@1@@Z
-ConstraintVectorBase_m004e2f20::ConstraintVectorBase_m004e2f20(uint32_t n, const ConstraintAllocator_m004e2f20& allocator_m004e2f20)
-    : mAllocator(allocator_m004e2f20)
-{
-    mpBegin = DoAllocate(n);
-    mpEnd = mpBegin;
-    mpCapacity = mpBegin + n;
-}
-
-// @ 0x004E38D0 ??0ConstraintVector@eastl@@QAE@ABU01@@Z
-CVec::CVec(const CVec& x)
-{
-    const uint32_t n = x.size();
-    mpBegin = DoAllocate(n);
-    mpEnd = mpBegin;
-    mpCapacity = mpBegin + n;
-    mpEnd = uninitialized_copy_ptr(x.mpBegin, x.mpEnd, mpBegin);
-}
-
-// @ 0x004E39A0 ?DoDestroyValues@CVec@eastl@@
-void CVec::DoDestroyValues(Constraint_s0061_2270* first, Constraint_s0061_2270* last)
-{
-    for (; first < last; ++first) {
-        first->DestroyInPlace(0);   // first->~Constraint_s0061_2270()
-        ScratchSlots<4>();          // frame of the declined inline expansion
-    }
-}
-
-// @ 0x004E39D0 ?DoInsertValue@CVec@eastl@@
-void CVec::DoInsertValue(Constraint_s0061_2270* position, const Constraint_s0061_2270& value)
-{
-    if (mpEnd != mpCapacity) {
-        const Constraint_s0061_2270* pValue = &value;
-        if ((pValue >= position) && (pValue < mpEnd))
-            ++pValue;
-        ::new (mpEnd) Constraint_s0061_2270(*(mpEnd - 1));
-        copy_backward(position, mpEnd - 1, mpEnd);
-        *position = *pValue;
-        ++mpEnd;
-    } else {
-        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        const uint32_t nNewSize = GetNewCapacity(nPrevSize);
-        Constraint_s0061_2270* const pNewData = DoAllocate(nNewSize);
-        Constraint_s0061_2270* pNewEnd = uninitialized_relocate(mpBegin, position, pNewData);
-        ::new (pNewEnd) Constraint_s0061_2270(value);
-        pNewEnd = uninitialized_relocate(position, mpEnd, ++pNewEnd);
-        ScratchSlots<19>();
-        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
-    }
-}
-} // namespace eastl
-#pragma pack(pop)
-} // namespace mig_s004e2f20
 // ---- items of slice s004e2f20 end
 
 // ---- byte-exact in match/slices/s004e2f20 (PartLayoutTable::DoRehash); slice template source not yet reproduced in this file.
@@ -1749,7 +1774,7 @@ template<int N> inline void ScratchSlots_s004e3210() { unsigned int s[N]; }
 struct RefCounted_s004e3210 { void Release(); };    // 0x00453540
 struct RefPtr_s004e3210 {
     RefCounted_s004e3210* mp;
-    ~RefPtr_s004e3210() { if (mp) mp->Release(); }
+    ~RefPtr_s004e3210() { if (mp) ((::EA::RefCountTemplate<int>*)mp)->Release(); }
 };
 struct cIntVector {
     void DestroyRange(RefPtr_s004e3210* first, RefPtr_s004e3210* last);
@@ -2032,7 +2057,7 @@ struct less_Key_s004e_4c30 {
 
 namespace eastl {
 enum RBTreeSide_s004e_4c30 { kRBTreeSideRight_s004e_4c30, kRBTreeSideLeft_s004e_4c30 };
-void RBTreeInsert_s004e_4c30(rbtree_node_base_s004e_4c30* pNode, rbtree_node_base_s004e_4c30* pNodeParent,
+extern "C" void RBTreeInsert_009216a0(rbtree_node_base_s004e_4c30* pNode, rbtree_node_base_s004e_4c30* pNodeParent,
                              rbtree_node_base_s004e_4c30* pNodeAnchor, RBTreeSide_s004e_4c30 insertionSide); // 0x009216A0
 }
 
@@ -2059,8 +2084,8 @@ MapIterator_s004e_4c30 KeyMap_s004e_4c30::DoInsertValueImpl(rbtree_node_base_s00
         c = 0;
     else
         c = 1;
-    a = DoAllocateNode(value);
-    eastl::RBTreeInsert_s004e_4c30(a, pNodeParent, &mAnchor, (eastl::RBTreeSide_s004e_4c30)c);
+    a = (Node_s004e_4c30*)((mig_s004e3e10::RbMap*)this)->DoAllocateNode(*(const mig_s004e3e10::value_type_s004e_3e10*)&value);
+    eastl::RBTreeInsert_009216a0(a, pNodeParent, &mAnchor, (eastl::RBTreeSide_s004e_4c30)c);
     ++mnSize;
     return MapIterator_s004e_4c30(a);
 }
@@ -2099,13 +2124,15 @@ InsertResult_s004e_3e10 RbMap::DoInsertValue(const value_type_s004e_3e10& value,
         if (pLowerBound != (Node_s004e_3e10*)mAnchor.mpNodeLeft)
             pLowerBound = (Node_s004e_3e10*)eastl::RBTreeDecrement(pLowerBound);
         else {
-            MapIterator_s004e_3e10 itResult(DoInsertValueImpl(pLowerBound, value, false));
-            return InsertResult_s004e_3e10(itResult, true);
+            mig_s004e4c30::MapIterator_s004e_4c30 itResult(((mig_s004e4c30::KeyMap_s004e_4c30*)this)->DoInsertValueImpl(
+                (mig_s004e4c30::rbtree_node_base_s004e_4c30*)pLowerBound, *(const mig_s004e4c30::value_type_s004e_4c30*)&value, false));
+            return InsertResult_s004e_3e10((MapIterator_s004e_3e10&)itResult, true);
         }
     }
     if (mCompare(extractKey(pLowerBound->mValue), extractKey(value))) {
-        MapIterator_s004e_3e10 itResult(DoInsertValueImpl(pParent, value, false));
-        return InsertResult_s004e_3e10(itResult, true);
+        mig_s004e4c30::MapIterator_s004e_4c30 itResult(((mig_s004e4c30::KeyMap_s004e_4c30*)this)->DoInsertValueImpl(
+            (mig_s004e4c30::rbtree_node_base_s004e_4c30*)pParent, *(const mig_s004e4c30::value_type_s004e_4c30*)&value, false));
+        return InsertResult_s004e_3e10((MapIterator_s004e_3e10&)itResult, true);
     }
     return InsertResult_s004e_3e10(MapIterator_s004e_3e10(pLowerBound), false);
 }
@@ -2187,7 +2214,7 @@ template <class T> struct intrusive_ptr_s004e_3e10 {
                 pObject->AddRef();
             mpObject = pObject;
             if (pTemp)
-                pTemp->Release();
+                ((::EA::RefCountTemplate<int>*)pTemp)->Release();
         }
         return *this;
     }
@@ -2203,13 +2230,13 @@ struct FixedNodeAllocator_s004e_3e10 {
     void* allocate(size_t n) {
         ScratchSlots<3>();
         if (n == 0x1C)
-            return PoolAllocate();
+            return ((FixedPool*)this)->allocate();
         return mpOverflow;
     }
     void* allocate(size_t n, size_t alignment, size_t offset) {
         ScratchSlots<3>();
         if (n == 0x1C)
-            return PoolAllocate();
+            return ((FixedPool*)this)->allocate();
         return mpOverflow;
     }
 };
@@ -2235,15 +2262,15 @@ inline void destruct_outofline_s004e_3e10(InsertConstraint* first, InsertConstra
 ConstraintTail& ConstraintTail::operator=(const ConstraintTail& x)
 {
     if (&x != this) {
-        const size_t n = (size_t)(x.mpEnd - x.mpBegin);
-        if (n > (size_t)(mpCapacity - mpBegin)) {
+        const size_t n = (x.mpEnd - x.mpBegin);
+        if (n > (mpCapacity - mpBegin)) {
             InsertConstraint* const pNewData = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
             ScratchSlots<4>();
             destruct_s004e_3e10(mpBegin, mpEnd);
-            DoFree(mpBegin, (size_t)(mpCapacity - mpBegin));
+            DoFree(mpBegin, (mpCapacity - mpBegin));
             mpBegin = pNewData;
             mpCapacity = mpBegin + n;
-        } else if (n > (size_t)(mpEnd - mpBegin)) {
+        } else if (n > (mpEnd - mpBegin)) {
             copy_s004e_3e10(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
             uninitialized_copy_ptr_out_s004e_3e10(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
             ScratchSlots<12>();
@@ -2298,7 +2325,7 @@ void BuildVerbCapabilities(IconVec* out, VerbFlags* flags)
         }
     };
 
-    uint32_t m = CapabilityManager::GetPropIDForAbility(0x4d18efd, 0);
+    uint32_t m = SP::CapabilityManager::GetPropIDForAbility(0x4d18efd, 0);
     PListRef pList(0);
     if (m != 0) {
         SP::PropertyManager()->GetPropertyList(m, 0x1b68db4, H::Reset(pList));
@@ -2313,21 +2340,21 @@ void BuildVerbCapabilities(IconVec* out, VerbFlags* flags)
     PListRef plist2;
     uint32_t propId;
     if (!flags->test(2) && !flags->test(0) && !flags->test(1)) {
-        propId = CapabilityManager::GetPropIDForAbility(0x4d192a14, 0);
+        propId = SP::CapabilityManager::GetPropIDForAbility(0x4d192a14, 0);
     } else if (!flags->test(2) && !flags->test(0) && flags->test(1)) {
-        propId = CapabilityManager::GetPropIDForAbility(0x4d192a2, 0);
+        propId = SP::CapabilityManager::GetPropIDForAbility(0x4d192a2, 0);
     } else if (!flags->test(2) && flags->test(0) && !flags->test(1)) {
-        propId = CapabilityManager::GetPropIDForAbility(0x4d192a1, 0);
+        propId = SP::CapabilityManager::GetPropIDForAbility(0x4d192a1, 0);
     } else if (!flags->test(2) && flags->test(0) && flags->test(1)) {
-        propId = CapabilityManager::GetPropIDForAbility(0x177209ee, 0);
+        propId = SP::CapabilityManager::GetPropIDForAbility(0x177209ee, 0);
     } else if (flags->test(2) && !flags->test(0) && !flags->test(1)) {
-        propId = CapabilityManager::GetPropIDForAbility(0x4d192a3, 0);
+        propId = SP::CapabilityManager::GetPropIDForAbility(0x4d192a3, 0);
     } else if (flags->test(2) && !flags->test(0) && flags->test(1)) {
-        propId = CapabilityManager::GetPropIDForAbility(0x64e7222b, 0);
+        propId = SP::CapabilityManager::GetPropIDForAbility(0x64e7222b, 0);
     } else if (flags->test(2) && flags->test(0) && !flags->test(1)) {
-        propId = CapabilityManager::GetPropIDForAbility(0xf613df04, 0);
+        propId = SP::CapabilityManager::GetPropIDForAbility(0xf613df04, 0);
     } else if (flags->test(2) && flags->test(0) && flags->test(1)) {
-        propId = CapabilityManager::GetPropIDForAbility(0x50c34699, 0);
+        propId = SP::CapabilityManager::GetPropIDForAbility(0x50c34699, 0);
     }
     SP::PropertyManager()->GetPropertyList(propId, 0x1b68db4, plist2.AsPPVoidParam());
     pIcon2->SetPropertyList(plist2.mp);
@@ -2453,15 +2480,15 @@ void ScaleColorForKind(int kind, float r, float g, float b, float* pR, float* pG
 // @ 0x004e7610
 extern "C" void BuildVerbIcons(EntryVec_s004e_6c60* entries, RefVec_s004e_6c60* out, int key) throw(...)
 {
-    int nCount = (int)(entries->mEnd - entries->mBegin);
+    int nCount = (entries->mEnd - entries->mBegin);
     cSPEditorVerbIconData_s004e_6c60* a = 0;
     cSPEditorVerbIconData_s004e_6c60* b = 0;
     cSPEditorVerbIconData_s004e_6c60* c = 0;
-    uint32_t nMatch = CapabilityManager::GetPropIDForAbility(key, 0);
+    uint32_t nMatch = SP::CapabilityManager::GetPropIDForAbility(key, 0);
     for (int i = 0; i < nCount; ++i) {
         AutoRefCount_s004e_6c60<IRefObj> prop(0);
         const Entry8& entry = entries->mBegin[i];
-        uint32_t propID = CapabilityManager::GetPropIDForAbility(entry.mID, 0);
+        uint32_t propID = SP::CapabilityManager::GetPropIDForAbility(entry.mID, 0);
         IPropertyManager* pManager = (IPropertyManager*)SP::PropertyManager();
         pManager->GetProperty(propID, 0x1b68db4, prop.GetAddress());
         cSPEditorVerbIconData_s004e_6c60* pIcon = new("Editor", 0, 0, 0, 0) cSPEditorVerbIconData_s004e_6c60();
@@ -2561,24 +2588,24 @@ struct D_004e8f70 { int FUN_004e8f70(); };
 int D_004e8f70::FUN_004e8f70()
 {
     Fr0_s004e8f70 fb;
-    *(int*)(char*)(int)this = 0;
+    *(int*)this = 0;
     fb.v_l8 = (int)this + 4;
-    *(int*)(char*)fb.v_l8 = 0;
-    if ((int)*(int*)(char*)fb.v_l8 != 0) {
-        ((il2c_vc0*)(int)*(int*)(char*)fb.v_l8)->s0();
+    *(int*)fb.v_l8 = 0;
+    if (*(int*)fb.v_l8 != 0) {
+        ((il2c_vc0*)*(int*)fb.v_l8)->s0();
     }
     fb.v_l12 = (int)this + 8;
-    *(float*)(char*)fb.v_l12 = g_015da588;
+    *(float*)fb.v_l12 = g_015da588;
     *(float*)((char*)fb.v_l12 + 4) = g_015da58c;
     *(float*)((char*)fb.v_l12 + 8) = g_015da590;
     fb.v_l16 = (int)this + 20;
-    *(float*)(char*)fb.v_l16 = g_015da588;
+    *(float*)fb.v_l16 = g_015da588;
     *(float*)((char*)fb.v_l16 + 4) = g_015da58c;
     *(float*)((char*)fb.v_l16 + 8) = g_015da590;
     fb.v_l64 = (int)this + 32;
-    ((C_0041cb40*)fb.v_l64)->FUN_0041cb40((unsigned int)(char*)&g_015da458);
-    *(int*)((char*)(int)this + 68) = -1;
-    *(unsigned char*)((char*)(int)this + 72) = (unsigned char)0;
+    ((C_0041cb40*)fb.v_l64)->FUN_0041cb40((unsigned int)&g_015da458);
+    *(int*)((char*)this + 68) = -1;
+    *(unsigned char*)((char*)this + 72) = 0;
     return (int)this;
 }
 

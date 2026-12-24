@@ -254,7 +254,7 @@ void      text_drawborder(t_text* x, t_glist* g, const char* tag,
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void*     resizebytes(void* p, int oldsz, int newsz, const char* tag);   // 0xa49670
+void*     resizebytes(void* p, unsigned int oldsz, unsigned int newsz, const char* tag);   // 0xa49670
 }
 }
 }

@@ -34,6 +34,7 @@ namespace EA { namespace ResourceMan { class Key; } }
 namespace SP { class cPropertyList; }
 namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...); }  // 0x006a1250
 
+namespace mig_s00425240 { struct ObjectVector { void Free(); }; }  // 0x00425990
 // Summarizer classes. The canonical headers do not declare these, so they stay local for now.
 struct ResourceKey_s005567e0;
 namespace eastl {
@@ -213,6 +214,7 @@ public:
     ~vector_s0055_80e0();
     void push_back(const T& value);
 };
+template<> inline VectorBase_s0055_80e0<uint32_t, allocator_s0055_80e0>::~VectorBase_s0055_80e0() { ((mig_s00425240::ObjectVector*)this)->Free(); }
 }
 namespace eastl {
 template<typename T>
@@ -369,10 +371,10 @@ namespace SP {
 extern "C" bool FUN_004f5720(cCreationResource* pResource, eastl::vector_s0055_80e0<uint32_t, eastl::allocator_s0055_80e0>& ids) throw(...);
 }
 extern uint32_t kPropGroupID;  // property group read by FUN_005580e0_Check
+bool FUN_004f21e0(int resource, int value);  // 0x004f21e0
 namespace SP {
 extern "C" bool FUN_004ef880(cCreationResource* pResource, uint32_t instanceID, int flags) throw(...);
-extern "C" bool FUN_004efb20(cCreationResource* pResource, uint32_t instanceID, int flags) throw(...);
-extern "C" bool FUN_004f21e0(cCreationResource* pResource, int32_t value) throw(...);
+extern "C" bool CheckRequiredParts(cCreationResource* pResource, uint32_t instanceID, int flags) throw(...);  // 0x004efb20
 bool FUN_005580e0_Check(cCreationResource* pResource, uint32_t instanceID, bool checkLevel);
 }
 namespace SP {
@@ -531,8 +533,8 @@ struct cCreationResource_s005567e0 {
     int GetModelType() { ScratchSlots<8>(); return mModelType; }
     Hash128 GetRequiredValidity(Hash128 available, bool flag);   // 0x004bac30, thiscall ret 0x18
 };
-bool FUN_004f3d60_s005567e0(Hash128 a, Hash128 b);
 
+bool FUN_004f3d60_s005567e0(Hash128 a, Hash128 b);
 struct OwnerEntry_s005567e0 { uint32_t mID; float mValue; };
 struct Alloc_s005567e0 { Alloc_s005567e0() {} };
 struct VSet_s005567e0 {
@@ -773,7 +775,10 @@ struct PropertyList_s005580e0 {
     virtual void v07(); virtual void v08();
     virtual bool GetProperty(uint32_t propertyID, EA::Variant*& pProperty) const;  // +0x24
 };
-bool GetPropertyAsKey_5580(const PropertyList_s005580e0* pList, uint32_t propertyID, ResourceKey_s005580e0& key);
+inline bool GetPropertyAsKey_5580(const PropertyList_s005580e0* pList, uint32_t propertyID, ResourceKey_s005580e0& key)
+{
+    return SP::GetPropertyAsKey_006a1250((const SP::cPropertyList*)pList, propertyID, (EA::ResourceMan::Key*)&key);
+}
 inline void GetPropertyInt32_5580(PropertyList_s005580e0* pList, uint32_t propertyID, int32_t& value)
 {
     EA::Variant* pProperty;
@@ -807,12 +812,12 @@ bool FUN_005580e0_Check(cCreationResource* pResource, uint32_t instanceID, bool 
         ResourceKey_s005580e0 upKey;
         bool bHasUpgrade = false;
         if (GetPropertyAsKey_5580(pPropList, 0x7a926123, upKey))
-            bHasUpgrade = FUN_004efb20(pResource, upKey.mInstanceID, 0);
+            bHasUpgrade = CheckRequiredParts(pResource, upKey.mInstanceID, 0);
         bool levelOK = false;
         if (checkLevel) {
             int32_t levelValue = 0;
             GetPropertyInt32_5580(pPropList, 0xb1b76a19, levelValue);
-            levelOK = FUN_004f21e0(pResource, levelValue);
+            levelOK = FUN_004f21e0((int)pResource, levelValue);
         } else {
             levelOK = true;
         }

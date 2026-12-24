@@ -10,22 +10,41 @@ typedef unsigned int uint32_t;
 // sees the callee body in this TU, proves ecx survives the call and keeps `this`
 // in ecx instead of framing it in a callee-saved register (which breaks the
 // byte-match of every caller).
-struct ExtCtor { void* ctor(int a2, uint32_t a3, int a6, int a7); }; // 0x01204680
-
 // The KD-tree traversal state (opaque block; every method is a thiscall on it).
 struct Tree {
     void* m01204680(int a1, int a2, int a3, int a4);                             // 0x01204680
 };
 
-void* m012046f0(Tree** p, int a2, uint32_t a3, uint32_t a4, const void* a5, int a6, int a7);     // 0x012046f0
-
 struct Tree_4680 {
     char pad00[0x20]; int m20; uint32_t mDepth; int m28; int m2c; int m30; int m34, m38, m3c, m40;
-    Tree_4680(int a1, int n, int a3, int extra);
+    Tree_4680* Construct(int a1, int n, int a3, int extra);   // defined after its caller, see above
 };
 
+// @ 0x012046f0
+void* m012046f0(Tree** p, int a2, uint32_t a3, uint32_t a4, const void* a5, int a6, int a7)
+{
+    uint32_t u = (a3 + 7) >> 3;
+    void* obj;
+    if (*p != 0)
+        obj = ((Tree_4680*)*p)->Construct(a2, a3, a6, a7);
+    else
+        obj = 0;
+    int* q = *(int**)((char*)obj + 0x3c);
+    q[2] = a3;
+    q[1] = a4;
+    *(__m128*)(q + 4) = ((const __m128*)a5)[0];
+    *(__m128*)(q + 8) = ((const __m128*)a5)[1];
+    if (a4 > 0)
+        q[0] = ((int)q + 0x3f) & ~0xf;
+    else
+        q[0] = 0;
+    for (uint32_t i = 0; i < u; i++)
+        *(int*)(*(int*)((char*)obj + 0x40) + i * 4) = -1;
+    return obj;
+}
+
 // @ 0x01204680
-Tree_4680::Tree_4680(int a1, int n, int a3, int extra)
+Tree_4680* Tree_4680::Construct(int a1, int n, int a3, int extra)
 {
     m20 = a3;
     mDepth = 0;
@@ -45,27 +64,5 @@ Tree_4680::Tree_4680(int a1, int n, int a3, int extra)
     m40 = (int)p;
     p = (char*)(((uint32_t)(p + (((uint32_t)n + 7) >> 3) * 4) + 15) & 0xfffffff0);
     m3c = (int)p;
-}
-
-// @ 0x012046f0
-void* m012046f0(Tree** p, int a2, uint32_t a3, uint32_t a4, const void* a5, int a6, int a7)
-{
-    uint32_t u = (a3 + 7) >> 3;
-    void* obj;
-    if (*p != 0)
-        obj = ((ExtCtor*)*p)->ctor(a2, a3, a6, a7);
-    else
-        obj = 0;
-    int* q = *(int**)((char*)obj + 0x3c);
-    q[2] = a3;
-    q[1] = a4;
-    *(__m128*)(q + 4) = ((const __m128*)a5)[0];
-    *(__m128*)(q + 8) = ((const __m128*)a5)[1];
-    if (a4 > 0)
-        q[0] = ((int)q + 0x3f) & ~0xf;
-    else
-        q[0] = 0;
-    for (uint32_t i = 0; i < u; i++)
-        *(int*)(*(int*)((char*)obj + 0x40) + i * 4) = -1;
-    return obj;
+    return this;
 }

@@ -2,6 +2,8 @@
 // Moved from match/slices/s00a52080, s00a52840, s00a52ff0, s00a53f90 and s00a550e0.
 #include "types.h"
 #include "EA/Audio/Eapd/EapdClass.h"
+#include "EA/Audio/Eapd/SymbolManager.h"
+#include "EA/Random/RandomLinearCongruential.h"
 #include <math.h>
 #include <string.h>
 #include <stdio.h>
@@ -9,16 +11,32 @@
 #pragma intrinsic(_ReadWriteBarrier)
 
 // ---- acoustics/control/group externals (slice s00a52080) ----
-// Stand-in name: the real EA::Audio::Eapd::t_symbol in EapdClass.h has a
-// different member layout, so keep the slice's name-at-+0 / thing-at-+4 view.
-struct t_symbol_s52080 { const char* s_name; int s_thing; };   // 8 bytes
-
 namespace EA { namespace Audio { namespace Eapd {
-void* __cdecl pd_new(void* cls);                         // 0xa49390
-void  __cdecl pd_free(void* obj);                        // 0xa493d0
-void* __cdecl outlet_new(void* obj, ::t_symbol_s52080 s); // 0xa49d30; by-value symbol
-void* __cdecl canvas_getcurrentinstance();               // 0xa4a450
-void* __cdecl GetVoiceManager();                         // 0xa67d00
+class _outlet;
+class AnyGroup;
+struct t_object;
+struct t_outlet;
+struct t_inlet;
+struct t_gobj;
+struct t_clock;
+struct t_glist;
+struct t_atom;
+struct PgSymbol { uint32_t mHash; const char* mpName; };
+class Instance { public: AnyGroup* CreateGroup(PgSymbol name, int argc, t_atom* argv); };   // 0x00a65360
+
+extern "C" void* pd_new(void* cls) throw(...);                     // 0x00a49390
+extern "C" void  pd_free(void* obj) throw(...);                    // 0x00a493d0
+extern "C" void* GetVoiceManager() throw(...);                     // 0x00a67d00
+t_outlet* outlet_new(t_object* obj, t_symbol s);                   // 0x00a49d30
+t_inlet*  floatinlet_new(t_object* obj, float* f);                 // 0x00a49a00
+void      outlet_float(_outlet* out, float f);                     // 0x00a49570
+void*     canvas_getcurrentinstance();                             // 0x00a4a450
+extern t_symbol s_float;                                           // 0x016758c4
+extern t_symbol gBangSymbol;                                       // 0x016758b4
+extern PgSymbol gEmptySymbol;                                      // 0x0167589c
+
+static __forceinline t_outlet* outlet_new(void* obj, t_symbol s) { return outlet_new(static_cast<t_object*>(obj), s); }
+static __forceinline t_inlet* floatinlet_new(void* obj, float* f) { return floatinlet_new(static_cast<t_object*>(obj), f); }
 }}}
 
 struct VoiceManager {
@@ -29,42 +47,39 @@ struct VoiceManager {
   virtual void S19(int o, int a, int b);                // +0x1c
 };
 
-extern void* spMtofClass;          // 0x167550c
-extern void* spFtomClass;          // 0x1675500
-extern void* spRmstodbClass;       // 0x1675510
-extern void* spPowtodbClass;       // 0x1675504
-extern void* spDbtopowClass;       // 0x1675514
-extern void* spDbtormsClass;       // 0x1675508
+void* spMtofClass;                 // 0x167550c
+void* spFtomClass;                 // 0x1675500
+void* spRmstodbClass;              // 0x1675510
+void* spPowtodbClass;              // 0x1675504
+void* spDbtopowClass;              // 0x1675514
+void* spDbtormsClass;              // 0x1675508
 extern void* spGroupClass;         // 0x1675520
-extern ::t_symbol_s52080 gFloatSymbol;   // 0x16758c4
-namespace EA { namespace Audio { namespace Eapd { struct PgSymbol; } } }
-namespace EA { namespace Audio { namespace Eapd { extern PgSymbol gEmptySymbol; } } }
-extern int gOutletCount;                 // 0x167545c
-extern float gF521c;                     // 0x1485378
-extern void* spControlClass;             // 0x1675518
+extern "C" int gOutletCount;             // 0x167545c
+extern const float g_zero;               // 0x1485378
+void* spControlClass;                    // 0x1675518
 
 // ---- audio setup + mtof (slice s00a510e0) and canvas floatatom (s00a50150) ----
 namespace EA { namespace Audio { namespace Eapd {
-void  __cdecl outlet_float(void* out, float f);   // 0xa49570
 double __cdecl mtof(float f);                     // 0xa52020
 bool  a_play_setup();                             // a_play_setup
 bool  a_group_setup();                            // a_group_setup
 bool  a_control_setup();                          // 0xa528e0
-void  FUN_00a50600(int, int, void*, void*, int, void*); // 0xa50600
+void  canvas_atom(t_glist* gl, int type, t_symbol s, int argc, t_atom* argv); // 0x00a50600
 
 static inline float expf_(float x) { return (float)exp((double)x); }
 
 // @ 0x00a50990
 void canvas_floatatom(void* a1, void* a2, void* a3, void* a4, void* a5)
 {
-    FUN_00a50600((int)a1, 1, a2, a3, (int)a4, a5);
+    // a2 and a3 are the two words of the by-value symbol.
+    canvas_atom(static_cast<t_glist*>(a1), 1, *reinterpret_cast<t_symbol*>(&a2), reinterpret_cast<int>(a4), static_cast<t_atom*>(a5));
 }
 
 double mtof(float f);  // moved to eapdacoustics.cpp
 }}}
 
 // outlet-list walk shared by the acoustics perform bodies (slice s00a52080).
-struct PdOutletNode_s52080 { PdOutletNode_s52080* mpNext; void* mpOutlet; };
+struct PdOutletNode_s52080 { PdOutletNode_s52080* mpNext; EA::Audio::Eapd::_outlet* mpOutlet; };
 struct PdOutletList_s52080 { char mPad00[8]; PdOutletNode_s52080* mpHead; };
 struct PdPerformObject_s52080 { char mPad00[0xc]; PdOutletList_s52080* mpOutlets; };
 
@@ -84,7 +99,7 @@ void* __cdecl FUN_00a52080()
 {
   void* p = EA::Audio::Eapd::pd_new(spMtofClass);
   if (p)
-    EA::Audio::Eapd::outlet_new(p, gFloatSymbol);
+    EA::Audio::Eapd::outlet_new(p, EA::Audio::Eapd::s_float);
   return p;
 }
 
@@ -102,7 +117,7 @@ void* __cdecl FUN_00a52170()
 {
   void* p = EA::Audio::Eapd::pd_new(spFtomClass);
   if (p)
-    EA::Audio::Eapd::outlet_new(p, gFloatSymbol);
+    EA::Audio::Eapd::outlet_new(p, EA::Audio::Eapd::s_float);
   return p;
 }
 
@@ -110,7 +125,7 @@ void* __cdecl FUN_00a52170()
 void __cdecl FUN_00a521a0(void* obj, float a)
 {
   float r = a;
-  if (gF521c < r) r = (float)log((double)(r * 0.122312203f)) * 17.3123398f;
+  if (g_zero < r) r = (float)log((double)(r * 0.122312203f)) * 17.3123398f;
   else r = -1500.0f;
   OutletWalkAt(obj, r);
 }
@@ -120,7 +135,7 @@ void* __cdecl FUN_00a52230()
 {
   void* p = EA::Audio::Eapd::pd_new(spRmstodbClass);
   if (p)
-    EA::Audio::Eapd::outlet_new(p, gFloatSymbol);
+    EA::Audio::Eapd::outlet_new(p, EA::Audio::Eapd::s_float);
   return p;
 }
 
@@ -141,7 +156,7 @@ void* __cdecl FUN_00a522f0()
 {
   void* p = EA::Audio::Eapd::pd_new(spPowtodbClass);
   if (p)
-    EA::Audio::Eapd::outlet_new(p, gFloatSymbol);
+    EA::Audio::Eapd::outlet_new(p, EA::Audio::Eapd::s_float);
   return p;
 }
 
@@ -162,7 +177,7 @@ void* __cdecl FUN_00a523b0()
 {
   void* p = EA::Audio::Eapd::pd_new(spDbtopowClass);
   if (p)
-    EA::Audio::Eapd::outlet_new(p, gFloatSymbol);
+    EA::Audio::Eapd::outlet_new(p, EA::Audio::Eapd::s_float);
   return p;
 }
 
@@ -183,7 +198,7 @@ void* __cdecl FUN_00a52490()
 {
   void* p = EA::Audio::Eapd::pd_new(spDbtormsClass);
   if (p)
-    EA::Audio::Eapd::outlet_new(p, gFloatSymbol);
+    EA::Audio::Eapd::outlet_new(p, EA::Audio::Eapd::s_float);
   return p;
 }
 
@@ -202,7 +217,7 @@ void __cdecl FUN_00a524c0(void* obj, float a)
 // @ 0x00a52780
 void __cdecl FUN_00a52780(char* obj)
 {
-  if (*(int*)(obj + 0x28) != (int)(*(::t_symbol_s52080*)&EA::Audio::Eapd::gEmptySymbol).s_name) {
+  if (*(int*)(obj + 0x28) != (int)EA::Audio::Eapd::gEmptySymbol.mHash) {
     int r = ((VoiceManager*)EA::Audio::Eapd::GetVoiceManager())
               ->Add(*(int*)(obj + 0x28), *(int*)(obj + 0x2c), obj + 0x30);
     obj[0x34] = (char)r;
@@ -211,33 +226,33 @@ void __cdecl FUN_00a52780(char* obj)
 
 struct ControlObject {
   char mObjectHeader[0x28];
-  t_symbol_s52080 mSymbol;
+  EA::Audio::Eapd::t_symbol mSymbol;
   int mVoiceHandle;
   char mRegistered;
 };
 
 // @ 0x00a527b0
-void __cdecl FUN_00a527b0(ControlObject* control, t_symbol_s52080 symbol)
+void __cdecl FUN_00a527b0(ControlObject* control, EA::Audio::Eapd::t_symbol symbol)
 {
   control->mRegistered = 0;
   control->mSymbol = symbol;
-  if (control->mSymbol.s_name != (*(::t_symbol_s52080*)&EA::Audio::Eapd::gEmptySymbol).s_name) {
+  if (control->mSymbol.mHash != EA::Audio::Eapd::gEmptySymbol.mHash) {
     VoiceManager* manager = static_cast<VoiceManager*>(EA::Audio::Eapd::GetVoiceManager());
-    control->mRegistered = manager->Add(reinterpret_cast<int>(control->mSymbol.s_name),
-                                        control->mSymbol.s_thing, &control->mVoiceHandle);
+    control->mRegistered = manager->Add(control->mSymbol.mHash,
+                                        reinterpret_cast<int>(control->mSymbol.mpName), &control->mVoiceHandle);
   }
 }
 
 // @ 0x00a527f0
-void* __cdecl FUN_00a527f0(::t_symbol_s52080 symbol)
+void* __cdecl FUN_00a527f0(EA::Audio::Eapd::t_symbol symbol)
 {
   char* control = (char*)EA::Audio::Eapd::pd_new(spControlClass);
   *(char*)(control + 0x34) = 0;
-  *(const char**)(control + 0x28) = symbol.s_name;
-  *(int*)(control + 0x2c) = symbol.s_thing;
-  if (*(const char**)(control + 0x28) != (*(::t_symbol_s52080*)&EA::Audio::Eapd::gEmptySymbol).s_name) {
+  *(uint32_t*)(control + 0x28) = symbol.mHash;
+  *(const char**)(control + 0x2c) = symbol.mpName;
+  if (*(uint32_t*)(control + 0x28) != EA::Audio::Eapd::gEmptySymbol.mHash) {
     VoiceManager* manager = (VoiceManager*)EA::Audio::Eapd::GetVoiceManager();
-    *(char*)(control + 0x34) = (char)manager->Add((int)*(const char**)(control + 0x28), *(int*)(control + 0x2c), control + 0x30);
+    *(char*)(control + 0x34) = (char)manager->Add(*(int*)(control + 0x28), *(int*)(control + 0x2c), control + 0x30);
   }
   return control;
 }
@@ -262,7 +277,6 @@ struct il2c_vc1 {
     virtual void s6();
     virtual int s7(int, int, int, float);
 };
-extern "C" int __cdecl FUN_00a67d00(...);
 
 // @ 0x00a52840
 extern "C" void __cdecl FUN_00a52840(int a4, int a8, int a12, int a16, int a20)
@@ -283,7 +297,7 @@ extern "C" void __cdecl FUN_00a52840(int a4, int a8, int a12, int a16, int a20)
     if ((int)(a16) == (int)1) {
         t1001 = (int)((int)(a4));
         if ((unsigned char)*(unsigned char*)((char*)(t1001) + 52) != (unsigned char)0) {
-            t1003 = (int)FUN_00a67d00();
+            t1003 = (int)EA::Audio::Eapd::GetVoiceManager();
             t1006 = (int)((int)(a20));
             t1007 = (int)(t1003);
             t1008 = (int)(*(int*)((char*)(t1006)));
@@ -308,7 +322,6 @@ extern "C" void __cdecl FUN_00a52840(int a4, int a8, int a12, int a16, int a20)
 }
 
 // ---- group externals (slice s00a52080) ----
-struct CanvasInstance { int FUN_00a65360(int a, int b, int argc, int* argv); };   // 0x00a65360
 
 // @ 0x00a529e0
 void* __cdecl FUN_00a529e0(int a, int b, int argc, int* argv)
@@ -321,11 +334,13 @@ void* __cdecl FUN_00a529e0(int a, int b, int argc, int* argv)
   char* p = (char*)EA::Audio::Eapd::pd_new(spGroupClass);
   if (!p)
     return 0;
-  void* out = EA::Audio::Eapd::outlet_new(p, gFloatSymbol);
+  void* out = EA::Audio::Eapd::outlet_new(p, EA::Audio::Eapd::s_float);
   *(void**)(p + 0x28) = out;
   *(int*)(p + 0x2c) = v1;
   *(int*)(p + 0x30) = v2;
-  int g = ((CanvasInstance*)inst)->FUN_00a65360(v1, v2, argc - 1, argv + 3);
+  EA::Audio::Eapd::PgSymbol name = { v1, reinterpret_cast<const char*>(v2) };
+  int g = reinterpret_cast<int>(static_cast<EA::Audio::Eapd::Instance*>(inst)->CreateGroup(
+      name, argc - 1, reinterpret_cast<EA::Audio::Eapd::t_atom*>(argv + 3)));
   *(int*)(p + 0x34) = g;
   *(void**)(p + 0x38) = inst;
   if (*(int*)(p + 0x28) != 0 && g != 0)
@@ -349,11 +364,17 @@ namespace port_00a52ff0 {
 #define NOINLINE __declspec(noinline)
 
 struct InitAllocator;
+}  // namespace port_00a52ff0
+namespace EA { namespace Audio { namespace Eapd {
+struct InitAllocator;
+class FixedPool { public: bool Init(uint32_t nodeSize, int count, InitAllocator* a1, InitAllocator* a2); };   // 0x00a53210
+}}}
+namespace port_00a52ff0 {
 
 extern void* g_allocVftable[];        // 0x01454fac
 extern void* g_paramIterVftable[];    // 0x01454fdc
 extern "C" void* g_eapdAlloc;
-void outlet_bang(void* outlet);
+extern "C" void outlet_bang(void* outlet) throw(...);      // 0x00a49da0
 
 class Allocator { public:
     virtual ~Allocator() {}
@@ -374,7 +395,10 @@ class FixedPool { public:
     uint32_t  mnCurrentSize;
     uint32_t  mnPeakSize;
     ~FixedPool();
-    bool Init(uint32_t nodeSize, int count, InitAllocator* a1, InitAllocator* a2);
+    __forceinline bool Init(uint32_t nodeSize, int count, InitAllocator* a1, InitAllocator* a2) {
+        return reinterpret_cast<EA::Audio::Eapd::FixedPool*>(this)->Init(nodeSize, count,
+            reinterpret_cast<EA::Audio::Eapd::InitAllocator*>(a1), reinterpret_cast<EA::Audio::Eapd::InitAllocator*>(a2));
+    }
     void* Alloc();
 };
 
@@ -951,7 +975,7 @@ void  AtomsToString(int argc, void* argv, char* buf, unsigned n); // 0xa46bc0
 
 struct FAtomConnect {
     FAtomConnect* mpNext;    // +0x00
-    void*         mpTo;      // +0x04
+    EA::Audio::Eapd::_outlet*         mpTo;      // +0x04
 };
 struct FAtomOutlet {
     void*         mpOwner;       // +0x00
@@ -966,7 +990,7 @@ struct FAtom {
     float        mF1;        // +0x28
     float        mF2;        // +0x2c
 };
-void outlet_float(void* outlet, float f);                 // 0xa49570
+using EA::Audio::Eapd::outlet_float;
 
 static __forceinline void Broadcast(FAtom* x, float f)
 {
@@ -1123,21 +1147,17 @@ struct t_object_s54f60 {
     float mValue;       // +0x28
     float mInlet;       // +0x2c
 };
-extern "C" t_class_s54f60* g_16755a8;      // 0x016755a8
-extern "C" t_class_s54f60* g_16755b0;      // 0x016755b0
-extern "C" t_symbol_s54f60 g_16758c4;      // 0x016758c4 gFloatSymbol
-extern "C" t_object_s54f60* __cdecl FUN_00a49390(t_class_s54f60* c);       // 0x00a49390
-extern "C" void* __cdecl FUN_00a49d30(t_object_s54f60* x, t_symbol_s54f60 s); // 0x00a49d30
-extern "C" void* __cdecl FUN_00a49a00(t_object_s54f60* x, float* f);        // 0x00a49a00
+extern "C" void* g_16755a8;                // 0x016755a8
+extern "C" void* g_16755b0;                // 0x016755b0
 
 // @ 0x00a54f60
 extern "C" t_object_s54f60* __cdecl FUN_00a54f60(float f)
 {
-    t_object_s54f60* x = FUN_00a49390(g_16755a8);
+    t_object_s54f60* x = static_cast<t_object_s54f60*>(EA::Audio::Eapd::pd_new(g_16755a8));
     if (x) {
-        FUN_00a49d30(x, g_16758c4);
+        EA::Audio::Eapd::outlet_new(x, EA::Audio::Eapd::s_float);
         float* pf = &x->mInlet;
-        FUN_00a49a00(x, pf);
+        EA::Audio::Eapd::floatinlet_new(x, pf);
         x->mValue = 0.0f;
         *pf = f;
     }
@@ -1147,11 +1167,11 @@ extern "C" t_object_s54f60* __cdecl FUN_00a54f60(float f)
 // @ 0x00a55090
 extern "C" t_object_s54f60* __cdecl FUN_00a55090(float f)
 {
-    t_object_s54f60* x = FUN_00a49390(g_16755b0);
+    t_object_s54f60* x = static_cast<t_object_s54f60*>(EA::Audio::Eapd::pd_new(g_16755b0));
     if (x) {
-        FUN_00a49d30(x, g_16758c4);
+        EA::Audio::Eapd::outlet_new(x, EA::Audio::Eapd::s_float);
         float* pf = &x->mInlet;
-        FUN_00a49a00(x, pf);
+        EA::Audio::Eapd::floatinlet_new(x, pf);
         x->mValue = 0.0f;
         *pf = f;
     }
@@ -1159,16 +1179,16 @@ extern "C" t_object_s54f60* __cdecl FUN_00a55090(float f)
 }
 
 // ---- scalar-node factories and EA::Audio::Eapd math constructors ----
-extern void* spSinClass;    // 0x16755d4
-extern void* spCosClass;    // 0x16755a4
-extern void* spTanClass;    // 0x16755cc
-extern void* spAtanClass;   // 0x167559c
-extern void* spAtan2Class;  // 0x1675588
-extern void* spSqrtClass;   // 0x16755e0
-extern void* spLogClass;    // 0x16755c4
-extern void* spExpClass;    // 0x16755ac
-extern void* spAbsClass;    // 0x167557c
-extern void* spClipClass;   // 0x1675578
+void* spSinClass;           // 0x16755d4
+void* spCosClass;           // 0x16755a4
+void* spTanClass;           // 0x16755cc
+void* spAtanClass;          // 0x167559c
+void* spAtan2Class;         // 0x1675588
+void* spSqrtClass;          // 0x16755e0
+void* spLogClass;           // 0x16755c4
+void* spExpClass;           // 0x16755ac
+void* spAbsClass;           // 0x167557c
+void* spClipClass;          // 0x1675578
 extern float g_1440738;     // 0x1440738 log-float clamp
 extern float g_145504c;     // 0x145504c exp-float clamp
 
@@ -1183,8 +1203,7 @@ struct tOutNode {
     float         mValue;                     // +0x28
     float         mOperand;                   // +0x2c
 };
-struct Outlet { Outlet* mpNext; int mIndex; };
-void outlet_float(void* o, float f);          // 0x00a49570
+struct Outlet { Outlet* mpNext; ::EA::Audio::Eapd::_outlet* mpOutlet; };
 
 // x87 fsin/fcos come from the double-precision intrinsics (MSVC 2008 emits fsin/fcos).
 extern "C" double __cdecl sin(double);
@@ -1198,7 +1217,7 @@ static __forceinline void nodeBroadcast(tOutNode* n, float f)
     ++::gOutletCount;
     if (::gOutletCount < 1000) {
         for (Outlet* o = *(Outlet**)((char*)binder + 8); o; o = o->mpNext)
-            outlet_float((void*)o->mIndex, f);
+            ::EA::Audio::Eapd::outlet_float(o->mpOutlet, f);
     }
     --::gOutletCount;
 }
@@ -1433,7 +1452,7 @@ int __cdecl spSinClassFactory()
 {
     int r = (int)::EA::Audio::Eapd::pd_new((void*)spSinClass);
     if (r)
-        ::EA::Audio::Eapd::outlet_new((void*)r, ::gFloatSymbol);
+        ::EA::Audio::Eapd::outlet_new((void*)r, EA::Audio::Eapd::s_float);
     return r;
 }
 
@@ -1449,7 +1468,7 @@ int __cdecl spCosClassFactory()
 {
     int r = (int)::EA::Audio::Eapd::pd_new((void*)spCosClass);
     if (r)
-        ::EA::Audio::Eapd::outlet_new((void*)r, ::gFloatSymbol);
+        ::EA::Audio::Eapd::outlet_new((void*)r, EA::Audio::Eapd::s_float);
     return r;
 }
 
@@ -1465,7 +1484,7 @@ int __cdecl spTanClassFactory()
 {
     int r = (int)::EA::Audio::Eapd::pd_new((void*)spTanClass);
     if (r)
-        ::EA::Audio::Eapd::outlet_new((void*)r, ::gFloatSymbol);
+        ::EA::Audio::Eapd::outlet_new((void*)r, EA::Audio::Eapd::s_float);
     return r;
 }
 
@@ -1495,7 +1514,7 @@ void* clip_new(float f1, float f2);  // 0xa56870
 void  clip_float(void* x, float f);   // 0xa568d0
 }}}
 
-struct t_outconnect_s56460 { t_outconnect_s56460* oc_next; void* oc_to; };
+struct t_outconnect_s56460 { t_outconnect_s56460* oc_next; EA::Audio::Eapd::_outlet* oc_to; };
 struct t_outlet_s56460 { char pad[8]; t_outconnect_s56460* o_connections; };
 struct t_object_s56460 { char pad[0xc]; t_outlet_s56460* mpOutlet; };
 
@@ -1504,7 +1523,7 @@ static __forceinline void outlet_cnt_s56460(t_outlet_s56460* lst, float v)
     if (++::gOutletCount < 1000) {
         t_outconnect_s56460* oc;
         for (oc = lst->o_connections; oc; oc = oc->oc_next)
-            ::EA::Audio::Eapd::outlet_float((void*)oc->oc_to, v);
+            ::EA::Audio::Eapd::outlet_float(oc->oc_to, v);
     }
     ::gOutletCount--;
 }
@@ -1514,7 +1533,7 @@ void* EA::Audio::Eapd::atan_new()
 {
     void* x = EA::Audio::Eapd::pd_new(spAtanClass);
     if (x) {
-        EA::Audio::Eapd::outlet_new(x, ::gFloatSymbol);
+        EA::Audio::Eapd::outlet_new(x, EA::Audio::Eapd::s_float);
     }
     return x;
 }
@@ -1526,7 +1545,7 @@ extern "C" void __cdecl FUN_00a56490(t_object_s56460* x, float f)
     t_outlet_s56460* o = x->mpOutlet;
     if (++::gOutletCount < 1000) {
         for (t_outconnect_s56460* oc = o->o_connections; oc; oc = oc->oc_next)
-            EA::Audio::Eapd::outlet_float((void*)oc->oc_to, f);
+            EA::Audio::Eapd::outlet_float(oc->oc_to, f);
     }
     --::gOutletCount;
 }
@@ -1536,9 +1555,9 @@ void* EA::Audio::Eapd::atan2_new()
 {
     void* x = EA::Audio::Eapd::pd_new(spAtan2Class);
     if (x) {
-        FUN_00a49a00((t_object_s54f60*)x, (float*)((char*)x + 0x28));
+        EA::Audio::Eapd::floatinlet_new(x, (float*)((char*)x + 0x28));
         *(float*)((char*)x + 0x28) = 0.0f;
-        EA::Audio::Eapd::outlet_new(x, ::gFloatSymbol);
+        EA::Audio::Eapd::outlet_new(x, EA::Audio::Eapd::s_float);
     }
     return x;
 }
@@ -1559,7 +1578,7 @@ void* EA::Audio::Eapd::sqrt_new()
 {
     void* x = EA::Audio::Eapd::pd_new(spSqrtClass);
     if (x) {
-        EA::Audio::Eapd::outlet_new(x, ::gFloatSymbol);
+        EA::Audio::Eapd::outlet_new(x, EA::Audio::Eapd::s_float);
     }
     return x;
 }
@@ -1571,7 +1590,7 @@ extern "C" void __cdecl FUN_00a56600(t_object_s56460* x, float f)
     t_outlet_s56460* o = x->mpOutlet;
     if (++::gOutletCount < 1000) {
         for (t_outconnect_s56460* oc = o->o_connections; oc; oc = oc->oc_next)
-            EA::Audio::Eapd::outlet_float((void*)oc->oc_to, f);
+            EA::Audio::Eapd::outlet_float(oc->oc_to, f);
     }
     --::gOutletCount;
 }
@@ -1581,7 +1600,7 @@ void* EA::Audio::Eapd::log_new()
 {
     void* x = EA::Audio::Eapd::pd_new(spLogClass);
     if (x) {
-        EA::Audio::Eapd::outlet_new(x, ::gFloatSymbol);
+        EA::Audio::Eapd::outlet_new(x, EA::Audio::Eapd::s_float);
     }
     return x;
 }
@@ -1589,11 +1608,11 @@ void* EA::Audio::Eapd::log_new()
 // @ 0x00a566a0
 extern "C" void __cdecl FUN_00a566a0(t_object_s56460* x, float f)
 {
-    f = f > ::gF521c ? (float)log((double)f) : g_1440738;
+    f = f > ::g_zero ? (float)log((double)f) : g_1440738;
     t_outlet_s56460* o = x->mpOutlet;
     if (++::gOutletCount < 1000) {
         for (t_outconnect_s56460* oc = o->o_connections; oc; oc = oc->oc_next)
-            EA::Audio::Eapd::outlet_float((void*)oc->oc_to, f);
+            EA::Audio::Eapd::outlet_float(oc->oc_to, f);
     }
     --::gOutletCount;
 }
@@ -1603,7 +1622,7 @@ void* EA::Audio::Eapd::exp_new()
 {
     void* x = EA::Audio::Eapd::pd_new(spExpClass);
     if (x) {
-        EA::Audio::Eapd::outlet_new(x, ::gFloatSymbol);
+        EA::Audio::Eapd::outlet_new(x, EA::Audio::Eapd::s_float);
     }
     return x;
 }
@@ -1618,7 +1637,7 @@ extern "C" void __cdecl FUN_00a56750(t_object_s56460* x, float f)
     t_outlet_s56460* o = x->mpOutlet;
     if (++::gOutletCount < 1000) {
         for (t_outconnect_s56460* oc = o->o_connections; oc; oc = oc->oc_next)
-            EA::Audio::Eapd::outlet_float((void*)oc->oc_to, f);
+            EA::Audio::Eapd::outlet_float(oc->oc_to, f);
     }
     --::gOutletCount;
 }
@@ -1628,7 +1647,7 @@ void* EA::Audio::Eapd::abs_new()
 {
     void* x = EA::Audio::Eapd::pd_new(spAbsClass);
     if (x) {
-        EA::Audio::Eapd::outlet_new(x, ::gFloatSymbol);
+        EA::Audio::Eapd::outlet_new(x, EA::Audio::Eapd::s_float);
     }
     return x;
 }
@@ -1640,7 +1659,7 @@ extern "C" void __cdecl FUN_00a56810(t_object_s56460* x, float f)
     t_outlet_s56460* o = x->mpOutlet;
     if (++::gOutletCount < 1000) {
         for (t_outconnect_s56460* oc = o->o_connections; oc; oc = oc->oc_next)
-            EA::Audio::Eapd::outlet_float((void*)oc->oc_to, f);
+            EA::Audio::Eapd::outlet_float(oc->oc_to, f);
     }
     --::gOutletCount;
 }
@@ -1650,9 +1669,9 @@ void* EA::Audio::Eapd::clip_new(float f1, float f2)
 {
     void* x = EA::Audio::Eapd::pd_new(spClipClass);
     if (x) {
-        FUN_00a49a00((t_object_s54f60*)x, (float*)((char*)x + 0x28));
-        FUN_00a49a00((t_object_s54f60*)x, (float*)((char*)x + 0x2c));
-        EA::Audio::Eapd::outlet_new(x, ::gFloatSymbol);
+        EA::Audio::Eapd::floatinlet_new(x, (float*)((char*)x + 0x28));
+        EA::Audio::Eapd::floatinlet_new(x, (float*)((char*)x + 0x2c));
+        EA::Audio::Eapd::outlet_new(x, EA::Audio::Eapd::s_float);
         *(float*)((char*)x + 0x28) = f1;
         *(float*)((char*)x + 0x2c) = f2;
     }
@@ -1681,7 +1700,7 @@ void EA::Audio::Eapd::clip_float(void* x, float f)
     t_outlet_s56460* o = ((t_object_s56460*)x)->mpOutlet;
     if (++::gOutletCount < 1000) {
         for (t_outconnect_s56460* oc = o->o_connections; oc; oc = oc->oc_next)
-            EA::Audio::Eapd::outlet_float((void*)oc->oc_to, r);
+            EA::Audio::Eapd::outlet_float(oc->oc_to, r);
     }
     --::gOutletCount;
 }
@@ -1736,7 +1755,7 @@ struct ListItem : RingNode {
 };
 
 // Outlet list object: head link lives at +8; each node is { next, target }.
-struct OutletNode { OutletNode* next; void* target; };
+struct OutletNode { OutletNode* next; _outlet* target; };
 struct OutletList { uint8_t pad[8]; OutletNode* head; };
 
 // Hash-table growth policy sub-object, embedded at table+0x10.
@@ -1816,7 +1835,7 @@ struct CollRecv {
     bool LookupKey(CollKey key, int* outA, int* outB);                                // 0xa57b60
     bool LookupIndex(CollKey key, int idx, void* out);                                // 0xa57be0
     void FUN_00a586d0(Atom key);                                                      // erase one key
-    void FUN_00a587a0();                                                              // clear
+    void Clear();                                                              // clear
 };
 
 struct CollObject {
@@ -1828,15 +1847,16 @@ struct CollObject {
 struct CollReceiverObject { uint8_t pad[0x30]; CollRecv mRecv; };   // the Pd object around a receiver
 
 extern t_symbol gListSymbol;         // 0x16758ac
-extern uint32_t gCollReadClass;      // 0x1675610
-extern uint32_t gCollWriteClass;     // 0x167561c
-extern uint32_t gCollClass;          // 0x16755f4
+extern t_class* gCollReadClass;      // 0x1675610
+extern t_class* gCollWriteClass;     // 0x167561c
+extern t_class* gCollClass;          // 0x16755f4
 
-void*  outlet_new(void* x, uint32_t s1, uint32_t s2);                          // 0xa49d30
-void   outlet_list(void* x, uint32_t s1, uint32_t s2, int argc, void* argv);   // 0xa49e40
-void   outlet_symbol(void* x, uint32_t a, uint32_t b);                         // 0xa49df0
-void*  pd_findbyclass(unsigned a, unsigned b, unsigned c);                     // 0xa671f0
-int    atom_getint(void* a);                                                   // 0xa46770
+extern "C" void outlet_list(void* x, uint32_t s1, uint32_t s2, int argc, void* argv) throw(...);   // 0x00a49e40
+void   outlet_symbol(t_outlet* x, t_symbol s);                                 // 0x00a49df0
+}}}
+struct Atom;
+int atom_getint(Atom* a);                                                      // 0x00a46770
+namespace EA { namespace Audio { namespace Eapd {
 
 }}}  // namespace EA::Audio::Eapd
 
@@ -1850,7 +1870,7 @@ CollObject* CollReadNew(unsigned a, unsigned b)
         x->mKeyA = a;
         _ReadWriteBarrier();
         x->mKeyB = b;
-        outlet_new(x, gListSymbol.mHash, (uint32_t)gListSymbol.mpName);
+        outlet_new(x, gListSymbol);
     }
     return x;
 }
@@ -2020,9 +2040,8 @@ void DoInt(void* x, t_symbol s, int argc, void* atoms)
     if (argc != 2)
         return;
     uint32_t buf[3];
-    if (((CollRecv*)((char*)x + 0x30))->LookupIndex(*(CollKey*)atoms, atom_getint((char*)atoms + 0xc), buf))
-        outlet_list(((CollRecv*)((char*)x + 0x30))->mOutlets2, gListSymbol.mHash,
-                    (uint32_t)gListSymbol.mpName, 1, buf);
+    if (((CollRecv*)((char*)x + 0x30))->LookupIndex(*(CollKey*)atoms, ::atom_getint((::Atom*)((char*)atoms + 0xc)), buf))
+        outlet_list(((CollRecv*)((char*)x + 0x30))->mOutlets2, gListSymbol.mHash, (uint32_t)gListSymbol.mpName, 1, buf);
 }
 
 // @ 0x00a57f20
@@ -2033,7 +2052,8 @@ void Output(void* x)
     ListItem* n = (ListItem*)sentinel->next;
     while (n != (ListItem*)sentinel) {
         if (n->type == 2) {
-            outlet_symbol(r->mOutlets, n->value, n->sym);
+            t_symbol value = { n->value, reinterpret_cast<const char*>(n->sym) };
+            outlet_symbol(reinterpret_cast<t_outlet*>(r->mOutlets), value);
         } else {
             float v = *(float*)&n->value;
             ++gOutletCount;
@@ -2059,8 +2079,7 @@ void Output(void* x)
 // @ 0x00a58040
 void PdFloat_(void* x, float f)
 {
-    void* o = pd_findbyclass(*(uint32_t*)((char*)x + 0x28),
-                             *(uint32_t*)((char*)x + 0x2c), gCollClass);
+    void* o = pd_findbyclass(*(t_symbol*)((char*)x + 0x28), gCollClass);
     if (o) {
         CollRecv* r = (CollRecv*)((char*)o + 0x30);
         CollKey key;
@@ -2068,8 +2087,7 @@ void PdFloat_(void* x, float f)
         *(float*)&key.value = f;
         int outA, outB;
         if (r->LookupKey(key, &outA, &outB))
-            outlet_list(*(void**)((char*)x + 0xc), gListSymbol.mHash,
-                        (uint32_t)gListSymbol.mpName, outA, (void*)outB);
+            outlet_list(*(void**)((char*)x + 0xc), gListSymbol.mHash, (uint32_t)gListSymbol.mpName, outA, (void*)outB);
     }
 }
 
@@ -2077,14 +2095,12 @@ void PdFloat_(void* x, float f)
 void PdSymbol_(void* x, uint32_t a, uint32_t b)
 {
 
-    void* o = pd_findbyclass(*(uint32_t*)((char*)x + 0x28),
-                             *(uint32_t*)((char*)x + 0x2c), gCollClass);
+    void* o = pd_findbyclass(*(t_symbol*)((char*)x + 0x28), gCollClass);
     if (o) {
         CollRecv* r = (CollRecv*)((char*)o + 0x30);
         int outA, outB;
         if (r->LookupKey(MakeCollKey(2, a, b), &outA, &outB))
-            outlet_list(*(void**)((char*)x + 0xc), gListSymbol.mHash,
-                        (uint32_t)gListSymbol.mpName, outA, (void*)outB);
+            outlet_list(*(void**)((char*)x + 0xc), gListSymbol.mHash, (uint32_t)gListSymbol.mpName, outA, (void*)outB);
     }
 }
 
@@ -2092,8 +2108,7 @@ void PdSymbol_(void* x, uint32_t a, uint32_t b)
 void PdLength(void* x, t_symbol s, int argc, void* atoms)
 {
     (void)s;
-    void* o = pd_findbyclass(*(uint32_t*)((char*)x + 0x28),
-                             *(uint32_t*)((char*)x + 0x2c), gCollClass);
+    void* o = pd_findbyclass(*(t_symbol*)((char*)x + 0x28), gCollClass);
     if (!o)
         return;
     if (argc == 0) {
@@ -2126,15 +2141,13 @@ void PdNth(void* x, t_symbol s, int argc, void* atoms)
     (void)s;
     if (argc != 2)
         return;
-    void* o = pd_findbyclass(*(uint32_t*)((char*)x + 0x28),
-                             *(uint32_t*)((char*)x + 0x2c), gCollClass);
+    void* o = pd_findbyclass(*(t_symbol*)((char*)x + 0x28), gCollClass);
     if (!o)
         return;
     CollRecv* r = (CollRecv*)((char*)o + 0x30);
     uint32_t buf[3];
-    if (r->LookupIndex(*(CollKey*)atoms, atom_getint((char*)atoms + 0xc), buf))
-        outlet_list(*(void**)((char*)x + 0xc), gListSymbol.mHash,
-                    (uint32_t)gListSymbol.mpName, 1, buf);
+    if (r->LookupIndex(*(CollKey*)atoms, ::atom_getint((::Atom*)((char*)atoms + 0xc)), buf))
+        outlet_list(*(void**)((char*)x + 0xc), gListSymbol.mHash, (uint32_t)gListSymbol.mpName, 1, buf);
 }
 
 // @ 0x00a583e0
@@ -2218,15 +2231,14 @@ __declspec(noinline) void FUN_00a58890(void* x, uint32_t, const char*, int argc,
 // @ 0x00a588c0
 __declspec(noinline) void FUN_00a588c0(void* x)
 {
-    ((CollRecv*)((char*)x + 0x30))->FUN_00a587a0();
+    ((CollRecv*)((char*)x + 0x30))->Clear();
 }
 
 // @ 0x00a588d0
 __declspec(noinline) void FUN_00a588d0(void* x, uint32_t, const char*, int argc, Atom* argv)
 {
     if (argc == 1) {
-        void* o = pd_findbyclass(*(uint32_t*)((char*)x + 0x28),
-                                 *(uint32_t*)((char*)x + 0x2c), gCollClass);
+        void* o = pd_findbyclass(*(t_symbol*)((char*)x + 0x28), gCollClass);
         if (o) {
             Atom a = *argv;
             ((CollRecv*)((char*)o + 0x30))->FUN_00a586d0(a);
@@ -2237,10 +2249,9 @@ __declspec(noinline) void FUN_00a588d0(void* x, uint32_t, const char*, int argc,
 // @ 0x00a58920
 __declspec(noinline) void FUN_00a58920(void* x)
 {
-    void* o = pd_findbyclass(*(uint32_t*)((char*)x + 0x28),
-                             *(uint32_t*)((char*)x + 0x2c), gCollClass);
+    void* o = pd_findbyclass(*(t_symbol*)((char*)x + 0x28), gCollClass);
     if (o)
-        ((CollRecv*)((char*)o + 0x30))->FUN_00a587a0();
+        ((CollRecv*)((char*)o + 0x30))->Clear();
 }
 
 }}}  // namespace EA::Audio::Eapd
@@ -2249,7 +2260,7 @@ __declspec(noinline) void FUN_00a58920(void* x)
 extern "C" void __fastcall FUN_00a589e0(void* self);   // 0x00a589e0
 
 // ---- pdint objects (slice s00a59690) ----
-extern "C" void* g_167562c;   // 0x167562c pdint class
+namespace EA { namespace Audio { namespace Eapd { extern t_class* spPdintClass; } } }   // 0x0167562c
 
 struct PdObject {
     unsigned int pad_00[3];    // +0x00
@@ -2262,14 +2273,14 @@ struct PdObject {
 // @ 0x00a598f0
 void* FUN_00a598f0(float f)
 {
-    void* o = EA::Audio::Eapd::pd_new(g_167562c);
+    void* o = EA::Audio::Eapd::pd_new(EA::Audio::Eapd::spPdintClass);
     if (o != 0)
     {
         *(float*)&((PdObject*)o)->mAt28 = f;
         // Keep the payload store before the symbol loads.
         _ReadWriteBarrier();
-        EA::Audio::Eapd::outlet_new(o, ::gFloatSymbol);
-        FUN_00a49a00((t_object_s54f60*)o, (float*)&((PdObject*)o)->mAt28);
+        EA::Audio::Eapd::outlet_new(o, EA::Audio::Eapd::s_float);
+        EA::Audio::Eapd::floatinlet_new(o, (float*)&((PdObject*)o)->mAt28);
     }
     return o;
 }
@@ -2282,7 +2293,7 @@ void FUN_00a59940(PdObject* o)
     const int depth = ++::gOutletCount;
     if (depth < 1000) {
         for (void* p = *(void**)((char*)outletList + 8); p != 0; p = *(void**)p)
-            EA::Audio::Eapd::outlet_float(*(void**)((char*)p + 4), f);
+            EA::Audio::Eapd::outlet_float(*(EA::Audio::Eapd::_outlet**)((char*)p + 4), f);
         --::gOutletCount;
         // Keep the decrement before the epilogue restores the outlet iterator.
         _ReadWriteBarrier();
@@ -2300,7 +2311,7 @@ void FUN_00a599a0(PdObject* o, float v)
         return;
     ::gOutletCount = n;
     for (void* p = *(void**)((char*)o->pOb + 8); p != 0; p = *(void**)p)
-        EA::Audio::Eapd::outlet_float(*(void**)((char*)p + 4), (float)(int)v);
+        EA::Audio::Eapd::outlet_float(*(EA::Audio::Eapd::_outlet**)((char*)p + 4), (float)(int)v);
     --::gOutletCount;
 }
 
@@ -2361,14 +2372,14 @@ struct t_object_s5d230 {
     t_outlet_s5a690* mpOutlet;        // +0x0c
 };
 
-extern "C" t_class_s54f60* g_16756a8;      // 0x016756a8
+extern "C" void* g_16756a8;                // 0x016756a8
 
 // @ 0x00a5d5f0
 extern "C" t_object_s54f60* __cdecl FUN_00a5d5f0()
 {
-    t_object_s54f60* x = FUN_00a49390(g_16756a8);
+    t_object_s54f60* x = static_cast<t_object_s54f60*>(EA::Audio::Eapd::pd_new(g_16756a8));
     if (x) {
-        FUN_00a49d30(x, g_16758b4);
+        EA::Audio::Eapd::outlet_new(x, EA::Audio::Eapd::gBangSymbol);
     }
     return x;
 }
@@ -2402,11 +2413,11 @@ struct t_alist {
     int      count;       // +0x04
     t_atom*  atoms;       // +0x08
 };
-void* getbytes(int n, const char* tag);                   // 0xa49610
+extern "C" void* getbytes(int n, const char* tag) throw(...);   // 0x00a49610
 void  freebytes(void* p, unsigned int n);                 // 0xa49650
-void  clock_free(void* clk);                              // 0xa49260
-void  clock_delay(void* clk, float del);                  // 0xa491e0
-void* clock_new(void* owner, void* fn);                   // 0xa49080
+extern "C" void clock_free(void* clk) throw(...);         // 0x00a49260
+void  clock_delay(t_clock* clk, float del);               // 0x00a491e0
+t_clock* clock_new(void* owner, void* fn);                // 0x00a49080
 void  alist_anything(t_alist* self, t_symbol sel, int argc, t_atom* argv);   // 0xa5c8e0
 }}}
 
@@ -2422,10 +2433,10 @@ void* makenote_new(float f1, float f2)
     {
         *(float*)((char*)x + 0x28) = f1;
         *(float*)((char*)x + 0x2c) = f2;
-        FUN_00a49a00((t_object_s54f60*)x, (float*)((char*)x + 0x28));
-        FUN_00a49a00((t_object_s54f60*)x, (float*)((char*)x + 0x2c));
-        *(void**)((char*)x + 0x30) = EA::Audio::Eapd::outlet_new(x, ::gFloatSymbol);
-        *(void**)((char*)x + 0x34) = EA::Audio::Eapd::outlet_new(x, ::gFloatSymbol);
+        EA::Audio::Eapd::floatinlet_new(x, (float*)((char*)x + 0x28));
+        EA::Audio::Eapd::floatinlet_new(x, (float*)((char*)x + 0x2c));
+        *(void**)((char*)x + 0x30) = EA::Audio::Eapd::outlet_new(x, EA::Audio::Eapd::s_float);
+        *(void**)((char*)x + 0x34) = EA::Audio::Eapd::outlet_new(x, EA::Audio::Eapd::s_float);
         *(int*)((char*)x + 0x38) = 0;
     }
     return x;
@@ -2441,14 +2452,14 @@ void makenote_tick(void* t)
     ::gOutletCount++;
     if (::gOutletCount < 1000)
     {
-        for (void** o = *(void***)(x[0x34 / 4] + 8); o != 0; o = (void**)*o)
-            outlet_float(o[1], 0.0f);
+        for (PdOutletNode_s52080* o = *(PdOutletNode_s52080**)(x[0x34 / 4] + 8); o != 0; o = o->mpNext)
+            outlet_float(o->mpOutlet, 0.0f);
     }
     float value = ((float*)tick)[2];
     if (::gOutletCount < 1000)
     {
-        for (void** o = *(void***)(x[0x30 / 4] + 8); o != 0; o = (void**)*o)
-            outlet_float(o[1], value);
+        for (PdOutletNode_s52080* o = *(PdOutletNode_s52080**)(x[0x30 / 4] + 8); o != 0; o = o->mpNext)
+            outlet_float(o->mpOutlet, value);
     }
     ::gOutletCount--;
 
@@ -2483,13 +2494,13 @@ void makenote_float(void* x, float f)
         ::gOutletCount++;
         if (::gOutletCount < 1000)
         {
-            for (void** o = *(void***)(*(int*)((char*)x + 0x34) + 8); o != 0; o = (void**)*o)
-                outlet_float(o[1], velocity);
+            for (PdOutletNode_s52080* o = *(PdOutletNode_s52080**)(*(int*)((char*)x + 0x34) + 8); o != 0; o = o->mpNext)
+                outlet_float(o->mpOutlet, velocity);
         }
         if (::gOutletCount < 1000)
         {
-            for (void** o = *(void***)(*(int*)((char*)x + 0x30) + 8); o != 0; o = (void**)*o)
-                outlet_float(o[1], f);
+            for (PdOutletNode_s52080* o = *(PdOutletNode_s52080**)(*(int*)((char*)x + 0x30) + 8); o != 0; o = o->mpNext)
+                outlet_float(o->mpOutlet, f);
         }
         ::gOutletCount--;
 
@@ -2502,9 +2513,9 @@ void makenote_float(void* x, float f)
 
         float delay = *(float*)((char*)x + 0x2c);
         if (delay >= 0.0f)
-            clock_delay(tick[0], delay);
+            clock_delay(static_cast<t_clock*>(tick[0]), delay);
         else
-            clock_delay(tick[0], 0.0f);
+            clock_delay(static_cast<t_clock*>(tick[0]), 0.0f);
     }
 }
 
@@ -2518,14 +2529,14 @@ void makenote_release_all(void* x)
         ::gOutletCount++;
         if (::gOutletCount < 1000)
         {
-            for (void** o = *(void***)(*(int*)((char*)x + 0x34) + 8); o != 0; o = (void**)*o)
-                outlet_float(o[1], 0.0f);
+            for (PdOutletNode_s52080* o = *(PdOutletNode_s52080**)(*(int*)((char*)x + 0x34) + 8); o != 0; o = o->mpNext)
+                outlet_float(o->mpOutlet, 0.0f);
         }
         float value = ((float*)tick)[2];
         if (::gOutletCount < 1000)
         {
-            for (void** o = *(void***)(*(int*)((char*)x + 0x30) + 8); o != 0; o = (void**)*o)
-                outlet_float(o[1], value);
+            for (PdOutletNode_s52080* o = *(PdOutletNode_s52080**)(*(int*)((char*)x + 0x30) + 8); o != 0; o = o->mpNext)
+                outlet_float(o->mpOutlet, value);
         }
         ::gOutletCount--;
 
@@ -2551,15 +2562,16 @@ void makenote_free_all(void* x)
 }
 
 // ---- print object (slice s00a5e0f0) ----
-extern ::t_symbol_s52080* __cdecl FUN_00a675f0(::t_symbol_s52080* out, const char* s);  // gensym, 0xa675f0
-extern "C" void* __cdecl FUN_00a48ea0(EA::Audio::Eapd::t_symbol name, void* newfn, void* freefn, int size, int flags, int a1, int a2);   // class_new7, 0xa48ea0
 extern "C" bool __cdecl FUN_00a47f10(void* c, void* fn);   // class_addbang
 extern "C" bool __cdecl FUN_00a47f30(void* c, void* fn);   // class_doaddfloat
 extern "C" bool __cdecl FUN_00a47f50(void* c, void* fn);   // class_addsymbol
-extern "C" bool __cdecl FUN_00a47f70(void* c, void* fn);   // class_addlist
-extern "C" bool __cdecl FUN_00a47f90(void* c, void* fn);   // class_addanything
-extern "C" void __cdecl FUN_00a46bc0(int argc, EA::Audio::Eapd::t_atom* argv, char* buf, int n);   // postargs, 0xa46bc0
-extern void* spPrintClass;                       // 0x16756bc
+extern "C" void __cdecl FUN_00c2e4e0(const char* fmt, ...);
+namespace EA { namespace Audio { namespace Eapd {
+bool class_addlist(t_class* c, void* fn);                  // 0x00a47f70
+bool class_addanything(t_class* c, void* fn);              // 0x00a47f90
+void binbuf_vectortext(int argc, const t_atom* argv, char* buf, int bufsize);   // 0x00a46bc0
+}}}
+extern EA::Audio::Eapd::t_class* spPrintClass;    // 0x16756bc
 
 namespace EA { namespace Audio { namespace Eapd {
 void* print_new(t_symbol s);                                            // 0xa5eb50
@@ -2575,8 +2587,8 @@ void* EA::Audio::Eapd::print_new(t_symbol s)
         if (s.mpName[0] != '\0') {
             *(t_symbol*)(x + 0x28) = s;
         } else {
-            ::t_symbol_s52080 sym;
-            *(::t_symbol_s52080*)(x + 0x28) = *FUN_00a675f0(&sym, "print");
+            t_symbol sym;
+            *(t_symbol*)(x + 0x28) = *gensym(&sym, "print");
         }
     }
     return x;
@@ -2586,56 +2598,55 @@ void* EA::Audio::Eapd::print_new(t_symbol s)
 void EA::Audio::Eapd::print_anything(char* x, t_symbol s, int argc, t_atom* argv)
 {
     char buf[1000];
-    FUN_00a46bc0(argc, argv, buf, 1000);
+    binbuf_vectortext(argc, argv, buf, 1000);
 }
 
 // @ 0x00a5ebe0
 bool EA::Audio::Eapd::print_setup()
 {
-    ::t_symbol_s52080 s;
-    ::t_symbol_s52080* sym;
+    t_symbol s;
+    t_symbol* sym;
 
-    sym = FUN_00a675f0(&s, "print");
-    spPrintClass = FUN_00a48ea0(*(t_symbol*)sym, (void*)print_new, (void*)0, 0x30, 0, 6, 0);
+    sym = gensym(&s, "print");
+    spPrintClass = class_new(*sym, (void*)print_new, (void*)0, 0x30, 0, 6, 0);
     bool ok = true;
     ok &= spPrintClass != 0;
     ok &= FUN_00a47f10(spPrintClass, (void*)FUN_00c2e4e0);
     ok &= FUN_00a47f30(spPrintClass, (void*)FUN_00c2e4e0);
     ok &= FUN_00a47f50(spPrintClass, (void*)FUN_00c2e4e0);
-    ok &= FUN_00a47f70(spPrintClass, (void*)print_anything);
-    ok &= FUN_00a47f90(spPrintClass, (void*)print_anything);
+    ok &= class_addlist(spPrintClass, (void*)print_anything);
+    ok &= class_addanything(spPrintClass, (void*)print_anything);
     return ok;
 }
 
 // ---- random objects (slice s00a5e0f0) ----
-extern void* spRandomClass;       // 0x16756c0
+void* spRandomClass;              // 0x16756c0
 extern void* spFloatRandomClass;  // 0x16756c4
 
 namespace EA { namespace Audio { namespace Eapd {
 
-struct RandomLinearCongruential_s00a5ec90 {
-    unsigned mnSeed;                            // +0
-    unsigned RandomUint32Uniform();             // 0x009360b0
-    unsigned RandomUint32UniformN(unsigned n);  // 0x00a68fb0
-    void     SetSeed(unsigned seed);            // 0x00936090
-};
-extern RandomLinearCongruential_s00a5ec90 sSystemRandom;   // 0x16756fc
+struct RandomLinearCongruential_s00a5_e0f0 { unsigned mnSeed; };
+extern RandomLinearCongruential_s00a5_e0f0 sSystemRandom;   // 0x16756fc
+static __forceinline EA::Random::RandomLinearCongruential& SystemRandom()
+{
+    return reinterpret_cast<EA::Random::RandomLinearCongruential&>(sSystemRandom);
+}
 
 struct RandomSeedReceiver_s00a5ecc0 {
     unsigned prefix[11];                        // 0x2c bytes
-    RandomLinearCongruential_s00a5ec90 rng;     // +0x2c
+    EA::Random::RandomLinearCongruential rng;   // +0x2c
 };
 
 // @ 0x00a5ec90
 unsigned random_uniform(unsigned n)
 {
-    return sSystemRandom.RandomUint32UniformN(n);
+    return SystemRandom().RandomUint32Uniform(n);
 }
 
 // @ 0x00a5ecb0
 void random_seed(unsigned seed)
 {
-    sSystemRandom.SetSeed(seed);
+    SystemRandom().SetSeed(seed);
 }
 
 // @ 0x00a5ecc0
@@ -2650,9 +2661,9 @@ void* random_new(float f)
     char* x = (char*)pd_new(spRandomClass);
     if (x) {
         *(float*)(x + 0x28) = f;
-        ((RandomLinearCongruential_s00a5ec90*)(x + 0x2c))->SetSeed(sSystemRandom.RandomUint32Uniform());
-        ::FUN_00a49a00((t_object_s54f60*)x, (float*)(x + 0x28));
-        outlet_new(x, gFloatSymbol);
+        ((EA::Random::RandomLinearCongruential*)(x + 0x2c))->SetSeed(SystemRandom().RandomUint32Uniform());
+        EA::Audio::Eapd::floatinlet_new(x, (float*)(x + 0x28));
+        outlet_new(x, EA::Audio::Eapd::s_float);
     }
     return x;
 }
@@ -2661,10 +2672,7 @@ void* random_new(float f)
 
 // ---- timing objects (slice s00a5f070) ----
 extern void* __cdecl FUN_00a5f300(char* x);                                    // metro_tick, 0xa5f300
-extern void* __cdecl FUN_00a49080(void* pd, void* fn);                         // clock_new, 0xa49080
 extern bool  __cdecl FUN_00a491d0(void* c);                                    // clock_ispaused, 0xa491d0
-extern ::t_symbol_s52080* __cdecl FUN_00a675f0(::t_symbol_s52080* out, const char* s);  // gensym, 0xa675f0
-extern void* __cdecl FUN_00a49740(void* owner, void* dest, ::t_symbol_s52080 a, ::t_symbol_s52080 b);  // inlet_new, 0xa49740
 extern void* spMetroClass;                                                     // 0x16757f4
 
 // ---- timer start (slice s00a5fbf0) ----
@@ -2677,5 +2685,5 @@ struct TimedItem_s00a5fbf0 {
 
 // Globals this file owns
 float g_145504c = 87.3365f;   // 0x0145504c
-void* spPrintClass;   // 0x016756bc
-extern "C" t_class_s54f60* g_16756a8 = 0;   // 0x016756a8
+EA::Audio::Eapd::t_class* spPrintClass;   // 0x016756bc
+extern "C" void* g_16756a8 = 0;   // 0x016756a8

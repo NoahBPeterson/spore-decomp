@@ -316,7 +316,7 @@ class cISPPaletteItemUI_s005f_07e0 {
   enum eItemUIInterfaceID { kItemUIUnknown = -1 };
   cISPPaletteItemUI_s005f_07e0() : mInterfaceID(kItemUIUnknown) {}
   virtual ~cISPPaletteItemUI_s005f_07e0() {}
-  virtual void Init(cSPPaletteItem_s005e_e480* item, IWindow_s005e_e480* window, int a, cSPPaletteInfo_s005e_e480* info) = 0;
+  virtual void Init(SP::cSPPaletteItem* item, IWindow_s005e_e480* window, int a, int info) = 0;
   virtual void Shutdown() = 0;
   PV(3) PV(4) PV(5) PV(6)
   virtual void OnRollover() = 0;
@@ -331,7 +331,7 @@ class cPaletteWidget : public cISPPaletteItemUI_s005f_07e0, public IWinProc_s005
  public:
   cPaletteWidget();   // 0x005c6bf0
   ~cPaletteWidget();  // 0x005c6c50
-  virtual void Init(cSPPaletteItem_s005e_e480* item, IWindow_s005e_e480* window, int a, cSPPaletteInfo_s005e_e480* info);  // 0x005c6ca0
+  virtual void Init(SP::cSPPaletteItem* item, IWindow_s005e_e480* window, int a, int info);  // 0x005c6ca0
   virtual void Shutdown();  // 0x005c6d20 (SP::cSPPaletteItemUI::Shutdown)
   virtual void OnRollover();  // 0x005c6f00 (SP::cSPPaletteItemUI::OnRollover)
   virtual void OffRollover();  // 0x005c6f40
@@ -930,7 +930,7 @@ class cSPSwatchPlannerReal : public cSPPaletteItemUI, public IHandler {
  public:
   bool HandleUIMessage(IWindow* window, const UIMessage* message);
   void Init(cSwatchItemInfo* info, IWindow* parent, int a, cSPPaletteInfo* palInfo);
-  IWindow* FindActiveButton();  // 0x005f14a0
+  __forceinline IWindow* FindActiveButton() { return (IWindow*)((SP::cSPSwatchPlanner*)this)->GetImageWindow(); }  // 0x005f14a0
   void SetImage(const Key* key);   // 0x005f1500
   void SetModelHelper();
   void SetModel(cPropertyList*& out);
@@ -1137,7 +1137,7 @@ bool cSPSwatchPlanner::CanDrag()
 
 // @ 0x005f14a0
 namespace SP {
-IWindow_s005e_e480* cSPSwatchPlanner::GetImageWindow()
+__declspec(noinline) IWindow_s005e_e480* cSPSwatchPlanner::GetImageWindow()
 {
   IWindow_s005e_e480* window = (IWindow_s005e_e480*)mLayout->FindWindowByID(0x4a1cb6e, true);
   if (window && (window->GetFlags() & 1))
@@ -1283,7 +1283,8 @@ bool cSPSwatchPlannerReal::HandleUIMessage(IWindow* window, const UIMessage* mes
       }
       break;
   }
-  return cSPPaletteItemUI::HandleUIMessage(window, message);
+  return ((SP::cPaletteWidget*)this)->SP::cPaletteWidget::DoMessage((EA::UTFWin::IWindow_s005e_e480*)window,
+                                                               *(const EA::UTFWin::Message_s005e_e480*)message);
 }
 }  // namespace SW
 
@@ -1303,7 +1304,7 @@ void cSPSwatchPlannerReal::Init(cSwatchItemInfo* info, IWindow* parent, int a, c
   mLayout->SetParentWin((EA::UTFWin::IWindow*)parent, true, 0x5b598fa);
   EA::UTFWin::IWindow* const root = mLayout->FindWindowByID(0x4a1cb70, true);
   SetWindowAreaToParent_00806bf0(root);
-  cSPPaletteItemUI::Init((cSPPaletteItem*)info, (IWindow*)root, a, palInfo);
+  ((SP::cPaletteWidget*)this)->SP::cPaletteWidget::Init((SP::cSPPaletteItem*)info, (EA::UTFWin::IWindow_s005e_e480*)root, a, (int)palInfo);
   const Key* const modelKey = &info->mModelKey;
   SetImage(&info->mImageKey);
   SP::cIPropertyManager* const pm = SP::PropertyManager();

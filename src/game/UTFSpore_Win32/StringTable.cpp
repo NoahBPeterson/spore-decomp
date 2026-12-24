@@ -54,10 +54,12 @@ struct UIStringMan_s0099_9110 {
   UIStringMan_s0099_9110(void* arg);
   __declspec(noinline) void ClearList();  // 0x00999790 (UIStringMan::ClearList)
 };
+namespace eastl {
+class StoredList_00a66170 { public: ~StoredList_00a66170(); };   // 0x00620230, SPEditors/SPUIRegistration.cpp
+}
 struct IntrusiveListHead {
   void* mpNext;
   void* mpPrev;
-  void Destroy(); // 0x00620230
 };
 struct UIStringMan {
   void** mpVtbl;
@@ -66,7 +68,7 @@ struct UIStringMan {
   void*  mpArg;            // +0x08
   IntrusiveListHead mList; // +0x0c
   UIStringMan(void* arg);
-  __declspec(noinline) void ClearList();
+  void ClearList() { ((UIStringMan_s0099_9110*)this)->ClearList(); }
 };
 struct S99890Finder { char c[4]; unsigned* __thiscall find(void* tmp, unsigned* key); };   // 0xa23ef0
 struct S99890 {
@@ -144,7 +146,7 @@ UIStringMan* UIStringMan::ScalarDtor(unsigned flags)
 {
   mpVtbl = (void**)g_1446b40;
   ClearList();
-  mList.Destroy();
+  ((eastl::StoredList_00a66170*)&mList)->~StoredList_00a66170();
   mpVtbl = (void**)((char*)kRefCountBaseVtbl);
   if (flags & 1)
     operator delete[](this);

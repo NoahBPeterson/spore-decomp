@@ -21,3 +21,4 @@
 016dd3e8 gPlanetApproachNearOffset
 016dd3ec gPlanetApproachFarOffset
 016dd410 gPlanetCamSnapDistance
+016dd441 mig_0101d130::gPlanetCamApproachEnable

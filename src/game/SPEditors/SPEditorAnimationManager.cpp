@@ -110,7 +110,8 @@ namespace SP {
 struct Key { uint32_t instance, type, group; };       // ResourceKey, 12 bytes
 }
 namespace SP {
-bool __cdecl KeyMatches(const Key* a, const Key* b);   // 0x004a9a90 (0 in b = wildcard)
+struct ResourceKey_s004a_9920;
+bool KeyMatches(const ResourceKey_s004a_9920& a, const ResourceKey_s004a_9920& b);   // 0x004a9a90 (0 in b = wildcard)
 }
 namespace SP {
 bool GetPropertyAsKeyArray(cPropertyList_s0059_d300* list, uint32_t id, int* count, Key** keys);   // 0x006a0ae0
@@ -419,7 +420,7 @@ bool SP::cSPEditorAnimationManager_s0059_d300::GetAnimation(SP::AnimRequest* req
                                 SP::Key bk;
                                 ((SP::cBlockF40b90*)blk)->F_00440b90((SP::Vec3*)&bk);
                                 for (int j = 0; j < numReq; j++) {
-                                    if (SP::KeyMatches(&bk, &reqKeys[j])) found.mpBegin[j] = 1;
+                                    if (SP::KeyMatches(*(const SP::ResourceKey_s004a_9920*)&bk, *(const SP::ResourceKey_s004a_9920*)&reqKeys[j])) found.mpBegin[j] = 1;
                                 }
                             }
                         }
@@ -436,7 +437,7 @@ bool SP::cSPEditorAnimationManager_s0059_d300::GetAnimation(SP::AnimRequest* req
                     bAnyAllowed = false;
                     for (int j = 0; j < numAllow; j++) {
                         SP::Key bk;
-                        if (SP::KeyMatches(((Key*)((SP::cBlockF40b90*)req->mpBlock)->F_00440b90((SP::Vec3*)&bk)), &allowKeys[j])) { bAnyAllowed = true; break; }
+                        if (SP::KeyMatches(*(const SP::ResourceKey_s004a_9920*)((SP::cBlockF40b90*)req->mpBlock)->F_00440b90((SP::Vec3*)&bk), *(const SP::ResourceKey_s004a_9920*)&allowKeys[j])) { bAnyAllowed = true; break; }
                     }
                 }
 

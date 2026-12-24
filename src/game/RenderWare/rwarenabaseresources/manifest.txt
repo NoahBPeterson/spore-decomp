@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/RenderWare/rwarenabaseresources.cpp  ?rw_RegisterBaseResourceTypes@@YAXXZ  011eb4f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/RenderWare/rwarenabaseresources.cpp  ?ArenaAccumulateNextResource@@YAHHHHPAIPAPAHPAH@Z  011eb530  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
+../src/game/RenderWare/rwarenabaseresources.cpp  ?ArenaAccumulateNextResource@@YAHIPAUArenaDictEntry_s011e2b30@arena@core@rw@@0PAIPAPAU1234@1@Z  011eb530  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
 ../src/game/RenderWare/rwarenabaseresources.cpp  ?FUN_011eb5a0@@YA?AUTotals_s011eb5a0@@PBUSection_s011eb5a0@@0@Z  011eb5a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/RenderWare/rwarenabaseresources.cpp  ?rw_iter_manifest_a@@YA?AUArenaDescriptor@@H@Z  011eb630  /O2 /MD /Gy /EHsc /TP /vc71 /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwarenabaseresources.cpp  ?rw_iter_manifest_a@@YA?AUArenaDescriptor@@PAUArenaStream@arena@core@rw@@@Z  011eb630  /O2 /MD /Gy /EHsc /TP /vc71 /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwarenabaseresources.cpp  ?FUN_011eb790@@YA?AUTotals_s011eb790@@PBUSection_s011eb790@@0@Z  011eb790  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

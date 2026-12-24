@@ -267,7 +267,6 @@ class map_s0060_5870 {
 namespace App {
 } class PropertyValue {
  public:
-  bool* GetValueBool();  // 0x0041e920
   uint16_t pad[9];
   uint16_t mnType;       // +0x12  (1 = bool)
 }; namespace App { using ::PropertyValue;  // namespace App
@@ -299,7 +298,7 @@ namespace SP {
 inline bool GetBoolProperty(cPropertyList_s0060_5870* list, uint32_t propertyID, bool& result) {
   App::PropertyValue* pProp;
   if (list && list->GetProperty(propertyID, pProp) && pProp->mnType == 1) {
-    result = *pProp->GetValueBool();
+    result = *((const EA::Variant*)pProp)->GetBool();
     return true;
   }
   return false;
@@ -308,6 +307,7 @@ inline bool GetBoolProperty(cPropertyList_s0060_5870* list, uint32_t propertyID,
 namespace SP {
 class BaseB;
 }
+namespace EA { namespace ResourceMan { struct Key_s005e_5d40 { uint32_t mInstance, mType, mGroup; }; } }
 namespace SP {
 class cSPEditorVerbIconTray_s005e_5d40 {
  public:
@@ -320,7 +320,7 @@ class cSPEditorVerbIconTray_s005e_5d40 {
   void SetVerbIconList(void* list);              // 0x5e8470
   float GetHeight();                              // 0x5e6390
   void SetLayoutID(uint32_t groupID);         // 0x5e5e80
-  void SetLayoutKey(ResourceKey key);            // 0x5e5e60
+  void SetLayoutKey(EA::ResourceMan::Key_s005e_5d40 key);  // 0x5e5e60
   void SetForceEnabled(bool b);                     // 0x5e5ec0
   void SetHaveChargeDials(bool b);                   // 0x5e5ea0
   void SetIgnoreKeyPress(bool b);                // 0x5e5ee0
@@ -608,7 +608,7 @@ void SP::BaseB::InitTrays(ResourceKey propListKey, const ResourceKey* trayKeys, 
       if (keys[i].mGroup)
         pTray->SetLayoutID(keys[i].mGroup);
       else if (layoutKey.mInstance)
-        pTray->SetLayoutKey(layoutKey);
+        pTray->SetLayoutKey(*(const EA::ResourceMan::Key_s005e_5d40*)&layoutKey);
       if (iconKey.mInstance) ((SP::cSPEditorVerbIconTray*)pTray)->SetRolloverLayout(iconKey);
       if (propList->HasProperty(0x4c8b6b3)) {
         bool showLevel = false;

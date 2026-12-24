@@ -756,15 +756,15 @@ float FUN_00c8bee0(FloatMap* map, s32 count, s32* outKey);  // 0x00c8bee0 (stays
 
 // ---- items of slice s00c8c9d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" char kEastlAllocFile[];        // 0x013ebb38 ".../EASTL/allocator.h"
-extern char g_cityNounTypeId[];
-extern char g_nounListTribe[];      // 0x018c816a
 typedef SP::cGameNounManager::tGameDataVector tNounVec;
-extern "C" tNounVec* __cdecl CreateGameDataVector() throw(...);       // 0x00cd7d10
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* CreateGameDataVector();                    // 0x00cd7d10
 extern "C" void __cdecl Fn_00d3d420(tNounVec*) throw(...);        // 0x00d3d420
 extern "C" bool __cdecl FUN_00b1e500(SP::cGameData*, unsigned int) throw(...);        // 0x00b1e500
-tNounVec* __cdecl FUN_00b21080();  // 0x00b21080
+struct tGameDataVectorT;
+tGameDataVectorT* FUN_00b21080();  // 0x00b21080
 struct Owner; struct Src; extern "C" void FUN_00acdff0(Owner* owner, Src* src);
-void __cdecl FUN_00b236c0(tNounVec*, SP::cGameData*);        // 0x00b236c0
+void __cdecl FUN_00b236c0(Owner*, Src*);            // 0x00b236c0
 class cPlanet;
 class cCivData;
 class cCity;
@@ -800,8 +800,9 @@ public:
     int32_t mn38;                   // +0x038 owning empire
     float   mf3c;                   // +0x03c
 
-    void    ClampBuildings(int32_t nAmount, void* pOwner); // 0x00ff1da0
+    
 };
+namespace SP { class ViewCity { public: void ReduceSize(int, void*); }; }   // 0x00ff1da0
 class cCivData {
 public:
     uint8_t  mPad00[0x3c];          // +0x000
@@ -848,7 +849,7 @@ public:
 };
 extern "C" int32_t __cdecl FUN_00c70420(cPlanet* pPlanet) throw(...);                    // 0x00c70420
 void*   __cdecl FUN_00829110(void** ppOut, void** pBegin, void** pEnd, void** pDst, int32_t nHint); // 0x00829110
-void    __cdecl FUN_00c8c0f0(void* pEntry, float fRatio, int32_t nMin); // 0x00c8c0f0
+void    __cdecl FUN_00c8c0f0(cTribe* tribe, float fRatio, int32_t nMin); // 0x00c8c0f0
 extern "C" void    __cdecl ChangeStarEmpireOwnership(cPlanet* pPlanet, int32_t nEmpire) throw(...);    // 0x00c35240
 struct EmpireRemoveT {
 };
@@ -893,12 +894,14 @@ extern "C" tAudioSystem* __cdecl GetSystemAT() throw(...);                // 0x0
 void* __cdecl FUN_010666a0();                       // 0x010666a0
 class cSPUISpace_s0106_da70 {
 public:
-    void* PushToolWindowId(uint32_t id);            // 0x0106dcd0
+    void PushToolWindowId(uint32_t id);             // 0x0106dcd0
 };
-class cSimPlanetHighLOD {
+namespace SP {
+class cSPSimPlanetHighLOD_s00ff_a2c0 {
 public:
     void CreateReplacement();                       // 0x00ffa780
 };
+}
 // ---- items of slice s00c8c9d0 end
 
 // @ 0x00c88480
@@ -997,7 +1000,7 @@ void Effects::F30(int id, int* v)
 }
 
 // @ 0x00c8c0f0
-void FUN_00c8c0f0(cTribe* tribe, float frac, s32 minKeep)
+__declspec(noinline) void FUN_00c8c0f0(cTribe* tribe, float frac, s32 minKeep)
 {
   s32 total = ((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() + ((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() - 1;
   if (total <= 0)
@@ -1189,7 +1192,7 @@ extern "C" float FUN_00c8c5d0(cSim* sim, s32* outKey) throw(...)
             slot = &mapLower->mValue_14;
           if (!slot)
             slot = map.Find(((SP::cCityData*)building)->GetSize());
-          *slot = *slot + (float)building->GetValue();
+          *slot = *slot + ((cBuilding_s00b7_e0a0*)building)->GetValue();
         }
       }
     }
@@ -1245,7 +1248,7 @@ float FUN_00c8c7f0(cNoun* noun, s32* outKey)
             slot = &mapLower->mValue_14;
           if (!slot)
             slot = map.Find(((SP::cCityData*)building)->GetSize());
-          *slot = *slot + (float)building->GetValue();
+          *slot = *slot + ((cBuilding_s00b7_e0a0*)building)->GetValue();
         }
       }
     }
@@ -1279,9 +1282,9 @@ extern "C" void FUN_00c8c9d0(cPlanet* pPlanet) throw(...)
             if (GetUniverseContext() == 0 && ((cPlanet* (__cdecl *)())&SP::GetActivePlanetRecord)() == pCur)
             {
                 SP::cGameNounManager* pManager = SP::NounManager();
-                tGameDataList* pList = (tGameDataList*)pManager->GetGameDataVector(CreateGameDataVector, Fn_00d3d420,
+                tGameDataList* pList = (tGameDataList*)pManager->GetGameDataVector((tNounVec* (__cdecl *)())CreateGameDataVector, Fn_00d3d420,
                                                                    (void (__cdecl *)(tNounVec*, SP::cGameData*))&FUN_00acdff0, FUN_00b1e500,
-                                                                   (unsigned int)(g_cityNounTypeId));
+                                                                   0x18c43e8u);
                 tPtrVector* pNouns = &pList->mData;
                 int32_t nNouns = (int32_t)(pNouns->mpEnd - pNouns->mpBegin);
                 for (int32_t j = 0; j < nNouns; ++j)
@@ -1319,9 +1322,9 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
     if (pPlanet == ((cPlanet* (__cdecl *)())&SP::GetActivePlanetRecord)() && GetUniverseContext() == 0)
     {
         SP::cGameNounManager* pManager = SP::NounManager();
-        tGameDataList* pList = (tGameDataList*)pManager->GetGameDataVector(FUN_00b21080, Fn_00d3d420,
-                                                           FUN_00b236c0, FUN_00b1e500,
-                                                           (unsigned int)(g_nounListTribe));
+        tGameDataList* pList = (tGameDataList*)pManager->GetGameDataVector((tNounVec* (__cdecl *)())FUN_00b21080, Fn_00d3d420,
+                                                           (void (__cdecl *)(tNounVec*, SP::cGameData*))FUN_00b236c0, FUN_00b1e500,
+                                                           0x18c816au);
         tRefRange range;
         range.Assign(&pList->mData.mpBegin);
         void** pBegin = range.mpBegin;
@@ -1348,7 +1351,7 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
                 }
                 else
                 {
-                    FUN_00c8c0f0(pEntry, fCityRatio, nCityMin);
+                    FUN_00c8c0f0((cTribe*)pEntry, fCityRatio, nCityMin);
                 }
             }
             void** pSlot = pNew;
@@ -1394,7 +1397,7 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
                     if (pCity->GetItemType() - nNew < nCityMin)
                         nNew = pCity->GetItemType() - nCityMin;
                     if (nNew > 0)
-                        pCity->ClampBuildings(pCity->GetItemType() - nNew, pPlanet);
+                        ((SP::ViewCity*)pCity)->ReduceSize(pCity->GetItemType() - nNew, pPlanet);
                 }
             }
         }
@@ -1540,7 +1543,7 @@ extern "C" void FUN_00c8d060(cPlanet* pPlanet) throw(...)
             do
             {
                 SP::cGameNounManager* pGame = SpaceGameGet();
-                ((cSimPlanetHighLOD*)pGame->GetAvatar())->CreateReplacement();
+                ((SP::cSPSimPlanetHighLOD_s00ff_a2c0*)pGame->GetAvatar())->CreateReplacement();
             } while (--nRemaining != 0);
         }
         }
@@ -1564,11 +1567,10 @@ extern "C" void FUN_00c8d060(cPlanet* pPlanet) throw(...)
     if (pSphere != 0 && !((cHashTableD*)pSphere)->Contains(0x06627823))
     {
         ((SP::cPlayer_s00c7_7380*)pSphere)->HasFlagOrInsert(0x06627823);
-        void* r = ((cSPUISpace_s0106_da70*)FUN_010666a0())->PushToolWindowId(0xee98e353);
-        (void)r;
+        ((cSPUISpace_s0106_da70*)FUN_010666a0())->PushToolWindowId(0xee98e353);
     }
     return;
 }
 
 // Globals this file owns
-char g_nounListTribe[831];   // 0x018c816a
+

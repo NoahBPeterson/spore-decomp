@@ -12,7 +12,8 @@
 // unnamed retail callees and globals (address in the comment)
 extern char* gDefaultFootName;     // 0x155362c
 extern char* gEpicFootName;        // 0x1553634
-extern char gStrEmpty[];                 // 0x1667bac (shared empty eastl string)
+extern wchar_t gEmptyString16[];         // 0x1667bac (shared empty eastl string)
+static __forceinline char* EmptyString8() { return (char*)gEmptyString16; }
 extern char gStrSurfaceA[];              // 0x1433614
 extern char gStrSurfaceB[];              // 0x141c53c
 #include <ctype.h>
@@ -29,9 +30,6 @@ struct Command_s00a0_f350 {  // defined in SPAudio/AudioCommandQueue.cpp
     bool GetUint32(int, unsigned int*);  // 0x00a0fab0
     bool SetFloat(int, float);  // 0x00a0fd30
 }; } }
-struct ResponseCurve_s00a1_a590 {  // defined in SPAudio/AudioResponseCurve.cpp
-    bool InitFromConfiguration(void*, unsigned int);  // 0x00a1a9d0
-};
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 
@@ -58,7 +56,7 @@ struct ResourceKey {
 };
 extern char* gDefaultFootName;     // 0x155362c
 extern char* gEpicFootName;        // 0x1553634
-extern char gStrEmpty[];                 // 0x1667bac (shared empty eastl string)
+extern wchar_t gEmptyString16[];         // 0x1667bac (shared empty eastl string)
 extern char gStrSurfaceA[];              // 0x1433614
 extern char gStrSurfaceB[];              // 0x141c53c
 namespace EA {
@@ -144,9 +142,9 @@ struct String8 {
     char* mpCapacity;
     int mAlloc;
     String8() {
-        mpBegin = gStrEmpty;
-        mpEnd = gStrEmpty;
-        mpCapacity = gStrEmpty + 1;
+        mpBegin = EmptyString8();
+        mpEnd = EmptyString8();
+        mpCapacity = EmptyString8() + 1;
     }
     String8(const char* s) {
         const char* e = s;
@@ -159,8 +157,8 @@ struct String8 {
             p = (char*)operator new(size, "EASTL", 0, 0, kEastlFile, 0xd1);
             cap = p + size;
         } else {
-            p = gStrEmpty;
-            cap = gStrEmpty + 1;
+            p = EmptyString8();
+            cap = EmptyString8() + 1;
         }
         mpBegin = p;
         mpCapacity = cap;
@@ -372,7 +370,7 @@ class cEventModifierPrimitiveEpicFootType : public cEventModifierPrimitiveFootTy
 // ---- items of slice s00a39ce0 end
 
 // ---- items of slice s00a3af80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" const float _HK_REAL_ONE;     // 0x01485720
+extern float const kOne;     // 0x01485720
 typedef unsigned int uint32;
 namespace EA {
 namespace Audio {
@@ -412,7 +410,6 @@ struct cEventModifierPrimitive_s00a3_af80 {
     uint32 mKeyType;                             // +0x0c
     uint32 mKeyGroup;                            // +0x10
     EA::Audio::IConfiguration_s00a3_af80* mConfiguration;   // +0x14
-    bool ReadTuningValues(const EA::Audio::ResourceKey* pKey);    // 0x00a3a610
     void Append(char* pDst, int nCapacity, char* pStr, bool bSep); // 0x00a3a4c0
 };
 }
@@ -499,21 +496,21 @@ static __forceinline void LoadCurve_00a3af80(void* curve, Configuration* configu
     float point[2];
     point[0] = 0.0f;
     point[1] = value;
-    if (!((ResponseCurve_s00a1_a590*)curve)->InitFromConfiguration(configuration, key))
+    if (!((::EA::Audio::ResponseCurve*)curve)->InitFromConfiguration((::EA::Audio::IConfiguration*)configuration, key))
         ((EA::Audio::ResponseCurve*)curve)->SetResponseCurveData(point, 1);
 }
 // @ 0x00a3af80
 bool SP::Audio::cEventModifierPrimitiveFootTypeBase_s00a3_af80::ReadTuningValues(const EA::Audio::ResourceKey* pKey)
 {
     bool bResult = false;
-    if (cEventModifierPrimitive_s00a3_af80::ReadTuningValues(pKey)) {
-        LoadCurve_00a3af80(&mCurves[0], mConfiguration, 0x39b853a3u, _HK_REAL_ONE);
-        LoadCurve_00a3af80(&mCurves[1], mConfiguration, 0x7f30f249u, _HK_REAL_ONE);
-        LoadCurve_00a3af80(&mCurves[2], mConfiguration, 0x61e3ee74u, _HK_REAL_ONE);
-        LoadCurve_00a3af80(&mCurves[3], mConfiguration, 0xa1d9e5f7u, _HK_REAL_ONE);
-        LoadCurve_00a3af80(&mCurves[4], mConfiguration, 0x04db21b5u, _HK_REAL_ONE);
-        LoadCurve_00a3af80(&mCurves[5], mConfiguration, 0x0a15b885u, _HK_REAL_ONE);
-        LoadCurve_00a3af80(&mCurves[6], mConfiguration, 0xd9534bb0u, _HK_REAL_ONE);
+    if (((SP::Audio::cEventModifierPrimitive_s00a3_9ce0*)this)->SP::Audio::cEventModifierPrimitive_s00a3_9ce0::ReadTuningValues((const ::ResourceKey*)pKey)) {
+        LoadCurve_00a3af80(&mCurves[0], mConfiguration, 0x39b853a3u, kOne);
+        LoadCurve_00a3af80(&mCurves[1], mConfiguration, 0x7f30f249u, kOne);
+        LoadCurve_00a3af80(&mCurves[2], mConfiguration, 0x61e3ee74u, kOne);
+        LoadCurve_00a3af80(&mCurves[3], mConfiguration, 0xa1d9e5f7u, kOne);
+        LoadCurve_00a3af80(&mCurves[4], mConfiguration, 0x04db21b5u, kOne);
+        LoadCurve_00a3af80(&mCurves[5], mConfiguration, 0x0a15b885u, kOne);
+        LoadCurve_00a3af80(&mCurves[6], mConfiguration, 0xd9534bb0u, kOne);
         LoadCurve_00a3af80(&mCurves[7], mConfiguration, 0xd7e85196u, 0.0f);
         LoadCurve_00a3af80(&mCurves[8], mConfiguration, 0x917ee1dbu, 0.0f);
         LoadCurve_00a3af80(&mCurves[9], mConfiguration, 0x6f5b6da8u, 0.0f);
@@ -521,3 +518,9 @@ bool SP::Audio::cEventModifierPrimitiveFootTypeBase_s00a3_af80::ReadTuningValues
     }
     return bResult;
 }
+
+// globals this file uses, with the values the game starts with
+char* gDefaultFootName = "bare";   // 0x0155362c
+char* gEpicFootName = "epic";      // 0x01553634
+char gStrSurfaceA[] = "l";         // 0x01433614
+char gStrSurfaceB[] = "r";         // 0x0141c53c

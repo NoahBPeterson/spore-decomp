@@ -1,1 +1,14 @@
 013eecd8 g_kTwenty
+0143ea90 kMinFreq
+014ce74c kI32Scale
+014ce760 kTenF
+014ce764 kThirtyF
+013fec74 kNeg500
+013ec478 kDbScale
+013f7344 kPowScale
+013ef61c kNeg2
+0140ebb0 gConst140ebb0
+014ceb10 gWidthA
+014ceb20 gWidthB
+014ce43c g_sampFreqTable_s01148050
+015c3848 g_pMemcpy

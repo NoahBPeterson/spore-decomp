@@ -129,11 +129,12 @@ struct cConfigMessage {
   void* GetPath(int32_t mode);                            // 0x00688ed0
 };
 using EA::IO::FileStream;
+namespace n005f8ad0 { struct ImportInfoData { ImportInfoData(); }; }  // 0x005f8e00
 struct cImportInfo {
   void* mpVt00;                                           // +0x00
   uint32_t mAsset;                                        // +0x04
   uint8_t pad08[0xc];
-  void Ctor();                                            // 0x005f8e00
+  void Ctor() { ((n005f8ad0::ImportInfoData*)this)->ImportInfoData::ImportInfoData(); }  // 0x005f8e00
   void Dtor();                                            // 0x005f8e40
 };
 struct V3Vector {                                          // eastl::sp_vector<V3>

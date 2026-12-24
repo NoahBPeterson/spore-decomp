@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <intrin.h>
 #include <wchar.h>
+#include "SP/EditorBaseHelpers.h"
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // unnamed retail callees and globals (address in the comment)
@@ -42,7 +43,7 @@ struct WString {
 
     void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
     void assign(const wchar_t* p, unsigned n);                 // @ 0x006ab7e0
-    void range_initialize(const wchar_t* p);                   // 0x00579a90
+    void range_initialize(const wchar_t* p) { ((cWString*)this)->RangeInitialize(p); }   // 0x00579a90
     int  rfind(wchar_t c, unsigned pos) const;                 // 0x0041dfc0
     void erase(unsigned pos, unsigned count);                  // 0x004228e0
     WString(const WString& src, unsigned pos, unsigned count); // 0x0065bce0

@@ -13,6 +13,7 @@
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/GameNounManagerHelpers.h"
+#include "EA/Random/RandomLinearCongruential.h"
 namespace SP { void* GetUFOSimulator(); }
 struct Component;
 struct cSPPlayerInventory;
@@ -37,10 +38,22 @@ namespace SP { unsigned int GetPlayerEmpireID(); }  // 0x01021090
 struct UFO {  // defined in SPGonzago/SPGameDataUFO.cpp
     void func3daa0(float);  // 0x00c3daa0
 };
-namespace EA { namespace Random {
-struct RandomLinearCongruential {  // defined in UTFSpore_Win32/EARandom.cpp
-    double RandomDoubleUniform();  // 0x009360d0
-}; } }
+struct cSPVector3;
+struct IRefObject_s00c3_ae70;
+struct cSPGameDataUFO_s00c3_ae70 {  // defined in SPGonzago/SPGameDataUFO.cpp
+    void SetHeading(const cSPVector3* dir);                                  // 0x00c3be70
+    int ClearDefenseBehaviorTarget(IRefObject_s00c3_ae70* target);            // 0x00c3b700
+};
+inline cSPGameDataUFO_s00c3_ae70* UfoData(void* p) { return (cSPGameDataUFO_s00c3_ae70*)p; }
+struct cUFOSimulator_s00ff_c320 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetPlayerShip();  // 0x00ffc320
+};
+struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
+    float GetRadiusAt(unsigned int pos);  // 0x00b7ef70
+};
+struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
+    int GetEmpireByID(unsigned int empireID);  // 0x00ba9370
+};
 struct UFOThing {  // defined in SPGonzago/SPGameDataUFO.cpp
     void FUN_00c38b10();  // 0x00c38b10
     void FUN_00c38b90();  // 0x00c38b90
@@ -64,10 +77,7 @@ struct Vc_s00dbf920 {
     virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
     virtual void s20(); virtual void s21(); virtual void s22(); virtual int s23(int);
 };
-struct C_00bddd10_s00dbf920 { int FUN_00bddd10(); };                   // 0x00bddd10
-struct C_00ffc320_s00dbf920 { int FUN_00ffc320(); };                   // 0x00ffc320
 
-extern "C" int __cdecl FUN_0102aa50_s00dbf920(...);                    // 0x0102aa50
 
 extern float g_1485720;                                           // 0x01485720
 struct IController_s00dbffe0 {
@@ -144,7 +154,6 @@ virtual void u44();
 virtual void u48();
     virtual void u4c();
     virtual void u50(int arg);                // +0x50
-    int  GetFileCount();                      // 0x008e7f80
     char mPad[0x38 - 0x04];
 };
 struct UfoBehaviour {
@@ -159,7 +168,6 @@ struct UfoBehaviour {
     float mField6b8;                          // +0x6b8
     char pad6bc[0x718 - 0x6bc];
     float mPos[3];                            // +0x718
-    void SetOrigin(const float* p);           // 0x00c3be70 (ret 4)
     bool testB();                      // 0x00c372b0
     uint32_t FUN_00c37260();                  // 0x00c37260
     void FUN_00c37270();                      // 0x00c37270
@@ -205,15 +213,9 @@ struct TriggerMgr {
     char    pad29[0x2c - 0x29];
     int     mField2c;                         // +0x2c
 };
-struct PlanetModelObj {
-    float GetRadiusAt(const float* pos);      // 0x00b7ef70 (ret 4)
-};
 struct PlanetRecord {
 };
 struct MissionRecord {
-};
-struct StarMgrObj {
-    Empire* GetEmpireByID(int id);            // 0x00ba9370 (ret 4)
 };
 
 namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); }// 0x010212a0
@@ -297,8 +299,6 @@ virtual void s48();
 virtual void  s58();
 virtual void s5c();
 
-    // 0x00bfc600 -- bounds/validity check on this component (thiscall)
-    bool CheckAlive();
     // 0x00bfc490 -- scalar metric of this component (thiscall)
 };
 struct EntityRoot {
@@ -349,8 +349,6 @@ struct Behaviour : EntityRoot {
     char pad750[0x800 - 0x750];
 
     // helpers implemented outside the slice (thiscall, hence members)
-    void       SetOrigin(const float* p);             // 0x00c3be70
-    void       SetTarget(void* t);                    // 0x00c3b700
 };
 struct BehaviourState {
     float f00;                                        // +0x00  angle accumulator
@@ -369,20 +367,17 @@ extern "C" void*  __cdecl FUN_0102bc90(Behaviour* o, int a, int b) throw(...);  
 struct SpaceCombatTuningCalls { };   // 0x0102a8f0 GetLootMoneyChance2 (thiscall, ret 4)
 extern "C" SpaceCombatTuningCalls* __cdecl GetSpaceCombatTuning() throw(...);         // 0x01029940 GetSpaceCombatTuning (global getter, ignores pushed arguments)
 extern "C" bool   __cdecl FUN_01029a10(void* planet, void* record) throw(...);   // 0x01029a10 IsValidSpaceCommTarget
-void*  __stdcall f_00b3d350(float* p);                // 0x00b3d350 SP::PlanetModel (callee pops; the original pushes p before the call, so the equivalent build needs this shape)
-struct UfoSimCalls { void* f_00bddd10(); void* f_00ffc320(); };   // 0x00bddd10, 0x00ffc320 (thiscall getters on the UFO simulator)
-struct StarManagerCalls { void* f_00ba9370(uint32 empireId); };   // 0x00ba9370 cStarManager::GetEmpireByID (thiscall, ret 4)
 extern "C" void*  __cdecl GetSystemAT() throw(...);                          // 0x00a206f0 EA::Audio::GetSystemAT
-void*  __cdecl RecordEvent2(uint32 setId, void* system); // 0x00435ed0 cSPUISpace::KillSetiEffects
+void __cdecl RecordEvent2(uint32 setId, uint32 system);   // 0x00435ed0 cSPUISpace::KillSetiEffects
+void*  __stdcall f_00b3d350(float* p);                // 0x00b3d350 SP::PlanetModel (callee pops; the original pushes p before the call, so the equivalent build needs this shape)
 namespace SP {
  struct cPlanetModel_s00db_f0c0 { float GetRadiusAt(); };   // 0x00b7ef70
 }
 void*  __cdecl f_006985b0(const float* src, float* dst);      // 0x006985b0 SP::OrthogonalVector
 
-struct Rng { };
 struct BehaviourTuning { float mMaxMetric; float mTriggerChance; };
 BehaviourTuning gBehaviourTuning = { 0.2f, 0.85f };
-extern Rng g_1601760;                                 // 0x01601760
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 struct HandleLess {
     char pad[0x120];
 };
@@ -490,9 +485,9 @@ float __cdecl FUN_00dbee30()
 float __cdecl FUN_00dbee70(EmpireRef* obj)
 {
     void* avatar = ((SP::cGameNounManager*)FUN_01021240())->GetAvatar();
-    Empire* a = ((StarMgrObj*)SP::StarManager())->GetEmpireByID((int)avatar);
+    Empire* a = (Empire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((int)avatar);
     int const id = obj->GetEmpireID();
-    Empire* b = ((StarMgrObj*)SP::StarManager())->GetEmpireByID(id);
+    Empire* b = (Empire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(id);
     if (a && a != b) return 1.0f;
     float r;
     if (b && !cEmpireFUN_00c31640(b)) r = kOne;
@@ -510,7 +505,7 @@ float __cdecl FUN_00dbeef0(UfoBehaviour* self)
 // @ 0x00dbef10
 char __cdecl FUN_00dbef10(UfoBehaviour* self)
 {
-    return self->mSelf.GetFileCount() == 2;
+    return ((SP::cCombatant*)&self->mSelf)->GetDamageState() == 2;
 }
 
 // @ 0x00dbef30
@@ -523,9 +518,9 @@ void __cdecl FUN_00dbef30(UfoBehaviour* self)
 // @ 0x00dbef60
 bool __cdecl FUN_00dbef60(UfoBehaviour* self)
 {
-    self->SetOrigin(&self->mPos[0]);
+    UfoData(self)->SetHeading((const cSPVector3*)&self->mPos[0]);
     self->mField624 = 1;
-    float const r = ((PlanetModelObj*)SP::PlanetModel())->GetRadiusAt(&self->mPos[0]) + kUfoAltitudeA;
+    float const r = ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->GetRadiusAt((unsigned int)&self->mPos[0]) + kUfoAltitudeA;
     ((UFO*)self)->func3daa0(r);
     self->mField6b4 = kUfoScaleA;
     self->mField6b8 = kUfoScaleB;
@@ -551,7 +546,7 @@ bool __cdecl FUN_00dbf000(UfoBehaviour* self, int a2, int a3, int a4, int a5, fl
 {
     (void)a2; (void)a3; (void)a4; (void)a5;
     float* const pos = &self->mPos[0];
-    self->SetOrigin(pos);
+    UfoData(self)->SetHeading((const cSPVector3*)pos);
     float const r = (float)sqrt((double)pos[0] * pos[0]
                                 + (double)pos[1] * pos[1]
                                 + (double)pos[2] * pos[2]);
@@ -564,7 +559,7 @@ bool __cdecl FUN_00dbf000(UfoBehaviour* self, int a2, int a3, int a4, int a5, fl
 // @ 0x00dbf060
 bool __cdecl FUN_00dbf060(UfoBehaviour* self)
 {
-    self->SetOrigin(&self->mPos[0]);
+    UfoData(self)->SetHeading((const cSPVector3*)&self->mPos[0]);
     self->mField624 = 1;
     float const r = ((SP::cPlanetModel*)SP::PlanetModel())->GetMinAltitude() + kUfoAltitudeA;
     ((UFO*)self)->func3daa0(r);
@@ -595,9 +590,9 @@ bool f_00dbf100(Behaviour* self)
 // @ 0x00dbf110
 bool f_00dbf110(Behaviour* self)
 {
-    if (!self->mSelf.CheckAlive())
+    if (!(char)((SP::cCombatant*)&self->mSelf)->IsStunned())
         return false;
-    self->SetOrigin(&self->pos[0]);
+    UfoData(self)->SetHeading((const cSPVector3*)&self->pos[0]);
     return true;
 }
 
@@ -606,7 +601,7 @@ bool f_00dbf140(Behaviour* self, int a1, int a2, int a3, int a4, int a5, int a6)
 {
     (void)a1; (void)a2; (void)a3; (void)a4; (void)a5;
     if (a6 != 0)
-        self->SetTarget(*(void**)(a6 + 8));
+        UfoData(self)->ClearDefenseBehaviorTarget((IRefObject_s00c3_ae70*)*(void**)(a6 + 8));
     return false;
 }
 
@@ -617,8 +612,8 @@ void f_00dbf160(Behaviour* self)
     self->f6b8 = 1.0f;
     self->b690 = 0;
     self->b691 = 0;
-    self->SetOrigin(&self->pos[0]);
-    self->SetTarget(0);
+    UfoData(self)->SetHeading((const cSPVector3*)&self->pos[0]);
+    UfoData(self)->ClearDefenseBehaviorTarget((IRefObject_s00c3_ae70*)0);
     self->mSelf.Slot50(0);
 }
 
@@ -686,16 +681,16 @@ float f_00dbf340(Behaviour* self)
 // @ 0x00dbf390
 extern "C" float __cdecl FUN_00dbf390(int a4)
 {
-    int t1000 = (int)((int)(a4));
+    int t1000 = a4;
     int t1003 = (int)((Behaviour_s00c3_8b00*)(t1000))->GetTargetComponent();
-    if (t1003 != (int)0) {
+    if (t1003 != 0) {
         int t1005 = (int)(t1003);
         t1003 = (int)((Component*)(t1005))->Cast(0xee9b2232u);
-        if (t1003 != (int)0) {
-            return (float)((float)1);
+        if (t1003 != 0) {
+            return 1.0f;
         }
     }
-    return (float)((float)0);
+    return 0.0f;
 }
 
 // @ 0x00dbf3c0
@@ -839,7 +834,7 @@ float f_00dbf760(Behaviour* self)
 // @ 0x00dbf7b0
 float f_00dbf7b0(Behaviour* self)
 {
-    return (self->kind != 4 && ((SP::cCombatant*)&self->mSelf)->GetHealthPointPercent() <= gBehaviourTuning.mMaxMetric && ((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomDoubleUniform() < gBehaviourTuning.mTriggerChance) ? 1.0f : 0.0f;
+    return (self->kind != 4 && ((SP::cCombatant*)&self->mSelf)->GetHealthPointPercent() <= gBehaviourTuning.mMaxMetric && SP::sMathRandom.RandomDoubleUniform() < gBehaviourTuning.mTriggerChance) ? 1.0f : 0.0f;
 }
 
 // @ 0x00dbf810
@@ -910,38 +905,38 @@ extern "C" float __cdecl FUN_00dbf920(int a4, int a8, int a12, int a16)
     int t1025;
     int t1028;
     int t1029;
-    t1001 = (int)((int)(a16));
+    t1001 = a16;
     t1002 = (int)((unsigned int)(t1001) >> (int)12);
     t1004 = (unsigned char)((unsigned char)(t1002) & (unsigned char)1);
     *(unsigned char*)&(a16) = (unsigned char)(t1004);
     t1007 = (int)SP::GetUFOSimulator();
-    t1010 = (int)(t1007);
-    t1011 = (int)((C_00bddd10_s00dbf920*)(t1010))->FUN_00bddd10();
-    if (t1011 != (int)0) {
-        t1015 = (int)(t1011);
+    t1010 = t1007;
+    t1011 = (int)((Opaque_s00bd_dd10*)(t1010))->F_bddd10();
+    if (t1011 != 0) {
+        t1015 = t1011;
         t1017 = (int)((Vc_s00dbf920*)(t1015))->s23((int)(-1338788861));
-        t1020 = (int)(t1017);
+        t1020 = t1017;
     } else {
-        t1020 = (int)((int)0);
+        t1020 = 0;
     }
     t1021 = (int)SP::GetUFOSimulator();
-    t1024 = (int)(t1021);
-    t1025 = (int)((C_00ffc320_s00dbf920*)(t1024))->FUN_00ffc320();
-    if (t1020 != (int)0) {
-        t1028 = (int)((int)(a16));
-        t1029 = (int)((int)(a4));
-        t1025 = (int)FUN_0102aa50_s00dbf920((unsigned int)(t1020), (unsigned int)(t1029), (unsigned int)(t1028));
+    t1024 = t1021;
+    t1025 = (int)((cUFOSimulator_s00ff_c320*)(t1024))->GetPlayerShip();
+    if (t1020 != 0) {
+        t1028 = a16;
+        t1029 = a4;
+        t1025 = (int)FUN_0102aa50((Planet*)(t1020), (Planet*)(t1029), *(bool*)&t1028);
         if ((unsigned char)(t1025) != (unsigned char)0) {
             if (t1020 != (int)*(int*)((char*)(t1029) + 1676)) {
-                return (float)((float)1);
+                return 1.0f;
             }
         }
-    } else if (t1025 != (int)0) {
+    } else if (t1025 != 0) {
         if (t1004 != (unsigned char)0) {
-            return (float)((float)1);
+            return 1.0f;
         }
     }
-    return (float)((float)0);
+    return 0.0f;
 }
 
 // @ 0x00dbf9a0
@@ -1054,7 +1049,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
         if (ship == 0)
             return false;
         void* sim = SP::GetUFOSimulator();
-        if (ship != ((UfoSimCalls*)sim)->f_00ffc320())
+        if (ship != ((cUFOSimulator_s00ff_c320*)sim)->GetPlayerShip())
             return false;
     }
 
@@ -1100,7 +1095,7 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, BehaviourState* s
     p[0] = here[0] + off[0];
     p[1] = here[1] + off[1];
     p[2] = here[2] + off[2];
-    self->SetOrigin(p);
+    UfoData(self)->SetHeading((const cSPVector3*)p);
 
     self->flag624 = 1;
 
@@ -1126,12 +1121,12 @@ bool f_00dbfe80(Behaviour* self)
         best = ((Component*)ufo)->Cast(0xb033b403);
 
     sim = SP::GetUFOSimulator();
-    void* player = ((UfoSimCalls*)sim)->f_00ffc320();
+    void* player = ((cUFOSimulator_s00ff_c320*)sim)->GetPlayerShip();
 
     Component* svc = ((Behaviour_s00c3_8b80*)self)->GetService();
     uint32 empireId = (uint32)((Component*)self)->Slot4c();
 
-    void* empire = ((StarManagerCalls*)SP::StarManager())->f_00ba9370(empireId);
+    void* empire = (void*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(empireId);
     if (empire != 0) {
         int t = *(int*)((char*)empire + 0x58);
         uint32 setId;
@@ -1144,7 +1139,7 @@ bool f_00dbfe80(Behaviour* self)
         void* audSys = 0;
         if (aud != 0)
             audSys = ((Component*)aud)->Slot20();
-        RecordEvent2(setId, audSys);
+        RecordEvent2(setId, (uint32)audSys);
     }
 
     if (best != 0) {
@@ -1158,7 +1153,7 @@ bool f_00dbfe80(Behaviour* self)
         return true;
     }
     if (player != 0) {
-        self->SetTarget(player);
+        UfoData(self)->ClearDefenseBehaviorTarget((IRefObject_s00c3_ae70*)player);
         return true;
     }
     (void)svc;

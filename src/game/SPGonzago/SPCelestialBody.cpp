@@ -206,7 +206,7 @@ typedef unsigned int   uint;
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
 struct Brush_s00fe_8630;  // defined in SPGonzago/_at_00fe0000.cpp
 float* __cdecl Brush_f8780(float* out, const float* src, const float* add, Brush_s00fe_8630* self, float angle); // 0x00fe8780
-void  __cdecl MatrixFromTwoVectors(void* out, const void* up, const void* fwd);  // 0x0069b1c0
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromDirections(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& from, const rw::math::fpu::Vector3Template<float, 0>& to); }  // 0x0069b1c0
 struct cXform { };                    // 0x007d1ac0 (__thiscall)
 struct cRandomLinearCongruential {                            // RNG singleton @0x01601760
 };
@@ -478,7 +478,7 @@ void SP::cCelestialBody_s00bd_5ea0::SetBrightness(float dt)
     Vector3 up;
     void* n = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&up, (rw::math::fpu::Vector3Template<float, 0> const*)&mPosition);
     Matrix3f tmp2;
-    MatrixFromTwoVectors(&tmp2, gOrbitUp_156defc, n);
+    SP::Matrix3FromDirections((rw::math::fpu::Matrix33Template<float, 0>*)&tmp2, (const rw::math::fpu::Vector3Template<float, 0>&)gOrbitUp_156defc, *(const rw::math::fpu::Vector3Template<float, 0>*)n);
     frame.mBasis = tmp2;
     frame.mFlags |= 2;
     frame.mSerial++;

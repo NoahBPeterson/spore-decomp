@@ -60,6 +60,11 @@ namespace SP { class cIGraphicsSystem; cIGraphicsSystem* GraphicsSystem(); }
 extern float const g_13ec4b8;
 namespace SP { void* ThumbnailManager(); }
 namespace SP { extern "C" cIGraphicsSystem* GraphicsSystem_0067dda0(); }
+namespace SP {
+extern "C" void* Renderer_0067dd50();
+// SP::Renderer(), seen through the interface a caller uses
+template <class T> inline T* Renderer() { return static_cast<T*>(Renderer_0067dd50()); }
+}
 void FUN_00777ae0(unsigned short, void*, char);
 extern int gRS_Mode;
 extern const float kFloatHundredth;
@@ -166,7 +171,7 @@ struct W39d0 {
 extern int   g_renderFlags;      // 0x16fa38c
 extern float g_halfTexelOffsetX; // 0x016077c4
 extern float g_halfTexelOffsetY; // 0x016077c8
-extern float g_unitScale;        // 0x01485720 (1.0f)
+extern float const kOne;              // 0x01485720 (1.0f)
 extern unsigned g_vertexColorWhite; // 0xffffffff
 struct EmbeddedState {
     char pad[0x10];
@@ -288,7 +293,7 @@ static __forceinline cThumbnailManager::cJobPostFilter* NewJobPostFilter()
 { return new ("Graphics", 0, 0, 0, 0, kNoUnwindNew) cThumbnailManager::cJobPostFilter(); }
 }
 struct TargetBase {
-    struct Tex* tex;                    // +0
+    struct Raster_s011e_ec00* tex;                    // +0
     uint32_t flags;                     // +4
 };
 static __forceinline long DecAndGet(volatile long* p)
@@ -310,14 +315,15 @@ struct RcBase {
 };
 struct TargetObj : TargetBase, RcBase {
 };
-struct LockInfo {
+struct Locked {                                  // Raster::Lock's out record
     void* data;
     int a, b, c, d, e, f;
 };
-struct Tex {
-    int Lock(int mode, int zero, LockInfo* out);    // 011ef750
-    void Unlock(LockInfo* info);                    // 011ef880
+struct Raster_s011e_ec00 {
+    Raster_s011e_ec00* Lock(unsigned int level, unsigned char flags, Locked& locked);  // 0x011ef750
+    Raster_s011e_ec00* Unlock(Locked& locked);                                        // 0x011ef880
 };
+typedef Raster_s011e_ec00 Tex;
 struct AutoTarget {
     TargetObj* p;
     AutoTarget(TargetObj* o) : p(o) { if (o) static_cast<RcBase*>(o)->AddRef(); }
@@ -364,9 +370,9 @@ struct RtJobB {
 };
 static __forceinline void UploadTargetA(TargetObj* obj)
 {
-    LockInfo info;
+    Locked info;
     Tex* t = obj->tex;
-    if (t->Lock(2, 0, &info)) {
+    if (t->Lock(2, 0, info)) {
         int wh[2];
         wh[0] = -1;
         wh[1] = -1;
@@ -374,20 +380,20 @@ static __forceinline void UploadTargetA(TargetObj* obj)
         ((Blitter*)::SP::GraphicsSystem_0067dda0())->Blit(wh[0], wh[1], (int)info.data);
         if (!(obj->flags & 1))
             ((TargetFactory*)::SP::TextureManager())->Register(obj);
-        obj->tex->Unlock(&info);
+        obj->tex->Unlock(info);
     }
 }
 static __forceinline void UploadTargetB(TargetObj* obj)
 {
     Tex* t = obj->tex;
-    LockInfo info;
-    if (t->Lock(2, 0, &info)) {
+    Locked info;
+    if (t->Lock(2, 0, info)) {
         int wh[2];
         wh[0] = -1;
         wh[1] = -1;
         ((SizeSource*)::SP::ThumbnailManager())->GetSize(wh);
         ((Blitter*)::SP::GraphicsSystem_0067dda0())->Blit(wh[0], wh[1], (int)info.data);
-        t->Unlock(&info);
+        t->Unlock(info);
     }
 }
 struct RefHolder {
@@ -489,7 +495,7 @@ struct SinkObj {
     virtual void v29();
     virtual void Post(int id, int zero, void* msg);         // +0x78
 };
-SinkObj* GetSink();                 // 0067dd50
+inline SinkObj* GetSink() { return ::SP::Renderer<SinkObj>(); }  // 0x0067dd50
 template <class T> struct SmartP {
     T* p;
     SmartP(T* x) : p(x) { if (p) p->AddRef(); }
@@ -572,17 +578,20 @@ Matrix3& Matrix3::Assign(const Matrix3& m)
         *(const ::rw::math::fpu::Matrix33Template<float, 0>*)&m);
     return *this;
 }
+namespace SP {
+struct FrustumBuilder { void Build(const void* view); };                                        // 0x006ffe00
+}
 struct XForm {                      // transform block: flags, change counter, position, scale, basis
     unsigned short flags;           // +0
     unsigned short rev;             // +2
     Vector3_s007b_55f0 pos;                    // +4
     float scale;                    // +0x10
     Matrix3 m;                      // +0x14
-    void PreRotateY(float a);       // 006baa70
+
 };
 struct cFrustumCull {
     unsigned int data[0x3c];
-    void Setup(const float* viewProj);                          // 006ffe00
+    void Setup(const float* viewProj) { reinterpret_cast<SP::FrustumBuilder*>(this)->Build(viewProj); }  // 006ffe00
     unsigned FrustumTestSphere(const float* a, const float* b, int c);   // 00700120
 };
 typedef ::SP::cViewer FitViewer;
@@ -614,7 +623,7 @@ struct Mat16 { float m[16]; };
 // ---- items of slice s007b55f0 end
 
 // ---- items of slice s007b6570 begin
-extern float kOne;                  // 0x01485720
+extern float const kOne;              // 0x01485720
 extern float g_1485720;
 int g_16f8b10[16];
 extern int g_16f8c70[16];
@@ -923,7 +932,7 @@ struct Obj0c {
 struct ViewerRef { int viewer; int z0, z1, z2; };      // {viewer,0,0,0} context handed to job callbacks
 typedef ::SP::cViewer cViewer_s007b_6570;
 
-Mgr67dd50* __cdecl Mgr_67dd50();
+inline Mgr67dd50* Mgr_67dd50() { return ::SP::Renderer<Mgr67dd50>(); }  // 0x0067dd50
 struct AtomicInt32 {
     volatile long mn;
     void Set(long v) { _InterlockedExchange(&mn, v); }
@@ -959,7 +968,7 @@ struct ThumbA {
     char pad[0x10];
     cViewer_s007b_6570* viewer;     // +0x10
     Obj14*   p14;        // +0x14
-    void Fn35a0();       // 0x7b35a0
+
     void Run6570(int a1, int a2, int* a3, int a4);
 };
 struct ThumbB {
@@ -1010,7 +1019,7 @@ struct ItemList2 {
     char pad0[0x20];
     IItem** begin;      // +0x20
     IItem** end;        // +0x24
-    void Other();
+    __declspec(noinline) void Other();
     void Fn(int a, int b, int c, int d);
 };
 struct IRef2 { virtual void s0(); virtual void s1(); virtual void Release2(); };
@@ -1113,7 +1122,7 @@ struct XForm2 {                                     // flags, change counter, po
 };
 struct FitFrustumCull {
     char data[0xf0];
-    void Setup(const float* viewProj);                // 0x6ffe00
+    void Setup(const float* viewProj) { reinterpret_cast<SP::FrustumBuilder*>(this)->Build(viewProj); }  // 0x6ffe00
     char FrustumTestSphere(const float* a, const float* b, int c); // 0x700120
 };
 struct SphV {
@@ -1261,8 +1270,8 @@ struct cRenderThumbnailMgr {
     RenderViewer7ac0* mpViewer;     // +0x10
     ThumbSettings* mpSettings;      // +0x14
 
-    void FinishSingle();                                                 // 0x007b35a0
-    void FinishTiled(int tileSize);                                      // 0x007b3630
+    __declspec(noinline) void FinishSingle();                                                 // 0x007b35a0
+    __declspec(noinline) void FinishTiled(int tileSize);                                      // 0x007b3630
     void Render(int p1, int p2, const RenderInfo* ri, int p4);
 };
 // ---- items of slice s007b7ac0 end
@@ -1468,8 +1477,8 @@ struct WStr {
     WStr() { b = e = (wchar_t*)0x1667bac; c = (wchar_t*)0x1667bae; }
     ~WStr() { if ((((int)c - (int)b) & ~1) > 2 && b) operator delete[](b); }
 };
-void  WStr_Format(WStr*, const wchar_t*, ...);                // 0041e050
-void* GetRTTManager();                                        // 0067dda0
+
+inline void* GetRTTManager() { return ::SP::GraphicsSystem_0067dda0(); }  // 0x0067dda0
 void* GetResourceMan();                                       // 0067dcd0
 void  AsyncSave(cImageObj*, void*, int, ResKey*);             // 006b4b60
 struct cCSAThumbnailJob {
@@ -1487,7 +1496,7 @@ struct cCSAThumbnailJob {
 struct TerrainFilter {
     virtual void slot0();
     virtual void Release();             // vtable +4
-    void InnerTeardown();               // 007b9620
+    void InnerTeardown() { reinterpret_cast<cJobPostFilter*>(this)->Shutdown(); }  // 007b9620
 };
 struct TerrainMgr {
     char pad0[0x10d1];
@@ -1610,7 +1619,7 @@ struct IDilateLayerMgr {
     virtual void slot_25(); virtual void slot_26(); virtual void slot_27(); virtual void slot_28(); virtual void slot_29();
     virtual void Post(DilateFilterChain* sender, int a, DilatePostMsg* msg); // slot 30 (+0x78)
 };
-IDilateLayerMgr* __cdecl GetDilateLayerMgr();                  // 0x67dd50
+inline IDilateLayerMgr* GetDilateLayerMgr() { return ::SP::Renderer<IDilateLayerMgr>(); }  // 0x0067dd50
 struct IDilateRttMgr {
     virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3(); virtual void slot_4();
     virtual void slot_5(); virtual void slot_6(); virtual void slot_7(); virtual void slot_8(); virtual void slot_9();
@@ -2004,8 +2013,8 @@ struct cCSAThumbnailJob_s007b_ced0 {
     EA::AutoRefCount_s007b_ced0<cCSAJobInfo> mInfo;           // +0x20
     void Shutdown();  // 0x007bd6b0 (cCSAThumbnailJob::Shutdown)
     void DrawLayer(int a0, int layer, DrawCtx* ctx, int a3);          // 0x007bd750
-    void RegisterThumbnail();                                         // 0x007b3090
-    void RenderLargeTiledImage(int a0, int layer, DrawCtx* ctx, int a3);   // 0x007b8cb0
+
+    void RenderLargeTiledImage(int a0, int layer, DrawCtx* ctx, int a3) { reinterpret_cast<cCSAThumbnailJob*>(this)->RenderLargeTiledImage(a0, layer, reinterpret_cast<int*>(ctx), a3); }  // 0x007b8cb0
 };
 struct cGameThumbnailJob {
     char pad0[0xc];
@@ -2067,7 +2076,7 @@ virtual void s28();
 virtual void s29();
     virtual void Post(void* sender, int a, void* msg);         // +0x78
 };
-IMgr_s007b_ced0* __cdecl GetMgr_s007b_ced0();                                        // 0x0067dd50
+inline IMgr_s007b_ced0* GetMgr_s007b_ced0() { return ::SP::Renderer<IMgr_s007b_ced0>(); }  // 0x0067dd50
 struct IRtt_s007b_ced0 {                                                  // 0x0067dd40
 virtual void s00();
 virtual void s01();
@@ -2244,7 +2253,7 @@ __forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
 
 // ---- items of slice s007bde20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_fFltMax;      // [0x140fd1c]
-extern float g_fNegFltMax;   // [0x13f51ac]
+extern const float gNegFltMax;   // [0x13f51ac]
 float g_fVecX = 0.0f;  // 0x01635640
     extern float g_fVecY; // 0x01635644
 void* operator new(size_t size, const char* name, int a, int b, int c, int d);
@@ -2291,7 +2300,7 @@ struct cSporeManager2  // FUN_0067dd50's return value: slot 30 (0x78) takes the 
     virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
     virtual void Dispatch(void* handle);  // slot 30
 };
-cSporeManager2* GetManager2();        // 0x67dd50
+inline cSporeManager2* GetManager2() { return ::SP::Renderer<cSporeManager2>(); }  // 0x0067dd50
 template <class T> struct RefPtrL  // an AutoRefCount-style local
 {
     T* p;
@@ -2384,14 +2393,14 @@ public:
     cTimelineJob* mTimelineJobs[3];              // +0x2100
 
     bool Shutdown();                                                       // 0x7bde20
-    void SetupThumbnailRTTs(unsigned a, int b);                            // 0x7b26a0
+    __declspec(noinline) void SetupThumbnailRTTs(unsigned a, int b);                            // 0x7b26a0
     void InitPostProcessEffect(unsigned a, cThumbEffect* e, int one, bool noAA, Vec3_s007b_de20 v)  // 0x7ba350
     {
         ((::SP::cThumbnailManager*)this)->InitPostProcessEffect(a, (::SP::cThumbnailManager::cFilterChainJob*)e, one != 0, noAA, ::cSPVector2(v.x, v.y), v.z);
     }
     void CapturePaletteThumbnail(SP::cIModelWorld* ctx, cPaletteRequest* req);  // 0x7be430
     void CapturePaletteImageThumbnail(SP::cIModelWorld* ctx, cPaletteImageRequest* req);  // 0x7bea00
-    void FUN_007b9e80();                                                   // 0x7b9e80
+    void FUN_007b9e80() { reinterpret_cast<TerrainMgr*>(this)->Teardown(); }  // 0x7b9e80
 };
 static inline void ReleaseJob(cFilterChainJob_s007b_de20*& slot)
 {
@@ -2756,7 +2765,7 @@ struct cThumbnailManager_s007b_edb0 {
     void CaptureCSAPhotos(CSARequest* req);                    // 0x007bedb0
     void SetupCSARTTs(CSARequest* req);                        // 0x007bf300
     void DispatchCaptureDone(CaptureDoneMsg* msg);             // 0x007bf720
-    void SetupThumbnailRTTs(int a, char b);                    // 0x007b26a0
+    void SetupThumbnailRTTs(int a, char b) { reinterpret_cast<cThumbnailManager_s007b_de20*>(this)->SetupThumbnailRTTs(a, b); }  // 0x007b26a0
     void InitPostProcessEffect(int type, cThumbEffect_s007b_edb0* chain, bool enable, bool alt,
                                Vec2f v, float f)              // 0x007ba350
     {
@@ -2855,7 +2864,7 @@ struct cRenderer {
     virtual void GetCurrentRenderTarget(RectID_s007b_edb0* out);               // +0xe4, slot 57
 #undef PV
 };
-cSporeManager2_s007b_edb0* GetSporeManager2();     // 0x0067dd50
+inline cSporeManager2_s007b_edb0* GetSporeManager2() { return ::SP::Renderer<cSporeManager2_s007b_edb0>(); }  // 0x0067dd50
 struct Ref0 { virtual int AddRef(); virtual int Release(); };
 struct Ref1 { virtual void rDummy(); virtual int AddRef(); virtual int Release(); };
 struct Base2 { virtual void bDummy(); };    // secondary vptr at +4
@@ -2899,7 +2908,7 @@ virtual void e3();
     int m24, m28, m2c, m30;                       // +0x24
     cThumbEffect_s007b_edb0() : m08(0), m0c(0), m10(0), m14(0), m20(false), m24(0), m28(0), m2c(0), m30(0) {}
     void Run(void* req, int w, cThumbJob* job);   // 0x007b2f40
-    void Run2(void* req, cThumbJob* job);         // 0x007b31f0
+    __declspec(noinline) void Run2(void* req, cThumbJob* job);         // 0x007b31f0
 };
 struct cPostJob : Ref0, Base2 {
 virtual void p2();
@@ -2942,7 +2951,7 @@ struct cMsg30 : Ref1 {
 struct cRefList {
     void* Pop(void** out);
 };
-void __cdecl WStr_Format(void* dst, const wchar_t* fmt, Vec4f v);   // 0x0041e050
+
 struct CSARequest {
     int m00, m04;
     unsigned m08;        // +0x08 (long dimension, clamped to 1024)
@@ -2964,14 +2973,14 @@ struct CaptureDoneMsg {
 
 // ---- items of slice s007bfaa0 begin
 extern uint32_t g_softStateDirty;                      // 0x16f9528
-extern int32_t  g_transformType;                       // 0x16f96a0
+extern int32_t  gTransformType;                       // 0x16f96a0
 extern void*    g_currentTransform;                    // 0x16fa380
 extern __declspec(align(16)) float g_transformBuffer[16]; // 0x16fa4f0
 extern uint32_t g_renderStateDirty;                    // 0x16fa38c
-extern "C" void SetBlendMode(int);                     // 0x011f1340
+static __forceinline void SetBlendMode(int mode) { rw::graphics::GlobalState::SetBlendMode(static_cast<rw::graphics::BlendMode>(mode)); }  // 0x011f1340
 extern "C" void __fastcall PushShaderDataState(void* state); // 0x007789d0
 extern "C" void StreamMeshToRw(void*, void*, void*, void*, int, void*); // 0x0072ace0
-extern "C" void* GetCursorManager();                   // 0x0067dd50
+inline void* GetCursorManager() { return ::SP::Renderer<void>(); }  // 0x0067dd50
 namespace SP {
 struct IntMap {                                        // 0x18 bytes
     int m00, m04, m08, m0C, m10, m14;
@@ -2984,9 +2993,7 @@ struct MeshStreamEntry {                               // 0x38 bytes
     float mScale;                                      // +0x10
     float mMatrix[9];                                  // +0x14
 };
-struct ItemListRef {
-    void Fn(int, int, int, int);                       // 0x007b49f0
-};
+typedef ::ItemList ItemListRef;
 struct LayerDesc {                                     // 0x2c bytes
     int      mFlags;                                   // +0x00
     int      mField04;                                 // +0x04
@@ -3096,7 +3103,7 @@ virtual void r59();
 };
 }
 namespace AO {
-IRenderTargetManager* RenderTargetManager();                    // 0x0067DD40
+inline IRenderTargetManager* RenderTargetManager() { return reinterpret_cast<IRenderTargetManager*>(::SP::GraphicsSystem()); }  // 0x0067DD40
 }
 namespace AO {
 struct ILayerManager {
@@ -3134,7 +3141,7 @@ virtual void l29();
 };
 }
 namespace AO {
-ILayerManager* LayerManager();                                  // 0x0067DD50
+inline ILayerManager* LayerManager() { return ::SP::Renderer<ILayerManager>(); }  // 0x0067dd50
 }
 namespace AO {
 struct PropertyList {
@@ -3304,16 +3311,10 @@ inline void* operator new(size_t size, const char* name, int a, int b, int c, in
 struct DoneMsg;
 struct cThumbnailManagerBase { virtual void v0(); };
 struct cThumbnailManager_s007c_0780 : cThumbnailManagerBase, IHandlerRC {
-    void ThumbnailDone(DoneMsg* msg);  // 0x007bf610 (cThumbnailManager::ThumbnailDone)
-    void FUN_007bf720(void* arg);
-    void FUN_007bbde0(void* arg);
-    void DilateStart(void* arg);  // 0x007bbf80 (cThumbnailManager::DilateStart)
-    void DilateWithoutAODone(void* arg);  // 0x007bd4c0 (cThumbnailManager::DilateWithoutAODone)
-    void FUN_007bced0(void* arg);
-    void PaletteJobInfo_Shutdown(void* arg);
-    void FUN_007b29a0();
-    void FUN_007b2970(void* arg);
-    void FUN_007b77a0(void* arg);
+    void PaletteJobInfo_Shutdown(cPaletteJobInfo* pInfo);
+    __declspec(noinline) void TimelineJobDone();             // 0x007b29a0
+    void FUN_007b2970(P2970* p);
+    __declspec(noinline) void FUN_007b77a0(void* arg);
 };
 struct EditorResBase {
     virtual void v0();
@@ -3380,8 +3381,8 @@ void Mat3::Assign(const void* src)
         *(const ::rw::math::fpu::Matrix33Template<float, 0>*)src);
 }
 extern const float kMat3Src[9];                                  // 0x01635788
-extern const float kTransPos[3];                                 // 0x01635648
-extern const float kOne;                                         // 0x01485720
+
+
 struct Xform {
     unsigned short mFlags;
     unsigned short mCount;
@@ -3392,9 +3393,9 @@ struct Xform {
     {
         mFlags = 0;
         mCount = 0;
-        mPos[0] = kTransPos[0];
-        mPos[1] = kTransPos[1];
-        mPos[2] = kTransPos[2];
+        mPos[0] = g_defaultPosX;
+        mPos[1] = g_defaultPosY;
+        mPos[2] = g_defaultPosZ;
         mScale = kOne;
         mBasis.Assign(kMat3Src);
     }
@@ -3440,7 +3441,7 @@ struct IRenderTargetManager {
     virtual void slot_54(); virtual void slot_55();
     virtual void FreeRect(SP::cRenderTargetRectID* rect, bool b); // +0xE0
 };
-IRenderTargetManager* RenderTargetManager();                    // 0x0067DD40
+inline IRenderTargetManager* RenderTargetManager() { return reinterpret_cast<IRenderTargetManager*>(::SP::GraphicsSystem()); }  // 0x0067DD40
 struct LayerInfo {
     int mFlags;                                                 // +0x00
     int mField04;                                               // +0x04
@@ -3476,7 +3477,7 @@ struct ILayerManager {
     virtual void slot_28(); virtual void slot_29();
     virtual void AddLayer(void* layer);                         // +0x78
 };
-ILayerManager* LayerManager();                                  // 0x0067DD50
+inline ILayerManager* LayerManager() { return ::SP::Renderer<ILayerManager>(); }  // 0x0067dd50
 class cSplatJobPostFilter {
 public:
     virtual int AddRef();                                       // +0x00
@@ -3920,7 +3921,7 @@ MsgServerPtr MessageServer_s007c_13f0()        // 0x0067DCC0
 }
 }
 namespace SPL {
-void* GetRTTManager();                  // 0x0067DDA0
+inline void* GetRTTManager() { return ::SP::GraphicsSystem_0067dda0(); }  // 0x0067dda0
 }
 namespace SPL {
 struct cViewer_s007c_13f0 {
@@ -4047,7 +4048,7 @@ struct cThumbnailManager_s007c_13f0 {
     AutoRefCount_s007c_13f0<cFilterRes_s007c_13f0> mAmbOccRenderJobs[0x400];  // +0x1100
     AutoRefCount_s007c_13f0<cTimelineJobHandler> mTimelineJobs[3]; // +0x2100
 
-    void Finalize();                                    // 0x007B9B00
+    void Finalize() { reinterpret_cast<SP::cThumbnailManager*>(this)->TerrainBlurFilterInit(); }  // 0x007B9B00
     bool Initialize();                                  // 0x007C13F0
 };
 }
@@ -4095,8 +4096,8 @@ void SP::cThumbnailManager::GetThumbRectID(SP::cRenderTargetRectID & out)
 }
 
 // @ 0x007b26a0
-void partial_007b26a0(void*)
-{}
+void cThumbnailManager_s007b_de20::SetupThumbnailRTTs(unsigned, int)
+{ _ReadWriteBarrier(); }  // stub: the barrier keeps callers' calls
 
 // @ 0x007b27a0
 void W27a0::f(int a, int b, int c, int d)
@@ -4130,7 +4131,7 @@ D2900::~D2900()
 { if (mObj) ((IObj2*)mObj)->Release(); }
 
 // @ 0x007b2970
-void __stdcall FUN_007b2970(P2970* p)
+void cThumbnailManager_s007c_0780::FUN_007b2970(P2970* p)
 {
     Node2900* node = p->mNode;
     void* arg = p->mArg;
@@ -4141,8 +4142,8 @@ void __stdcall FUN_007b2970(P2970* p)
 }
 
 // @ 0x007b29a0
-void partial_007b29a0(void*)
-{}
+void cThumbnailManager_s007c_0780::TimelineJobDone()
+{ _ReadWriteBarrier(); }  // stub: the barrier keeps callers' calls
 
 // @ 0x007b2ab0
 void partial_007b2ab0(void*)
@@ -4177,7 +4178,7 @@ struct Renderer_007b3090 {
     virtual const ScreenSize_007b3090* GetScreenInfo();   // +0x1c
 };
 struct Texture_007b3090 {
-    rw::graphics::Raster* mpRaster;
+    Tex* mpRaster;
     unsigned char mFlags;            // +0x04
 };
 struct TextureManager_007b3090 {
@@ -4198,11 +4199,6 @@ struct TextureManager_007b3090 {
     virtual void Slot38();
     virtual Texture_007b3090* CreateTexture(int group, int id, unsigned int width, int height, int levels, int format, int usage, int flags);   // +0x3c
 };
-struct LockedRaster_007b3090 { void* mpData; int mnPitch; int mPad[5]; };
-struct RasterView_007b3090 {
-    int Lock(int flags, int level, LockedRaster_007b3090* locked);   // 0x011ef750
-    void Unlock(LockedRaster_007b3090* locked);   // 0x011ef880
-};
 struct TargetManager_007b3090 {
     virtual void Slot00();
     virtual void Slot04();
@@ -4218,7 +4214,7 @@ struct TargetManager_007b3090 {
     virtual void Slot2c();
     virtual void ReadPixels(int page, int id, void* data);   // +0x30
 };
-Renderer_007b3090* __cdecl GetRenderer_007b3090();               // 0x0067dd50
+inline Renderer_007b3090* GetRenderer_007b3090() { return ::SP::Renderer<Renderer_007b3090>(); }  // 0x0067dd50
 struct ThumbnailInfo_007b3090 {
     char mPad00[0x10];
     int mnPage;                      // +0x10
@@ -4242,18 +4238,18 @@ void ThumbnailJob_007b3090::Finish()
     Texture_007b3090* const texture = ((TextureManager_007b3090*)::SP::TextureManager())->CreateTexture(mpInfo->mnGroup, mpInfo->mnInstance, mpInfo->mnWidth, height, 1, 8, 0x15, 8);
     if (!(texture->mFlags & 1))
         ((TextureManager_007b3090*)::SP::TextureManager())->Stall(texture);
-    LockedRaster_007b3090 locked;
-    RasterView_007b3090* const raster = (RasterView_007b3090*)texture->mpRaster;
-    if (raster->Lock(2, 0, &locked)) {
-        ((TargetManager_007b3090*)::SP::GraphicsSystem_0067dda0())->ReadPixels(mpInfo->mnPage, mpInfo->mnAllocation, locked.mpData);
+    Locked locked;
+    Tex* const raster = texture->mpRaster;
+    if (raster->Lock(2, 0, locked)) {
+        ((TargetManager_007b3090*)::SP::GraphicsSystem_0067dda0())->ReadPixels(mpInfo->mnPage, mpInfo->mnAllocation, locked.data);
         if (!(texture->mFlags & 1))
             ((TextureManager_007b3090*)::SP::TextureManager())->Stall(texture);
-        ((RasterView_007b3090*)texture->mpRaster)->Unlock(&locked);
+        texture->mpRaster->Unlock(locked);
     }
 }
 // @ 0x007b31f0
-void partial_007b31f0(void*)
-{}
+void cThumbEffect_s007b_edb0::Run2(void*, cThumbJob*)
+{ _ReadWriteBarrier(); }  // stub: the barrier keeps callers' calls
 
 // @ 0x007b32e0
 void partial_007b32e0(void*)
@@ -4264,12 +4260,12 @@ void partial_007b3340(void*)
 {}
 
 // @ 0x007b35a0
-void partial_007b35a0(void*)
-{}
+void cRenderThumbnailMgr::FinishSingle()
+{ _ReadWriteBarrier(); }  // stub: the barrier keeps callers' calls
 
 // @ 0x007b3630
-void partial_007b3630(void*)
-{}
+void cRenderThumbnailMgr::FinishTiled(int)
+{ _ReadWriteBarrier(); }  // stub: the barrier keeps callers' calls
 
 // @ 0x007b3760
 void partial_007b3760(void*)
@@ -4292,14 +4288,14 @@ static __forceinline void SetZTest(bool enable)
 {
     g_renderStateDirty |= 0x10000;
     if (enable)
-        reinterpret_cast<int32_t&>(gRS_Mode) = 4;
+        gRS_Mode = 4;
     else
-        reinterpret_cast<int32_t&>(gRS_Mode) = 8;
+        gRS_Mode = 8;
 }
 static __forceinline void SetZWrite(unsigned int enable)
 {
     g_renderStateDirty |= 0x80;
-    reinterpret_cast<int32_t&>(g_16f9218) = enable;
+    g_16f9218 = enable;
 }
 
 // @ 0x007b3820
@@ -4309,7 +4305,7 @@ void SP::cThumbnailManager::cAmbOccJob::DrawAOMeshes(SP::cViewer* pViewer, const
         return;
 
     g_softStateDirty |= 1;
-    g_transformType = 4;
+    gTransformType = 4;
     g_currentTransform = g_transformBuffer;
     IdentityRows identity;
     identity.SetIdentity();
@@ -4317,8 +4313,8 @@ void SP::cThumbnailManager::cAmbOccJob::DrawAOMeshes(SP::cViewer* pViewer, const
 
     const int blendMode = rw::graphics::GlobalState::GetBlendMode();
     SetBlendMode(0x10002);
-    const unsigned int zWrite = reinterpret_cast<int32_t&>(g_16f9218);
-    const unsigned int zTest = reinterpret_cast<int32_t&>(gRS_Mode) == 4;
+    const unsigned int zWrite = g_16f9218;
+    const unsigned int zTest = gRS_Mode == 4;
     SetZTest(false);
     SetZWrite(0);
 
@@ -4443,9 +4439,9 @@ void cShowTexturesLayer::DrawLayer(int layerIndex, int flags, int* viewerPtr, in
     }
 
     g_renderFlags |= 0x10080;
-    int savedTexStage = reinterpret_cast<int&>(g_16f9218);
+    int savedTexStage = g_16f9218;
     int savedBlendMode = gRS_Mode;
-    reinterpret_cast<int&>(g_16f9218) = 0;
+    g_16f9218 = 0;
     gRS_Mode = 8;
     embeddedState->Dispatch();
     GlobalState_D3D9Sync();
@@ -4462,7 +4458,7 @@ void cShowTexturesLayer::DrawLayer(int layerIndex, int flags, int* viewerPtr, in
         float targetHf = static_cast<float>(targetH);
         if (!m_b83) {
             if (m_angle == 0.0f && m_tx == 0.0f && m_ty == 0.0f &&
-                m_sx == g_unitScale && m_sy == g_unitScale) {
+                m_sx == kOne && m_sy == kOne) {
                 verts[0] = (m_srcQuad[0] - 1.0f) - (g_halfTexelOffsetX * 2.0f) / targetWf;
                 verts[1] = 0.0f;
                 verts[2] = (m_srcQuad[1] - 1.0f) - (g_halfTexelOffsetY * 2.0f) / targetHf;
@@ -4555,7 +4551,7 @@ void cShowTexturesLayer::DrawLayer(int layerIndex, int flags, int* viewerPtr, in
     }
 
     g_renderFlags |= 0x10080;
-    reinterpret_cast<int&>(g_16f9218) = savedTexStage;
+    g_16f9218 = savedTexStage;
     gRS_Mode = savedBlendMode;
     m_viewer->End();
 }
@@ -4564,7 +4560,7 @@ void cShowTexturesLayer::DrawLayer(int layerIndex, int flags, int* viewerPtr, in
 void ItemList::Fn(int a, int b, int c, int d)
 {
     int n = end - begin;
-    for (unsigned i = 0; i < (unsigned)n; i++) {
+    for (unsigned i = 0; i < n; i++) {
         IItem* item = begin[i];
         IOut* out = (IOut*)item->Get();
         out->Run(a, b, c, d);
@@ -4572,8 +4568,8 @@ void ItemList::Fn(int a, int b, int c, int d)
 }
 
 // @ 0x007b4a50
-void partial_007b4a50(void)
-{}
+void ItemList2::Other()
+{ _ReadWriteBarrier(); }  // stub: the barrier keeps callers' calls
 
 // the thumbnail manager's three outline segments (+0x10d4/+0x10d8/+0x10dc) and their draw call
 struct ThumbPoint_7b4b10 { int x, y; };
@@ -4803,7 +4799,7 @@ void __stdcall FitViewerToBounds(const float* b, FitViewer* v, int target, float
     xf.scale = 1.0f;
     xf.m.Assign(g_identityBasis);
     v->GetTransform((cSPTransform*)&xf);
-    xf.PreRotateY(yaw);
+    reinterpret_cast<XForm2&>(xf).PreRotateY(yaw);
     Vector3_s007b_55f0 np = xf.pos;
     Matrix3 m2;
     m2.Assign(xf.m);
@@ -4911,7 +4907,7 @@ void __stdcall PostRenderJob(IRefObj* owner, int arg14, int arg18, int tagv, int
 void __stdcall MeshBoundingSphere(MeshVec* v, Vector3_s007b_55f0* outCenter, float* outRadius)
 {
     Bounds6_s007b_55f0 b;
-    int n = (int)(v->end - v->begin);
+    int n = v->end - v->begin;
     for (int i = 0; i < n; i++) {
         int idx = FindEntry(v->begin[i], 1, -1, 3, 0xe);
         if (idx >= 0) {
@@ -5084,7 +5080,7 @@ void ThumbA::Run6570(int a1, int a2, int* a3, int a4)
     ViewerRef ctx = { (int)viewer, 0, 0, 0 };
     p->o->f3(a1, a2, &ctx, a4);
     ((GfxB*)::SP::ThumbnailManager())->f22(a, b, a4, 1.0f);
-    Fn35a0();
+    reinterpret_cast<cRenderThumbnailMgr*>(this)->FinishSingle();
 }
 
 // @ 0x007b6730
@@ -5097,8 +5093,8 @@ void ThumbB::Run6730(int a1, int a2, int a3, int a4)
     if (viewerA->BeginUpdate()) {
         memcpy(m14, g_16f8b10, sizeof(m14));
         memcpy(m54, g_16f8c70, sizeof(m54));
-        FUN_00777ae0(0x20a, (void*)(m14), 1);
-        FUN_00777ae0(0x20b, (void*)(m54), 1);
+        FUN_00777ae0(0x20a, m14, 1);
+        FUN_00777ae0(0x20b, m54, 1);
         viewerA->EndUpdate();
     }
     GfxB* g = ((GfxB*)::SP::ThumbnailManager());
@@ -5119,8 +5115,8 @@ void ThumbB::Run6730(int a1, int a2, int a3, int a4)
         ViewerRef ctx = { (int)viewerB, 0, 0, 0 };
         oa8->f79()->f3(a1, a2, &ctx, a4);
     }
-    FUN_00777ae0(0x20a, (void*)(0), 0);
-    FUN_00777ae0(0x20b, (void*)(0), 0);
+    FUN_00777ae0(0x20a, 0, 0);
+    FUN_00777ae0(0x20b, 0, 0);
     g->f25((int)oc0, a1, a2, a3, a4);
 }
 
@@ -5331,8 +5327,8 @@ void partial_007b7530(void)
 {}
 
 // @ 0x007b77a0
-void partial_007b77a0(void)
-{}
+void cThumbnailManager_s007c_0780::FUN_007b77a0(void*)
+{ _ReadWriteBarrier(); }  // stub: the barrier keeps callers' calls
 
 // @ 0x007b7830
 void partial_007b7830(void)
@@ -5350,7 +5346,7 @@ void partial_007b7a20(void)
 void cRenderThumbnailMgr::Render(int p1, int p2, const RenderInfo* ri, int p4)
 {
     uint32_t savedShaderData = g_shaderData223;
-    FUN_00777ae0(0x223, (void*)(0), 1);
+    FUN_00777ae0(0x223, 0, 1);
     ThumbMessage* rawMsg = new ("Graphics", 0, 0, 0, 0) ThumbMessage;
     SmartP<ThumbMessage> msg(rawMsg);
 
@@ -5667,7 +5663,7 @@ void cCSAThumbnailJob::RenderLargeTiledImage(int a0, int a1, int* a2, int a3)
                     ((DrawFn)VSLOT(P->m54, 3))(P->m54, a0, a1, &q, a3);
 
                 typedef void (__thiscall* RenderFn)(void*, int, int, int, void*, int, int);
-                void* rd = ((void*)::SP::GraphicsSystem_0067dda0());
+                void* rd = ::SP::GraphicsSystem_0067dda0();
                 ((RenderFn)VSLOT(rd, 0x40 / 4))(rd, a3, 0x12, 0x12, &q, 1, 0);
 
                 if (i == n - 1 && j == n - 1 && P->mSink) {
@@ -5713,7 +5709,7 @@ void cCSAThumbnailJob::RenderLargeTiledImage(int a0, int a1, int* a2, int a3)
     void* area = SP_GetSaveArea(0x11ac196);
     void* mgr = GetResourceMan();
     WStr path;
-    WStr_Format(&path, L"CRE_%s-%08x_ful.png", P->mName, P->mId);
+    reinterpret_cast<eastl::basic_string<wchar_t>*>(&path)->sprintf( L"CRE_%s-%08x_ful.png", P->mName, P->mId);
     typedef void (__thiscall* MakeKeyFn)(void*, ResKey*, const wchar_t*);
     ((MakeKeyFn)VSLOT(mgr, 0x80 / 4))(mgr, &key, path.b);
     AsyncSave(img, area, 0, &key);
@@ -6143,7 +6139,7 @@ void cThumbnailManager::InitPostProcessEffect(unsigned int type, cFilterChainJob
         JobPostFilterRef filter(NewJobPostFilter());
         cTextureInstance* pTexture = ::SP::TextureManager()->GetTexture(0x918c362c, 0x40607300, static_cast<cITextureManager::tUseFlags>(0));
         if (pTexture) {
-            rw::graphics::Raster* pRaster = pTexture->GetRaster();
+            rw::graphics::Raster* pRaster = pTexture->GetRasterForRender();
             filter->Init(false);
             filter->mMaterialId = 0xf515ba42;
             filter->mSrcRaster = pRaster;
@@ -6416,7 +6412,7 @@ struct IMgr {                                        // 0x0067dd50
     virtual void s28(); virtual void s29();
     virtual void Post(void* sender, int a, void* msg);         // +0x78
 };
-IMgr* __cdecl GetMgr();                              // 0x0067dd50
+inline IMgr* GetMgr() { return ::SP::Renderer<IMgr>(); }  // 0x0067dd50
 
 struct IRtt {                                        // 0x0067dd40
     virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
@@ -6854,7 +6850,7 @@ void cThumbnailManager_s007b_ced0::DilateWithoutAODone(DilateMsg* msg)
 }
 
 // @ 0x007bd500
-void __stdcall PaletteJobInfo_Shutdown(cPaletteJobInfo* pInfo)
+void cThumbnailManager_s007c_0780::PaletteJobInfo_Shutdown(cPaletteJobInfo* pInfo)
 {
     cFilterChainJob_s007b_ced0* postLayer = pInfo->mPostProcessLayer.mpObject;
     int msgId = pInfo->mRectId0;
@@ -7046,7 +7042,7 @@ void cCSAThumbnailJob_s007b_ced0::DrawLayer(int a0, int layer, DrawCtx* ctx, int
             }
         }
     }
-    RegisterThumbnail();
+    reinterpret_cast<ThumbnailJob_007b3090*>(this)->Finish();
     RenderLargeTiledImage(a0, layer, ctx, a3);
 }
 
@@ -7139,7 +7135,7 @@ void cThumbnailManager_s007b_de20::CapturePaletteThumbnail(SP::cIModelWorld* ctx
     {
         BBox3 box;
         box.mn.x = box.mn.y = box.mn.z = g_fFltMax;
-        box.mx.x = box.mx.y = box.mx.z = g_fNegFltMax;
+        box.mx.x = box.mx.y = box.mx.z = gNegFltMax;
         unsigned i = 0;
         const BBox3* src = req->mBoxBegin;
         for (; i < (unsigned)(req->mBoxEnd - req->mBoxBegin); i++, src++)
@@ -7320,7 +7316,7 @@ void cThumbnailManager_s007b_edb0::CaptureCSAPhotos(CSARequest* req)
     job->m38 = req->m24;
     job->m34 = req->m20;
 
-    WStr_Format(&job->mName, g_thumbNameFmt,
+    reinterpret_cast<eastl::basic_string<wchar_t>*>(&job->mName)->sprintf( g_thumbNameFmt,
                 Vec4f((float)req->m28, (float)req->m2c, (float)req->m30, (float)req->m34));
 
     post->Run(req, (int)w, job);
@@ -7416,7 +7412,7 @@ void cThumbnailManager_s007b_edb0::ThumbnailDone(DoneMsg_s007b_edb0* msg)
     case 3: ((cGameThumbnailJob_s007b_edb0*)msg->mJob)->Shutdown();
     }
     SP::MessageServer()->MessageSend(u, 0, 0);
-    RTTFree* r = (RTTFree*)((void*)::SP::GraphicsSystem_0067dda0());
+    RTTFree* r = (RTTFree*)::SP::GraphicsSystem_0067dda0();
     if (mThumbRectID.mAllocID != invalidID)
         r->Free(mThumbRectID.mPageID, mThumbRectID.mAllocID);
     if (mBlurThumbRectID1.mAllocID != invalidID)
@@ -7552,7 +7548,7 @@ void SP::cTestScript::HandleMessage(void* a, void* b, void* c, void* stats)
 
     if (mMeshBegin != mMeshEnd) {
         g_softStateDirty |= 1;
-        g_transformType = 4;
+        gTransformType = 4;
         g_currentTransform = g_transformBuffer;
 
         __m128 r0 = _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f);
@@ -7571,11 +7567,11 @@ void SP::cTestScript::HandleMessage(void* a, void* b, void* c, void* stats)
 
         int savedBlend = rw::graphics::GlobalState::GetBlendMode();
         SetBlendMode(0x10002);
-        int savedTexStage = reinterpret_cast<int32_t&>(g_16f9218);
-        bool was4 = (reinterpret_cast<int32_t&>(gRS_Mode) == 4);
-        reinterpret_cast<int32_t&>(gRS_Mode) = 8;
+        int savedTexStage = g_16f9218;
+        bool was4 = (gRS_Mode == 4);
+        gRS_Mode = 8;
         g_renderStateDirty |= 0x10080;
-        reinterpret_cast<int32_t&>(g_16f9218) = 0;
+        g_16f9218 = 0;
 
         int count = static_cast<int>(mMeshEnd - mMeshBegin);
         int start = mIndex70;
@@ -7610,7 +7606,7 @@ void SP::cTestScript::HandleMessage(void* a, void* b, void* c, void* stats)
                 _mm_store_ps(&g_transformBuffer[4],  _mm_load_ps(&mat[4]));
                 _mm_store_ps(&g_transformBuffer[8],  _mm_load_ps(&mat[8]));
                 _mm_store_ps(&g_transformBuffer[12], _mm_load_ps(&mat[12]));
-                g_transformType = 2;
+                gTransformType = 2;
                 g_currentTransform = g_transformBuffer;
                 pushShaderDataNull();
                 int key = i;
@@ -7632,9 +7628,9 @@ void SP::cTestScript::HandleMessage(void* a, void* b, void* c, void* stats)
         _mm_store_ps(&g_transformBuffer[4],  _mm_load_ps(&ident[4]));
         _mm_store_ps(&g_transformBuffer[8],  _mm_load_ps(&ident[8]));
         _mm_store_ps(&g_transformBuffer[12], _mm_load_ps(&ident[12]));
-        reinterpret_cast<int32_t&>(gRS_Mode) = was4 ? 4 : 8;
-        reinterpret_cast<int32_t&>(g_16f9218) = savedTexStage;
-        g_transformType = 4;
+        gRS_Mode = was4 ? 4 : 8;
+        g_16f9218 = savedTexStage;
+        gTransformType = 4;
         g_currentTransform = g_transformBuffer;
         mIndex70 = end;
         if (reachedEnd) {
@@ -7982,15 +7978,15 @@ bool cThumbnailManagerAO::CaptureAmbientOcclusion(uint32_t instanceID, uint32_t 
 bool IHandlerRC::HandleMessage(unsigned int msgId, void* arg)
 {
     switch (msgId) {
-    case 0x1c913db: ((cThumbnailManager_s007c_0780*)((char*)this - 4))->ThumbnailDone((DoneMsg*)arg); return true;
-    case 0x1c91270: ((cThumbnailManager_s007c_0780*)((char*)this - 4))->FUN_007bf720(arg); return true;
-    case 0x212c1ee: ((cThumbnailManager_s007c_0780*)((char*)this - 4))->FUN_007bbde0(arg); return true;
-    case 0x21d7528: ((cThumbnailManager_s007c_0780*)((char*)this - 4))->DilateStart(arg); return true;
-    case 0x21d752f: ((cThumbnailManager_s007c_0780*)((char*)this - 4))->DilateWithoutAODone(arg); return true;
-    case 0x31e09b4: ((cThumbnailManager_s007c_0780*)((char*)this - 4))->FUN_007bced0(arg); return true;
-    case 0x5221305: ((cThumbnailManager_s007c_0780*)((char*)this - 4))->PaletteJobInfo_Shutdown(arg); return true;
-    case 0x50b834d: ((cThumbnailManager_s007c_0780*)((char*)this - 4))->FUN_007b29a0(); return true;
-    case 0x5fadac4: ((cThumbnailManager_s007c_0780*)((char*)this - 4))->FUN_007b2970(arg); return true;
+    case 0x1c913db: ((cThumbnailManager_s007b_edb0*)((char*)this - 4))->ThumbnailDone((DoneMsg_s007b_edb0*)arg); return true;
+    case 0x1c91270: ((cThumbnailManager_s007b_edb0*)((char*)this - 4))->DispatchCaptureDone((CaptureDoneMsg*)arg); return true;
+    case 0x212c1ee: ((AmbOccThumbnailMgr*)((char*)this - 4))->AmbOccDone((AmbOccDoneMsg*)arg); return true;
+    case 0x21d7528: ((DilateThumbnailMgr*)((char*)this - 4))->DilateStart((DilateReq*)arg); return true;
+    case 0x21d752f: ((cThumbnailManager_s007b_ced0*)((char*)this - 4))->DilateWithoutAODone((DilateMsg*)arg); return true;
+    case 0x31e09b4: ((cThumbnailManager_s007b_ced0*)((char*)this - 4))->DilateWithoutAOStart((DilateReq_s007b_ced0*)arg); return true;
+    case 0x5221305: ((cThumbnailManager_s007c_0780*)((char*)this - 4))->PaletteJobInfo_Shutdown((cPaletteJobInfo*)arg); return true;
+    case 0x50b834d: ((cThumbnailManager_s007c_0780*)((char*)this - 4))->TimelineJobDone(); return true;
+    case 0x5fadac4: ((cThumbnailManager_s007c_0780*)((char*)this - 4))->FUN_007b2970((P2970*)arg); return true;
     case 0x5fc2c38: ((cThumbnailManager_s007c_0780*)((char*)this - 4))->FUN_007b77a0(arg); return true;
     case 0x7b240a0: ((cThumbnailManager_s007c_0780*)((char*)this - 4))->FUN_007b77a0(arg); return true;
     }

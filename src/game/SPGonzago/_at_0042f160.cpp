@@ -1,6 +1,7 @@
 // Functions near 0x0042f160 whose own source file is not known yet.
 #include <string.h>
 #include "types.h"
+#include "eastl/string.h"
 
 struct IRefCounted {
     virtual int AddRef();
@@ -52,7 +53,6 @@ struct WString {
     void Swap(WString& x);                                     // 0x0042f620
     void SetCapacity(uint32_t n);                              // 0x0042f360
     WString& AssignRange(const uint16_t* b, const uint16_t* e);    // 0x0042f920
-    void Assign(const uint16_t* b, const uint16_t* e);         // 0x00423650
     void EraseRange(uint16_t* b, uint16_t* e);                 // 0x0042e2f0
     void AppendRange(const uint16_t* b, const uint16_t* e);    // 0x0042f9d0
 };
@@ -85,9 +85,9 @@ void WString::Swap(WString& x)
         struct { uint16_t* b; uint16_t* e; uint16_t* c; } tmp = {0, 0, 0};
         ((WString*)&tmp)->AllocateSelf(mpBegin, mpEnd);
         if (&x != this)
-            Assign(x.mpBegin, x.mpEnd);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign((const wchar_t*)x.mpBegin, (const wchar_t*)x.mpEnd);   // 0x00423650
         if ((WString*)&tmp != &x)
-            x.Assign(tmp.b, tmp.e);
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)&x)->assign((const wchar_t*)tmp.b, (const wchar_t*)tmp.e);
         ((WString*)&tmp)->FreeBuffer();
     }
 }

@@ -164,10 +164,20 @@ __declspec(align(16)) struct hkAgentNnMachine_ProcessAgentContext
 	int m_3040;                 // +0x3040
 };
 
+class hkRotation_s010a6b50;
+class hkVector4_s00b6_5b10
+{
+public:
+	void setRotatedDir(const hkRotation_s010a6b50& rot, const hkVector4_s00b6_5b10& dir);   // 0x10814a0
+};
+
 class hkVector4Stub
 {
 public:
-	void setRotatedDir(const void* rot, const void* dir);   // 0x10814a0
+	__forceinline void setRotatedDir(const void* rot, const void* dir)   // 0x10814a0
+	{
+		((hkVector4_s00b6_5b10*)this)->setRotatedDir(*(const hkRotation_s010a6b50*)rot, *(const hkVector4_s00b6_5b10*)dir);
+	}
 };
 
 __declspec(align(16)) struct hkContinuousSimulation_ToiEntry

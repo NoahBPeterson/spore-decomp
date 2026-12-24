@@ -46,6 +46,7 @@ struct EditorTuningKeys {
 
 // unnamed retail callees and globals (address in the comment)
 extern void  __fastcall Transform_Ctor(void* t);              // 0x409930 (ecx = &mTransform)
+struct RotationBall { int BaseConstruct(); void BaseDestroy(); };  // 0x47d6a0, 0x47d870
 extern void  __fastcall TrianglePinningInfo_Ctor(void* p);    // FUN_004e8f70 (ecx = this)
 extern void  __fastcall TrianglePinningInfo_Dtor(void* p);    // FUN_004ae250 (ecx = this)
 extern const float kDeformVec0;  // 0x15d4fd8
@@ -55,9 +56,6 @@ extern const float kPreviewDelta = 0.5f;                          // 0x1471064 (
 extern char gEmptyString[];                                // 0x1667bac
 
 // ---- items of slice s0047f520 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void __fastcall cSPEditorHandle_Shutdown(void* self);   // 0x47e2c0 SP::cSPEditorHandle::Shutdown
-extern void __fastcall cSPEditorHandle_BaseDtor(void* self);   // 0x47d870 ~cSPEditorHandle
-extern void __fastcall cSPEditorHandle_BaseCtor(void* self);   // 0x47d6a0 ctor
 typedef uint32_t u32;
 typedef uint16_t u16;
 typedef uint8_t  u8;
@@ -78,7 +76,6 @@ virtual void v9();
 };
 struct cSPTransformOps {
     u32 raw[0x38 / 4];
-    cSPTransformOps* Assign(const void* src);   // 0x537dc0
 };
 struct cSPEditorBlock;
 struct cModelDeformationHandle;
@@ -115,6 +112,7 @@ virtual void v18();
     char pad1c[0x34];
 
     void Init(cSPEditorBlock* block, bool b, u32 a, u32 c);  // 0x47db30
+    void Shutdown();                                          // 0x47e2c0
 };
 struct cSPEditorBlock {
     char pad0[0x10];
@@ -190,7 +188,8 @@ struct cSPEditorHandleDeform : cSPEditorHandle {
 };
 extern void __fastcall cSPEditorHandleDeform_Shutdown(cSPEditorHandle* self);   // 0x47fcb0
 struct DeformIface { void* QueryInterface(u32 id); };
-extern float Vec3_Dot(Vector3* a, void* b);                                  // FUN_00455cc0
+struct Vec3_s00cb2770;
+float Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);       // 0x00455cc0
 // helpers used by cSPEditorHandleDeform::Apply / UpdateDirection / Init (slice s0047f520)
 static __forceinline void SetGroupBit(cMWModel* m, u32 bit)
 {
@@ -199,7 +198,7 @@ static __forceinline void SetGroupBit(cMWModel* m, u32 bit)
 }
 extern Vector3* Vec3_Sub(Vector3* out, void* a, void* b);                       // FUN_0041db10
 extern "C" Mat3* Matrix3_Transposed(void* out, void* xf) throw(...);                         // FUN_0041ded0
-extern Vector3* Mat3_TransformDir(Vector3* out, Mat3* m, Vector3* v);              // FUN_0047ff90
+extern "C" Vector3* Mat3_TransformDir(Vector3* out, Mat3* m, Vector3* v);          // 0x0047ff90
 // ---- items of slice s0047f520 end
 
 // ---- items of slice s00480320 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -350,7 +349,7 @@ struct D_0047fa30 { int FUN_0047fa30(); };
 int D_0047fa30::FUN_0047fa30()
 {
     Fr0_0047fa30 fb;
-    cSPEditorHandle_BaseCtor((void*)(int)this);
+    ((RotationBall*)(int)this)->BaseConstruct();
     *(int*)(char*)(int)this = (int)g_013ef270;
     *(int*)((char*)(int)this + 4) = (int)g_013ef25c;
     fb.v_l12 = (int)this + 80;
@@ -416,7 +415,7 @@ void D_0047fc10::FUN_0047fc10()
             operator delete[]((void*)fb.v_l12);
         }
     }
-    cSPEditorHandle_BaseDtor((void*)(int)this);
+    ((RotationBall*)(int)this)->BaseDestroy();
     return;
 }
 // ---- byte-exact lifted source from slice s0047fc10 end
@@ -424,7 +423,7 @@ void D_0047fc10::FUN_0047fc10()
 // @ 0x0047fcb0
 void __fastcall cSPEditorHandleDeform_Shutdown(cSPEditorHandle* self)
 {
-    cSPEditorHandle_Shutdown(self);
+    self->Shutdown();
     ((cSPEditorHandleDeform_s0047_f520*)self)->mSymmetricHandle = 0;
     ((SP::cSPEditorModel_s004a_d550*)&((cSPEditorHandleDeform_s0047_f520*)self)->mTriangleInfo)->Update();
 }
@@ -456,7 +455,7 @@ void cSPEditorHandleDeform::Apply(const cModelDeformationHandle* data, bool flag
 cModelDeformationHandle* cModelDeformationHandle::Copy(const cModelDeformationHandle* src)
 {
     mField0 = src->mField0;
-    mTransform.Assign(&src->mTransform);
+    ((::cSPTransform*)&mTransform)->operator=(*(const ::cSPTransform*)&src->mTransform);
     mField3c = src->mField3c;
     mVec40 = src->mVec40;
     mVec4c = src->mVec4c;
@@ -508,19 +507,18 @@ void cSPEditorHandleDeform::UpdateDirection(bool flag)
 // 0x0047ff90: not byte-exact; the byte-exact version is the lifted one in match/slices/s0047ff90/s0047ff90.cpp
 Vector3* Mat3_TransformDir_(Vector3* out, char* mat, void* v)
 {
-    float a = Vec3_Dot((Vector3*)v, mat);
-    float b = Vec3_Dot((Vector3*)v, mat + 0xc);
-    float c = Vec3_Dot((Vector3*)v, mat + 0x18);
+    float a = Dot3_s00cb2770((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(mat));
+    float b = Dot3_s00cb2770((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(mat + 0xc));
+    float c = Dot3_s00cb2770((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(mat + 0x18));
     out->x = a; out->y = b; out->z = c;
     return out;
 }
 
 // ---- byte-exact lifted source from slice s0047ff90 begin
-extern "C" double __cdecl FUN_00455cc0(...);  // 0x00455cc0 (Dot3)
 template<class T> __forceinline T il2c_k(T v) { return v; }
 
 // @ 0x0047ff90
-extern "C" int __cdecl FUN_0047ff90(int a4, int a8, int a12)
+extern "C" Vector3* __cdecl Mat3_TransformDir(Vector3* out, Mat3* m, Vector3* v)
 {
     float v_l24;
     float v_l20_q;
@@ -528,16 +526,16 @@ extern "C" int __cdecl FUN_0047ff90(int a4, int a8, int a12)
     float v_l12_40;
     float v_l8;
     float v_l28;
-    v_l28 = (float)(double)FUN_00455cc0((unsigned int)a12, (unsigned int)(il2c_k(0) * 12 + a8));
-    v_l24 = (float)(double)FUN_00455cc0((unsigned int)a12, (unsigned int)(il2c_k(1) * 12 + a8));
-    v_l20_q = (float)(double)FUN_00455cc0((unsigned int)a12, (unsigned int)(il2c_k(2) * 12 + a8));
+    v_l28 = Dot3_s00cb2770((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(il2c_k(0) * 12 + (char*)m));
+    v_l24 = Dot3_s00cb2770((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(il2c_k(1) * 12 + (char*)m));
+    v_l20_q = Dot3_s00cb2770((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(il2c_k(2) * 12 + (char*)m));
     v_l16_i = (float)v_l28;
     v_l12_40 = (float)v_l24;
     v_l8 = (float)v_l20_q;
-    *(float*)(char*)a4 = (float)v_l16_i;
-    *(float*)((char*)a4 + 4) = (float)v_l12_40;
-    *(float*)((char*)a4 + 8) = (float)v_l8;
-    return a4;
+    out->x = (float)v_l16_i;
+    out->y = (float)v_l12_40;
+    out->z = (float)v_l8;
+    return out;
 }
 // ---- byte-exact lifted source from slice s0047ff90 end
 

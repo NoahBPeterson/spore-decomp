@@ -1,0 +1,2 @@
+016d9400 g_vp6Allocator
+016d9418 g_vp6_emms

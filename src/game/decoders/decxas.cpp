@@ -102,11 +102,17 @@ public:
 namespace rw {
 namespace audio {
 namespace core {
-}}} class EALayer3DecCore {
+}}} struct CMpegBase_s01148050 { void SetBuffer(unsigned char* p); };
+class HELPER_CMpegLayer3B_s0115c360 {
 public:
-    int InitFrame(void *p, int flag);   // 0x0115cc60
-    void SetBuffer(unsigned char* p);         // 0x01148a00
-    int  DecodeFrame(int* outPtrs);                // 0x0115ccb0
+    int InitFrame(void* p, int flag);
+    int DecodeFrame(int* outPtrs);
+};
+class EALayer3DecCore {
+public:
+    int InitFrame(void *p, int flag) { return ((HELPER_CMpegLayer3B_s0115c360*)this)->InitFrame(p, flag); }
+    void SetBuffer(unsigned char* p) { ((CMpegBase_s01148050*)this)->SetBuffer(p); }
+    int  DecodeFrame(int* outPtrs) { return ((HELPER_CMpegLayer3B_s0115c360*)this)->DecodeFrame(outPtrs); }
 }; namespace rw { namespace audio { namespace core { using ::EALayer3DecCore;
 }
 }

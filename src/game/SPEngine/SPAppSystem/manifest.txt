@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPAppSystem.cpp  ?LockToSingleCore@@YAXXZ  007e5d90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPAppSystem.cpp  _FUN_007e5de0  007e5de0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPAppSystem.cpp  _JobWorkerCallback  007e5de0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?FUN_007e5e10@@YAXXZ  007e5e10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?UnPause@cAppSystem@@UAEHXZ  007e5e80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?DeactivateApp@cAppSystem@@UAEXXZ  007e5ed0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
@@ -10,7 +10,7 @@
 ../src/game/SPEngine/SPAppSystem.cpp  ?UnlockFromDevice@cAppSystem@@UAEXXZ  007e6020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?SetEffectCollectionIDs@cAppSystem@@UAEXPAIPAX@Z  007e6050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?LoaderCommandHandler@cAppSystem@@UAEXXZ  007e6090  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPAppSystem.cpp  ?FUN_007e6100@@YA_NPBDHPAX@Z  007e6100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSystem.cpp  ?PluginEnumCallback@@YA_NPBDHPAX@Z  007e6100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?FUN_007e65d0@cAppSystem@@UAEX_N@Z  007e65d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?FUN_007e6630@cAppSystem@@UAE_NXZ  007e6630  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?RunJobs@cAppSystem@@UAEXH@Z  007e6650  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

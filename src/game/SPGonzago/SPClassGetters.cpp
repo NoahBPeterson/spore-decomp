@@ -79,6 +79,8 @@ SP::cTribe* SP::cSPCreatureCitizen::GetTribe() const
 }
 
 // @ 0x00970b30
+struct cStarManager_s00ba_8830 { int GetEmpireByID(unsigned int id); };   // 0x00ba9370
+
 SP::cPlanet* SP::cSPMission::GetTargetPlanet() const
 {
     return mpTargetPlanet;
@@ -403,7 +405,7 @@ void EA::UTFWin::CustomWinProc::OnAdd(EA::UTFWin::IWindow *)
 extern "C" void * g_16d9938;   // the Space app mode
 extern "C" void * g_16dcd54;   // the in-game HUD
 extern "C" void * g_169e230;   // the creature mission manager
-extern "C" void * g_169b27c;   // the tribe mission manager
+extern uint32_t g_169b27c;   // the tribe mission manager
 
 namespace SP {
 extern "C" void * AppModeSpace() throw(...);
@@ -434,7 +436,7 @@ void * SP::GetCreatureMissionManager()
 // @ 0x00cd3440
 void * SP::TribeMissionManager()
 {
-    return g_169b27c;
+    return (void*)g_169b27c;
 }
 
 // @ 0x00e4a9c0
@@ -447,7 +449,7 @@ unsigned int SP::PropValF(int bits)
 SP::cEmpire * SP::cSPMission::GetOwnerEmpire() const
 {
     if (mpOwnerEmpire.mpObject == 0 && mOwnerEmpireID != 0xffffffff)
-        const_cast<SP::cSPMission*>(this)->mpOwnerEmpire = SP::StarManager()->GetEmpireByID(mOwnerEmpireID);
+        const_cast<SP::cSPMission*>(this)->mpOwnerEmpire = (SP::cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(mOwnerEmpireID);
     return mpOwnerEmpire.mpObject;
 }
 

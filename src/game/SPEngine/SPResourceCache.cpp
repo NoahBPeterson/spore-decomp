@@ -35,7 +35,6 @@ using SP::cJob;
 #pragma intrinsic(_ReadWriteBarrier)
 
 // Retail callees and globals
-extern void   SetStreamOption(int, float);                               // 0x0093bb40
 extern void   gJobFunc(void);                                            // 0x006b0890
 
 extern void* vtbl_CacheMgrA;         // 0x014096c4
@@ -67,12 +66,15 @@ namespace EA { namespace IO {
 bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian); // 0x0093aa70
 bool WriteUint64(IStream* pStream, const uint64_t* pData, uint32_t count, int endian); // 0x0093ab10
 }}  // namespace EA::IO
+namespace EA { namespace IO { class MemoryStreamOps { public: void SetResize(int option, float value); }; } }   // 0x0093bb40
 struct MemoryStream_s0093_ba70 { int GetData(); };               // 0x0093ba70
+
+unsigned __int64 __fastcall AtomicExchange64(volatile unsigned __int64* p, unsigned __int64 v) throw();   // 0x0068c1b0
 
 struct AtomicPair {
     int lo;
     int hi;
-    void Init(int a, int b); // 0x0068c1b0
+    __forceinline void Init(int a, int b) { AtomicExchange64((volatile unsigned __int64*)this, ((unsigned __int64)(unsigned)b << 32) | (unsigned)a); }
     __int64 Read() { return AtomicRead64((volatile unsigned __int64*)this); }
     __declspec(noinline) __int64 SwapHead(int node, __int64 expected); // 0x006afc40
 };
@@ -91,7 +93,7 @@ struct LockFreeQueue {
     void Update(struct CacheEvent* ev);                // 0x006b09b0
     void PushFree(__int64 x);                          // 0x006afd10
     void ClearFreeList();                              // 0x006afcb0
-    void Drain();                                      // 0x006b02b0
+    __declspec(noinline) void Drain() throw();         // 0x006b02b0
     bool Pop(void* out);                               // 0x006b0300
     AtomicPair* AllocNode(AtomicPair* out, void* src); // 0x006b0720
 };
@@ -113,7 +115,10 @@ struct RefObj {
 struct MemStreamNew {
     char d[0x24];
     MemStreamNew(const char* name); // 0x0093bd50
-    static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line); // 0x00f473a0
+    static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line)
+    {
+        return ::operator new[](n, pName, flags, debugFlags, pFile, line);   // 0x00f473a0
+    }
     static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
 };
 
@@ -128,7 +133,8 @@ struct CacheJobManager {
     virtual void Enter();                   // +0x20
     virtual void Exit();                    // +0x24
 };
-extern CacheJobManager* SP_GetJobManager(); // 0x0068f4d0
+namespace SP { class cIJobManager; cIJobManager* GetJobManager(); }   // 0x0068f4d0
+static __forceinline CacheJobManager* SP_GetJobManager() { return (CacheJobManager*)SP::GetJobManager(); }
 
 struct AreaRec {
     uint32_t m00;       // +0x00
@@ -137,7 +143,7 @@ struct AreaRec {
     uint32_t m0c;       // +0x0c
     void*    mpBuf;     // +0x10
     void*    mpStream;  // +0x14
-    uint64_t SizeTaken(void* owner);             // 0x006b1000
+    __forceinline uint64_t SizeTaken(void* owner);   // 0x006b1000
     __declspec(noinline) uint64_t AddFromStream(int* ev);             // 0x006b0b80
     __declspec(noinline) uint64_t AddFromEvent(int* ev, uint32_t v);  // 0x006b0f40
     bool     CanRelease(void* owner);            // 0x006b10a0
@@ -800,7 +806,7 @@ bool CacheDatabaseAdapter::Open(int key, RecordAdapter** record, int access, int
 }
 
 // @ 0x006b02b0
-void LockFreeQueue::Drain()
+void LockFreeQueue::Drain() throw()
 {
     AtomicPair* p = &mHead;
     while ((int)AtomicRead64((volatile unsigned __int64*)p) != 0) {
@@ -1056,6 +1062,7 @@ void ResourceCache::C(Key* e)
 
 // 0x006b1000 flushes a 16-byte-key area list; no 16-byte key / two-interface pair exists in the headers, so it keeps
 // its own (header-independent) stand-ins in this namespace, as the slice did.
+namespace SP { class cIPropertyManager; cIPropertyManager* PropertyManager(); }   // 0x0067de30
 namespace port_006b1000 {
 struct Key {
     unsigned mnInstance;
@@ -1081,7 +1088,6 @@ struct Manager {
     virtual void Slot0e() = 0;
     virtual void Notify(int nEvent, const Key& key) = 0;            // +0x3c
 };
-Manager* __cdecl GetManager();                                      // 0x0067de30
 struct Sink {
     virtual void Slot00() = 0;
     virtual void Slot01() = 0;
@@ -1132,7 +1138,7 @@ struct CacheArea {
     int              mnData00[2];
     __int64 mnTotal;                   // +0x08
     KeyVector        mKeys;         // +0x10
-    __int64 Flush(Sink* pSink);
+    __declspec(noinline) __int64 Flush(Sink* pSink);
 };
 
 // @ 0x006b1000
@@ -1140,7 +1146,7 @@ __int64 CacheArea::Flush(Sink* pSink)
 {
     for (Key *p = mKeys.begin(), *pEnd = mKeys.end(); p != pEnd; ++p) {
         if (p->mnType == 0xb1b104)
-            GetManager()->Notify(1, *p);
+            ((Manager*)SP::PropertyManager())->Notify(1, *p);
         pSink->Remove(*p);
     }
     const __int64 nTotal = mnTotal;
@@ -1149,6 +1155,11 @@ __int64 CacheArea::Flush(Sink* pSink)
     return nTotal;
 }
 }  // namespace port_006b1000
+
+uint64_t AreaRec::SizeTaken(void* owner)
+{
+    return ((port_006b1000::CacheArea*)this)->Flush((port_006b1000::Sink*)owner);
+}
 
 // @ 0x006b17a0
 void ResourceCache::Init()
@@ -1164,7 +1175,7 @@ void ResourceCache::Init()
       old->Release();
     }
   }
-  ((MemoryStream*)stream)->SetOption(MemoryStream::kOptionResizeEnabled, 1.0f);
+  ((EA::IO::MemoryStreamOps*)stream)->SetResize(MemoryStream::kOptionResizeEnabled, 1.0f);
   Load();
   Refresh();
   StartJob();
@@ -1283,7 +1294,7 @@ struct CacheMgrList {
 struct CacheMgrStream { IStream* p; ~CacheMgrStream() { if (p) p->Release(); } };
 struct CacheMgrJobOps { }; // 0x00690120
 struct CacheMgrJob { CacheMgrJobOps* p; ~CacheMgrJob() { if (p) ((SP::cJob*)p)->Release(); } };
-struct CacheMgrSub { uint32_t d[4]; ~CacheMgrSub() throw(); }; // 0x006b02b0
+struct CacheMgrSub { uint32_t d[4]; ~CacheMgrSub() throw() { ((LockFreeQueue*)this)->Drain(); } };
 struct ResourceCacheDtor : CacheMgrBaseA, CacheMgrBaseB {
   CacheMgrOwner   mOwner;   // +0x0c
   uint32_t m10;             // +0x10

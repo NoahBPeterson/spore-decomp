@@ -43,7 +43,7 @@
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?Malloc@FixedBufferAllocatorStub@@QAEPAXII@Z  004bfc40  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?CreateEditorResourceFactory@@YAPAUFactoryObject_s004b_f430@@XZ  004c0130  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?GetReferenceCount@ResourceObject@@QAEHXZ  004c0190  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/SPEditorResourceFactory.cpp  ?Init@XmlTextWriter@@QAEPAHXZ  004c01b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  ??0FixedWString@@QAE@XZ  004c01b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?ExportMeshEnd@cExportHelper@@QAEXXZ  00501200  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?Init8@EditorBlock@@QAEPAU1@XZ  004b0040  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?WriteResourceToStream@cSPEditorResourceFactory_s004b_cc50@SP@@SA_NPAUIStream@@HH@Z  004bcc50  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

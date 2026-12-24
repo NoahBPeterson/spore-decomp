@@ -24,8 +24,8 @@ struct C563c0 {
 extern "C" unsigned char g_013ffec8[];
 extern "C" unsigned char g_01526598[];
 extern "C" unsigned char g_01667bae[];
-extern "C" void __cdecl FUN_006214c0(...);
-extern "C" int __cdecl FUN_00f47380(...);
+extern "C" void __cdecl GetURL(...);   // 0x006214c0
+void operator delete[](void* p);      // 0x00f47380
 // ---- items of slice s0065c3c0 end
 
 // @ 0x0065c3c0
@@ -65,7 +65,7 @@ extern "C" bool __fastcall FUN_0065c3c0(char* self, int edx_unused, int a4, int 
         (*(int*)&v_l16[0]) = (int)(t1013);
         (*(int*)&v_l16[1]) = (int)(t1013);
         (*(int*)&v_l16[2]) = (int)((int)g_01667bae);
-        FUN_006214c0((unsigned int)((int)103728234), (unsigned int)(t1012));
+        GetURL((unsigned int)((int)103728234), (unsigned int)(t1012));
         t1017 = (int)((int)(a8));
         t1018 = (int)((int)(a4));
         t1019 = (int)((int)&v_l16);
@@ -80,7 +80,7 @@ extern "C" bool __fastcall FUN_0065c3c0(char* self, int edx_unused, int a4, int 
         t1033 = (int)(t1032 & (int)(-2));
         if (t1033 > (int)2) {
             if (t1031 != (int)0) {
-                t1031 = (int)FUN_00f47380((unsigned int)(t1031));
+                operator delete[]((void*)t1031);
             }
         }
         t1037 = t1030;

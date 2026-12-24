@@ -1,2 +1,2 @@
 # 0x005ec370: c2's choices that make cl 15.00 build retail's bytes from SPNameGenerator.cpp (tools/c2force/c2force.py)
-reg ?PickName@cSPNameGenerator_s005e_cf80@@QAEPAXPAX0000_N@Z local332 ebp
+reg ?PickName@cSPNameGenerator_s005e_cf80@@QAEPAXPAX0000_N@Z local336 ebp

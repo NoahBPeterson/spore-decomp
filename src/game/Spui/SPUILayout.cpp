@@ -30,6 +30,7 @@
 #include "EA/UTFWinTools/SerCollection.h"
 #include "EA/UTFWinTools/SerializationService.h"
 #include "EA/XML/TokenIOContext.h"
+#include "EA/Allocator/ZoneObject.h"
 #include "eastl/fixed_vector.h"
 #include <intrin.h>
 #include <new>
@@ -111,7 +112,6 @@ extern "C" void* g_13eb394[];
 extern char vtbl_UI_cConnectionDialog;
 extern "C" char g_13ec458[];
 
-extern void *__cdecl ZoneNew(u32, const void *, int, int, const void *, int);      // 0x00926020
 extern "C" void __cdecl RBTreeInsert_009216a0(eastl::rbtree_node_base *, eastl::rbtree_node_base *, eastl::rbtree_node_base *, int) throw(...); // 0x009216a0
 extern "C" void __cdecl FUN_00962be0() throw(...);                           // 0x00962be0
 extern "C" void __cdecl FUN_005c1dc0(void *, void *, void *) throw(...);          // 0x005c1dc0
@@ -127,7 +127,7 @@ bool __cdecl ReadTokenList(::EA::IO::IStream *, TokenNode **, unsigned int, ::EA
 bool __cdecl WriteTokenList(::EA::IO::IStream *, TokenNode *, unsigned int, ::EA::XML::TokenIOContext *);   // 0x00902fc0
 } }
 extern "C" void *SP_CheatManager();
-extern "C" void EA_ArgScript_Output(EA::ArgScript::cIParser *parser, const char *fmt, ...);
+namespace EA { namespace ArgScript { void Output(cIParser *parser, char const *fmt, ...); } }   // 0x00841000
 
 static const char kEastlAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -357,7 +357,6 @@ struct LayoutFactoryHelper : public cSPUILayoutResourceFactory {
 };
 
 struct LayoutManagerOps : public cSPUILayoutManager {
-    void *__thiscall CreateObjects(const Key &key);                    // 0x00810fd0
     bool __thiscall InitMessaging();                                   // 0x008115a0
     void __thiscall ShutdownMessaging();                               // 0x008116e0
 };
@@ -935,7 +934,6 @@ bool cSPUILayoutResourceFactory::CreateResource(Record *rec, Resource **outRes, 
 
 struct TokenIOContextOps {
     TokenIOContextOps *__thiscall Construct(void *alloc); // 0x009030b0
-    void __thiscall Destroy();                           // 0x00903120
 };
 
 struct LayoutSharedPtr {
@@ -986,7 +984,7 @@ bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *c
     Token **pTokenList = &res->mpTokenList;
     *pTokenList = 0;
     if (oldCtx) {
-        reinterpret_cast<TokenIOContextOps *>(oldCtx)->Destroy();
+        oldCtx->~TokenIOContext();
         operator delete[](oldCtx);
         res->mpTokenIOContext = 0;
     }
@@ -996,7 +994,7 @@ bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *c
             stream->AddRef();
         u32 size = stream->GetSize();
         LayoutSharedPtr *buf = static_cast<LayoutSharedPtr *>(
-            ZoneNew(sizeof(LayoutSharedPtr), &(*(char*)&kAllocNameUI), 0, 0, 0, 0));
+            EA::Allocator::ZoneObject::operator new(sizeof(LayoutSharedPtr), &(*(char*)&kAllocNameUI), 0, 0, 0, 0));
         LayoutSharedPtr *ref = buf ? ((LayoutSharedPtr *)((EA::IO::SharedPointer_s0093_b9e0*)buf)->Init((void*)(size), (unsigned int)("UI/UILayoutBinary/SharedPointer"))) : 0;
         if (ref)
             _InterlockedIncrement(&ref->base2.mnRefCount);
@@ -1176,7 +1174,7 @@ void __thiscall PtrVec::insert(RefCountedObj **pos, RefCountedObj **val)
 }
 
 // @ 0x00810fd0
-void *__thiscall LayoutManagerOps::CreateObjects(const Key &key)
+cSPUILayoutObjectCollection *cSPUILayoutManager::OpenLayout(const Key &key)
 {
     LayoutCollectionHelper *obj = static_cast<LayoutCollectionHelper *>(
         operator new[](sizeof(cSPUILayoutObjectCollection), "UI/LayoutObjects", 0, 0, 0, 0));
@@ -1254,8 +1252,13 @@ struct WindowMgrSlots {
     virtual IWindow *GetMainWindow();                                  // slot 1 (+0x04)
 };
 namespace EA { namespace UTFWin { IWindowMgr *GetManager(); } }        // 0x00957f30
+struct UIWindowInterface;
+UIWindowInterface *CreateDefaultWindow(UIWindowInterface *parent);    // 0x00806370
 namespace SPUIHelpers {
-IWindow *CreateNewWindow(IWindow *parent);                             // 0x00806370
+inline IWindow *CreateNewWindow(IWindow *parent)
+{
+    return reinterpret_cast<IWindow *>(::CreateDefaultWindow(reinterpret_cast<UIWindowInterface *>(parent)));
+}
 float GetElapsedSeconds();                                             // 0x00805080
 }
 
@@ -2166,7 +2169,7 @@ void cSPUILayoutCheat::Execute(cArguments *args)
         if (va) {
             RBTreeIter1 lit = Layouts(this).find(LayoutString(va[0]));
             if (lit.mpNode != Layouts(this).end().mpNode) {
-                EA_ArgScript_Output(mParser, "\tUI layout '%s' has already been loaded. \n", va[0]);
+                EA::ArgScript::Output(mParser, "\tUI layout '%s' has already been loaded. \n", va[0]);
                 return;
             }
             cSPUILayout *layout = new (operator new[](sizeof(cSPUILayout), &(*(char*)&kAllocNameUI), 0, 0, 0, 0)) cSPUILayout;
@@ -2186,13 +2189,13 @@ void cSPUILayoutCheat::Execute(cArguments *args)
                     }
                 }
             } else {
-                EA_ArgScript_Output(mParser, "\tUI layout '%s' failed to initialize. \n", va[0]);
+                EA::ArgScript::Output(mParser, "\tUI layout '%s' failed to initialize. \n", va[0]);
                 delete layout;
             }
         } else if ((va = args->OptionArguments("unload", 1)) != 0) {
             RBTreeIter1 lit = Layouts(this).find(LayoutString(va[0]));
             if (lit.mpNode == Layouts(this).end().mpNode) {
-                EA_ArgScript_Output(mParser, "\tUI layout '%s' not found. \n", va[0]);
+                EA::ArgScript::Output(mParser, "\tUI layout '%s' not found. \n", va[0]);
                 return;
             }
             lit.mpNode->mpLayout->Shutdown(true);
@@ -2202,15 +2205,15 @@ void cSPUILayoutCheat::Execute(cArguments *args)
             SP::ResourceManager();
         }
     } else {
-        EA_ArgScript_Output(mParser, "List of loaded UI layouts:\n");
+        EA::ArgScript::Output(mParser, "List of loaded UI layouts:\n");
         if (Layouts(this).count != 0) {
             for (RBTreeIter1 it = Layouts(this).begin(); it.mpNode != Layouts(this).end().mpNode;) {
                 StringMapNode *node = it.mpNode;
                 it.mpNode = reinterpret_cast<StringMapNode *>(RBTreeIncrement(reinterpret_cast<RBNode *>(node)));
-                EA_ArgScript_Output(mParser, "\t Layout @ %p\n", node->mpLayout);
+                EA::ArgScript::Output(mParser, "\t Layout @ %p\n", node->mpLayout);
             }
         } else {
-            EA_ArgScript_Output(mParser, "\tNone found.\n");
+            EA::ArgScript::Output(mParser, "\tNone found.\n");
         }
     }
 }

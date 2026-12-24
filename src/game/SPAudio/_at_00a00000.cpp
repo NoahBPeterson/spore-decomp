@@ -10,6 +10,8 @@ typedef unsigned char u8;
 typedef unsigned int u32;
 
 
+struct cByteVec { cByteVec& Assign(const cByteVec& src); };  // SPEngine/SPGraphicsFilterChain.cpp
+
 // Fixed-buffer vector; the buffer is heap-owned when the word before begin is non-zero.
 struct CharVec {
     u32* mBegin;
@@ -17,7 +19,7 @@ struct CharVec {
     u32* mCap;
     u32 mFixedBegin, mFixedEnd;   // +0x0c: fixed-buffer bookkeeping, not touched by Swap
     CharVec(const CharVec& o);         // 0x473140
-    CharVec &assign(CharVec const &o);  // 0x6f6770
+    CharVec &assign(CharVec const &o) { reinterpret_cast<cByteVec*>(this)->Assign(reinterpret_cast<const cByteVec&>(o)); return *this; }  // 0x6f6770
     ~CharVec() { if (mBegin && ((int*)mBegin)[-1] != 0) ::operator delete[](mBegin); }
     void Swap(CharVec& o);
 };

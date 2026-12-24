@@ -93,10 +93,23 @@ struct PrimaryBase {
     virtual void DoError(int err, char const* msg);
 };
 
+namespace mig_00929a70 {
+struct Callback_s00929a70 { virtual ~Callback_s00929a70(); };   // defined in UTFSpore_Win32/EACallback.cpp
+}
+namespace mig_00929e00 {
+struct Callback_s00929e00 { Callback_s00929e00(); virtual ~Callback_s00929e00(); };  // defined in UTFSpore_Win32/EACallback.cpp
+}
+
 struct ConnectCallback {
     char mData[0x24];
-    void ctor();                                            // 0x00929E00
-    void dtor();                                            // 0x00929D50
+    void ctor()
+    {
+        ((mig_00929e00::Callback_s00929e00*)this)->mig_00929e00::Callback_s00929e00::Callback_s00929e00();
+    }
+    void dtor()
+    {
+        ((mig_00929a70::Callback_s00929a70*)this)->mig_00929a70::Callback_s00929a70::~Callback_s00929a70();
+    }
     bool Set(void (*fn)(), unsigned id, int a);             // 0x00929DA0
     bool SetProcessor(int p);                               // 0x0092A7D0
     bool SetStream(void* stream);                           // 0x00929BC0

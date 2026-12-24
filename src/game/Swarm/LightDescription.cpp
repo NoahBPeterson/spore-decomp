@@ -5,8 +5,10 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cCommandBase.h"
 #include "EA/IO/IStream.h"
 #include "eastl/vector.h"
+#include "rw/math/fpu/VectorTemplates.h"
 #include <string.h>
 #include "EA/IO/StreamAdapter.h"
 extern wchar_t gEmptyString16[];
@@ -23,7 +25,9 @@ struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
 };
 
 // unnamed retail callees and globals (address in the comment)
-extern void* EA_IO_WriteUint32(void* stream, const void* in, int, int);   // (0x93aa70)
+namespace EA { namespace IO {
+bool WriteUint32(IStream* stream, const unsigned int* in, unsigned int count, int endian);   // 0x0093aa70
+}}
 extern "C" void  WriteVec3Vec(void* stream, void* v) throw(...);                         // (0x7ec580)
 extern void* Ser250(EA::IO::IStream* s, const eastl::vector<float>* vec); // (0x7d0250)
 static const float g_realOne = 1.0f;             // (0x1485720)
@@ -35,7 +39,6 @@ extern char vtable_Light1[];          // (0x1458848)
 typedef unsigned short u16;
 typedef unsigned char  u8;
 typedef unsigned int   u32;
-extern void* EA_IO_WriteUint32(void* stream, const void* in, int, int);   // (0x93aa70)
 extern "C" void  WriteVec3Vec(void* stream, void* v) throw(...);                         // (0x7ec580)
 extern void* Ser250(EA::IO::IStream* s, const eastl::vector<float>* vec); // (0x7d0250)
 // (0x1485720)
@@ -321,7 +324,7 @@ struct IVtScript {    virtual void v00();
     virtual void AddCommand(const char* slot, void* cmd);   // +0x14
     virtual void AddCommand18(const char* slot, void* cmd);              // +0x18
 };
-struct CtorHost { void ctor(); void* CtorLightEffect(); /* 0x00a98670 */ };
+struct CtorHost { void* CtorLightEffect(); /* 0x00a98670 */ };
 struct IVtParser2 {
 virtual void v00();
 virtual void v04();
@@ -384,7 +387,6 @@ struct DescInstaller {
 // ---- items of slice s00a987c0 end
 
 // ---- local stand-ins for the unnamed retail callees of the byte-exact s00a987c0 / s00a98b00 bodies
-extern "C" int __cdecl FUN_00f473a0(...);                     // 0x00f473a0 (EA operator new[])
 extern "C" unsigned char g_01565230[];                        // 0x01565230 (light command record table)
 extern "C" unsigned char g_01565234[];                        // 0x01565234
 extern "C" unsigned char g_01565238[];                        // 0x01565238
@@ -392,7 +394,6 @@ extern "C" unsigned char g_0156523c[];                        // 0x0156523c
 extern "C" unsigned char g_01565240[];                        // 0x01565240
 extern "C" unsigned char g_01565244[];                        // 0x01565244
 struct C_0083c780_s00a987c0 { void FUN_0083c780(unsigned int, unsigned int); }; // 0x0083c780
-struct C_0083c800_s00a987c0 { void FUN_0083c800(); };                           // 0x0083c800
 struct C_00fd9450_s00a987c0 { void FUN_00fd9450(unsigned int); };               // 0x00fd9450
 struct il2c_vc0_s00a987c0 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
@@ -418,7 +419,9 @@ struct il2c_vc5_s00a987c0 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual int s6(int, int);
 };
-struct C_007ed1b0_s00a98b00 { void FUN_007ed1b0(unsigned int, unsigned int); };             // 0x007ed1b0
+struct Vec3Vec {                                                                             // Swarm curve points
+    void ScaleCurve(rw::math::fpu::Vector3Template<float, 0>* pos, rw::math::fpu::Vector3Template<float, 0>* v);   // 0x007ed1b0
+};
 struct C_009e0480_s00a98b00 { void FUN_009e0480(unsigned int, unsigned int); };             // 0x009e0480
 struct il2c_vc0_s00a98b00 {
     virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
@@ -450,7 +453,7 @@ void FUN_00a985c0(void* stream, EffectObjB2* o)
 {
 	{
 		u32 v = o->mn08;
-		EA_IO_WriteUint32(stream, &v, 1, 0);
+		EA::IO::WriteUint32((EA::IO::IStream *)stream, &v, 1, 0);
 	}
 	{
 		u8 b = o->mb0c;
@@ -458,7 +461,7 @@ void FUN_00a985c0(void* stream, EffectObjB2* o)
 	}
 	{
 		float f = o->mf10;
-		EA_IO_WriteUint32(stream, &f, 1, 0);
+		EA::IO::WriteUint32((EA::IO::IStream *)stream, reinterpret_cast<const unsigned int*>(&f), 1, 0);
 	}
 	{
 		u16 w = o->mw14;
@@ -471,7 +474,7 @@ void FUN_00a985c0(void* stream, EffectObjB2* o)
 
 	{
 		float f = o->mf54;
-		EA_IO_WriteUint32(stream, &f, 1, 0);
+		EA::IO::WriteUint32((EA::IO::IStream *)stream, reinterpret_cast<const unsigned int*>(&f), 1, 0);
 	}
 }
 
@@ -640,11 +643,11 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     t1011 = (int)(t1002 + (int)52);
     t1012 = (int)(t1002);
     ((C_00fd9450_s00a987c0*)(t1012))->FUN_00fd9450((unsigned int)(t1011));
-    t1018 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_str_LightType), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1018 = (int)operator new[](16, g_str_LightType, 0, 0, 0, 0);
     t1019 = (int)(t1018);
     if (t1019 != (int)0) {
         t1020 = (int)(t1019);
-        ((C_0083c800_s00a987c0*)(t1020))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1020))->cCommandBase::cCommandBase();
         *(int*)((char*)(t1019)) = (int)((int)&g_vtbl_LightType);
     } else {
         t1019 = (int)((int)0);
@@ -652,11 +655,11 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     t1025 = (int)((int)(*(int*)g_01565230));
     t1027 = (int)(t1002);
     ((il2c_vc0_s00a987c0*)(t1027))->s6((int)(t1025), (int)(t1019));
-    t1033 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_str_LightLife), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1033 = (int)operator new[](16, g_str_LightLife, 0, 0, 0, 0);
     t1034 = (int)(t1033);
     if (t1034 != (int)0) {
         t1035 = (int)(t1034);
-        ((C_0083c800_s00a987c0*)(t1035))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1035))->cCommandBase::cCommandBase();
         *(int*)((char*)(t1034)) = (int)((int)&g_vtbl_LightLife);
     } else {
         t1034 = (int)((int)0);
@@ -664,11 +667,11 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     t1039 = (int)((int)(*(int*)g_01565234));
     t1042 = (int)(t1002);
     ((il2c_vc1_s00a987c0*)(t1042))->s6((int)(t1039), (int)(t1034));
-    t1048 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_str_LightColor), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1048 = (int)operator new[](16, g_str_LightColor, 0, 0, 0, 0);
     t1049 = (int)(t1048);
     if (t1049 != (int)0) {
         t1050 = (int)(t1049);
-        ((C_0083c800_s00a987c0*)(t1050))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1050))->cCommandBase::cCommandBase();
         *(int*)((char*)(t1049)) = (int)((int)&g_vtbl_LightColor);
     } else {
         t1049 = (int)((int)0);
@@ -676,11 +679,11 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     t1054 = (int)((int)(*(int*)g_01565238));
     t1057 = (int)(t1002);
     ((il2c_vc2_s00a987c0*)(t1057))->s6((int)(t1054), (int)(t1049));
-    t1063 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_str_LightStrength), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1063 = (int)operator new[](16, g_str_LightStrength, 0, 0, 0, 0);
     t1064 = (int)(t1063);
     if (t1064 != (int)0) {
         t1065 = (int)(t1064);
-        ((C_0083c800_s00a987c0*)(t1065))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1065))->cCommandBase::cCommandBase();
         *(int*)((char*)(t1064)) = (int)((int)&g_vtbl_LightStrength);
     } else {
         t1064 = (int)((int)0);
@@ -688,11 +691,11 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     t1069 = (int)((int)(*(int*)g_0156523c));
     t1072 = (int)(t1002);
     ((il2c_vc3_s00a987c0*)(t1072))->s6((int)(t1069), (int)(t1064));
-    t1078 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_str_LightSize), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1078 = (int)operator new[](16, g_str_LightSize, 0, 0, 0, 0);
     t1079 = (int)(t1078);
     if (t1079 != (int)0) {
         t1080 = (int)(t1079);
-        ((C_0083c800_s00a987c0*)(t1080))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1080))->cCommandBase::cCommandBase();
         *(int*)((char*)(t1079)) = (int)((int)&g_vtbl_LightSize);
     } else {
         t1079 = (int)((int)0);
@@ -700,11 +703,11 @@ extern "C" void __fastcall FUN_00a987c0(char* self, int edx_unused, int a4, int 
     t1084 = (int)((int)(*(int*)g_01565240));
     t1087 = (int)(t1002);
     ((il2c_vc4_s00a987c0*)(t1087))->s6((int)(t1084), (int)(t1079));
-    t1093 = (int)FUN_00f473a0((unsigned int)((int)16), (unsigned int)((int)g_str_LightSpotWidth), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+    t1093 = (int)operator new[](16, g_str_LightSpotWidth, 0, 0, 0, 0);
     t1094 = (int)(t1093);
     if (t1094 != (int)0) {
         t1095 = (int)(t1094);
-        ((C_0083c800_s00a987c0*)(t1095))->FUN_0083c800();
+        ((EA::ArgScript::cCommandBase*)(t1095))->cCommandBase::cCommandBase();
         *(int*)((char*)(t1094)) = (int)((int)&g_vtbl_LightSpotWidth);
     } else {
         t1094 = (int)((int)0);
@@ -727,7 +730,7 @@ void AddToScript(IVtScript* groupRegistry, IVtScript* commandRegistry) throw(...
 
     void* group = operator new[](0x10, g_str_GroupLight, 0, 0, 0, 0);
     if (group != 0) {
-        ((CtorHost*)group)->ctor();           // cCommandBase::cCommandBase (0x83c800)
+        ((EA::ArgScript::cCommandBase*)group)->cCommandBase::cCommandBase();
         *(void**)group = (void*)g_vtbl_GroupLight;
     } else {
         group = 0;
@@ -812,7 +815,7 @@ extern "C" int __fastcall FUN_00a98b00(char* self, int edx_unused, int a4)
                     *(float*)((char*)(t1030) + 8) = (float)(*(float*)((char*)(t1026) + 8));
                 }
             } else {
-                ((C_007ed1b0_s00a98b00*)(t1031))->FUN_007ed1b0((unsigned int)(t1030), (unsigned int)(t1026));
+                ((Vec3Vec*)(t1031))->ScaleCurve((rw::math::fpu::Vector3Template<float, 0>*)(t1030), (rw::math::fpu::Vector3Template<float, 0>*)(t1026));
             }
             t1018 = (int)((int)(a4));
             t1019 = (int)(t1019 + (int)1);

@@ -757,7 +757,7 @@ public:
     PickingContext(const PickingContext& src);  // 0x008ee2f0
     ~PickingContext();                          // 0x008e8620
     bool Flush(PickEntry* pEntry);              // 0x008ee010
-    bool FlushAll(PickEntry* pEntry);           // 0x008ee4a0
+    char FlushAll(void* pEntry);                // 0x008ee4a0
     void PlaceFloat(Item* pItem);               // 0x008edf60
     void SetContextRect(const float* rect);     // 0x008ede40
     void SetContextRect(Item* pItem, const RectT_s008e_a290<float>* rect);  // 0x008edd30
@@ -1574,7 +1574,6 @@ class Typesetter_s008e_8080 { public:
     uint32_t mData[0x530 / 4];
 };
 class RenderingContext_s008e_8080 { public:
-    void EndContent();                       // 0x008f0010
     void* mpContextRoot;                     // +0x000
     Typesetter_s008e_8080 mTypesetter;       // +0x004
     RectT_s008e_a290<float> mContextRect;    // +0x534
@@ -1585,7 +1584,6 @@ class RenderingContext_s008e_8080 { public:
 };
 class PickingContext_s008e_8080 : public Typesetter_s008e_8080 { public:
     ~PickingContext_s008e_8080();            // 0x008e8620
-    char FlushAll(void *pEntry);   // 0x008ee4a0
     float mX530;                             // +0x530
     float mY534;                             // +0x534
     float mX538;                             // +0x538
@@ -1735,7 +1733,7 @@ struct il2c_vc0 {
     virtual void s1();
     virtual void s2(int);
 };
-struct WStr_s0042_92a0 { void FUN_00429580(unsigned int, unsigned int); };
+struct WStr_s0042_92a0 { WStr_s0042_92a0* Append(const unsigned short* first, const unsigned short* last); };
 struct C_00fc7e50 { int FUN_00fc7e50(); };
 
 // @ 0x008e49e0
@@ -1786,7 +1784,7 @@ extern "C" int __fastcall FUN_008e49e0(char* self, int edx_unused, int a4)
                 t10 = (int)(t1023 << (int)1);
                 t1024 = (int)(t1022 + t10);
                 t1025 = (int)(t1007);
-                ((WStr_s0042_92a0*)(t1025))->FUN_00429580((unsigned int)(t1022), (unsigned int)(t1024));
+                ((WStr_s0042_92a0*)(t1025))->Append((const unsigned short*)(t1022), (const unsigned short*)(t1024));
             }
         }
         t1029 = (int)(*(int*)((char*)(t1006) + 4));
@@ -1917,7 +1915,7 @@ void EA::XHTML::Layout::AnonymousBox_s008e_8080::Render(RenderingContext_s008e_8
     for (ItemList_s008e_8080::iterator it = mChildItems.begin(); it != mChildItems.end(); ++it)
         it.mpNode->Render(ctx);
 
-    ctx.EndContent();
+    ((RenderingContext*)&ctx)->Reset();
     ctx.mYPos = -10.0f;
 }
 
@@ -1933,7 +1931,7 @@ bool EA::XHTML::Layout::AnonymousBox_s008e_8080::Pick(PickingContext_s008e_8080&
             if (it.mpNode->Pick(ctx, pEntry))
                 return true;
         }
-        if (ctx.FlushAll(pEntry))
+        if (((PickingContext*)&ctx)->FlushAll(pEntry))
             return true;
     }
     return false;

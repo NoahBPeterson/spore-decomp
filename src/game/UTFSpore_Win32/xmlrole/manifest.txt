@@ -25,12 +25,12 @@
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?entity0@@YAHPAHH@Z  0090c0a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?attlist1@@YAHPAHH@Z  0090c100  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?attlist0@@YAHPAHH@Z  0090c1f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/xmlrole.cpp  _FUN_0090c240  0090c240  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/xmlrole.cpp  ?internalSubset@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090c240  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?externalSubset@@YAHPAHHPBD10@Z  0090c4e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?XmlPrologStateInitExternalEntity@@YAXPAH@Z  0090c510  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?doctype1@@YAHPAHHPBD10@Z  0090c5b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?prolog1@@YAHPAHHPBD10@Z  0090c700  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/xmlrole.cpp  _FUN_0090b400  0090b400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/xmlrole.cpp  _element5  0090b400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?entity4@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090b900  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?attlist6@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090bb20  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?entity1@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090bc10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
@@ -38,4 +38,4 @@
 ../src/game/UTFSpore_Win32/xmlrole.cpp  _FUN_0090c1a0  0090c1a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?condSect0@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090c3d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/xmlrole.cpp  ?doctype4@@YAHPAUprolog_state@@HPBD1PBUencoding@@@Z  0090c480  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/UTFSpore_Win32/xmlrole.cpp  _FUN_0090c6b0  0090c6b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/xmlrole.cpp  _doctype0  0090c6b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

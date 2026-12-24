@@ -1,0 +1,4 @@
+0164cf5c g_spLayoutManager
+0166ae74 g_pFontMgr
+0166f118 gpAudioSystem
+0169dca8 g_sInstance

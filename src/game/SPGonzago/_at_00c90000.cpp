@@ -363,11 +363,10 @@ virtual void d18();
 virtual void d1c();
     virtual void* GetStream();                                   // +0x20
 };
-struct cVarListSerializer_s00c9_afb0 {
-    cVarListSerializer_s00c9_afb0(void* owner, void* props, int id);        // 0x00692f90
-    char mData[0xa14];
-};
-void  __cdecl WriteUint32(void* stream, uint32_t* value, int count, int flag);  // 0x0093aa70
+namespace EA { namespace IO {
+class IStream;
+bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian);  // 0x0093aa70
+} }
 namespace SP {
 class cTribe_s00c9_afb0 { public:
     static uint32_t SetupHotSpot(const Vector3& dir, int force = 0);  // 0x00c9afb0 (SP::cTribe::SetupHotSpot)
@@ -420,7 +419,7 @@ void cTribeFoodMat::SetOwner(void* owner)
 
 static inline void WriteUint32Value(void* stream, uint32_t value)
 {
-    WriteUint32(stream, &value, 1, 0);
+    EA::IO::WriteUint32((EA::IO::IStream*)stream, &value, 1, 0);
 }
 
 // @ 0x00c9bc00
@@ -432,8 +431,8 @@ bool cTribeFoodMat::Write(void* io)
         ok = true;
     else
         ok = false;
-    cVarListSerializer_s00c9_afb0 ser(this, &g_TribeFoodProps, 0x1a80d26);
-    bool result = ok && ((SP::cVarListSerializer*)&ser)->Serialize((*(SP::cIObjectDatabaseOStream*)(io)));
+    SP::cVarListSerializer ser(this, (SP::cDataSerializerGeneric*)&g_TribeFoodProps, 0x1a80d26);
+    bool result = ok && ser.Serialize((*(SP::cIObjectDatabaseOStream*)(io)));
     return result;
 }
 

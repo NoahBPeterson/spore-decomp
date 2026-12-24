@@ -8,7 +8,7 @@
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009a37a0@@YAHH@Z  009a37a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009a37e0@@YAHH@Z  009a37e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?f@S9a3820@@QAEPAHPAHPAI@Z  009a3820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?f@S9a3890@@QAEPAXPAH@Z  009a3890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?DoCreateNode@AnimTree@@QAEPAUAnimNode@@ABUAnimKey@@@Z  009a3890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  _FUN_009a38f0  009a38f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?f@S9a3a10@@QAEXPAHHPAID@Z  009a3a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?DoInsertValue@AnimTree@@QAE?AUInsertResult@1@ABUAnimKey@@UAnimUnique@@@Z  009a3b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
