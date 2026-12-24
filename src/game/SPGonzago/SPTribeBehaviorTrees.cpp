@@ -506,6 +506,9 @@ struct cGameBundleContainer_s00cee540 { cGameBundle_s00cee540* FUN_00cee540(cSPV
 struct EngSub34 { float GetTotalAmount() const; };  // 0x00cee380
 }
 struct V_00d01790 { void f(unsigned int); };  // 0x00d01790
+struct cVec3 { float x, y, z; };
+struct cQuat;
+namespace mig59acb0 { namespace port59aed0 { cVec3 Rotate(cVec3 const&, cQuat const&); } }  // 0x0059aed0
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }  // 0x01601760
 using SP::sMathRandom;
 unsigned __int64 FUN_00da6090_s00da_5900(unsigned int);  // 0x00da6090
@@ -2992,7 +2995,7 @@ struct TreeVec {                                                  // eastl::vect
     uint32_t mOverflow;                                           // +0x14 (written by the fixed vector only)
 
     int size() const { return (int)(mpEnd - mpBegin); }
-    void FUN_00d01790(unsigned int n);                            // 0x00d01790 (reserve)
+    __forceinline void Reserve(unsigned int n) { ((::V_00d01790*)this)->f(n); }  // 0x00d01790
     __forceinline void Swap(TreeVec& other) { ((::EastlIntVector*)this)->swap(*(::EastlIntVector*)&other); }  // 0x00ebf480
 };
 template <int N> struct FixedTreeVec : TreeVec {                  // eastl::fixed_vector<cFruit*, N>
@@ -4724,6 +4727,7 @@ struct Mgr {
     GC*  __thiscall GetContainer();                    // 0x00ac79d0
     void __thiscall FUN_00ac7de0(void* a, void* b);    // 0x00ac7de0
     void __thiscall FUN_00ac7ab0(float f, void* a, int b);  // 0x00ac7ab0
+    void QueryTrees(float* pPos, void** ppVec, unsigned int mask, float radius, int sort, float* pSortPos, int needFruit);  // 0x00b0a0c0
     void*    mp20[8];
 };
 struct Tribe_s00db_10d0;
@@ -8680,6 +8684,7 @@ static __forceinline float CitizenDistanceSquared(const Vec3& a, const Vec3& b)
     float dz = a.z - b.z;
     return dz * dz + dy * dy + dx * dx;
 }
+// The two sums differ only in the order of the additions, which is the order retail uses in each branch.
 // @ 0x00da9600
 // SP::TRIBE_AREA_INTRUDERS_Decide: tells the tribe about the first foreign creature seen inside its territory.
 float __cdecl TRIBE_AREA_INTRUDERS_Decide(void* pCreature)
@@ -10306,7 +10311,7 @@ bool CHIEFTAIN_TOOL_INSPECT_Tick(cSPCreatureCitizen_s00da_cd40* pSelf, int, int,
 {
     cSPCreatureCitizen_s00da_cd40* pCitizen = pSelf;
     cTribe* pTribe = ((cSPCreatureCitizen*)pCitizen)->GetTribe();
-    TribeTool* pTribeTool = (TribeTool*)pTribe->GetToolOfType((eTribeToolType)pState->mToolType);
+    TribeTool* pTribeTool = (TribeTool*)((::cTribe*)pTribe)->GetToolOfType(pState->mToolType);
     if (!pTribeTool)
         return false;
     if (((Citizen_s00bf_3a90*)pTribeTool)->FUN_00bf3a90() > 0)
@@ -10360,7 +10365,7 @@ bool CHIEFTAIN_TOOL_INSPECT_Tick(cSPCreatureCitizen_s00da_cd40* pSelf, int, int,
 
 namespace SP {
 extern const cSPVector3 g_169f408_s00da_d0c0;                // 0x0169f408
-ComponentVector3 FUN_0059aed0(const cSPVector3& v, const Quat& rotation);   // 0x0059aed0
+typedef ComponentVector3 (__cdecl* RotateFn)(const cSPVector3& v, const Quat& rotation);   // 0x0059aed0
 // @ 0x00dad0c0
 bool IDLE_VIGNETTE_Activate(cSPCreatureCitizen_s00da_cd40* c, int, int, int, int, int, VignetteMem* mem)
 {
@@ -10390,7 +10395,7 @@ bool IDLE_VIGNETTE_Activate(cSPCreatureCitizen_s00da_cd40* c, int, int, int, int
 
         Quat orientation;
         planet->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)&orientation, (const ::Vec3*)&surface);
-        cSPVector3 direction = FUN_0059aed0(g_169f408_s00da_d0c0, orientation);
+        cSPVector3 direction = ((RotateFn)&::mig59acb0::port59aed0::Rotate)(g_169f408_s00da_d0c0, orientation);
         state->mHandle = ((SimClass*)CinematicManager())->CreateEntryCopy(
             (Sub const*)def, (V3_s00bc_6360 const*)&surface, (V3_s00bc_6360 const*)&direction);
         state->mTimer = 20.0f;
@@ -15913,19 +15918,14 @@ bool TRIBE_HEAL_OTHER_Tick(cSPCreatureCitizen_s00db_9380* c, int, int, int, int,
 }
 }  // namespace SP
 
-struct FruitQuery {
-    void FUN_00b0a0c0(const cSPVector3* pPos, SP::TreeVec* pTrees, uint32_t mask, float radius, int sort, float* pSortPos,
-                      int needFruit);                             // 0x00b0a0c0 (Mgr::QueryTrees)
-};
-
 // @ 0x00db9f60
 namespace SP {
 void FUN_00db9f60(cHealActionState* pState, const cSPVector3* pPos)
 {
     FixedTreeVec<256> found;
     const cHealTuningRecord* pTuning = pState->mpTuning;
-    ((FruitQuery*)SP::FruitManager())->FUN_00b0a0c0(pPos, &found, 6, pTuning->mHoldDistance, 0, 0, 0);
-    pState->mTrees.FUN_00d01790(found.size());
+    ((::Mgr*)SP::FruitManager())->QueryTrees((float*)pPos, (void**)&found, 6, pTuning->mHoldDistance, 0, 0, 0);
+    pState->mTrees.Reserve(found.size());
     pState->mTrees.Swap(found);
 }
 }  // namespace SP
