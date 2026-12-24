@@ -7667,9 +7667,10 @@ bool IWinGridIface::ClearCell(int col, int row)
 
     EA::UTFWinControls::CellData_s0097_5ea0* cell;
     if (mCells.RemoveCell(col, row, &cell)) {
-        GridOf(this)->DisposeOfCellData(col, row, cell, true);
-        mbDirty = true;
-        ((IWindowSub*)((char*)GridOf(this) + 4))->SetFlag(8, 1);
+        WinGrid_s0097_5ea0* grid = GridOf(this);
+        grid->DisposeOfCellData(col, row, cell, true);
+        grid->mIface.mbDirty = true;
+        grid->mWindow.SetFlag(8, 1);
         bInvalidate = true;
     } else {
         bResult = false;

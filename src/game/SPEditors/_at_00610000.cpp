@@ -1314,6 +1314,7 @@ struct cAssetDirectory_s0061_4050 {
 struct cPollinator_s0061_4050 {
     char pad[0x58];
     cAssetDirectory_s0061_4050* mpAssetDirectory;
+    cAssetDirectory_s0061_4050* GetAssetDirectory() { return mpAssetDirectory; }
 };
 cPollinator_s0061_4050* GetPollinator();   // 0x0067cb30
 
@@ -1456,12 +1457,12 @@ struct sListObj {
     char pad2[0xe8 - 0x20]; bool ready;
 };
 struct sListOwner { char pad[8]; struct Holder { char pad[0x60]; } holder; };
-struct sAssetRecord { char pad[0x10]; uint32_t lo; uint32_t hi; };
+struct sAssetRecord { char pad[0x10]; u64 mId; };
 struct sAssetList {
     int Count();   // 0x00612a50
     sAssetRecord* mpFirst;
 };
-struct sReply { bool ok; uint32_t pad; uint32_t lo, hi; };
+struct sReply { bool mbKnown; u64 mId; };
 
 extern "C" __declspec(dllimport) int __cdecl sscanf(const char*, const char*, ...);
 
@@ -1471,30 +1472,31 @@ bool cAssetCache::HandleMessage(uint32_t id, void* msg)
     switch (id) {
     case 0x1dd7bda9: {
         sListMsg* m = (sListMsg*)msg;
-        bool b = m->kind == 1;
+        const bool b = m->kind == 1;
         IMsgObj* mo = m->obj;
         if (mo && mo->GetTypeID() == 0x86080586) {
             sListObj* o = (sListObj*)m->obj;
             if (o->count == 3 && o->ready) {
-                u64 v;
-                if (sscanf(o->idText, "%I64u", &v)) {
-                    uint32_t lo = (uint32_t)v;
-                    sReply r;
+                const char* const pText = o->idText;
+                u64 parsed;
+                if (sscanf(pText, "%I64u", &parsed)) {
+                    sReply reply;
+                    u64 assetId;
                     if (b) {
-                        uint32_t hi = (uint32_t)(v >> 32);
+                        assetId = parsed;
                         sAssetList* l = (sAssetList*)(*(char**)((char*)o + 8) + 0x60);
-                        if (l->Count() == 1 && l->mpFirst->lo == lo && l->mpFirst->hi == hi) {
-                            r.ok = true;
-                            r.lo = lo;
-                            r.hi = hi;
-                            SP::MessageServer()->MessageSend(0x9818ab6c, &r, 0);
+                        if (l->Count() == 1 && l->mpFirst->mId == assetId) {
+                            reply.mbKnown = true;
+                            reply.mId = assetId;
+                            SP::MessageServer()->MessageSend(0x9818ab6c, &reply, 0);
                             return false;
                         }
+                    } else {
+                        assetId = parsed;
                     }
-                    r.ok = false;
-                    r.lo = lo;
-                    r.hi = (uint32_t)(v >> 32);
-                    SP::MessageServer()->MessageSend(0x9818ab6c, &r, 0);
+                    reply.mbKnown = false;
+                    reply.mId = assetId;
+                    SP::MessageServer()->MessageSend(0x9818ab6c, &reply, 0);
                 }
             }
         }
@@ -1502,9 +1504,12 @@ bool cAssetCache::HandleMessage(uint32_t id, void* msg)
     }
     case 0x4249453: {
         sAssetIdMsg* m = (sAssetIdMsg*)msg;
-        ResourceKey key = { m->c, m->a, m->b };
+        ResourceKey key;
+        key.typeID = m->a;
+        key.groupID = m->b;
+        key.instanceID = m->c;
         u64 sid = (u64)-1;
-        if (GetPollinator()->mpAssetDirectory->GetServerId(&key, &sid, true))
+        if (GetPollinator()->GetAssetDirectory()->GetServerId(&key, &sid, true))
             RemoveAsset(sid);
         break;
     }

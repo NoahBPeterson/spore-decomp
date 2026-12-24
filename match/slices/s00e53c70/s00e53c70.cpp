@@ -155,22 +155,23 @@ struct cCellManager18 {
 };
 
 // @ 0x00e53c70
+static inline cCellManager18* Mgr_00e53c70() { return (cCellManager18*)g_16b3c04; }
+static inline cCellUI18* UI_00e53c70() { return (cCellUI18*)g_16b3c0c; }
 bool FUN_00e53c70(float f) {
-  cCellManager18* mgr = (cCellManager18*)g_16b3c04;
-  cCell18* c = (cCell18*)CellById(mgr->mMissionCellId);
+  cCellManager18* mgr = Mgr_00e53c70();
+  int id = mgr->mMissionCellId;
+  cCellLookup18* __restrict pool = (cCellLookup18*)((char*)mgr + 0x1c);
+  cCell18* c = (cCell18*)pool->Get(id);
   if (!c) return false;
   FUN_00e82690(0x8a4d210e, 1.0f);
   c->mbFlag17c = 1; c->mbFlag17b = 1; c->mbFlag17f = 1;
   c->mbFlag178 = 1; c->mbFlag17a = 1; c->mbFlag17e = 1;
   c->mbFlag188 = 1; c->mbFlag16c = 1; c->mbFlag189 = 1;
   if (f > 0.0f) c->mMedalState = 0x44;
-  cCellUI18* ui = (cCellUI18*)g_16b3c0c;
-  ui->mbActive = 1;
-  ui->mCenter.x = c->mCenter.x;
-  ui->mCenter.y = c->mCenter.y;
-  ui->mCenter.z = c->mCenter.z;
-  ui->mRadius = 3.0f;
-  mgr->mbMissionStarted = 1;
+  UI_00e53c70()->mbActive = 1;
+  UI_00e53c70()->mCenter = c->mCenter;
+  UI_00e53c70()->mRadius = 3.0f;
+  Mgr_00e53c70()->mbMissionStarted = 1;
   return true;
 }
 

@@ -25,3 +25,4 @@
 ../src/game/SPEditors/_at_00610000.cpp  ?Init@cAssetCache@mig_00614050@@QAEXPAUcPollinator_s0061_4050@2@@Z  006145d0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?GetSupportedTypes@cPropertyListFactory@mig_00612270@@UBEHPAII@Z  00612a20  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00610000.cpp  ?TrimLeft@String8@Pollen@SP@@QAEXXZ  0061eba0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00610000.cpp  ?HandleMessage@cAssetCache@mig_00614050@@QAE_NIPAX@Z  006146c0  /O2 /MD /Gy /TP /Isrc/game/include
