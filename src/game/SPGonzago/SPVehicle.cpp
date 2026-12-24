@@ -1069,7 +1069,7 @@ struct PathSolver {
     bool  Solve(PathRequest* p);       // 0x00ca1310
     void  FUN_00ca1c60(PathSplineData* p);                         // 0x00ca1c60
     void  Evaluate(PathSegment* seg, float t, RwVector3* pos, RwVector3* out); // 0x00ca1dc0
-    RwVector3* FUN_00ca1210(RwVector3* out, const PathSegment* seg, float angle); // 0x00ca1210
+    RwVector3 FUN_00ca1210(const PathSegment* seg, float angle); // 0x00ca1210
 };
 RwVector3* FUN_0059aed0(RwVector3* out, const RwVector3* v, const void* orient);              // 0x0059aed0
 bool FUN_0059ab70(const RwVector3* v);                                              // 0x0059ab70
@@ -5067,20 +5067,31 @@ __declspec(noinline) float PathSolver::WrapAngle(float a)
 }
 
 // @ 0x00ca1210
-void __stdcall FUN_00ca1210(float* out, void* obj, float t)
+RwVector3 PathSolver::FUN_00ca1210(const PathSegment* seg, float angle)
 {
-    float f = gQuarterSineScale * t + kFloatRoundMagic;
-    unsigned ecx = (unsigned&)f;
-    unsigned j = (ecx & 0xf) * 2;
-    float t0 = gSinCosTable[j];
-    float t1 = gSinCosTable[j + 1];
-    float tt = t - (float)(int)(ecx + 0xb4c00000) * gQuarterSineStep;
-    float* o = (float*)obj;
-    float c0 = (t1 - (t0 * tt) * DAT_01471064) * tt + t0;
-    float c1 = t1 - ((t1 * tt) * DAT_01471064 + t0) * tt;
-    out[0] = o[0x80 / 4] * c1 + o[0x8c / 4] * c0;
-    out[1] = o[0x84 / 4] * c1 + o[0x90 / 4] * c0;
-    out[2] = o[0x88 / 4] * c1 + o[0x94 / 4] * c0;
+    float rounded = angle * gQuarterSineScale + kFloatRoundMagic;
+    unsigned steps = (unsigned&)rounded;
+    unsigned entry = (steps & 0xf) * 2;
+    float rest = angle - (float)((int)steps - 0x4b400000) * gQuarterSineStep;
+    float s0 = gSinCosTable[entry];
+    float c0 = gSinCosTable[entry + 1];
+    float halfSin = (s0 * rest) * DAT_01471064;
+    float s = (c0 - halfSin) * rest + s0;
+    float halfCos = (c0 * rest) * DAT_01471064;
+    float c = c0 - (halfCos + s0) * rest;
+    RwVector3 v;
+    v.x = seg->mBasisV.x * s;
+    v.y = seg->mBasisV.y * s;
+    v.z = seg->mBasisV.z * s;
+    RwVector3 u;
+    u.x = seg->mBasisU.x * c;
+    u.y = seg->mBasisU.y * c;
+    u.z = seg->mBasisU.z * c;
+    RwVector3 facing;
+    facing.x = u.x + v.x;
+    facing.y = u.y + v.y;
+    facing.z = u.z + v.z;
+    return facing;
 }
 
 // @ 0x00ca1310
@@ -5346,9 +5357,7 @@ void PathSolver::Evaluate(PathSegment* seg, float t, RwVector3* pos, RwVector3* 
     pos->y = (pos->y * inv) * height;
     pos->z = (pos->z * inv) * height;
 
-    RwVector3 tmp;
-    RwVector3* v = FUN_00ca1210(&tmp, seg, t);
-    *out = *v;
+    *out = FUN_00ca1210(seg, t);
 }
 
 // @ 0x00ca2370

@@ -124,3 +124,4 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?NextSegment@cPathLocomotion_s00ca_8710@@QAE_NXZ  00ca2370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?UpdateClosest@@YAXPAPAURefCounted@@00UVec4@@@Z  00ca89b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9f7c0@CStub@@QAEXXZ  00c9f7c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca1210@PathSolver@@QAE?AV?$Vector3Template@M$0A@@fpu@math@rw@@PBUPathSegment@@M@Z  00ca1210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
