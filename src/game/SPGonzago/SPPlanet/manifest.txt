@@ -193,3 +193,4 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?SimCivObject_Func704a0@@YA_NPAUSimCivObject_c7@@UResourceKey@@M@Z  00c704a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?SimCivObject_Func705c0@@YAHPAUSimCivObject_c7@@H@Z  00c705c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?cFruitGroup_Ctor@@YIPAXPAUcFruitGroup@@@Z  00b02ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c73520@PlanetCls@@QAEPAPAXPAPAX@Z  00c73520  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

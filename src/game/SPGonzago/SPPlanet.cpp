@@ -11157,21 +11157,19 @@ void** PlanetCls::FUN_00c73520(void** out)
 {
     out[0] = 0; out[1] = 0; out[2] = 0;
     ComCtxRef* p = mPData;
-    int n = (int*)p->mCivVec.end - (int*)p->mCivVec.begin;
-    if (n > 0) {
-        for (int i = 0; i < n; ++i) {
-            void* civ = ((void**)p->mCivVec.begin)[i];
-            PtrPair* cities = (PtrPair*)((CivData_005c65e0*)civ)->GetCities();
-            int m = cities->end - cities->begin;
-            for (int j = 0; j < m; ++j) {
-                int* src = cities->begin + j;
-                if (out[1] < out[2]) {
-                    int* d = (int*)out[1];
-                    out[1] = d + 1;
-                    if (d) *d = *src;
-                } else {
-                    ((VecH_00b96600*)out)->Push(out[1], src);
-                }
+
+    for (int i = 0, n = (int*)p->mCivVec.end - (int*)p->mCivVec.begin; i < n; ++i) {
+        void*& civ = ((void**)p->mCivVec.begin)[i];
+        PtrPair* cities = (PtrPair*)((CivData_005c65e0*)civ)->GetCities();
+        int m = cities->end - cities->begin;
+        for (int j = 0; j < m; ++j) {
+            int* src = cities->begin + j;
+            if (out[1] < out[2]) {
+                int* d = (int*)out[1];
+                out[1] = d + 1;
+                if (d) *d = *src;
+            } else {
+                ((VecH_00b96600*)out)->Push(out[1], src);
             }
         }
     }
