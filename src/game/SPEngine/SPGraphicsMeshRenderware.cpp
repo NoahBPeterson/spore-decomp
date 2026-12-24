@@ -2502,23 +2502,30 @@ struct SectionVec {
     SectionVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     void PushDefault();  // 0x00475430
 };
+struct AtomicCount_0072d5a0 {
+    volatile long mnValue;
+    long Increment() { return _InterlockedIncrement(&mnValue); }
+    long Decrement() { return _InterlockedDecrement(&mnValue); }
+    void Set(long value) { _InterlockedExchange(&mnValue, value); }
+};
 struct GmeRefCount_0072d5a0 {
     virtual ~GmeRefCount_0072d5a0() {}
-    volatile long mRef;
-    GmeRefCount_0072d5a0() { _InterlockedExchange(&mRef, 0); }
+    AtomicCount_0072d5a0 mRef;
+    GmeRefCount_0072d5a0() { mRef.Set(0); }
 };
 struct GmeModel_0072d5a0 : GmeRefCount_0072d5a0 {
     Elem32Vec mElems;      // +0x08
     SectionVec mSections;  // +0x1c
     Elem20Vec mRanges;     // +0x30
     U32Vec mSpare;         // +0x44
-    void AddRef() { _InterlockedExchangeAdd(&mRef, 1); }
+    void AddRef() { mRef.Increment(); }
     void Release()
     {
-        if (_InterlockedDecrement(&mRef) == 0) {
-            _InterlockedExchange(&mRef, 1);
-            delete this;
-        }
+        const long count = mRef.Decrement();
+        if (count != 0)
+            return;
+        mRef.Set(1);
+        delete this;
     }
 };
 struct GmePtr {
@@ -2526,27 +2533,72 @@ struct GmePtr {
     GmePtr(GmeModel_0072d5a0* p) : mp(p) { if (mp) mp->AddRef(); }
     GmePtr(const GmePtr& x) : mp(x.mp) { if (mp) mp->AddRef(); }
     ~GmePtr() { if (mp) mp->Release(); }
+    GmePtr& operator=(const GmePtr& x)
+    {
+        GmeModel_0072d5a0* const object = x.mp;
+        if (object != mp) {
+            GmeModel_0072d5a0* const old = mp;
+            if (object)
+                object->AddRef();
+            mp = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    static void* operator new(size_t, void* place) { return place; }
+    static void operator delete(void*, void*) {}
 };
 struct GmePtrVec {
     GmePtr* mpBegin;
     GmePtr* mpEnd;
     GmePtr* mpCapacity;
+    int mAllocator[2];
     GmePtrVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~GmePtrVec();                                      // 0x0041eb80
-    void DoInsertValue(GmePtr* pos, const GmePtr& v);  // 0x00424430
-    void push_back(const GmePtr& v)
+    void push_back(const GmePtr& value)
     {
-        if (mpEnd < mpCapacity) {
-            ::new ((void*)mpEnd) GmePtr(v);
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) GmePtr(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    // eastl::vector::DoInsertValue. Its body is visible so that the compiler knows it does not keep the address of `value`.
+    __declspec(noinline) void DoInsertValue(GmePtr* position, const GmePtr& value)   // 0x00424430
+    {
+        if (mpEnd != mpCapacity) {
+            const GmePtr* source = &value;
+            if (source >= position && source < mpEnd)
+                ++source;
+            new (mpEnd) GmePtr(*(mpEnd - 1));
+            for (GmePtr* p = mpEnd - 1; p != position; --p)
+                *p = *(p - 1);
+            *position = *source;
             ++mpEnd;
-        } else
-            DoInsertValue(mpEnd, v);
+        } else {
+            const unsigned int size = (unsigned int)(mpEnd - mpBegin);
+            const unsigned int capacity = size ? size * 2 : 1;
+            GmePtr* const data = (GmePtr*)EA_New(capacity * sizeof(GmePtr), "Graphics", 0, 0, 0, 0);
+            GmePtr* end = data;
+            for (GmePtr* p = mpBegin; p != position; ++p, ++end)
+                new (end) GmePtr(*p);
+            new (end) GmePtr(value);
+            ++end;
+            for (GmePtr* p = position; p != mpEnd; ++p, ++end)
+                new (end) GmePtr(*p);
+            for (GmePtr* p = mpBegin; p != mpEnd; ++p)
+                p->~GmePtr();
+            operator delete[](mpBegin);
+            mpBegin = data;
+            mpEnd = end;
+            mpCapacity = data + capacity;
+        }
     }
 };
 int FUN_0072c270(GmePtrVec* meshes, void* extent, void* arr, void* leaf, void* kd);
 
 // @ 0x0072d5a0
-extern "C" int __cdecl FUN_0072d5a0(GmeModel_0072d5a0* obj, void* extent, void* arr, void* leaf, void* kd)
+int __cdecl FUN_0072d5a0(GmeModel_0072d5a0* obj, void* extent, void* arr, void* leaf, void* kd)
 {
     GmePtrVec meshes;
     meshes.push_back(GmePtr(obj));

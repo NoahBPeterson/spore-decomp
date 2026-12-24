@@ -1564,52 +1564,6 @@ void __fastcall Dtor2f70(cEffectsResources_s006f2f70* this_)
     BaseDtor2f70(this_);
 }
 
-// @ 0x006f3030
-struct IRefCounted_s006f3030 {
-    virtual void Destroy(int flags);   // +0x00
-    virtual void Release();            // +0x04
-};
-struct cEffectsResources_s006f3030 {
-    void*  mpVtbl;                     // +0x00
-    char   pad04[0x40];                // +0x04
-    void*  mpSecA;                     // +0x44
-    long   mRefCount;                  // +0x48
-    void*  mpSecB;                     // +0x4c
-    char   pad50[0x0c];                // +0x50
-    IRefCounted_s006f3030* mp5c;       // +0x5c
-    void*  mp60;                       // +0x60
-    char   pad64[0x10];                // +0x64
-    void*  mp74;                       // +0x74
-    char   pad78[0x10];                // +0x78
-    HtTable_s006f2fb0 mTableC;         // +0x88
-    char   pad98[0x10];                // +0x98
-    HtTable_s006f2fb0 mTableD;         // +0xa8
-};
-extern void* g_derivedVtable[];   // 0x0140b638
-extern void* g_secVtableA[];      // 0x0140b630
-extern void* g_secVtableB[];      // 0x0140b62c
-void __fastcall Dtor3030(cEffectsResources_s006f3030* this_)
-{
-    this_->mpVtbl = g_derivedVtable;
-    this_->mpSecA = g_secVtableA;
-    this_->mpSecB = g_secVtableB;
-    FreeChainsB(this_->mTableD.mBuckets, this_->mTableD.mBucketCount);
-    this_->mTableD.mElementCount = 0;
-    if (this_->mTableD.mBucketCount > 1)
-        EASTL_allocator_deallocate(this_->mTableD.mBuckets);
-    FreeChainsC(this_->mTableC.mBuckets, this_->mTableC.mBucketCount);
-    this_->mTableC.mElementCount = 0;
-    if (this_->mTableC.mBucketCount > 1)
-        EASTL_allocator_deallocate(this_->mTableC.mBuckets);
-    if (this_->mp74 && *(int*)((char*)this_->mp74 - 4) != 0)
-        EASTL_allocator_deallocate(this_->mp74);
-    if (this_->mp60 && *(int*)((char*)this_->mp60 - 4) != 0)
-        EASTL_allocator_deallocate(this_->mp60);
-    if (this_->mp5c)
-        this_->mp5c->Release();
-    this_->mpSecA = g_abilityVtable;
-    BaseDtor2f70(this_);
-}
 
 // @ 0x006f2fb0
 cResourcesBase_s006f2fb0::cResourcesBase_s006f2fb0()
@@ -1626,20 +1580,32 @@ struct EffAbilityBase_31b0 {                 // +0x44
 struct EffRefIface_31b0 {                    // +0x4c
     virtual void AddRef();
 };
+struct EffResource_31b0 {
+    virtual void AddRef();
+    virtual void Release();
+};
 struct EffRefPtr_31b0 {                      // +0x5c
-    void* mp;
+    EffResource_31b0* mp;
     EffRefPtr_31b0() : mp(0) {}
-    ~EffRefPtr_31b0();                       // 0x007a9610
+    ~EffRefPtr_31b0() { if (mp) mp->Release(); }
 };
 struct EffVecA_31b0 {                        // +0x60
     void* mpBegin; void* mpEnd; void* mpCap; unsigned mAlloc[2];
     EffVecA_31b0() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    ~EffVecA_31b0();                         // 0x007a41a0
+    ~EffVecA_31b0()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            EASTL_allocator_deallocate(mpBegin);
+    }
 };
 struct EffVecB_31b0 {                        // +0x74
     void* mpBegin; void* mpEnd; void* mpCap; unsigned mAlloc[2];
     EffVecB_31b0() : mpBegin(0), mpEnd(0), mpCap(0) {}
-    ~EffVecB_31b0();                         // 0x004e1bf0
+    ~EffVecB_31b0()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            EASTL_allocator_deallocate(mpBegin);
+    }
 };
 struct EffRehashPolicy_31b0 {
     float mMaxLoadFactor;
@@ -1665,7 +1631,16 @@ struct EffHashC_31b0 {                       // +0x88
             Rehash(nBucketCount);
         }
     }
-    ~EffHashC_31b0();                        // 0x006f2f80
+    ~EffHashC_31b0()
+    {
+        FreeNodes(mpBuckets, mnBucketCount);
+        const unsigned count = mnBucketCount;
+        mnElementCount = 0;
+        void** const buckets = mpBuckets;
+        if (count > 1)
+            EASTL_allocator_deallocate(buckets);
+    }
+    void FreeNodes(void** buckets, unsigned count);   // 0x006f2430
     void Rehash(unsigned n);
 };
 struct EffHashD_31b0 {                       // +0xa8
@@ -1686,10 +1661,22 @@ struct EffHashD_31b0 {                       // +0xa8
             Rehash(nBucketCount);
         }
     }
-    ~EffHashD_31b0();
+    ~EffHashD_31b0()
+    {
+        FreeNodes(mpBuckets, mnBucketCount);
+        const unsigned count = mnBucketCount;
+        mnElementCount = 0;
+        void** const buckets = mpBuckets;
+        if (count > 1)
+            EASTL_allocator_deallocate(buckets);
+    }
+    void FreeNodes(void** buckets, unsigned count);   // 0x006f22c0
     void Rehash(unsigned n);
 };
-struct cEffectsResources31b0 : cResourcesBase_s006f2fb0, EffAbilityBase_31b0, EffRefIface_31b0 {
+// The two bases together; its destructor on its own is 0x006f2f70.
+struct EffCountedResources_31b0 : cResourcesBase_s006f2fb0, EffAbilityBase_31b0 {
+};
+struct cEffectsResources31b0 : EffCountedResources_31b0, EffRefIface_31b0 {
     void*           mp50;        // +0x50
     void*           mp54;        // +0x54
     void*           mp58;        // +0x58
@@ -1701,7 +1688,13 @@ struct cEffectsResources31b0 : cResourcesBase_s006f2fb0, EffAbilityBase_31b0, Ef
 
     cEffectsResources31b0();
     virtual void AddRef();
+    ~cEffectsResources31b0();
 };
+
+// @ 0x006f3030
+cEffectsResources31b0::~cEffectsResources31b0()
+{
+}
 
 // @ 0x006f31b0
 cEffectsResources31b0::cEffectsResources31b0()

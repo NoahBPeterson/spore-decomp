@@ -19,3 +19,4 @@
 ../src/game/SPEngine/_at_00700000.cpp  ?FUN_00704890@@YG_NHH@Z  00704890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ??4Ctx30@@QAEAAU0@ABU0@@Z  00705030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00700000.cpp  ?F@W4f60@@QAE_NPAUIVt@@PAPAXHH@Z  00704f60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00700000.cpp  ?Clear@cCellList@@QAEXXZ  007006d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

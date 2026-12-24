@@ -298,6 +298,7 @@ virtual void v8();
 virtual void v9();
   virtual void* m10(unsigned int id);   // +0x28
 };
+struct RegionInfo;
 struct IVtA8 {
 virtual void v00();
 virtual void v01();
@@ -341,7 +342,7 @@ virtual void v38();
 virtual void v39();
 virtual void v40();
 virtual void v41();
-  virtual void* m42(int a, unsigned int b);   // +0xa8
+  virtual RegionInfo* m42(int a, unsigned int b);   // +0xa8
 };
 CB24Base::CB24Base() {
   mpVtbl = (void*)&CB24Base_vtbl;
@@ -477,47 +478,6 @@ extern "C" bool FUN_00756790(cJobRef* out, void* b, int c, void* d) throw(...)
   return r;
 }
 
-// @ 0x00756860
-extern "C" bool FUN_00756860(RefVector* map, IVtA8* pObj, int param_3, SP::cMeshData* src) throw(...)
-{
-  int idx = SP::FindEltArrayIndex(src, SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDElementClassNA);
-  if (idx < 0) return false;
-  char* rec = (char*)(*(int*)((char*)src + 8)) + idx * 0x20;
-  int f14 = *(int*)(rec + 0x14);
-  uint16_t w1a = *(uint16_t*)(rec + 0x1a);
-  IObject* ref = *(IObject**)(rec + 0x1c);
-  if (ref) ref->AddRef();
-  int n = (*(int*)((char*)src + 0x34) - *(int*)((char*)src + 0x30)) / 0x14;
-  int off = 0;
-  while (n > 0) {
-    uint32_t id = *(uint32_t*)(*(int*)(*(int*)((char*)src + 0x30) + 0x10 + off) * (uint32_t)w1a + (int)f14);
-    IMaterialMgr* mgr = (IMaterialMgr*)SP::MaterialManager();
-    void* r = mgr->m10(id);
-    IObject* st = *(IObject**)((char*)r + 4);
-    if (st != 0 && (*(uint8_t*)((char*)st + 8) & 8) != 0) {
-      void* sd = ((Ext*)st)->FUN_011edcf0(0x20f);
-      if (sd != 0) {
-        void* x = pObj->m42(param_3, *(unsigned int*)sd);
-        void** slot = ((Ext*)map)->FUN_00742f60(sd);
-        void* old = *slot;
-        if (x != old) {
-          if (x) _InterlockedExchangeAdd((volatile long*)((char*)x + 4), 1);
-          *slot = x;
-          if (old) PartRelease((PartHolder*)old);
-        }
-      }
-    }
-    off += 0x14;
-    n--;
-  }
-  if (map->mBegin != map->mEnd) {
-    if (ref) ref->Release();
-    return true;
-  }
-  if (ref) ref->Release();
-  return false;
-}
-
 extern "C" long __cdecl _InterlockedIncrement(long volatile* value);
 extern "C" long __cdecl _InterlockedDecrement(long volatile* value);
 #pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
@@ -527,6 +487,72 @@ struct AtomicCount_00756b50 {
     long Decrement() { return _InterlockedDecrement(&mnValue); }
     void Set(long value) { _InterlockedExchange(&mnValue, value); }
 };
+// What a material region is drawn with: reference-counted.
+struct RegionInfo {
+    virtual ~RegionInfo();
+    AtomicCount_00756b50 mnRefCount;   // +0x04
+    __forceinline void AddRef() { mnRefCount.Increment(); }
+    __forceinline void Release()
+    {
+        const long count = mnRefCount.Decrement();
+        if (count != 0)
+            return;
+        mnRefCount.Set(1);
+        delete this;
+    }
+};
+struct RegionInfoRef {
+    RegionInfo* mpObject;
+    __forceinline RegionInfoRef& operator=(RegionInfo* object)
+    {
+        RegionInfo* const old = mpObject;
+        if (object != old) {
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+inline SP::cEltArrayRef::cEltArrayRef(const SP::cEltArrayRef& other)
+    : mNumElts(other.mNumElts), mData(other.mData), mEltSize(other.mEltSize), mEltStride(other.mEltStride), mDataRC(other.mDataRC)
+{
+}
+struct RegionInfoEntry { unsigned int mRegion; RegionInfoRef mInfo; };
+struct RegionToInfoMap {   // an eastl::vector_map
+    RegionInfoEntry* mpBegin;
+    RegionInfoEntry* mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    RegionInfoRef& operator[](const unsigned int& region);   // 0x00742f60
+};
+
+// The materials used by a mesh, by region (PDB: SP::BuildRegionToInfoMap).
+// @ 0x00756860
+bool BuildRegionToInfoMap(RegionToInfoMap* map, IVtA8* info, int param_3, SP::cMeshData* mesh)
+{
+    const int index = SP::FindEltArrayIndex(mesh, SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDElementClassNA);
+    if (index >= 0) {
+        const SP::cEltArrayRef materialIds(mesh->EltArrayElts(index));
+        const int count = mesh->mPrimitives.size();
+        for (int i = 0; i < count; ++i) {
+            const SP::cMDPrimitive& prim = mesh->mPrimitives[i];
+            const unsigned int id = *(const unsigned int*)materialIds[prim.mSubset];
+            IObject* const material = *(IObject**)((char*)((IMaterialMgr*)SP::MaterialManager())->m10(id) + 4);
+            if (material && (*(unsigned char*)((char*)material + 8) & 8)) {
+                const unsigned int* const region = (const unsigned int*)((Ext*)material)->FUN_011edcf0(0x20f);
+                if (region) {
+                    (*map)[*region] = info->m42(param_3, *region);
+                }
+            }
+        }
+        if (!map->empty())
+            return true;
+    }
+    return false;
+}
+
 struct Mesh_00756b50 {
     virtual ~Mesh_00756b50();
     AtomicCount_00756b50 mnRefCount;   // +0x04

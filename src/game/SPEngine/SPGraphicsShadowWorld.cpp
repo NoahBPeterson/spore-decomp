@@ -45,9 +45,7 @@ extern "C" void  __cdecl DrawFullscreenQuad(void* tex, void* slot, int arg) thro
 extern "C" bool  __cdecl F_6a08b0(void* bag, int id, void* out1, void* out2);           // 0x006a08b0
 extern "C" void  __cdecl GetPropertyAsVector2(void* bag, int id, void* out1) throw(...);                       // 0x006a10c0
 extern "C" void  __cdecl F_40cf10(void* bag, int id, void* out1);                       // 0x0040cf10
-extern "C" void  __cdecl F_11e0b85(void* dst, int size, int count, void* ctor, void* dtor); // 0x011e0b85
 
-extern void* g_15fd918;             // 0x015fd918
 int g_1633c90 = 0;             // 0x01633c90
 extern "C" int g_Unk153a2e8 = 1075847424;             // 0x0153a2e8
 extern "C" int   g_Unk153a2e8;          // 0x0153a2e8
@@ -58,12 +56,7 @@ extern "C" const float DAT_01485720;       // 0x01485720
 extern const float g_13ef61c;       // 0x013ef61c
 extern const float g_13eb1bc;       // 0x013eb1bc
 extern "C" const float k1488874;       // 0x01488874
-extern const float g_140e968;       // 0x0140e968
-extern const float g_140e964;       // 0x0140e964  1/32
-extern "C" const float g_FovToTan;       // 0x0153a108  pi
-extern const float g_13eb95c;       // 0x013eb95c  3.0
-extern const float g_13f8698;       // 0x013f8698  7.0
-extern const float DAT_01471064;       // 0x01471064
+extern "C" float g_FovToTan;             // 0x0153a108  pi (writable in retail)
 float g_140e8f8 = 1.5f;             // 0x0140e8f8
 
 extern unsigned int g_stageFlags;   // 0x016fa3a8
@@ -90,7 +83,6 @@ extern int g_16fa1a0, g_16fa19c, g_16fa1a4;
 extern int g_16fa248, g_16fa244, g_16fa24c;
 extern int g_16fa210, g_16fa20c, g_16fa214;
 
-extern "C" const float g_FovToTan;      // 0x0153a108
 extern const float g_DotToStrength; // 0x0153a2f0
 extern const float g_BiasScale;     // 0x01633bc4
 extern const bool  g_UseViewWindow; // 0x0153a2ec
@@ -267,10 +259,14 @@ struct ShadowWorldEditor {
     unsigned char mFlag478;          // +0x478
 };
 
-struct RenderConvolutionShadow {
-    void**   vftable;                // +0x000
-    int      mRefCount;              // +0x004
-    int      m008;                   // +0x008
+// SP::cILayer as retail has it.
+struct ShadowLayer {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual ~ShadowLayer() {}
+    virtual void DrawLayer(unsigned int, unsigned int, SP::cViewer const *const *const, SP::cRenderStats*) = 0;
+};
+struct RenderConvolutionShadow : ShadowLayer, EA::RefCountTemplate<int> {   // SP::cRenderConvolutionShadow
     cViewer  mViewers[2];            // +0x00c
     ShadowWorld* mShadowWorld;       // +0x2f4
     cViewer  mBasisViewer;           // +0x2f8
@@ -279,6 +275,16 @@ struct RenderConvolutionShadow {
     int      mCounter;               // +0x474
     bool     mDoBlur;                // +0x478
 
+    RenderConvolutionShadow(ShadowWorld* world, int size, bool useConvolution, int numShadowMaps);   // 0x0077f040
+    virtual int AddRef();
+    virtual int Release();
+    virtual void DrawLayer(unsigned int, unsigned int, SP::cViewer const *const *const, SP::cRenderStats*);
+    __forceinline ~RenderConvolutionShadow()
+    {
+        for (int i = 0; i < mNumShadowMaps; ++i)
+            mViewers[i].Shutdown();
+        mBasisViewer.Shutdown();
+    }
     void DrawLayer(int a, int b, int c, void* arg4);
     void BuildBasisMap(int a, int b, void* c);
     void BuildBasisMapHelper(int a, void* b);
@@ -881,84 +887,41 @@ void ShadowEffectsLayer_s0077f020::DrawLayer(unsigned int layer, unsigned int fl
     mLayer->DrawLayer(layer, 0x12, viewers, stats);
 }
 
+extern cSPColorRGBA gClearColor_0153a208;                      // 0x0153a208
+
 // @ 0x0077f040
-ShadowWorldEditor* __fastcall FUN_0077f040(ShadowWorldEditor* self, ShadowWorld* world, int arg2, unsigned char arg3, int count)
+RenderConvolutionShadow::RenderConvolutionShadow(ShadowWorld* world, int size, bool useConvolution, int numShadowMaps)
+    : mShadowWorld(world), mUseConvolution(useConvolution), mNumShadowMaps(numShadowMaps), mCounter(0), mDoBlur(false)
 {
-    self->mVT0  = (void*)0x140e954;
-    self->mVT4  = (void*)0x140e950;
-    self->m008 = 0;
-    F_11e0b85(&self->mElems[0], 0x174, 2, (void*)0x7c3f70, (void*)0x7c4000);
-    self->mWorld = world;
-    self->mOwner.F_7c3f70();
-    self->mFlag46c = arg3;
-    self->mCount   = count;
-    self->mFlag474 = 0;
-    self->mFlag478 = 0;
-    int vec[4] = { 0, 0, arg2, arg2 };
-    if (count > 0) {
-        Element174* e = &self->mElems[0];
-        for (int i = 0; i < count; ++i) {
-            ((SP::cViewer*)e)->Init(0);
-            ((SP::cViewer*)e)->SetViewport((*(EA::RectT<int> const*)(vec)));
-            ((SP::cViewer*)e)->SetRenderType(0xa, 0);
-            ((SP::cViewer*)e)->SetClearColor((*(cSPColorRGBA const*)((void*)0x153a208)));
-            ((SP::cViewer*)e)->SetViewWindow(1.0f, 1.0f);
-            RectID* slot = &self->mWorld->mShadowMapRectIDs[0];
-            if (slot->a != -1) {
-                e->F_7c4be0(slot, 1);
-                ((SP::cViewer*)e)->SetDepthRaster(self->mWorld->mShadowDB);
-            }
-            ++e;
+    const EA::RectT<int> viewport = { 0, 0, size, size };
+    for (int i = 0; i < mNumShadowMaps; ++i) {
+        cViewer& viewer = mViewers[i];
+        viewer.Init(false);
+        viewer.SetViewport(viewport);
+        viewer.SetRenderType(10, 0);
+        viewer.SetClearColor(gClearColor_0153a208);
+        viewer.SetViewWindow(1.0f, 1.0f);
+        const RectID& target = mShadowWorld->mShadowMapRectIDs[0];
+        if (target.a != -1) {
+            viewer.SetRenderTarget((const SP::cRenderTargetRectID&)target, true);
+            viewer.SetDepthRaster(mShadowWorld->mShadowDB);
         }
     }
-    ((SP::cViewer*)&self->mOwner)->Init(0);
-    ((SP::cViewer*)&self->mOwner)->SetViewport((*(EA::RectT<int> const*)(vec)));
-    ((SP::cViewer*)&self->mOwner)->SetClearColor((*(cSPColorRGBA const*)((void*)0x153a208)));
-    ((SP::cViewer*)&self->mOwner)->SetDepthRaster(0);
-
-    void* s = g_15fd918;
-    if (s != 0) {
-        void* out = 0;
-        bool ok = ((bool(__thiscall*)(void*, int, void**))
-                       (*(void***)s)[0x24 / 4])(s, 0x688fe4b, &out);
-        if (ok && *(unsigned short*)((char*)out + 0x12) == 1) {
-            if (*(unsigned char*)((char*)out + 0x10) & 0x30)
-                out = *(void**)out;
-            self->mFlag478 = *(unsigned char*)out;
-        }
+    mBasisViewer.Init(false);
+    mBasisViewer.SetViewport(viewport);
+    mBasisViewer.SetClearColor(gClearColor_0153a208);
+    mBasisViewer.SetDepthRaster(0);
+    if (g_AppProperties) {
+        const EA::Variant* blur;
+        if (g_AppProperties->GetProperty(0x688fe4b, &blur) && blur->mTypeId == EA::Variant::kTypeBool)
+            mDoBlur = *(blur->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer) ? (const bool*)blur->mPointer.mpData : &blur->mBool);
     }
-    return self;
 }
-
-struct SWBaseA {
-    virtual ~SWBaseA() {}
-};
-struct SWBaseB {
-    virtual ~SWBaseB() {}
-};
-struct SWElem : Element174 {
-    ~SWElem();                       // 0x007c4000
-};
-struct SWEditorView : SWBaseA, SWBaseB {
-    int m008;
-    SWElem mElems[2];                // +0x00c
-    void* mWorld;                    // +0x2f4
-    SWElem mOwner;                   // +0x2f8
-    unsigned char mFlag46c;
-    unsigned char m46d[3];
-    int mCount;                      // +0x470
-    __forceinline ~SWEditorView()
-    {
-        for (int i = 0; i < mCount; ++i)
-            mElems[i].F_7c3ba0();
-        mOwner.F_7c3ba0();
-    }
-};
 
 // @ 0x0077f210
 void __fastcall FUN_0077f210(ShadowWorldEditor* self)
 {
-    ((SWEditorView*)self)->SWEditorView::~SWEditorView();
+    ((RenderConvolutionShadow*)self)->RenderConvolutionShadow::~RenderConvolutionShadow();
 }
 
 // @ 0x0077f2c0
@@ -1234,100 +1197,100 @@ Elem12* __cdecl FUN_0077fb10(Elem12* first, Elem12* last, Elem12* dst)
     return dst;
 }
 
+// The raster texture's reference as the two gradient builders hold it (the count is atomic: every access is interlocked).
+struct AtomicCount {
+    volatile long mValue;
+    long Get() { return _InterlockedExchangeAdd(&mValue, 0); }
+    void Increment() { _InterlockedIncrement(&mValue); }
+    void Decrement() { _InterlockedDecrement(&mValue); }
+};
+struct CountedRaster : RasterRef {
+    AtomicCount& Count() { return (AtomicCount&)mRefCount; }
+    Raster* GetRaster() const { return mRaster; }
+    bool IsManaged() const { return (mFlags & 1u) != 0; }
+    void AddRef() { Count().Increment(); }
+    long Release()
+    {
+        Count().Decrement();
+        if (Count().Get() < 1) {
+            Count().Increment();
+            return 0;
+        }
+        return Count().Get();
+    }
+};
+struct RasterReference {
+    CountedRaster* mpRaster;
+    RasterReference(RasterRef* raster) : mpRaster((CountedRaster*)raster) { if (mpRaster) mpRaster->AddRef(); }
+    ~RasterReference() { if (mpRaster) mpRaster->Release(); }
+    CountedRaster* operator->() const { return mpRaster; }
+    operator CountedRaster*() const { return mpRaster; }
+};
+
 // @ 0x0077fbb0
 void __cdecl FUN_0077fbb0()
 {
-    static const unsigned int kRasterName = 0x7543c109u;
-
-    ShadowGraphicsMgr* mgr = (ShadowGraphicsMgr*)FUN_0067dd60();
-    RasterRef* ref = mgr->create(kRasterName, (unsigned int)g_Unk153a2e8, 0x40, 2, 1, 8, 0x15, 0);
-
-    if (ref)
-        _InterlockedIncrement(&ref->mRefCount);
-
-    if ((ref->mFlags & 1u) == 0) {
-        ShadowGraphicsMgr* releaseMgr = (ShadowGraphicsMgr*)FUN_0067dd60();
-        releaseMgr->release(ref);
-    }
+    RasterReference texture(((ShadowGraphicsMgr*)FUN_0067dd60())->create(0x7543c109, (unsigned int)g_Unk153a2e8,
+                                                                         0x40, 2, 1, 8, 0x15, 0));
+    if (!texture->IsManaged())
+        ((ShadowGraphicsMgr*)FUN_0067dd60())->release(texture);
 
     Raster::Locked locked;
-    if (ref->mRaster->Lock(2, 0, locked)) {
-        unsigned int* row0 = (unsigned int*)locked.pixelData;
-        unsigned int* row1 = (unsigned int*)((char*)locked.pixelData + 0x100);
+    if (texture->GetRaster()->Lock(2, 0, locked)) {
+        unsigned int* __restrict const row0 = (unsigned int*)locked.pixelData;
+        unsigned int* __restrict const row1 = row0 + 0x40;
         for (unsigned int i = 0; i < 0x40; ++i) {
-            float t = ((float)(int)i + DAT_01471064) * g_140e964;
-            float a = g_FovToTan * t;
-            float b = a * g_13eb95c;
+            const float t = ((float)(int)i + 0.5f) * 0.03125f;
+            const float a = g_FovToTan * t;
+            const float b = a * 3.0f;
+            float low[4];
+            low[0] = (cosf(a) + 1.0f) * 0.5f;
+            low[1] = (cosf(b) + 1.0f) * 0.5f;
+            low[2] = (sinf(a) + 1.0f) * 0.5f;
+            low[3] = (sinf(b) + 1.0f) * 0.5f;
+            row0[i] = SP::ColorRGBAToU32(low);
 
-            float c0[4];
-            c0[0] = (cosf(a) + 1.0f) * DAT_01471064;
-            c0[1] = (cosf(b) + 1.0f) * DAT_01471064;
-            c0[2] = (sinf(a) + 1.0f) * DAT_01471064;
-            c0[3] = (sinf(b) + 1.0f) * DAT_01471064;
-            row0[i] = SP::ColorRGBAToU32(c0);
-
-            float d = a * g_f1486110;
-            float e = a * g_13f8698;
-            float c1[4];
-            c1[0] = (cosf(d) + 1.0f) * DAT_01471064;
-            c1[1] = (cosf(e) + 1.0f) * DAT_01471064;
-            c1[2] = (sinf(d) + 1.0f) * DAT_01471064;
-            c1[3] = (sinf(e) + 1.0f) * DAT_01471064;
-            row1[i] = SP::ColorRGBAToU32(c1);
+            const float c = g_FovToTan * t * 5.0f;
+            const float d = g_FovToTan * t * 7.0f;
+            float high[4];
+            high[0] = (cosf(c) + 1.0f) * 0.5f;
+            high[1] = (cosf(d) + 1.0f) * 0.5f;
+            high[2] = (sinf(c) + 1.0f) * 0.5f;
+            high[3] = (sinf(d) + 1.0f) * 0.5f;
+            row1[i] = SP::ColorRGBAToU32(high);
         }
-
-        if ((ref->mFlags & 1u) == 0) {
-            ShadowGraphicsMgr* releaseMgr = (ShadowGraphicsMgr*)FUN_0067dd60();
-            releaseMgr->release(ref);
-        }
-        ref->mRaster->Unlock(locked);
+        if (!texture->IsManaged())
+            ((ShadowGraphicsMgr*)FUN_0067dd60())->release(texture);
+        texture->GetRaster()->Unlock(locked);
     }
-
-    _InterlockedIncrement(&ref->mRefCount);
-    _InterlockedDecrement(&ref->mRefCount);
-    if (ref->mRefCount < 1)
-        _InterlockedIncrement(&ref->mRefCount);
+    texture->AddRef();
 }
 
 // @ 0x0077fde0
 void __cdecl FUN_0077fde0()
 {
-    ShadowGraphicsMgr* mgr = (ShadowGraphicsMgr*)FUN_0067dd60();
-    RasterRef* ref = mgr->create((unsigned int)g_1633c90, (unsigned int)g_Unk153a2e8,
-                                 0x40, 1, 1, 8, 0x15, 0);
-
-    if (ref)
-        _InterlockedIncrement(&ref->mRefCount);
-
-    if ((ref->mFlags & 1u) == 0) {
-        ShadowGraphicsMgr* releaseMgr = (ShadowGraphicsMgr*)FUN_0067dd60();
-        releaseMgr->release(ref);
-    }
+    RasterReference texture(((ShadowGraphicsMgr*)FUN_0067dd60())->create((unsigned int)g_1633c90, (unsigned int)g_Unk153a2e8,
+                                                                         0x40, 1, 1, 8, 0x15, 0));
+    if (!texture->IsManaged())
+        ((ShadowGraphicsMgr*)FUN_0067dd60())->release(texture);
 
     Raster::Locked locked;
-    if (ref->mRaster->Lock(2, 0, locked)) {
-        unsigned int* row = (unsigned int*)locked.pixelData;
-        for (int i = 0; i < 0x40; ++i) {
-            float t = ((float)i + DAT_01471064) * g_140e968;
-            float c[4];
-            c[0] = t;
-            c[1] = t * t;
-            c[2] = t * t * t;
-            c[3] = t * t * t * t;
-            row[i] = SP::ColorRGBAToU32(c);
+    if (texture->GetRaster()->Lock(2, 0, locked)) {
+        unsigned int* const row = (unsigned int*)locked.pixelData;
+        for (unsigned int i = 0; i < 0x40; ++i) {
+            const float t = ((float)(int)i + 0.5f) * 0.015625f;
+            float powers[4];
+            powers[0] = t;
+            powers[1] = t * t;
+            powers[2] = t * t * t;
+            powers[3] = t * t * t * t;
+            row[i] = SP::ColorRGBAToU32(powers);
         }
-
-        if ((ref->mFlags & 1u) == 0) {
-            ShadowGraphicsMgr* releaseMgr = (ShadowGraphicsMgr*)FUN_0067dd60();
-            releaseMgr->release(ref);
-        }
-        ref->mRaster->Unlock(locked);
+        if (!texture->IsManaged())
+            ((ShadowGraphicsMgr*)FUN_0067dd60())->release(texture);
+        texture->GetRaster()->Unlock(locked);
     }
-
-    _InterlockedIncrement(&ref->mRefCount);
-    _InterlockedDecrement(&ref->mRefCount);
-    if (ref->mRefCount < 1)
-        _InterlockedIncrement(&ref->mRefCount);
+    texture->AddRef();
 }
 
 // @ 0x0077ff30
@@ -2004,18 +1967,41 @@ void  __fastcall FUN_00782A60(int p, int dummy, const E36* src);
 __declspec(noinline)
 void __fastcall FUN_00782A60(int p, int dummy, const E36* src);
 
-// @ 0x00782b30
-void __fastcall FUN_00782B30(int p)
-{
-    E36 arg = {};
-    arg.p0 = *(void**)(p + 0x10);
-    FUN_00781a60(&arg.v, 0, (const Vec12*)(p + 0x14));
-    arg.a = *(int*)(p + 0x21c);
-    arg.b = *(unsigned char*)(p + 4);
-    arg.c = *(int*)(p + 0x218);
+// A queued shadow request: its owner, a copy of the caster list and three settings.
+struct ShadowCasters : Vec12 {
+    uint32_t mAllocator[2];
+    ShadowCasters(const ShadowCasters& other);   // 0x00781a60
+    ~ShadowCasters();                            // 0x00781b10
+};
+struct ShadowRequest {
+    void* mpOwner;            // +0x00
+    ShadowCasters mCasters;   // +0x04
+    int mnFirst;              // +0x18
+    bool mbEnabled;           // +0x1c
+    int mnCount;              // +0x20
+    ShadowRequest(void* owner, ShadowCasters casters, int first, bool enabled, int count);   // 0x00781c30
+};
+struct ShadowRequests {
+    void push_back(const ShadowRequest& request);   // 0x00782a60
+};
+struct ShadowOwnerRef {
+    void* mpObject;
+    operator void*() const { return mpObject; }
+};
+struct ShadowRequestSource {
+    char mReserved00[4];
+    bool mbEnabled;           // +0x004
+    char mReserved05[0xb];
+    ShadowOwnerRef mpOwner;   // +0x010
+    ShadowCasters mCasters;   // +0x014
+    ShadowRequests mRequests; // +0x028
+    char mReserved29[0x1ef];
+    int mnCount;              // +0x218
+    int mnFirst;              // +0x21c
+};
 
-    E36 tmp;
-    FUN_00781c30(&tmp, 0, arg);         // deep-copies arg.v and destroys it
-    FUN_00782A60(p + 0x28, 0, &tmp);
-    FUN_00781b10(&tmp.v, 0);
+// @ 0x00782b30
+void __fastcall FUN_00782B30(ShadowRequestSource* self)
+{
+    self->mRequests.push_back(ShadowRequest(self->mpOwner, self->mCasters, self->mnFirst, self->mbEnabled, self->mnCount));
 }

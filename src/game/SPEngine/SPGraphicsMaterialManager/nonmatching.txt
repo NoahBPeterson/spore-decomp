@@ -3,17 +3,12 @@
 006e5d50  523  ShaderState::Read complete (shader blob reader); EH frame and local slot layout differ
 006e6100  868  SP::cDirectShader::Write; complete, size 725 vs 996. 16-slot name-table serialization: per slot writes index byte, two length-prefixed name strings (via scratch char vector), then two 0
 0070e4e0 123 graphics resource rebuild; vector/call shape differs; equiv WEAK (712 valid, 18.2% cov)
-0070eea0 128 SP::cMaterialManager::WriteMaterials; stream/vtable shape differs; equiv UNSUPPORTED (0/1200 valid inputs, fault(read))
-0070efa0 146 SP::cMaterialManager::ReadShaders; io/vtable shape differs; equiv UNSUPPORTED (0/1200 valid inputs, fault(read))
 00711220 69 vector::resize(uint32_t); inlined resize(n,value_type()) call shape and slot order not reproduced
 00711400 69 cMaterialManager::GetTexturesFromMaterial; atomic AutoRefCount assignment dance not reproduced
 00711780 737 cMaterialManager::ReadMaterials; complete (all paths), register allocation/block layout differs [equiv: WEAK]
 00711de0 996 cMaterialManager::ReadMaterials1184 serialization entry (complete: resolves the stream reader via vtable+0x34, version check, type table and instance table rebuild with hashtable find/insert and AutoRefCount add-ref/release, ReadShaderCache, and the version>3 shader-cache blob memmove/resize path); per-object read call shape and EH frame differ [equiv: UNSUPPORTED]
 00712450 507 regalloc: MaterialManagerBig2::Update (complete: stopwatch elapsed * scale, frame counter, 3 shader-constant writes, viewport dims and reciprocal clamps, registered-material walk with SetRaster + vector compaction, property-driven count, tail vtable+0x1c call); register allocation and indirect-call literal loads differ; equiv faults in the synthetic null-vtable scenario [equiv: FAIL]; c2force: 5 directives applied, 2 slot directives refused, forced 541 vs 538 -> FAIL
-00712e10 213 GetIDFromCompiledState: complete (find, id probe loop, insert); inlined hash lookup/EH shape differs; difftest WEAK after fixing the mutex-param argument (pass &gMutexParams, not its value), the fixed-vector layout (+8 bytes: allocator word and pad, mutex at +0x258), the find() iterator (two words; a one-word local let find overwrite the saved mutex pointer) and the not-found test (end() is mpBuckets[mnBuckets], not [mnNextResize])
 00713070 862 ReadExternalReferences: complete; EH/vec-ctor and inline AutoRef shapes differ; difftest WEAK after fixing the mutex-param argument (&gMutexParams) and the member layout (mutex at +0x258)
-00713560 361 cMaterialScriptState dtor: complete; member table frees in order, inlined helper shapes differ
-007138f0 235 cMaterialScriptState ctor: complete; store order/scheduling differs
 007101f0  0  other: restored from match/slices/s007101f0/s007101f0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
 007102b0  0  other: restored from match/slices/s007101f0/s007101f0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
 00711070  0  other: restored from match/slices/s007101f0/s007101f0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-

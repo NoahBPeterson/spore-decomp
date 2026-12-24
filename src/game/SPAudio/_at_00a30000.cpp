@@ -650,9 +650,6 @@ struct RetailFxPrimitive_s00fc_cdd0 { void SetKey(int); };  // 0x00fccdd0
 void FUN_00a16fd0(int a);
 int  FUN_00a17090(int n);
 int  FUN_00a17100(int self);
-struct PHTable {
-    void FreeBuckets(int* buckets, unsigned n);
-};
 struct TrackCopyElem_00a3db50 {
     int pad[8];
 };
@@ -689,7 +686,7 @@ struct TrackCopy : TrackCopyBase_00a3db50 {
 void FUN_00a3cb20(void);
 bool eastl_hashtable_find(void* map, void* key);                    // 0x00645ed0
 bool __cdecl eastl_string_equals(const void* str, const void* chars);   // 0x00555020 (eastl::operator==(basic_string, const char*))
-struct EObj;   // entry object destroyed by Mixer::Release (defined below)
+struct Mixee_00a3d2a0;
 namespace EA {
 namespace ArgScript {
 class cArguments_s00a3_cbb0 : public cArguments {
@@ -710,7 +707,7 @@ struct MixerObj {
     VP                                                  // slot 4
     virtual void Slot5();                               // +0x14
     virtual void Slot6(int a);                          // +0x18
-    virtual void Slot7(int a);                          // +0x1c
+    virtual void Slot7(int key, ::Mixee_00a3d2a0* mixee);  // +0x1c
 };
 }
 }
@@ -752,7 +749,6 @@ struct Mixer {
     int*  m34;           // +0x34
     char  pad38[4];
     int*  m3c;           // +0x3c
-    void  Release();                                   // 0x00a3d150
     void  Command(int a, int b, int count, int* entries);  // 0x00a3cef0
     int   FindByIndex(int key);                        // 0x00a3d430
     int   FindByName(int key);                         // 0x00a3d480
@@ -804,11 +800,6 @@ class cEffectsParser { public:
 };
 }
 }
-struct EObj {
-    VP VP VP VP VP
-    virtual void Slot5();          // +0x14
-    virtual int  Slot6(int a);     // +0x18
-};
 typedef void (__thiscall *DelDtorFn)(void*, int);
 inline char* VT(int obj) { return *(char**)obj; }
 struct cMixEventInlineCommand {
@@ -1922,45 +1913,100 @@ void FUN_00a3d120(int a1, int a2, int a3, int a4, int a5)
     ((EA::Audio::Mixer*)*(int*)(a1 + 0x28))->Command(a2, a3, a4, (int*)a5);
 }
 
-// @ 0x00a3d150
-void EA::Audio::Mixer::Release()
-{
-    EA::Audio::SysObj* sys = EA::Audio::GetSystemAT();
-    EA::Audio::MixerObj* mo = sys->Slot93(m4);
-    if (mo) {
-        int* p = m10;
-        int first = *p;
-        if (first == 0) {
-            p++;
-            first = *p;
-            while (first == 0) { p++; first = *p; }
+struct Mixee_00a3d2a0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();           // +0x14
+    virtual int GetKey();            // +0x18
+};
+struct MixeeNode { unsigned int mKey; Mixee_00a3d2a0* mpMixee; MixeeNode* mpNext; };
+// The mixer's table: a hash map with its nodes and buckets in the object. Its destructor is inlined.
+struct MixeeTable {
+    typedef FixedHash::Allocator<50, 12> Nodes;
+    struct iterator {
+        MixeeNode* mpNode;
+        MixeeNode** mpBucket;
+        explicit iterator(MixeeNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+        void SkipEmpty()
+        {
+            ++mpBucket;
+            while (*mpBucket == 0)   // the end marker is not null
+                ++mpBucket;
+            mpNode = *mpBucket;
         }
-        int last = *(int*)((char*)m10 + m14 * 4);
-        while (first != last) {
-            EObj* e = *(EObj**)(first + 4);
-            e->Slot5();
-            int v = e->Slot6((int)e);
-            mo->Slot7(v);
-            first = *(int*)(first + 8);
-            while (first == 0) { p++; first = *p; }
+        iterator& operator++()
+        {
+            mpNode = mpNode->mpNext;
+            while (mpNode == 0)
+                mpNode = *++mpBucket;
+            return *this;
         }
-        ((PHTable*)((char*)this + 0xc))->FreeBuckets(m10, m14);
-        m18 = 0;
+        bool operator!=(const iterator& other) const { return mpNode != other.mpNode; }
+    };
+    struct FreeBlock { FreeBlock* mpNext; };
+    FixedHash::KeyHash mFunctors;
+    MixeeNode** mpBucketArray;
+    unsigned mnBucketCount;
+    unsigned mnElementCount;
+    FixedHash::PrimeRehashPolicy mRehashPolicy;
+    Nodes mAllocator;
+    MixeeTable(unsigned bucketCount, const FixedHash::KeyHash& hash, const FixedHash::ModRangeHash& modRange, const FixedHash::RangedHash& ranged,
+               const FixedHash::KeyEqual& equal, const FixedHash::ExtractKey& extractKey, const Nodes& allocator)
+        : mnBucketCount(0), mnElementCount(0), mRehashPolicy(), mAllocator(allocator)
+    {
+        if (bucketCount < 2) {
+            mnBucketCount = 1;
+            mpBucketArray = (MixeeNode**)FixedHash::gpEmptyBucketArray;
+            mnElementCount = 0;
+            mRehashPolicy.mnNextResize = 0;
+        } else {
+            mnBucketCount = mRehashPolicy.GetNextBucketCount(bucketCount);
+            mpBucketArray = AllocateBuckets(mnBucketCount);
+        }
     }
-    ((PHTable*)((char*)this + 0xc))->FreeBuckets(m10, m14);
-    int* v = m10;
-    m18 = 0;
-    if ((unsigned)m14 > 1 && v != m3c) {
-        if (m30 <= v && v < m34) {
-            *v = m28;
-            m28 = (int)v;
-            return;
-        }
-        operator delete[](v);
+    void SetRehashPolicy(const FixedHash::PrimeRehashPolicy& policy)
+    {
+        mRehashPolicy = policy;
+        const unsigned bucketCount = policy.GetBucketCount(mnElementCount);
+        if (bucketCount > mnBucketCount)
+            Rehash(bucketCount);
     }
-}
-
-typedef FixedHash::FixedHashMap<50, 12> VoiceTable_00a3d2a0;   // constructor 0x00a144c0
+    MixeeNode** AllocateBuckets(unsigned bucketCount);
+    void Rehash(unsigned bucketCount);
+    ~MixeeTable()
+    {
+        clear();
+        FreeBuckets(mpBucketArray, mnBucketCount);
+    }
+    iterator begin()
+    {
+        iterator first(mpBucketArray);
+        if (first.mpNode == 0)
+            first.SkipEmpty();
+        return first;
+    }
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    void clear()
+    {
+        FreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+    void FreeNodes(MixeeNode** buckets, unsigned int count);   // 0x00a24480
+    void FreeBuckets(MixeeNode** buckets, unsigned int count)
+    {
+        if (count > 1 && (void*)buckets != mAllocator.mpBucketBuffer) {
+            if ((void*)buckets >= mAllocator.mPool.mpBegin && (void*)buckets < mAllocator.mPool.mpEnd) {
+                ((FreeBlock*)buckets)->mpNext = (FreeBlock*)mAllocator.mPool.mpHead;
+                mAllocator.mPool.mpHead = buckets;
+            } else
+                operator delete[](buckets);
+        }
+    }
+};
+typedef FixedHash::FixedHashMap<50, 12, 51, MixeeTable> VoiceTable_00a3d2a0;   // constructor 0x00a144c0
 struct VoiceManager_00a3d2a0 {
     virtual void Slot00();
     virtual void Slot04();
@@ -1975,7 +2021,23 @@ struct Mixer_00a3d2a0 {
     VoiceManager_00a3d2a0* mpVoiceManager;  // +0x08
     VoiceTable_00a3d2a0 mTable;                                      // +0x0c
     Mixer_00a3d2a0(int owner) : mOwner(owner), mVoice(0), mpVoiceManager((VoiceManager_00a3d2a0*)GetVoiceManager()) {}
+    ~Mixer_00a3d2a0();
 };
+
+// @ 0x00a3d150
+Mixer_00a3d2a0::~Mixer_00a3d2a0()
+{
+    EA::Audio::MixerObj* const mixer = EA::Audio::GetSystemAT()->Slot93(mVoice);
+    if (mixer) {
+        for (MixeeTable::iterator it = mTable.begin(), last = mTable.end(); it != last; ++it) {
+            Mixee_00a3d2a0* const mixee = it.mpNode->mpMixee;
+            mixee->Slot14();
+            mixer->Slot7(mixee->GetKey(), mixee);
+        }
+        mTable.clear();
+    }
+}
+
 struct MixerObject_00a3d2a0 {
     char mPad00[0x28];
     Mixer_00a3d2a0* mpMixer;                // +0x28
@@ -1994,7 +2056,7 @@ int FUN_00a3d2a0(int a, int b, int c, int d)
 // @ 0x00a3d360
 void FUN_00a3d360(int self)
 {
-    ((EA::Audio::Mixer*)*(int*)(self + 0x28))->Release();
+    (*(Mixer_00a3d2a0**)(self + 0x28))->~Mixer_00a3d2a0();
     EA::Audio::Eapd::freebytes(*(void**)(self + 0x28), 0x444);
 }
 

@@ -16,4 +16,5 @@
 ../src/game/SPEngine/SPSaveAreas.cpp  _SP_CreateLocationSave  006b3430  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  _cDirectoriesCheat_Execute  006b3050  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  _SP_CreatePackageSave  006b3240  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  ?ReadExtensionMappingsFromPropFile@@YAXIPAUIExtMapSink@@@Z  006b2110  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  ?CreateDirectorySave@@YA_NIPB_WPAPAUSaveObj6@@I@Z  006b2620  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -731,8 +731,6 @@ extern "C" void FUN_00725130(void* p);
 extern "C" void FUN_00735a90(void* p);
 extern "C" void FUN_00737ef0(void* p);
 extern "C" void FUN_00733070(int n, void* alloc);
-extern "C" void FUN_0047c800(void** srcPtr, void* begin, void* end, void* dst, void* src);
-extern "C" void FUN_00723af0(void* dst, void* end, void* src);
 extern "C" void FUN_0041eb80();
 extern "C" void FUN_007269b0(void* end, unsigned count, void* temp);
 extern "C" void FUN_00726960(void* begin, void* end);
@@ -783,14 +781,6 @@ struct ClusterVec {
     void Erase(SP::cClusterInfo* first, SP::cClusterInfo* last);  // 0x00726960
 };
 
-struct UVGenJobInfo {
-    void* mVtbl0; void* mVtbl1; int mRefCount;
-    void* mField0C; void* mField10; void* mField14; void* mField18; void* mField1C;
-    int mField20; eastl::vector_s004c_f770<eastl::Word32> mWords; void* mField34;  // +0x24 (the stand-in has a 4-byte allocator; retail's is 8)
-    void* mField38; void* mField3C; void* mField40;
-    UVGenJobInfo* Init(void* src, int mode, const eastl::Word32* p4, void* p5);
-    void Destroy();
-};
 struct UVGenJobBase0 { virtual void Slot0(); ~UVGenJobBase0() {} };
 struct UVGenJobBase1 { virtual void Slot0(); int mRefCount; ~UVGenJobBase1() {} };
 struct UVGenRefVec { void* mBegin; void* mEnd; void* mCap; int pad[3]; ~UVGenRefVec(); };
@@ -3265,29 +3255,84 @@ void FUN_00728020(SP::cMeshData* ctx, float f, int mode, void* p4)
     }
 }
 
-// @ 0x007280b0
-UVGenJobInfo* UVGenJobInfo::Init(void* src, int mode, const eastl::Word32* p4, void* p5)
+// The UV generation job's description: the triangle indices, a scale, and optional weights and transforms.
+struct UVJobCount {
+    volatile long mnValue;
+    UVJobCount(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct UVJobInterface {
+    virtual void Slot0();
+    ~UVJobInterface() {}
+};
+struct UVJobRefCounted {
+    virtual void Slot0();
+    UVJobCount mRefCount;   // +0x08
+    UVJobRefCounted() : mRefCount(0) {}
+    ~UVJobRefCounted() {}
+};
+struct IndexIter_7280b0 {
+    unsigned* mpNode;
+    IndexIter_7280b0() : mpNode(0) {}
+    IndexIter_7280b0(const IndexIter_7280b0& x) : mpNode(x.mpNode) {}
+};
+struct IndexTag_7280b0 {};
+IndexIter_7280b0 CopyIndices(const unsigned* first, const unsigned* last, unsigned* dest, IndexTag_7280b0);   // 0x0047c800
+static __forceinline unsigned* CopyIndexRange(const unsigned* first, const unsigned* last, unsigned* dest)
 {
-    int* s = (int*)src;
-    mVtbl0 = 0;
-    mVtbl1 = 0;
-    mRefCount = 0;
-    FUN_00733070((s[1] - s[0]) >> 2, (char*)src + 0xc);
-    FUN_0047c800((void**)&src, *(void**)src, ((void**)src)[1], mField0C, src);
-    mField10 = src;
-    mField20 = mode;
-    mWords.mpBegin = 0;
-    mWords.mpEnd = 0;
-    mWords.mpCapacity = 0;
-    mField38 = 0;
-    mField3C = 0;
-    mField40 = 0;
-    int count = (int)((char*)mField10 - (char*)mField0C) >> 2;
-    if (p4)
-        mWords.DoAssignFromIterator(p4, p4 + count, eastl::random_access_iterator_tag());
-    if (p5)
-        FUN_00723af0(p5, (char*)p5 + count * 0x38, src);
-    return this;
+    IndexTag_7280b0 tag;
+    const IndexIter_7280b0 i(CopyIndices(first, last, dest, tag));
+    return i.mpNode;
+}
+struct UVIndexListBase {
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
+    int mAllocator[2];
+    UVIndexListBase(unsigned count, const int* allocator);   // 0x00733070
+};
+struct UVIndexList : UVIndexListBase {
+    UVIndexList(const UVIndexList& other) : UVIndexListBase((unsigned)(other.mpEnd - other.mpBegin), other.mAllocator)
+    {
+        mpEnd = CopyIndexRange(other.mpBegin, other.mpEnd, mpBegin);
+    }
+    ~UVIndexList();   // 0x0041eb80
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+template <typename T> struct UVJobList {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator[2];
+    UVJobList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~UVJobList()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+    void assign(const T* first, const T* last) {
+        IndexTag_7280b0 tag;
+        DoAssign(first, last, tag);
+    }
+    void DoAssign(const T* first, const T* last, IndexTag_7280b0);   // 0x004d04f0, 0x00723af0
+};
+struct cUVJobInfo : UVJobInterface, UVJobRefCounted {
+    UVIndexList mIndices;             // +0x0c
+    float mScale;                     // +0x20
+    UVJobList<unsigned> mWeights;     // +0x24
+    UVJobList<Xform56> mTransforms;   // +0x38
+    virtual void Slot0();
+    cUVJobInfo(const UVIndexList& indices, float scale, const unsigned* weights, const Xform56* transforms, int unused);
+};
+
+// @ 0x007280b0
+cUVJobInfo::cUVJobInfo(const UVIndexList& indices, float scale, const unsigned* weights, const Xform56* transforms, int)
+    : mIndices(indices), mScale(scale)
+{
+    const int count = mIndices.size();
+    if (weights)
+        mWeights.assign(weights, weights + count);
+    if (transforms)
+        mTransforms.assign(transforms, transforms + count);
 }
 
 // @ 0x007281d0
@@ -6682,6 +6727,7 @@ KeyVector& KeyVector::operator=(const KeyVector& x)
 
 // The 0x24-byte element: four words and an eastl::vector<uint32_t> (begin/end/capacity + 8-byte allocator),
 // copy-constructed by eastl::uninitialized_fill_n_impl (generic_iterator taken by value).
+void FreeArray_737dc0(void* p) throw();   // 0x00f47380
 struct U32VecBase_735fa0 {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -6691,6 +6737,8 @@ struct U32VecBase_735fa0 {
     {
         return n ? (uint32_t*)SporeNew(n * 4, "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
     }
+    U32VecBase_735fa0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~U32VecBase_735fa0() { if (mpBegin && ((int*)mpBegin)[-1]) FreeArray_737dc0(mpBegin); }
     explicit U32VecBase_735fa0(int n)
     {
         mpBegin = DoAllocate(n);
@@ -6705,6 +6753,7 @@ struct U32Vec_735fa0 : U32VecBase_735fa0 {
         const unsigned n = (unsigned)((const char*)last - (const char*)first);
         return (uint32_t*)memcpy(dest, first, n) + (last - first);
     }
+    U32Vec_735fa0() {}
     U32Vec_735fa0(const U32Vec_735fa0& x) : U32VecBase_735fa0(x.size())
     {
         mpEnd = UninitCopy(x.mpBegin, x.mpEnd, mpBegin);
@@ -6713,6 +6762,8 @@ struct U32Vec_735fa0 : U32VecBase_735fa0 {
 struct Elem24_735fa0 {
     int a, b, c, d;
     U32Vec_735fa0 v;
+    Elem24_735fa0() {}
+    Elem24_735fa0(const Elem24_735fa0& x) : a(x.a), b(x.b), c(x.c), d(x.d), v(x.v) {}
 };
 inline void* operator new(unsigned, Elem24_735fa0* p) { return p; }
 inline void operator delete(void*, Elem24_735fa0*) {}
@@ -6864,24 +6915,36 @@ void CopyEltArrayAdd(SP::cEltArrayRef* src, SP::cEltArrayRef* dst, int dstIdx, i
     }
 }
 
-struct SectionDefault : SectionRecord {
-    // @ 0x0041f960 (inlined): the default cMDSection that resize passes to DoInsertValues.
-    SectionDefault()
+// A default cMDSection, which resize passes to DoInsertValues.
+struct SectionBufferRef {
+    void* mpObject;
+    SectionBufferRef() : mpObject(0) {}
+};
+struct SectionElements {
+    uint32_t mData, mNumElts; uint16_t mEltSize, mEltStride; void* mBuffer;
+    SectionElements() : mData(0), mNumElts(0), mEltSize(0), mEltStride(0), mBuffer(0) {}
+};
+template <typename T, int kCount> struct FixedList {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator;
+    T* mpPoolBegin;
+    int mPad;
+    char mBuffer[kCount * sizeof(T)];
+    FixedList()
     {
-        mData = 0;
-        mEltSize = 0;
-        mEltStride = 0;
-        uint32_t* fb = (uint32_t*)((char*)&mFormat + 0x18);
-        mFormat.mpBegin = fb;
-        mFormat.mpEnd = fb;
-        mFormat.mpCapacity = fb + 6;
-        mFormat.mRest[1] = (uint32_t)fb;
-        SP::cEltArrayRef* eb = (SP::cEltArrayRef*)((char*)&mEltIndices + 0x18);
-        mEltIndices.mpBegin = eb;
-        mEltIndices.mpEnd = eb;
-        mEltIndices.mpCapacity = eb + 3;
-        mEltIndices.mRest[1] = (uint32_t)eb;
+        mpPoolBegin = (T*)mBuffer;
+        mpBegin = mpEnd = (T*)mBuffer;
+        mpCapacity = mpBegin + kCount;
     }
+};
+struct SectionValue : SectionElements {
+    uint32_t mNumVertices;                       // +0x10
+    FixedList<uint32_t, 6> mFormat;              // +0x14
+    FixedList<SP::cEltArrayRef, 3> mEltIndices;  // +0x44
+    SectionValue() : mNumVertices(0) {}
+    ~SectionValue();   // 0x0041f940
 };
 
 // @ 0x0071f7e0
@@ -6889,12 +6952,11 @@ struct SectionDefault : SectionRecord {
 void SectionVec::resize(unsigned n)
 {
     if (n > (unsigned)size()) {
-        SectionDefault value;
-        DoInsertValues(mpEnd, n - (unsigned)(mpEnd - mpBegin), (const SP::cMDSection&)value);
-    } else {
-        SP::cMDSection* first = mpBegin + n;
-        erase(first, mpEnd);
-    }
+        SectionValue value;
+        const unsigned count = n - (unsigned)(mpEnd - mpBegin);
+        DoInsertValues(mpEnd, count, (const SP::cMDSection&)value);
+    } else
+        erase(mpBegin + n, mpEnd);
 }
 
 namespace s0071f8f0 {
@@ -9025,35 +9087,39 @@ void GroupRemapA(ModelOuter* self)
     map.Destroy();
 }
 
-// ---------------------------------------------------------------------------
-// @ 0x00737DC0 — construct a pool of `count` 0x24-byte elements via the EA allocator.
-// ---------------------------------------------------------------------------
-struct ElemPool24 {
-    void* begin;                // +0x00
-    void* end;                  // +0x04
-    void* cap;                  // +0x08
-    void* ctor(unsigned count, void* tag);
+struct PoolAllocator_737dc0 {
+    int mName;
+    int mFlags;
+    void* allocate(unsigned n, int flags = 0) { return ::operator new[](n, "Graphics", flags, 0, EASTL_ALLOCATOR_FILE, 0xd1); }
+};
+struct ElemPoolBase_737dc0 {                            // eastl::VectorBase of the 0x24-byte element
+    Elem24_735fa0* mpBegin;                             // +0x00
+    Elem24_735fa0* mpEnd;                               // +0x04
+    Elem24_735fa0* mpCapacity;                          // +0x08
+    PoolAllocator_737dc0 mAllocator;                    // +0x0c
+    Elem24_735fa0* DoAllocate(unsigned n) { return n ? (Elem24_735fa0*)mAllocator.allocate(n * sizeof(Elem24_735fa0)) : 0; }
+    ElemPoolBase_737dc0(unsigned n, const PoolAllocator_737dc0&)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    ~ElemPoolBase_737dc0();                             // 0x007a41a0
+};
+void FUN_00735fa0(Elem24_735fa0* first, unsigned n, const Elem24_735fa0& value, Elem24False_735fa0);   // 0x00735fa0
+inline void UninitializedFill_737dc0(Elem24_735fa0* first, unsigned n, const Elem24_735fa0& value)
+{
+    FUN_00735fa0(first, n, value, Elem24False_735fa0());
+}
+struct ElemPool24 : ElemPoolBase_737dc0 {
+    ElemPool24(unsigned n, const PoolAllocator_737dc0& allocator);
 };
 
-void* ElemPool24::ctor(unsigned count, void* tag)
+// @ 0x00737dc0
+ElemPool24::ElemPool24(unsigned n, const PoolAllocator_737dc0& allocator) : ElemPoolBase_737dc0(n, allocator)
 {
-    void* mem;
-    if (count == 0)
-        mem = 0;
-    else
-        mem = EA_alloc(count * 0x24,
-                       "Graphics", 0, 0,
-                       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                       0xd1);
-    this->begin = mem;
-    this->end = mem;
-    this->cap = (char*)mem + count * 0x24;
-    char local[16];
-    PartArrayInit(mem, count, local, count);
-    if (local && *(int*)(local - 4))
-        EA_dealloc(local);
-    this->end = (char*)this->begin + count * 0x24;
-    return this;
+    UninitializedFill_737dc0(mpBegin, n, Elem24_735fa0());
+    mpEnd = mpBegin + n;
 }
 
 // ---------------------------------------------------------------------------

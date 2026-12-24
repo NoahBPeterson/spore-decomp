@@ -35,7 +35,6 @@ extern "C" void  __cdecl DestroyIndexBufferEntry(int a) throw(...);             
 void  __cdecl FUN_00761130(int a);                                 // 0x00761130
 void* __cdecl operator_new(unsigned size, int align, int flags, const char* name,
                            int a, int b, int c, int d);           // 0x00f473d0
-extern "C" void  __stdcall ReleaseAutoRefRange(void* a, void* b) throw(...);                    // 0x0059c410 ReleaseAutoRefRange
 
 struct SpCellRecord {
     struct Vec4 {
@@ -89,53 +88,6 @@ public:
     virtual void f0();
     virtual void Release();       // vtable + 0x04
 };
-class RefObj {
-public:
-    virtual void OnZero(int n);   // vtable + 0x00
-    volatile int mCount;          // +0x04
-};
-class AutoRef {
-public:
-    RefObj* mp;
-    AutoRef() {}
-    AutoRef(RefObj* p) : mp(p) {}
-    ~AutoRef() {
-        if (mp != 0) {
-            int n = mp->mCount - 1;
-            mp->mCount = n;
-            if (n == 0) {
-                mp->mCount = 1;
-                mp->OnZero(1);
-            }
-        }
-    }
-};
-struct CellRec7c {
-    unsigned char m00[0x74];  // +0x00
-    IObject*      mpObj;      // +0x74
-    RefObj*       mpRef;      // +0x78
-    void Assign(const CellRec7c& o);
-};
-struct Elem8 { int a, b; };
-static void ErasePtrRange(BoolVec& v) {
-    int* first = (int*)v.begin;
-    int* last = (int*)v.end;
-    memcpy(first, last, (char*)v.end - (char*)last);
-    v.end = (unsigned char*)((int*)v.end - (last - first));
-}
-static void Erase8Range(Vec3p& v) {
-    Elem8* first = (Elem8*)v.begin;
-    Elem8* last = (Elem8*)v.end;
-    Elem8* dst = first;
-    Elem8* src = last;
-    Elem8* stop = (Elem8*)v.end;
-    while (src != stop) {
-        *dst = *src;
-        ++src;
-        ++dst;
-    }
-    v.end = (char*)((Elem8*)v.end - (last - (Elem8*)v.begin));
-}
 struct cCellList {
     void*          vt;        // 0x000
     volatile long  f004;      // 0x004
@@ -304,84 +256,133 @@ void Vec4b::PushBack(const int* v)
     }
 }
 
+void __cdecl FreeAligned_7006d0(void* memory);   // 0x00f47410
+struct CellPoint { float x, y, z; CellPoint() {} CellPoint(float a, float b, float c) : x(a), y(b), z(c) {} };
+struct CellBounds {
+    CellPoint mMin;
+    CellPoint mMax;
+    void Set(const CellPoint& upper, const CellPoint& lower)
+    {
+        mMax = upper;
+        mMin = lower;
+    }
+};
+// A counted object that is not shared between threads.
+struct CountedCell {
+    virtual ~CountedCell();
+    int mnRefCount;   // +0x04
+    void Release()
+    {
+        const int count = mnRefCount - 1;
+        mnRefCount = mnRefCount - 1;
+        if (count == 0) {
+            mnRefCount = 1;
+            delete this;
+        }
+    }
+};
+struct CellPair { int mFirst, mSecond; };
+struct CellObjectRef { IObject* mpObject; ~CellObjectRef() { if (mpObject) mpObject->Release(); } };
+struct CountedCellRef { CountedCell* mpObject; ~CountedCellRef() { if (mpObject) mpObject->Release(); } };
+struct CellRecord {
+    unsigned char mData[0x74];
+    CellObjectRef mpObject;     // +0x74
+    CountedCellRef mpCounted;   // +0x78
+    CellRecord& operator=(const CellRecord& other);   // 0x00429370
+};
+// eastl::copy, and the destruction of a range (nothing is left of it for a plain type).
+inline int* Copy(int* first, int* last, int* result) { return (int*)memcpy(result, first, (char*)last - (char*)first) + (last - first); }
+inline void Destroy(int*, int*) {}
+template <typename T> inline T* Copy(T* first, T* last, T* result)
+{
+    for (; first != last; ++result, ++first)
+        *result = *first;
+    return result;
+}
+template <typename T> inline void Destroy(T* first, T* last)
+{
+    for (; first < last; ++first)
+        first->~T();
+}
+template <typename T> struct CellVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void clear() { erase(mpBegin, mpEnd); }
+    T* erase(T* first, T* last)
+    {
+        T* const position = Copy(last, mpEnd, first);
+        Destroy(position, mpEnd);
+        mpEnd -= last - first;
+        return first;
+    }
+};
+template <typename T> struct FixedCellVector : CellVector<T> { int mnUnused; T mBuffer[4]; };
+struct CellReference { void* mpObject; };
+struct CellReferenceVector : CellVector<CellReference> {
+    void DestroyRange(CellReference* first, CellReference* last);   // 0x0059c410
+    void clear() { erase(mpBegin, mpEnd); }
+    CellReference* erase(CellReference* first, CellReference* last)
+    {
+        CellReference* const position = (CellReference*)CopyRefPtr((RefPtr*)last, (RefPtr*)mpEnd, (RefPtr*)first);
+        DestroyRange(position, mpEnd);
+        mpEnd -= last - first;
+        return first;
+    }
+};
+struct CellListRef {
+    IObject* mpObject;
+    void reset()
+    {
+        if (mpObject) {
+            IObject* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+    }
+};
+struct CellListView {
+    int mData[6];
+    FixedCellVector<int> mAllocations;     // +0x018
+    FixedCellVector<int> mIndexBuffers;    // +0x040
+    FixedCellVector<int> mVertexBuffers;   // +0x068
+    FixedCellVector<int> mTextures;        // +0x090
+    FixedCellVector<int> mValues;       // +0x0b8
+    CellVector<CellPair> mPairs;           // +0x0e0
+    CellReferenceVector mReferences;       // +0x0f4
+    CellVector<CellRecord> mCells;         // +0x108
+    CellBounds mBounds;                    // +0x11c
+    float mfScale;                         // +0x134
+    CellListRef mpFirst;                   // +0x138
+    CellListRef mpSecond;                  // +0x13c
+};
+
 // @ 0x007006d0
 void cCellList::Clear()
 {
-    int n = (int)((char*)v018.end - (char*)v018.begin) >> 2;
-    for (int i = 0; i < n; i++)
-        f_47410((void*)*(int*)(v018.begin + i * 4), 0);
-    ErasePtrRange(v018);
-
-    n = (int)((char*)v068.end - (char*)v068.begin) >> 2;
-    for (int i = 0; i < n; i++)
-        DestroyVertexBufferEntry((void*)*(int*)(v068.begin + i * 4));
-    ErasePtrRange(v068);
-
-    n = (int)((char*)v040.end - (char*)v040.begin) >> 2;
-    for (int i = 0; i < n; i++)
-        DestroyIndexBufferEntry(*(int*)(v040.begin + i * 4));
-    ErasePtrRange(v040);
-
-    n = (int)((char*)v090.end - (char*)v090.begin) >> 2;
-    for (int i = 0; i < n; i++)
-        FUN_00761130(*(int*)(v090.begin + i * 4));
-    ErasePtrRange(v090);
-
-    ErasePtrRange(v0b8);
-    Erase8Range(v0e0);
-
-    {
-        int* first = (int*)v0f4.begin;
-        int* last  = (int*)v0f4.end;
-        void* range = CopyRefPtr((RefPtr*)last, (RefPtr*)last, (RefPtr*)first);
-        ReleaseAutoRefRange(range, v0f4.end);
-        v0f4.end = (char*)((int*)v0f4.end - (last - first));
-    }
-
-    {
-        CellRec7c* first = (CellRec7c*)v108.begin;
-        CellRec7c* last  = (CellRec7c*)v108.end;
-        CellRec7c* stop  = last;
-        CellRec7c* src   = last;
-        while (src != stop) {
-            first->Assign(*src);
-            ++src;
-            ++first;
-        }
-        for (CellRec7c* p = (CellRec7c*)v108.begin; p < stop; ++p) {
-            {
-                AutoRef tmp(p->mpRef);
-                (void)tmp;
-            }
-            if (p->mpObj != 0)
-                p->mpObj->Release();
-        }
-        v108.end = (char*)(stop - (last - (CellRec7c*)v108.begin));
-    }
-
-    Vector3 mn;
-    mn.x = FLT_MAX;
-    mn.y = FLT_MAX;
-    mn.z = FLT_MAX;
-    Vector3 mx;
-    mx.x = -FLT_MAX;
-    mx.y = -FLT_MAX;
-    mx.z = -FLT_MAX;
-    mMax = mx;
-    mMin = mn;
-    f134 = 1.0f;
-
-    if (f138 != 0) {
-        IObject* q = f138;
-        f138 = 0;
-        q->Release();
-    }
-    if (f13c != 0) {
-        IObject* q = f13c;
-        f13c = 0;
-        q->Release();
-    }
-    _ReadWriteBarrier();
+    CellListView& self = *(CellListView*)this;
+    for (int i = 0, count = self.mAllocations.size(); i < count; ++i)
+        FreeAligned_7006d0((void*)self.mAllocations.mpBegin[i]);
+    self.mAllocations.clear();
+    for (int i = 0, count = self.mVertexBuffers.size(); i < count; ++i)
+        DestroyVertexBufferEntry((void*)self.mVertexBuffers.mpBegin[i]);
+    self.mVertexBuffers.clear();
+    for (int i = 0, count = self.mIndexBuffers.size(); i < count; ++i)
+        DestroyIndexBufferEntry(self.mIndexBuffers.mpBegin[i]);
+    self.mIndexBuffers.clear();
+    for (int i = 0, count = self.mTextures.size(); i < count; ++i)
+        FUN_00761130(self.mTextures.mpBegin[i]);
+    self.mTextures.clear();
+    self.mValues.clear();
+    self.mPairs.clear();
+    self.mReferences.clear();
+    self.mCells.clear();
+    self.mBounds.Set(CellPoint(-FLT_MAX, -FLT_MAX, -FLT_MAX), CellPoint(FLT_MAX, FLT_MAX, FLT_MAX));
+    self.mfScale = 1.0f;
+    self.mpFirst.reset();
+    self.mpSecond.reset();
 }
 
 // the destructor's view of cCellList: a base with the reference count (vtable 0x13eb938 restored on exit), five
