@@ -17,3 +17,6 @@
 0169df20 gIdentityRotation
 0169df44 gCameraForwardAxis
 0169df50 gCameraRightAxis
+0169dea8 kInputConst
+0169de80 gUsePitchArg
+0169de81 gUsePitchRefine

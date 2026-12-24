@@ -27,6 +27,9 @@
 #include "SP/GameMode.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
 #include "cSPVector3.h"
+#include "SP/MathUtilities.h"
+#include "Spui/cSPUICursorManager.h"
+extern "C" void* gpGlobalUI;   // 0x016c7aa4
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
@@ -102,13 +105,13 @@ struct tCamCtrl {
     char  pad_260[0x298 - 0x260];
     unsigned char m298;        // +0x298
 
-    float FUN_00d20620(float p);                       // 0x00d20620
+    float RefinePitch(float p);                       // 0x00d20620
     float10 FUN_00d20700(float a, float b);              // 0x00d20700 (ret 8)
     void   FUN_00d20880(const Vector3& a, const tVec4& b); // 0x00d20880
     void   FUN_00d20910(float f);                       // 0x00d20910
     void   FUN_00d20950(unsigned n);                    // 0x00d20950
 };
-void* __cdecl CreatureModeStrategy_Instance(void); // 0x00d38840  SP::cCreatureModeStrategy::Instance
+namespace SP { extern "C" void* CreatureModeStrategy() throw(...); }   // 0x00d38840
 struct cModeTarget {
     char          pad_00[0x54];
     unsigned char m54;    // +0x54
@@ -126,8 +129,8 @@ struct cGlobalMgr {
 // ---- items of slice s00d213b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const char  gModeCreatureB;  // 0x01654c01  creature-mode sentinel
 extern const char  gModeCreatureA;  // 0x01654c10
-extern unsigned char gUsePitchArg;  // 0x0169de80  GetPitch mode flag
-extern unsigned char gUsePitchRefine;  // 0x0169de81
+extern bool gUsePitchArg;  // 0x0169de80
+extern bool gUsePitchRefine;  // 0x0169de81
 extern bool  gSwayEnabled;  // 0x01582784
 extern bool  gSwayMovesAnchor;  // 0x01582785
 extern float gSwayDistanceMin;  // 0x01582788
@@ -145,15 +148,17 @@ extern Vector3  gCameraForwardAxis;  // 0x0169df44
 extern Vector3  gCameraRightAxis;  // 0x0169df50
 extern Vector3  gStartCameraParams;  // 0x0169de90
 extern Vector3  gLastClearCameraParams;  // 0x0169de9c
-extern const Vec2  kInputConst;   // 0x0169dea8
-extern const Vector3  kZeroVec;      // 0x0169deb0  (0,0,0)
+extern Vec2  kInputConst;   // 0x0169dea8
 void* FUN_0067cab0();                                 // 0x0067cab0
 float* Matrix33ToQuaternion(float* out, const float* m);  // 0x0046d660
-Vector3*  FUN_0059aed0(Vector3* out, const Vector3* v, const Quaternion* q);  // 0x0059aed0
+struct cVec3 { float x, y, z; cVec3() {} };                       // defined in SPEditors/_at_00590000.cpp
+struct cQuat;
+namespace mig59acb0 { namespace port59aed0 { cVec3 Rotate(const cVec3& v, const cQuat& q); } }   // 0x0059aed0
+static __forceinline Vector3* RotateByQuat(Vector3* out, const Vector3* v, const Quaternion* q)
+{
+    return ((Vector3* (__cdecl*)(Vector3*, const Vector3*, const Quaternion*))mig59acb0::port59aed0::Rotate)(out, v, q);
+}
 float  Acos(float x);                                  // 0x011e08c8
-struct cCameraMathView {
-    float RefinePitch(float v);                        // 0x00d20620  ret 4
-};
 struct cMsgObj {
     virtual void  pv0();
     virtual void  pv1();
@@ -198,20 +203,16 @@ virtual void pv4();
 virtual void pv5();
     virtual bool vf18(int id);                         // +0x18
 };
-struct cUiObject {
-    void Set40(bool on);                               // 0x008013d0
-    void Set(bool on);                                 // 0x00801980
-};
+struct cCreatureModeInputStrategy_s00d3_0830 { bool DidDoubleClick(unsigned int id); };   // 0x00d30ee0
 struct cCreatureModeInputStrategy {
     char pad54[0x54];
     unsigned char mb54;                                // +0x54
     char pad55[3];
-    bool DidDoubleClick(int id);                       // 0x00d30ee0
 };
 struct cCreatureModeStrategy_s00d2_13b0 {
     char pad64[0x64];
     cCreatureModeInputStrategy* mpInputStrategy;       // +0x64
-    static cCreatureModeStrategy_s00d2_13b0* Instance();          // 0x00d38840
+    static __forceinline cCreatureModeStrategy_s00d2_13b0* Instance() { return (cCreatureModeStrategy_s00d2_13b0*)SP::CreatureModeStrategy(); }
 };
 struct cLocoAnimState {
     char pad14[0x14];
@@ -287,7 +288,6 @@ public:
     float GetPitch(float a, float b);                        // 0x00d21810
     Vector3* GetAudioAnchorPosition(Vector3* out);                 // 0x00d21c50
     void UpdateCamera_Free();                                // 0x00d21d90
-    void SetCameraUI(bool on);                               // 0x00d20430
     void FUN_00d21b10(float x, float y, float z);            // 0x00d21b10
     void FUN_00d21bc0(float x, float y, float z);            // 0x00d21bc0
 
@@ -372,15 +372,20 @@ typedef unsigned short u16;
 typedef short          i16;
 typedef float          f32;
 typedef double         f64;
+struct Vec3;
+struct cPlanetModel_s00b7_ea80 {   // defined in SPGonzago/SPPlanetModel.cpp
+    float GetRadiusAt(unsigned int coords);   // 0x00b7ef70
+    Quaternion* BuildSurfaceOrientation_2(Quaternion* out, const Vec3* a, const Vec3* b);   // 0x00b7f1f0
+};
 struct SP_Vector3 { f32 x, y, z; };
 struct SP_Vector4 { f32 x, y, z, w; };
-extern f32 _HK_REAL_ZERO;     // 0x01485378  Havok 0.0f
+extern const float g_zero;     // 0x01485378  0.0f
 class SP_cPlanetModel {
 public:
     u8   mPad_000[0x24];      // 0x00
     void* mpISphere;          // 0x24  terrain sphere interface
 
-    f32  GetRadiusAt(f32* p); // 0xb7ef70
+    __forceinline f32 GetRadiusAt(f32* p) { return ((cPlanetModel_s00b7_ea80*)this)->GetRadiusAt((unsigned int)p); }   // 0xb7ef70
     f32  GetWaterHeight();    // 0xb7e390
 };
 class cCreatureCamera_s00d2_2f30 {
@@ -510,8 +515,8 @@ extern const float g_13eb95c;   // 0x013eb95c
 extern const float g_1470f1c;   // 0x01470f1c
 float g_1582870 = 1.5707964f;
 float g_1582874 = 0.17453292f;
-bool g_169de80 = false;
-bool g_169de81 = false;
+bool gUsePitchArg = false;
+bool gUsePitchRefine = false;
 bool g_169de82 = false;
 bool g_169de83 = false;
 bool g_169de84 = false;
@@ -553,9 +558,9 @@ virtual void v10();
 struct Vec2_s00d2_47f0 { float x, y; inline void Scale(float s) { x = x * s; y = y * s; } };
 cPropertyManager_s00d2_47f0* PropertyManager();                     // 0x0067de30
 struct TerrainMgr {
-    cPropertyList_s00d2_47f0* Fn1(SP::eGameMode mode, bool flag);              // 0x00b1daf0 (ret 8)
+    int Fn1(int mode, bool flag);              // 0x00b1daf0 (ret 8)
 };
-void GetPropertyAsVector2(cPropertyList_s00d2_47f0* p, uint32_t id, Vec2_s00d2_47f0* out);   // 0x006a10c0
+extern "C" bool GetPropertyAsVector2(cPropertyList_s00d2_47f0* p, uint32_t id, Vec2_s00d2_47f0* out) throw(...);   // 0x006a10c0
 static const unsigned kDead_b1b104 = 0x00b1b104;
 struct Local { Property* prop; uint32_t a; const void* dead; uint32_t b; };
 #define PF(id, dst, mul) if (p && p->GetProperty(id, &loc.prop) && loc.prop->mnType == 0xd) dst = *loc.prop->GetFloat() mul
@@ -605,7 +610,7 @@ typedef unsigned int   u32;
 struct CalleeSet {
     void  FUN_00d247f0();                            // 0x00d247f0
     void  FUN_00d21d90();                            // 0x00d21d90
-    void  FUN_00d21b10(float a, float b, float c);   // 0x00d21b10
+    __forceinline void FUN_00d21b10(float a, float b, float c) { ((cCreatureCamera*)this)->FUN_00d21b10(a, b, c); }   // 0x00d21b10
     void  FUN_00d26c90();                            // 0x00d26c90
     void  FUN_00d100b0(int a, int b);                // 0x00d100b0
     void  FUN_00d263d0(int n);                       // 0x00d263d0
@@ -714,7 +719,7 @@ __declspec(noinline) static float VecDistance(const cSPVector3& a, const cSPVect
     return (float)sqrt((dx * dx + dz * dz) + dy * dy);
 }
 void  __cdecl operator_delete__(void* p) throw();                   // 0x00f47380
-void  __cdecl RotateAroundAxis(cSPVector3* out, const cSPVector3* v, const cSPVector3* axis, float angle);   // 0x00d21d10
+Vector3* RotateAroundAxis(Vector3* out, const Vector3* v, const Vector3* axis, float angle);   // 0x00d21d10
 struct IRayWorld {
     PV8 PV2
     virtual int RayCast(const cSPVector3* from, const cSPVector3* to, float* tOut, void* filter);   // 0x28
@@ -727,13 +732,13 @@ IModelManager* __cdecl ModelManager();                              // 0x0067dd8
 struct cPlanetModel_s00d2_7a70 {
     cSPVector3* DirectionToSurfacePosition(cSPVector3* out, const cSPVector3* in);    // 0x00b815a0
     cSPVector3* SnapToSurface(cSPVector3* out, const cSPVector3* in, int flag);       // 0x00b82b40
-    Quaternion* SurfaceOrientation(Quaternion* out, const cSPVector3* in, const Quaternion* prev);   // 0x00b7f1f0
+    __forceinline Quaternion* SurfaceOrientation(Quaternion* out, const cSPVector3* in, const Quaternion* prev) { return ((cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation_2(out, (const Vec3*)in, (const Vec3*)prev); }   // 0x00b7f1f0
 };
 struct cSpatialQuery {
     int QueryNear(const cSPVector3* pos, float radius, int flags, void* outHits);                          // 0x00b7a1d0
     int QueryNearBlocked(const cSPVector3* from, const cSPVector3* tmp, float radius, void* outHits, int flag);  // 0x00b7a4a0
 };
-cSpatialQuery* __cdecl SpatialQuery();                              // 0x00b3d3c0
+static __forceinline cSpatialQuery* SpatialQuery() { return (cSpatialQuery*)SP::ObstacleManager(); }   // 0x00b3d3c0
 struct cAvatarBody {
     PV8 PV8 PV8 PV4 PV
     virtual float GetMinDistance();                                 // 0x74
@@ -781,14 +786,12 @@ public:
     char  pad180[0x2b0 - 0x180];
     bool  mb2b0;
 
-    float GetPitch(float a, float b);                       // 0x00d21810
+    __forceinline float GetPitch(float a, float b) { return ((::cCreatureCamera*)this)->GetPitch(a, b); }   // 0x00d21810
     void  ApplyPlayerDeltas(bool flag);                     // @ 0x00d27a70
 };  // namespace SP
 }
-extern cSPVector3  gDefaultDir;     // 0x0169deb0
 bool __cdecl IsGameRunning();                                         // 0x00805180
 Quaternion* __cdecl QuatMultiply(Quaternion* out, const Quaternion* a, const Quaternion* b);  // 0x007dcb00
-cSPVector3* __cdecl QuatRotate(cSPVector3* out, const cSPVector3* v, const Quaternion* q);    // 0x0059aed0
 struct cGameInputManager_s00d2_7a70 {
     PV4 PV2
     virtual bool IsKeyDown(int key);                                  // 0x18
@@ -797,7 +800,7 @@ struct ITerrain {
     PV8 PV4 PV2
     virtual void ProjectPosition(cSPVector3& pos, int mode, cSPVector3 dir);      // 0x38
 };
-ITerrain* __cdecl GetTerrain();                                       // 0x00b3d240
+static __forceinline ITerrain* GetTerrain() { return (ITerrain*)SP::GameViewManager(); }   // 0x00b3d240
 template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 class cFreeCamera {
 public:
@@ -828,9 +831,7 @@ public:
 struct InputState {
     void OnMouseWheel(int a, float b, float c, int d); // 0x00697b40
 };
-void FUN_008d2f30(int a, int b);               // 0x008d2f30 cdecl
-struct CanvasObj { char SetVisibility(bool v); };                       // 0x008013d0 thiscall, ret 4 (bool arg)
-struct CursorLayout { char IsThing(int v); char SetEnabled(bool v); };  // 0x00801950/80 thiscall, ret 4 (1 dword arg)
+bool GetCursorPosition(int* x, int* y);         // 0x008d2f30 cdecl
 struct Cam {
     char  mUnknown00[0x17c];
     float mZoom;               // +0x17c
@@ -885,11 +886,11 @@ struct IPlanetTerrain;
 struct cPlanetModel_s00d2_5ac0 {
     uint8_t pad00[0x24];
     IPlanetTerrain* mpISphere;                               // +0x24
-    float GetRadiusAt(const Vector3* v);                        // 0x00b7ef70
+    __forceinline float GetRadiusAt(const Vector3* v) { return ((cPlanetModel_s00b7_ea80*)this)->GetRadiusAt((unsigned int)v); }   // 0x00b7ef70
     float GetWaterHeight();                                  // 0x00b7e390
     float SurfaceDistance(const Vector3* a, const Vector3* b);     // 0x00b82e80
     void* FUN_00b82060(const void* a, const void* b, const void* c); // 0x00b82060
-    void* BuildSurfaceOrientation_2(void* dst, const void* a, const void* b);   // 0x00b7f1f0 (ret 0xc)
+    __forceinline void* BuildSurfaceOrientation_2(void* dst, const void* a, const void* b) { return ((cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation_2((Quaternion*)dst, (const Vec3*)a, (const Vec3*)b); }   // 0x00b7f1f0
 };
 struct cCreatureModeState {
     uint8_t pad00[0x54];
@@ -900,7 +901,7 @@ struct cCreatureModeState {
 struct cCreatureModeStrategy_s00d2_5ac0 {
     uint8_t pad00[0x64];
     cCreatureModeState* mpState;     // +0x64
-    static cCreatureModeStrategy_s00d2_5ac0* Instance();                // 0x00d38840
+    static __forceinline cCreatureModeStrategy_s00d2_5ac0* Instance() { return (cCreatureModeStrategy_s00d2_5ac0*)SP::CreatureModeStrategy(); }   // 0x00d38840
 };
 struct IAvatarSub {
 virtual void v00();
@@ -948,21 +949,14 @@ struct cGameAvatar {
     uint32_t mFlagsB58;                                       // +0xb58
 };
 struct cSPTransformOps {
-    void* Assign(const void* src);                           // 0x00537dc0
+    __forceinline void Assign(const void* src) { *(cSPTransform*)this = *(const cSPTransform*)src; }   // 0x00537dc0
 };
 struct cXform      { void PreRotateX(float angle); };                       // 0x005a2d90
-namespace EA {
-namespace Swarm {
- struct cTransform_s00d2_5ac0 { void PreRotateY(float angle); };   // 0x004099b0
-}
-}
-struct cTransformCompose { void ComposeTransforms(const void* src); };       // 0x0040ccb0
-void* FUN_008d3110();                                        // 0x008d3110
+struct PickSrc { void Accumulate(const PickSrc& other); };   // 0x0040ccb0
+extern "C" unsigned int FUN_008d3110() throw(...);           // 0x008d3110
 struct CursorTable {
-    void SetFlag(bool on);                                   // 0x00801930 (ret 4)
+    void SetFlag(int on);                                    // 0x00801930 (ret 4)
 };
-void  GetCursorPosition(int* x, int* y);                     // 0x008d2f30
-extern uint8_t g_1582786_s00d2_5ac0;
 namespace SP {
 class cCreatureCamera_s00d2_5ac0 {
 public:
@@ -972,8 +966,8 @@ public:
     void UpdateAvatarAlpha();                       // 0x00d25e10
     void FUN_00d26030();                            // 0x00d26030
     void SetCameraMode(int mode);                   // 0x00d263d0
-    void FUN_00d20880(const void* a, const void* b);   // 0x00d20880 (ret 8)
-    void FUN_00d21bc0(float, float, float);         // 0x00d21bc0
+    __forceinline void FUN_00d20880(const void* a, const void* b) { ((::tCamCtrl*)this)->FUN_00d20880(*(const Vector3*)a, *(const tVec4*)b); }   // 0x00d20880
+    __forceinline void FUN_00d21bc0(float a, float b, float c) { ((::cCreatureCamera*)this)->FUN_00d21bc0(a, b, c); }   // 0x00d21bc0
     void UpdateCamera_Free();                       // 0x00d21d90
 
     uint8_t pad00[0x10];
@@ -1057,17 +1051,15 @@ struct Matrix3_s00d2_8900 : rw::math::fpu::Matrix33Template<float, 0> {
     Matrix3_s00d2_8900() {}
 };
 struct Transform {
+    void RotateY(float angle);   // 0x004099b0
     uint16_t mFlags;
     uint16_t mChangeCount;
     Vector3 mOffset;
     float mScale;
     Matrix3_s00d2_8900 mRotation;
 };
-extern const Vector3 kZero3;             // 0x0169deb0
-extern const Matrix3_s00d2_8900 kIdentity3;         // 0x0169df20
-extern const Vector2 kInputConst_s00d2_8900;        // 0x0169dea8
 extern const Vector2 kPitchLimits;       // 0x01582868
-extern const SPVector3 kZeroVec_s00d2_8900;         // 0x0169deb0
+static __forceinline const SPVector3& CameraZeroVec() { return (const SPVector3&)gCameraZeroVec; }  // 0x0169deb0
 extern const SPQuaternion kIdentityQuat; // 0x01582838
 struct IRefObject {
     virtual int AddRef();
@@ -1085,8 +1077,8 @@ RbNode* __cdecl RBTreeIncrement(RbNode* node);            // 0x00921580
 struct cLocalInputState_s00d2_8900 {
     char data[0x48];
     cLocalInputState_s00d2_8900();                  // 0x00697960
-    void Zero();                                    // 0x00697960
 };
+extern "C" void* __fastcall ZeroLocalInputState(void* p) throw(...);   // 0x00697960
 struct RbTrueTag_s00d2_8900 {};
 struct RbIter_s00d2_8900 {
     RbNode* mpNode;
@@ -1104,7 +1096,8 @@ struct RbTreeAnchor_s00d2_8900 {
     uint32_t mnSize;                     // +0x10
 
     void Insert(void* out, const void* key, RbTrueTag_s00d2_8900 unique);  // 0x00cbae70 (thiscall, ret 0xc)
-    void DestroyAll(void* node);                         // 0x00cbae20 (thiscall, ret 4)
+    __forceinline void DestroyAll(void* node) { Erase((struct Node00cbae20*)node); }   // 0x00cbae20
+    void Erase(struct Node00cbae20* node);
     void MapIterateErase(RbIter_s00d2_8900 first, RbIter_s00d2_8900 last);   // 0x00d28e10
 };
 inline SPVector3 MakeVec(float x, float y, float z)
@@ -1119,6 +1112,8 @@ inline void* VTC(void* p, int offset)
 {
     return *(void**)((char*)*(void**)p + offset);
 }
+struct ObjVec_s00ad_92d0 { void Destroy(); };
+struct ToolShape { void FUN_00b17790(char flag); };   // 0x00b17790
 struct AimQuery {
     SPVector3 mAim;                      // +0x00 current aim (in/out)
     SPVector3 mDirection;                // +0x0c normalised look direction
@@ -1141,7 +1136,7 @@ struct AimQuery {
     void*     mpContext;                 // +0xd4 object owning the query
 
     void Init(void* pContext);                             // 0x00b16dc0 (thiscall, ret 4)
-    void SetMode(int mode);                                // 0x00b17790 (thiscall, ret 4)
+    __forceinline void SetMode(int mode) { ((ToolShape*)this)->FUN_00b17790((char)mode); }   // 0x00b17790
 };
 struct AimSpatialList {
     void**   mpBegin;                    // +0x00
@@ -1155,7 +1150,7 @@ struct AimSpatialList {
     float    mResultY;                   // +0x3c
     float    mResultZ;                   // +0x40
 
-    void Destroy();                                        // 0x00ad92d0 (thiscall)
+    __forceinline void Destroy() { ((ObjVec_s00ad_92d0*)this)->Destroy(); }   // 0x00ad92d0
 };
 bool __cdecl CameraQueryHandlers(AimQuery* q, AimSpatialList* list);   // 0x00b17c10
 bool __cdecl CameraQueryValue(AimQuery* q, float* value);              // 0x00b17810
@@ -1243,7 +1238,7 @@ virtual void g18();
     virtual bool GetHandlers(void* src, void* list, AutoRefVec* out, int count); // +0x4c
 };
 struct MsgSource {
-    void SetHandlers(int mode);          // 0x00b17790 (thiscall, 1 stack arg)
+    __forceinline void SetHandlers(int mode) { ((ToolShape*)this)->FUN_00b17790((char)mode); }   // 0x00b17790
     char pad0[0x48];
     char* mHandlerTable;                 // +0x48
 };
@@ -1253,7 +1248,7 @@ struct MsgMap {
     void Insert(void* out, const void* key, RbTrueTag_s00d2_8900 color);  // 0x00cbae70
 };
 bool IsLiveHandler(void* h);                       // 0x00d20e70
-HandlerProvider* GetHandlerProvider();             // 0x00b3d240
+static __forceinline HandlerProvider* GetHandlerProvider() { return (HandlerProvider*)SP::GameViewManager(); }   // 0x00b3d240
 struct IGB1_s00d2_8900 {                                         // vptr +0x04
     void* mVptr;
     IGB1_s00d2_8900() { mVptr = &g_vtblGB1; }
@@ -1374,17 +1369,17 @@ void Cam::Deactivate()
 }
 
 // @ 0x00d20430
-void Cam::SetCameraUI(char on)
+__declspec(noinline) void Cam::SetCameraUI(char on)
 {
     if (on != 0) {
-        FUN_008d2f30((int)((char*)this + 0x30c), (int)((char*)this + 0x310));
-        ((CanvasObj*)FUN_0067cab0())->SetVisibility(0);
-        ((CursorLayout*)FUN_0067cab0())->IsThing(0x67f5c34);
-        ((CursorLayout*)FUN_0067cab0())->SetEnabled(1);
+        GetCursorPosition((int*)((char*)this + 0x30c), (int*)((char*)this + 0x310));
+        ((cSPUICursorManager*)FUN_0067cab0())->SetCursorVisibility(0);
+        ((cSPUICursorManager*)FUN_0067cab0())->RunCustomCursorProc(0x67f5c34);
+        ((cSPUICursorManager*)FUN_0067cab0())->SetCustomCursorEnabled(1);
         *(unsigned char*)((char*)this + 0x314) = 1;
     } else {
-        ((CanvasObj*)FUN_0067cab0())->SetVisibility(1);
-        ((CursorLayout*)FUN_0067cab0())->SetEnabled(0);
+        ((cSPUICursorManager*)FUN_0067cab0())->SetCursorVisibility(1);
+        ((cSPUICursorManager*)FUN_0067cab0())->SetCustomCursorEnabled(0);
         *(unsigned char*)((char*)this + 0x314) = 0;
     }
 }
@@ -1425,7 +1420,7 @@ unsigned char Cam::OnMouseWheel(int a, float b, float c, int d)
 extern float g_1582854;  // 0x01582854
 extern float g_1582860;  // 0x01582860
 // @ 0x00d20620
-float tCamCtrl::FUN_00d20620(float p)
+__declspec(noinline) float tCamCtrl::RefinePitch(float p)
 {
     float r;
     if (p < m210) {
@@ -1486,15 +1481,15 @@ void tCamCtrl::FUN_00d20950(unsigned n)
 
 // @ 0x00d20970
 unsigned char FUN_00d20970(void)
-{    extern cGlobalMgr* g_16c7aa4;
+{
     struct LocalStrat { char pad[0x64]; EA::AutoRefCount<cModeTarget> m64; };
     unsigned char r = 0;
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         r = 1;
-    } else if (((LocalStrat*)CreatureModeStrategy_Instance())->m64.get() != 0) {
-        r = ((LocalStrat*)CreatureModeStrategy_Instance())->m64->m54;
+    } else if (((LocalStrat*)SP::CreatureModeStrategy())->m64.get() != 0) {
+        r = ((LocalStrat*)SP::CreatureModeStrategy())->m64->m54;
     } else {
-        cGlobalMgr* g = g_16c7aa4;
+        cGlobalMgr* g = (cGlobalMgr*)gpGlobalUI;
         cModeTarget* t = g->m68;
         if (t != 0)
             r = t->m54;
@@ -1631,7 +1626,7 @@ bool cCreatureCameraIGB1::HandleMessage(unsigned int id, void* msg)
         cCreatureModeStrategy_s00d2_13b0* strategy = cCreatureModeStrategy_s00d2_13b0::Instance();
         cCreatureModeInputStrategy*& input = strategy->mpInputStrategy;
         bool doubleClicked = false;
-        if (input && input->mb54 && input->DidDoubleClick(0x18))
+        if (input && input->mb54 && ((cCreatureModeInputStrategy_s00d3_0830*)input)->DidDoubleClick(0x18))
             doubleClicked = true;
         if (p && !doubleClicked)
             break;
@@ -1644,7 +1639,7 @@ bool cCreatureCameraIGB1::HandleMessage(unsigned int id, void* msg)
             mbCameraReverse = (p > 0);
         break;
     case 0x6493c83:
-        ((cCreatureCamera*)((char*)this - 4))->SetCameraUI(p > 0);
+        ((Cam*)((char*)this - 4))->SetCameraUI(p > 0);
         break;
     case 0xd02dcc68: {
         if (mI1EC == 2)
@@ -1665,8 +1660,8 @@ bool cCreatureCameraIGB1::HandleMessage(unsigned int id, void* msg)
     case 0xf3327645: {
         SP::eGameMode mode = SP::GetCurrentGameMode();
         if (mode == SP::kCreatureMode || mode == 0x1654c10) {
-            ((cUiObject*)FUN_0067cab0())->Set40(true);
-            ((cUiObject*)FUN_0067cab0())->Set(false);
+            ((cSPUICursorManager*)FUN_0067cab0())->SetCursorVisibility(true);
+            ((cSPUICursorManager*)FUN_0067cab0())->SetCustomCursorEnabled(false);
             mb314 = false;
             mb315 = false;
         }
@@ -1684,12 +1679,12 @@ bool cCreatureCamera::OnMouseDown(unsigned int id, float x, float y, unsigned in
 }
 
 // @ 0x00d21810
-float cCreatureCamera::GetPitch(float a, float b)
+__declspec(noinline) float cCreatureCamera::GetPitch(float a, float b)
 {
     if (gUsePitchArg) {
         b = a;
     } else if (gUsePitchRefine) {
-        b = ((cCameraMathView*)this)->RefinePitch(b);
+        b = ((tCamCtrl*)this)->RefinePitch(b);
     } else {
         b = ((tCamCtrl*)this)->FUN_00d20700(a, b);
     }
@@ -1745,7 +1740,7 @@ float cCreatureCamera::GetPitch(float a, float b)
 }
 
 // @ 0x00d21b10
-void cCreatureCamera::FUN_00d21b10(float x, float y, float z)
+__declspec(noinline) void cCreatureCamera::FUN_00d21b10(float x, float y, float z)
 {
     mF180 = x;
     mF18C = x;
@@ -1759,7 +1754,7 @@ void cCreatureCamera::FUN_00d21b10(float x, float y, float z)
 }
 
 // @ 0x00d21bc0
-void cCreatureCamera::FUN_00d21bc0(float x, float y, float z)
+__declspec(noinline) void cCreatureCamera::FUN_00d21bc0(float x, float y, float z)
 {
     mF180 = x;
     mF184 = SseClamp(y, mPitchLimits.x, mPitchLimits.y);
@@ -1793,7 +1788,7 @@ int FUN_00d21ca0(const Vector3* a, const Vector3* b, float tolerance)
 }
 
 // @ 0x00d21d10
-Vector3* FUN_00d21d10(Vector3* out, const Vector3* v, const Vector3* axis, float angle)
+__declspec(noinline) Vector3* RotateAroundAxis(Vector3* out, const Vector3* v, const Vector3* axis, float angle)
 {
     float half = angle * 0.5f;
     float s = sinf(half);
@@ -1807,7 +1802,7 @@ Vector3* FUN_00d21d10(Vector3* out, const Vector3* v, const Vector3* axis, float
     q.z = q.z * s;
     q.w = c;
     Vector3 tmp;
-    Vector3* r = FUN_0059aed0(&tmp, v, &q);
+    Vector3* r = RotateByQuat(&tmp, v, &q);
     out->x = r->x;
     out->y = r->y;
     out->z = r->z;
@@ -1907,11 +1902,11 @@ void cCreatureCamera::UpdateCamera_Free()
 
         mTransformNeedsUpdating = true;
         mInputConst = kInputConst;
-        mV54 = kZeroVec;
-        mV148 = kZeroVec;
+        mV54 = gCameraZeroVec;
+        mV148 = gCameraZeroVec;
         mOscillationTime = 0.0f;
         mBreathOffset = 0.0f;
-        mShakeOffset = kZeroVec;
+        mShakeOffset = gCameraZeroVec;
         mRoll = 0.0f;
         mb104 = false;
         mb105 = false;
@@ -2108,7 +2103,7 @@ void cCreatureCamera_s00d2_2f30::FUN_00d23840()
     position.y = anchor[1];
     position.z = anchor[2];
     Vector3 rotated;
-    const cSPVector3 forward(*FUN_0059aed0(&rotated, &gCameraForwardAxis, (const Quaternion*)&m154));
+    const cSPVector3 forward(*RotateByQuat(&rotated, &gCameraForwardAxis, (const Quaternion*)&m154));
     f32 dx = m114 - m13c;
     f32 dy = m118 - m140;
     f32 dz = m11c - m144;
@@ -2116,7 +2111,7 @@ void cCreatureCamera_s00d2_2f30::FUN_00d23840()
     position.x += forward.x * distance;
     position.y += forward.y * distance;
     position.z += forward.z * distance;
-    if (m044 > _HK_REAL_ZERO) {
+    if (m044 > g_zero) {
         // cache the desired position and the orientation frame
         *(Vector3*)&m1ac = *(const Vector3*)&m114;
         *(tVec4*)&m1b8 = *(const tVec4*)&m154;
@@ -2152,8 +2147,8 @@ void cCreatureCamera_s00d2_47f0::ReloadTuning()
     PF(0x503ee62b, this->m_21c, * kDeg2Rad);
     PF(0x303eb34d, this->m_210, );
     PF(0x703eb357, this->m_214, );
-    PB(0xd0723c18, g_169de80);
-    PB(0x30723c1d, g_169de81);
+    PB(0xd0723c18, gUsePitchArg);
+    PB(0x30723c1d, gUsePitchRefine);
     PF(0x50723c22, g_1582850, * kDeg2Rad);
     PF(0xf0723c26, g_1582854, * kDeg2Rad);
     PF(0x70723c2c, g_1582858, * kDeg2Rad);
@@ -2232,7 +2227,7 @@ void cCreatureCamera_s00d2_47f0::ReloadTuning()
     PB(0x306536a3, g_169de84);
     }
     {
-        cPropertyList_s00d2_47f0* np = ((TerrainMgr*)SP::GameModeManager())->Fn1(SP::GetCurrentGameMode(), true);
+        cPropertyList_s00d2_47f0* np = (cPropertyList_s00d2_47f0*)((TerrainMgr*)SP::GameModeManager())->Fn1(SP::GetCurrentGameMode(), true);
         if (np != p) {
             cPropertyList_s00d2_47f0* old = p;
             if (np) np->AddRef();
@@ -2268,7 +2263,7 @@ void SP::cCreatureCamera_s00d2_5ac0::OnMouseMove(float f1, float f2, int i3)
         float dx = -((float)(cx - mLocalInputState.mMouseDownModifiers) * mMouseSensitivityX);
         float dy =  ((float)(cy - mLocalInputState.mMouseWheelDelta)  * mMouseSensitivityY);
 
-        void* obj = FUN_008d3110();
+        void* obj = (void*)FUN_008d3110();
         void* sub = ((void*(__fastcall*)(void*, int, int))(*(void***)obj)[5])(obj, 2, 0);
         ((void(__fastcall*)(void*, int, int, int))(*(void***)sub)[6])(
             sub, mLocalInputState.mMouseDownModifiers, mLocalInputState.mMouseWheelDelta, 0);
@@ -2301,7 +2296,7 @@ static inline Vector3& Assign_00d25ca0(Vector3& d, const Vector3& s) { d.x = s.x
 void SP::cCreatureCamera_s00d2_5ac0::UpdateCamera(float dt)
 {
     UpdateCamera_Free();
-    g_1582786_s00d2_5ac0 = g_169defc;
+    (uint8_t&)g_1582786 = g_169defc;
 
     float zero = 0.0f;
     mFieldF8  = zero;
@@ -2476,18 +2471,18 @@ void SP::cCreatureCamera_s00d2_5ac0::SetCameraMode(int mode)
     mI1EC = mode;
 
     if (mode == 2) {
-        uint8_t b = g_1582786_s00d2_5ac0;
+        uint8_t b = g_1582786;
         void* local[4];
         cPlanetModel_s00d2_5ac0* planet;
         g_169defc = b;
-        g_1582786_s00d2_5ac0 = 0;
+        (uint8_t&)g_1582786 = 0;
         planet = (cPlanetModel_s00d2_5ac0*)SP::PlanetModel();
         planet->BuildSurfaceOrientation_2(local, &mV1C8, &mV1D4);
         FUN_00d20880(&mV1C8, local);
     } else {
         ((CursorTable*)FUN_0067cab0())->SetFlag(true);
         UpdateCamera_Free();
-        g_1582786_s00d2_5ac0 = g_169defc;
+        (uint8_t&)g_1582786 = g_169defc;
 
         float zero = 0.0f;
         mFieldF8 = zero;
@@ -2549,7 +2544,7 @@ void rotateTransform(cSPTransformOps* out, int axis, float angle)
     if (axis == 0)
         ((cXform*)&xf)->PreRotateX(-angle);
     else
-        ((EA::Swarm::cTransform_s00d2_5ac0*)&xf)->PreRotateY(angle);
+        ((Transform*)&xf)->RotateY(angle);
 
     cTransform_s00d2_5ac0 copy;
     copy.mFlags = xf.mFlags;
@@ -2560,7 +2555,7 @@ void rotateTransform(cSPTransformOps* out, int axis, float angle)
     copy.mScale = xf.mScale;
     copy.mRotation.Assign(xf.mRotation);
 
-    ((cTransformCompose*)&copy)->ComposeTransforms(out);
+    ((PickSrc*)&copy)->Accumulate(*(const PickSrc*)out);
     out->Assign(&copy);
 }
 
@@ -2586,7 +2581,7 @@ void BuildTransformFromTranslation(cSPTransformOps* out, const Vector3* translat
     copy.mScale = xf.mScale;
     copy.mRotation.Assign(xf.mRotation);
 
-    ((cTransformCompose*)&copy)->ComposeTransforms(out);
+    ((PickSrc*)&copy)->Accumulate(*(const PickSrc*)out);
     out->Assign(&copy);
 }
 
@@ -2604,15 +2599,14 @@ struct Desc_s00d26c90 {
 };
 struct Mat9_s00d26c90 { float f[9]; };
 struct RtThis_s00d26c90 : rw::math::fpu::Matrix33Template<float, 0> {
-    void FUN_0040ccb0(void* pArg);   // 0x0040ccb0 (thiscall)
-    void FUN_00537dc0(void* pArg);   // 0x00537dc0 (thiscall)
+    __forceinline void FUN_0040ccb0(void* pArg) { ((PickSrc*)this)->Accumulate(*(const PickSrc*)pArg); }
+    __forceinline void FUN_00537dc0(void* pArg) { *(cSPTransform*)this = *(const cSPTransform*)pArg; }
 };
 #define RT90(o) ((RtThis_s00d26c90*)(o))
 void rotateTransform_s00d26c90(void* pIn, float f);             // 0x00d265c0
-void Matrix3FromQuaternion_s00d26c90(void* pOut, const void* q); // 0x0059c190
 
 // ---- moved from slice s00d26790 (camera-follow / lazy-init / pose-apply) ----
-extern const float g_13fdf1c;       // 0x013fdf1c  smoothing-rate scale
+extern float DAT_013fdf1c;          // 0x013fdf1c  smoothing-rate scale
 extern const float g_13ec4b8;       // 0x013ec4b8  vector epsilon (1.0f)
 extern const float g_1471064;       // 0x01471064  heading scale (0.5f)
 extern const float g_1582810;       // 0x01582810  rotate-about-axis scale
@@ -2620,15 +2614,10 @@ extern "C" char g_13eb90c[];        // 0x013eb90c  RefBaseA22 vtable
 extern "C" char g_13eb844[];        // 0x013eb844  MessageBasicRC<5> vtable
 extern "C" char g_147a338[];        // 0x0147a338  19-entry registration table
 // the reference position's x, y, z
-extern u32 g_169deb0;                // 0x0169deb0
-extern u32 g_169deb4;                // 0x0169deb4
-extern u32 g_169deb8;                // 0x0169deb8
-void* FUN_0067dcc0();               // 0x0067dcc0  SP::MessageServer
-void* FUN_00883860();               // 0x00883860  EA::Messaging::GetServer
-void* FUN_00d2e340();               // 0x00d2e340
+namespace EA { namespace Messaging { Server* GetServer(); } }   // 0x00883860
+namespace SP { extern "C" void* CreatureFlags() throw(...); }   // 0x00d2e340
 void* FUN_00b3d300();               // 0x00b3d300  SP::NounManager
 
-struct MgrE_s00d26790 { void* FUN_00b1fdb0(); };   // 0x00b1fdb0
 
 // vtable dispatch through a member pointer (thiscall)
 struct VtblObj_s00d26790 {
@@ -2680,12 +2669,12 @@ void cCamView::FUN_00d26790()
     mF17c = v;
 
     // exponential approach of +0x100 toward v
-    float arg = (mF1c / mF238) * g_13fdf1c;
+    float arg = (mF1c / mF238) * DAT_013fdf1c;
     float e = 1.0f - (float)exp(arg);
     float nv = v + (v - mF100) * e;
 
     if ((float)fabs(mF100 - nv) < kEpsilon) {
-        void* sys = FUN_0067dcc0();
+        void* sys = SP::MessageServer();
         if (sys) {
             DescMsg_s00d26790 desc;
             desc.mW00 = 0;
@@ -2711,7 +2700,7 @@ void cCamView::FUN_00d26790()
     float s = (float)sin(ang), c = (float)cos(ang);
 
     Vector3 axis;
-    FUN_0059aed0(&axis, &mF38, 0);
+    RotateByQuat(&axis, &mF38, 0);
 
     float ax = axis.x, ay = axis.y, az = axis.z;
     float rx = (nx * c + ay * s);
@@ -2723,7 +2712,7 @@ void cCamView::FUN_00d26790()
         float linv = 1.0f / (float)sqrt(dx * dx + dy * dy + dz * dz + g_13ec4b8);
         if (mB298 != 0 && mF100 != 0.0f) {
             Vector3 p;
-            FUN_00d21d10(&p, &mF108, &mC70, g_1582810);
+            RotateAroundAxis(&p, &mF108, &mC70, g_1582810);
             ax = p.x; ay = p.y; az = p.z;
         } else {
             ax = dx * linv; ay = dy * linv; az = dz * linv;
@@ -2743,11 +2732,11 @@ void cCamView::FUN_00d26bb0()
 {
     if (mB304 != 0)
         return;
-    CreatureModeStrategy_Instance();
+    SP::CreatureModeStrategy();
     SELF(this)->FUN_00d247f0();
-    ((MgrE_s00d26790*)FUN_00b3d300())->FUN_00b1fdb0();
+    ((SP::cGameNounManager*)FUN_00b3d300())->GetAvatar();
     SELF(this)->FUN_00d21d90();
-    void* d = FUN_00883860();
+    void* d = EA::Messaging::GetServer();
     void* p = (u8*)this + 4;
     mp29c = d;
     mp2a0 = p;
@@ -2758,16 +2747,16 @@ void cCamView::FUN_00d26bb0()
         for (u32 i = 0; i < 0x4c; i += 4)
             VCall2_s00d26790(d, 0x24, p, (void*)(*(const u32*)(g_147a338 + i)));
     }
-    Frame_s00d26790* q = (Frame_s00d26790*)FUN_00d2e340();
+    Frame_s00d26790* q = (Frame_s00d26790*)SP::CreatureFlags();
     if (q) {
         q->mB0e = 0;
         q->mB0f = 0;
         q->mB10 = 0;
         q->mB11 = 0;
         q->mF14 = 0.0f;
-        q->mW18 = g_169deb0;
-        q->mW1c = g_169deb4;
-        q->mW20 = g_169deb8;
+        q->mW18 = ((const u32*)&gCameraZeroVec)[0];
+        q->mW1c = ((const u32*)&gCameraZeroVec)[1];
+        q->mW20 = ((const u32*)&gCameraZeroVec)[2];
     }
     mB304 = 1;
 }
@@ -2808,7 +2797,7 @@ void cCamView::FUN_00d26c90()
         tmp2.mF1c = sc;
         RT90(&tmp2)->Assign(gIdentityRotation);
         Vector3 m;
-        Matrix3FromQuaternion_s00d26c90(&m, &mF1d4);
+        SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&m, (const rw::math::fpu::QuaternionTemplate<float, 0>&)mF1d4);
         Mat9_s00d26c90 res;
         for (int i = 0; i < 9; ++i) res.f[i] = 0.0f;
         RT90(&res)->Assign(gIdentityRotation);
@@ -2829,7 +2818,7 @@ void cCamView::FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float
     mF154 = *pB;
     mF1d4 = *pB;
 
-    void* em = ((MgrE_s00d26790*)FUN_00b3d300())->FUN_00b1fdb0();
+    void* em = ((SP::cGameNounManager*)FUN_00b3d300())->GetAvatar();
     u8* edi = (u8*)em + 0xc0;
     Vector3 v = *(Vector3*)VRet0_s00d26790(edi, 0x2c);
     mF1ac = v;
@@ -2990,7 +2979,7 @@ void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
         d.y = mAnchor.y - mCamPos.y;
         d.z = mAnchor.z - mCamPos.z;
         cSPVector3 r;
-        RotateAroundAxis(&r, &d, &n, mEC);
+        RotateAroundAxis((Vector3*)&r, (const Vector3*)&d, (const Vector3*)&n, mEC);
         mCamPos.x = mAnchor.x - r.x;
         mCamPos.y = mAnchor.y - r.y;
         mCamPos.z = mAnchor.z - r.z;
@@ -3013,7 +3002,7 @@ void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
             cSPVector3 nrm;
             SP::normalized_safe(&nrm, &c);
             cSPVector3 r;
-            RotateAroundAxis(&r, &d, &nrm, -mF0);
+            RotateAroundAxis((Vector3*)&r, (const Vector3*)&d, (const Vector3*)&nrm, -mF0);
             mCamPos.x = mAnchor.x - r.x;
             mCamPos.y = mAnchor.y - r.y;
             mCamPos.z = mAnchor.z - r.z;
@@ -3048,7 +3037,7 @@ void cFreeCamera::Update(float dt)
 
     if (((cGameInputManager_s00d2_7a70*)SP::GameInputManager())->IsKeyDown(0x16)) {
         cSPVector3 pos;
-        GetTerrain()->ProjectPosition(pos, 1, gDefaultDir);
+        GetTerrain()->ProjectPosition(pos, 1, (cSPVector3&)gCameraZeroVec);
         if (pos.y * pos.y + pos.z * pos.z + pos.x * pos.x > 0.0f) {
             cSPVector3 d = pos - mAnchor;
             float s = mSpeed * mDistance2;
@@ -3104,7 +3093,7 @@ void cFreeCamera::Update(float dt)
         cSPVector3 dir;
         dir.x = c; dir.y = b; dir.z = 0.0f;
         cSPVector3 rot;
-        cSPVector3* rp = QuatRotate(&rot, &dir, QuatMultiply(&qm, &mRot, &q));
+        cSPVector3* rp = (cSPVector3*)RotateByQuat((Vector3*)&rot, (const Vector3*)&dir, QuatMultiply(&qm, &mRot, &q));
         cSPVector3 rv = *rp;
         float s2 = mSpeed * mDistance2;
         Quaternion tmpq;
@@ -3233,7 +3222,7 @@ void RbTreeAnchor_s00d2_8900::MapIterateErase(RbIter_s00d2_8900 first, RbIter_s0
 
 // @ 0x00d28e60
 cCreatureCamera_s00d2_8900::cCreatureCamera_s00d2_8900(IRefObject* pConfig)
-: mbEnableInput(Prepare(this)), mbSkipInit(false), mInputConst(kInputConst_s00d2_8900),
+: mbEnableInput(Prepare(this)), mbSkipInit(false), mInputConst((const Vector2&)kInputConst),
       mBoundsMin(MakeVec(FLT_MAX, FLT_MAX, FLT_MAX)),
       mBoundsMax(MakeVec(-FLT_MAX, -FLT_MAX, -FLT_MAX))
 {
@@ -3269,9 +3258,9 @@ cCreatureCamera_s00d2_8900::cCreatureCamera_s00d2_8900(IRefObject* pConfig)
 
     mCameraToWorld.mChangeCount = 0;
     mCameraToWorld.mFlags = 0;
-    mCameraToWorld.mOffset = kZero3;
+    mCameraToWorld.mOffset = gCameraZeroVec;
     mCameraToWorld.mScale = 1.0f;
-    mCameraToWorld.mRotation.Assign(kIdentity3);
+    mCameraToWorld.mRotation.Assign((const Matrix3_s00d2_8900&)gIdentityRotation);
     mTransformNeedsUpdating = true;
     mCameraReverse = false;
     mMsgReg[0] = 0;
@@ -3286,7 +3275,7 @@ cCreatureCamera_s00d2_8900::cCreatureCamera_s00d2_8900(IRefObject* pConfig)
     mbB4 = false;
     mLftMouseDownDuration = 0.0f;
 
-    ((cLocalInputState_s00d2_8900*)mLocalInputState)->Zero();
+    ZeroLocalInputState(mLocalInputState);
     mbActive = false;
     mConfig = pConfig;
     if (pConfig)
@@ -3304,21 +3293,21 @@ cCreatureCamera_s00d2_8900::cCreatureCamera_s00d2_8900(IRefObject* pConfig)
     mDt = 0.0f;
     mOscillationTime = 0.0f;
     mBreathOffset = 0.0f;
-    mShakeOffset = kZeroVec_s00d2_8900;
+    mShakeOffset = CameraZeroVec();
     mRoll = 0.0f;
-    mReferenceHeading = kZeroVec_s00d2_8900;
+    mReferenceHeading = CameraZeroVec();
     mWantInterpolationTimer = 0.0f;
-    mV48 = kZeroVec_s00d2_8900;
-    mV54 = kZeroVec_s00d2_8900;
+    mV48 = CameraZeroVec();
+    mV54 = CameraZeroVec();
     mQ60 = kIdentityQuat;
-    mV70 = kZeroVec_s00d2_8900;
-    mV7c = kZeroVec_s00d2_8900;
-    mV88 = kZeroVec_s00d2_8900;
-    mV94 = kZeroVec_s00d2_8900;
-    mVa0 = kZeroVec_s00d2_8900;
-    mVac = kZeroVec_s00d2_8900;
-    mVb8 = kZeroVec_s00d2_8900;
-    mVc4 = kZeroVec_s00d2_8900;
+    mV70 = CameraZeroVec();
+    mV7c = CameraZeroVec();
+    mV88 = CameraZeroVec();
+    mV94 = CameraZeroVec();
+    mVa0 = CameraZeroVec();
+    mVac = CameraZeroVec();
+    mVb8 = CameraZeroVec();
+    mVc4 = CameraZeroVec();
     mbE8 = false;
     mbE9 = false;
     mFieldEC = 0.0f;
@@ -3329,18 +3318,18 @@ cCreatureCamera_s00d2_8900::cCreatureCamera_s00d2_8900(IRefObject* pConfig)
     mField100 = mMinCameraPhi;
     mb104 = false;
     mb105 = false;
-    mV108 = kZeroVec_s00d2_8900;
-    mV114 = kZeroVec_s00d2_8900;
-    mV120 = kZeroVec_s00d2_8900;
+    mV108 = CameraZeroVec();
+    mV114 = CameraZeroVec();
+    mV120 = CameraZeroVec();
     mF12C = 0.0f;
     mF130 = 0.0f;
     mF134 = 0.0f;
     mF138 = 0.0f;
-    mV13C = kZeroVec_s00d2_8900;
-    mV148 = kZeroVec_s00d2_8900;
+    mV13C = CameraZeroVec();
+    mV148 = CameraZeroVec();
     mQ154 = kIdentityQuat;
     mb164 = false;
-    mV168 = kZeroVec_s00d2_8900;
+    mV168 = CameraZeroVec();
     mF174 = 0.0f;
     mF178 = 0.0f;
     mF17C = 0.0f;
@@ -3449,3 +3438,4 @@ Vector3  gCameraRightAxis;
 Vector3  gStartCameraParams;
 Vector3  gLastClearCameraParams;
 Matrix3 gIdentityRotation;
+Vec2 kInputConst;   // 0x0169dea8
