@@ -10256,58 +10256,72 @@ void FUN_00dacd40(cSPCreatureCitizen_s00da_cd40* c)
 }
 }  // namespace SP
 
-// @ 0x00dace20
 namespace SP {
-bool CHIEFTAIN_TOOL_INSPECT_Tick(cSPCreatureCitizen_s00da_cd40* c, int, int, int, int, ToolState* mem)
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3Base;
+struct Vector3Value : Vector3Base {                          // a Vector3Base built from its components
+    Vector3Value(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+static __forceinline Vector3Value operator-(const Vector3Base& a, const Vector3Base& b) { return Vector3Value(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline Vector3Value operator+(const Vector3Base& a, const Vector3Base& b) { return Vector3Value(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline Vector3Value operator*(const Vector3Base& a, float s) { return Vector3Value(a.x * s, a.y * s, a.z * s); }
+static __forceinline Vector3Value operator-(const Vector3Base& a) { return Vector3Value(-a.x, -a.y, -a.z); }
+static __forceinline cSPVector3 DirectionTo(const Vector3Base& to, const Vector3Base& from)
 {
-    cTribe_s00da_cd40* tribe = c->GetTribe();
-    TribeTool* tool = tribe->GetToolOfType(mem->mToolType);
-    if (!tool)
+    cSPVector3 delta = to - from;
+    cSPVector3 direction;
+    normalized_safe(&direction, &delta);
+    return direction;
+}
+// @ 0x00dace20
+bool CHIEFTAIN_TOOL_INSPECT_Tick(cSPCreatureCitizen_s00da_cd40* pSelf, int, int, int, int, ToolState* pState)
+{
+    cSPCreatureCitizen_s00da_cd40* pCitizen = pSelf;
+    cTribe* pTribe = ((cSPCreatureCitizen*)pCitizen)->GetTribe();
+    TribeTool* pTribeTool = (TribeTool*)pTribe->GetToolOfType((eTribeToolType)pState->mToolType);
+    if (!pTribeTool)
         return false;
-    if (((Citizen_s00bf_3a90*)tool)->FUN_00bf3a90() > 0)
+    if (((Citizen_s00bf_3a90*)pTribeTool)->FUN_00bf3a90() > 0)
         return false;
 
-    const cSPVector3* p = tool->mTool.GetPosition();
-    float dx = p->x - mem->mToolPos.x;
-    float dy = p->y - mem->mToolPos.y;
-    float dz = p->z - mem->mToolPos.z;
-    if (dx * dx + dy * dy + dz * dz > 1.0f)
+    ToolObj* pTool = &pTribeTool->mTool;
+    const cSPVector3* pToolPos = pTool->GetPosition();
+    float dx = pToolPos->x - pState->mToolPos.x;
+    float dy = pToolPos->y - pState->mToolPos.y;
+    float dz = pToolPos->z - pState->mToolPos.z;
+    float movedSq = dx * dx + dy * dy + dz * dz;
+    if (movedSq > 1.0f)
         return false;
 
-    switch (mem->mState) {
+    switch (pState->mState) {
     case 0: {
-        mem->mState = 1;
-        float radius = tool->mTool.GetRadius() + c->mLoco.GetRadius();
-        float* target = ((float*)((SP::cTribe_s00c9_82a0*)tribe)->ReserveToolSlot(mem->mToolType, &mem->mAnim, (SP::cGameData_s00c9_82a0*)c));
-        if (mem->mAnim < 0)
+        pState->mState = 1;
+        Loco* pLoco = &pCitizen->mLoco;
+        float toolRadius = pTool->GetRadius();
+        float selfRadius = pLoco->GetRadius();
+        float radius = toolRadius + selfRadius;
+        const cSPVector3* pSlotPos = (const cSPVector3*)((cTribe_s00c9_82a0*)pTribe)->ReserveToolSlot(
+            pState->mToolType, &pState->mAnim, (cGameData_s00c9_82a0*)pCitizen);
+        if (pState->mAnim < 0)
             return false;
-        const cSPVector3* tpos = tool->mTool.GetPosition();
-        cSPVector3 diff;
-        diff.x = target[0] - tpos->x;
-        diff.y = target[1] - tpos->y;
-        diff.z = target[2] - tpos->z;
-        cSPVector3 dir;
-        normalized_safe(&dir, &diff);
-        float dist = radius + 0.1f;
-        cSPVector3 goal(dir.x * dist, dir.y * dist, dir.z * dist);
-        const cSPVector3* base = tool->mTool.GetPosition();
-        cSPVector3 dest(base->x + goal.x, base->y + goal.y, base->z + goal.z);
-        cSPVector3 facing(-dir.x, -dir.y, -dir.z);
-        c->MoveToPointAndFacingAtSpeed(2, &dest, &facing, gMinSpeed, gMaxSpeed);
+
+        cSPVector3 direction = DirectionTo(*pSlotPos, *pTool->GetPosition());
+        float distance = radius + 0.1f;
+        cSPVector3 goal = *pTool->GetPosition() + direction * distance;
+        pCitizen->MoveToPointAndFacingAtSpeed(2, &goal, &cSPVector3(-direction), gMinSpeed, gMaxSpeed);
         break;
     }
     case 1:
-        if (c->mLoco.IsNearGoal()) {
+        if (pCitizen->mLoco.IsNearGoal()) {
             unsigned anim = 0x4c70750 + sMathRandom.RandomUint32Uniform(3);
-            cSPVector3 out;
-            FUN_00d9a4a0(&out, c, &tool->mTool);
-            mem->mAnimId = ((CreatureBase_s00c1_4350*)c)->PlayAnimationWithTarget(anim, &out, -1);
-            mem->mState = 2;
+            cSPVector3 toolPos;
+            FUN_00d9a4a0(&toolPos, pCitizen, pTool);
+            pState->mAnimId = ((CreatureBase_s00c1_4350*)pCitizen)->PlayAnimationWithTarget(anim, &toolPos, -1);
+            pState->mState = 2;
             return true;
         }
         break;
     case 2:
-        if (c->AnimationFinished(mem->mAnimId))
+        if (pCitizen->AnimationFinished(pState->mAnimId))
             return false;
         break;
     }
