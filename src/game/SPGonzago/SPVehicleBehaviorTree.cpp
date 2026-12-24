@@ -366,7 +366,7 @@ struct cInteractable {
     PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a) PV(0b) PV(0c) PV(0d) PV(0e) PV(0f)
     PV(10) PV(11) PV(12)
     virtual uint32_t GetPoliticalID();                             // +0x4c
-    PV(14) PV(15)
+    PV(14) PV(15) PV(16)
     virtual void* CastType(uint32_t typeID);                       // +0x5c
 };
 struct cGameDataObj {
@@ -495,8 +495,6 @@ struct cRefBase {
     virtual void Release();
 };
 bool IsValidFireTarget(cGameData* mine, cGameData* theirs);        // 0x00dc4e20
-bool FUN_00c0c0e0(void* self);                                     // 0x00c0c0e0
-bool FUN_00bd3550(void* self, void* vehicle);                      // 0x00bd3550
 extern "C" bool ContainsInt(void* a, void* b) throw(...);                               // 0x00bda6a0
 void* FUN_00bd81a0(void* self);                                    // 0x00bd81a0
 void  FUN_00dc4d00(void* self, cSpatialObject* t);                 // 0x00dc4d00
@@ -4276,56 +4274,48 @@ bool FUN_00dc6640(PtrVec_s00dc6640* v, Obj** pSelf)
     return it != end;
 }
 
-// @ 0x00dc67d0
-NOINLINE bool IsOpportunityTarget(cVehicle* self, void* target, void* cmp, bool flag3, bool flag4)
+// Relationship level between the owners of two nouns.
+__forceinline int GetRelationshipLevel(cInteractable* a, cInteractable* b)
 {
-    if (!IsValidFireTarget(self ? &self->mGameData : 0, (cGameData*)target))
+    uint32_t theirs = b->GetPoliticalID();
+    uint32_t mine = a->GetPoliticalID();
+    RelBook* relationships = (RelBook*)SP_RelationshipManager();
+    return relationships->GetRelLevel(mine, theirs, 1);
+}
+
+// @ 0x00dc67d0
+NOINLINE bool IsOpportunityTarget(cVehicle* self, cInteractable* target, cInteractable* owner, bool hostileOnly, bool skipCreatures)
+{
+    if (!IsValidFireTarget((Obj*)(self ? &self->mGameData : 0), (Obj*)target))
         return false;
-    if (!target)
+    cInteractable* noun = target ? (cInteractable*)target->CastType(0x17f243b) : 0;
+    if (!noun)
         return false;
-    void* h = ((cInteractable*)target)->CastType(0x17f243b);
-    if (!h)
-        return false;
-    uint32_t owner = self->mGameData.GetOwnerID();
-    bool inv = ((SP::cCombatant*)target)->IsHostileTo(owner);
-    void* e2 = ((cInteractable*)target)->CastType(0x137e8e0);
-    void* best = h;
-    if (e2) {
-        if (flag3 && !inv)
+
+    bool hostile = ((SP::cCombatant*)target)->IsHostileTo(self->mGameData.GetOwnerID());
+    cInteractable* vehicle = (cInteractable*)target->CastType(0x137e8e0);
+    if (vehicle) {
+        if (hostileOnly && !hostile)
             return false;
-        if (cmp) {
-            if (((cInteractable*)e2)->GetPoliticalID() != ((cInteractable*)cmp)->GetPoliticalID())
-                return false;
-        }
-        uint32_t mine = ((cInteractable*)self)->GetPoliticalID();
-        uint32_t theirs = ((cInteractable*)h)->GetPoliticalID();
-        if (((RelBook*)SP_RelationshipManager())->GetRelLevel(mine, theirs, 1) <= 1)
-            return true;
-        if (inv)
+        if (owner && vehicle->GetPoliticalID() != owner->GetPoliticalID())
+            return false;
+        if (GetRelationshipLevel((cInteractable*)self, noun) <= 1 || hostile)
             return true;
     }
-    void* h2 = ((cInteractable*)target)->CastType(0x436f315);
-    if (h2) {
-        if (self->mState == 1 && FUN_00bd3550(h2, self))
+    cInteractable* building = (cInteractable*)target->CastType(0x436f315);
+    if (building) {
+        if (self->mState == 1 && ((cBuilding_s00dc_d720*)building)->FUN_00bd3550(self))
             return false;
-        if (flag3 && !inv)
+        if (hostileOnly && !hostile)
             return false;
-        if (cmp) {
-            if (((cInteractable*)h2)->GetPoliticalID() != ((cInteractable*)cmp)->GetPoliticalID())
-                return false;
-        }
-        uint32_t mine = ((cInteractable*)self)->GetPoliticalID();
-        uint32_t theirs = ((cInteractable*)h)->GetPoliticalID();
-        if (SP_RelationshipManager()->FUN_00ae2e20(mine, theirs))
-            return true;
-        if (inv)
+        if (owner && building->GetPoliticalID() != owner->GetPoliticalID())
+            return false;
+        if (SP_RelationshipManager()->FUN_00ae2e20(((cInteractable*)self)->GetPoliticalID(), noun->GetPoliticalID()) || hostile)
             return true;
     }
-    void* t3 = ((cInteractable*)target)->CastType(0xce9f6639);
-    if (t3 && FUN_00c0c0e0(t3)) {
-        if (!flag4 && inv)
-            return true;
-    }
+    SP::cSpatialObject_s00dc_2720* creature = (SP::cSpatialObject_s00dc_2720*)target->CastType(0xce9f6639);
+    if (creature && creature->IsEpic() && !skipCreatures && hostile)
+        return true;
     return false;
 }
 
@@ -4354,7 +4344,7 @@ NOINLINE void* GetBestOpportunityTarget(cVehicle* self, void* a1, bool a2, bool 
     EntityVector v = *((cVehicle_s00c9_e860*)self)->GetHostiles();
     for (void** it = v.mpBegin; it != v.mpEnd; ++it) {
         void* cur = *it;
-        if (IsOpportunityTarget(self, cur, a1, a2, a3)) {
+        if (IsOpportunityTarget(self, (cInteractable*)cur, (cInteractable*)a1, a2, a3)) {
             if (!a4)
                 return cur;
             if (((GameDataCheck_dc69a0*)&self->mGameData)->CanTarget(cur))
@@ -4413,7 +4403,7 @@ bool DefendCityOrder_Tick(cVehicle* self, int, int, int, int, float* timer, cCit
     void** end = ((void***)list)[1];
     for (; p != end; ++p) {
         void* cand = *p;
-        if (IsOpportunityTarget(self, cand, 0, false, false)) {
+        if (IsOpportunityTarget(self, (cInteractable*)cand, 0, false, false)) {
             cSpatialObject* sp = ((cGameData*)cand)->GetSpatial();
             const Vector3& tp = sp->GetPosition();
             float d = (mp - tp).Length();
