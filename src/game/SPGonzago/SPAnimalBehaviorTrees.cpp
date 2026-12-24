@@ -6589,6 +6589,18 @@ struct cRefPtr_s00d8_f7a0 {
 struct cRefPtrVec_s00d8_f7a0 {
     void push_back(const cRefPtr_s00d8_f7a0& rRef);   // 0x00e1c7f0
 };
+struct WordVector_s00d8_f7a0 {                 // an eastl::vector of 4-byte elements whose erase() is inlined
+    u32* mpBegin;                              // +0x00
+    u32* mpEnd;                                // +0x04
+    u32* mpCapacity;                           // +0x08
+    u32* erase(u32* first, u32* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
 struct cSPCreatureBase_s00d8_f7a0 {
     void*  m_vftable;                          // +0x000
     u8     m_pad004[0xc0 - 0x004];
@@ -6601,6 +6613,7 @@ struct cSPCreatureBase_s00d8_f7a0 {
     u8     m_subB28[0x20];                     // +0xb28  (arg of FUN_00b3d4c0)
     cAgentOrderManager_s00d8_f7a0* m_pOrderMgr;           // +0xb48
     nSPBehaviorTree_s00d8_f7a0*    m_pBehaviorTree;       // +0xb4c
+    u8     m_padB50[0xb54 - 0xb50];            // +0xb50
     void*  m_pB54;                             // +0xb54  owner; +0x17c is a list head
     u32    m_flagsB58;                         // +0xb58
     u8     m_padB5c[0xb5e - 0xb5c];
@@ -6609,9 +6622,7 @@ struct cSPCreatureBase_s00d8_f7a0 {
     i32    m_combatActiveE8C;                  // +0xe8c
     i32    m_combatNextE90;                    // +0xe90
     float  m_combatStrikeE94;                  // +0xe94
-    u32*   m_bitsBeginE98;                     // +0xe98  eastl bit vector
-    u32*   m_bitsEndE9C;                       // +0xe9c
-    u32*   m_bitsCapEA0;                       // +0xea0
+    WordVector_s00d8_f7a0 m_wordsE98;          // +0xe98
     u8     m_padEA4[0x140c - 0xea4];
     void** m_iterBegin140C;                    // +0x140c
     void** m_iterEnd1410;                      // +0x1410
@@ -17277,17 +17288,8 @@ float __cdecl FUN_00d8f560(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 flags, B
 namespace SP {
 void LOCATING_CALL_Activate(cSPCreatureBase_s00d8_f7a0* pCreature)
 {
-    // Query descriptor handed to the creature's spatial slot 0xdc; its first
-    // field is an eastl vector buffer allocated by the callee.
-    struct QueryArgs {
-        void* mpBuffer;              // +0x00
-        u8    m_pad04[0x74 - 4];
-    } args;
-
-    void* spatial = &pCreature->m_spatial_vftable;
-    ((Fn_void_vp)VTSLOT(spatial, 0xdc))(spatial, &args);
-    SpReleaseVectorBuffer_s00d8_f7a0(args.mpBuffer);
-
+    // an empty navigation goal: stop where it stands
+    ((cLocoRequestTarget*)&pCreature->m_spatial_vftable)->IssueRequest(cDefaultLocoRequest());
     pCreature->FUN_00c0cff0(0);
     pCreature->FUN_00c14750(0);
     pCreature->m_pBehaviorTree->m_stimuli.ClearAll(0x10, 0);
@@ -17299,10 +17301,7 @@ void LOCATING_CALL_Activate(cSPCreatureBase_s00d8_f7a0* pCreature)
     pCreature->m_combatNextE90   = -1;
     pCreature->m_combatStrikeE94 = 0.0f;
 
-    // eastl::vector<bool>::erase over [begin,end): the memcpy of 0 bytes is a
-    // no-op and the end pointer is reset onto the begin pointer.
-    memcpy(pCreature->m_bitsBeginE98, pCreature->m_bitsEndE9C, 0);
-    pCreature->m_bitsEndE9C = pCreature->m_bitsBeginE98;
+    pCreature->m_wordsE98.clear();
 
     cSPCreatureBase_s00d8_f7a0* pTarget = pCreature->GetTargetAsCreature();
     if (pTarget != 0 && pTarget->m_flagB5E != 0)
