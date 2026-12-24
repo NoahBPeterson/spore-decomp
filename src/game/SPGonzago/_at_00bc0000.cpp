@@ -3743,16 +3743,17 @@ extern "C" void FUN_00bc2670(float len)
     p->SetRotationNull(0);
     float orbit = *(float*)((char*)p->GetOrbit() + 0x20);
     float* axis = (float*)p->GetRotationAxis();
-    bool neg = axis[1] * g_dir[1] + axis[2] * g_dir[2] + axis[0] * g_dir[0] < 0.0f;
+    bool neg = axis[2] * g_dir[2] + axis[1] * g_dir[1] + axis[0] * g_dir[0] < 0.0f;
 
     if (len == 0.0f) {
         p->SetRotationPeriod(orbit);
         if (neg) {
             axis = (float*)p->GetRotationAxis();
             float v[3];
-            v[0] = -axis[0];
-            v[1] = -axis[1];
-            v[2] = -axis[2];
+            float a0 = axis[0], a1 = axis[1], a2 = axis[2];
+            v[0] = -a0;
+            v[1] = -a1;
+            v[2] = -a2;
             p->SetRotationAxis(v);
         }
         return;
@@ -3766,9 +3767,10 @@ extern "C" void FUN_00bc2670(float len)
             if (r > 0.0f) { p->SetRotationPeriod(r); return; }
             axis = (float*)p->GetRotationAxis();
             float v[3];
-            v[0] = -axis[0];
-            v[1] = -axis[1];
-            v[2] = -axis[2];
+            float a0 = axis[0], a1 = axis[1], a2 = axis[2];
+            v[0] = -a0;
+            v[1] = -a1;
+            v[2] = -a2;
             p->SetRotationAxis(v);
         }
         p->SetRotationPeriod((orbit / (orbit + len)) * len);

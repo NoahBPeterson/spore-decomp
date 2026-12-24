@@ -1,0 +1,9 @@
+# 0x00bc2670: c2's choices that make cl 15.00 build retail's bytes from _at_00bc0000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg _FUN_00bc2670 local25 xmm1
+reg _FUN_00bc2670 local26 xmm2
+reg _FUN_00bc2670 local288 xmm1
+reg _FUN_00bc2670 local289 xmm2
+reg _FUN_00bc2670 k7_43 xmm3
+order _FUN_00bc2670 4 5 < 3
+order _FUN_00bc2670 9 5 < 3
