@@ -701,7 +701,6 @@ float gfNPCDivisor = 3.0f;  // 0x015b68ac
 float gfUFOAmbushScale = 3000.0f;  // 0x015b68b0
 float gfSolarNPCDivisor = 5.0f;  // 0x015b68b4
 int gnAmbushUFOCount = 2;  // 0x015b68b8
-extern const float g_13ef54c = 1.1f;  // 0x013ef54c
 extern const float kSecondsPerTick = 1.0f / 120.0f;  // 0x013f5c8c
 extern const float kDegToRad10 = 0.17453292f;  // 0x01412cb0
 extern const float kMinDirLengthSq = 1.52587890625e-05f;  // 0x0145cd14
