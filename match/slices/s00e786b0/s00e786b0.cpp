@@ -502,6 +502,7 @@ bool __stdcall FUN_00e78e70(int unused, int* msg)
         switch (msg[3]) {
         case 0x447060c: FUN_00e538b0(1); return true;
         case 0x10f366e: SP_sOnButtonSaveClick(); return true;
+        case 0x595e0a8:
         case 0x10ed852: FUN_00e53ad0(); return true;
         case (int)0xd305ca84: FUN_00e53920(); return true;
         case 0x10f366d: SP_sOnQuitDesktopButtonClick(); return true;
@@ -512,12 +513,18 @@ bool __stdcall FUN_00e78e70(int unused, int* msg)
                 FUN_00e53660(2, 1);
             SP_ShowContextSensitiveSporeGuide();
             return true;
-        case 0x595e0a8: FUN_00e53ad0(); return true;
         case 0x44827b8: FUN_00e539c0(); return true;
         case 0x44827b9: FUN_00e78e40(); return true;
         case 0x44837c0: FUN_00e760f0(); return true;
         case 0x6244208: FUN_00e53860(1); return true;
         case 0x6455c5e: FUN_00e5daa0(); return true;
+        // The two zoom buttons, which SP_sUpdateZoomButtons polls instead.
+        case 0x5cab570:
+        case 0x5cab571:
+        // Retail's compare tree holds one more id below 0x10ed852 that does nothing; its value is not
+        // recoverable, so 0 (no window id) stands in for it.
+        case 0:
+            return false;
         }
     }
     return false;
