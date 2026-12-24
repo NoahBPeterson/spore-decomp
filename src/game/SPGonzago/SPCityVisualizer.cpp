@@ -89,6 +89,7 @@ extern char sz_file_13ebb38[]; // 0x013ebb38 "...allocator.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 using SP::sMathRandom;
 #include "SP/cActionCircle.h"
+#include "EA/AutoRefCount.h"
 #include "SP/cCity.h"
 #include "SP/cCityVisualizer.h"
 #include "SP/cSPPlanetaryArtifact.h"
@@ -1394,12 +1395,14 @@ struct HashNode {                       // 0x6c bucket-chain node at this+0xc4
     uchar       mPad60[8];              // +0x60
     HashNode*   mpNext;                 // +0x68
 };
+typedef CityVector<EA::AutoRefCount<struct CStage> > StageVector;
+struct StageOwner {                     // a cTribe with its retail slots
+    PV8 PV8 PV8 PV8 PV4                 // 0x00..0x8c
+    virtual StageVector* GetMembers();  // 0x90 (0x00c8e810)
+};
 struct StageList {                      // 0x18 block in the vector at this+0xa8
-    void*   mpOwner;                    // +0x00
-    void**  mpBegin;                    // +0x04
-    void**  mpEnd;                      // +0x08
-    void**  mpCap;                      // +0x0c
-    uchar   mPad10[8];                  // +0x10
+    StageOwner* mpOwner;                // +0x00
+    StageVector mStages;                // +0x04
 };
 struct PtrVecHdr {                      // begin/end/cap triple
     void** mpBegin;                     // +0x00
@@ -1439,7 +1442,7 @@ MapNode* __cdecl FUN_00aca1f0(MapNode* begin, MapNode* end, int* key, int mode);
 void* __cdecl FUN_00b3d260();
 void* __cdecl FUN_00b3d310();
 struct CStage {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual int AddRef(); virtual int Release(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual int  GetType();           // +0x20
     uchar mPad04[0x20];               // +0x004..+0x023 (unknown fields)
@@ -1527,7 +1530,7 @@ struct VO {
     void  FUN_00acc390();
     bool  FUN_00accf80(void* p);
     void  FUN_00acd210();
-    void  FUN_00acd2d0(void* p);
+    void  FUN_00acd2d0(CStage* p);
     void  FUN_00acd410(struct CStage* p);
     int*  FUN_00acbd90(int* other);   // 0x00acbd90 (vector copy-assign; `this` is the vector)
     void* FUN_00acb490(int*);  // 0x00acb490
@@ -3020,48 +3023,39 @@ void VO::FUN_00acd210()
     }
 }
 
-// @ 0x00acd2d0
-void VO::FUN_00acd2d0(void* p)
+__forceinline EA::AutoRefCount<CStage>* FindStage(EA::AutoRefCount<CStage>* first, EA::AutoRefCount<CStage>* last, CStage* stage)
 {
-    switch (objType(p)) {
+    while (first != last && first->mpObject != stage)
+        ++first;
+    return first;
+}
+
+// @ 0x00acd2d0
+// Counts a staged object of the first kind; adds one of the second kind to the list whose owner already holds it.
+void VO::FUN_00acd2d0(CStage* p)
+{
+    switch (p->GetType()) {
     case 0x18eb45e: {
-        int key = ((CStage*)p)->mKey24;
-        int* slot = mCountMap.slot(&key);
-        ++*slot;
-        return;
+        int key = p->mKey24;
+        ++*mCountMap.slot(&key);
+        break;
     }
     case 0x18eb4b7:
-        if (((CStage*)p)->hasA()) {
+        if (p->hasA()) {
             ((cCastingManager*)this)->FUN_00ac84f0((IObj_s00ac_7ab0*)p);
-            return;
-        }
-        if (!((CStage*)p)->hasB()) return;
-
-        {
-            int n = (int)(mpListsEnd - mpListsBegin);
-            for (int i = 0; i < n; i++) {
-                StageList* b = mpListsBegin + i;
-                PtrVecHdr* vec = (PtrVecHdr*)vcall0p(b->mpOwner, 0x90);
-                void** a = vec->mpBegin;
-                void** e = vec->mpEnd;
-                while (a != e && *a != p) a++;
-                if (a == e) continue;
-
-                void* tmp = p;
-                objAddRef(p);
-                if (b->mpEnd < b->mpCap) {
-                    *b->mpEnd++ = p;
-                    objAddRef(p);
-                } else {
-                    ((PtrVec*)&b->mpBegin)->pushSlow(b->mpEnd, &tmp);
+        } else if (p->hasB()) {
+            int count = (int)(mpListsEnd - mpListsBegin);
+            for (int i = 0; i < count; ++i) {
+                StageList& list = mpListsBegin[i];
+                StageVector* members = list.mpOwner->GetMembers();
+                EA::AutoRefCount<CStage>* end = members->mpEnd;
+                if (FindStage(members->mpBegin, end, p) != members->mpEnd) {
+                    list.mStages.push_back(p);
+                    return;
                 }
-                if (tmp) objRelease(tmp);
-                return;
             }
         }
-        return;
-    default:
-        return;
+        break;
     }
 }
 
