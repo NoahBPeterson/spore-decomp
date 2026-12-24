@@ -221,7 +221,6 @@ SP::cPlanetaryArtifact::cPlanetaryArtifact()
     mColor = c;
 }
 
-unsigned __int64 __stdcall FUN_011e0970(unsigned __int64 dividend, unsigned __int64 divisor);   // 0x011e0970
 
 // @ 0x00e90e00
 void cSpatialObjectView::Update_90e00(int a, int b)
@@ -285,7 +284,7 @@ void cSpatialObjectView::Update_90e00(int a, int b)
     if (m->mField640 != 0) {
         unsigned __int64 now = ((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame();
         unsigned old = m->mField640;
-        unsigned cur = (unsigned)FUN_011e0970(now, 1000);   // 64-bit unsigned divide (the C runtime's _aulldiv)
+        unsigned cur = (unsigned)(now / 1000);   // 64-bit unsigned divide (the C runtime's _aulldiv)
         if (old < cur) {
             unsigned d = cur - old;
             if (d >= 0x129) {
