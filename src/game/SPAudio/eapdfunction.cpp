@@ -367,26 +367,67 @@ void* function_new(void* a, void* b, int argc, t_atom* argv)
 }
 }}}  // namespace EA::Audio::Eapd
 
+namespace EA { namespace Audio { namespace Eapd {
+// The function object's list of breakpoints (EASTL-style intrusive list).
+struct FuncListNode {
+    FuncListNode* mpNext;     // +0
+    FuncListNode* mpPrev;     // +4
+};
+struct FuncListItem : FuncListNode {   // 0x10, same layout as FuncNode
+    float m8;                 // +8
+    float mC;                 // +0xc
+};
+struct FuncListIterator {
+    FuncListNode* mpNode;
+
+    FuncListIterator(FuncListNode* pNode) : mpNode(pNode) {}
+    FuncListIterator(const FuncListIterator& x) : mpNode(x.mpNode) {}
+    FuncListItem& operator*() const { return *static_cast<FuncListItem*>(mpNode); }
+    FuncListIterator operator++(int)
+    {
+        FuncListIterator temp(*this);
+        mpNode = mpNode->mpNext;
+        return temp;
+    }
+    bool operator!=(const FuncListIterator& x) const { return mpNode != x.mpNode; }
+};
+struct FuncList {
+    FuncListNode mAnchor;
+
+    ~FuncList() { reinterpret_cast<IntrusiveList*>(this)->~IntrusiveList(); }
+    FuncListIterator begin() { return FuncListIterator(mAnchor.mpNext); }
+    FuncListIterator end() { return FuncListIterator(&mAnchor); }
+    void erase(FuncListIterator it)
+    {
+        FuncListNode* pPrev = it.mpNode->mpPrev;
+        FuncListNode* pNext = it.mpNode->mpNext;
+        pPrev->mpNext = pNext;
+        pNext->mpPrev = pPrev;
+        it.mpNode->mpNext = 0;
+        it.mpNode->mpPrev = 0;
+    }
+};
+struct FuncObject {
+    char     mPad00[0x3c];
+    FuncList mItems;          // +0x3c
+};
+}}}  // namespace EA::Audio::Eapd
+
 // @ 0x00a60970
 namespace EA { namespace Audio { namespace Eapd {
-void function_free(char* x)
+void function_free(char* pObject)
 {
-    if (x == 0)
+    FuncObject* x = reinterpret_cast<FuncObject*>(pObject);
+    if (!x)
         return;
-    FuncNode* head = (FuncNode*)(x + 0x3c);
-    FuncNode* p    = head->mpNext;
-    while (p != head) {
-        FuncNode* nx = p->mpNext;
-        FuncNode* pv = p->mpPrev;
-        nx->mpPrev = pv;
-        pv->mpNext = nx;
-        p->mpNext = 0;
-        p->mpPrev = 0;
-        EA::Audio::Eapd::freebytes(p, 0x10);
-        p = nx;
+    FuncListIterator it = x->mItems.begin();
+    while (it != x->mItems.end()) {
+        FuncListItem* p = &*it;
+        x->mItems.erase(it++);
+        EA::Audio::Eapd::freebytes(p, sizeof(FuncListItem));
     }
     gfxstub_deleteforkey(x);
-    ((IntrusiveList*)head)->~IntrusiveList();
+    x->mItems.~FuncList();
 }
 }}}  // namespace EA::Audio::Eapd
 

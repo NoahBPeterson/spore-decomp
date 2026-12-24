@@ -51,6 +51,9 @@ extern "C" char g_013f94d4[];            // 0x013f94d4
 #include "EA/UTFWin/ISerializer.h"
 #include "SP/GonzagoSystems.h"
 #include "Simulator/cSpatialObject.h"
+#include "Simulator/Serialization.h"
+#include "SP/LoadSaveHelp.h"
+#include "SP/cEditorModelParser.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
     void* AsInterface(unsigned int) const;  // 0x00b18460
@@ -1497,7 +1500,6 @@ struct il2c_vc0_s00c8deb0 {
 };
 struct C_005f3680_s00c8d { void FUN_005f3680(unsigned int, unsigned int); };  // 0x005f3680
 extern "C" int __cdecl FUN_005f4e10(...);                                     // 0x005f4e10
-struct C_00c8b2e0_s00c8deb0 { void FUN_00c8b2e0(); };                         // 0x00c8b2e0
 
 // @ 0x00c8deb0
 extern "C" void __fastcall FUN_00c8deb0(char* self, int edx_unused)
@@ -1536,7 +1538,7 @@ extern "C" void __fastcall FUN_00c8deb0(char* self, int edx_unused)
         ((il2c_vc0_s00c8deb0*)(t1022))->s1();
     }
     t1031 = (int)(t1005 + (int)52);
-    ((C_00c8b2e0_s00c8deb0*)(t1031))->FUN_00c8b2e0();
+    ((Simulator::cSpatialObject*)(t1031))->sub_b2e0();
     return;
 }
 
@@ -1716,31 +1718,13 @@ struct Attribute
 } // namespace Simulator
 
 extern Simulator::Attribute g_1573d38[6];   // 0x01573d38
-void __cdecl FUN_00572810_0();
-void __cdecl FUN_00572810_1();
-void __cdecl FUN_00572810_2();
-void __cdecl FUN_00572810_3();
-void __cdecl FUN_00572810_4();
 void __cdecl FUN_00692ca0();
-void __cdecl FUN_00692fb0_0();
-void __cdecl FUN_006930b0_0();
-void __cdecl FUN_006930b0_1();
-void __cdecl FUN_006930b0_2();
-void __cdecl FUN_006930b0_3();
-void __cdecl FUN_006930b0_4();
-void __cdecl FUN_00694fc0_0();
-void __cdecl FUN_00694fc0_1();
-void __cdecl FUN_00694fc0_2();
-void __cdecl FUN_00694fc0_3();
-void __cdecl FUN_00694fc0_4();
-void __cdecl FUN_00ac8050_0();
 void __cdecl FUN_00ac88f0_0();
 void __cdecl FUN_00ac88f0_1();
 void __cdecl FUN_00ac88f0_2();
 void __cdecl FUN_00ac88f0_3();
 void __cdecl FUN_00ac88f0_4();
 void __cdecl FUN_00aca060_0();
-void __cdecl FUN_00acbb80();
 void __cdecl FUN_00b1fbf0();
 void __cdecl FUN_00b6f550_0();
 void __cdecl FUN_00bca960_0();
@@ -1752,49 +1736,49 @@ void FUN_01339a30()
     { Simulator::Attribute a;
       a.name = "mRadius"; a.id = 0x03e82d14;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_0; a.writeFunction = (void*)FUN_00ac88f0_0;
-      a.readTextFunction = (void*)FUN_006930b0_0; a.writeTextFunction = (void*)FUN_00694fc0_0;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0_0;
+      a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x238;
       g_1573d38[0] = a; }
     { Simulator::Attribute a;
       a.name = "mMinScreenSize"; a.id = 0x03e82d15;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_1; a.writeFunction = (void*)FUN_00ac88f0_1;
-      a.readTextFunction = (void*)FUN_006930b0_1; a.writeTextFunction = (void*)FUN_00694fc0_1;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0_1;
+      a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x23c;
       g_1573d38[1] = a; }
     { Simulator::Attribute a;
       a.name = "mMaxScreenSize"; a.id = 0x03e82d16;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_2; a.writeFunction = (void*)FUN_00ac88f0_2;
-      a.readTextFunction = (void*)FUN_006930b0_2; a.writeTextFunction = (void*)FUN_00694fc0_2;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0_2;
+      a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x240;
       g_1573d38[2] = a; }
     { Simulator::Attribute a;
       a.name = "mMinDistance"; a.id = 0x03e82d17;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_3; a.writeFunction = (void*)FUN_00ac88f0_3;
-      a.readTextFunction = (void*)FUN_006930b0_3; a.writeTextFunction = (void*)FUN_00694fc0_3;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0_3;
+      a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x244;
       g_1573d38[3] = a; }
     { Simulator::Attribute a;
       a.name = "mMaxDistance"; a.id = 0x03e82d18;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
-      a.readFunction = (void*)FUN_00572810_4; a.writeFunction = (void*)FUN_00ac88f0_4;
-      a.readTextFunction = (void*)FUN_006930b0_4; a.writeTextFunction = (void*)FUN_00694fc0_4;
-      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00ac88f0_4;
+      a.readTextFunction = (void*)ParseFloat; a.writeTextFunction = (void*)FormatFloat;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)Simulator::ToXmlFloat;
       a.offset = 0x248;
       g_1573d38[4] = a; }
     { Simulator::Attribute a;
       a.name = "mpDelegate"; a.id = 0x03e82d19;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
       a.readFunction = (void*)FUN_00aca060_0; a.writeFunction = (void*)FUN_00bca960_0;
-      a.readTextFunction = (void*)FUN_00c2e4e0_0; a.writeTextFunction = (void*)FUN_00692fb0_0;
-      a.validateFunction = (void*)FUN_00b6f550_0; a.toXmlFunction = (void*)FUN_00ac8050_0;
+      a.readTextFunction = (void*)FUN_00c2e4e0_0; a.writeTextFunction = (void*)ClearBuffer;
+      a.validateFunction = (void*)FUN_00b6f550_0; a.toXmlFunction = (void*)Simulator::ToXmlObjectPtr;
       a.offset = 0x24c;
       g_1573d38[5] = a; }
 }

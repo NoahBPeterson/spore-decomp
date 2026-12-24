@@ -30,10 +30,6 @@
 #include "EA/COM/IUnknown32.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
-struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
-    float GetFovH();  // 0x007c4050
-    void SetBasisPtr(void*);  // 0x007c4d00
-};
 
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -988,13 +984,13 @@ void cSmoothCameraController::Update(unsigned int deltaTime, cViewer* viewer)
         if (viewer->GetFarPlane() != farPlane)
             ((SP::cViewer*)viewer)->SetFarClip(farPlane);
         float angle = mBufferedFOV.mCurrent * kRadToDeg;
-        if (((cViewerOps*)viewer)->GetFovH() != angle)
+        if (((SP::cViewer*)viewer)->GetFovH() != angle)
             viewer->SetViewAngle(mBufferedFOV.mCurrent * kRadToDeg);
 
         t.SetOffset(pos);
         Matrix3 rotMatrix;
         t.SetRotation(*Matrix3FromQuaternion(&rotMatrix, &rot));
-        ((::cViewerOps*)viewer)->SetBasisPtr((void*)&(t));
+        ((SP::cViewer*)viewer)->SetBasisPtr((void*)&(t));
     }
 }
 
@@ -1216,6 +1212,7 @@ void cSmoothCameraController::Reset()
     StopMotion();
 }
 
+static __forceinline void PushDeg(FloatVec& v, float deg) { float r = deg * kDegToRad; v.push_back(r); }
 // @ 0x007df230
 void cSmoothCameraController::SetPitchAngles(const FloatVec& minDeg, const FloatVec& maxDeg)
 {
@@ -1223,8 +1220,8 @@ void cSmoothCameraController::SetPitchAngles(const FloatVec& minDeg, const Float
     mMaxPitches.erase_all();
     int n = (int)minDeg.size();
     for (int i = 0; i < n; ++i) {
-        mMinPitches.push_back(minDeg.mpBegin[i] * kDegToRad);
-        mMaxPitches.push_back(maxDeg.mpBegin[i] * kDegToRad);
+        PushDeg(mMinPitches, minDeg.mpBegin[i]);
+        PushDeg(mMaxPitches, maxDeg.mpBegin[i]);
     }
 }
 
@@ -1289,3 +1286,6 @@ cSmoothCameraController* __cdecl CreateSmoothCameraController(cPropertyList* con
 
 // globals this file uses, with the values the game starts with
 cSPVector3 g_kVec3Zero3;  // 0x016389dc
+
+// @ 0x012161c0 __unwindfunclet$?Reset@cSmoothCameraController@@UAEXXZ$0
+// (the unwind funclet the compiler emits for the function at 0x007de7d0)

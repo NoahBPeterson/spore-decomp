@@ -704,22 +704,37 @@ IObj* __fastcall FUN_00bd8660(cCity* ecx_this, void* edx)
 // ---------------------------------------------------------------------------------------------
 // 0x00bd8750 -- normalized direction (free function: (out, target)).
 // ---------------------------------------------------------------------------------------------
-// @ 0x00bd8750
-void __cdecl FUN_00bd8750(Float3* out, Float3* target)
+struct Vec3_s00bd_8750 {
+    float x, y, z;
+    Vec3_s00bd_8750() {}
+    Vec3_s00bd_8750(const Vec3_s00bd_8750& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00bd_8750& operator=(const Vec3_s00bd_8750& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    Vec3_s00bd_8750& operator-=(const Vec3_s00bd_8750& o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
+    Vec3_s00bd_8750& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00bd_8750 operator-(const Vec3_s00bd_8750& o) const { return Vec3_s00bd_8750(*this) -= o; }
+    Vec3_s00bd_8750 operator*(float s) const { return Vec3_s00bd_8750(*this) *= s; }
+};
+static inline Vec3_s00bd_8750 Normalize_s00bd_8750(Vec3_s00bd_8750 v)
 {
-    cPlanetModel* pm = (cPlanetModel*)FUN_00b3d350();
-    Float3 a;
-    Float3 b;
-    if (pm->Probe(target, g_1468454, &a) == 0) {
-        Float3* p = pm->Sample(&b);
-        a.x = p->x - target->x;
-        a.y = p->y - target->y;
-        a.z = p->z - target->z;
-    }
-    float inv = (float)(1.0 / sqrt(a.y * a.y + a.z * a.z + a.x * a.x + g_13ec4b8));
-    out->x = inv * a.x;
-    out->y = inv * a.y;
-    out->z = inv * a.z;
+    float square = v.y * v.y;
+    square += v.z * v.z;
+    square += v.x * v.x;
+    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    return v * inverse;
+}
+struct Planet_s00bd_8750 {
+    bool FindSurface(const Vec3_s00bd_8750& position, float distance, Vec3_s00bd_8750* pResult);   // 0x00b88f60
+    Vec3_s00bd_8750 GetSurface();                                                    // 0x00b81720
+};
+
+// @ 0x00bd8750
+Vec3_s00bd_8750 __cdecl FUN_00bd8750(const Vec3_s00bd_8750& position)
+{
+    Planet_s00bd_8750* pPlanet = (Planet_s00bd_8750*)FUN_00b3d350();
+    Vec3_s00bd_8750 delta;
+    if (!pPlanet->FindSurface(position, g_1468454, &delta))
+        delta = pPlanet->GetSurface() - position;
+    return Normalize_s00bd_8750(delta);
 }
 
 // ---------------------------------------------------------------------------------------------

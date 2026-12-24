@@ -9,16 +9,16 @@
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetCameraLocationInfo@cViewer@SP@@QBEXPAUcSPVector3@@000@Z  007c3d30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ??0cViewer@SP@@QAE@XZ  007c3f70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ??1cViewer@SP@@QAE@XZ  007c4000  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetFovH@cViewerOps@@QAEMXZ  007c4050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetFovH@cViewer@SP@@QAEMXZ  007c4050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetFieldOfView@cViewer@SP@@QBEMXZ  007c40a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetViewWindow@cViewer@SP@@QAEXPAM0@Z  007c40c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetAspectRatio@cViewer@SP@@QBEMXZ  007c40e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetViewOffsetArgs@cViewerOps@@QAEXMM@Z  007c4ad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetViewWindowArgs@cViewerOps@@QAEXMM@Z  007c4b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetViewOffset@cViewer@SP@@QAEXMM@Z  007c4ad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetViewWindow@cViewer@SP@@QAEXMM@Z  007c4b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetNearClip@cViewer@SP@@QAEXM@Z  007c4ba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetFarClip@cViewer@SP@@QAEXM@Z  007c4bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetRenderTarget@cViewer@SP@@QAEXABUcRenderTargetRectID@2@_N@Z  007c4be0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetBasisPtr@cViewerOps@@QAEXPAX@Z  007c4d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetBasisPtr@cViewer@SP@@QAEXPAX@Z  007c4d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetCameraRotationInfo@cViewer@SP@@QBEXPAUcSPMatrix3@@@Z  007c3da0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetViewport@cViewer@SP@@QAEXABV?$RectT@H@EA@@@Z  007c4a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?BeginUpdate@cViewer@SP@@QBE_NXZ  007c4fd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -33,8 +33,10 @@
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetDepthRaster@cViewer@SP@@QAEXPAVRaster@graphics@rw@@@Z  007c3cc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetRenderType@cViewer@SP@@QAEXHH@Z  007c3ce0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetViewport@cViewer@SP@@QAEXGGGG@Z  007c5310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetViewAngleY@cViewerOps@@QAEXM@Z  007c53d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetViewWindowY@cViewerOps@@QAEXMM@Z  007c5440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetViewAngleY@cViewer@SP@@QAEXM@Z  007c53d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetOrthoView@cViewer@SP@@QAEXMM@Z  007c5440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetTransform@cViewer@SP@@QBEXPAUcSPTransform@@@Z  007c40f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetWorldLineFromCursor@cViewer@SP@@QBE_NPAUcSPVector3@@0@Z  007c46f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetWorldRayFromCursor@cViewer@SP@@QBE_NPAUcSPVector3@@0@Z  007c4900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetWorldRayFromScreenCoords@cViewer@SP@@QBE_NMMPAUcSPVector3@@0@Z  007c4730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetWorldLineFromScreenCoords@cViewer@SP@@QBE_NMMPAUcSPVector3@@0@Z  007c4510  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

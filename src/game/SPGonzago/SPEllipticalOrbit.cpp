@@ -3,6 +3,9 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "Simulator/Serialization.h"
+#include "SP/LoadSaveHelp.h"
+#include "SP/cEditorModelParser.h"
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
 namespace Simulator { bool ToXmlInt32x3(void*, char const*, int); }  // 0x00acbba0
 namespace Simulator { bool ToXmlFloat(void*, char const*, int); }  // 0x00acbb80
@@ -56,32 +59,11 @@ extern PropertyDesc g_15b4568[5];   // 0x015b4568
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
 void Shared0_00692ca0();
-void Row0_00693090();
-void Row0_00694fa0();
 void Row0_00b1fbf0();
-void Row0_0057ce00();
-void Row1_00b6e3a0();
-void Row1_00ac88c0();
-void Row1_006930f0();
-void Row1_00695010();
 void Row1_00b1fbf0();
-void Row1_00acbba0();
-void Row2_00572810();
-void Row2_006930b0();
-void Row2_00694fc0();
 void Row2_00b1fbf0();
-void Row2_00acbb80();
-void Row3_00b6e3a0();
-void Row3_00ac88c0();
-void Row3_006930f0();
-void Row3_00695010();
 void Row3_00b1fbf0();
-void Row3_00acbba0();
-void Row4_00572810();
-void Row4_006930b0();
-void Row4_00694fc0();
 void Row4_00b1fbf0();
-void Row4_00acbb80();
 
 // @ 0x01396110
 void init_15b4568()
@@ -94,10 +76,10 @@ void init_15b4568()
     d.fn2 = (const void*)Shared0_00692ca0;
     d.fn3 = (const void*)FUN_00ac8750;
     d.fn4 = (const void*)FUN_00ac8780;
-    d.fn5 = (const void*)Row0_00693090;
-    d.fn6 = (const void*)Row0_00694fa0;
+    d.fn5 = (const void*)ParseULong;
+    d.fn6 = (const void*)FormatBool8;
     d.fn7 = (const void*)Row0_00b1fbf0;
-    d.fn8 = (const void*)Row0_0057ce00;
+    d.fn8 = (const void*)Simulator::ToXmlBool;
     d.size = 0x00;
     g_15b4568[0] = d;
     d.name = g_1494414;
@@ -105,12 +87,12 @@ void init_15b4568()
     d.fn0 = 0;
     d.fn1 = 0;
     d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Row1_00b6e3a0;
-    d.fn4 = (const void*)Row1_00ac88c0;
-    d.fn5 = (const void*)Row1_006930f0;
-    d.fn6 = (const void*)Row1_00695010;
+    d.fn3 = (const void*)Simulator::ReadInt32x3;
+    d.fn4 = (const void*)Simulator::WriteInt32x3;
+    d.fn5 = (const void*)ParseVector3;
+    d.fn6 = (const void*)FormatVector3;
     d.fn7 = (const void*)Row1_00b1fbf0;
-    d.fn8 = (const void*)Row1_00acbba0;
+    d.fn8 = (const void*)Simulator::ToXmlInt32x3;
     d.size = 0x04;
     g_15b4568[1] = d;
     d.name = g_1494404;
@@ -118,12 +100,12 @@ void init_15b4568()
     d.fn0 = 0;
     d.fn1 = 0;
     d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Row2_00572810;
+    d.fn3 = (const void*)Simulator::ReadInt32;
     d.fn4 = (const void*)FUN_00ac88f0;
-    d.fn5 = (const void*)Row2_006930b0;
-    d.fn6 = (const void*)Row2_00694fc0;
+    d.fn5 = (const void*)ParseFloat;
+    d.fn6 = (const void*)FormatFloat;
     d.fn7 = (const void*)Row2_00b1fbf0;
-    d.fn8 = (const void*)Row2_00acbb80;
+    d.fn8 = (const void*)Simulator::ToXmlFloat;
     d.size = 0x10;
     g_15b4568[2] = d;
     d.name = g_14943f8;
@@ -131,12 +113,12 @@ void init_15b4568()
     d.fn0 = 0;
     d.fn1 = 0;
     d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Row3_00b6e3a0;
-    d.fn4 = (const void*)Row3_00ac88c0;
-    d.fn5 = (const void*)Row3_006930f0;
-    d.fn6 = (const void*)Row3_00695010;
+    d.fn3 = (const void*)Simulator::ReadInt32x3;
+    d.fn4 = (const void*)Simulator::WriteInt32x3;
+    d.fn5 = (const void*)ParseVector3;
+    d.fn6 = (const void*)FormatVector3;
     d.fn7 = (const void*)Row3_00b1fbf0;
-    d.fn8 = (const void*)Row3_00acbba0;
+    d.fn8 = (const void*)Simulator::ToXmlInt32x3;
     d.size = 0x14;
     g_15b4568[3] = d;
     d.name = g_14943f0;
@@ -144,12 +126,12 @@ void init_15b4568()
     d.fn0 = 0;
     d.fn1 = 0;
     d.fn2 = (const void*)Shared0_00692ca0;
-    d.fn3 = (const void*)Row4_00572810;
+    d.fn3 = (const void*)Simulator::ReadInt32;
     d.fn4 = (const void*)FUN_00ac88f0;
-    d.fn5 = (const void*)Row4_006930b0;
-    d.fn6 = (const void*)Row4_00694fc0;
+    d.fn5 = (const void*)ParseFloat;
+    d.fn6 = (const void*)FormatFloat;
     d.fn7 = (const void*)Row4_00b1fbf0;
-    d.fn8 = (const void*)Row4_00acbb80;
+    d.fn8 = (const void*)Simulator::ToXmlFloat;
     d.size = 0x20;
     g_15b4568[4] = d;
 }

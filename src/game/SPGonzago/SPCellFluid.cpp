@@ -373,30 +373,49 @@ void __cdecl FUN_00e4e170(float param_1, int param_2, int param_3, int* param_4,
     *param_6 = 1.0f - *param_5;
 }
 
-// ---- items of slice s00e4e340 begin (stand-ins; kept verbatim from the slice)
-// The retail calling convention passes the partition table in ebx and the position in
-// esi; the slice spells both as explicit parameters.
-extern "C" int SP_sCellIndexGetNeighbors(int cell, int* out);       // 0x00e4e230
+// ---- items of slice s00e4e340 begin
+extern const float gExtentXMax;  // 0x016b3c94
+extern const float gExtentYMax;  // 0x016b3c98
 
-struct CellTable_s00e4e340 {
-    int firstWord[0x4b0 / 4];
-    char cells[1][256];
-};
+// @ 0x00e4e230
+// Writes the indices of the grid cells within one smoothing radius of `cell`, and returns how many.
+static __declspec(noinline) int __cdecl SP_sCellIndexGetNeighbors(int cell, int* out, float invRadius)
+{
+    float width = gExtentXMax - g_cellX;
+    float height = gExtentYMax - g_cellY;
+    int x = cell % 20;
+    int y = cell / 20;
+    int rx = SseCeilToInt(width * invRadius * (1.0f / 20.0f) - 1.0f / 65536.0f);
+    int ry = SseCeilToInt(height * invRadius * (1.0f / 15.0f) - 1.0f / 65536.0f);
+    int count = 0;
+    for (int i = x - rx; i <= x + rx; ++i)
+        for (int j = y - ry; j <= y + ry; ++j)
+            if ((unsigned)i <= 19 && (unsigned)j <= 14)
+                out[count++] = j * 20 + i;
+    return count;
+}
 
 // @ 0x00e4e340
-int sPartitionGetNeighbors(CellTable_s00e4e340* table, float* pos, char** outCells, int* outWords)
+static __declspec(noinline) int __cdecl sPartitionGetNeighbors(
+    FluidPartGridLocal* pGrid, float* pos, FluidPartEntryLocal** outEntries, int* outCounts)
 {
     int cell = SP_sPositionToCellIndex(pos);
     if (cell == -1)
         return 0;
     int neighbours[9];
-    int count = SP_sCellIndexGetNeighbors(cell, neighbours);
-    for (int i = 0; i < count; ++i) {
+    int count = SP_sCellIndexGetNeighbors(cell, neighbours, SMOOTHING_RADIUS_INV);
+    int i;
+    for (i = 0; i < count; ++i) {
         int n = neighbours[i];
-        outCells[i] = (char*)table + 0x4b0 + n * 256;
-        outWords[i] = table->firstWord[n];
+        outEntries[i] = &pGrid->maEntries[n * 8];
+        outCounts[i] = pGrid->mnCount[n];
     }
-    return count;
+    return i;
+}
+// keeps the TU-local static helper emitted with its register ABI
+int KeepsPartitionGetNeighbors(FluidPartGridLocal* pGrid, float* pos, FluidPartEntryLocal** outEntries, int* outCounts)
+{
+    return sPartitionGetNeighbors(pGrid, pos, outEntries, outCounts);
 }
 // ---- items of slice s00e4e340 end
 

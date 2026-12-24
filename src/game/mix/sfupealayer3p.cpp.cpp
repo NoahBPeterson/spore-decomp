@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+int FindStream(int);
 using rw::audio::core::System;
 
 // ---- items of slice s01140b70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -58,7 +59,6 @@ struct Codec {               // object stored in SndDecoder::codec
 extern "C" void  FUN_01141780(SndFilter* f, int n, int unused, int buf); // 0x01141780
 extern "C" void  FUN_01141920(SndFilter* f);                             // 0x01141920
 extern "C" void* FUN_011402c0(int);                                      // 0x011402c0
-extern "C" void* FUN_01158b90(int);                                      // 0x01158b90
 extern "C" int   FUN_01140a00(int);                                      // 0x01140a00
 extern "C" uint8_t FUN_01140a20(int);                                    // 0x01140a20
 // ---- items of slice s01140b70 end
@@ -93,7 +93,7 @@ extern "C" void SFILTER_unpackealayer3pinit(SndFilter* f, SndPatch* patch)
 
     f->filterfn = (void*)&FUN_01141780;
     f->restorefn = (void*)&FUN_01141920;
-    f->f2c = FUN_01158b90(FUN_01140a00(patch->f18));
+    f->f2c = (void *)(FindStream(FUN_01140a00(patch->f18)));
     f->decoder->f08 = 0;
     f->f20 = 0;
     f->f24 = 0;

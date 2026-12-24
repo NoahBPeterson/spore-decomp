@@ -54,11 +54,11 @@ struct SndLineNode {
     SndLineNode* prev;                    // +0x04
     int          field8;                  // +0x08
     unsigned     lineId;                  // +0x0c
-    int          framesTotal;             // +0x10
+    volatile int framesTotal;             // +0x10
     int          played;                  // +0x14
     int          length;                  // +0x18
     int          remaining;               // +0x1c
-    int          holdMs;                  // +0x20
+    volatile int holdMs;                  // +0x20
     uint8_t      started;                 // +0x24
     uint8_t      byteSwapped;             // +0x25
 };
@@ -527,6 +527,8 @@ int SndStream_parseHeaderAndStart(int index, SndChunk* chunk)
     return 0;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x011325d0
 int SndStream_isHeld(SndStreamState* self)
 {
@@ -535,19 +537,27 @@ int SndStream_isHeld(SndStreamState* self)
         if (p->holdMs < 0)
             return 1;
         if (p->holdMs != 0) {
-            unsigned u = static_cast<unsigned>(self->stream->GetBufferedBytes());
-            if (u > 4000000u)
-                u = 4000000u;
-            if ((u * 1000) / static_cast<unsigned>(p->framesTotal) < static_cast<unsigned>(p->holdMs) &&
-                self->stream->GetStatus() != 2) {
-                if (self->bufferedPackets > 0)
-                    return 1;
-                if (self->stream->GetStatus() != 0)
-                    return 1;
+            unsigned buffered = static_cast<unsigned>(self->stream->GetBufferedBytes());
+            if (buffered > 4000000u)
+                buffered = 4000000u;
+            if (buffered * 1000 / static_cast<unsigned>(p->framesTotal) >= static_cast<unsigned>(p->holdMs)) {
                 p->holdMs = 0;
+                _ReadWriteBarrier();
                 return 0;
             }
-            p->holdMs = 0;
+            if (self->stream->GetStatus() == 2) {
+                p->holdMs = 0;
+                _ReadWriteBarrier();
+                return 0;
+            }
+            if (self->bufferedPackets > 0)
+                return 1;
+            int held = self->stream->GetStatus();
+            if (held != 0)
+                held = 1;
+            else
+                p->holdMs = held;
+            return held;
         }
     }
     return 0;

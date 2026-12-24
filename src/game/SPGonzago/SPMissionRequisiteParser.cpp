@@ -107,24 +107,25 @@ cReqElem* FUN_00fef6d0(cReqElem* a, cReqElem* b, cReqElem* d)
     return d;
 }
 
+// eastl vector copy constructor, inlined for each of the two vectors
+static __forceinline float* UninitializedCopy_00fef730(const float* first, const float* last, float* dest)
+{
+    return (float*)memcpy(dest, first, (const char*)last - (const char*)first) + (last - first);
+}
+static __forceinline void CopyConstruct_00fef730(spVecF& to, spVecF& from)
+{
+    to.FUN_004aa350(from.mpEnd - from.mpBegin, &from.mAlloc);
+    float* const end = UninitializedCopy_00fef730(from.mpBegin, from.mpEnd, to.mpBegin);
+    to.mpEnd = end;
+}
+
 // @ 0x00fef730
 cReqElem* cReqElem::FUN_00fef730(cReqElem* src)
 {
     mField_00 = src->mField_00;
     mField_04 = src->mField_04;
-
-    spVecF* v = &mVec_08;
-    int count = src->mVec_08.mpEnd - src->mVec_08.mpBegin;
-    v->FUN_004aa350(count, &src->mVec_08.mAlloc);
-    int bytes = (int)((char*)src->mVec_08.mpEnd - (char*)src->mVec_08.mpBegin);
-    v->mpEnd = (float*)((char*)memcpy(v->mpBegin, src->mVec_08.mpBegin, bytes) + (bytes >> 2) * 4);
-
-    spVecF* w = &mVec_1c;
-    int count2 = src->mVec_1c.mpEnd - src->mVec_1c.mpBegin;
-    w->FUN_004aa350(count2, &src->mVec_1c.mAlloc);
-    int bytes2 = (int)((char*)src->mVec_1c.mpEnd - (char*)src->mVec_1c.mpBegin);
-    w->mpEnd = (float*)((char*)memcpy(w->mpBegin, src->mVec_1c.mpBegin, bytes2) + (bytes2 >> 2) * 4);
-
+    CopyConstruct_00fef730(mVec_08, src->mVec_08);
+    CopyConstruct_00fef730(mVec_1c, src->mVec_1c);
     mField_30 = src->mField_30;
     mField_34 = src->mField_34;
     return this;

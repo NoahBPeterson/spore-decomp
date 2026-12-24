@@ -4,6 +4,8 @@
 #include "game/types.h"
 #include <setjmp.h>
 #include <string.h>
+struct T2K;
+void T2K_RenderGlyphInternal(T2K *, int, unsigned int, char, char, unsigned char, unsigned int);
 struct tsiScanConv;
 void tsi_DeleteScanConv(tsiScanConv*);  // 0x008c9a70
 struct T2KTTClass;
@@ -339,8 +341,6 @@ extern "C" int FUN_008b3440(char* p, int a2, unsigned a5, unsigned u3);         
 extern "C" void FUN_008c39a0(char* p, unsigned v);                                             // 0x008c39a0
 extern "C" void FUN_008c3580(char* p, unsigned v);                                             // 0x008c3580
 extern "C" void FUN_008c3570(char* p);                                                         // 0x008c3570
-extern "C" void T2K_RenderGlyphInternal_008c0760(char* p, int ch, unsigned depth, int xOffset,
-                                                 int yOffset, unsigned grey, unsigned flags);  // 0x008c0760
 
 static __declspec(noinline) void scalePoints(const short* src, int* dst, const T2KScaleFactor* scale, int count)
 {
@@ -840,14 +840,13 @@ static void T2K_PurgeMemoryInternal(T2K* t, int level)
     if (level > 0) {
         void* p = t->baseAddr;
         if (p != 0 && t->ownsBaseAddr != 0) {
-            tsiMemObject* mem = t->mem;
-            if (p == mem->fast_base[5])
-                mem->fast_free[5] = 1;
+            if (p == t->mem->fast_base[5])
+                t->mem->fast_free[5] = 1;
             else
-                tsi_DeAllocMem(mem, p);
+                tsi_DeAllocMem(t->mem, p);
             t->baseAddr = 0;
-            if (level > 99 && mem->fast_size[5] > 0x100) {
-                tsi_DeAllocMem(mem, mem->fast_base[5]);
+            if (level > 99 && t->mem->fast_size[5] > 0x100) {
+                tsi_DeAllocMem(t->mem, t->mem->fast_base[5]);
                 t->mem->fast_base[5] = 0;
                 t->mem->fast_size[5] = 0;
                 t->mem->fast_free[5] = 1;
@@ -1512,7 +1511,7 @@ extern "C" void T2K_RenderGlyph(char* p, int a2, int a3, int a4, unsigned a5, un
             }
             I32(p, 0x120) = 0;
             FUN_008bfc10();
-            T2K_RenderGlyphInternal_008c0760(p, a2, 0, a3, a4, a5, uVar3);
+            T2K_RenderGlyphInternal((T2K *)p, a2, 0, a3, a4, a5, uVar3);
             I32(p, 0xcc) = 1;
             I32(p, 0xe8) = 0;
         } while (0);

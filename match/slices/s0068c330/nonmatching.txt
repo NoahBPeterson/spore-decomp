@@ -2,4 +2,3 @@
 0068c590  195  FreeQueue::Flush: inline vector DoInsertValue schedule
 0068c330  451  FreeQueue::TryPop: thiscall ret 4; 64-bit tagged-head CAS (lock cmpxchg8b) loop, node next tagged ptr at node+0x08, ABA tag bumped on pop [equiv: FAIL 66/71 valid, 89.6% cov, 0 call-trace diff; residual mPush.hi (this+0x0c) 0 vs 1 from cmpxchg8b flag/return codegen]
 0068d480  287  PackStr::reserve: thiscall ret 4; grow allocates 2n via EAAllocate then memcpy + null terminator, else shrink via Ctor(tmp,this)+Swap+free; SSO sentinel is mEmptyRef at +0x10 [equiv: WEAK 163 valid, 85.1% cov, 0 mismatch]
-0068d5a0  664  SPKeyFromName: narrow name->ResKey; strchr('.')/memchr('!') split, GetExplicitIdStartA + HashNameN per part, '!' miss folds bang onto name, group name cached wide into global hash_map at 0x152c864 via Lookup+resize [equiv: WEAK 400 valid, 41.7% cov / PASS 2994 valid, 63.4% cov with --inputs 3000, 0 mismatch]

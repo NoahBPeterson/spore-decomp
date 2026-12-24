@@ -3,6 +3,7 @@
 // (vector_map erase/operator[]/insert, rbtree find/emplace, intrusive-ptr push_back).
 // Optimised: /O2 /MD /Gy /TP /arch:SSE /fp:fast.
 #include "types.h"
+#include "../../../src/game/include/SP/cCellGlobals.h"
 
 // ---- globals ----
 extern "C" char  gspCellGame_16b3c04[];   // holds SP::cCellGame*
@@ -277,9 +278,9 @@ void sDeactivateGfx() {
   FUN_00e19010(FUN_00b3d3f0());
 
   Ref r1; r1.Init();
-  char* info = (char*)FUN_00e4ce40(&r1);
+  const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(FUN_00e4ce40(&r1));
   Ref r2; r2.Init();
-  int* list = (int*)FUN_00e823a0(*(int*)(info + 0x3c), &r2);
+  int* list = (int*)FUN_00e823a0(reinterpret_cast<int>(globals->effectMapEntry), &r2);
   int n = *list;
   for (int i = 0; i < n; ++i) {
     void** slot = (void**)(GG + 0x5c + i * 4);

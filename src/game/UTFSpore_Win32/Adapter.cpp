@@ -25,9 +25,10 @@ struct CustomWinProc2 {
 // @ 0x00950eb0
 void * EA::UTFWin::CustomWinProc::AsInterface(EA::COM::InterfaceId typeId)
 {
-    if (typeId == 0x2f009dd0) return this;
-    if (typeId == (int)0xee3f516e || typeId == (int)0xeec58382) {
-        if (this) return (char*)this + 4;
+    switch ((unsigned)typeId) {
+    case 0x2f009dd0: return this;
+    case 0xee3f516e: return this ? (char*)this + 4 : 0;
+    case 0xeec58382: return this ? (char*)this + 4 : 0;
     }
     return 0;
 }

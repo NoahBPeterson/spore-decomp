@@ -24,6 +24,9 @@ extern "C" void _ReadWriteBarrier(void);
 #include "cSPUILayout.h"
 #include "SP/cLocalInputState.h"
 #include <math.h>
+#include "SP/Accessor.h"
+struct VerbObject;
+int GetVerbCategory(VerbObject *);
 struct RBTree {  // defined in SPBake/SPEditorStats.cpp
     int FindOrInsert(int const*);  // 0x004e88a0
 };
@@ -345,13 +348,6 @@ T* uninitialized_relocate_commit(T* first, T* last, T* dest)
 }
 struct ResourceKey_s0059_e360__b { uint32_t instanceID, typeID, groupID; };
 namespace SP {
-class cString_s0059_e360__b {
-public:
-    ~cString_s0059_e360__b();                              // 0x006B5240 (folded)
-    cString_s0059_e360__b(const cString_s0059_e360__b& x);               // 0x006B56F0
-    cString_s0059_e360__b& operator=(const cString_s0059_e360__b& x);    // 0x006B5430
-    uint32_t pad[5];
-};
 }
 namespace SP {
 class cPropertyList_s0059_e360__b {
@@ -393,7 +389,7 @@ public:
     bool        mb4c;                 // +0x4c
     bool        mb4d;                 // +0x4d
     uint32_t    mHotKeyID;            // +0x50
-    cString_s0059_e360__b     mName;                // +0x54
+    SP::cString     mName;                // +0x54
     eastl::basic_string_s0059_e360__b<wchar_t> mHotKeyString;   // +0x68
     int         mArrayIndex;              // +0x78
     int         mPreSpecifiedArrayIndex;  // +0x7c
@@ -454,6 +450,7 @@ namespace SP {
 struct VerbCategoryMap_s0059_f510 {
     uint32_t    mCompare;       // +0
     RBNodeBase  mAnchor;        // +4
+    int& operator[](const int& type) { int* pRank = (int*)((::RBTree*)this)->FindOrInsert(&type); return *pRank; }
     ~VerbCategoryMap_s0059_f510() { ((FreeCtx*)this)->FreeNodes(mAnchor.mpNodeParent); }
 };
 struct cSPEditorBlockAbilities_s0059_f510 {
@@ -578,16 +575,25 @@ public:
 }
 namespace SP {
 namespace eastl_ {
+template <typename Allocator>
+inline void EASTLFree(Allocator& allocator, void* p, size_t n) { allocator.deallocate(p, n); }
 struct wstring16 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     uint32_t mAllocator;
-    ~wstring16()
+    ~wstring16() { DeallocateSelf(); }
+    void DeallocateSelf()
     {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            operator delete[](mpBegin);
+        if (mpCapacity - mpBegin > 1)
+            DoFree(mpBegin, mpCapacity - mpBegin);
     }
+    void DoFree(wchar_t* p, size_t n)
+    {
+        if (p)
+            EASTLFree(*this, p, n * sizeof(wchar_t));
+    }
+    void deallocate(void* p, size_t n) { operator delete[](p); }
 };
 }
 }
@@ -634,6 +640,8 @@ struct VerbIconVec {
     cSPEditorVerbIconData_s0059_f510* mpEnd;
     cSPEditorVerbIconData_s0059_f510* mpCapacity;
     uint32_t mAlloc[2];
+    int size() const { const int n = (int)(mpEnd - mpBegin); return n; }
+    cSPEditorVerbIconData_s0059_f510& operator[](unsigned n) { cSPEditorVerbIconData_s0059_f510* p = mpBegin + n; return *p; }
     void DoInsertValue(cSPEditorVerbIconData_s0059_f510* pos, const cSPEditorVerbIconData_s0059_f510& v);   // 0x0059fb10
     void push_back(const cSPEditorVerbIconData_s0059_f510& v)
     {
@@ -1277,31 +1285,21 @@ void UILayoutVector::insert(cSPUILayout_s0059_f510* position, uint32_t n, const 
 // @ 0x0059f7c0
 void cSPEditorBlockAbilities_s0059_f510::SortAbilities(SP::VerbIconVec* abilities, VerbCategoryMap_s0059_f510* categories)
 {
-    int count = (int)(abilities->mpEnd - abilities->mpBegin) - 1;
-    if (count >= 0) {
-        bool bSwapped;
-        while (bSwapped = false, count > 0) {
-            int n = count;
-            int i = 0;
-            do {
-                SP::cSPEditorVerbIconData_s0059_f510* a = abilities->mpBegin + i;
-                int v1 = *((int*)((::RBTree*)categories)->FindOrInsert(&a->mType));
-                int v2 = *((int*)((::RBTree*)categories)->FindOrInsert(&a[1].mType));
-                if (v2 < v1) {
-                    SP::cSPEditorVerbIconData_s0059_f510 temp(*a);
-                    *a = a[1];
-                    a[1] = temp;
-                    bSwapped = true;
-                }
-                i++;
-            } while (--n != 0);
-            if (!bSwapped)
-                return;
-            if (--count < 0)
-                return;
+    for (int i = abilities->size() - 1; i >= 0; --i) {
+        bool bSwapped = false;
+        for (int j = 0; j < i; ++j) {
+            int category = (*categories)[(*abilities)[j].mType];
+            int nextCategory = (*categories)[(*abilities)[j + 1].mType];
+            if (nextCategory < category) {
+                SP::cSPEditorVerbIconData_s0059_f510 temp((*abilities)[j]);
+                (*abilities)[j] = (*abilities)[j + 1];
+                (*abilities)[j + 1] = temp;
+                bSwapped = true;
+            }
         }
+        if (!bSwapped)
+            break;
     }
-    return;
 }
 
 // @ 0x0059f900
@@ -1393,9 +1391,7 @@ public:
     virtual void v28();
     virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, cPropertyList_s0059_f510** result);  // +0x2c, 0x006a60b0
 };
-IPropertyManager_s0059_fc60* PropertyManager_s0059_fc60();  // 0x0067de30
 uint32_t GetPropIDForAbility_s0059_fc60(uint32_t ability, int level);  // 0x00459370 (cdecl)
-uint32_t GetVerbCategory_s0059_fc60(cPropertyList_s0059_f510* icon);  // 0x004e58c0 (cdecl)
 bool IsDietCategory_s0059_fc60(uint32_t category);  // 0x004e5910 (cdecl)
 bool FUN_006a0ae0(cPropertyList_s0059_f510* list, uint32_t id, int* count, ResourceKey** keys);  // 0x006a0ae0 (cdecl)
 extern const uint32_t gAbilityIds[95];  // 0x013f6748
@@ -1418,7 +1414,7 @@ static inline int GetIntProperty_s0059_fc60(cPropertyList_s0059_f510* list, uint
 void BlockGetAbilities(VerbIconVec* out, ResourceKey* key, uint32_t listId)
 {
     AutoRefCount<cPropertyList_s0059_f510> props;
-    PropertyManager_s0059_fc60()->GetPropertyList(key->instanceID, key->groupID, props.GetAddress());
+    SP::PropertyManager()->GetPropertyList(key->instanceID, key->groupID, (SP::cPropertyList **)props.GetAddress());
     out->EraseRange(out->mpBegin, out->mpEnd);
     bool bA = false, bB = false, bC = false, bD = false;
     bool bAnyAdded = false;
@@ -1429,13 +1425,13 @@ void BlockGetAbilities(VerbIconVec* out, ResourceKey* key, uint32_t listId)
             uint32_t propId = GetPropIDForAbility_s0059_fc60(gAbilityIds[i], level);
             if (propId != 0) {
                 AutoRefCount<cPropertyList_s0059_f510> icon;
-                PropertyManager_s0059_fc60()->GetPropertyList(propId, 0xdd91ac58, icon.GetAddress());
+                SP::PropertyManager()->GetPropertyList(propId, 0xdd91ac58, (SP::cPropertyList **)icon.GetAddress());
                 if (icon.mpObject == 0) {
-                    PropertyManager_s0059_fc60()->GetPropertyList(propId, 0x1b68db4, icon.GetAddress());
+                    SP::PropertyManager()->GetPropertyList(propId, 0x1b68db4, (SP::cPropertyList **)icon.GetAddress());
                     if (icon.mpObject == 0)
                         continue;
                 }
-                uint32_t cat = GetVerbCategory_s0059_fc60(icon.mpObject);
+                uint32_t cat = GetVerbCategory((VerbObject *)icon.mpObject);
                 if (!IsDietCategory_s0059_fc60(cat)) {
                     cSPEditorVerbIconData_s0059_f510 d;
                     d.Init(icon.mpObject);
@@ -1467,10 +1463,10 @@ void BlockGetAbilities(VerbIconVec* out, ResourceKey* key, uint32_t listId)
         if (FUN_006a0ae0(props.mpObject, listId, &count, &keys)) {
             for (int i = 0; i < count; i++) {
                 AutoRefCount<cPropertyList_s0059_f510> icon;
-                if (PropertyManager_s0059_fc60()->GetPropertyList(keys[i].instanceID, keys[i].groupID, icon.GetAddress())
-                    || PropertyManager_s0059_fc60()->GetPropertyList(keys[i].instanceID, 0x1b68db4, icon.GetAddress())
-                    || PropertyManager_s0059_fc60()->GetPropertyList(keys[i].instanceID, 0xdd91ac58, icon.GetAddress())
-                    || PropertyManager_s0059_fc60()->GetPropertyList(keys[i].instanceID, 0xc85c1f8b, icon.GetAddress())) {
+                if (SP::PropertyManager()->GetPropertyList(keys[i].instanceID, keys[i].groupID, (SP::cPropertyList **)icon.GetAddress())
+                    || SP::PropertyManager()->GetPropertyList(keys[i].instanceID, 0x1b68db4, (SP::cPropertyList **)icon.GetAddress())
+                    || SP::PropertyManager()->GetPropertyList(keys[i].instanceID, 0xdd91ac58, (SP::cPropertyList **)icon.GetAddress())
+                    || SP::PropertyManager()->GetPropertyList(keys[i].instanceID, 0xc85c1f8b, (SP::cPropertyList **)icon.GetAddress())) {
                     cSPEditorVerbIconData_s0059_f510 d;
                     d.Init(icon.mpObject);
                     out->push_back(d);
@@ -1512,7 +1508,7 @@ void BlockGetAbilities(VerbIconVec* out, ResourceKey* key, uint32_t listId)
         else
             id = (uint32_t)prop;
         AutoRefCount<cPropertyList_s0059_f510> icon;
-        PropertyManager_s0059_fc60()->GetPropertyList(id, grp, icon.GetAddress());
+        SP::PropertyManager()->GetPropertyList(id, grp, (SP::cPropertyList **)icon.GetAddress());
         cSPEditorVerbIconData_s0059_f510 d;
         d.Init(icon.mpObject);
         d.mLevel = 0.0f;

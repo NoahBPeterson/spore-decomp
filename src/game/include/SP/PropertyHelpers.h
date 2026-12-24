@@ -26,6 +26,9 @@ bool GetPropertyAsInt32Array(const cPropertyList* list, uint32_t id, int* count,
 // The Vector3-array property id of list (type id 0x31): its element count and first element.
 bool GetPropertyAsVector3Array(const cPropertyList* list, uint32_t id, int* count, float** values); // 0x006a0990
 
+// The instance ID of the resource-key property id of list. False when list is null, the property is missing or it is not a key.
+bool GetPropertyAsKeyInstance(const cPropertyList* list, uint32_t id, uint32_t* result);     // 0x006a12a0
+
 }  // namespace SP
 
 #endif  // GAME_SP_PROPERTYHELPERS_H

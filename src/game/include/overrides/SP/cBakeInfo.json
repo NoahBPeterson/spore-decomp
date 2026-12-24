@@ -1,0 +1,12 @@
+{
+  "SP::cBakeInfo": {
+    "decl_overrides": [
+      {
+        "decl": "cBakeInfo(unsigned short, unsigned int, SP::tBakePriorityClass)",
+        "replace": "cBakeInfo(unsigned short flags, unsigned int tag, SP::tBakePriorityClass priority) : mTag(tag), mFlags(flags), mPriority((unsigned short)priority) {}",
+        "evidence": "retail inlines the constructor in cSPSwatch::LoadModel (0x005f5b40): at 0x005f5d0c and 0x005f5d94 it stores the tag 0x2ea8fb98 at +0, the flags 0x11 or 0x101 at +4 and the priority 4 at +6, then calls cIEditorBaker::BakeModel (vtable +0x4c), with no constructor call"
+      }
+    ],
+    "evidence": "declaration override only; layout is the PDB layout"
+  }
+}

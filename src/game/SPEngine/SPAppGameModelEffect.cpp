@@ -23,6 +23,9 @@
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
+#include "EA/Messaging/Server.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 struct Tc {  // defined in SPEngine/SPGraphicsSplitModel.cpp
     int m_0079ff40(void*);  // 0x0079ff40
 };
@@ -65,15 +68,6 @@ struct cEffectMessage {
 
 struct cEffectMessageL : cEffectMessage { uint32_t mPad14; };
 
-struct cMessageServer {
-    virtual void m0();
-    virtual void m1();
-    virtual void m2();
-    virtual void m3();
-    virtual void m4();
-    virtual void Send(uint32_t id, void* data, int z);  // +0x14
-};
-cMessageServer* __cdecl GetServer();  // 0x00883860
 extern "C" double cConfigManagerUnnamedB90(float* p) throw(...);  // 0x007cdb90
 
 struct Obj {
@@ -155,7 +149,9 @@ struct cSwarmTransform {  // size 0x38, POD-compatible with EA::Swarm::cTransfor
     float mTranslation[3];         // +0x04
     float mScale;                  // +0x10
     Matrix33 mRotation;            // +0x14
+    struct Zeroed {};
     cSwarmTransform() {}
+    cSwarmTransform(Zeroed) : mFlags(0), mModificationCount(0) {}
     cSwarmTransform& operator=(const cSwarmTransform& o);  // 0x00537dc0
     void Concat(const cSwarmTransform& o);                 // 0x00537f40
 };
@@ -591,13 +587,13 @@ void cGameModelEffect::Stop(void* arg)
             ((void (__thiscall*)(cIModelWorld*, cMWModel*, int))(*(void***)world)[0x16c / 4])(world, p, 0);
         }
         if ((mDesc->mFlags >> 2) & 1) {
-            cMessageServer* const pServer = GetServer();
+            EA::Messaging::Server* const pServer = EA::Messaging::GetServer();
             if (pServer) {
                 cEffectMessage msg;
                 msg.mpSource = p;
                 msg.mEventType = 0;
                 msg.mKey = 0;
-                pServer->Send(mDesc->mMessageId, &msg, 0);
+                pServer->MessageSend(mDesc->mMessageId, &msg, 0);
             }
         }
     }
@@ -945,13 +941,13 @@ void cGameModelEffect::UpdateTick(float dt, float lod, int time)
         if ((unsigned char)(MWModelFlags(t2) >> 14) & 1) {
             ((void (__thiscall*)(cIModelWorld*, cMWModel*, int))(*(void***)t2->mWorld)[0x16c / 4])(t2->mWorld, t2, 1);
             if ((unsigned char)(mDesc->mFlags >> 2) & 1) {
-                cMessageServer* srv = GetServer();
+                EA::Messaging::Server* srv = EA::Messaging::GetServer();
                 if (srv) {
                     cEffectMessageL p;
                     p.mpSource = mGameModel.mpObject;
                     p.mKey = 0;
                     p.mEventType = 1;
-                    srv->Send(mDesc->mMessageId, &p, 0);
+                    srv->MessageSend(mDesc->mMessageId, &p, 0);
                 }
             }
             mIsLoaded = true;
@@ -962,14 +958,15 @@ void cGameModelEffect::UpdateTick(float dt, float lod, int time)
 #pragma float_control(pop)
 
 struct ObjRefD : ObjRef { ObjRefD() { mpObject = 0; } using ObjRef::operator=; ~ObjRefD() { if (mpObject) mpObject->Release(); } };
+inline void SetTr(float* t, float a, float b, float c) {
+    t[0] = a; t[1] = b; t[2] = c;
+}
 struct XfInit {
     cSwarmTransform x;
     XfInit(unsigned pair, float f1, float f2, float f3, float f4, const Matrix33& m) {
         x.mFlags = (uint16_t)pair;
         x.mModificationCount = (uint16_t)(pair >> 16);
-        x.mTranslation[0] = f1;
-        x.mTranslation[1] = f2;
-        x.mTranslation[2] = f3;
+        SetTr(x.mTranslation, f1, f2, f3);
         x.mScale = f4;
         ((rw::math::fpu::Matrix33Template<float, 0>*)&x.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&m)));
     }
@@ -1155,9 +1152,8 @@ cGameModelEffect::cGameModelEffect(void* desc, int packageID)
 
 // @ 0x007d5d50
 cSplitManager::cSplitManager()
+    : mComponentTransform(cSwarmTransform::Zeroed())
 {
-    mComponentTransform.mFlags = 0;
-    mComponentTransform.mModificationCount = 0;
     mComponentTransform.mTranslation[0] = g_vecInitB[0];
     mComponentTransform.mTranslation[1] = g_vecInitB[1];
     mComponentTransform.mTranslation[2] = g_vecInitB[2];

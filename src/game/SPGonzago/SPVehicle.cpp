@@ -67,6 +67,8 @@ extern "C" void*  g_1474a5c[];                             // 0x01474a5c table
 #include "SP/cSPSpaceToolData.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Swarm/SwarmMath.h"
+#include "EA/Swarm/cTransform.h"
+#include "EA/Swarm/cIVisualEffect.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/EditorBaseHelpers.h"
@@ -379,6 +381,27 @@ struct cHitSphere {
     void SetSphere(const cSPVector3& position, float radius);   // 0x00c3f160
 };
 }
+struct VehicleIdEntry { uint32_t id; uint32_t a; uint32_t b; };   // 12 bytes, an EA::ResourceMan::Key
+extern VehicleIdEntry gVehicleIdTableA[12];   // 0x0169a118 weapon tool ids of the adventure mode
+extern VehicleIdEntry gVehicleIdTableB[16];   // 0x0169a1a8 weapon tool ids of the civilization mode
+extern EA::ResourceMan::Key kToolBribe;       // 0x01699ce0
+extern const int kAdventureWeaponByLocomotionTable[];             // 0x01474934 weapon index by locomotion and power, adventure mode
+extern "C" const int kWeaponByLocomotionTable[];   // 0x01474968 weapon index by locomotion and power
+extern float kMinPowerForWeapon[4];           // 0x0157d288
+// SP::cSPSpaceToolData as a vehicle weapon: the fields a vehicle sets on it.
+struct WeaponTool {
+    virtual void v00();
+    virtual int AddRef();                                    // +0x04
+    virtual int Release();                                   // +0x08
+    char pad04[0x140];
+    float mDamageMultiplier;  // +0x144
+    float mRangeMultiplier;  // +0x148
+    float mProjectileScale;  // +0x14c
+    bool mbGroundToGround;  // +0x150
+};
+struct WeaponToolManager {
+    bool CreateToolFromToolID(const EA::ResourceMan::Key& id, WeaponTool** ppTool);   // 0x0104e340
+};
 struct VStub {
     void FUN_00c3f160(void* a, float f) {                    // 0x00c3f160 ret 8
         ((cHitSphere*)this)->SetSphere(*(const cSPVector3*)a, f);
@@ -399,8 +422,8 @@ struct VehicleFields : VObjStub {  // the vehicle object as these functions see 
     u32 mStance;  // +0xb24
     char padb28[0x34];
     VObjStub* mpB5c;  // +0xb5c
-    RefStub* mpExtraTool;  // +0xb60
-    char padb64[4];
+    EA::AutoRefCount<WeaponTool> mpWeapon;  // +0xb60
+    EA::AutoRefCount<WeaponTool> mpAuxWeapon;  // +0xb64
     void** mpB68;  // +0xb68
     char padb6c[0x10];
     IResIface* mpB7c;  // +0xb7c
@@ -409,9 +432,10 @@ struct VehicleFields : VObjStub {  // the vehicle object as these functions see 
     float mVecC3c[3];  // +0xc3c
     float mFC48;  // +0xc48
     float mFC4c;  // +0xc4c
-    char padc50[0xc];
+    float mPowerStat;  // +0xc50
+    char padc54[0x8];
     float mFC5c;  // +0xc5c
-    char padc60[0x4];
+    float mRangeMultiplier;  // +0xc60
     char padc64[0x14];
     int mIC78;  // +0xc78
     int mIC7c;  // +0xc7c
@@ -455,6 +479,8 @@ struct CStub_s00c9_ef20 : VehicleFields {
     void FUN_00c9f2d0(int a);
     // ---- 00c9f330
     float FUN_00c9f330();
+    // ---- 00ca2ae0
+    void CreateDefaultTool();
     // ---- 00c9f380
     float FUN_00c9f380();
     // ---- 00c9f3d0
@@ -964,9 +990,9 @@ struct PathRequest {
     RwVector3  endHeading;    // +0x24
     bool  startCW;       // +0x30
     bool  endCW;         // +0x31
-    char  pad32[2];
     float radius;        // +0x34
-    char  pad38[8];
+    float curveSpeed;    // +0x38
+    float straightSpeed; // +0x3c
     float c0x, c0y;      // +0x40 center of the start circle (in the tangent frame)
     float c1x, c1y;      // +0x48 center of the end circle
     float t0x, t0y;      // +0x50 tangent point on the start circle
@@ -982,6 +1008,9 @@ struct PathRequest {
     RwVector3  side;          // +0x80 normal of the travel plane
     RwVector3  dir;           // +0x8c unit vector from start to end
     RwVector3  mid;           // +0x98 normalized bisector
+    float startOrient;   // +0xa4
+    float angleToP;      // +0xa8
+    float finalAngle;    // +0xac
 };
 float SignedAngle(const RwVector3* a, const RwVector3* b, const RwVector3* axis);   // 0x006994a0 (cdecl)
 static inline void WrapInline(float& x)
@@ -1091,9 +1120,7 @@ struct cVehicle_s00ca_2210 {
     char            mPadB20[0xd04 - 0xb20];
     int             mD04;             // +0xd04
 
-    bool  FUN_00ca2210(void* p);            // 0x00ca2210
-    bool  FUN_00ca2370(void);               // 0x00ca2370
-    void  FUN_00ca28a0(void* p);            // 0x00ca28a0
+    bool  FUN_00ca2210(void* p);            // 0x00ca2210 (byte-exact in match/slices/s00ca2210)
     void  CreateDefaultTool(void);          // 0x00ca2ae0
     void  FUN_00ca2e80(void);               // 0x00ca2e80
 };
@@ -1776,8 +1803,8 @@ struct Self6ff0 {
     char padB24[0xbcc - 0xb24];
     unsigned char mBcc;     // +0xbcc
     char padBcd[0xc88 - 0xbcd];
-    Timer mTimer1;          // +0xc88
-    char padC9c[0xca8 - 0xc9c];
+    Timer mTimer1;          // +0xc88 (an empty class here)
+    char padC89[0xca8 - 0xc89];
     Timer mTimer2;          // +0xca8
     void __thiscall FUN_00ca6ff0(void* arg);
 };
@@ -2197,24 +2224,20 @@ struct LocoUpdateParams {
     float mUnk0c;
     float mDeltaTime;          // +0x10
 };
-struct cPathLocomotion_s00ca_8710 {
+struct VehicleObject;
+struct cPathLocomotion_s00ca_8710 {                      // cPathAndTurnLocomotion
     uint32_t vtbl;
     bool mbRestart;                                  // +0x04
     uint8_t pad05[0xb];
-    cLocomotionOwner_s00ca_8710* mpOwner;                       // +0x10
+    union {
+        cLocomotionOwner_s00ca_8710* mpOwner;        // +0x10
+        VehicleObject* mpVehicle;                    // +0x10 the same object with its real base classes
+    };
     int mMode;                                       // +0x14
     float mSpeed;                                    // +0x18
     bool mbWaiting;                                  // +0x1c
     uint8_t pad1d[3];
-    uint32_t mPath[0xe];                             // +0x20
-    float mSpeedOffSpan;                             // +0x58
-    float mSpeedOnSpan;                              // +0x5c
-    uint32_t pad60[8];
-    float mSpanStart;                                // +0x80
-    uint32_t pad84;
-    float mSpanLength;                               // +0x88
-    float mPathEnd;                                  // +0x8c
-    uint32_t pad90[0x10];
+    PathRequest mTurnInfo;                           // +0x20
     float mT;                                        // +0xd0
 
     bool NextSegment();                                                         // 0x00ca2370
@@ -2295,10 +2318,29 @@ struct RefCounted {
     virtual void AddRef();    // +0x60
     virtual void Release();   // +0x64
 };
+struct ClosestRef {
+    RefCounted* mpObject;
+    ClosestRef(const ClosestRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ClosestRef() { if (mpObject) mpObject->Release(); }
+    ClosestRef& operator=(const ClosestRef& x) { return operator=(x.mpObject); }
+    ClosestRef& operator=(RefCounted* pObject) {
+        if (pObject != mpObject) {
+            RefCounted* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator RefCounted*() const { return mpObject; }
+};
 struct Vec4 {
     float x, y, z, w;
+    Vec4(const Vec4& v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
     bool Closer(RefCounted* a, RefCounted* b) const;   // 0x00c9f490
+    bool operator()(RefCounted* a, RefCounted* b) const { return Closer(a, b); }
 };
+void InsertClosest(ClosestRef* slot, int a, int count, int b, ClosestRef item, Vec4 p); // 0x00ca44f0
 void SortClosestBegin(RefCounted** slot, RefCounted** begin, Vec4 p);   // 0x00ca77b0
 void SortClosestEnd(RefCounted** slot, RefCounted** begin, Vec4 p);     // 0x00ca7830
 void InsertClosest(RefCounted** slot, int a, int count, int b, RefCounted* item, Vec4 p); // 0x00ca44f0
@@ -2309,13 +2351,34 @@ void InsertClosest(RefCounted** slot, int a, int count, int b, RefCounted* item,
 class cRefObj16 {
 public:
     virtual void v000();                                 // +0x00
-    virtual void v004();                                 // +0x04
+    virtual void AddRef();                               // +0x04
     virtual void Release();                              // +0x08
 };
+// SP::tWeaponInfo as the vector functions see it (the weapon tool is reference-counted through its second vtable slot).
 struct tSlot16 {
     cRefObj16* mpObj;                                    // +0x00
-    uint8_t    pad004[0x0c];                             // +0x04 .. +0x0f
+    int        mToolIndex;                               // +0x04
+    int        mAnimationGroup;                          // +0x08
+    bool       mbIsAnimating;                            // +0x0c
+
+    tSlot16(const tSlot16& x)
+        : mpObj(x.mpObj)
+    {
+        if (mpObj)
+            mpObj->AddRef();
+        mToolIndex = x.mToolIndex;
+        mAnimationGroup = x.mAnimationGroup;
+        mbIsAnimating = x.mbIsAnimating;
+    }
 };
+tSlot16* UninitializedMoveStart(tSlot16* first, tSlot16* last, tSlot16* dest);    // 0x00c9f0a0
+tSlot16* UninitializedMoveCommit(tSlot16* first, tSlot16* last, tSlot16* dest);   // 0x00c9f0f0
+static __forceinline tSlot16* UninitializedMove(tSlot16* first, tSlot16* last, tSlot16* dest)
+{
+    tSlot16* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
 class cRefObj24 {
 public:
     virtual void v000();                                 // +0x00
@@ -2330,6 +2393,7 @@ extern tSlot24* __cdecl FUN_00ca0da0(tSlot24* pLast, tSlot24* pEnd, tSlot24* pFi
 class cSlotVector16 {
 public:
     tSlot16* Erase(tSlot16* pFirst, tSlot16* pLast);
+    void DoInsertValue(tSlot16* position, const tSlot16& value);   // 0x00ca9d20
 
     tSlot16* mpBegin;                                    // +0x00
     tSlot16* mpEnd;                                      // +0x04
@@ -2343,6 +2407,232 @@ public:
     tSlot24* mpEnd;                                      // +0x04
     tSlot24* mpCapacity;                                 // +0x08
 };
+// The vehicle with its real base classes at their retail offsets: SP::cGameData (+0x00), SP::cSpatialObject (+0x34) and
+// SP::cAStarClient (+0x108); the last two are the bases of SP::cLocomotiveObject.
+struct WaypointVector {
+    SP::tNavigationWaypoint* mpBegin;                    // +0x00
+    SP::tNavigationWaypoint* mpEnd;                      // +0x04
+    SP::tNavigationWaypoint* mpCapacity;                 // +0x08
+    uint32_t mAllocator[2];                              // +0x0c
+    bool empty() const { return mpBegin == mpEnd; }
+    size_t size() const { return (size_t)(mpEnd - mpBegin); }
+    SP::tNavigationWaypoint* erase(SP::tNavigationWaypoint* position);   // 0x00b47520
+};
+struct NavigationGoal {                                  // SP::tNavigationGoal
+    WaypointVector path;                                 // +0x00
+    cSPVector3 mNextDestination;                         // +0x14 the next waypoint
+    uint32_t mNextWaypointRest[12];                      // +0x20
+    cSPVector3 facing;                                   // +0x50
+    int movementMode;                                    // +0x5c
+    float acceptableStopDistance;                        // +0x60
+    float stopFacing;                                    // +0x64
+    float cachedDistanceToGoal;                          // +0x68
+    float noProgressTime;                                // +0x6c
+    uint32_t movementFlags;                              // +0x70
+    NavigationGoal(const WaypointVector& waypoints);     // 0x00c1bad0
+    ~NavigationGoal()
+    {
+        for (SP::tNavigationWaypoint* p = path.mpBegin; p < path.mpEnd; ++p)
+            p->~tNavigationWaypoint();
+        if (path.mpBegin && ((int*)path.mpBegin)[-1])
+            operator delete[](path.mpBegin);
+    }
+};
+struct VehicleGameData {
+    PV8 PV2 PV
+    virtual bool GetIsDestroyed() const;                 // +0x2c
+    uint32_t mPad04[12];                                 // +0x04
+};
+struct VehicleSpatial;
+extern const float kSPSmallFloat;                        // 0x014749ac (1.5258789e-05f)
+struct NeighborVector {                                  // eastl::vector<EA::AutoRefCount<SP::cSpatialObject> >
+    VehicleSpatial** mpBegin;                            // +0x00
+    VehicleSpatial** mpEnd;                              // +0x04
+};
+struct VehicleSpatial {
+    const NavigationGoal& GetGoal() const;               // 0x00c41ec0 (SP::cLocomotiveObject)
+    const NeighborVector& GetNeighbors() const;          // 0x00c420d0 (SP::cLocomotiveObject)
+    PV8 PV2 PV
+    virtual const cSPVector3& GetPosition() const;       // +0x2c
+    virtual const Quaternion& GetOrientation() const;    // +0x30
+    virtual float GetScale() const;                      // +0x34
+    PV4 PV2 PV                                           // +0x38 .. +0x50
+    virtual void SetIsSelected(bool selected);           // +0x54
+    virtual bool GetIsPlayerOwned() const;               // +0x58
+    virtual cSPVector3 GetFacing() const;                // +0x5c
+    PV4 PV                                               // +0x60 .. +0x70
+    virtual float GetRadius() const;                     // +0x74
+    PV8 PV8                                              // +0x78 .. +0xb4
+    virtual void* AsInterface(uint32_t id);              // +0xb8
+    PV2                                                  // +0xbc, +0xc0
+    virtual void SetDesiredSpeed(float speed, bool forced);   // +0xc4
+    virtual float GetDesiredSpeed() const;               // +0xc8
+    virtual float GetStandardSpeed() const;              // +0xcc
+    PV2 PV                                               // +0xd0 .. +0xd8
+    virtual void SetGoal(const NavigationGoal& goal);    // +0xdc
+    PV                                                   // +0xe0
+    virtual void MoveToPointAtStandardSpeedPathPlan(const cSPVector3& point, float stopDistance);   // +0xe4
+    PV                                                   // +0xe8
+    virtual void ClearGoalAndStop();                     // +0xec
+
+    uint8_t mPad04[0x6c];                                // +0x04
+    bool mField70;                                       // +0x70
+    uint8_t mPad71[4];                                   // +0x71
+    bool mField75;                                       // +0x75
+    uint8_t mPad76[0x1a];                                // +0x76
+    EA::ResourceMan::Key mModelKey;                      // +0x90
+    uint8_t mPad9C[0x38];                                // +0x9c
+};
+struct VehicleAStarClient {
+    virtual void* AsInterface(uint32_t id);              // +0x00
+    virtual void OnPathCompleted(bool success);          // +0x04
+    void* mpQueueEntry;                                  // +0x04
+};
+struct VehicleObject : VehicleGameData, VehicleSpatial, VehicleAStarClient {
+    enum eMoveStatusFlags { kYielding = 2, kWaitingForPath = 4, kLastPathFailed = 8 };
+    enum eMoveRequest { kMrNormal = 0, kMrNearestPoint = 1, kMrConsolationPath = 2, kMrNone = 3 };
+
+    virtual void OnPathCompleted(bool success);          // 0x00ca9820 (SP::cAStarClient)
+    void DestroyVehicle(bool bDestroyedByMilitary, unsigned int attackerCivId);   // 0x00caa360
+    cSPVector3 GetFinalTargetPosition() const;           // 0x00c9fdc0
+    VehicleSpatial* GetChaseTarget() const;              // 0x00c9fee0
+    cSPVector3 FindNearestReachablePoint(const cSPVector3& center, float maxDistance);   // 0x00ca3770
+
+    uint8_t mPad110[0x1dc - 0x110];
+    cSPVector3 mPrStart;                                 // +0x1dc
+    cSPVector3 mPrEnd;                                   // +0x1e8
+    uint8_t mPad1F4[0x21c - 0x1f4];
+    float mTurnRate;                                     // +0x21c (radians per second)
+    uint8_t mPad220[0x2a4 - 0x220];
+    uint32_t mMoveStatusFlags;                           // +0x2a4
+    uint8_t mPad2A8[0x4ec - 0x2a8];
+    WaypointVector mPathInQueue;                         // +0x4ec
+    uint8_t mPad500[8];
+    SP::cCombatant mCombatant;                           // +0x508
+    uint8_t mPad5D0[0xb1c - 0x508 - sizeof(SP::cCombatant)];
+    int mLocomotion;                                     // +0xb1c
+    int mPurpose;                                        // +0xb20
+    uint8_t mPadB24[0xb2c - 0xb24];
+    IntQueue mEvents;                                    // +0xb2c
+    uint8_t mPadB50[0xb60 - 0xb50];
+    EA::AutoRefCount<WeaponTool> mpWeapon;               // +0xb60
+    EA::AutoRefCount<WeaponTool> mpAuxWeapon;            // +0xb64
+    uint8_t mPadB68[0xbc4 - 0xb68];
+    int mMovePriority;                                   // +0xbc4
+    int mFieldBC8;                                       // +0xbc8
+    bool mbNextMoveImmediate;                            // +0xbcc
+    bool mbDead;                                         // +0xbcd
+    uint8_t mPadBCE[2];
+    bool mbIsVehicleBeingDisbanded;                      // +0xbd0
+    uint8_t mPadBD1[0xc48 - 0xbd1];
+    float mAcceptableMinDist;                            // +0xc48
+    uint8_t mPadC4C[0xc64 - 0xc4c];
+    cSlotVector16 mWeapons;                              // +0xc64
+    uint8_t mPadC70[0xd2c - 0xc70];
+    float mTurnSpeedFloor;                               // +0xd2c
+    int mCurrentMoveRequest;                             // +0xd30 (eMoveRequest)
+    cSPVector3 mLastMoveRequestCenter;                   // +0xd34
+    cSPVector3 mNearPointStart;                          // +0xd40
+    cSPVector3 mNearPointEnd;                            // +0xd4c
+};
+typedef char VehicleObject_mPrStart_at_1dc[offsetof(VehicleObject, mPrStart) == 0x1dc ? 1 : -1];
+typedef char VehicleObject_mNearPointEnd_at_d4c[offsetof(VehicleObject, mNearPointEnd) == 0xd4c ? 1 : -1];
+void AddPoint_s00c44940(cSPVector3 point);               // 0x00c44940
+// SP::nRouter::LineIntersectsSphere.  noalias: retail knew that the call keeps no pointer to the line.
+__declspec(noalias) bool RaySphere(const rw::math::fpu::Vector3Template<float, 0>* start, const rw::math::fpu::Vector3Template<float, 0>* line,
+                                   float lineLengthSquared, const rw::math::fpu::Vector3Template<float, 0>* center, float radius, float* hitT);   // 0x00af16f0
+inline rw::math::fpu::Vector3Template<float, 0> ScaleVector(const cSPVector3& v, float scale)
+{
+    rw::math::fpu::Vector3Template<float, 0> scaled;
+    scaled.x = v.x * scale;
+    scaled.y = v.y * scale;
+    scaled.z = v.z * scale;
+    return scaled;
+}
+inline rw::math::fpu::Vector3Template<float, 0> SubtractVector(const RwVector3& a, const RwVector3& b)
+{
+    rw::math::fpu::Vector3Template<float, 0> difference;
+    difference.x = a.x - b.x;
+    difference.y = a.y - b.y;
+    difference.z = a.z - b.z;
+    return difference;
+}
+namespace SP { cSPVector3 normalized_safe(const cSPVector3& v); }   // 0x00449c20
+inline cSPVector3 NormalizedInline(cSPVector3 v)         // the body of SP::normalized_safe, where cl inlined it
+{
+    const float inverseLength = 1.0f / sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z) + 1e-8f);
+    v.x *= inverseLength;
+    v.y *= inverseLength;
+    v.z *= inverseLength;
+    return v;
+}
+inline float TurnRadius(const VehicleObject* vehicle, float speed)
+{
+    const float fullTurnTime = gVehicleTwoPi / vehicle->mTurnRate;
+    return fullTurnTime / gVehicleTwoPi * speed;
+}
+inline float ApproximateTravelTime(const PathRequest& turn)
+{
+    const float inverseCurveSpeed = 1.0f / turn.curveSpeed;
+    float time = inverseCurveSpeed * turn.arc0 + turn.straight / turn.straightSpeed;
+    time += turn.arc1 * inverseCurveSpeed;
+    return time;
+}
+__forceinline float Distance(const cSPVector3& a, const cSPVector3& b)
+{
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return sqrtf(dx * dx + dy * dy + dz * dz);
+}
+struct TelemetryItem {                                   // SP::cTelemetryItem
+    uint8_t mPad00[0xc];
+    int* mpData;                                         // +0x0c
+    void SetDataSize(int size);                          // 0x007eb820
+};
+struct CitySimulator {
+    TelemetryItem* CivTelemetry_Add(int type, cSPVector3 position);   // 0x00ae37c0
+};
+CitySimulator* GetCitySimulator();                       // 0x00b26930
+struct VehicleEventLog {
+    void RemoveAllEventsOfSameType(uint32_t type, int a, int b);      // 0x00dd7620
+};
+struct VehicleCivilization {
+    int GetTotalVehicleCount() const;                    // 0x00bf0c50
+};
+struct VehicleEffectsManager {                           // EA::Swarm::cIEffectsManager with its retail slots
+    PV8 PV2 PV
+    virtual bool CreateVisualEffect(uint32_t id, int flags, EA::Swarm::cIVisualEffect** ppEffect);   // +0x2c
+};
+extern const rw::math::fpu::Vector3Template<float, 0> kFXZero3;        // 0x0169a0e8
+extern const rw::math::fpu::Matrix33Template<float, 0> kFXIdentity3;   // 0x0169a0c4
+rw::math::fpu::Matrix33Template<float, 0> QuaternionToMatrix(const Quaternion& q);   // 0x004a9b40
+__forceinline EA::Swarm::cTransform::cTransform()
+    : mFlags(0), mModificationCount(0)
+{
+    mTranslation.x = kFXZero3.x;
+    mTranslation.y = kFXZero3.y;
+    mTranslation.z = kFXZero3.z;
+    mScale = 1.0f;
+    mRotation.Assign(kFXIdentity3);
+}
+inline void EA::Swarm::cTransform::SetRotation(const rw::math::fpu::Matrix33Template<float, 0>& rotation)
+{
+    mRotation = rotation;
+    mFlags |= kHasRotation;
+    ++mModificationCount;
+}
+inline void EA::Swarm::cTransform::SetTranslation(const rw::math::fpu::Vector3Template<float, 0>& translation)
+{
+    mTranslation = translation;
+    mFlags |= kHasTranslation;
+    ++mModificationCount;
+}
+inline void EA::Swarm::cTransform::SetScale(float scale)
+{
+    mScale = scale;
+    ++mModificationCount;
+}
 // ---- items of slice s00ca9820 end
 
 // ---- items of slice s00cacf40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5063,32 +5353,179 @@ void PathSolver::Evaluate(PathSegment* seg, float t, RwVector3* pos, RwVector3* 
     *out = *v;
 }
 
-// @ 0x00ca2210
-bool cVehicle_s00ca_2210::FUN_00ca2210(void* p)
-{
-    /* terrain-occupancy scan; not reconstructed */
-    (void)p;
-    return false;
-}
-
 // @ 0x00ca2370
-bool cVehicle_s00ca_2210::FUN_00ca2370(void)
+// Plans the turn to the next waypoint: tries the four left/right combinations of the two arcs, slowing down step by step
+// until one of them needs no arc of half a circle or more.
+bool cPathLocomotion_s00ca_8710::NextSegment()
 {
-    /* navigation candidate search (large); not reconstructed */
+    PathRequest turn[4];
+    const NavigationGoal& goal = mpVehicle->GetGoal();
+    turn[0].startPos = mpVehicle->GetPosition();
+    turn[0].endPos = goal.mNextDestination;
+    turn[0].startHeading = mpVehicle->GetFacing();
+    if (goal.path.empty()) {
+        if (goal.movementMode == 3)
+            turn[0].endHeading = goal.facing;
+        else if (mpVehicle->GetChaseTarget())
+            turn[0].endHeading = SP::normalized_safe(SubtractVector(mpVehicle->GetChaseTarget()->GetPosition(), turn[0].endPos));
+        else
+            turn[0].endHeading = SP::normalized_safe(SubtractVector(turn[0].endPos, turn[0].startPos));
+    } else {
+        turn[0].endHeading = NormalizedInline(SubtractVector(goal.path.mpBegin->destination, turn[0].endPos));
+    }
+    turn[0].straightSpeed = mpVehicle->GetDesiredSpeed();
+    if (turn[0].straightSpeed == 0.0f)
+        turn[0].straightSpeed = ((CStub_s00c9_ef20*)mpVehicle)->FUN_00c9f380();
+    turn[0].startCW = false;
+    turn[0].endCW = false;
+    for (int i = 1; i < 4; ++i) {
+        PathRequest& candidate = turn[i];
+        candidate = turn[0];
+        candidate.startCW = (i & 1) != 0;
+        candidate.endCW = (i & 2) != 0;
+    }
+
+    bool bDesirableTurn = false;
+    bool bPossibleTurn = false;
+    float testSpeed = turn[0].straightSpeed;
+    const float speedDecrement = testSpeed * 0.1f;
+    if (speedDecrement == 0.0f)
+        return false;
+    float speedMinimum = mpVehicle->mTurnSpeedFloor;
+    if (speedMinimum == 0.0f)
+        speedMinimum = speedDecrement;
+    bool bLastTry = false;
+    const float longest = kStimulusMaxDuration;
+    mTurnInfo.total = longest;
+    mTurnInfo.arc0 = longest;
+    mTurnInfo.arc1 = longest;
+    while (!bDesirableTurn && testSpeed >= speedMinimum) {
+        for (int i = 0; i < 4; ++i) {
+            PathRequest& candidate = turn[i];
+            candidate.radius = TurnRadius(mpVehicle, testSpeed);
+            candidate.curveSpeed = testSpeed;
+            bool bValid = ((PathSolver*)this)->Solve(&candidate);
+            if (bValid) {
+                const float candidateTime = ApproximateTravelTime(candidate);
+                const float bestTime = ApproximateTravelTime(mTurnInfo);
+                if (bestTime > candidateTime || !bPossibleTurn) {
+                    if (!bLastTry)
+                        bValid = ((cVehicle_s00ca_2210*)this)->FUN_00ca2210(&candidate);
+                    if (bValid) {
+                        if (!bPossibleTurn) {
+                            mTurnInfo = candidate;
+                            bPossibleTurn = true;
+                        }
+                        if (bestTime > candidateTime) {
+                            if (candidate.arc0 / candidate.radius < kPi && candidate.arc1 / candidate.radius < kPi) {
+                                bDesirableTurn = true;
+                                mTurnInfo = candidate;
+                            } else if (!bDesirableTurn) {
+                                mTurnInfo = candidate;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        testSpeed -= speedDecrement;
+        if (speedMinimum >= testSpeed - speedDecrement)
+            bLastTry = true;
+    }
+    mT = 0.0f;
+    if (bPossibleTurn)
+        return true;
     return false;
 }
 
 // @ 0x00ca28a0
-void cVehicle_s00ca_2210::FUN_00ca28a0(void* p)
+bool cPathLocomotion_s00ca_8710::ShouldStop(float dt)
 {
-    /* ray / sphere probe; not reconstructed */
-    (void)p;
+    const float lookAheadDistance = mpVehicle->GetDesiredSpeed() * 0.3f;
+    mpVehicle->mMoveStatusFlags &= ~VehicleObject::kYielding;
+    const float dist2 = lookAheadDistance * lookAheadDistance;
+    const float radius = mpVehicle->GetRadius();
+    const cSPVector3 testLine = ScaleVector(mpVehicle->GetFacing(), lookAheadDistance);
+    const cSPVector3 testStart = mpVehicle->GetPosition();
+    const NeighborVector& neighbors = mpVehicle->GetNeighbors();
+    for (VehicleSpatial **it = neighbors.mpBegin, **itEnd = neighbors.mpEnd; it != itEnd; ++it) {
+        VehicleSpatial* const object = *it;
+        if (!object->mField70 || !object->mField75)
+            continue;
+        VehicleObject* const other = (VehicleObject*)object->AsInterface((uint32_t)&gNullObjectKey);
+        if (!other || other->GetIsDestroyed())
+            continue;
+        const float objectRadius = object->GetRadius();
+        const cSPVector3& position = object->GetPosition();
+        const float clearance = objectRadius + radius;
+        float hitT;
+        if (!RaySphere(&testStart, &testLine, dist2, &position, clearance, &hitT))
+            continue;
+        if (other->GetDesiredSpeed() > kSPSmallFloat || (other->mMoveStatusFlags & VehicleObject::kWaitingForPath)) {
+            // The other vehicle moves too: the one with the higher priority goes first, the address breaks a tie.
+            if (Distance(position, testStart) > clearance) {
+                if (mpVehicle->mMovePriority < other->mMovePriority)
+                    return true;
+                if (other->mMovePriority == mpVehicle->mMovePriority && other > mpVehicle)
+                    return true;
+            }
+        } else {
+            // It stands still: stop only when it occupies the goal.
+            const cSPVector3 goalPoint = mpVehicle->GetFinalTargetPosition();
+            if (clearance > Distance(goalPoint, position)) {
+                mpVehicle->mMoveStatusFlags |= VehicleObject::kYielding;
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 // @ 0x00ca2ae0
-void SP::cVehicle::CreateDefaultTool()
+void CStub_s00c9_ef20::CreateDefaultTool()
 {
-    /* tool selection (large); not reconstructed */
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
+        int power = 0;
+        for (int i = 1; i < 4; ++i) {
+            if (mPowerStat >= kMinPowerForWeapon[i])
+                power = i;
+        }
+        ((WeaponToolManager*)SP::ToolManager())->CreateToolFromToolID(
+            (const EA::ResourceMan::Key&)gVehicleIdTableA[kAdventureWeaponByLocomotionTable[mMode * 4 + power]], mpWeapon.AsPPTypeParam());
+        mpWeapon->mDamageMultiplier = FUN_00c9f330();
+        mpWeapon->mRangeMultiplier = mRangeMultiplier;
+        mpWeapon->mProjectileScale = mPowerStat;
+        mpWeapon->mbGroundToGround = mMode != 2;
+    } else if (mModeB == 0) {
+        int power = 0;
+        for (int i = 1; i < 4; ++i) {
+            if (mPowerStat >= kMinPowerForWeapon[i])
+                power = i;
+        }
+        ((WeaponToolManager*)SP::ToolManager())->CreateToolFromToolID(
+            (const EA::ResourceMan::Key&)gVehicleIdTableB[kWeaponByLocomotionTable[mMode * 4 + power]], mpWeapon.AsPPTypeParam());
+        mpWeapon->mDamageMultiplier = FUN_00c9f330();
+        mpWeapon->mRangeMultiplier = mRangeMultiplier;
+        mpWeapon->mProjectileScale = mPowerStat;
+        mpWeapon->mbGroundToGround = mMode != 2;
+        if (mMode != 2) {
+            EA::ResourceMan::Key id(0xc15384f4, 0, 0);
+            ((WeaponToolManager*)SP::ToolManager())->CreateToolFromToolID(id, mpAuxWeapon.AsPPTypeParam());
+            mpAuxWeapon->mDamageMultiplier = FUN_00c9f330();
+            mpAuxWeapon->mRangeMultiplier = mRangeMultiplier;
+            mpAuxWeapon->mProjectileScale = mPowerStat;
+            mpAuxWeapon->mbGroundToGround = false;
+        }
+    } else if (mModeB == 1) {
+        EA::ResourceMan::Key kCultureTool1(0x5a7c0045, 0, 0);
+        ((WeaponToolManager*)SP::ToolManager())->CreateToolFromToolID(kCultureTool1, mpWeapon.AsPPTypeParam());
+        mpWeapon->mDamageMultiplier = FUN_00c9f330();
+        mpWeapon->mRangeMultiplier = mRangeMultiplier;
+        mpWeapon->mProjectileScale = mPowerStat;
+        mpWeapon->mbGroundToGround = mMode != 2;
+    } else if (mModeB == 2) {
+        ((WeaponToolManager*)SP::ToolManager())->CreateToolFromToolID(kToolBribe, mpWeapon.AsPPTypeParam());
+    }
 }
 
 // @ 0x00ca2e80
@@ -6082,66 +6519,92 @@ unsigned __fastcall FUN_00ca6f70(BlockList* self)
     return value;
 }
 
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_00ca6ff0 {
+    unsigned int mData[12];
+    MessageData_00ca6ff0() { mData[10] = 0; }
+};
+struct AtomicInt_00ca6ff0 {
+    volatile long mnValue;
+    AtomicInt_00ca6ff0(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00ca6ff0 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00ca6ff0 mnRefCount;   // +0x04
+    MessageInterface_00ca6ff0() : mnRefCount(0) {}
+};
+struct SlotMessage_00ca6ff0 : MessageData_00ca6ff0, MessageInterface_00ca6ff0 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00ca6ff0() : mField38(0) {}
+    ~SlotMessage_00ca6ff0();   // 0x00421cf0
+    virtual void Slot0();
+};
+struct MessageServer_00ca6ff0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void Post(unsigned int id, MessageInterface_00ca6ff0* message, int flags);   // +0x14
+};
+struct AudioSystem_00ca6ff0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual unsigned GetState();   // +0x20
+};
+inline unsigned GetAudioState_00ca6ff0()
+{
+    AudioSystem_00ca6ff0* const audio = (AudioSystem_00ca6ff0*)FUN_00a206f0();
+    return audio ? audio->GetState() : 0;
+}
+struct GameObject_00ca6ff0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44();
+    virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54();
+    virtual bool IsActive();              // +0x58
+    virtual void* Cast(unsigned int type);  // +0x5c
+};
+struct Trike_00ca6ff0 {
+    char pad00[0xb20];
+    int mB20;   // +0xb20
+};
+
 // @ 0x00ca6ff0
 void Self6ff0::FUN_00ca6ff0(void* arg)
 {
     if (mTimer1.GetElapsedTime() > 1000) {
-        MessageBasicRC5 msg;
-        msg.mpVtbl = (void*)0x013eb90c;
-        msg.mRefCount = 0;
-        msg.mpVtbl = (void*)0x013eb844;
-        msg.mRCFlags = 0;
-        msg.mId = 0x354b9e8;
-        msg.mData0 = this;
-        msg.mData1 = 0xffff0000;
-
-        void* server = FUN_00883860();
-        ((void (__thiscall*)(void*, unsigned, MessageBasicRC5*, int))
-         (*(void***)server)[0x14 / 4])(server, msg.mId, &msg, 0);
-
+        SlotMessage_00ca6ff0 msg;
+        msg.mData[10] = 0x354b9e8;
+        msg.mData[0] = (unsigned int)this;
+        msg.mData[2] = 0xffff0000;
+        ((MessageServer_00ca6ff0*)FUN_00883860())->Post(msg.mData[10], &msg, 0);
         mTimer1.Restart();
         mBcc = 1;
-        FUN_00421cf0(&msg);
     }
 
-    if (FUN_00b5b800() == (void*)0x01654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         if ((*(unsigned*)((char*)mpAf0 + 0x5fc) & 0x3000) == 0)
             return;
         if (mTimer2.GetElapsedTime() <= 10000)
             return;
-
         mTimer2.Restart();
-        unsigned audio = 0;
-        void* sys = FUN_00a206f0();
-        if (sys)
-            audio = ((unsigned (__thiscall*)(void*))(*(void***)sys)[0x20 / 4])(sys);
-        FUN_00435ed0(((void**)0x01474b10)[mB20], audio);
+        FUN_00435ed0((void*)g_1474b10[mB20], GetAudioState_00ca6ff0());
         return;
     }
 
-    char active = ((char (__thiscall*)(ObjectAt508*))
-                   mSub34.mpVtbl[0x58 / 4])(&mSub34);
-    if (!active)
+    if (!((GameObject_00ca6ff0*)&mSub34)->IsActive())
         return;
     if (mTimer2.GetElapsedTime() <= 60000)
         return;
-
     mTimer2.Restart();
-    if (arg != 0) {
-        void* obj = ((void* (__thiscall*)(void*, void*))
-                     (*(void***)arg)[0x5c / 4])(arg, (void*)0x0137e8e0);
-        if (obj != 0 && *(int*)((char*)obj + 0xb20) == 1) {
-            unsigned state = FUN_00435e90();
-            FUN_00435ed0(((void**)0x01474b04)[mB20], state);
+    if (arg) {
+        Trike_00ca6ff0* const trike = (Trike_00ca6ff0*)((GameObject_00ca6ff0*)arg)->Cast(0x0137e8e0);
+        if (trike && trike->mB20 == 1) {
+            FUN_00435ed0((void*)g_1474b04[mB20], FUN_00435e90());
             return;
         }
     }
-
-    unsigned audio = 0;
-    void* sys = FUN_00a206f0();
-    if (sys)
-        audio = ((unsigned (__thiscall*)(void*))(*(void***)sys)[0x20 / 4])(sys);
-    RecordEvent2(g_1474af8[mB20], audio);
+    FUN_00435ed0((void*)g_1474af8[mB20], GetAudioState_00ca6ff0());
 }
 
 // @ 0x00ca71d0
@@ -6715,26 +7178,16 @@ template bool WriteVector<List<Object<DebugItem> > >(Writer*, const char*, const
 // @ 0x00ca89b0
 void UpdateClosest(RefCounted** slot, RefCounted** begin, RefCounted** end, Vec4 p)
 {
+    ClosestRef* const first = (ClosestRef*)slot;
+    ClosestRef* const middle = (ClosestRef*)begin;
+    ClosestRef* const last = (ClosestRef*)end;
     SortClosestBegin(slot, begin, p);
-    for (RefCounted** it = begin; it < end; ++it) {
-        if (!p.Closer(*it, *slot))
-            continue;
-        RefCounted* item = *it;
-        if (item)
-            item->AddRef();
-        RefCounted* current = *slot;
-        if (current != item) {
-            if (current)
-                current->AddRef();
-            *it = current;
-            if (item)
-                item->Release();
+    for (ClosestRef* i = middle; i < last; ++i) {
+        if (p(*i, *first)) {
+            const ClosestRef temp(*i);
+            *i = *first;
+            InsertClosest(first, 0, (int)(middle - first), 0, temp, p);
         }
-        if (item)
-            item->AddRef();
-        InsertClosest(slot, 0, (int)(begin - slot), 0, item, p);
-        if (item)
-            item->Release();
     }
     SortClosestEnd(slot, begin, p);
 }
@@ -6819,13 +7272,13 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
     int accelSign = 0;
     float t = mT;
     float targetSpeed;
-    if (mSpanStart > t || t > mSpanLength + mSpanStart)
-        targetSpeed = mSpeedOffSpan;
+    if (mTurnInfo.arc0 > t || t > mTurnInfo.straight + mTurnInfo.arc0)
+        targetSpeed = mTurnInfo.curveSpeed;
     else
-        targetSpeed = mSpeedOnSpan;
+        targetSpeed = mTurnInfo.straightSpeed;
 
     if (goal->mpBegin == goal->mpEnd) {
-        float distLeft = mPathEnd - t;
+        float distLeft = mTurnInfo.total - t;
         float brakeDist;
         if (mpOwner->mbAFC)
             brakeDist = targetSpeed / accel * targetSpeed * 0.5f;
@@ -6864,16 +7317,16 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
     }
 
     while (remaining > 0.0f) {
-        float end = mPathEnd;
+        float end = mTurnInfo.total;
         float nextT = params->mDeltaTime * mSpeed + mT;
         if (end > nextT) {
-            ((PathSolver*)this)->Evaluate((PathSegment*)mPath, nextT, (RwVector3*)&pos, (RwVector3*)&dir);
+            ((PathSolver*)this)->Evaluate((PathSegment*)&mTurnInfo, nextT, (RwVector3*)&pos, (RwVector3*)&dir);
             mT = nextT;
             break;
         }
-        remaining -= (end - mT) / mSpeedOnSpan;
+        remaining -= (end - mT) / mTurnInfo.straightSpeed;
         mT = end;
-        ((PathSolver*)this)->Evaluate((PathSegment*)mPath, end, (RwVector3*)&pos, (RwVector3*)&dir);
+        ((PathSolver*)this)->Evaluate((PathSegment*)&mTurnInfo, end, (RwVector3*)&pos, (RwVector3*)&dir);
         if (goal->mpBegin == goal->mpEnd) {
             mpOwner->mLocomotion.OnPathFailed();
             break;
@@ -6987,8 +7440,50 @@ void cVehicle_s00ca_8710::MoveWithFlag(int a, float b, float c)
 }
 
 // @ 0x00ca9820
-void __cdecl FUN_00ca9820()
+void VehicleObject::OnPathCompleted(bool success)
 {
+    if (success) {
+        if (mCurrentMoveRequest == kMrNormal || mCurrentMoveRequest == kMrConsolationPath) {
+            if (mPathInQueue.size() > 1)
+                mPathInQueue.erase(mPathInQueue.mpBegin);
+        } else if (mCurrentMoveRequest == kMrNearestPoint) {
+            mNearPointStart = mPathInQueue.mpBegin->destination;
+            mNearPointEnd = (mPathInQueue.mpEnd - 1)->destination;
+            MoveToPointAtStandardSpeedPathPlan((mPathInQueue.mpEnd - 1)->destination, 1.0f);
+            mCurrentMoveRequest = kMrConsolationPath;
+            return;
+        }
+    } else {
+        if (mCurrentMoveRequest == kMrNormal) {
+            cSPVector3 nearestPoint = FindNearestReachablePoint(mLastMoveRequestCenter,
+                SP::GetCurrentGameMode() == 0x1654c10 ? mAcceptableMinDist : mCombatant.GetWeaponRange());
+            if (nearestPoint.x != gVehicleInvalidPosition.x || nearestPoint.y != gVehicleInvalidPosition.y
+                || nearestPoint.z != gVehicleInvalidPosition.z) {
+                mNearPointStart = mLastMoveRequestCenter;
+                mNearPointEnd = nearestPoint;
+                mFieldBC8 = 0;
+                MoveToPointAtStandardSpeedPathPlan(nearestPoint, 1.0f);
+                mCurrentMoveRequest = kMrConsolationPath;
+                return;
+            }
+        }
+        mMoveStatusFlags = 0;
+        ClearGoalAndStop();
+    }
+
+    if (success) {
+        if (!mPathInQueue.empty()) {
+            mMoveStatusFlags &= ~(uint32_t)kWaitingForPath;
+            SetGoal(NavigationGoal(mPathInQueue));
+            SetDesiredSpeed(((CStub_s00c9_ef20*)this)->FUN_00c9f380(), true);
+        }
+    } else {
+        mMoveStatusFlags = kLastPathFailed;
+        AddPoint_s00c44940(mPrStart);
+        AddPoint_s00c44940(mPrEnd);
+    }
+    if (mCurrentMoveRequest == kMrConsolationPath)
+        mMoveStatusFlags |= kLastPathFailed;
 }
 
 // @ 0x00ca9b00
@@ -7022,8 +7517,30 @@ tSlot16* __thiscall cSlotVector16::Erase(tSlot16* pFirst, tSlot16* pLast)
 }
 
 // @ 0x00ca9d20
-void __cdecl FUN_00ca9d20()
+void cSlotVector16::DoInsertValue(tSlot16* position, const tSlot16& value)
 {
+    if (mpEnd != mpCapacity) {
+        const tSlot16* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) tSlot16(*(mpEnd - 1));
+        FUN_00ca0ef0((E16*)position, (E16*)(mpEnd - 1), (E16*)mpEnd);
+        ((RefOps*)position)->AssignB((RefOps*)pValue);
+        ++mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        tSlot16* const pNewData = nNewSize ? (tSlot16*)operator new[](nNewSize * sizeof(tSlot16), "Simulator", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
+        tSlot16* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) tSlot16(value);
+        ++pNewEnd;
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
 }
 
 // @ 0x00ca9e90
@@ -7069,8 +7586,41 @@ void __cdecl FUN_00caa1c0()
 }
 
 // @ 0x00caa360
-void SP::cVehicle::DestroyVehicle(bool a1, unsigned int a2)
+void VehicleObject::DestroyVehicle(bool bDestroyedByMilitary, unsigned int attackerCivId)
 {
+    ((CStub_s00c9_ef20*)this)->FUN_00c9f250();
+    mWeapons.Erase(mWeapons.mpBegin, mWeapons.mpEnd);
+    mpWeapon.Reset();
+    mEvents.push_back(0x19);
+    SetIsSelected(false);
+
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+    if (bDestroyedByMilitary) {
+        uint32_t effectId = 0xeab8865c;
+        if (SP::GetCurrentGameMode() == 0x1654c10)
+            effectId = 0x86e8e7ae;
+        if (((VehicleEffectsManager*)SP::EffectsManager())->CreateVisualEffect(effectId, 0, effect.AsPPTypeParam())) {
+            int intParams[2] = { mModelKey.mInstance, mModelKey.mGroup };
+            effect->SetIntParams(EA::Swarm::cIVisualEffect::kParamIntUser2, intParams, 2);
+            EA::Swarm::cTransform t;
+            t.SetRotation(QuaternionToMatrix(GetOrientation()));
+            t.SetTranslation(GetPosition());
+            t.SetScale(GetScale());
+            effect->SetSourceTransform(t);
+            effect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+        }
+    }
+    if (GetIsPlayerOwned()) {
+        if (!mbIsVehicleBeingDisbanded) {
+            TelemetryItem* item = GetCitySimulator()->CivTelemetry_Add(8, GetPosition());
+            item->SetDataSize(11);
+            item->mpData[9] = mPurpose;
+            item->mpData[10] = mLocomotion;
+        }
+        if (((VehicleCivilization*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->GetTotalVehicleCount() == 1)
+            ((VehicleEventLog*)SP::EventLog())->RemoveAllEventsOfSameType(0x6889d3f5, 0, 0);
+    }
+    mbDead = true;
 }
 
 // ---- items of slice s00caa610 begin
@@ -7338,7 +7888,7 @@ extern "C" {
     void  FUN_00b5b800_s00caa980();                         // 0x00b5b800
     extern u8_s00caa610 DAT_01654c10_s00caa980;             // 0x01654c10
     extern float DAT_0157c708_s00caa980;                    // 0x0157c708
-    extern const u32_s00caa610 kWeaponTable_s00caa980[];    // 0x01474968
+    extern const int kWeaponByLocomotionTable[];    // 0x01474968
     extern const u32_s00caa610 kWeaponParts_s00caa980[];    // 0x0169a1a8
 }
 inline char HasProp_s00caa980(void* pl, u32_s00caa610 key, Property** out) {
@@ -7468,10 +8018,10 @@ void __fastcall ReadWeaponsFromPropList_s00caa980(cVehicle_s00caa610* this_)
                 bool matched = false;
                 for (int row = 0; row < 3 && !matched; ++row) {
                     for (int col = 0; col < 4; ++col) {
-                        const u32_s00caa610* rec = &kWeaponParts_s00caa980[kWeaponTable_s00caa980[row * 4 + col] * 3];
+                        const u32_s00caa610* rec = &kWeaponParts_s00caa980[kWeaponByLocomotionTable[row * 4 + col] * 3];
                         if (rec[0] == weaponID && rec[1] == 0 && rec[2] == 0) {
                             if (row != (int)faction) {
-                                const u32_s00caa610* src = &kWeaponParts_s00caa980[kWeaponTable_s00caa980[faction * 4 + col] * 3];
+                                const u32_s00caa610* src = &kWeaponParts_s00caa980[kWeaponByLocomotionTable[faction * 4 + col] * 3];
                                 parts[0] = src[0]; parts[1] = src[1]; parts[2] = src[2];
                             }
                             matched = true;
@@ -7480,7 +8030,7 @@ void __fastcall ReadWeaponsFromPropList_s00caa980(cVehicle_s00caa610* this_)
                     }
                 }
                 if (!matched) {
-                    const u32_s00caa610* src = &kWeaponParts_s00caa980[kWeaponTable_s00caa980[faction * 4] * 3];
+                    const u32_s00caa610* src = &kWeaponParts_s00caa980[kWeaponByLocomotionTable[faction * 4] * 3];
                     parts[0] = src[0]; parts[1] = src[1]; parts[2] = src[2];
                 }
             }
@@ -11099,8 +11649,6 @@ void InitPathFollowingLocomotionAttributes()
 }
 }
 
-struct VehicleIdEntry { uint32_t id; uint32_t a; uint32_t b; };   // 12 bytes
-extern VehicleIdEntry gVehicleIdTableA[12];   // 0x0169a118
 
 // @ 0x013579e0
 // Static initialiser: 12 ids, each with two zeroed words.

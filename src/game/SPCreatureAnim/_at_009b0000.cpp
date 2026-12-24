@@ -6,6 +6,8 @@
 #include "types.h"
 #include <math.h>
 #include <intrin.h>
+float * NormalizeVec3(float *, float const *, float *);
+void PerpPair(float *, float *, float *);
 
 // --- out-of-line helpers used by the migrated functions (masked relocations) ---
 extern const float DAT_01550bec;  // 0x01550bec  (0.7f)
@@ -17,8 +19,6 @@ extern int DAT_01550a6c;          // 0x01550a6c
 
 extern "C" void FUN_009cd580(int obj, float* out, int a, int flags);
 extern "C" void FUN_0099c310(void* out, void* rot, void* delta);
-extern "C" float* FUN_009a49d0(float* out, const float* v, void* unk);
-extern "C" void FUN_009a4a70(float* a, float* b, float* c);
 extern "C" float* FUN_0099c1a0(float* out, void* q, float* v);
 extern "C" void FUN_009b0320(int* arr, uint32_t* count, int value);
 extern int g_adjustFrameEnabled;                 // 0x01550A70
@@ -73,6 +73,7 @@ struct creature_bone_node_s009b05b0 {
   float x350;                                // +0x350
   float y354;                                // +0x354
   float z358;                                // +0x358
+  char pad_35c[0x468 - 0x35c];
 };
 
 struct animation_frame_40_s009b0720 {
@@ -146,7 +147,6 @@ float* __cdecl QuatRotate(float* out, const float* q, const float* v);   // 0x00
 float* __cdecl QuatMul(float* out, const float* a, const float* b);      // 0x0099C0B0
 void   __cdecl SimpleTargetOffset(uint32_t a, uint32_t b, char* c, char** d, float* e); // 0x009B0D80
 float* __cdecl AdjustFrame(float* out, char* inst, int boneAux, float* in, int zero);   // 0x009B77A0
-float* __cdecl Normalize3(float* out, float* v, float* outLen);          // 0x009A49D0
 float* __cdecl MatToQuat(float* out, float* m);                          // 0x009A4F10
 void   __cdecl BuildFrame(float* out, char* inst, uint32_t* state, int p2); // 0x009B0720
 void   __cdecl SolveTarget(float* outM, float* pos, float* target, float* outLen, int a, int b, V3_s009b0e90 up); // 0x009B0340
@@ -207,7 +207,7 @@ int __cdecl FUN_009b0340(int out, float* p2, float* p3, unsigned* p4, int p5,
     local_1c = p3[2] - p2[2];
     local_18 = local_14 = local_10 = 0.0f;
 
-    float* pfVar1 = FUN_009a49d0(local_c, &local_24, &p3);
+    float* pfVar1 = NormalizeVec3(local_c, &local_24, (float *)&p3);
     local_30 = pfVar1[0];
     local_2c = pfVar1[1];
     local_28 = pfVar1[2];
@@ -228,12 +228,12 @@ int __cdecl FUN_009b0340(int out, float* p2, float* p3, unsigned* p4, int p5,
         local_24 = p8 * local_28 - p9 * local_2c;
         local_20 = p9 * local_30 - local_28 * p7;
         local_1c = local_2c * p7 - p8 * local_30;
-        pfVar1 = FUN_009a49d0(local_c, &local_24, &p3);
+        pfVar1 = NormalizeVec3(local_c, &local_24, (float *)&p3);
         local_24 = pfVar1[0];
         local_20 = pfVar1[1];
         local_1c = pfVar1[2];
         if (pfVar1[0] * pfVar1[0] + pfVar1[1] * pfVar1[1] + pfVar1[2] * pfVar1[2] <= 1e-6f) {
-            FUN_009a4a70(&local_30, &local_24, &local_18);
+            PerpPair(&local_30, &local_24, &local_18);
         } else {
             local_18 = local_2c * local_1c - local_20 * local_28;
             local_14 = local_28 * local_24 - local_1c * local_30;
@@ -260,52 +260,61 @@ int __cdecl FUN_009b0340(int out, float* p2, float* p3, unsigned* p4, int p5,
     return out;
 }
 
+struct Vec3_s009b05b0 {
+  float x, y, z;
+  Vec3_s009b05b0() {}
+  Vec3_s009b05b0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+static inline float Length_s009b05b0(const Vec3_s009b05b0& v) {
+  return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+static inline Vec3_s009b05b0 Normalize_s009b05b0(const Vec3_s009b05b0& v) {
+  float t = 1.0f / (Length_s009b05b0(v) + 1e-8f);
+  return Vec3_s009b05b0(v.x * t, v.y * t, v.z * t);
+}
+static inline float Dot_s009b05b0(Vec3_s009b05b0 a, Vec3_s009b05b0 b) {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+static inline creature_bone_node_s009b05b0* BestOr_s009b05b0(creature_bone_node_s009b05b0* best,
+                                                             creature_bone_node_s009b05b0* node) {
+  if (best)
+    return best;
+  return node;
+}
+
 // @ 0x009B05B0  collect the ids of the flagged nodes below `node` into an id set.
 void __cdecl FUN_009b05b0(creature_bone_node_s009b05b0* node, uint32_t* out, uint32_t* count) {
   bool any = false;
-  volatile uint32_t remaining = node->child_count;
-  if (remaining != 0) {
+  uint32_t n = node->child_count;
+  if (n != 0) {
     creature_bone_node_s009b05b0* child = node->children;
-    for (; remaining != 0; remaining--) {
+    for (uint32_t i = 0; i < n; i++, child++) {
       if ((child->flags & 0xa) != 0) {
         any = true;
         FUN_009b05b0(child, out, count);
       }
-      child = (creature_bone_node_s009b05b0*)((char*)child + 0x468);
     }
     if (any)
       return;
   }
-  uint32_t id;
   if ((node->flags & 0xa) != 0) {
     creature_bone_node_s009b05b0* best = 0;
-    float bestScore = DAT_013eb1bc;
+    uint32_t nChildren = node->child_count;
     creature_bone_node_s009b05b0* child = node->children;
-    for (uint32_t n = node->child_count; n != 0; n--) {
-      double len2 = (double)child->x350 * child->x350;
-      len2 += (double)child->y354 * child->y354;
-      len2 += (double)child->z358 * child->z358;
-      float t = (float)(1.0 / (sqrt(len2) + DAT_013ec4b8));
-      float x = child->x350, y = child->y354, z = child->z358;
-      float sum = (float)((double)(z * t) + (double)(x * t));
-      float score = sum * DAT_01485378 - y * t * DAT_01485720;
+    float bestScore = -1.0f;
+    for (uint32_t i = 0; i < nChildren; i++, child++) {
+      Vec3_s009b05b0 dir = Normalize_s009b05b0(*(const Vec3_s009b05b0*)&child->x350);
+      float score = Dot_s009b05b0(dir, Vec3_s009b05b0(0.0f, -1.0f, 0.0f));
       if (score > bestScore) {
         bestScore = score;
         best = child;
       }
-      child = (creature_bone_node_s009b05b0*)((char*)child + 0x468);
     }
-    id = (best != 0 ? best->id1f8 : node->id1f8);
+    AddUnique((int*)out, count, BestOr_s009b05b0(best, node)->id1f8);
   } else {
-    id = node->id1f8;
+    AddUnique((int*)out, count, node->id1f8);
   }
-  uint32_t n = *count;
-  for (uint32_t i = 0; i < n; i++) {
-    if (out[i] == id)
-      return;
-  }
-  out[n] = id;
-  *count = n + 1;
 }
 
 // @ 0x009B0720
@@ -372,14 +381,14 @@ void __cdecl FUN_009b07d0(void* unused, float* quat, void* transform,
                 tmp[0] = rot[0] * t + dir[0];
                 tmp[1] = rot[1] * t + dir[1];
                 tmp[2] = rot[2] * t + dir[2];
-                float* r = FUN_009a49d0(rot, tmp, 0);
+                float* r = NormalizeVec3(rot, tmp, 0);
                 dir[0] = r[0]; dir[1] = r[1]; dir[2] = r[2];
             } else {
                 float k = 0.2f - dot;
                 tmp[0] = rot[0] * k + dir[0];
                 tmp[1] = rot[1] * k + dir[1];
                 tmp[2] = rot[2] * k + dir[2];
-                float* r = FUN_009a49d0(tmp, tmp, 0);
+                float* r = NormalizeVec3(tmp, tmp, 0);
                 dir[0] = r[0]; dir[1] = r[1]; dir[2] = r[2];
             }
         } else {
@@ -643,7 +652,7 @@ void __cdecl EvaluateBoneTransform(uint32_t* p1, int p2, uint32_t* p3, float* p4
                 float local_5c = f24[2];
                 v6c[0] = fVar10; v6c[1] = fVar9; v6c[2] = fVar8;
                 if ((*p1 & 8) != 0) {
-                    float* r = Normalize3(tmp, v6c, &len14);
+                    float* r = NormalizeVec3(tmp, v6c, &len14);
                     fVar10 = r[0]; fVar9 = r[1]; fVar8 = r[2];
                     v6c[0] = fVar10; v6c[1] = fVar9; v6c[2] = fVar8;
                     wt = ChannelWeight(v6c, *p3, *p1, (AnimState_s009b0cb0*)p7, (BoneRec_s009b0cb0**)p8);
@@ -653,7 +662,7 @@ void __cdecl EvaluateBoneTransform(uint32_t* p1, int p2, uint32_t* p3, float* p4
                 v78[1] = fVar10 * -1.0f - fVar8 * 0.0f;
                 v78[2] = fVar9 * 0.0f - fVar10 * 0.0f;
                 float v88[3];
-                Normalize3(v88, v78, 0);
+                NormalizeVec3(v88, v78, 0);
                 float w2 = ChannelWeight(v88, *p3, *p1, (AnimState_s009b0cb0*)p7, (BoneRec_s009b0cb0**)p8);
                 float e0 = v88[0], e1 = v88[1], e2 = v88[2];
                 if (p13 != 0) { e0 = -v88[0]; e1 = -v88[1]; e2 = -v88[2]; }

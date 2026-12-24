@@ -21,7 +21,6 @@ struct tsiMemObject;
 extern "C" void* tsi_AllocMem(tsiMemObject* mem, uint32 size);      // 0x008d1260
 extern "C" void  tsi_DeAllocMem(tsiMemObject* mem, void* p);        // 0x008d1440
 extern "C" int   util_FixMul(int a, int b);                         // 0x008d1590
-extern "C" void* New_pfrkernSubTable0Data(tsiMemObject* mem, int a, int b); // 0x008b12e0
 extern "C" void* New_hmtxEmptyClass(tsiMemObject* mem, int a, int b);       // 0x008cda00
 extern "C" void* memset(void* dst, int c, uint32 n);                // 0x011e073e
 
@@ -71,7 +70,9 @@ struct PFRClass {
     uint16        f108;         // 0x108  glyph count
     char          pad10a[0x120 - 0x10a];
     int           f120;         // 0x120
-    char          pad124[0x1e8 - 0x124];
+    int           f124;         // 0x124
+    struct PFRKern* f128;       // 0x128
+    char          pad12c[0x1e8 - 0x12c];
     uint16        f1e8;         // 0x1e8
     uint16        f1ea;         // 0x1ea
 };
@@ -160,9 +161,84 @@ struct KernOut {
 // functions
 // ===========================================================================
 
+// One kerning pair of a PFR kern sub-table.
+struct PFRKernPair {
+    uint32 leftRight;       // 0x00
+    uint16 value;           // 0x04
+    uint16 pad06;
+};
+struct PFRKernData {
+    tsiMemObject* mem;      // 0x00
+    uint16 numPairs;        // 0x04
+    uint16 f06;             // 0x06
+    uint16 f08;             // 0x08
+    uint16 f0a;             // 0x0a
+    PFRKernPair* pairs;     // 0x0c
+};
+
+// 0x008b12e0. Its body has to be visible: retail passes the data pointer in a register, as cl does for a file-local function.
+static __declspec(noinline) PFRKernData* New_pfrkernSubTable0Data(tsiMemObject* mem, uint8* p, uint16 size)
+{
+    uint16 numPairs = 0;
+    uint16 start = 0;
+    PFRKernData* t = (PFRKernData*)tsi_AllocMem(mem, sizeof(PFRKernData));
+
+    uint8* item = p;
+    uint16 itemSize = size;
+    uint16 type;
+    do {
+        uint16 n = *p;
+        p += (int16)itemSize;
+        numPairs += n;
+        itemSize = *p++;
+        type = *p++;
+    } while (type == 4);
+
+    p = item;
+    t->mem = mem;
+    t->numPairs = numPairs;
+    t->pairs = (PFRKernPair*)tsi_AllocMem(mem, numPairs * sizeof(PFRKernPair));
+    itemSize = size;
+    do {
+        uint16 n = *p++;
+        t->f06 = 0;
+        t->f08 = 0;
+        t->f0a = 0;
+        uint16 base = (uint16)(p[0] * 256 + p[1]);
+        p += 2;
+        uint8 flags = *p++;
+        for (int i = start; i < start + n; i++) {
+            uint16 left, right;
+            if (flags & 1) {
+                left = (uint16)(p[0] * 256 + p[1]);
+                p += 2;
+                right = (uint16)(p[0] * 256 + p[1]);
+                p += 2;
+            } else {
+                left = *p++;
+                right = *p++;
+            }
+            t->pairs[i].leftRight = ((uint32)left << 16) | right;
+            uint16 value;
+            if (flags & 2) {
+                value = (uint16)(p[0] * 256 + p[1]);
+                p += 2;
+            } else {
+                value = *p++;
+            }
+            t->pairs[i].value = value + base;
+        }
+        p = item + (int16)itemSize;
+        start += n;
+        itemSize = *p++;
+        type = *p++;
+        item = p;
+    } while (type == 4);
+    return t;
+}
+
 // @ 0x008b14b0
-// original: mem in ebx; args (data, size) on the stack.
-PFRKern* New_pfrkernClass(tsiMemObject* mem, int data, int size)
+static __declspec(noinline) PFRKern* New_pfrkernClass(tsiMemObject* mem, uint8* data, uint32 size)
 {
     PFRKern* k = (PFRKern*)tsi_AllocMem(mem, 0x10);
     k->mem = mem;
@@ -177,8 +253,15 @@ PFRKern* New_pfrkernClass(tsiMemObject* mem, int data, int size)
     s->f0c = 1;
     s->f10 = 0;
     s->f10 = New_pfrkernSubTable0Data(mem, data, size);
-    *k->sub = s;
+    k->sub[0] = s;
     return k;
+}
+
+// The kerning item (type 4) of tsi_NewPFRClass (0x008b5190), the only caller.
+void ReadKernItem(PFRClass* p, uint8* body, uint32 size)
+{
+    if (p->f128 == 0)
+        p->f128 = New_pfrkernClass(p->mem, body, size);
 }
 
 // @ 0x008b1520
@@ -684,35 +767,37 @@ int KernMatch(PFRClass* p, int16 key, char flag, int16 a, int16 b)
 }
 
 // @ 0x008b21a0
-// original: x0 in ax, x1 in cx, y in dx, this in esi.
-void FUN_008b21a0(PFRClass* p, int16 x0, int16 x1, int16 y)
+// static in retail too: x0 in ax, x1 in cx, y in dx, p on the stack.
+static __declspec(noinline) void FUN_008b21a0(int16 x0, int16 x1, int16 y, PFRClass* p)
 {
     if (x0 >= x1)
         return;
-    int i = (int)x0 >> 3;
-    int j = (int)x1 >> 3;
-    int row;
-    if (p->f2c == 0)
-        row = (int)p->f0c - (int)y - 1;
+    int i = x0 >> 3;
+    int j = x1 >> 3;
+    int off;
+    if (p->f2c != 0)
+        off = y * p->f28;
     else
-        row = (int)y;
-    uint8* dst = (uint8*)p->f44 + row * p->f28 + i;
-
-    uint32 m0 = (uint32)(x0 & 7);
-    uint32 m1 = (uint32)(x1 & 7);
+        off = ((int)p->f0c - y - 1) * p->f28;
+    uint8* dst = (uint8*)p->f44 + off + i;
     if (i == j) {
-        uint8 m = g_bitMaskHi[m1] & g_bitMaskLo[m0];
-        dst[0] = (uint8)((~m & dst[0]) + m);
+        uint8 m = g_bitMaskHi[x1 & 7] & g_bitMaskLo[x0 & 7];
+        *dst = (uint8)((*dst & ~m) + m);
     } else {
-        uint8 m = g_bitMaskLo[m0];
-        dst[0] = (uint8)((~m & dst[0]) + m);
+        uint8 m = g_bitMaskLo[x0 & 7];
+        *dst = (uint8)((*dst & ~m) + m);
         dst++;
-        if (i + 1 < j) {
-            uint32 n = (uint32)(j - (i + 1));
-            memset(dst, 0xff, n);
-            dst += n;
-        }
-        m = g_bitMaskHi[m1];
-        dst[0] = (uint8)((~m & dst[0]) + m);
+        for (int k = i + 1; k < j; k++)
+            *dst++ = 0xff;
+        m = g_bitMaskHi[x1 & 7];
+        *dst = (uint8)((*dst & ~m) + m);
     }
+}
+
+// Stand-in caller: the run loop at the end of PFR_ExtractBitMap (0x008b2250, retail's only call site, 0x008b25dd; its
+// source is in slices/s008b2250). It gives cl a call to the static function above. The set-up of the run state is left out.
+void FUN_008b2250_fillRuns(DecState* d, PFRClass* p)
+{
+    while (FUN_008b1ed0(d))
+        FUN_008b21a0((int16)d->f1c, (int16)d->f1e, (int16)d->f20, p);
 }

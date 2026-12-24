@@ -2326,7 +2326,7 @@ u8   __cdecl EA_IO_WriteUint32(void* stream, u32* val, s32 count, s32 a4); // 0x
 u8   __cdecl EA_StreamWrite(void* stream, s32 val, s32 a3); // 0x93a9a0
 void* __cdecl FUN_00c15e50_impl(void* a1, void* a2);        // 0xc15e50
 u8   __cdecl FUN_00c16100_impl(void* a1);                   // 0xc16100
-extern "C" float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2) throw(...); // 0xc161f0
+extern "C" float __cdecl FUN_00c161f0_impl(float amount, cSPCreatureBase_s00c1_5310* creature) throw(...); // 0xc161f0
 u8   __cdecl FUN_00c11f50(cSPCreatureBase_s00c1_5310*, u32, u32, u32, u32); // 0xc11f50
 struct tEntry {
   u32   mId_00;                                    // 0x00
@@ -2979,7 +2979,7 @@ virtual void vac();
 virtual void vb0();
 virtual void vb4();
     virtual void* Query(uint32 id);                                   // 0xb8
-    char padbc[0x110 - 0xbc];
+    char pad04[0x110 - 0x04];
     int mKind;                                                        // 0x110
 };
 struct Vector003c {
@@ -5399,7 +5399,11 @@ struct cAnimatedCreature_s00c1_4350 {
     virtual void V20(void* handle, int a);           // +0x20
     virtual void V24(void* handle, float f);         // +0x24
 
-    uint32_t pad04[(0x17c - 0x04) / 4];              // 0x04..0x17c
+    uint32_t pad04[(0x8c - 0x04) / 4];               // 0x04..0x8c
+    struct AnimEvent { int mID; uint32_t mValue; uint32_t mField08; };
+    AnimEvent mEvents[16];                           // +0x8c  events fired since the last update
+    uint32_t mEventCount;                            // +0x14c
+    uint32_t pad150[(0x17c - 0x150) / 4];            // 0x150..0x17c
     cCreatureInstanceData_s00c1_4350* mpInstanceData;           // +0x17c
     uint32_t pad180;
     void* mpField184;                                // +0x184  anim quest handle set
@@ -5485,7 +5489,7 @@ struct CreatureBase_s00c1_4350 {
     void DoHitGround();
     void OnStartSwimming();
     void NotifySummarizer();
-    int  WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot);
+    char WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot, int);
     void* CreateBodyEffectByIndex(int partIdx, uint32_t visualEffectId, uint32_t id);
     bool DetachBodyEffectById(void* handle, void* slotArg2);
     void DetachAllBodyEffects();
@@ -6210,47 +6214,28 @@ void __cdecl FUN_00c06630(P* base, P* first, P* last, P key)
     FUN_00c06160(base, first, key);
 }
 
-// @ 0x00c066a0
-void* __cdecl FUN_00c066a0(char* c, P* value, float f, uint8_t b1, uint8_t b2)
-{
-    int tmpHead = 0, tmpTail = 0;
-    char allocTmp[12];
-    int slotAddr = *(int*)(c + 0x18);
-    if (slotAddr + 0x14 == *(int*)(c + 0x20)) {
-        tmpHead = 0; tmpTail = 0;
-        ((NodePool*)c)->AllocChunk(allocTmp);
-    } else {
-        *(int*)(c + 0x18) = slotAddr + 0x14;
-        if (slotAddr != 0) { *(int*)(slotAddr + 0xc) = 0; *(int*)(slotAddr + 0x10) = 0; }
-    }
-    slotAddr = *(int*)(c + 0x18);
-    if (slotAddr == *(int*)(c + 0x1c)) slotAddr = *(int*)(*(int*)(c + 0x24) - 4) + 0xa0;
-    void* old = *(void**)(slotAddr - 8);
-    if (value != old) {
-        if (value) ((VObj*)value)->v0();
-        *(void**)(slotAddr - 8) = value;
-        if (old) ((VObj*)old)->v1();
-    }
-    char* r = (char*)(slotAddr - 0x14);
-    *(float*)r = f;
-    r[4] = b1;
-    r[5] = b2;
-    return r;
-}
-
 struct SightEntry {
     float    mDistance;     // +0x00
     uint8_t  mFlag4;        // +0x04
     uint8_t  mFlag5;        // +0x05
     P        mKey;          // +0x08
-    int      mFieldC;       // +0x0c
+    VObj*    mpTarget;      // +0x0c
     VObj*    mpObject;      // +0x10
-    SightEntry() : mFieldC(0), mpObject(0) {}
+    SightEntry() : mpTarget(0), mpObject(0) {}
     void SetObject(VObj* p)
     {
         VObj* const* slot = &mpObject; VObj* old = *slot; if (p != old) {
             if (p) p->v0();
             mpObject = p;
+            if (old) old->v1();
+        }
+    }
+    void SetTarget(VObj* p)
+    {
+        VObj* old = mpTarget;
+        if (p != old) {
+            if (p) p->v0();
+            mpTarget = p;
             if (old) old->v1();
         }
     }
@@ -6282,6 +6267,19 @@ struct SightDeque {
     }
     SightEntry& back() { return *SightIter(mItEnd, SightIter::Decrement()); }
 };
+// @ 0x00c066a0
+void* __cdecl FUN_00c066a0(char* c, P* value, float f, uint8_t b1, uint8_t b2)
+{
+    SightDeque* list = (SightDeque*)c;
+    list->push_back();
+    SightEntry& r = list->back();
+    r.SetTarget((VObj*)value);
+    r.mDistance = f;
+    r.mFlag4 = b1;
+    r.mFlag5 = b2;
+    return &r;
+}
+
 // @ 0x00c06750
 void* __cdecl FUN_00c06750(char* c, P value, float f, uint8_t b1, uint8_t b2)
 {
@@ -8032,17 +8030,19 @@ void* __cdecl FUN_00c0c440(uint32_t* first, uint32_t* last, uint32_t* dst)
   return dst;
 }
 
+struct Q4 { float x, y, z, w; };
 // @ 0x00c0c4b0
 C_s00c0_bd70* __thiscall C_s00c0_bd70::QuatHalf(float a)
 {
-  float* q = (float*)this;
-  float x=q[0], y=q[1], z=q[2], w=q[3];
   float c = cosf(a * 0.5f);
   float s = sinf(a * 0.5f);
-  q[0] = x*c + w*0.0f - z*s + y*0.0f;
-  q[1] = y*c + w*s + z*0.0f - x*0.0f;
-  q[2] = z*c - y*0.0f + x*s + w*0.0f;
-  q[3] = w*c - x*0.0f - y*s - z*0.0f;
+  Q4* q = (Q4*)this;
+  Q4 r;
+  r.x = q->x * c + q->w * 0.0f - q->z * s + q->y * 0.0f;
+  r.y = q->y * c + q->w * s + q->z * 0.0f - q->x * 0.0f;
+  r.z = q->z * c - q->y * 0.0f + q->x * s + q->w * 0.0f;
+  r.w = q->w * c - q->x * 0.0f - q->y * s - q->z * 0.0f;
+  q->x = r.x; q->y = r.y; q->z = r.z; q->w = r.w;
   return this;
 }
 
@@ -9576,19 +9576,21 @@ uint32_t Simulator_cCreatureBase::FindFirstEmpty()
 // @ 0x00c0f6b0
 uint32_t Simulator_cCreatureBase::FindRandomEmpty()
 {
+    uint32_t result = 0xffffffff;
     int nValid = CountValid();
-    int nCount = (int)(mpSlotsEnd - mpSlotsBegin);
-    int nEmpty = nCount - nValid;
-    uint32_t nPick = RandomGet().RandomUint32Uniform(nEmpty);
-    int nSeen = 0;
-    for (int i = 0; i < nCount; ++i) {
-        if (mpSlotsBegin[i].mpCombatant == nullptr && mpSlotsBegin[i].mSecondaryKey == 0) {
-            if (nSeen == (int)nPick)
-                return (uint32_t)i;
+    uint32_t nPick = GRAND->RandomUint32Uniform((mpSlotsEnd - mpSlotsBegin) - nValid);
+    uint32_t nSeen = 0;
+    uint32_t i = 0;
+    uint32_t count = mpSlotsEnd - mpSlotsBegin;
+    for (; i < count; ++i) {
+        _ReadWriteBarrier();
+        if (IsSlotEmpty(i)) {
+            if (nSeen == nPick)
+                { result = i; break; }
             ++nSeen;
         }
     }
-    return 0xffffffff;
+    return result;
 }
 
 // @ 0x00c0f780
@@ -10157,18 +10159,23 @@ void __cdecl FUN_00c10250(int creature, int animHandle, uint32_t slotA, int requ
     }
     char* c = *(char**)(creature + 0xb54);
     int animData = *(int*)(c + 0x17c);
-    uint32_t cnt = (uint32_t)((*(int*)(animData + 0x2e8) - *(int*)(animData + 0x2e4)) / 700);
-    if (cnt <= slotA) slotA = 0xffffffff;
+    struct AnimationSlot { char data[700]; };
+    AnimationSlot** range = (AnimationSlot**)(animData + 0x2e4);
+    uint32_t cnt = (uint32_t)(range[1] - range[0]);
+    if (slotA >= cnt) slotA = 0xffffffff;
+    uint32_t first = slotA | 0xffffff00;
     uint32_t u2 = 0xffffffff;
     if (*(int*)(request + 0x20) != 0) {
         char* p2 = (char*)self->fa70(*(uint32_t*)(request + 0x20), 0);
         if (p2 != 0 && *(uint32_t*)p2 != 0xffffffff) u2 = *(uint32_t*)p2 | 0xffffff00;
     }
-    slotA |= 0xffffff00;
     char* c2 = *(char**)(creature + 0xb54);
     void* vt = *(void**)c2;
     (*(void(__thiscall**)(void*, int, void*))((char*)vt + 0x48))(c2, animHandle, FUN_00c10230);
-    (*(void(__thiscall**)(void*, int, uint32_t, uint32_t))((char*)vt + 0x4c))(c2, animHandle, slotA, u2);
+    c2 = *(char**)(creature + 0xb54);
+    vt = *(void**)c2;
+    unsigned __int64 slots = ((unsigned __int64)u2 << 32) | first;
+    (*(void(__thiscall**)(void*, int, unsigned __int64))((char*)vt + 0x4c))(c2, animHandle, slots);
 }
 
 static inline const uint32_t& MinSlotCount(const uint32_t& count, const uint32_t& maximum)
@@ -10212,39 +10219,47 @@ extern "C" void __cdecl FUN_00c10330(int creature, int animHandle, const uint32_
 // @ 0x00c103f0
 void __cdecl FUN_00c103f0(void)
 {
+    extern uint32_t g_1572008[];
+    extern uint32_t g_157200c[];
     void* a = operator new[](0x20, "Simulator/cAnimationRemapping", 0, 0, 0, 0);
-    G32(0x168d900) = (uint32_t)(uintptr_t)a;
     if (a != 0) {
-        for (int i = 0; i < 8; ++i) *(int*)((char*)a + i * 4) = 0;
+        uint32_t* slots = (uint32_t*)a;
+        slots[0] = 0;
+        slots[1] = 0;
+        slots[2] = 0;
+        slots[3] = 0;
+        slots[4] = 0;
+        slots[5] = 0;
+        slots[6] = 0;
+        slots[7] = 0;
+        g_168d900 = (uint32_t)(uintptr_t)a;
     } else {
-        G32(0x168d900) = 0;
+        g_168d900 = 0;
     }
     int* pm = (int*)SP::PropertyManager();
-    intptr_t base = (intptr_t)G32(0x168d900);
     uint32_t tableOffset = 0;
-    int byteOffset = 0;
+    unsigned index = 0;
     do {
-        if (G32(0x1572008 + tableOffset) != 0) {
-            int* pOldObj = *(int**)(base + byteOffset);
-            int* pSlot = (int*)(base + byteOffset);
+        if (g_1572008[tableOffset] != 0) {
+            int* pSlot = &((int*)g_168d900)[index];
+            int* pOldObj = *(int**)pSlot;
             if (pOldObj != 0) {
                 *pSlot = 0;
-                (*(void(__thiscall**)(void*))((*(void***)pOldObj)[1]))(pOldObj);
+                ((void(__thiscall*)(void*))((*(void***)pOldObj)[1]))(pOldObj);
             }
-            (*(void(__thiscall**)(void*, int, int, void*))((char*)*(void**)pm + 0x2c))(
-                pm, (int)G32(0x1572008 + tableOffset), (int)G32(0x157200c + tableOffset), pSlot);
+            ((void(__thiscall*)(void*, int, int, void*))((*(void***)pm)[11]))(
+                pm, (int)g_1572008[tableOffset], (int)g_157200c[tableOffset], pSlot);
         }
-        tableOffset += 8;
-        byteOffset += 4;
-    } while (tableOffset < 0x38);
-    intptr_t base2 = (intptr_t)G32(0x168d900);
-    int* pOldObj = *(int**)(base2 + 0x1c);
-    int* pSlot = (int*)(base2 + 0x1c);
+        tableOffset += 2;
+        ++index;
+    } while (tableOffset < 14);
+    int* pSlot = (int*)g_168d900 + 7;
+    int* pOldObj = *(int**)pSlot;
     if (pOldObj != 0) {
         *pSlot = 0;
-        (*(void(__thiscall**)(void*))((*(void***)pOldObj)[1]))(pOldObj);
+        ((void(__thiscall*)(void*))((*(void***)pOldObj)[1]))(pOldObj);
     }
-    (*(void(__thiscall**)(void*, uint32_t, uint32_t, void*))((char*)*(void**)pm + 0x2c))(
+    ((void(__thiscall*)(void*, uint32_t, uint32_t, void*))((*(void***)pm)[11]))(
         pm, 0x3bd27948u, 0x623d3400u, pSlot);
 }
 
@@ -11809,29 +11824,25 @@ void* __fastcall LookupTextStyle(void* self, void* /*edx*/, uint32_t key)
 }
 
 // @ 0x00c14ef0
-int CreatureBase_s00c1_4350::WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot)
+char CreatureBase_s00c1_4350::WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot, int)
 {
     *out = 0xffffffff;
-    int ret;
-    if (otherSlot != 0) {
+    char ret;
+    if (otherSlot != 0)
         ret = FUN_00c0e2c0(otherSlot);
-    } else {
-        int a = (stopSlot == -1) ? 0 : stopSlot;
-        ret = FUN_00c0e170(a);
-    }
+    else if (stopSlot == -1)
+        ret = FUN_00c0e170(0);
+    else
+        ret = FUN_00c0e170(stopSlot);
     cAnimatedCreature_s00c1_4350* anim = mpAnimatedCreature;
-    uint32_t count = *(uint32_t*)((char*)anim + 0x14c);
-    uint32_t i = 0;
-    if (count != 0) {
-        uint8_t* p = (uint8_t*)anim + 0x8c;
-        while (*(int*)p != event) {
-            i++;
-            p += 0xc;
-            if (i >= count)
-                return ret;
+    const uint32_t count = anim->mEventCount;
+    for (uint32_t i = 0; i < count; ++i) {
+        if (anim->mEvents[i].mID == event) {
+            const uint32_t value = anim->mEvents[i].mValue;
+            ret = 1;
+            *out = value;
+            break;
         }
-        *out = *(uint32_t*)((char*)anim + (i * 3 + 0x24) * 4);
-        return 1;
     }
     return ret;
 }
@@ -12450,38 +12461,23 @@ u8 __cdecl FUN_00c16100_impl(void* a1)
 }
 
 // @ 0x00c161f0
-extern "C" float __cdecl FUN_00c161f0_impl(cSPCreatureBase_s00c1_5310* self, float a2) throw(...)
+extern "C" float __cdecl FUN_00c161f0_impl(float amount, cSPCreatureBase_s00c1_5310* creature) throw(...)
 {
-  SP::eGameMode gm = SP::GetCurrentGameMode();
-  void* mgr = SP::GameModeManager();
-  PropsMgrVtbl* pm = (PropsMgrVtbl*)((M*)mgr)->FUN_00b1daf0(gm, 1);
-
-  float f1 = 0.5f;   // local to [esp+4]
-  float f2 = 0.5f;   // local to [esp+8]
-  float f3 = 0.5f;   // third prop
-
-  if (pm != 0) {
-    EA::Variant* prop = 0;
-    if (pm->GetProperty(0x7422b3b, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
-      f1 = *prop->GetFloat();
-    EA::Variant* prop2 = 0;
-    if (pm->GetProperty(0x7422b41, &prop2) && prop2->mTypeId == EA::Variant::kTypeFloat)
-      f2 = *prop2->GetFloat();
-    EA::Variant* prop3 = 0;
-    if (pm->GetProperty(0x7422b47, &prop3) && prop3->mTypeId == EA::Variant::kTypeFloat)
-      f3 = *prop3->GetFloat();
-  }
-
-  float unusedDefault = 100.0f;
-  float v = f3 * a2;                    // xmm0
-  float prod = v * f2 * f1;             // xmm4
-  if (prod > self->mWaveF_e58)
-    f1 = ((1.0f / f1) / f2) * self->mWaveF_e58;
-  float clamp = f1;                     // xmm0 holds the clamp here
-  float waveArg = clamp * f2 * f1;
-  (void)unusedDefault;
-  self->ApplyWave(waveArg);
-  return a2 - f1;
+    cPropList_s00c0_db80* list =
+        ((cGameModeMgr_s00c0_db80*)SP::GameModeManager())->GetPropertyList(SP::GetCurrentGameMode(), 1);
+    float factorA = _Tolerance;
+    float factorB = 0.5f;
+    float factorC = 0.5f;
+    if (list != 0) {
+        GetFloatProp_s00c0_db80(list, 0x7422b3b, &factorA);
+        GetFloatProp_s00c0_db80(list, 0x7422b41, &factorB);
+        GetFloatProp_s00c0_db80(list, 0x7422b47, &factorC);
+    }
+    float used = factorC * amount;
+    if (used * factorB * factorA > creature->mWaveF_e58)
+        used = 1.0f / factorA / factorB * creature->mWaveF_e58;
+    creature->ApplyWave(used * factorB * factorA);
+    return amount - used;
 }
 
 // @ 0x00c16340
@@ -13407,18 +13403,16 @@ uint32 cSPCreatureBase_s00c1_8b40::FUN_00c196a0(uint32 index, bool a2, bool a3)
     uint32 result = 0xffffffffu;
     do {
         uint32* mask = a2 ? mRechargingAbilityBits : mInUseAbilityBits;
-        if (index < 0x58) {
-            bool inUse = (mask[index >> 5] & (1u << (index & 0x1f))) != 0;
-            if (inUse)
-                break;
-        }
+        bool inUse = index < 0x58 && (mask[index >> 5] & (1u << (index & 0x1f))) != 0;
+        if (inUse)
+            break;
         if (mCurrentAttackIdx != 0xffffffffu)
             break;
         if (index >= GetAbilityCount())
             break;
         AbilityState* st = &mpAbilityStates[index];
         Ability_s00c1_8b40* ab = GetAbility(index);
-        if (st->chargeLevel < 1.0f)
+        if (!(st->chargeLevel >= 1.0f))
             break;
         if (index < 0x58)
             mask[index >> 5] |= 1u << (index & 0x1f);
@@ -13436,11 +13430,11 @@ uint32 cSPCreatureBase_s00c1_8b40::FUN_00c196a0(uint32 index, bool a2, bool a3)
 // @ 0x00c197a0
 void cSPCreatureBase_s00c1_8b40::FUN_00c197a0(uint32 index)
 {
-    if (index >= 0x58)
-        return;
+    if (index >= 0x58) return;
     uint32 word = index >> 5;
     uint32 bit = 1u << (index & 0x1f);
     bool inUse = (mInUseAbilityBits[word] & bit) != 0;
+    _ReadWriteBarrier();
     if (inUse) {
         if (index < GetAbilityCount()) {
             mInUseAbilityBits[word] &= ~bit;
@@ -13496,22 +13490,20 @@ Vec3f* CreatureSubView::FUN_00c19870(Vec3f* out, int part)
 // @ 0x00c19940
 void cSPCreatureBase_s00c1_8b40::FUN_00c19940(bool a)
 {
-    int count = (int)(mpItemEnd - mpItemBegin);
-    if (count == 0)
-        return;
-    InventoryItem* it = mpItemBegin;
-    int i = 0;
-    do {
-        bool keep = false;
-        if (a != 0 && i < (int)(mpItemEnd - mpItemBegin) && it->mpObject != 0) {
-            InventoryObject* o = (InventoryObject*)it->mpObject;
-            keep = o->Query(0x398420d) != 0 && o->mKind == 3;
+    uint32 i = 0;
+    uint32 count = (uint32)(mpItemEnd - mpItemBegin);
+    while (i < count) {
+        _ReadWriteBarrier();
+        InventoryObject* item = 0;
+        if (a != 0 && i < (uint32)(mpItemEnd - mpItemBegin)) {
+            _ReadWriteBarrier();
+            InventoryObject* o = (InventoryObject*)(i + mpItemBegin)->mpObject;
+            if (o) item = (InventoryObject*)o->Query(0x398420d);
         }
-        if (!keep)
+        if (!item || item->mKind != 3)
             ((cSPCreatureBase_s00c1_5310*)this)->FUN_00c15bd0(i, 0, 0);
         ++i;
-        ++it;
-    } while (i < count);
+    }
 }
 
 // @ 0x00c199e0

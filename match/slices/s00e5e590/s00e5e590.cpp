@@ -1,89 +1,231 @@
-// sCellSetPosition: move a cell and carry its attached point set along (undo the old transform, apply the new).
-// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-struct Vector3 {
-  float x, y, z;
+// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+#include "types.h"
+
+// SP::sCellSetPosition (dev PDB: SP::sCellSetPosition, SPGonzago/SPCellGame.obj).
+// Moves a cell and carries its fluid nodes along: every node is taken back into cell space with the old transform and
+// out again with the new one.  The twin of SP::sCellSetOrientation (s00e5e850).
+
+// RenderWare's FPU vector/matrix types (rw::math::fpu, the bases of cSPVector3 / cSPMatrix3), as the
+// prototype's out-of-line copies show them: scalars by const T&, row vector * Matrix33Template by value,
+// and the compound operators compute all three components before storing (operator/= member-wise).
+namespace rw { namespace math { namespace fpu {
+
+template <class T, int Aligned> class Vector3Template {
+public:
+    T x, y, z;
+    Vector3Template() {}
+    Vector3Template(T ax, T ay, T az) : x(ax), y(ay), z(az) {}
+    Vector3Template(const Vector3Template& v) : x(v.x), y(v.y), z(v.z) {}
 };
 
-struct Matrix3 {
-  float m[9];
-  Matrix3() {}
-  Matrix3& Assign(const Matrix3& o);  // 0x0041cb40
+template <class T, int Aligned>
+class Matrix33Template {
+public:
+    T m[9];
 };
 
-extern const float gKOne;  // 0x01485720
+template <class T, int Aligned>
+inline Vector3Template<T, Aligned> operator-(const Vector3Template<T, Aligned>& a, const Vector3Template<T, Aligned>& b)
+{
+    return Vector3Template<T, Aligned>(a.x - b.x, a.y - b.y, a.z - b.z);
+}
 
-struct PositionTable {
-  int mHeader;
-  Vector3 mPos[1];
+template <class T, int Aligned>
+inline Vector3Template<T, Aligned> operator*(const Vector3Template<T, Aligned>& v, const T& s)
+{
+    return Vector3Template<T, Aligned>(v.x * s, v.y * s, v.z * s);
+}
+
+template <class T, int Aligned>
+inline Vector3Template<T, Aligned> operator+(const Vector3Template<T, Aligned>& a, const Vector3Template<T, Aligned>& b)
+{
+    Vector3Template<T, Aligned> r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+
+template <class T, int Aligned>
+inline Vector3Template<T, Aligned> operator*(const Vector3Template<T, Aligned>& v, const Matrix33Template<T, Aligned>& m)
+{
+    Vector3Template<T, Aligned> r;
+    r.x = v.x * m.m[0] + v.y * m.m[3] + v.z * m.m[6];
+    r.y = v.x * m.m[1] + v.y * m.m[4] + v.z * m.m[7];
+    r.z = v.x * m.m[2] + v.y * m.m[5] + v.z * m.m[8];
+    return r;
+}
+
+template <class T, int Aligned>
+inline Vector3Template<T, Aligned>& operator-=(Vector3Template<T, Aligned>& a, const Vector3Template<T, Aligned>& b)
+{
+    T x = a.x - b.x;
+    T y = a.y - b.y;
+    T z = a.z - b.z;
+    a.x = x;
+    a.y = y;
+    a.z = z;
+    return a;
+}
+
+template <class T, int Aligned>
+inline Vector3Template<T, Aligned>& operator+=(Vector3Template<T, Aligned>& a, const Vector3Template<T, Aligned>& b)
+{
+    T x = a.x + b.x;
+    T y = a.y + b.y;
+    T z = a.z + b.z;
+    a.x = x;
+    a.y = y;
+    a.z = z;
+    return a;
+}
+
+template <class T, int Aligned>
+inline Vector3Template<T, Aligned>& operator*=(Vector3Template<T, Aligned>& v, const T& s)
+{
+    T x = v.x * s;
+    T y = v.y * s;
+    T z = v.z * s;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    return v;
+}
+
+template <class T, int Aligned>
+inline Vector3Template<T, Aligned>& operator/=(Vector3Template<T, Aligned>& v, const T& s)
+{
+    T inv = 1.0f / s;
+    v.x *= inv;
+    v.y *= inv;
+    v.z *= inv;
+    return v;
+}
+
+} } }
+
+struct cSPVector3 : public rw::math::fpu::Vector3Template<float, 0> {
+    cSPVector3() {}
+    cSPVector3(float ax, float ay, float az) : rw::math::fpu::Vector3Template<float, 0>(ax, ay, az) {}
+    cSPVector3(const cSPVector3& v) : rw::math::fpu::Vector3Template<float, 0>(v) {}
+    cSPVector3(const rw::math::fpu::Vector3Template<float, 0>& v) : rw::math::fpu::Vector3Template<float, 0>(v) {}
+    cSPVector3& operator=(const rw::math::fpu::Vector3Template<float, 0>& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
 
-struct cCellGame {
-  char pad[0x4108];
-  PositionTable* mpPositions;  // +0x4108
+// 3x3 rotation.  Its copy constructor is the out-of-line Matrix3::Assign at 0x0041cb40; the body here lets
+// cl see that it only reads the source and writes *this.
+struct cSPMatrix3 : public rw::math::fpu::Matrix33Template<float, 0> {
+    cSPMatrix3() {}
+    cSPMatrix3(const cSPMatrix3& src);
 };
-extern cCellGame* gspCellGame;  // 0x016b3c04
 
-struct cCell {
-  char pad0[0x48];
-  unsigned short mFlags;     // +0x48
-  unsigned short mRevision;  // +0x4a
-  Vector3 mPos;              // +0x4c
-  float mScale;              // +0x58
-  Matrix3 mMatrix;           // +0x5c
-  char pad80[0x248 - 0x80];
-  void* mpAttach;            // +0x248
-  char pad24c[0x250 - 0x24c];
-  int mAttachCount;          // +0x250
-  int mAttachIdx[1];         // +0x254
+__declspec(noinline) cSPMatrix3::cSPMatrix3(const cSPMatrix3& src)
+{
+    for (int r = 0; r < 3; ++r)
+        for (int c = 0; c < 3; ++c)
+            m[r * 3 + c] = src.m[r * 3 + c];
+}
+
+inline cSPVector3& operator*=(cSPVector3& v, const cSPMatrix3& m)
+{
+    v = v * m;
+    return v;
+}
+
+inline cSPVector3 operator*(const cSPMatrix3& m, const cSPVector3& v)
+{
+    return cSPVector3(m.m[0] * v.x + m.m[1] * v.y + m.m[2] * v.z, m.m[3] * v.x + m.m[4] * v.y + m.m[5] * v.z, m.m[6] * v.x + m.m[7] * v.y + m.m[8] * v.z);
+}
+
+struct cSPTransform {
+    enum tFlags {
+        kHasScale = 1,
+        kHasRotation = 2,
+        kHasTranslation = 4,
+        kCompressed = 8,
+    };
+
+    unsigned short mFlags;               // +0x00 tFlags
+    unsigned short mModificationCount;   // +0x02
+    cSPVector3     mTranslation;         // +0x04
+    float          mScale;               // +0x10
+    cSPMatrix3     mRotation;            // +0x14
+
+    cSPTransform(const cSPTransform& o)
+        : mFlags(o.mFlags), mModificationCount(o.mModificationCount), mTranslation(o.mTranslation),
+          mScale(o.mScale), mRotation(o.mRotation) {}
+
+    float Scale() const { return mScale; }
+    const cSPVector3& Translation() const { return mTranslation; }
+    const cSPMatrix3& Rotation() const { return mRotation; }
+    unsigned int HasRotation() const { return mFlags & kHasRotation; }
+
+    void SetTranslation(const cSPVector3& translation)
+    {
+        mTranslation = translation;
+        mFlags |= kHasTranslation;
+        mModificationCount++;
+    }
+
+    // Cell space -> world space.
+    void TransformPoint(cSPVector3& v) const
+    {
+        if (HasRotation())
+            v *= mRotation;
+        v *= mScale;
+        v += mTranslation;
+    }
+
+    // World space -> cell space (out-of-line copy @ 0x004ff6d0).
+    void BackTransformPoint(cSPVector3& v) const
+    {
+        v -= mTranslation;
+        if (Scale() != 1.0f)
+            v /= Scale();
+        if (HasRotation())
+            v = mRotation * v;
+    }
 };
 
 namespace SP {
-void __cdecl sCellSetPosition(cCell* cell, const Vector3* pos);  // 0x00e5e590
-}
+
+struct cSPFluidParticles {
+    int        buffer;           // +0x0000
+    cSPVector3 position[1500];   // +0x0004
+};
+
+struct cCellGame {
+    char               pad_0000[0x4108];   // +0x0000
+    cSPFluidParticles* mpFluidParticles;   // +0x4108
+};
+
+extern cCellGame* gspCellGame;   // 0x016b3c04
+
+struct cSPCell {
+    char         pad_000[0x48];             // +0x000
+    cSPTransform mTransform;                // +0x048
+    char         pad_080[0x248 - 0x080];    // +0x080
+    unsigned int mGfxID;                    // +0x248
+    int          mTessilation;              // +0x24c
+    int          mNumNodes;                 // +0x250
+    int          mNodeIndicies[64];         // +0x254 FluidIndex: slot in cSPFluidParticles
+};
 
 // @ 0x00e5e590
-void __cdecl SP::sCellSetPosition(cCell* cell, const Vector3* pos) {
-  float oldX = cell->mPos.x;
-  unsigned short oldFlags = cell->mFlags;
-  float oldY = cell->mPos.y;
-  float oldZ = cell->mPos.z;
-  float oldScale = cell->mScale;
-  Matrix3 oldM;
-  oldM.Assign(cell->mMatrix);
-  cell->mPos = *pos;
-  cell->mFlags |= 4;
-  cell->mRevision++;
-  if (cell->mpAttach && cell->mAttachCount > 1) {
-    for (int i = 0; i < cell->mAttachCount; ++i) {
-      Vector3* p = &gspCellGame->mpPositions->mPos[cell->mAttachIdx[i]];
-      p->x -= oldX;
-      p->y -= oldY;
-      p->z -= oldZ;
-      if (oldScale != gKOne) {
-        float inv = gKOne / oldScale;
-        p->x *= inv;
-        p->y *= inv;
-        p->z *= inv;
-      }
-      if (oldFlags & 2) {
-        float z = p->z, y = p->y, x = p->x;
-        p->x = z * oldM.m[2] + y * oldM.m[1] + x * oldM.m[0];
-        p->y = z * oldM.m[5] + y * oldM.m[4] + x * oldM.m[3];
-        p->z = z * oldM.m[8] + y * oldM.m[7] + x * oldM.m[6];
-      }
-      if (cell->mFlags & 2) {
-        float z = p->z, y = p->y, x = p->x;
-        p->x = z * cell->mMatrix.m[6] + y * cell->mMatrix.m[3] + x * cell->mMatrix.m[0];
-        p->y = z * cell->mMatrix.m[7] + y * cell->mMatrix.m[4] + x * cell->mMatrix.m[1];
-        p->z = z * cell->mMatrix.m[8] + y * cell->mMatrix.m[5] + x * cell->mMatrix.m[2];
-      }
-      float s = cell->mScale;
-      p->z *= s;
-      p->y *= s;
-      p->x *= s;
-      p->x = p->x + cell->mPos.x;
-      p->y = cell->mPos.y + p->y;
-      p->z = cell->mPos.z + p->z;
+void sCellSetPosition(cSPCell& cell, const cSPVector3& position)
+{
+    cSPTransform oldTransform(cell.mTransform);
+    cell.mTransform.SetTranslation(position);
+
+    if (cell.mGfxID == 0 || cell.mNumNodes <= 1)
+        return;
+
+    for (int i = 0; i < cell.mNumNodes; ++i) {
+        cSPFluidParticles* fluid = gspCellGame->mpFluidParticles;
+        cSPVector3& p = fluid->position[cell.mNodeIndicies[i]];
+        oldTransform.BackTransformPoint(p);
+        cell.mTransform.TransformPoint(p);
     }
-  }
 }
+
+}  // namespace SP

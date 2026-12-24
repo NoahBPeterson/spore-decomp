@@ -165,8 +165,8 @@ struct cParser {
     virtual void* v09c(const wchar_t* pArg);                // +0x9c
     virtual void  v0a0();                                   // +0xa0
     virtual void  v0a4();                                   // +0xa4
-    virtual void* v0a8(void* pOut, const void* pArg);       // +0xa8
-    virtual void* v0ac(void* pOut, const void* pArg);       // +0xac
+    virtual Vector3 v0a8(const void* pArg);                 // +0xa8
+    virtual Vector4 v0ac(const void* pArg);                 // +0xac
     virtual void  v0b0();                                   // +0xb0
     virtual void  v0b4();                                   // +0xb4
     virtual void  v0b8();                                   // +0xb8
@@ -256,22 +256,27 @@ const char* cCommandGameplayMarker::Description(int32_t nFlags)
     return ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->HelpString(kCommandName, (EA::ArgScript::tHelpType)nFlags);
 }
 
+// the camera's own vector types, built from the parser's
+struct cCameraPosition : Vector3 {
+    cCameraPosition(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
+};
+struct cCameraOrientation : Vector4 {
+    cCameraOrientation(Vector4 v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+};
 // @ 0x00d144d0
 void cCommandGameplayMarker::SetFromArguments(cArguments* pArguments)
 {
-    void** pArgs = (void**)pArguments->MainArguments(3);
+    void** __restrict pArgs = (void**)pArguments->MainArguments(3);
     cCameraCtl* pCamera = (cCameraCtl*)SP::ActiveGameCamera();
     if (!pCamera)
         return;
 
-    Vector3 vBuffer;
-    Vector3 vPosition = *(Vector3*)mpParser->v0a8(&vBuffer, pArgs[0]);
+    cCameraPosition vPosition(mpParser->v0a8(pArgs[0]));
+    cCameraOrientation vOrientation(mpParser->v0ac(pArgs[1]));
+    pCamera->BlendTo(&vPosition, &vOrientation, 1);
 
-    Vector4 vOrientation;
-    Vector4 vBlend = *(Vector4*)mpParser->v0ac(&vOrientation, pArgs[1]);
-    pCamera->BlendTo(&vPosition, &vBlend, 1);
-
-    Vector3 vLookAt = *(Vector3*)mpParser->v0a8(&vBuffer, pArgs[2]);
+    Vector3 vLookAt;
+    vLookAt = mpParser->v0a8(pArgs[2]);
     ((cTerrainCameraController_s00b1_0200*)pCamera)->FUN_00b10760(vLookAt.x, vLookAt.y, vLookAt.z);
 }
 

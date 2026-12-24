@@ -18,6 +18,8 @@ extern "C" char g_13f05a8[];
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cDirectPropertyList.h"
 #include "SPGonzago/VectorOperators.h"
+#include "SP/cIModelManager.h"
+#include "SP/Accessor.h"
 struct StrWriter {  // defined in SPGonzago/SPCastingManager.cpp
     void Free();  // 0x004c0b80
 };
@@ -1118,13 +1120,6 @@ public:
     virtual void Unk2();
     virtual cMWModel_s004cc190* CreateModel(uint32_t instance, uint32_t group, int flags);
 };
-class cIModelManager_s004cc190 {
-public:
-    virtual void Unk0(); virtual void Unk1(); virtual void Unk2(); virtual void Unk3(); virtual void Unk4();
-    virtual void Unk5(); virtual void Unk6(); virtual void Unk7(); virtual void Unk8(); virtual void Unk9();
-    virtual uint32_t GetGroupIndex(uint32_t group, int flags);
-};
-cIModelManager_s004cc190* ModelManager_s004cc190();              // 0x0067dd80
 
 class cSPEditorSkinPart_s004cc190 {
 public:
@@ -1510,10 +1505,10 @@ void SP::cSPEditorSkinPart_s004cc190::UpdateSceneObject(SP::cIModelWorld_s004cc1
     if (!mModel && mInstance) {
         mModel = world->CreateModel(mInstance, mGroup, 0);
         mModel->mFlags.set(12, true);
-        SP::cIModelManager_s004cc190* manager = SP::ModelManager_s004cc190();
+        SP::cIModelManager* manager = SP::ModelManager();
         if (manager) {
-            mModel->mGroupFlags.set(manager->GetGroupIndex(mGroup, 0), true);
-            mModel->mGroupFlags.set(manager->GetGroupIndex(0x0FEB8DF2, 0), true);
+            mModel->mGroupFlags.set(manager->GetModelGroup(mGroup, 0), true);
+            mModel->mGroupFlags.set(manager->GetModelGroup(0x0FEB8DF2, 0), true);
         }
     }
 }

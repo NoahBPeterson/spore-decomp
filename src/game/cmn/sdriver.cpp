@@ -7,6 +7,7 @@ extern "C" char g_16e61a8[];
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+void MIX_setpitch(int, int);
 void SNDMEMI_alloc(void*, int);  // 0x0113ec90
 
 // ---- items of slice s0113fc50 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -14,7 +15,6 @@ void SNDMEMI_alloc(void*, int);  // 0x0113ec90
 #define Ap(a)  (*(void**)(a))
 void  __cdecl Sub_1142a50(int, int, float);             // 0x1142a50
 void  __cdecl Sub_1142960(int);                         // 0x1142960
-void  __cdecl Sub_11568a0(int, int);                    // 0x11568a0 (MIX_setpitch)
 void  __cdecl Sub_1156960(int, float);                  // 0x1156960 (MIX_setlowpass)
 void  __cdecl Sub_1156a60(int, int);                    // 0x1156a60 (MIX_sethighpass)
 void  __cdecl Sub_1133450(void);                        // 0x1133450
@@ -82,7 +82,7 @@ extern "C" int F_01140890(int a) throw(...)
     unsigned q = ((unsigned)v->mSampleRate << 16) / (unsigned)(int)sr;
     int pitch = (int)((unsigned)(q * v->mPitch) >> 12);
     for (int i = 0; i < v->mNumMixVoices; i++)
-        Sub_11568a0(v->mMixVoices[i], pitch);
+        MIX_setpitch(v->mMixVoices[i], pitch);
     return 0;
 }
 

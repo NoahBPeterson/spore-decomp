@@ -215,9 +215,7 @@ struct EntryVec
         else DoInsertValue(e, &t);
     }
 };
-struct Server;
-struct Connector { void Init(Server* s, void* h, const char* name, int n); };   // Connector::Init 0x4db620
-Server* GetServer();   // EA::Messaging::GetServer 0x883860
+struct Connector { void Init(EA::Messaging::Server* s, void* h, const char* name, int n); };   // Connector::Init 0x4db620
 struct Dispatcher { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
 virtual void v5();
 virtual void v6();
@@ -388,29 +386,104 @@ public:
 };
 // ---- items of slice s0107d6a0 end
 
+#include <math.h>
+#include "EA/Messaging/Server.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
+#pragma intrinsic(sqrt)
+struct Vec3_0107bf40 {
+    float x, y, z;
+    Vec3_0107bf40(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+};
+inline Vec3_0107bf40 operator-(const Vec3_0107bf40& a, const Vec3_0107bf40& b) { return Vec3_0107bf40(a.x - b.x, a.y - b.y, a.z - b.z); }
+struct Spatial_0107bf40 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28();
+    virtual const Vec3_0107bf40& GetPosition();   // +0x2c
+};
+struct Castable_0107bf40 {
+    virtual void s00(); virtual void s04(); virtual void s08();
+    virtual void* Cast(uint32_t type);   // +0x0c
+};
+struct Artifact_0107bf40 {
+    virtual void s00(); virtual void s04(); virtual void s08();
+    virtual void* Cast(uint32_t type);   // +0x0c
+    uint32_t pad04[12];
+    Spatial_0107bf40 mSpatial;            // +0x34
+    uint32_t pad38[(0x660 - 0x38) / 4];
+    float mCollectTime;             // +0x660
+};
+// A tagged value: the flags tell whether the object is stored by pointer or in place.
+struct Value_0107bf40 {
+    Castable_0107bf40* mpPointer;         // +0x00
+    uint32_t pad04[3];
+    uint16_t mFlags;                // +0x10
+    uint16_t mType;                 // +0x12
+    Castable_0107bf40* GetObject()
+    {
+        if (mFlags & 0x30)
+            return mpPointer;
+        if (mType == 0)
+            return 0;
+        return (Castable_0107bf40*)this;
+    }
+};
+struct EventSource_0107bf40 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18();
+    virtual Value_0107bf40* GetValue(int index);   // +0x1c
+};
+struct Event_0107bf40 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual EventSource_0107bf40* GetSource();   // +0x10
+};
+struct Avatar_0107bf40 {
+    uint32_t pad00[0xc0 / 4];
+    Spatial_0107bf40 mSpatial;            // +0xc0
+};
+struct Hud_0107bf40 {
+    bool IsActive();                // 0x00a98020
+    Avatar_0107bf40* GetAvatar();         // 0x00ff0420
+};
+// HandleMessage belongs to the handler base at +0x48 of the strategy: +0xd4 here is mpCollectingArtifact at +0x11c.
+struct Handler_0107bf40 {
+    uint32_t pad00[0xd4 / 4];
+    AutoRefCount_s0107_b260<Artifact_0107bf40> mpCollectingArtifact;
+    bool HandleBaseMessage(uint32_t message, Event_0107bf40* event);   // 0x00d35190
+};
+extern const float gCollectDistance_0107bf40;   // 0x01473c70
+inline Castable_0107bf40* CastTo_0107bf40(Castable_0107bf40* object, uint32_t type) { return object ? (Castable_0107bf40*)object->Cast(type) : 0; }
+
 // @ 0x0107bf40
 bool cWalkAroundInputStrategy_s0107_b260::HandleMessage(uint32_t nMessage, cToolsEvent* pEvent)
 {
-    if (!((cHud_s00a9_8020*)GetHud())->IsActive())
+    if (!((Hud_0107bf40*)GetHud())->IsActive())
         return false;
-
-    cMissionCard* pCard = 0;
-    if (pEvent != 0) {
-        cUIObject* pObject = pEvent->mpObject;
-        if (pObject != 0)
-            pCard = (cMissionCard*)pObject->GetItem();
-    }
-
-    if (nMessage == 0x3f3eb2c || nMessage == 0x17dab3f || nMessage == 0x1a53705)
+    EventSource_0107bf40* const source = pEvent ? ((Event_0107bf40*)pEvent)->GetSource() : 0;
+    Value_0107bf40* const value = source ? source->GetValue(0) : 0;
+    switch (nMessage) {
+    case 0x17dab3f:
         return false;
-
-    if (nMessage == 0x2df01f2) {
-        if (pCard == 0)
-            return false;
-        mHoverText.mpObject = 0;
-        return true;
+    case 0x1a53705:
+        return false;
+    case 0x3f3eb2c:
+        return false;
+    case 0x2df01f2:
+        if (value) {
+            Castable_0107bf40* const noun = CastTo_0107bf40(value->GetObject(), 0x17f243b);
+            Artifact_0107bf40* const artifact = (Artifact_0107bf40*)CastTo_0107bf40(noun, 0x2dd8c33);
+            if ((void*)artifact == (void*)noun) {
+                const Vec3_0107bf40& avatarPosition = ((Hud_0107bf40*)GetHud())->GetAvatar()->mSpatial.GetPosition();
+                const Vec3_0107bf40 offset = artifact->mSpatial.GetPosition() - avatarPosition;
+                if ((float)sqrt((double)((offset.z * offset.z + offset.y * offset.y) + offset.x * offset.x)) < gCollectDistance_0107bf40) {
+                    ((Handler_0107bf40*)this)->mpCollectingArtifact = artifact;
+                    ((Handler_0107bf40*)this)->mpCollectingArtifact.mpObject->mCollectTime = 1.0f;
+                    return true;
+                }
+            }
+        }
+        return false;
+    default:
+        return ((Handler_0107bf40*)this)->HandleBaseMessage(nMessage, (Event_0107bf40*)pEvent);
     }
-    return cCreatureModeInputStrategy::HandleMessage(nMessage, pEvent);
 }
 
 // @ 0x0107c0b0
@@ -555,7 +628,7 @@ void cWalkAroundInputStrategy_s0107_c4b0::Init()
     { BoolVec v; MakeB(v); b.AddTransition(3, 3, 0x3ff, 0x3ea, -1, 0, 0x6493c83, 0, 3, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
     { BoolVec v; MakeB(v); b.AddTransition(-1, 10, 0x3ff, -1717986926, -1, 0, 0x274847c, 0x29a, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
 
-    Server* srv = GetServer();
+    EA::Messaging::Server* srv = EA::Messaging::GetServer();
     Connector* c = (Connector*)((char*)this + 0x108);
     c->Init(srv, this ? (char*)this + 0x48 : 0, g_ConnName, 0x15);
     EntryVec vec = { 0, 0, 0 };

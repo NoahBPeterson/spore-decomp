@@ -1,0 +1,1 @@
+slices/s01037fd0/s01037fd0.cpp  ?WritePairMap@PairMapWriter@@YAXPAUDatabaseStream@1@PAUPairMap@1@@Z  01037fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

@@ -5,3 +5,5 @@ slices/s00e5eb20/s00e5eb20_cell.cpp  ?sCellSetOrientationHandle@SP@@YAXHPBUQuate
 slices/s00e5eb20/s00e5eb20_cell.cpp  ?sAttach@SP@@YAHHHHPBXD@Z  00e5f450  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e5eb20/s00e5eb20_cell.cpp  ?sCellIsBehind@SP@@YA_NPAUcCell@@PBM@Z  00e5f590  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e5eb20/s00e5eb20_cell.cpp  ?sCellRayAngle@SP@@YAMPAUcCell@@@Z  00e5ef40  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e5eb20/s00e5eb20_cell.cpp  ?sBlockExtentFill@SP@@YAHHHHPAUcBlockRef@@@Z  00e5fa00  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e5eb20/s00e5eb20_cell.cpp  ?sBlockIsInRange@SP@@YA_NPBUcBlock@@@Z  00e5f810  /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -17,6 +17,7 @@
 #include "eastl/hash_map.h"
 #include "eastl/map.h"
 #include "sse_helpers.h"
+void DiscardWhiteSpace(char const **);
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 
 using EA::ArgScript::cError;
@@ -254,7 +255,6 @@ __declspec(noinline) unsigned ObjectMap::erase(const String& key) throw()
 }  // namespace port_0083df90
 
 // Support for the machine-shaped EvalRealFactor (0x0083e160).
-extern "C" void __cdecl FUN_0083ce90(...);            // 0x0083ce90 DiscardWhiteSpace
 struct C_0083e160 { double FUN_0083e160(unsigned int); };
 
 struct ExprAlloc {
@@ -658,6 +658,7 @@ int cExpression::EvalIntParentheses(const char*& p)
     return v;
 }
 
+struct ExprAccess : EA::ArgScript::cExpression { void EvalExpectCharPtr(const char** p, char c); };
 // @ 0x0083dc00
 void cExpression::EvalString(const char*& p, eastl::string8* out)
 {
@@ -676,27 +677,22 @@ void cExpression::EvalString(const char*& p, eastl::string8* out)
         return;
     }
     DiscardWhiteSpace(&p);
-    const char* start = p;
-    char c = *start;
-    if (c == '"') {
-        const char* q = start + 1;
-        p = q;
-        while (*q != 0 && *q != '"') {
-            ++q;
-            p = q;
-        }
-        out->assign(start + 1, p);
-        EvalExpectCharThrow(&p, '"');
+    if (*p == '"') {
+        ++p;
+        const char* begin = p;
+        while (*p != 0 && *p != '"')
+            ++p;
+        out->assign(begin, p);
+        static_cast<ExprAccess*>(this)->EvalExpectCharPtr(&p, '"');
         return;
     }
-    while (c != 0) {
-        c = *p;
-        if (c == ')' || c == ' ' || c == ',')
+    const char* begin = p;
+    while (*p != 0) {
+        if (*p == ')' || *p == ' ' || *p == ',')
             break;
         ++p;
-        c = *p;
     }
-    out->assign(start, p);
+    out->assign(begin, p);
 }
 
 // @ 0x0083dd00
@@ -900,7 +896,7 @@ extern "C" float __fastcall FUN_0083e160(char* self, int edx_unused, float a4)
     t1004 = (int)((int)(self));
     t3 = (double)((cExpression*)((int)(self)))->EvalSignedRealNumber(*(char const**)(t1001));
     *(float*)&(a4) = (float)(t3);
-    FUN_0083ce90((unsigned int)(t1001));
+    DiscardWhiteSpace((const char **)((unsigned int)(t1001)));
     t1011 = (int)(*(int*)((char*)(t1001)));
     if ((unsigned char)*(unsigned char*)((char*)(t1011)) == (unsigned char)94) {
         t1012 = (int)(t1011 + (int)1);

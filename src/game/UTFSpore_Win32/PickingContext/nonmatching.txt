@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 008ee240 234 PickingContext::PickingContext (from rect): complete; the base-ctor call and all field inits match, but cl orders the zero fills differently (177 vs 175) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 008ee2f0  223 schedule: PickingContext::PickingContext (copy): complete; after calling the base ctor through ScrollBaseInit::Construct(0) the body matches instruction for instruction (45 vs 45, same size), cl only schedules the mVal540 load after four fstp pairs where retail hoists it after the first fld; c2force derives an order chain but a memory-alias edge (fstp [esi+...] before mov ecx,[eax+0x540]) blocks it so forcing stays 4 bytes off, and __restrict on src does not remove the edge flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-008ee4a0  534  PickingContext::FlushAll: complete; the multi-pass flush loop matches, cl lays out the two return paths differently (645 vs 626) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

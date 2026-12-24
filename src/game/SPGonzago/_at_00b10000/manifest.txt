@@ -58,3 +58,8 @@
 ../src/game/SPGonzago/_at_00b10000.cpp  ?GetTargetOrientation@cTerrainCameraController_b137d0@@QAE?AUQuat_b137d0@@XZ  00b137d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?GetOrientationDirA@cTerrainCameraController_b137d0@@QAE?AUQuat_b137d0@@XZ  00b13900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?GetOrientationDirC@cTerrainCameraController_b137d0@@QAE?AUQuat_b137d0@@XZ  00b13a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?HandleMessage@PaintSubsystem_00b1e020@@UAE_NII@Z  00b1e020  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?StrMapInsert_s00b1aba0@StrMap@@QAE?AUInsertResult@@ABUStrKeyedValue@@H@Z  00b1aba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?RequestAction@@YAXIPAXPAUIActor@@@Z  00b18ef0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?lower_bound@StrTree_s00b19cb0@@QAE?AUStrTreeIterator_s00b19cb0@@ABUstring8_s00b19440@@@Z  00b19cb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b13bb0@cTerrainCameraController_b137d0@@QAEXPAUQuat_b137d0@@H@Z  00b13bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

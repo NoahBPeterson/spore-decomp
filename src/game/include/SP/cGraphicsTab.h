@@ -16,7 +16,7 @@ namespace SP { class cPropertyList; }
 
 namespace SP {
 
-// dev size 0x44 -> retail size 0x58 (re-laid from the PDB, unverified in retail)
+// dev size 0x44 -> retail size 0x54 (override)
 #pragma pack(push, 4)
 class cGraphicsTab : public SP::cSettingsTab /* +0x0 */ {
  public:
@@ -50,10 +50,9 @@ class cGraphicsTab : public SP::cSettingsTab /* +0x0 */ {
   eastl::vector_map<unsigned int,unsigned int,eastl::less<unsigned int>,eastl::allocator,eastl::vector<eastl::pair<unsigned int,unsigned int>,eastl::allocator> > mData; // 0x024 (dev 0x018) relaid
   bool mbOnDataChaged;                                         // 0x03c (dev 0x02c) relaid
   eastl::vector<SP::cGraphicsTab::cProfileData,eastl::sp_vector_allocator> mProfileData; // 0x040 (dev 0x030) relaid
-  bool mbRestartRequired;                                      // 0x054 (dev 0x040) relaid
 };
 #pragma pack(pop)
-// sizeof(cGraphicsTab) expected 0x58 (unverified)
+// sizeof(cGraphicsTab) expected 0x54 (unverified)
 
 }  // namespace SP
 

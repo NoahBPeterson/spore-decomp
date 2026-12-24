@@ -101,29 +101,6 @@ int F_0113f6c0(int index)
     return voice->mnBase - highest - 1;
 }
 
-// @ 0x0113f720
-int F_0113f720(int index)
-{
-    if (g_16e7c1c == 0) return -10;
-    unsigned* tbl = (unsigned*)0x16e7fcc;
-    int o = (int)tbl[index];
-    if (o == 0) return -1;
-    int b = *(int*)(o + 0x48);
-    int a = *(int*)(o + 0x4c);
-    return a + b;
-}
-
-// @ 0x0113f750
-extern "C" int F_0113f750(int index) throw(...)
-{
-    if (g_16e7c1c == 0) return -10;
-    FUN_01133450();
-    unsigned* tbl = gStreamTable;
-    tbl[index] = 0;
-    FUN_01133460();
-    return 0;
-}
-
 struct Packet_0113f780 {
     int mnField00;
     int mnSamples : 31;              // +0x04
@@ -138,13 +115,15 @@ struct Player_0113f780 {
     volatile short mnReadIndex[6];            // +0x28
     volatile short mnPending[6];              // +0x34
     volatile short mnPackets;                 // +0x40
-    short mnField42;
+    volatile signed char mnField42;
+    char mPad43;
     volatile short mnDoneIndex;               // +0x44
     short mnField46;
     volatile int mnQueued;                    // +0x48
     volatile int mnPlayed;                    // +0x4c
     int mnCallback;                  // +0x50
-    int mPad54[2];
+    int mnField54;
+    int mPad58;
     short mnField5c;
     unsigned char mnChannels;        // +0x5e
     char mPad5f[0x19];
@@ -155,6 +134,30 @@ struct Event_0113f780 {
     short mnPlayer;
     int mpData;
 };
+extern Player_0113f780* g_016e7fcc_players[];
+extern volatile int g_016e7cc8_count;
+extern Event_0113f780 g_016e7ccc_events[];
+
+// @ 0x0113f720
+int F_0113f720(int index)
+{
+    if (g_16e7c1c == 0) return -10;
+    Player_0113f780* const player = g_016e7fcc_players[index];
+    if (player == 0) return -1;
+    return player->mnPlayed + player->mnQueued;
+}
+
+// @ 0x0113f750
+extern "C" int F_0113f750(int index) throw(...)
+{
+    if (g_16e7c1c == 0) return -10;
+    FUN_01133450();
+    unsigned* tbl = gStreamTable;
+    tbl[index] = 0;
+    FUN_01133460();
+    return 0;
+}
+
 extern Player_0113f780* gPlayers_0113f780[];        // 0x016e7fcc
 extern volatile int gEventCount_0113f780;                  // 0x016e7cc8
 extern Event_0113f780 gEvents_0113f780[];              // 0x016e7ccc
@@ -212,20 +215,19 @@ int F_0113f780(int index, int ch, int* out1, int* out2)
 }
 
 // @ 0x0113f8f0
-void F_0113f8f0(int index, int p2, int p3)
+void F_0113f8f0(int index, int field42, int samples)
 {
-    int o = (int)((unsigned*)0x16e7fcc)[index];
-    if (o != 0 && p2 == (int)*(char*)(o + 0x42)) {
-        *(int*)(o + 0x4c) = *(int*)(o + 0x4c) - p3;
-        if (*(int*)(o + 0x54) != 0) {
-            unsigned char* rec = (unsigned char*)(0x16e7ccc + A32(0x16e7cc8) * 8);
-            *(unsigned short*)(rec + 0) = 0;
-            *(unsigned short*)(rec + 2) = (unsigned short)index;
-            *(unsigned*)(rec + 4) = (unsigned)p3;
-            ++*(int*)(0x16e7cc8);
+    Player_0113f780* const player = g_016e7fcc_players[index];
+    if (player && field42 == player->mnField42) {
+        player->mnPlayed -= samples;
+        if (player->mnField54) {
+            Event_0113f780* const event = &g_016e7ccc_events[g_016e7cc8_count];
+            event->mnType = 0;
+            event->mnPlayer = (short)index;
+            event->mpData = samples;
+            ++g_016e7cc8_count;
         }
     }
-    return;
 }
 
 // 0x0113f940: C++ lifted from retail's machine code (vs2005-cpp lift2il); byte-exact.

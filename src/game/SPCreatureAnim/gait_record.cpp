@@ -272,6 +272,11 @@ extern const char* yawphaseoffset;       // 0x015515d8
 }  // namespace GaitKeywords
 
 #include "SPCreatureAnim/GaitRecord.h"
+#include "EA/Hash/HashString.h"
+struct GaitBndRec;
+GaitBndRec * vcopyGaitCBack(GaitBndRec const *, GaitBndRec const *, GaitBndRec *);
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 
 // Forward declarations of unified gait record types
 struct GaitPosKey;
@@ -306,11 +311,11 @@ void CopyConstructInfo(void* outEnd, AnalysisInfo* first, AnalysisInfo* last,
 AnalysisInfo* CopyInfo(AnalysisInfo* first, AnalysisInfo* last, AnalysisInfo* dest);  // 0x00b84c80
 VectorCopy::CopyIterator<AnalysisInfo> ConstructInfoTail(VectorCopy::CopyIterator<AnalysisInfo> first, VectorCopy::CopyIterator<AnalysisInfo> last, VectorCopy::CopyIterator<AnalysisInfo> dest, VectorCopy::Tag);  // 0x00898b80
 
-void CopyPosKeys(GaitPosKey* first, GaitPosKey* last, GaitPosKey* result);  // 0x009dc230
+GaitPosKey* CopyPosKeys(GaitPosKey* first, GaitPosKey* last, GaitPosKey* result);  // 0x009dc230
 void CopyRotKeys(GaitRotKey* first, GaitRotKey* last, GaitRotKey* result);  // 0x009dc270
-void CopyBndKeys(GaitBndKey* first, GaitBndKey* last, GaitBndKey* result);  // 0x009dc2b0
-void UninitCopyBackPos(void** out, GaitPosKey* first, GaitPosKey* last, GaitPosKey* dstEnd, GaitPosKey* dst);  // 0x009dd530
-void UninitCopyBackBnd(void** out, GaitBndKey* first, GaitBndKey* last, GaitBndKey* dstEnd, GaitBndKey* dst);  // 0x009dd630
+GaitBndKey* CopyBndKeys(GaitBndKey* first, GaitBndKey* last, GaitBndKey* result);  // 0x009dc2b0
+VectorCopy::CopyIterator<GaitPosKey> ConstructPosTail(VectorCopy::CopyIterator<GaitPosKey> first, VectorCopy::CopyIterator<GaitPosKey> last, VectorCopy::CopyIterator<GaitPosKey> dest, VectorCopy::Tag);  // 0x009dd530
+VectorCopy::CopyIterator<GaitBndKey> ConstructBndTail(VectorCopy::CopyIterator<GaitBndKey> first, VectorCopy::CopyIterator<GaitBndKey> last, VectorCopy::CopyIterator<GaitBndKey> dest, VectorCopy::Tag);  // 0x009dd630
 void* FillFeet(GaitFoot* first, GaitFoot* last, const GaitFoot* value);        // 0x00a177f0
 extern "C" void FillFloat3N(GaitFoot* first, unsigned int n, const GaitFoot* value) throw(...);  // 0x006e5760
 extern "C" void* FUN_00cca0e0(GaitFoot* first, uint32 n, const GaitFoot* value);  // 0x00cca0e0
@@ -703,7 +708,6 @@ struct RBValue {                   // value_type: key and mapped pointer
   RBValue(uint32 k, void* v) : key(k), value(v) {}
 };
 RBNode* RBTreeIncrement(RBNode* node);                                     // 0x00921580
-RBNode* RBTreeDecrement(RBNode* node);                                     // 0x009215c0
 extern "C" void RBTreeInsert_009216a0(RBNode* node, RBNode* parent, RBNode* anchor, int side) throw(...);  // 0x009216a0
 
 struct RBTree {
@@ -751,7 +755,7 @@ struct RBTree {
     if (bValueLessThanNode) {
       if (pLowerBound == mAnchor.c4)
         return InsertResult(DoInsertValueImpl(pLowerBound, value, false), true);
-      pLowerBound = RBTreeDecrement(pLowerBound);
+      pLowerBound = (RBNode *)(eastl::RBTreeDecrement((const eastl::rbtree_node_base *)pLowerBound));
     }
     if (pLowerBound->key < value.key)
       return InsertResult(DoInsertValueImpl(pParent, value, false), true);
@@ -1284,51 +1288,34 @@ virtual void v37();
     virtual float Eval(i32 v);                // +0x98
 };
 
-// Shared upper-bound search.  The key of entry k lives at +4 and is an integer
-// time converted to float; writes {lo,hi} through the out pointer.
-static __inline float KeyF(const char* p) {
-    return (float)*(const int*)p;
-}
-
+// Shared upper-bound search.  Every entry starts with a flags word and an integer
+// time; writes the entries around time t as {first, last} through the out pointer.
 template <int S>
 struct CurveKeys {
-    static void __forceinline Find(void* self, float t, int* out);
-};
+    struct Key {
+        int mFlags;                // +0x00
+        int mTime;                 // +0x04
+        char mReserved[S - 8];
+    };
+    Key* mpBegin;
+    Key* mpEnd;
 
-template <int S>
-void __forceinline CurveKeys<S>::Find(void* self, float t, int* out) {
-    int* o = (int*)self;
-    const char* base = (const char*)o[0];
-    int n = (int)((o[1] - (int)base) / S);
-    int i = 0;
-    if (n >= 4) {
-        const char* p = base + S + 4;
-        do {
-            if (KeyF(p - S) > t) break;
-            if (KeyF(p) > t) { i += 1; break; }
-            if (KeyF(p + S) > t) { i += 2; break; }
-            if (KeyF(p + 2 * S) > t) { i += 3; break; }
-            i += 4;
-            p += 4 * S;
-        } while (i < n - 3);
+    __forceinline void Find(float t, int* out) const {
+        const int count = (int)(mpEnd - mpBegin);
+        int next = 0;
+        for (; next < count; ++next)
+            if ((float)mpBegin[next].mTime > t) break;
+        int first, last;
+        if (next == count) {
+            first = last = count - 1;
+        } else {
+            last = next;
+            first = next == 0 ? 0 : next - 1;
+        }
+        out[0] = first;
+        out[1] = last;
     }
-    if (i < n) {
-        const char* p = base + 4 + i * S;
-        do {
-            if (KeyF(p) > t) break;
-            ++i;
-            p += S;
-        } while (i < n);
-    }
-    if (i == n) {
-        int k = n - 1;
-        out[1] = k;
-        out[0] = k;
-        return;
-    }
-    out[1] = i;
-    out[0] = i == 0 ? 0 : i - 1;
-}
+};
 
 } // namespace
 
@@ -1416,7 +1403,7 @@ void __thiscall Curve760::CopyInto(char* dst) {
 
 // @ 0x009dc860
 void __thiscall Curve3c44::Find(float t, int* out) {
-    CurveKeys<0x44>::Find(this, t, out);
+    ((const CurveKeys<0x44>*)this)->Find(t, out);
 }
 
 // @ 0x009dc930
@@ -1522,7 +1509,7 @@ void* __thiscall Curve3c44::Sample(void* out, float t) {
 
 // @ 0x009dcc90
 void __thiscall Curve1c58::Find(float t, int* out) {
-    CurveKeys<0x58>::Find(this, t, out);
+    ((const CurveKeys<0x58>*)this)->Find(t, out);
 }
 
 // @ 0x009dcd60
@@ -1634,7 +1621,7 @@ void* __thiscall Curve1c58::Sample(void* out, float t) {
 
 // @ 0x009dd100
 void __thiscall Curve1c1c::Find(float t, int* out) {
-    CurveKeys<0x1c>::Find(this, t, out);
+    ((const CurveKeys<0x1c>*)this)->Find(t, out);
 }
 
 // @ 0x009dd1d0
@@ -2018,34 +2005,65 @@ void Self::CmdTable8(cArguments* args)
     }
 }
 
+// One key of a channel record (0x10 bytes).
+struct ChannelKey {
+    u8  pad00[0x08];
+    u8  mBytes[2];           // +0x08, set by CmdTable8
+    u16 mValue;              // +0x0a, set by CmdTable16
+    u8  pad0c[0x04];
+};
+struct ChannelRecord3 { u8 pad00[0x14]; ChannelKey mKeys[3]; };
+struct ChannelRecord4 { u8 pad00[0x18]; ChannelKey mKeys[4]; };
+struct ChannelRecord1 { u8 pad00[0x0c]; ChannelKey mKey; };
+template <typename T>
+struct RecordVector {
+    T*  mpBegin;
+    T*  mpEnd;
+    T*  mpCapacity;
+    i32 mAllocator[2];
+    i32 size() const { return (i32)(mpEnd - mpBegin); }
+    T&  operator[](i32 i) { return mpBegin[i]; }
+};
+struct ChannelBlock {
+    u8  pad00[0xc4];
+    i32 mMode;                               // +0xc4
+    u8  padc8[0x0c];
+    RecordVector<ChannelRecord3> mRecords3;  // +0xd4
+    RecordVector<ChannelRecord4> mRecords4;  // +0xe8
+    RecordVector<ChannelRecord1> mRecords1;  // +0xfc
+};
+struct ChannelOwner {
+    u8 pad00[0x04];
+    ChannelBlock* mpBlock;                   // +0x04
+};
+
 // @ 0x009ddf80
 void Self::CmdTable16(cArguments* args)
 {
-    u8*  base = *(u8**)((u8*)mOwner + 4);
-    i32 mode = *(i32*)(base + 0xc4);
-
-    if (mode == 0) {
-        char const* const* a = args->MainArguments(3);
-        u8*  p = base + (*(i32*)(base + 0xd8) - *(i32*)(base + 0xd4)) / 0x44 * 0x44
-                    + *(i32*)(base + 0xd4) - 0x26;
-        for (i32 i = 0; i < 3; ++i) {
-            float f = mEval->Eval((i32)a[i]);
-            *(u16*)(p + i * 0x10) = (u16)(i32)f;
-        }
-    } else if (mode == 1) {
-        char const* const* a = args->MainArguments(4);
-        u8*  p = base + (*(i32*)(base + 0xec) - *(i32*)(base + 0xe8)) / 0x58 * 0x58
-                    + *(i32*)(base + 0xe8) - 0x36;
-        for (i32 i = 0; i < 4; ++i) {
-            float f = mEval->Eval((i32)a[i]);
-            *(u16*)(p + i * 0x10) = (u16)(i32)f;
-        }
-    } else if (mode == 2) {
-        char const* const* a = args->MainArguments(1);
-        u8*  p = base + (*(i32*)(base + 0x100) - *(i32*)(base + 0xfc)) / 0x1c * 0x1c
-                    + *(i32*)(base + 0xfc) - 6;
-        float f = mEval->Eval((i32)a[0]);
-        *(u16*)p = (u16)(i32)f;
+    switch (((ChannelOwner*)mOwner)->mpBlock->mMode) {
+    case 0: {
+        char const* const* values = args->MainArguments(3);
+        ChannelBlock* const block = ((ChannelOwner*)mOwner)->mpBlock;
+        ChannelRecord3& record = block->mRecords3[block->mRecords3.size() - 1];
+        for (i32 i = 0; i < 3; ++i)
+            record.mKeys[i].mValue = (u16)(i32)mEval->Eval((i32)values[i]);
+        break;
+    }
+    case 1: {
+        char const* const* values = args->MainArguments(4);
+        ChannelBlock* const block = ((ChannelOwner*)mOwner)->mpBlock;
+        ChannelRecord4& record = block->mRecords4[block->mRecords4.size() - 1];
+        for (i32 i = 0; i < 4; ++i)
+            record.mKeys[i].mValue = (u16)(i32)mEval->Eval((i32)values[i]);
+        break;
+    }
+    case 2: {
+        char const* const* values = args->MainArguments(1);
+        ChannelBlock* const block = ((ChannelOwner*)mOwner)->mpBlock;
+        ChannelRecord1& record = block->mRecords1[block->mRecords1.size() - 1];
+        record.mKey.mValue = (u16)(i32)mEval->Eval((i32)values[0]);
+        break;
+    }
     }
 }
 } // namespace
@@ -2308,68 +2326,21 @@ GaitChannel::~GaitChannel()
         tail.b = 0;
 }
 
-// @ 0x009dfda0
+// @ 0x009dfda0 ??4?$GaitVec@UGaitPosKey@@@@QAEAAU0@ABU0@@Z
 template <> GaitVec<GaitPosKey>& GaitVec<GaitPosKey>::operator=(const GaitVec<GaitPosKey>& x)
 {
-    if (&x != this) {
-        uint32 n = (uint32)x.size();
-        if (n > capacity()) {
-            GaitPosKey* p = DoAllocate(n, x.mpBegin, x.mpEnd);
-            if (mpBegin && ((int*)mpBegin)[-1] != 0)
-                operator delete[](mpBegin);
-            mpBegin = p;
-            mpCapacity = p + n;
-        } else {
-            if (n > (uint32)size()) {
-                CopyPosKeys(x.mpBegin, x.mpBegin + size(), mpBegin);
-                GaitPosKey* volatile tmp = x.mpEnd;
-                GaitPosKey* dstEnd = mpEnd;
-                GaitPosKey* mid = x.mpBegin + (dstEnd - mpBegin);
-                UninitCopyBackPos((void**)const_cast<GaitPosKey**>(&tmp),
-                                  mid, tmp, dstEnd, tmp);
-            } else {
-                CopyPosKeys(x.mpBegin, x.mpEnd, mpBegin);
-            }
-        }
-        mpEnd = mpBegin + n;
-    }
-    return *this;
+    return VectorCopy::assign(*this, x, &GaitVec<GaitPosKey>::allocate_copy,
+                              CopyPosKeys, ConstructPosTail, FreeMemory);
 }
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
-// @ 0x009dffe0
+// @ 0x009dffe0 ??4?$GaitVec@UGaitBndKey@@@@QAEAAU0@ABU0@@Z
 template <> GaitVec<GaitBndKey>& GaitVec<GaitBndKey>::operator=(const GaitVec<GaitBndKey>& x)
 {
-    if (&x != this) {
-        uint32 n = (uint32)x.size();
-        if (n > capacity()) {
-            GaitBndKey* p = DoAllocate(n, x.mpBegin, x.mpEnd);
-            if (mpBegin && ((int*)mpBegin)[-1] != 0)
-                operator delete[](mpBegin);
-            mpBegin = p;
-            mpCapacity = p + n;
-        } else {
-            GaitBndKey* srcBegin = x.mpBegin;
-            if (n > (uint32)size()) {
-                int s = size();
-                _ReadWriteBarrier();
-                GaitBndKey* dstBegin = mpBegin;
-                CopyBndKeys(srcBegin, srcBegin + s, dstBegin);
-                GaitBndKey* volatile tmp = x.mpEnd;
-                GaitBndKey* dstEnd = mpEnd;
-                GaitBndKey* mid = x.mpBegin + (dstEnd - mpBegin);
-                UninitCopyBackBnd((void**)const_cast<GaitBndKey**>(&tmp),
-                                  mid, tmp, dstEnd, tmp);
-            } else {
-                _ReadWriteBarrier();
-                CopyBndKeys(srcBegin, x.mpEnd, mpBegin);
-            }
-        }
-        mpEnd = mpBegin + n;
-    }
-    return *this;
+    return VectorCopy::assign(*this, x, &GaitVec<GaitBndKey>::DoAllocate,
+                              CopyBndKeys, ConstructBndTail, FreeMemory);
 }
 
 namespace {
@@ -2503,8 +2474,6 @@ GaitPath* CopyBackGaitPaths(GaitPath* first, GaitPath* last, GaitPath* result)
     return result;
 }
 
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
 
 // @ 0x009e0d90
 void GaitBlockCommand::AddGait(EA::ArgScript::cArguments* arg)
@@ -3851,12 +3820,9 @@ extern "C" unsigned char g_014479f4[];
 extern "C" unsigned char g_015515dc[];
 extern "C" int __cdecl FUN_00f473a0(...);
 extern "C" int __cdecl FUN_00f47380(...);
-extern "C" int __cdecl FUN_00932e80(...);
 extern "C" void __stdcall FUN_009e1370(unsigned int);
 struct C_009de770 { void FUN_009de770(unsigned int, unsigned int); };
 struct C_009e1850 { int FUN_009e1850(unsigned int, unsigned int); };
-struct C_009dbc60 { void FUN_009dbc60(unsigned int); };
-struct C_009e22f0 { void FUN_009e22f0(unsigned int); };
 
 // @ 0x009df8b0
 extern "C" int __fastcall FUN_009df8b0(char* self, int edx_unused, int a4, int a8, int a12)
@@ -3978,7 +3944,7 @@ extern "C" void __fastcall FUN_009e18c0(char* self, int edx_unused, int a4, int 
     int t1008;
     t1002 = (int)((int)(a4));
     t1004 = (int)((int)(self));
-    t1007 = (int)FUN_00932e80((unsigned int)(t1002), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1007 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)(t1002)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     t1008 = (int)(t1004);
     ((C_009e1850*)(t1008))->FUN_009e1850((unsigned int)(t1002), (unsigned int)(t1007));
     return;
@@ -3994,11 +3960,11 @@ extern "C" int __fastcall FUN_009e3790(char* self, int edx_unused, int a4)
     t1002 = (int)((int)(a4));
     t1004 = (int)((int)(self));
     if (t1004 != t1002) {
-        ((C_009dbc60*)((int)(self)))->FUN_009dbc60((unsigned int)(t1002));
+        ((GaitKeyData*)((int)(self)))->Assign((const GaitKeyData *)((unsigned int)(t1002)));
         FUN_009e1370((unsigned int)(t1002));
         if ((int)(*(int*)g_015515dc) != (int)0) {
             t1011 = (int)(t1004);
-            ((C_009e22f0*)(t1011))->FUN_009e22f0((unsigned int)(t1002));
+            ((GaitKeyData*)(t1011))->AssignGaits((const GaitKeyData *)((unsigned int)(t1002)));
         }
     }
     t1016 = (int)(t1004);
@@ -4041,7 +4007,6 @@ extern const char g_alloc_file_eastl[];
 void* operator_new(unsigned size, const char* name, int flags, int align,
                    const char* file, int line);  // 0x00f473a0
 struct Elem1C;
-void  CopyBackC(Elem1C* first, Elem1C* last, Elem1C* result);  // 0x009dc3c0
 Elem1C* UninitCopyC(Elem1C* first, Elem1C* last, Elem1C* result);  // 0x009dc1d0
 
 struct IdBase { int id; };
@@ -4078,7 +4043,7 @@ void Vec1C::DoInsertValue(Elem1C* position, const Elem1C& value)
             ++pv;
         if (mpEnd != 0)
             mpEnd->CopyFrom(*(mpEnd - 1));
-        CopyBackC(position, mpEnd - 1, mpEnd);
+        vcopyGaitCBack((const GaitBndRec *)position, (const GaitBndRec *)(mpEnd - 1), (GaitBndRec *)mpEnd);
         *position = *pv;
         ++mpEnd;
         return;
@@ -4440,6 +4405,17 @@ void GaitRecordReadFromText(SrcBuf_s9e5070* buf);
 void Gcmdst_ReadFromText(Gcmdst_s9e5070* g, void* buf, int n);
 void Gcmdst_ctor(Gcmdst_s9e5070* g);
 
+// @ 0x005e9f50
+__declspec(noinline) ByteVec_s9e59b0::ByteVec_s9e59b0(unsigned n, const EA&)
+{
+    b = n ? (char*)operator new(n, "Editor", 0, 0, kAllocatorFile, 0xd1) : 0;
+    e = b;
+    cap = b + n;
+    if (n > 0)
+        memset(b, 0, n);
+    e = b + n;
+}
+
 // @ 0x009e59b0
 void* ReadGaitRecordStaticDataFromStreamWrapper(Src_s9e5070* stream)
 {
@@ -4452,25 +4428,9 @@ void* ReadGaitRecordStaticDataFromStreamWrapper(Src_s9e5070* stream)
             int n = stream->Tell();
             ByteVec_s9e59b0 buf(n);
             stream->Seek(0, 0);
-            char* const data = buf.b;
-            stream->Read(data, n);
-            GaitStaticTable* p = (GaitStaticTable*)EAAllocate(0x30, "Anim/grsd", 0, 0, 0, 0);
-            if (p) {
-                p->count = 0;
-                _ReadWriteBarrier();
-                p->v.mpBegin = 0;
-                p->v.mpCapacity = 0;
-                p->v.mpEnd = 0;
-                p->arr.count = 0;
-                p->arr.v.Construct(0);
-                p->ResetDefault();
-            } else {
-                p = 0;
-            }
-            p->ReadFromText(data, n);
-            if (data && ((int*)data)[-1] != 0)
-                operator delete[](data);
-            buf.b = 0;
+            stream->Read(buf.b, n);
+            GaitStaticTable* p = new ("Anim/grsd", 0, 0, 0, 0) GaitStaticTable();
+            p->ReadFromText(buf.b, n);
             return p;
         }
     } else if (hdr[2] == 0xb) {

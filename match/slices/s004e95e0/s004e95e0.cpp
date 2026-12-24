@@ -405,31 +405,3 @@ void FUN_004e9ca0(Vec* out)
     if (handle.mpObject != 0)
         handle.mpObject->Release();
 }
-
-// ===========================================================================
-// @ 0x004e95e0
-// Composes the preview object's basis: the provider hands out four corner
-// vectors, the owner supplies the world transform, and the result is the
-// scaled origin plus the weighted corner sum.
-// ===========================================================================
-void SP::cBasisSource::BuildBasis(Vector3* pOutVector, cSPMatrix3* pOutMatrix)
-{
-    cTransformSource* pOwner = mpObject;
-    if (pOwner == 0)
-        return;
-    ICorners* pProvider = mpProvider;
-    if (pProvider == 0)
-        return;
-    void* pSecondary = pOwner->mpSecondary;   // read-only, as the original does
-    void* pPrimary = pOwner->mpPrimary;       // read-only, as the original does
-    float scale = pOwner->mVectorScale;
-    Vector3 corners[4];                 // ebp-0x5c .. ebp-0x2c
-    pProvider->GetCorners(corners);
-    cWorldSlot world;                   // ebp-0x98; the callee fills a matrix at +0x14
-    StoreRows(pOwner->ComposeInto(&world), corners);
-    Vector3 sum = corners[0] * mScale.x + corners[1] * mScale.y + corners[2] * mScale.z;
-    cSPMatrix3 basis;                   // ebp-0x30
-    BuildBasisMatrix(&basis, corners[0], corners[1], corners[2]);
-    *pOutMatrix = mBasis * basis;
-    *pOutVector = (mOrigin * basis) * scale + sum;
-}

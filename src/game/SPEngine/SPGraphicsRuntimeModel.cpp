@@ -388,34 +388,25 @@ extern "C" int __cdecl BakeToArena(int baker) throw(...)
 // @ 0x0076fc20
 bool __cdecl HelperFC20(FC20A* a, FC20B* b, int** c)
 {
-    int i = 0;
     bool result = false;
-    if (a->mCount < 1)
-        return false;
-    int* v = *c;
-    do {
+    for (int i = 0; i < a->mCount; ++i) {
+        int* v = *c;
         int x = v[i];
         if (x >= 0) {
-            int y = a->mMap[i];
-            bool eq;
             result = true;
+            int y = a->mMap[i];
             if (y == -1) {
-                eq = (b->mMap[x] == -1);
+                if (b->mMap[x] != -1)
+                    return false;
             } else {
-                while (v[y] == -1) {
-                    y = a->mMap[y];
-                    if (y == -1)
-                        return false;
-                }
+                while (v[y] == -1 && (y = a->mMap[y]) != -1) {}
                 if (y == -1)
                     return false;
-                eq = (v[y] == b->mMap[x]);
+                if (v[y] != b->mMap[x])
+                    return false;
             }
-            if (!eq)
-                return false;
         }
-        ++i;
-    } while (i < a->mCount);
+    }
     return result;
 }
 

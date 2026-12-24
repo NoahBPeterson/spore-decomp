@@ -1,3 +1,2 @@
 # <va>  <diff-bytes>  <reason>
-007d5240  176  TransformBig::Init: equiv PASS; matrix passed by value + AutoRefCount default-zero then assign; the /O2 member-init schedule and EH frame differ (122 vs 186 bytes)
 007d53a0  368  Elem40 range copy: field/matrix/refcount copies present; loop unrolling and register allocation differ

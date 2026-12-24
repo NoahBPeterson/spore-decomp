@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "sse_helpers.h"
 #include <intrin.h>
 #include "cSPUILayout.h"
 #include <math.h>
@@ -21,6 +22,8 @@
 #include "SP/cObstacleManager.h"
 #include "SP/ScratchSlots.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct cSPVector3;
 namespace SP {
@@ -892,7 +895,6 @@ struct cMessageServer_s00e9_da00 {
     virtual void v20();
     virtual void Subscribe(void* target, uint32_t id);   // +0x24 (ret 8)
 };
-cMessageServer_s00e9_da00* GetMessageServer_s00e9_df00();   // 0x00883860
 struct ResponseCurve_s00e9_da00 { float GetOutputValue(float in) const; };   // 0x00a1a110
 class cAmbienceLayerManager_s00e9_da00 : public cMessageSource_s00e9_da00, public cAmbienceMessageHandler_s00e9_da00 {
 public:
@@ -1156,41 +1158,32 @@ bool cAmbienceLayerManager_s00e9_da00::StopLayerForMode(int mode)
 // @ 0x00e9db10
 int cAmbienceLayerManager_s00e9_db10::GetCubeFace(const Vector3* dir)
 {
-    int n = mNumSamplePoints;
-    float half = (float)n * kHalfF_s00e9_db10;
-    float ax = (float)fabs(dir->x);
-    float ay = (float)fabs(dir->y);
-    float az = (float)fabs(dir->z);
+    const int n = mNumSamplePoints;
+    const float half = (float)n * 0.5f;
+    const float ax = fabsf(dir->x);
+    const float ay = fabsf(dir->y);
+    const float az = fabsf(dir->z);
     int i;
     int j;
     int face;
 
-    if (az < ax || az < ay)
-    {
-        if (ay < ax)
-        {
-            i = (int)((dir->y / ax + kOneF_s00e9_db10) * half);
-            j = (int)((dir->z / ax + kOneF_s00e9_db10) * half);
-            face = (dir->x < kZeroF_s00e9_db10) ? 3 : 2;
-        }
-        else
-        {
-            i = (int)((dir->z / ay + kOneF_s00e9_db10) * half);
-            j = (int)((dir->x / ay + kOneF_s00e9_db10) * half);
-            face = (dir->y < kZeroF_s00e9_db10) ? 5 : 4;
-        }
+    if (az >= ax && az >= ay) {
+        i = SseTruncToInt((dir->x / dir->z + 1.0f) * half);
+        j = SseTruncToInt((dir->y / az + 1.0f) * half);
+        face = (dir->z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        i = SseTruncToInt((dir->z / dir->y + 1.0f) * half);
+        j = SseTruncToInt((dir->x / ay + 1.0f) * half);
+        face = (dir->y >= 0.0f) ? 4 : 5;
+    } else {
+        i = SseTruncToInt((dir->y / dir->x + 1.0f) * half);
+        j = SseTruncToInt((dir->z / ax + 1.0f) * half);
+        face = (dir->x >= 0.0f) ? 2 : 3;
     }
-    else
-    {
-        i = (int)((dir->x / az + kOneF_s00e9_db10) * half);
-        j = (int)((dir->y / az + kOneF_s00e9_db10) * half);
-        face = (dir->z < kZeroF_s00e9_db10) ? 1 : 0;
-    }
-
     if (i == n)
-        i = n - 1;
+        --i;
     if (j == n)
-        j = n - 1;
+        --j;
     return (mNumSamplePoints * face + j) * mNumSamplePoints + i;
 }
 
@@ -1290,7 +1283,7 @@ bool cAmbienceLayerManager_s00e9_da00::Startup()
     OnStartup();
 
     cAmbienceMessageHandler_s00e9_da00* target = static_cast<cAmbienceMessageHandler_s00e9_da00*>(this);
-    cMessageServer_s00e9_da00* server = GetMessageServer_s00e9_df00();
+    cMessageServer_s00e9_da00* server = (cMessageServer_s00e9_da00 *)EA::Messaging::GetServer();
 
     mpMsgServer = server;
     mpMsgTarget = target;

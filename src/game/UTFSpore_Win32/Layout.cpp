@@ -5,11 +5,11 @@
 #include "game/types.h"
 #include "EA/UTFWinControls/WinGrid.h"
 #include <math.h>
+#include "EA/UTFWin/AllocAligned.h"
 
 // Callees and relocated globals used by the layout/factory functions below (address in the name).
 extern "C" {
     int    __cdecl FUN_009512c0();                                                 // 0x009512c0
-    void*  __cdecl FUN_009512d0(int size, int align, const char* type, int grp);   // 0x009512d0
 }
 extern "C" char g_13fa72c[];
 extern "C" char g_14426a0[];
@@ -162,7 +162,7 @@ void* BasicFactory_Prop_s0097eb90::CreateInstance(int unused, int grp)
 
     if (grp == 0)
         grp = FUN_009512c0();
-    p = (char*)FUN_009512d0(0x20, 4, (const char*)g_1443780, grp);
+    p = (char*)AllocAligned(0x20, 4, (const char*)g_1443780, (EA::Allocator::ICoreAllocator *)grp);
     if (p != 0) {
     *(void* volatile*)(p + 4) = (void*)g_13fa72c;
     *(int*)(p + 8) = 0;
@@ -187,7 +187,7 @@ void* BasicFactory_Simple_s0097ec00::CreateInstance(int unused, int grp)
 
     if (grp == 0)
         grp = FUN_009512c0();
-    p = (char*)FUN_009512d0(0x14, 4, (const char*)g_1443870, grp);
+    p = (char*)AllocAligned(0x14, 4, (const char*)g_1443870, (EA::Allocator::ICoreAllocator *)grp);
     if (p != 0) {
     *(void* volatile*)(p + 4) = (void*)g_13fa72c;
     *(int*)(p + 8) = 0;

@@ -5,6 +5,8 @@
 #define GAME_SP_SPECIESMANAGERTYPES_H
 #include "game/types.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/Messaging/Server.h"   // SP::MessageServer()->MessageSend is slot +0x14
+namespace SP { EA::Messaging::Server* MessageServer(); }   // 0x0067dcc0 (SP/Accessor.h)
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00F473A0
 namespace EA {
 namespace ResourceMan {
@@ -75,19 +77,6 @@ virtual void v70();
 }
 namespace SP {
 IObjectTemplateDB_s004d_f2d0* ObjectTemplateDB_s004d_f2d0();   // 0x0067CB40
-}
-namespace SP {
-struct MessageSendInterface {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0C();
-virtual void v10();
-    virtual void MessageSend(uint32_t id, void* msg, int flags);   // 0x14
-};
-}
-namespace SP {
-MessageSendInterface* MessageServer();   // 0x0067DCC0
 }
 namespace SP {
 union MessageValue { uint32_t mUint32; float mFloat; uint32_t pad[2]; };

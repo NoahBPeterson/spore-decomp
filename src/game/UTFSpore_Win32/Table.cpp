@@ -19,6 +19,7 @@
 #include "eastl/vector.h"
 #include "cSPUILayeredObject.h"
 #include "SP/cSPEditorBlock.h"
+void RgbToHsl(unsigned char, unsigned char, unsigned char, float *, float *, float *);
 namespace EA { namespace XHTML { namespace Layout { struct Vec2; } } }
 namespace EA { namespace UTFWin { class IWindow; } }
 struct StyleState_s008f_ba70 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -291,6 +292,7 @@ struct TypesetterStorage : public EA::Text::Typesetter {
 };
 
 struct ItemList : public eastl::intrusive_list<Item> {
+    ItemList() { mAnchor.mpNext = mAnchor.mpPrev = &mAnchor; }
     void Destroy();  // 0x00620230 (eastl::intrusive_list_base::~intrusive_list_base)
     bool empty() const { return mAnchor.mpPrev == &mAnchor; }
 };
@@ -432,9 +434,6 @@ public:
     __forceinline ContainerItem(Page* pPage, DOM::Element* pElement, int nType)
         : Item(pPage, nType)
     {
-        mChildItems.mAnchor.mpNext = &mChildItems.mAnchor;
-        eastl::intrusive_list_node* pAnchor = &mChildItems.mAnchor;
-        pAnchor->mpPrev = pAnchor;
         mpElement = pElement;
     }
     virtual void MeasureContent(SizingContext& sc, Style::StyleState& style);        // +0x20, 0x008eaa90
@@ -466,6 +465,7 @@ public:
     };
 };
 
+inline void ClearRect(EA::RectT<float>& r) { r.mLeft = 0.0f; r.mTop = 0.0f; r.mRight = 0.0f; r.mBottom = 0.0f; }
 class Block : public ContainerItem {
 public:
     Block(Page* pPage, DOM::Element* pElement, int nType);                           // 0x008e7f90
@@ -990,22 +990,10 @@ Block::Block(Page* pPage, DOM::Element* pElement, int nType)
     mpBackground = 0;
     mpNextFloat = 0;
 
-    mOuterRect.mLeft = 0.0f;
-    mOuterRect.mTop = 0.0f;
-    mOuterRect.mRight = 0.0f;
-    mOuterRect.mBottom = 0.0f;
-    mBorderRect.mLeft = 0.0f;
-    mBorderRect.mTop = 0.0f;
-    mBorderRect.mRight = 0.0f;
-    mBorderRect.mBottom = 0.0f;
-    mPaddingRect.mLeft = 0.0f;
-    mPaddingRect.mTop = 0.0f;
-    mPaddingRect.mRight = 0.0f;
-    mPaddingRect.mBottom = 0.0f;
-    mContentRect.mLeft = 0.0f;
-    mContentRect.mTop = 0.0f;
-    mContentRect.mRight = 0.0f;
-    mContentRect.mBottom = 0.0f;
+    ClearRect(mOuterRect);
+    ClearRect(mBorderRect);
+    ClearRect(mPaddingRect);
+    ClearRect(mContentRect);
 }
 }}}  // namespace EA::XHTML::Layout
 
@@ -1253,7 +1241,6 @@ void Block::Layout(EA::XHTML::Layout::StackingContext& sc, EA::XHTML::Style::Sty
 }}}  // namespace EA::XHTML::Layout
 
 // @ 0x008e9900
-void __cdecl RgbToHsl(int r, int g, int b, float* h, float* l, float* s);                                // 0x00918090
 void __cdecl HslToRgb(float h, float l, float s, unsigned char* r, unsigned char* g, unsigned char* b); // 0x00917f80
 
 void __cdecl AdjustColors(unsigned int color, const float* src, unsigned int* dst, int count)

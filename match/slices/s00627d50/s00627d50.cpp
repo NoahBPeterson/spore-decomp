@@ -192,18 +192,25 @@ void cCreatureCameraDepends::SetTargetOffset(Vector3Copy v, bool snap)
         mActualCameraPositionOffset = (const cSPVector3&)v;
 }
 
+static inline cSPVector3 Scaled(const cSPVector3& v, float s) { return MakeVec(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 Negated(const cSPVector3& v) { return MakeVec(-v.x, -v.y, -v.z); }
 // @ 0x00628100
 void cCreatureCameraDepends::SetLocalExtents()
 {
-    float scale = mAnimCreature->mScale;
-    const cSPVector3* pSize = (const cSPVector3*)((char*)**(int**)((char*)mAnimCreature + 0x17c) + 0x364);
-    float ex = pSize->x * scale;
-    float ey = pSize->y * scale;
-    float ez = pSize->z * scale;
-    float sx = ex * -0.5f;
-    float sy = ey * -0.5f;
-    mAvatar.mLocalExtents.mMax = MakeVec(-sx, -sy, ez);
-    mAvatar.mLocalExtents.mMin = MakeVec(sx, sy, 0.0f);
+    const float scale = mAnimCreature->mScale;
+    const cSPVector3& size = *(const cSPVector3*)((char*)**(int**)((char*)mAnimCreature + 0x17c) + 0x364);
+    const cSPVector3 extent = Scaled(size, scale);
+    const cSPVector3 half = Scaled(extent, -0.5f);
+    const cSPVector3 opposite = Negated(half);
+    cSPBoundingBox box;
+    box.mMin.x = half.x;
+    box.mMax.x = opposite.x;
+    box.mMin.y = half.y;
+    box.mMax.y = opposite.y;
+    box.mMin.z = 0.0f;
+    box.mMax.z = extent.z;
+    mAvatar.mLocalExtents.mMax = box.mMax;
+    mAvatar.mLocalExtents.mMin = box.mMin;
 }
 
 class cICameraController { public: virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); };

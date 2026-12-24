@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "checkerlib/vector_4.h"
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include "nSPCreatureAnim/latest_version/animation_static_data.h"
 #include "nSPCreatureAnim/animation_helpers.h"
@@ -11,6 +12,13 @@
 #include <intrin.h>
 #include <math.h>
 #include <new>
+#include "EA/Hash/HashString.h"
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+struct Track;
+bool EvaluateTrack(float, int, Track *, unsigned int *, int *);
+struct CreatureEffectContext;
+void RefreshCreatureEffects(CreatureEffectContext *);
 void operator delete[](void*);  // 0x00f47380
 int BehaviorLookup(unsigned int*);  // 0x009fc310
 void FUN_009cd930(char*, float*);  // 0x009cd930
@@ -682,18 +690,11 @@ void AnimWarning(const char* fmt, ...);                                         
 // ---- items of slice s009a2c90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int  FUN_009a1c20(int, int, int) throw(...);
 int g_15504e0 = -704643072;
-#pragma inline_depth(0)
 struct S9a1b00 {
   int f(int, int);                                               // 0x9a1b00
 };
 struct S9a3c40 { void f(void*); };
 struct S9a1770 { void f(int); };
-struct S99f0b0 {
-  void f();                                                      // 0x99f0b0
-};
-struct S9c4cc0 {
-  void f();                                                      // 0x9c4cc0
-};
 struct S9a35b0 { void f(); };
 // ---- items of slice s009a2c90 end
 
@@ -711,37 +712,38 @@ float* FUN_0099c0b0(float* out, const float* a, const float* b)
 // @ 0x0099c1a0
 cSPVector3 nSPCreatureAnim::QuatRotate(const cSPQuaternion& q, const cSPVector3& v)
 {
-  float qx = q.x, qy = q.y, qz = q.z, qw = q.w;
-  float vx = v.x, vy = v.y, vz = v.z;
-  return cSPVector3((((-(qz * qz) + -(qy * qy)) * vx + (qz * qx + qy * qw) * vz) +
-                     (qy * qx - qz * qw) * vy) * g_two + vx,
-                    (((qy * qx + qz * qw) * vx + (qz * qy - qx * qw) * vz) +
-                     (-(qz * qz) + -(qx * qx)) * vy) * g_two + vy,
-                    (((qz * qx - qy * qw) * vx + (-(qy * qy) + -(qx * qx)) * vz) +
-                     (qz * qy + qx * qw) * vy) * g_two + vz);
+  const float wx = q.w * q.x;
+  const float wy = q.w * q.y;
+  const float wz = q.w * q.z;
+  const float xx = -q.x * q.x;
+  const float xy = q.x * q.y;
+  const float xz = q.x * q.z;
+  const float yy = -q.y * q.y;
+  const float yz = q.y * q.z;
+  const float zz = -q.z * q.z;
+  return cSPVector3(g_two * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x,
+                    g_two * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y,
+                    g_two * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
 }
 
 // @ 0x0099c310
-extern "C" float* FUN_0099c310(float* out, const float* q, const float* v) throw(...)
+cSPVector3 nSPCreatureAnim::QuatRotateInverse(const cSPQuaternion& q, const cSPVector3& v)
 {
-  float* __restrict o = out;
-  float qw = q[3], qx = q[0], qy = q[1], qz = q[2];
-  float nxw = -(qx * qw);
-  float nzw = -(qz * qw);
-  float nyw = -(qy * qw);
-  float nxx = -(qx * qx);
-  float yx = qy * qx;
-  float zx = qz * qx;
-  float nyy = -(qy * qy);
-  float zy = qz * qy;
-  float nzz = -(qz * qz);
-  o[0] = (((nzz + nyy) * v[0] + (zx + nyw) * v[2]) + (yx - nzw) * v[1]) * 2.0f + v[0];
-  float sy = ((yx + nzw) * v[0] + (zy - nxw) * v[2]) + (nzz + nxx) * v[1];
-  float sz = ((zx - nyw) * v[0] + (nyy + nxx) * v[2]) + (zy + nxw) * v[1];
-  o[1] = sy * 2.0f + v[1];
-  o[2] = sz * 2.0f + v[2];
-  return out;
+  const float wx = -q.w * q.x;
+  const float wy = -q.w * q.y;
+  const float wz = -q.w * q.z;
+  const float xx = -q.x * q.x;
+  const float xy = q.x * q.y;
+  const float xz = q.x * q.z;
+  const float yy = -q.y * q.y;
+  const float yz = q.y * q.z;
+  const float zz = -q.z * q.z;
+  return cSPVector3(2.0f * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x,
+                    2.0f * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y,
+                    2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
 }
+
+#pragma inline_depth(0)
 
 // Declarations the functions below use (from _at_00990000.cpp).
 struct S99c470 {
@@ -949,7 +951,6 @@ extern "C" void FUN_0099c9f0(int self, int* cur, int* outPrev, int* outNext, int
 // Declarations the functions below use (from _at_00990000.cpp).
 struct AddRefHelper { void addref(); };
 
-struct ReleaseHelper { void release(); };
 
 struct IntrusivePtr_s0099cab0 { void* mpPtr; IntrusivePtr_s0099cab0* assign(void* p); };
 
@@ -959,55 +960,57 @@ IntrusivePtr_s0099cab0* IntrusivePtr_s0099cab0::assign(void* p) {
   if (p != old) {
     if (p != 0) ((AddRefHelper*)p)->addref();
     mpPtr = p;
-    if (old != 0) ((ReleaseHelper*)old)->release();
+    if (old != 0) ((nSPCreatureAnim::creature_instance_data*)old)->Release();
   }
   return this;
 }
 
+// Normalize for quaternions: the length comes from a copy, w first, and is also handed back when asked for.
+namespace checkerlib {
+__forceinline vector_4::vector_4(const vector_4& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
+struct rotation : vector_4 {
+  __forceinline rotation(const vector_4& o) : vector_4(o) {}
+  __forceinline rotation& operator/=(float s) { s = 1.0f / s; x *= s; y *= s; z *= s; w *= s; return *this; }
+};
+__forceinline float LengthOf(vector_4 q) { return (float)sqrt((double)(((q.w * q.w + q.x * q.x) + q.y * q.y) + q.z * q.z)); }
+
 // @ 0x0099cae0
-void FUN_0099cae0(float* out, const float* src, float* lenOut)
+vector_4 __cdecl Normalize(const vector_4& q, float* pLength)
 {
-  float v[4];
-  v[0] = src[0]; v[1] = src[1]; v[2] = src[2]; v[3] = src[3];
-  // The original accumulates w^2+x^2+y^2+z^2 in x87 (each op rounds to the
-  // module's 24-bit precision). Naming each partial sum keeps the exact
-  // evaluation order (a flat `a+b+c+d` is reassociated to stack order).
-  double t0 = (double)v[3] * v[3];
-  double t1 = t0 + (double)v[0] * v[0];
-  double t2 = t1 + (double)v[1] * v[1];
-  double t3 = t2 + (double)v[2] * v[2];
-  float len = (float)sqrt(t3);
-  if (lenOut != 0) *lenOut = len;
-  if (len != 0.0f) {
-    float inv = 1.0f / len;
-    v[0] = inv * v[0]; v[1] = inv * v[1]; v[2] = inv * v[2]; v[3] = v[3] * inv;
-  }
-  out[0] = v[0]; out[1] = v[1]; out[2] = v[2]; out[3] = v[3];
+  rotation result = q;
+  const float length = LengthOf(result);
+  if (pLength)
+    *pLength = length;
+  if (length != 0.0f)
+    result /= length;
+  return result;
+}
+}  // namespace checkerlib
+
+// Adds two rotations the short way round: subtracts the second when the two quaternions point apart.
+namespace port_0099cba0 {
+struct Quaternion {
+  float x, y, z, w;
+  __forceinline Quaternion(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+};
+__forceinline Quaternion operator-(const Quaternion& a, const Quaternion& b) {
+  return Quaternion(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w);
+}
+__forceinline Quaternion operator+(const Quaternion& a, const Quaternion& b) {
+  return Quaternion(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w);
+}
+__forceinline float Dot(const Quaternion& a, const Quaternion& b) {
+  return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
 }
 
 // @ 0x0099cba0
-extern "C" void FUN_0099cba0(float* out, float* a, float* b) throw(...)
+Quaternion __cdecl QuatAccumulate(const Quaternion& a, const Quaternion& b)
 {
-  float a0 = *a;
-  float b0 = *b;
-  float a1 = a[1];
-  float b1 = b[1];
-  float a2 = a[2];
-  float b2 = b[2];
-  float a3 = a[3];
-  float b3 = b[3];
-  if (((b0 * a0 + b1 * a1) + b2 * a2) + b3 * a3 < 0.0f) {
-    out[1] = a1 - b1;
-    out[2] = a2 - b2;
-    out[3] = a3 - b3;
-    *out = a0 - b0;
-    return;
-  }
-  out[1] = b1 + a1;
-  out[2] = b2 + a2;
-  out[3] = b3 + a3;
-  *out = b0 + a0;
+  if (Dot(a, b) < 0.0f)
+    return a - b;
+  return a + b;
 }
+}  // namespace port_0099cba0
 
 // @ 0x0099cc70
 extern "C" void FUN_0099cc70(float* out, float* a, float* b, float t) throw(...)
@@ -1051,33 +1054,35 @@ extern "C" void FUN_0099cc70(float* out, float* a, float* b, float t) throw(...)
 // @ 0x0099ce40
 void __fastcall nSPCreatureAnim::Unitize(goal_pos_rot* goal)
 {
-  if (0.0f < goal->pos_weight) {
-    float inv = 1.0f / goal->pos_weight;
-    goal->pos.x = inv * goal->pos.x;
-    goal->pos.y = goal->pos.y * inv;
-    goal->pos.z = goal->pos.z * inv;
+  if (goal->pos_weight > 0.0f) {
+    const float weight = goal->pos_weight;
+    checkerlib::vector_3& pos = goal->pos;
+    pos.x /= weight;
+    pos.y /= weight;
+    pos.z /= weight;
     goal->pos_weight = 1.0f;
   }
-  if (0.0f < goal->rot_weight) {
-    float w = goal->rot.w;
-    float z = goal->rot.z;
-    float y = goal->rot.y;
-    float x = goal->rot.x;
-    float len = (float)sqrt(((x * x + y * y) + z * z) + w * w);
-    if (len != 0.0f) {
-      float inv = 1.0f / len;
-      goal->rot.x = x * inv;
-      goal->rot.y = y * inv;
-      goal->rot.z = z * inv;
-      goal->rot.w = w * inv;
+  float scale = goal->rot_weight;
+  if (scale > 0.0f) {
+    const float w = goal->rot.w;
+    const float z = goal->rot.z;
+    const float y = goal->rot.y;
+    const float x = goal->rot.x;
+    const float length = (float)sqrt((double)(((x * x + y * y) + z * z) + w * w));
+    if (length != 0.0f) {
+      scale = 1.0f / length;
+      goal->rot.x = x * scale;
+      goal->rot.y = y * scale;
+      goal->rot.z = z * scale;
+      goal->rot.w = w * scale;
     }
     goal->rot_weight = 1.0f;
-    return;
+  } else {
+    goal->rot.x = 0.0f;
+    goal->rot.y = 0.0f;
+    goal->rot.z = 0.0f;
+    goal->rot.w = 1.0f;
   }
-  goal->rot.x = 0.0f;
-  goal->rot.y = 0.0f;
-  goal->rot.z = 0.0f;
-  goal->rot.w = 1.0f;
 }
 
 // Declarations the functions below use (from _at_00990000.cpp).
@@ -1321,67 +1326,61 @@ struct DeformTable {
     DeformSlot slot[9];
 };
 extern "C" const DeformTable g_1446cb8;   // 0x01446cb8
+struct DeformKey_99d2e0 { uint32_t id; uint32_t pad4[2]; uint8_t flags; uint8_t padD[3]; };
+struct DeformKeys_99d2e0 {
+    DeformKey_99d2e0* mpBegin;
+    DeformKey_99d2e0* mpEnd;
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    __forceinline DeformKey_99d2e0& operator[](uint32_t n) const { return mpBegin[n]; }
+};
+struct DeformCentroid_99d2e0 { uint32_t tag; uint32_t id; uint32_t pad8[2]; uint32_t deform; uint32_t pad14[3]; };
+struct DeformChannel_99d2e0 {
+    char pad0[0x8c];
+    unsigned int context[(0xdc - 0x8c) / 4];
+    uint32_t numCentroids;
+    DeformCentroid_99d2e0* centroids;
+};
+static __forceinline DeformSlot* FindDeform_99d2e0(DeformSlot* table, uint32_t tag, uint32_t id)
+{
+    for (uint32_t m = 0; m < 9; ++m) {
+        if ((table[m].tag & 0xf) == (tag & 0xf) && table[m].id != 0 && (table[m].id == id || id == 0xffffffff))
+            return &table[m];
+    }
+    return 0;
+}
 void DisableUnusedDeforms(latest_version::animation_static_data * self)
 {
-    uint32_t self_v = (uint32_t)self;
     DeformTable tableCopy = g_1446cb8;
-    DeformSlot* table = tableCopy.slot;
 
-    uint32_t numAnim = F_s0099_cf50(self_v, 0x144);
-    for (uint32_t i = 0; i < numAnim; ++i) {
-        uint32_t obj = *(uint32_t*)(*(uint32_t*)(uintptr_t)(self_v + 0x148) + i * 4);
-        uint32_t* found = (uint32_t*)BehaviorLookup((unsigned int*)((uintptr_t)(obj + 0x8c)));
-
-        uint32_t nfound = (found[1] - found[0]) >> 4;
-        if (nfound != 0) {
-            uint32_t src = 0;
-            DeformSlot* dst = table + 3;
-            do {
-                dst->id = *(uint32_t*)(uintptr_t)(src + found[0]);
-                src += 0x10;
-                ++dst;
-            } while (--nfound != 0);
-        }
-
-        uint32_t ncents = F_s0099_cf50(obj, 0xdc);
+    for (uint32_t i = 0, numAnim = self->NumChannels; i < numAnim; ++i) {
+        DeformChannel_99d2e0* channel = (DeformChannel_99d2e0*)self->ChannelPointers[i].Channel;
+        DeformKeys_99d2e0& found = *(DeformKeys_99d2e0*)BehaviorLookup(channel->context);
+        const uint32_t nkeys = found.size();
+        for (uint32_t k = 0; k < nkeys; ++k)
+            tableCopy.slot[3 + k].id = found[k].id;
+        const uint32_t ncents = channel->numCentroids;
         for (uint32_t j = 0; j < ncents; ++j) {
-            uint8_t* cent = (uint8_t*)(uintptr_t)(F_s0099_cf50(obj, 0xe0) + j * 0x20);
-            uint32_t tag  = F_s0099_cf50(cent, 0);
-            uint32_t hi   = F_s0099_cf50(cent, 4);
-            uint32_t m = 0;
-            DeformSlot* q = table;
-            bool assigned = false;
-            for (;;) {
-                if ((q->tag & 0xf) == (tag & 0xf) && q->id != 0
-                    && (q->id == hi || hi == 0xffffffff)) {
-                    DeformSlot* slot = table + m;
-                    if (slot != 0) {
-                        uint32_t idx = slot - table;
-                        F_s0099_cf50(cent, 0x10) = idx;
-                        if ((tag & 0xf) == 3) {
-                            uint32_t k = (idx - 3) * 0x10;
-                            if ((*(uint8_t*)(uintptr_t)(found[0] + 0xc + k) & 2) == 0) {
-                                F_s0099_cf50(cent, 0) = tag & 0xffffffbf;
-                            } else {
-                                F_s0099_cf50(cent, 0) = tag | 0x40;
-                            }
-                            if ((*(uint8_t*)(uintptr_t)(found[0] + 0xc + k) & 1) == 0) {
-                                F_s0099_cf50(cent, 0) = F_s0099_cf50(cent, 0) & 0xffffff7f;
-                            } else {
-                                F_s0099_cf50(cent, 0) = F_s0099_cf50(cent, 0) | 0x80;
-                            }
-                        }
-                        assigned = true;
-                    }
-                    break;
+            DeformCentroid_99d2e0& cent = channel->centroids[j];
+            uint32_t tag = cent.tag;
+            uint32_t hi = cent.id;
+            DeformSlot* slot = FindDeform_99d2e0(tableCopy.slot, tag, hi);
+            if (slot) {
+                uint32_t idx = slot - tableCopy.slot;
+                cent.deform = idx;
+                if ((tag & 0xf) == 3) {
+                    uint32_t key = idx - 3;
+                    if (found[key].flags & 2)
+                        cent.tag = tag | 0x40;
+                    else
+                        cent.tag = tag & 0xffffffbf;
+                    if (found[key].flags & 1)
+                        cent.tag |= 0x80;
+                    else
+                        cent.tag &= 0xffffff7f;
                 }
-                ++m;
-                ++q;
-                if (m >= 9) break;
-            }
-            if (!assigned) {
-                F_s0099_cf50(cent, 0x10) = 0xffffffff;
-                F_s0099_cf50(cent, 0) = tag & 0xffffffef;
+            } else {
+                cent.deform = 0xffffffff;
+                cent.tag = tag & 0xffffffef;
             }
         }
     }
@@ -2773,7 +2772,6 @@ struct AnimRec2_s009a1670 {
 };
 int FUN_009a15a0(float unused, float f, AnimRec2_s009a1670* rec, uint16_t tag, uint maxv,
                  uint* arr, Vec8_s009a1670* out);             // 0x009a15a0
-extern "C" void FUN_0099f970(float f, int idx, void* rec, void* p, int zero);  // 0x0099f970
 
 // Declarations the functions below use (from _at_009a0000.cpp).
 struct AnimEntry {                                   // 0x20 bytes
@@ -2862,7 +2860,7 @@ void FUN_009a1670(int* obj, float f, char p3, char p4, uint p5, uint p6, uint p7
                              (uint*)sl[0x77], outv);
         if (p3 != 0 && (((lo & p7) != 0) || ((hi & p8) != 0))) {
           sl[0x6f] = sl[4];
-          FUN_0099f970(f, r, (void*)*sl, sl + 1, 0);
+          EvaluateTrack(f, r, (Track *)((void*)*sl), (unsigned int *)(sl + 1), 0);
         }
       }
       off += 0x1f0;
@@ -2933,7 +2931,6 @@ SlotObj* FUN_009a1960(SlotObj* first, SlotObj* last, SlotObj* dest) {
 }
 
 // Declarations the functions below use (from _at_009a0000.cpp).
-void FUN_009a80e0(void*);
 
 struct Vec8b_s009a1770 {                 // renamed from Vec8b: SPGraphicsLightingManager defines that one
   U64Pair* mpBegin;    // +0
@@ -2949,7 +2946,7 @@ struct Vec8b_s009a1770 {                 // renamed from Vec8b: SPGraphicsLighti
 void FUN_009a1ad0(char* obj) {
   obj[0xac] = 0;
   ((Vec8b_s009a1770*)(obj + 0xc8))->resize(0);
-  FUN_009a80e0(obj);
+  RefreshCreatureEffects((CreatureEffectContext *)obj);
 }
 
 // @ 0x009a1b00  destroy a slot range
@@ -3435,7 +3432,7 @@ __declspec(noinline) bool FUN_009a2cc0(void* self_, int p2) {
   S9a2cc0Obj* self = (S9a2cc0Obj*)self_;
   self->fieldAc = 0;
   self->fieldC8.f(0);
-  FUN_009a80e0(self);
+  RefreshCreatureEffects((CreatureEffectContext *)self);
   if (self->field00 != 0) {
     self->field0c = p2;
     self->field10 = g_15504e0;
@@ -3611,7 +3608,7 @@ __declspec(noinline) void nSPCreatureAnim::SAnim::Reset(char clearInstances)
   if (self->p04) {
     void* p = self->p04;
     self->p04 = 0;
-    ((S9c4cc0*)p)->f();
+    ((nSPCreatureAnim::creature_instance_data*)p)->Release();
   }
   if (self->p08) {
     RefBlock* p = self->p08;
@@ -3719,7 +3716,7 @@ __declspec(noinline) bool S9a3220::f(void* p1, void* p2, int p3) {
   if (p2 != oldData) {
     if (p2) ((SAddRef_s009a3220*)p2)->f();
     self->data = p2;
-    if (oldData) ((S9c4cc0*)oldData)->f();
+    if (oldData) ((nSPCreatureAnim::creature_instance_data*)oldData)->Release();
   }
   SAnimSrc* src = self->src;
   float f = src ? (src->f120 - 1.0f) * src->f11c : 0.0f;
@@ -3782,7 +3779,7 @@ __declspec(noinline) bool S9a3220::f(void* p1, void* p2, int p3) {
       if (nrec != oldRec) {
         if (nrec) nrec->f30 += 1;
         self->rec = nrec;
-        if (oldRec) ((S99f0b0*)oldRec)->f();
+        if (oldRec) ((nSPCreatureAnim::RefBlock*)oldRec)->Release();
       }
     }
     int temp;
@@ -3794,7 +3791,7 @@ __declspec(noinline) bool S9a3220::f(void* p1, void* p2, int p3) {
     if ((SBindRec*)p3 != oldRec) {
       ((SBindRec*)p3)->f30 += 1;
       self->rec = (SBindRec*)p3;
-      if (oldRec) ((S99f0b0*)oldRec)->f();
+      if (oldRec) ((nSPCreatureAnim::RefBlock*)oldRec)->Release();
     }
   }
   return true;
@@ -3838,8 +3835,8 @@ __declspec(noinline) void S9a35b0::f()
   ((S9a1b00*)sub)->f(*(int*)sub, *(int*)(sub + 4));
   int v2 = *(int*)sub;
   if (v2 && *(int*)(v2 - 4)) operator delete[]((void*)v2);
-  if (*(int*)(self + 8)) ((S99f0b0*)*(int*)(self + 8))->f();
-  if (*(int*)(self + 4)) ((S9c4cc0*)*(int*)(self + 4))->f();
+  if (*(int*)(self + 8)) ((nSPCreatureAnim::RefBlock*)*(int*)(self + 8))->Release();
+  if (*(int*)(self + 4)) ((nSPCreatureAnim::creature_instance_data*)*(int*)(self + 4))->Release();
   if (*(int*)self) ((S99d060*)*(int*)self)->f();
 }
 
@@ -3983,11 +3980,9 @@ extern AnimTree_s009a3c80* g_animTreeA;         // 0x166c058
 extern AnimTree_s009a3c80* g_animTreeB;         // 0x166c05c
 extern AnimCacheMgr_s009a3c80* g_animCacheMgr;  // 0x166c084
 extern unsigned g_animByteCount;                // 0x166c060
-extern "C" AnimNode_s009a3c80* __cdecl FUN_00921580(AnimNode_s009a3c80*);
 extern "C" void __cdecl FUN_00921880(AnimNode_s009a3c80*, AnimNode_s009a3c80*);
 extern "C" bool __cdecl FUN_009a38f0(void*, unsigned, void**);
 extern "C" void* __cdecl FUN_0099efd0(const char*, int);
-extern "C" unsigned __cdecl FUN_00932e80(const char*, unsigned, int);
 extern "C" void __cdecl FUN_009a9b70(void*, unsigned, char*, int);
 extern "C" bool __cdecl FUN_009a1ee0(AnimRecord_s009a3c80*, CreatureStatic_s009a3c80*, void*);  // 0x9a1ee0
 
@@ -4020,7 +4015,7 @@ unsigned FUN_009a3f50(int key, unsigned limit)
             while (node != head) {
                 if (node->mpOwner == (void*)key) {
                     g_animTreeB->mnSize -= 1;
-                    AnimNodeB_s009a3c80* next = (AnimNodeB_s009a3c80*)FUN_00921580(node);
+                    AnimNodeB_s009a3c80* next = (AnimNodeB_s009a3c80*)RBTreeIncrement((RBNode *)node);
                     FUN_00921880(node, (AnimNode_s009a3c80*)head);
                     if (node->mpValue != 0)
                         ((AnimBindRec_s009a3c80*)node->mpValue)->Release();
@@ -4032,7 +4027,7 @@ unsigned FUN_009a3f50(int key, unsigned limit)
                         break;
                     node = next;
                 } else {
-                    node = (AnimNodeB_s009a3c80*)FUN_00921580(node);
+                    node = (AnimNodeB_s009a3c80*)RBTreeIncrement((RBNode *)node);
                 }
             }
         }
@@ -4047,7 +4042,7 @@ unsigned FUN_009a4020(int data, unsigned limit)
     struct E {
         static __forceinline AnimNodeB_s009a3c80* EraseB(AnimTree_s009a3c80* tree, AnimNodeB_s009a3c80* node) {
             tree->mnSize -= 1;
-            AnimNodeB_s009a3c80* next = (AnimNodeB_s009a3c80*)FUN_00921580(node);
+            AnimNodeB_s009a3c80* next = (AnimNodeB_s009a3c80*)RBTreeIncrement((RBNode *)node);
             FUN_00921880(node, (AnimNode_s009a3c80*)&tree->mAnchor);
             if (node->mpValue != 0)
                 ((AnimBindRec_s009a3c80*)node->mpValue)->Release();
@@ -4058,7 +4053,7 @@ unsigned FUN_009a4020(int data, unsigned limit)
         }
         static __forceinline AnimNodeA_s009a3c80* EraseA(AnimTree_s009a3c80* tree, AnimNodeA_s009a3c80* node) {
             tree->mnSize -= 1;
-            AnimNodeA_s009a3c80* next = (AnimNodeA_s009a3c80*)FUN_00921580((AnimNode_s009a3c80*)node);
+            AnimNodeA_s009a3c80* next = (AnimNodeA_s009a3c80*)RBTreeIncrement((RBNode *)((AnimNode_s009a3c80*)node));
             FUN_00921880((AnimNode_s009a3c80*)node, (AnimNode_s009a3c80*)&tree->mAnchor);
             if (node->mpValue != 0)
                 ((AnimStatic_s009a3c80*)node->mpValue)->Release();
@@ -4081,7 +4076,7 @@ unsigned FUN_009a4020(int data, unsigned limit)
                     if (count == limit)
                         break;
                 } else {
-                    node = (AnimNodeB_s009a3c80*)FUN_00921580(node);
+                    node = (AnimNodeB_s009a3c80*)RBTreeIncrement((RBNode *)node);
                 }
             }
         }
@@ -4098,7 +4093,7 @@ unsigned FUN_009a4020(int data, unsigned limit)
                     if (count == limit)
                         break;
                 } else {
-                    node = (AnimNodeA_s009a3c80*)FUN_00921580((AnimNode_s009a3c80*)node);
+                    node = (AnimNodeA_s009a3c80*)RBTreeIncrement((RBNode *)((AnimNode_s009a3c80*)node));
                 }
             }
         }
@@ -4114,7 +4109,7 @@ int FUN_009a4430(char* filename, int hash, char* name)
     if (hash == 0) {
         if (filename != 0) {
             FUN_009a9b70(filename, 0x200, buffer, 0);
-            hash = (int)FUN_00932e80(buffer, 0x811c9dc5, 1);
+            hash = (int)EA::Hash::FNV1_String8(buffer, 0x811c9dc5, 1);
         }
     }
     if (hash == 0 && filename == 0)

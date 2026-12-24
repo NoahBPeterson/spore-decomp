@@ -43,7 +43,7 @@ public:
 
     cFastParticlesEffect* FUN_00a94470(cFastParticlesDescription* pDesc);      // 0x00a94470 constructor body
     cFastParticlesEffect* FUN_00a947b0(unsigned char freeIt);                  // 0x00a947b0 scalar deleting destructor
-    int __declspec(noinline) FUN_00a943a0();                                   // 0x00a943a0 refresh from the description
+    void __declspec(noinline) FUN_00a943a0();                                  // 0x00a943a0 refresh from the description
 
     bool mStarted;                                              // 0x010
     bool mDelayedStopActive;                                    // 0x011

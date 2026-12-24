@@ -19,3 +19,5 @@
 ../src/game/SPGonzago/SPUIHealthBar.cpp  ?Hide@cSPUILoyaltyMeter_s00e0_6d90@SP@@QAEXXZ  00e07990  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIHealthBar.cpp  ?ShowExpanded@cSPUILoyaltyMeter_s00e0_6d90@SP@@QAEXXZ  00e07b20  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIHealthBar.cpp  ?HideExpanded@cSPUILoyaltyMeter_s00e0_6d90@SP@@QAEXXZ  00e07b70  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIHealthBar.cpp  ?Update@cSPUILoyaltyMeter@@QAEXHPAX@Z  00e06b20  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIHealthBar.cpp  ?UpdateFromSource@cSPUIMeter@@QAEXXZ  00e06990  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

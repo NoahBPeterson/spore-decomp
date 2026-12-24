@@ -54,9 +54,6 @@ struct BoneVector {  // defined in SPCreatureAnim/creature_mesh_spore.cpp
     Bone* erase(Bone*, Bone*);  // 0x009c69f0
 };
 void operator delete[](void*);  // 0x00f47380
-struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
-    void SetBasisPtr(void*);  // 0x007c4d00
-};
 void** CopyRefPtrRange(void**, void**, void**);  // 0x006f43e0
 struct Vector3_s0040_a9c0;
 extern "C" float VectorLength(Vector3_s0040_a9c0 const*) throw(...);  // 0x0040ae50
@@ -778,7 +775,7 @@ struct cShaderBase : cRefObjBase, cListenerBase {
     }
 };
 struct SlotVecC { SlotEntry** mpBegin; SlotEntry** mpEnd; SlotEntry** mpCap; SlotVecC() : mpBegin(0), mpEnd(0), mpCap(0) {} ~SlotVecC(); };   // dtor 0x7a41a0
-struct BKey { uint32_t key[2]; uint16_t mode; uint16_t pad; BKey() { key[0] = 0xffffffff; key[1] = 0xffffffff; mode = 0; } };
+struct BKey { uint32_t key[2]; uint16_t mode; uint16_t pad; BKey() { _ReadWriteBarrier(); key[0] = 0xffffffff; key[1] = 0xffffffff; mode = 0; } };
 struct BVec { float v[4]; BVec(float x, float y, float z, float w) { v[0] = x; v[1] = y; v[2] = z; v[3] = w; } explicit BVec(float f) { v[0] = f; v[1] = f; v[2] = f; v[3] = f; } float& operator[](int i) { return v[i]; } };
 struct BGapC {
     struct BB : BKey { BVec vec; uint8_t flagA; uint8_t flagB; uint16_t pad2; BB() : vec(1.0f) { flagA = 0; flagB = 0; } } b;
@@ -1224,7 +1221,7 @@ struct ChangedFlag { unsigned char value; };
 void __cdecl FUN_00777ae0(int code, void* obj, ChangedFlag changed);
 struct GfxConst {
     void FUN_0077c970(float a, float b, float c, float d);
-    void FUN_0077ca20(unsigned idx, float a, float b, float c, float d);
+    void FUN_0077ca20(unsigned short idx, float a, float b, float c, float d);
     int  FUN_0077cad0(short id);
     int  InsertResource(unsigned a, unsigned b);
 };
@@ -1637,16 +1634,161 @@ extern "C" void FUN_007740f0(unsigned int param_1, int* param_2) throw(...)
 
 void introsort_loop(SortElem* first, SortElem* last, int depthLimit, SortCompare compare);  // moved to SPGraphicsRuntimeModel.cpp
 
+// eastl::fixed_vector<T>::insert(position, n, value) and the algorithms it uses
+namespace Elem30Insert {
+struct NotTrivial {};
+struct ElementIterator {
+    Elem30C* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+ElementIterator UninitializedCopyImpl(const Elem30C* first, const Elem30C* last, Elem30C* dest, NotTrivial);  // 0x00770010
+Elem30C* UninitializedCopyPtrImpl(Elem30C* first, Elem30C* last, Elem30C* dest);  // 0x0076f920
+void UninitializedFillNImpl(Elem30C* dest, unsigned n, const Elem30C* value, NotTrivial);  // 0x007700e0
+Elem30C* CopyBackward(Elem30C* first, Elem30C* last, Elem30C* destEnd);  // 0x0076fa70
+void Fill(Elem30C* first, Elem30C* last, const Elem30C* value);  // 0x00770080
+static __forceinline Elem30C* UninitializedCopy(Elem30C* first, Elem30C* last, Elem30C* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Elem30C* dest, unsigned n, const Elem30C* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Elem30C* UninitializedCopyPtr(Elem30C* first, Elem30C* last, Elem30C* dest)
+{
+    return UninitializedCopyPtrImpl(first, last, dest);
+}
+struct ElementVector {
+    Elem30C* mpBegin;       // +0x00
+    Elem30C* mpEnd;         // +0x04
+    Elem30C* mpCapacity;    // +0x08
+    int mAllocator;     // +0x0c
+    Elem30C* mpPoolBegin;   // +0x10
+};
+static __forceinline void DoInsertValues(ElementVector* self, Elem30C* position, unsigned n, const Elem30C& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const Elem30C temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            Elem30C* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        Elem30C* const pNewData = nNewSize ? (Elem30C*)operator new[](nNewSize * sizeof(Elem30C), 16, 0, kAllocName, 0, 0, kAllocFile, 0xe5) : 0;
+        Elem30C* pNewEnd = UninitializedCopyPtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && self->mpBegin != self->mpPoolBegin)
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace Elem30Insert
+
 // @ 0x007743b0
 void Vec30::InsertN(Blob30* position, unsigned n, const Blob30& value)
 {
-    INSERT_N_BODY(Blob30)
+    Elem30Insert::DoInsertValues((Elem30Insert::ElementVector*)this, (Elem30C*)position, n, (const Elem30C&)value);
 }
+
+// eastl::fixed_vector<T>::insert(position, n, value) and the algorithms it uses
+namespace JobRecordInsert {
+struct __declspec(align(16)) JobRecord {
+    __m128 mData[11];
+    JobRecord(const JobRecord& other);  // 0x0076f7c0
+};
+struct NotTrivial {};
+struct ElementIterator {
+    JobRecord* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+ElementIterator UninitializedCopyImpl(const JobRecord* first, const JobRecord* last, JobRecord* dest, NotTrivial);  // 0x00770140
+JobRecord* UninitializedCopyPtrImpl(JobRecord* first, JobRecord* last, JobRecord* dest);  // 0x0076f9f0
+void UninitializedFillNImpl(JobRecord* dest, unsigned n, const JobRecord* value);  // 0x00770210
+JobRecord* CopyBackward(JobRecord* first, JobRecord* last, JobRecord* destEnd);  // 0x0076fad0
+void Fill(JobRecord* first, JobRecord* last, const JobRecord* value);  // 0x0076fec0
+static __forceinline JobRecord* UninitializedCopy(JobRecord* first, JobRecord* last, JobRecord* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(JobRecord* dest, unsigned n, const JobRecord* value)
+{
+    UninitializedFillNImpl(dest, n, value);
+}
+static __forceinline JobRecord* UninitializedCopyPtr(JobRecord* first, JobRecord* last, JobRecord* dest)
+{
+    return UninitializedCopyPtrImpl(first, last, dest);
+}
+struct ElementVector {
+    JobRecord* mpBegin;       // +0x00
+    JobRecord* mpEnd;         // +0x04
+    JobRecord* mpCapacity;    // +0x08
+    int mAllocator;     // +0x0c
+    JobRecord* mpPoolBegin;   // +0x10
+};
+static __forceinline void DoInsertValues(ElementVector* self, JobRecord* position, unsigned n, const JobRecord& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const JobRecord temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            JobRecord* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        JobRecord* const pNewData = nNewSize ? (JobRecord*)operator new[](nNewSize * sizeof(JobRecord), 16, 0, kAllocName, 0, 0, kAllocFile, 0xe5) : 0;
+        JobRecord* pNewEnd = UninitializedCopyPtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && self->mpBegin != self->mpPoolBegin)
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace JobRecordInsert
 
 // @ 0x007745d0
 void VecB0::InsertN(BlobB0* position, unsigned n, const BlobB0& value)
 {
-    INSERT_N_BODY(BlobB0)
+    JobRecordInsert::DoInsertValues((JobRecordInsert::ElementVector*)this, (JobRecordInsert::JobRecord*)position, n, (const JobRecordInsert::JobRecord&)value);
 }
 
 // EASTL's depth helper keeps the iterator difference's signed type.
@@ -1827,7 +1969,7 @@ void cShaderPreviewA::Draw(int unused, uint32_t* pViewerArg, uint32_t flags)
         AssignMatrix(xf.m, g_identityB);
         ((SP::cViewer*)viewer)->GetTransform((cSPTransform*)&xf);
         xf.AccumulateScaled((uint32_t*)&scaleFlags);
-        ((cViewerOps*)viewer)->SetBasisPtr(&xf);
+        ((SP::cViewer*)viewer)->SetBasisPtr(&xf);
     }
     uint16_t mode = g.a.mode;
     CompiledState* cs = slots.mpBegin[mode]->cs;
@@ -3114,41 +3256,28 @@ void __cdecl FUN_0077c8b0(unsigned reg, unsigned p2, int isVS)
 
 struct Quad_0077c970 {
     float x, y, z, w;
+    bool operator!=(const Quad_0077c970& o) const { return x != o.x || y != o.y || z != o.z || w != o.w; }
+    Quad_0077c970(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
 };
 // @ 0x0077c970
 void GfxConst::FUN_0077c970(float a, float b, float c, float d)
 {
-    float* p = (float*)this;
-    ChangedFlag cf;
-    cf.value = 0;
-    if (p[0] != a || p[1] != b || p[2] != c || p[3] != d)
-        cf.value = 1;
-    Quad_0077c970 v;
-    *(volatile float*)&v.x = a;
-    ((int*)p)[0] = *(int*)&v.x;
-    *(volatile float*)&v.y = b;
-    ((int*)p)[1] = *(int*)&v.y;
-    *(volatile float*)&v.z = c;
-    ((int*)p)[2] = *(int*)&v.z;
-    *(volatile float*)&v.w = d;
-    *(int*)&((float*)this)[3] = *(int*)&v.w;
-    FUN_00777ae0(0x20c, this, cf);
+    Quad_0077c970& value = *(Quad_0077c970*)this;
+    bool changed = false;
+    if (value.x != a || value.y != b || value.z != c || value.w != d)
+        changed = true;
+    value = Quad_0077c970(a, b, c, d);
+    FUN_00777ae0((unsigned short)0x20c, this, changed);
 }
 
 // @ 0x0077ca20
-void GfxConst::FUN_0077ca20(unsigned idx, float a, float b, float c, float d)
+void GfxConst::FUN_0077ca20(unsigned short idx, float a, float b, float c, float d)
 {
-    float* q = (float*)((char*)this + (idx & 0xffff) * 0x10);
-    bool changed = false;
-    if (q[0] != a || q[1] != b || q[2] != c || q[3] != d)
-        changed = true;
-    q[0] = a;
-    q[1] = b;
-    q[2] = c;
-    q[3] = d;
-    ChangedFlag cf;
-    cf.value = changed ? 1 : 0;
-    FUN_00777ae0(0x206, this, cf);
+    Quad_0077c970* const data = (Quad_0077c970*)this;
+    const Quad_0077c970 v(a, b, c, d);
+    const bool changed = data[idx] != v;
+    data[idx] = v;
+    FUN_00777ae0((unsigned short)0x206, this, changed);
 }
 
 // @ 0x0077cad0
@@ -3847,3 +3976,6 @@ float g_1632e30 = 0.0f;  // 0x01632e30
 float g_1632e34 = 0.0f;  // 0x01632e34
 unsigned char g_buf_1632ea0[164];  // 0x01632ea0
 unsigned int g_shaderDirty[65];  // 0x016f89f8
+
+// @ 0x012138ae __ehhandler$?FUN_0077e320@@YAXIHH@Z
+// (the unwind funclet the compiler emits for the function at 0x0077e320)

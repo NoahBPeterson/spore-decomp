@@ -45,3 +45,10 @@
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  @FUN_00e016f0@12  00e016f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  @FUN_00e03740@8  00e03740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e02e10@UIThing@@QAEXXZ  00e02e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e01390_impl@@YADXZ  00e01390  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUI.cpp  ??0OptionsWindows@@QAE@XZ  00e00ec0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUI.cpp  ??0OptionsProc@@QAE@PAX@Z  00e010c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e02af0@UIThing@@QAE_NXZ  00e02af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUI.cpp  ?HandleMessage@cSPUIGlobalOptions_s00e0_33d0@@QAE_NHPAUUIMessage@@@Z  00e039d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUI.cpp  ?AddRow@BanContent@@QAEXHPB_W0@Z  00e03e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e00db0@NetObj@@QAEXM@Z  00e00db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

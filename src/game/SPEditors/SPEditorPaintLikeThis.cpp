@@ -36,6 +36,8 @@
 #include "SP/cString.h"
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/UTFWin/AllocAligned.h"
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
@@ -709,12 +711,6 @@ void cSPEditorPaintLikeThis_s005c_0c00::SendPaintMessage()
 // ---- helpers for SetModel / HandleMessage / Init (from slice s005c0c00) ----
 namespace EA {
 namespace ResourceMan {
-class IResourceManager_s005c_0c00 {
- public:
-  PV(0) PV(1) PV(2)
-  virtual bool GetResource(const Key_s005c_0c00& key, void* result, int a, int b, int c, int d);
-};
-IResourceManager_s005c_0c00* GetManager_s005c_0c00();
 }  // namespace ResourceMan
 }  // namespace EA
 
@@ -761,7 +757,6 @@ class IPropertyManager_s005c_0c00 {
 };
 IPropertyManager_s005c_0c00* PropertyManager_s005c_0c00();
 static inline void* CastIface_s005c_0c00(IWindow_s005c_0c00* w, uint32_t id) { return w ? w->Cast(id) : 0; }
-void* TooltipAlloc_s005c_0c00(unsigned int size, unsigned int align, const char* name, void* allocator);
 void* GetUIAllocator_s005c_0c00();
 struct LayoutKey_s005c_0c00 : EA::ResourceMan::Key {
   LayoutKey_s005c_0c00(unsigned int i, unsigned int t, unsigned int g) {
@@ -800,8 +795,8 @@ void cSPEditorPaintLikeThis_s005c_0c00::SetModel(const EA::ResourceMan::Key_s005
       EA::ResourceMan::Key_s005c_0c00 resKey = mModelKey;
       resKey.mType = 0x30bdee3;
       EA::AutoRefCount_s005c_0c00<cPropertyList_s005c_0c00> resource;
-      EA::ResourceMan::IResourceManager_s005c_0c00* rm = EA::ResourceMan::GetManager_s005c_0c00();
-      if (rm->GetResource(resKey, &resource.AsOutParam(), 0, 0, 0, 0)) {
+      EA::ResourceMan::Manager* rm = SP::ResourceManager();
+      if (rm->GetResource((const EA::ResourceMan::Key &)resKey, (EA::ResourceMan::Resource **)&resource.AsOutParam(), 0, 0, 0, 0)) {
         cSPModelResource_s005c_0c00* model = (cSPModelResource_s005c_0c00*)CastIface_s005c_0c00((IWindow_s005c_0c00*)resource.mpObject, 0x30bdee3);
         cSPEditorStrings_s005c_0c00* strings = g_EditorStrings_s005c_0c00;
         strings->SetModelName(model->GetName());
@@ -892,7 +887,7 @@ void cSPEditorPaintLikeThis_s005c_0c00::Init(cSPPaletteInfo_s005c_0c00* info, IW
     SetModel(emptyKey);
     cString text;
     text.Load(0xc0152a6d, 0x5af4a04, 0);
-    void* mem = TooltipAlloc_s005c_0c00(0x68, 4, "UI/Tooltip", GetUIAllocator_s005c_0c00());
+    void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator *)GetUIAllocator_s005c_0c00());
     mTooltip = mem ? new (mem) cSPUITooltipWinProc_s005c_0c00(L"Tooltips", 0x3754e6c, text.c_str(), (float*)&emptyKey, 0,
                                                    (const wchar_t*)g_13f7c8c, 0)
                    : 0;

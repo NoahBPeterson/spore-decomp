@@ -5,6 +5,10 @@
 #include "game/types.h"
 #include "game/typedefs.h"
 #include "EA/COM/IRefCount.h"
+#include "eastl/allocator.h"
+#include "eastl/vector.h"
+
+namespace SP { class cIMWModelHandler; class cIModelWorld; class cViewer; }
 
 namespace SP {
 
@@ -13,22 +17,22 @@ namespace SP {
 class cIModelManager : public EA::COM::IRefCount /* +0x0 */ {
  public:
   // vtable retail address unknown ((retail vtable not located)): 16 retail slots, 16 dev slots
-  virtual void slot_0();                                                 // slot 0, (no retail slot), UNNAMED
-  virtual void slot_1();                                                 // slot 1, (no retail slot), UNNAMED
+  virtual int AddRef();                                                  // slot 0, (no retail slot), name from SP::cModelManager
+  virtual int Release();                                                 // slot 1, (no retail slot), name from SP::cModelManager
   virtual ~cIModelManager();                                             // slot 2, (no retail slot), dtor body dev only
-  virtual void slot_3();                                                 // slot 3, (no retail slot), UNNAMED
-  virtual void slot_4();                                                 // slot 4, (no retail slot), UNNAMED
-  virtual void slot_5();                                                 // slot 5, (no retail slot), UNNAMED
-  virtual void slot_6();                                                 // slot 6, (no retail slot), UNNAMED
-  virtual void slot_7();                                                 // slot 7, (no retail slot), UNNAMED
-  virtual void slot_8();                                                 // slot 8, (no retail slot), UNNAMED
-  virtual void slot_9();                                                 // slot 9, (no retail slot), UNNAMED
-  virtual void slot_10();                                                // slot 10, (no retail slot), UNNAMED
-  virtual void slot_11();                                                // slot 11, (no retail slot), UNNAMED
-  virtual void slot_12();                                                // slot 12, (no retail slot), UNNAMED
-  virtual void slot_13();                                                // slot 13, (no retail slot), UNNAMED
-  virtual void slot_14();                                                // slot 14, (no retail slot), UNNAMED
-  virtual void slot_15();                                                // slot 15, (no retail slot), UNNAMED
+  virtual bool Init();                                                   // slot 3, (no retail slot), name from SP::cModelManager
+  virtual bool Shutdown();                                               // slot 4, (no retail slot), name from SP::cModelManager
+  virtual SP::cIModelWorld * CreateModelWorld(unsigned int, char const *, bool); // slot 5, (no retail slot), name from SP::cModelManager
+  virtual void RemoveModelWorld(unsigned int);                           // slot 6, (no retail slot), name from SP::cModelManager
+  virtual SP::cIModelWorld * GetModelWorld(unsigned int);                // slot 7, (no retail slot), name from SP::cModelManager
+  virtual SP::cIModelWorld * GetDefaultWorld() const;                    // slot 8, (no retail slot), name from SP::cModelManager
+  virtual void SetDefaultWorld(SP::cIModelWorld *);                      // slot 9, (no retail slot), name from SP::cModelManager
+  virtual int GetModelGroup(unsigned int, char const *);                 // slot 10, (no retail slot), name from SP::cModelManager
+  virtual bool AddHandler(SP::cIMWModelHandler *);                       // slot 11, (no retail slot), name from SP::cModelManager
+  virtual bool RemoveHandler(SP::cIMWModelHandler *);                    // slot 12, (no retail slot), name from SP::cModelManager
+  virtual bool DebugPick(float, float, SP::cViewer *);                   // slot 13, (no retail slot), name from SP::cModelManager
+  virtual void Update(float, float);                                     // slot 14, (no retail slot), name from SP::cModelManager
+  virtual void GetModelWorldIDs(eastl::vector<unsigned int, eastl::sp_vector_allocator> &); // slot 15, (no retail slot), name from SP::cModelManager
 
   cIModelManager();                                                      // dev only
 

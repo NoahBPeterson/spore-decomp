@@ -16,3 +16,4 @@
 ../src/game/SPAudio/eapdeditor.cpp  ?g_editor_free@Eapd@Audio@EA@@YA_NXZ  00a4d070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdeditor.cpp  ?glist_noselect@Eapd@Audio@EA@@YAXPAUt_glist@123@@Z  00a4d1d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdeditor.cpp  ?canvas_startmotion@Eapd@Audio@EA@@YAXPAUt_glist@123@@Z  00a4d230  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdeditor.cpp  ?canvas_connect@Eapd@Audio@EA@@YAXPAUt_glist@123@MMMM@Z  00a4ce30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

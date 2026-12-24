@@ -370,68 +370,6 @@ void __cdecl FUN_00cdb000(void* a1, void* a2)
 }
 
 // ===========================================================================
-// 0x00cdb4c0: de-serialise an ordered pair map (eastl::map-like vector).
-// ===========================================================================
-// @ 0x00cdb4c0
-void __cdecl FUN_00cdb4c0(void* a1, void* a2)
-{
-    cVec16* v = (cVec16*)a2;
-    v->FUN_00cd9440(v->mpBegin, v->mpEnd);
-
-    void* reader = ((void* (__thiscall*)(void*))VT(a1)[0x20 / 4])(a1);
-    void* stream = ((void* (__thiscall*)(void*))VT(reader)[0x18 / 4])(reader);
-    u32 count = 0;
-    FUN_0093a780(stream, &count, 1, 0);
-
-    u32* begin = *(u32**)a2;
-    for (u32 i = 0; i < count; i++) {
-        u32 key = 0, val = 0;
-        reader = ((void* (__thiscall*)(void*))VT(a1)[0x20 / 4])(a1);
-        stream = ((void* (__thiscall*)(void*))VT(reader)[0x18 / 4])(reader);
-        FUN_0093a780(stream, &key, 1, 0);
-        ((void (__thiscall*)(void*))VT(a1)[0x1c / 4])(a1);
-
-        reader = ((void* (__thiscall*)(void*))VT(a1)[0x20 / 4])(a1);
-        stream = ((void* (__thiscall*)(void*))VT(reader)[0x18 / 4])(reader);
-        FUN_0093a780(stream, &val, 1, 0);
-        ((void (__thiscall*)(void*))VT(a1)[0x1c / 4])(a1);
-
-        u32* end = *(u32**)((u8*)a2 + 4);
-        u32* lo = begin;
-        u32 n = (u32)(end - begin) / 2;
-        while (n > 0) {
-            u32 half = n >> 1;
-            if ((s32)lo[half * 2] < (s32)key) {
-                lo += half * 2 + 2;
-                n -= half + 1;
-            } else {
-                n = half;
-            }
-        }
-        if (lo != end && lo[0] == key) {
-            lo[1] = val;
-        } else if (end == *(u32**)((u8*)a2 + 8)) {
-            u32 pair[2];
-            pair[0] = key;
-            pair[1] = val;
-            FUN_00567e70(lo, pair);
-        } else {
-            u32* p = end;
-            while (p > lo) {
-                p[0] = p[-2];
-                p[1] = p[-1];
-                p -= 2;
-            }
-            lo[0] = key;
-            lo[1] = val;
-            *(u32**)((u8*)a2 + 4) = end + 2;
-        }
-        begin = *(u32**)a2;
-    }
-    ((void (__thiscall*)(void*))VT(a1)[0x1c / 4])(a1);
-}
-
-// ===========================================================================
 // 0x00cdb8b0: aggregate the tribe's relationships into a normalised score.
 // ===========================================================================
 // @ 0x00cdb8b0

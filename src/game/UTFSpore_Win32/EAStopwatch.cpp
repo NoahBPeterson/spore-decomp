@@ -29,6 +29,9 @@ struct Stopwatch {
     void SetElapsedCycles(int64_t cycles);
 };
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 // @ 0x0093a1a0
 void EA::Stopwatch::SetUnits(int units)
 {
@@ -65,15 +68,22 @@ void EA::Stopwatch::SetUnits(int units)
 // @ 0x0093a2e0
 void EA::Stopwatch::Stop()
 {
+    
     if (mnStartTime != 0) {
         int64_t now;
-        if (mnUnits == kUnitsCPUCycles)
-            now = (int64_t)__rdtsc();
-        else
+        uint64_t current;
+        if (mnUnits == kUnitsCPUCycles) {
+            int64_t reading;
+            now = reading;
+            _ReadWriteBarrier();
+            current = __rdtsc();
+        } else {
             QueryPerformanceCounter(&now);
-        uint64_t elapsed = (uint64_t)now - mnStartTime;
-        if (elapsed > mnStopwatchCycleReadingOverhead)
-            mnTotalElapsedTime += elapsed - mnStopwatchCycleReadingOverhead;
+            current = now;
+        }
+        const uint64_t cycles = current - mnStartTime;
+        if (cycles > mnStopwatchCycleReadingOverhead)
+            mnTotalElapsedTime += cycles - mnStopwatchCycleReadingOverhead;
         else
             mnTotalElapsedTime += 1;
         mnStartTime = 0;

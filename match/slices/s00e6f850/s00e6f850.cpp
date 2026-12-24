@@ -143,21 +143,35 @@ float* Vector3_Normalize(float* out, const float* in);                  // 0x004
 float* QuaternionFromFacingAndUp(float* out, const float* facing, const float* up); // 0x0069b600
 
 // ---------------------------------------------------------------- 0x00e6f850
+struct cDirection {
+    float x, y, z;
+    cDirection() {}
+    cDirection(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+static inline cDirection operator-(const cDirection& a, const cDirection& b) { return cDirection(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline cDirection operator*(float s, const cDirection& v) { return cDirection(s * v.x, s * v.y, s * v.z); }
+static inline cDirection operator*(const cDirection& v, float s) { return cDirection(v.x * s, v.y * s, v.z * s); }
+static inline float LengthSquared(const cDirection& v)
+{
+    float sum = v.y * v.y;
+    sum += v.x * v.x;
+    sum += v.z * v.z;
+    return sum;
+}
+
 // @ 0x00e6f850
 void FUN_00e6f850(cEntity* cell, const float* p, float f18, float f40, uint32 hash, int last,
                   float dt)
 {
-    float dy = p[1] - cell->mY;
-    float dx = p[0] - cell->mX;
-    float dz = p[2] - cell->mZ;
-    float inv = 1.0f / sqrtf(dy * dy + dx * dx + dz * dz + kEpsilon);
-    float tx = inv * dx;
-    float ty = inv * dy;
-    float tz = inv * dz;
-    float target[3];
-    target[0] = cell->mX - tx * kTen;
-    target[1] = cell->mY - ty * kTen;
-    target[2] = cell->mZ - tz * kTen;
+    const cDirection& from = *(const cDirection*)p;
+    const cDirection& position = *(const cDirection*)&cell->mX;
+    cDirection dir;
+    dir.y = from.y - cell->mY;
+    dir.x = from.x - cell->mX;
+    dir.z = from.z - cell->mZ;
+    float inv = 1.0f / sqrtf(LengthSquared(dir) + 1e-8f);
+    cDirection result = position - inv * dir * 10.0f;
+    float target[3] = { result.x, result.y, result.z };
     FUN_00e6f660(cell, target, dt, f18, f40, hash, 2, (unsigned char)last);
 }
 
@@ -404,50 +418,55 @@ void FUN_00e6ff60(cEntity* cell, float a2, float a3, uint32 a4, unsigned char a5
 }
 
 // ---------------------------------------------------------------- 0x00e702d0
+// The vector class of the chase helper: operators return by value, SV carries the user copy constructor.
+struct Vec3 {
+    float x, y, z;
+    Vec3() {}
+    Vec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    float Length() const { return sqrtf(x * x + y * y + z * z); }
+    Vec3& operator+=(const Vec3& v) { x += v.x; y += v.y; z += v.z; return *this; }
+};
+struct SV : Vec3 {
+    SV(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
+    SV(const SV& v) { x = v.x; y = v.y; z = v.z; }
+};
+struct Vec3Pod { float x, y, z; };
+inline Vec3 operator-(const Vec3& a, const Vec3& b) { return Vec3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vec3 Scale(const Vec3& v, float s) { return Vec3(v.x * s, v.y * s, v.z * s); }
+inline Vec3 Div1(const Vec3& v, float s) { return Scale(v, 1.0f / s); }
+inline float SqLenZ(const Vec3& v) { return v.z * v.z + v.y * v.y + v.x * v.x; }
+Vec3 Normalize(const Vec3& v);                                          // 0x00436ce0
+inline cEntity* CellAtRef(int index) { cObjectPool& cells = gspCellGame->mCells; return (cEntity*)cells.GetSafe(index); }
+
 // @ 0x00e702d0
 void FUN_00e702d0(cEntity* cell, CellRecordBase* other, float dt)
 {
-    if (cell->mTimer1ec > kZero) {
-        cell->mTimer1ec = cell->mTimer1ec - dt;
+    if (cell->mTimer1ec > 0.0f) {
+        cell->mTimer1ec -= dt;
         return;
     }
 
-    cEntity* target = (cEntity*)gspCellGame->mCells.GetSafe(cell->mHandle1e8);
+    cEntity* target = CellAtRef(cell->mHandle1e8);
     if (!target)
         return;
 
-    float dx = cell->mX - target->mX;
-    float dy = cell->mY - target->mY;
-    float dz = cell->mZ - target->mZ;
-    float dist = sqrtf(dz * dz + dy * dy + dx * dx);
-    if (dist > kPointTwo) {
-        cell->mPosA = target->mX;
-        cell->mPosB = target->mY;
-        cell->mPosC = target->mZ;
+    float dist = ((const Vec3&)cell->mX - (const Vec3&)target->mX).Length();
+    if (dist > 0.2f) {
+        (Vec3Pod&)cell->mPosA = (const Vec3Pod&)target->mX;
         cell->mDone = 0;
-        FUN_00e6eec0(dt, kOneAndHalf, kOne, FUN_00e67c40(cell, other), 0);
+        FUN_00e6eec0(dt, 1.5f, 1.0f, FUN_00e67c40(cell, other), 0);
         return;
     }
 
-    cEntity* av = (cEntity*)gspCellGame->mCells.GetSafe(gspCellGame->mAvatarCellIndex);
-    if (!av)
-        return;
-    float delta[3];
-    delta[0] = av->mX - cell->mX;
-    delta[1] = av->mY - cell->mY;
-    delta[2] = av->mZ - cell->mZ;
-    float d2 = delta[2] * delta[2] + delta[1] * delta[1] + delta[0] * delta[0];
-    if (d2 > k36)
-        return;
-
-    cell->mDone = 1;
-    float n[3];
-    Vector3_Normalize(n, delta);
-    float inv = kOne / dt;
-    cell->mAccumX = cell->mAccumX + n[0] * kSix * inv;
-    cell->mAccumY = cell->mAccumY + n[1] * kSix * inv;
-    cell->mAccumZ = cell->mAccumZ + n[2] * kSix * inv;
-    cell->mTimer1ec = kOne;
+    cEntity* av = CellAtRef(gspCellGame->mAvatarCellIndex);
+    if (av) {
+        SV delta((const Vec3&)av->mX - (const Vec3&)cell->mX);
+        if (!(SqLenZ(delta) > 36.0f)) {
+            cell->mDone = 1;
+            (Vec3&)cell->mAccumX += Div1(Scale(Normalize(delta), 6.0f), dt);
+            cell->mTimer1ec = 1.0f;
+        }
+    }
 }
 
 // ---------------------------------------------------------------- 0x00e704b0

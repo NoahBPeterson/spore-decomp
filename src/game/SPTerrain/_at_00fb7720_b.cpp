@@ -36,12 +36,45 @@ void TC1::QuadSetPair(int* p)
     *(int*)((uint8_t*)self + 0x614) = p[1];
 }
 
-// @ 0x00fb7bf0  
-
 // @ 0x00fb7c70  bilinear sample into a 256x256 RGBA tile (variant A)
-void SampleTileA(uint8_t* dst, uint8_t* src, int row);
+void __cdecl SampleTileA(unsigned char* dst, const unsigned char* src, int srcColumn)
+{
+    for (int i = 0; i < 256; i++) {
+        const float f = (float)i * (62.0f / 255.0f);
+        const int top = SseFloorToInt(f);
+        const float frac = f - (float)top;
+        const int row = 63 - top;
+        const float c0 = (float)src[((row - 1) * 64 + srcColumn) * 4 + 0] * frac + (float)src[(row * 64 + srcColumn) * 4 + 0] * (1.0f - frac);
+        const float c1 = (float)src[(row * 64 + srcColumn) * 4 + 1] * (1.0f - frac) + (float)src[((row - 1) * 64 + srcColumn) * 4 + 1] * frac;
+        const float c2 = (float)src[(row * 64 + srcColumn) * 4 + 2] * (1.0f - frac) + (float)src[((row - 1) * 64 + srcColumn) * 4 + 2] * frac;
+        const int b0 = SseTruncToInt(c0);
+        const int b1 = SseTruncToInt(c1);
+        const int b2 = SseTruncToInt(c2);
+        for (int column = 0; column < 256; column++) {
+            dst[((255 - i) * 256 + column) * 4 + 0] = (unsigned char)b0;
+            dst[((255 - i) * 256 + column) * 4 + 1] = (unsigned char)b1;
+            dst[((255 - i) * 256 + column) * 4 + 2] = (unsigned char)b2;
+            dst[((255 - i) * 256 + column) * 4 + 3] = 0;
+        }
+    }
+}
 
 // @ 0x00fb7dc0  sample a tile with a different edge offset (variant B)
+void __cdecl FUN_00fb7dc0(unsigned char* dst, const unsigned char* src, int srcColumn, int column, unsigned char alpha)
+{
+    for (int i = 0; i < 256; i++) {
+        const float f = (float)i * (62.0f / 255.0f);
+        const int top = SseFloorToInt(f);
+        const float frac = f - (float)top;
+        const float c0 = (float)src[((top + 1) * 64 + srcColumn) * 4] * frac + (float)src[(top * 64 + srcColumn) * 4] * (1.0f - frac);
+        const float c1 = (float)src[(top * 64 + srcColumn) * 4 + 1] * (1.0f - frac) + (float)src[((top + 1) * 64 + srcColumn) * 4 + 1] * frac;
+        const float c2 = (float)src[(top * 64 + srcColumn) * 4 + 2] * (1.0f - frac) + (float)src[((top + 1) * 64 + srcColumn) * 4 + 2] * frac;
+        dst[((255 - i) * 256 + column) * 4 + 0] = (unsigned char)SseTruncToInt(c0);
+        dst[((255 - i) * 256 + column) * 4 + 1] = (unsigned char)SseTruncToInt(c1);
+        dst[((255 - i) * 256 + column) * 4 + 2] = (unsigned char)SseTruncToInt(c2);
+        dst[((255 - i) * 256 + column) * 4 + 3] = alpha;
+    }
+}
 
 // @ 0x00fb7f00  bilinear sample of one column into a 256x256 RGBA tile (variant C)
 void __cdecl FUN_00fb7f00(unsigned char* dst, const unsigned char* src, int srcColumn, int column)

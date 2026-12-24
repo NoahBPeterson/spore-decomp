@@ -841,18 +841,21 @@ struct RefBlock {
   int mField0;
   int mField4;
   volatile long mRef;
+  void Release()
+  {
+    _InterlockedDecrement(&mRef);
+    if (_InterlockedExchangeAdd(&mRef, 0) < 1)
+      _InterlockedIncrement(&mRef);
+    else
+      _InterlockedExchangeAdd(&mRef, 0);
+  }
 };
 
 // @ 0x006fb040
 cPixelFragmentInfo::~cPixelFragmentInfo()
 {
-  RefBlock* r = (RefBlock*)mImage.p;
-  if (r != 0) {
-    _InterlockedDecrement(&r->mRef);
-    long after = _InterlockedExchangeAdd(&r->mRef, 0);
-    if (after < 1) _InterlockedIncrement(&r->mRef);
-    else _InterlockedExchangeAdd(&r->mRef, 0);
-  }
+  if (mImage.p != 0)
+    ((RefBlock*)mImage.p)->Release();
 }
 
 #pragma function(memset)

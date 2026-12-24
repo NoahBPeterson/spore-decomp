@@ -37,6 +37,7 @@
 //   0x0088c500  list<Font*>::erase(first, last)
 
 #include "types.h"
+#include "sse_helpers.h"
 
 #define WIN32 1
 #define NDEBUG 1
@@ -158,6 +159,66 @@ namespace RT
                 (mSmooth  == fd.mSmooth) &&
                 (_wcsicmp(mFamily, fd.mFamily) == 0) &&
                 (mEffect  == fd.mEffect);
+    }
+
+    struct TextStyle
+    {
+        wchar_t  mFamilyNameArray[8][32]; // +0x000
+        float    mfSize;                  // +0x200
+        int      mStyle;                  // +0x204
+        float    mfWeight;                // +0x208
+        int      mVariant;                // +0x20c
+        int      mPitch;                  // +0x210
+        int      mSmooth;                 // +0x214
+        char     mPad218[0x268 - 0x218];
+        float    mfStretch;               // +0x268
+    };
+
+    class FontServer
+    {
+    public:
+        int GetFontDescriptionScore(const FontDescription& fontDescription, const TextStyle& textStyle);
+    };
+
+    // How well a font fits the wanted style, 1000 at best. Retail compares only the first family name, with case.
+// @ 0x0088b9e0
+    int FontServer::GetFontDescriptionScore(const FontDescription& fontDescription, const TextStyle& textStyle)
+    {
+        int nScore = 1000;
+
+        if (wcscmp(fontDescription.mFamily, textStyle.mFamilyNameArray[0]) != 0)
+            nScore -= 100;
+
+        if (fontDescription.mfSize == 0.0f) // a scalable font: slightly worse than a bitmap font of the right size
+            nScore -= 10;
+        else
+            nScore += (int)(fabsf(textStyle.mfSize - fontDescription.mfSize) * -20.0f);
+
+        if (fontDescription.mStyle != textStyle.mStyle)
+        {
+            // 1 and 2 are italic and oblique, which can stand in for each other.
+            if (((fontDescription.mStyle == 2) || (fontDescription.mStyle == 1)) &&
+                ((textStyle.mStyle == 2) || (textStyle.mStyle == 1)))
+                nScore -= 20;
+            else
+                nScore -= 100;
+        }
+
+        nScore -= SseTruncToInt(fabsf(fontDescription.mfWeight - textStyle.mfWeight) * 0.25f);
+
+        if (fontDescription.mfStretch != textStyle.mfStretch)
+            nScore -= SseTruncToInt(20.0f + (float)(fabsf(fontDescription.mfStretch - textStyle.mfStretch) * 20.0f));
+
+        if (fontDescription.mPitch != textStyle.mPitch)
+            nScore -= 150;
+
+        if (fontDescription.mVariant != textStyle.mVariant)
+            nScore -= 50;
+
+        if (fontDescription.mSmooth != textStyle.mSmooth)
+            nScore -= 5;
+
+        return nScore;
     }
 
     class Font

@@ -1,3 +1,2 @@
 00695140  464  Parent::GetOrCreate complete (hashtable find, node create/name, two vector push_backs, insert, tag strings); register allocation and EH slot layout differ [equiv: FAIL only on call #9 third stack arg of 0x7c3990 = uninitialised high bytes of a reused arg slot in the original, callee ignores it]
-00695b40  162  complete: parent-child node link (find/create + serializer Execute); stack-frame slot and register allocation differ; flags /O2 /MD /Gy /EHsc /TP /GS- [equiv: WEAK]
 00695960  291  cVarListSerializer::GetFields complete; register assignment differs (this in esi, zero in ebx in the original) and loop induction anchors at info+0xc [equiv: PASS 274 valid, 83.8% coverage]

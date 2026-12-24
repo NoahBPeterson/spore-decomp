@@ -391,7 +391,6 @@ struct CS {
     bool      FUN_00c7e8f0(SP::cIObjectDatabaseOStream* s);
     bool      FUN_00c7e950(SP::cIObjectDatabaseIStream* s);
     bool      FUN_00c7e9b0(int msg, int unk);
-    CubeElem* FUN_00c7eaf0(float* p);
     void      FUN_00c7ecb0();
     void      FUN_00c7ed00(int* a, int* b);
     bool      FUN_00c7ee50();
@@ -1126,45 +1125,30 @@ void CS::FUN_00c7ead0(int* out)
 }
 
 // @ 0x00c7eaf0
-CubeElem* CS::FUN_00c7eaf0(float* p)
+SP::cCubeSimData& SP::cCubeSim::GetAt(cSPVector3 const& dir)
 {
-    float x = p[0];
-    volatile float ax = (float)fabs((double)x);
-    float y = p[1];
-    volatile float ay = (float)fabs((double)y);
-    float z = p[2];
-    volatile float az = (float)fabs((double)z);
-    int i7, i8, i9;
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            float t = y / x;
-            t = (t + 1.0f) * 2.0f;
-            i7 = (int)t;
-            t = z / ax;
-            t = (t + 1.0f) * 2.0f;
-            i8 = (int)t;
-            i9 = (x < 0.0f) ? 3 : 2;
-        } else {
-            float t = z / y;
-            t = (t + 1.0f) * 2.0f;
-            i7 = (int)t;
-            t = x / ay;
-            t = (t + 1.0f) * 2.0f;
-            i8 = (int)t;
-            i9 = (y < 0.0f) ? 5 : 4;
-        }
+    enum { kFaceSize = 4 };
+    float ax = fabsf(dir.x);
+    float ay = fabsf(dir.y);
+    float az = fabsf(dir.z);
+    const float half = kFaceSize * 0.5f;
+    int column, row, face;
+    if (az >= ax && az >= ay) {
+        column = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+        row = SseTruncToInt((dir.y / az + 1.0f) * half);
+        face = (dir.z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        column = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+        row = SseTruncToInt((dir.x / ay + 1.0f) * half);
+        face = (dir.y >= 0.0f) ? 4 : 5;
     } else {
-        float t = x / z;
-        t = (t + 1.0f) * 2.0f;
-        i7 = (int)t;
-        t = y / az;
-        t = (t + 1.0f) * 2.0f;
-        i8 = (int)t;
-        i9 = (z < 0.0f) ? 1 : 0;
+        column = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+        row = SseTruncToInt((dir.z / ax + 1.0f) * half);
+        face = (dir.x >= 0.0f) ? 2 : 3;
     }
-    if (i7 == 4) i7 = 3;
-    if (i8 == 4) i8 = 3;
-    return &mElems[i7 + (i8 + i9 * 4) * 4];
+    if (column == kFaceSize) column = kFaceSize - 1;
+    if (row == kFaceSize) row = kFaceSize - 1;
+    return mData[(face * kFaceSize + row) * kFaceSize + column];
 }
 
 // @ 0x00c7ecb0

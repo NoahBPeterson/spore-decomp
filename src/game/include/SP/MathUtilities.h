@@ -14,9 +14,14 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPBoundingBox.h"
 
+struct cSPQuaternion;
+struct cSPVector3;
+
 namespace SP {
 
-// 0x00698180: rotation taking direction `from` onto direction `to`.
+// 0x00698180: rotation taking direction `from` onto direction `to`. The by-value declaration is the definition; the second
+// one spells the hidden pointer out, for the callers that hold an rw quaternion.
+cSPQuaternion QuaternionFromDirections(const rw::math::fpu::Vector3Template<float, 0>& from, const rw::math::fpu::Vector3Template<float, 0>& to);
 rw::math::fpu::QuaternionTemplate<float, 0>* QuaternionFromDirections(rw::math::fpu::QuaternionTemplate<float, 0>* out,
                                                                       const rw::math::fpu::Vector3Template<float, 0>& from,
                                                                       const rw::math::fpu::Vector3Template<float, 0>& to);
@@ -39,18 +44,16 @@ float DistanceToLine(const rw::math::fpu::Vector3Template<float, 0>& point, cons
 // 0x00698ca0: as above, and which part of the segment is nearest in `outKind`.
 float DistanceToLine(const rw::math::fpu::Vector3Template<float, 0>& point, const rw::math::fpu::Vector3Template<float, 0>& lineStart,
                      const rw::math::fpu::Vector3Template<float, 0>& lineEnd, int& outKind);
-// 0x00698e00
-rw::math::fpu::Vector3Template<float, 0>* ClosestPointOnLine(rw::math::fpu::Vector3Template<float, 0>* out,
-                                                             const rw::math::fpu::Vector3Template<float, 0>& point,
-                                                             const rw::math::fpu::Vector3Template<float, 0>& lineStart,
-                                                             const rw::math::fpu::Vector3Template<float, 0>& lineEnd);
-// 0x00698fa0
-bool RayIntersectsCylinder(const rw::math::fpu::Vector3Template<float, 0>& origin, const rw::math::fpu::Vector3Template<float, 0>& dir,
+// 0x00698e00: the point of the segment nearest to `point`; declared by value, as in the development build.
+cSPVector3 ClosestPointOnLine(const rw::math::fpu::Vector3Template<float, 0>& point, const rw::math::fpu::Vector3Template<float, 0>& lineStart,
+                              const rw::math::fpu::Vector3Template<float, 0>& lineEnd);
+// 0x00698fa0: ray against the cylinder around the segment of length `height` from `base` along `axis`.
+bool RayIntersectsCylinder(const rw::math::fpu::Vector3Template<float, 0>& point, const rw::math::fpu::Vector3Template<float, 0>& dir,
                            const rw::math::fpu::Vector3Template<float, 0>& base, const rw::math::fpu::Vector3Template<float, 0>& axis,
-                           float radius, float height, float* outNear, float* outFar);
+                           float radius, float height, float* in, float* out);
 // 0x006994a0
 float AngleBetweenNormalizedVectors(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b,
-                                    const rw::math::fpu::Vector3Template<float, 0>& up);
+                                    const rw::math::fpu::Vector3Template<float, 0>& planeNormal);
 // 0x00699600: moves `from` toward `to` by at most `amount`.
 rw::math::fpu::Vector3Template<float, 0>* MoveTowardsVectorByAmount(rw::math::fpu::Vector3Template<float, 0>* out,
                                                                     const rw::math::fpu::Vector3Template<float, 0>& from,
@@ -70,6 +73,9 @@ bool PointInPolygon(const rw::math::fpu::Vector3Template<float, 0>* polygon, int
 bool LineIntersectsConvexPolygon(const rw::math::fpu::Vector3Template<float, 0>& start, const rw::math::fpu::Vector3Template<float, 0>& end,
                                  const rw::math::fpu::Vector3Template<float, 0>* polygon, int count,
                                  rw::math::fpu::Vector3Template<float, 0>& outStart, rw::math::fpu::Vector3Template<float, 0>& outEnd);
+// 0x0059c190: the rotation matrix of a unit quaternion.
+rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out,
+                                                                 const rw::math::fpu::QuaternionTemplate<float, 0>& q);
 // 0x0069b1c0: rotation taking direction `from` onto direction `to`.
 rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromDirections(rw::math::fpu::Matrix33Template<float, 0>* out,
                                                                  const rw::math::fpu::Vector3Template<float, 0>& from,

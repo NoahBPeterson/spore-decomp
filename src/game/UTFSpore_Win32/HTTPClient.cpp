@@ -2735,36 +2735,32 @@ bool HTTPClientImpl::RedirectJob(RetailJob* job)
 int HTTPClientImpl::DoJobFinalization(RetailWorkerThreadInfo* wti)
 {
     RetailJob* job = wti->mpCurrentJob;
-    RetailHTTPResponse* resp = reinterpret_cast<RetailHTTPResponse*>(job->mpResponse.mpObject);
-    RetailHTTPRequest* req = reinterpret_cast<RetailHTTPRequest*>(job->mpRequest.mpObject);
+    RetailHTTPRequest* req = job->Request();
+    RetailHTTPResponse* resp = job->Response();
     int code = resp->mnStatusCode;
-    int method = req->mMethod;
-
-    if (method == 1 || method == 6 || method == 7 || (method != 2 && method != 3 && method != 4 && method != 5)) {
-        job->mResult = (static_cast<unsigned>(code - 200) > 99) ? 9 : 0;
-        return 0;
-    }
-
-    if (static_cast<unsigned>(code - 200) <= 99) {
-        job->mResult = 0;
-        return 0;
-    }
-
-    if (method == 2 || method == 3) {
-        if (code <= 0x12f && RedirectJob(job))
-            return 1;
-        job->mResult = 9;
-        return 0;
-    }
-
-    if (static_cast<unsigned>(code - 300) <= 99 && method == 4) {
-        if (code <= 0x12f && RedirectJob(job))
-            return 1;
-        job->mResult = 9;
-        return 0;
-    }
-
-    job->mResult = (code == 0x191) ? 10 : 9;
+    int& method = req->mMethod;
+    if (method == 1 || method == 6 || method == 7)
+        job->mResult = ((unsigned)(code - 200) > 99) ? 9 : 0;
+    else if (method == 2 || method == 3) {
+        if ((unsigned)(code - 200) <= 99)
+            job->mResult = 0;
+        else if ((unsigned)(code - 300) <= 99) {
+            if (code <= 0x12f && RedirectJob(job))
+                return 1;
+            job->mResult = 9;
+        } else
+            job->mResult = (code == 0x191) ? 10 : 9;
+    } else if (method == 4 || method == 5) {
+        if ((unsigned)(code - 200) <= 99)
+            job->mResult = 0;
+        else if ((unsigned)(code - 300) <= 99 && method == 4) {
+            if (code <= 0x12f && RedirectJob(job))
+                return 1;
+            job->mResult = 9;
+        } else
+            job->mResult = (code == 0x191) ? 10 : 9;
+    } else
+        job->mResult = ((unsigned)(code - 200) > 99) ? 9 : 0;
     return 0;
 }
 

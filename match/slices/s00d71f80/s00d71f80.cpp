@@ -269,29 +269,87 @@ bool FUN_00d71f80(SP::cTribeMember* citizen, int, int, int, int, unsigned* out)
 //   state 0: pick a random world position, aim the citizen at it, advance to state 1.
 //   state 1: when the goal is reached, play the food-cry animation and advance to state 2.
 // =========================================================================================
-// @ 0x00d71fa0
-bool SP_FOOD_CRY_Tick(SP::cSPCreatureCitizen* citizen, int, int, int, int, uint32_t* state)
+struct Vec3_s00d7_1fa0 {
+    float x, y, z;
+    Vec3_s00d7_1fa0() {}
+    Vec3_s00d7_1fa0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+static inline Vec3_s00d7_1fa0 Normalize_s00d7_1fa0(const Vec3_s00d7_1fa0& v)
 {
-    if (*state == 0) {
-        SP::cTribe* tribe = citizen->GetTribe();
-        void* leader = tribe->mpLeader_260;
-        SP::cVt32* sp = (SP::cVt32*)((char*)leader + 0x34);
-        float angle = sp->GetFacingAngle();
-        SP::cSPVector3* dir = sp->AtAngle(0.0f, angle);
-        SP::cSPVector3 buf;
-        SP::PlanetModel()->MakeRandomWorldPosition(&buf, dir);
-        SP::cSPVector3* pos = ((SP::cLocomotiveObject*)((char*)citizen + 0xc0))->GetPosition();
-        SP::cSPVector3 diff(buf.x - pos->x, buf.y - pos->y, buf.z - pos->z);
-        float inv = 1.0f / sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z + kSqEps);
-        SP::cSPVector3 facing(inv * diff.x, inv * diff.y, inv * diff.z);
-        citizen->MoveToPointAndFacingAtSpeed(2, &buf, &facing, kZeroA, kZeroB);
-        *state = 1;
-    } else if (*state == 1) {
+    float square = v.y * v.y;
+    square += v.z * v.z;
+    square += v.x * v.x;
+    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    return Vec3_s00d7_1fa0(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+struct Planet_s00d7_1fa0 {
+    Vec3_s00d7_1fa0 MakeRandomWorldPosition(const Vec3_s00d7_1fa0& center, float minimum, float maximum);   // 0x00b81780
+};
+struct Spatial_s00d7_1fa0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual const Vec3_s00d7_1fa0& GetPosition();   // +0x2c
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual void Slot5c();
+    virtual void Slot60();
+    virtual void Slot64();
+    virtual void Slot68();
+    virtual void Slot6c();
+    virtual float GetRadius();         // +0x70
+};
+struct Hut_s00d7_1fa0 {
+    char pad00[0x34];
+    Spatial_s00d7_1fa0 mSpatial;               // +0x34
+};
+struct Tribe_s00d7_1fa0 {
+    char pad000[0x260];
+    Hut_s00d7_1fa0* mpHut;                     // +0x260
+};
+
+// @ 0x00d71fa0
+bool SP_FOOD_CRY_Tick(SP::cSPCreatureCitizen* pCitizen, int, int, int, int, uint32_t* state)
+{
+    SP::cSPCreatureCitizen* citizen = pCitizen;
+    switch (*state) {
+        case 0: {
+            Hut_s00d7_1fa0** ppHut = &((Tribe_s00d7_1fa0*)citizen->GetTribe())->mpHut;
+            Hut_s00d7_1fa0* pHut = *ppHut;
+            const Vec3_s00d7_1fa0 position = ((Planet_s00d7_1fa0*)SP::PlanetModel())->MakeRandomWorldPosition(pHut->mSpatial.GetPosition(), 0.0f, pHut->mSpatial.GetRadius());
+            const Vec3_s00d7_1fa0& from = ((Spatial_s00d7_1fa0*)((char*)citizen + 0xc0))->GetPosition();
+            Vec3_s00d7_1fa0 delta;
+            delta.x = position.x - from.x;
+            delta.y = position.y - from.y;
+            delta.z = position.z - from.z;
+            const Vec3_s00d7_1fa0 facing = Normalize_s00d7_1fa0(delta);
+            citizen->MoveToPointAndFacingAtSpeed(2, (SP::cSPVector3*)&position, (SP::cSPVector3*)&facing, kZeroA, kZeroB);
+            *state = 1;
+            break;
+        }
+        case 1:
         if (((SP::cLocomotiveObject*)((char*)citizen + 0xc0))->IsNearGoal()) {
             *state = 2;
             citizen->PlayAnimation(0x2fc3666, 1, 0xffffffff);
-            return true;
         }
+        break;
     }
     return true;
 }

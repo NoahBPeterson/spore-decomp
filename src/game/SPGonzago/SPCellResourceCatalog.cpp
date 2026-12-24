@@ -5,6 +5,11 @@
 #include "game/types.h"
 #include <intrin.h>
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/ResourceMan/Resource.h"
+#include "EA/ResourceMan/Manager.h"
+#include "SP/cResourceHandle.h"
+#include "SP/cTypeDef.h"
+#include "eastl/list.h"
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { ::EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
@@ -19,153 +24,134 @@ extern "C" void __cdecl FUN_00e84e40(const char* fmt, ...) throw(...);  // 0x00e
 struct list_00e823e0 { void clear_00e823e0(); };  // 0x00e823e0
 // ---- items of slice s00e819b0 end
 
-// Local views of the resource-manager interfaces used by the cell-resource loader.
-struct cCellResourceKey {
-    uint32_t mInstanceID;
-    uint32_t mGroupID;
-    uint32_t mTypeID;
-};
+// Payload view returned by the Cell resource interface.
 struct cCellResourceObject {
     uint8_t mPad00[0x14];
-    uint32_t mValue;                    // +0x14
-};
-struct cCellResource {
-    virtual void Slot00();
-    virtual void Slot04();
-    virtual void Slot08();
-    virtual cCellResourceObject* Cast(uint32_t typeID);   // +0x0c
-};
-struct cCellResourceManager {
-    virtual void Slot00();
-    virtual void Slot04();
-    virtual void Slot08();
-    virtual bool LoadResource(const cCellResourceKey* pKey, cCellResource** ppOut,
-                              int a, int b, int c, int d);  // +0x0c
-    virtual void Slot10();
-    virtual bool FindCachedResource(const cCellResourceKey* pKey, cCellResource** ppOut);   // +0x14
-    virtual void Slot18();
-    virtual bool GetResource(const cCellResourceKey* pKey, cCellResource** ppOut,
-                             int a, int b, int c, int d);   // +0x1c
-};
-struct cCellLoadRequest {
-    uint8_t mPad00[0x08];
-    uint32_t mGroupID;                  // +0x08
-    uint8_t mPad0c[0x14];
-    void (*mpCallback)(uint32_t);       // +0x20
+    void* mpData;                       // +0x14
 };
 
 // @ 0x00e82140
-bool SP_sCellResourceLoadFailure(int param_1, int* param_2)
+bool SP_sCellResourceLoadFailure(int typeAddress, int* resourceWords)
 {
-    cCellLoadRequest* pRequest = (cCellLoadRequest*)param_1;
-    cCellResource** ppResource = (cCellResource**)param_2;
-    cCellResourceKey key;
-    key.mInstanceID = 0x7a638526;
-    key.mGroupID = pRequest->mGroupID;
-    key.mTypeID = 0;
-    if (!((cCellResourceManager*)SP::ResourceManager())->GetResource(&key, ppResource, 0, 0, 0, 0))
+    SP::cTypeDef* type = reinterpret_cast<SP::cTypeDef*>(typeAddress);
+    EA::ResourceMan::Resource** resourceSlot =
+        reinterpret_cast<EA::ResourceMan::Resource**>(resourceWords);
+    EA::ResourceMan::Key key;
+    key.mInstance = 0x7a638526;
+    key.mType = type->type_hash;
+    key.mGroup = 0;
+    if (!SP::ResourceManager()->GetPrivateResource(key, resourceSlot, 0, 0, 0, 0))
         return false;
-    if (pRequest->mpCallback != 0) {
-        cCellResourceObject* pObject = *ppResource ? (*ppResource)->Cast(0x2269ed1) : 0;
-        pRequest->mpCallback(pObject->mValue);
+    if (type->postLoadFunction != 0) {
+        cCellResourceObject* object = *resourceSlot ?
+            static_cast<cCellResourceObject*>((*resourceSlot)->AsInterface(
+                static_cast<EA::COM::InterfaceId>(0x2269ed1))) : 0;
+        reinterpret_cast<void (*)(void*)>(type->postLoadFunction)(object->mpData);
     }
     return true;
 }
 
 // @ 0x00e821d0
-bool FUN_00e821d0(unsigned id, int param_2, int* param_3)
+bool FUN_00e821d0(unsigned id, int typeAddress, int* resourceWords)
 {
     if (id == 0 || id == 0xffffffff)
         return false;
-    cCellLoadRequest* pRequest = (cCellLoadRequest*)param_2;
-    cCellResource** ppResource = (cCellResource**)param_3;
-    cCellResourceKey key;
-    key.mInstanceID = id;
-    key.mGroupID = pRequest->mGroupID;
-    key.mTypeID = 0;
-    if (!((cCellResourceManager*)SP::ResourceManager())->FindCachedResource(&key, ppResource)) {
-        if (!((cCellResourceManager*)SP::ResourceManager())->LoadResource(&key, ppResource, 0, 0, 0, 0))
+    SP::cTypeDef* type = reinterpret_cast<SP::cTypeDef*>(typeAddress);
+    EA::ResourceMan::Resource** resourceSlot =
+        reinterpret_cast<EA::ResourceMan::Resource**>(resourceWords);
+    EA::ResourceMan::Key key;
+    key.mInstance = id;
+    key.mType = type->type_hash;
+    key.mGroup = 0;
+    if (!SP::ResourceManager()->GetLoadedResource(key, resourceSlot)) {
+        if (!SP::ResourceManager()->GetResource(key, resourceSlot, 0, 0, 0, 0))
             return false;
-        cCellResourceObject* pObject = *ppResource ? (*ppResource)->Cast(0x2269ed1) : 0;
-        if (pRequest->mpCallback != 0)
-            pRequest->mpCallback(pObject->mValue);
+        cCellResourceObject* object = *resourceSlot ?
+            static_cast<cCellResourceObject*>((*resourceSlot)->AsInterface(
+                static_cast<EA::COM::InterfaceId>(0x2269ed1))) : 0;
+        if (type->postLoadFunction != 0)
+            reinterpret_cast<void (*)(void*)>(type->postLoadFunction)(object->mpData);
     }
     return true;
 }
 
+typedef eastl::ListNode<SP::cResourceHandle> CellResourceNode;
+
 // @ 0x00e82280
 void FUN_00e82280()
 {
-    int* p = (int*)*gListSentinel;
-    if (p != gListSentinel) {
+    eastl::ListNodeBase* node = reinterpret_cast<eastl::ListNodeBase*>(*gListSentinel);
+    if (node != reinterpret_cast<eastl::ListNodeBase*>(gListSentinel)) {
         do {
-            int* q = (int*)p[4];
-            if (q != 0) {
-                p[4] = 0;
-                (*(void(__thiscall*)(void*))(*(void**)((char*)*q + 4)))(q);
-            }
-            p = (int*)*p;
+            CellResourceNode* entry = static_cast<CellResourceNode*>(node);
+            entry->mValue.pResource.Reset();
+            node = node->mpNext;
             _ReadWriteBarrier();
-        } while (p != gListSentinel);
+        } while (node != reinterpret_cast<eastl::ListNodeBase*>(gListSentinel));
     }
 }
 
 // @ 0x00e822c0
 namespace SP {
-void LoadResource(int* param_1)
+void LoadResource(cResourceHandle* handle)
 {
-    int* piVar2 = (int*)param_1[2];
-    int* piVar1 = param_1 + 2;
-    if (piVar2 != 0) {
-        *piVar1 = 0;
-        (*(void(__thiscall*)(void*))(*(void**)((char*)*piVar2 + 4)))(piVar2);
+    EA::ResourceMan::Resource* resource = handle->pResource.mpObject;
+    EA::ResourceMan::Resource** resourceSlot = &handle->pResource.mpObject;
+    if (resource != 0) {
+        *resourceSlot = 0;
+        resource->Release();
     }
-    char c = FUN_00e821d0((unsigned)*param_1, param_1[1], piVar1) ? 1 : 0;
-    if (c == 0) {
+    char loaded = FUN_00e821d0(handle->id, reinterpret_cast<int>(handle->pType),
+        reinterpret_cast<int*>(resourceSlot)) ? 1 : 0;
+    if (loaded == 0) {
         FUN_00e84e40("cannot load asset id:%s (0x%X), type:%s",
-                     DebugNameFromSPID(*param_1), *param_1, *(int*)param_1[1]);
-        int* piVar2b = (int*)*piVar1;
-        if (piVar2b != 0) {
-            *piVar1 = 0;
-            (*(void(__thiscall*)(void*))(*(void**)((char*)*piVar2b + 4)))(piVar2b);
+                     DebugNameFromSPID(handle->id), handle->id, handle->pType->name);
+        EA::ResourceMan::Resource* failedResource = *resourceSlot;
+        if (failedResource != 0) {
+            *resourceSlot = 0;
+            failedResource->Release();
         }
-        SP_sCellResourceLoadFailure(param_1[1], piVar1);
+        SP_sCellResourceLoadFailure(reinterpret_cast<int>(handle->pType),
+            reinterpret_cast<int*>(resourceSlot));
     }
 }
 }  // namespace SP
 
 // @ 0x00e82340
-int __stdcall FUN_00e82340(int* param_1)
+int __stdcall FUN_00e82340(int* handleWords)
 {
-    int iVar2 = (int)operator new[](0x18,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0, 0, 0, 0xd1);
-    if ((int*)(iVar2 + 8) != 0) {
-        *(int*)(iVar2 + 8) = *param_1;
-        *(int*)(iVar2 + 0xc) = param_1[1];
-        int* puVar1 = (int*)param_1[2];
-        *(int**)(iVar2 + 0x10) = puVar1;
-        if (puVar1 != 0)
-            (*(void(**)(void))(*puVar1))();
-        *(int*)(iVar2 + 0x14) = param_1[3];
+    CellResourceNode* node = static_cast<CellResourceNode*>(operator new[](sizeof(CellResourceNode), "Simulator", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1));
+    SP::cResourceHandle* value = &node->mValue;
+    if (value != 0) {
+        const SP::cResourceHandle* handle = reinterpret_cast<const SP::cResourceHandle*>(handleWords);
+        value->id = handle->id;
+        value->pType = handle->pType;
+        EA::ResourceMan::Resource* resource = handle->pResource.mpObject;
+        value->pResource.mpObject = resource;
+        if (resource != 0)
+            resource->AddRef();
+        value->referenceCount = handle->referenceCount;
     }
-    return iVar2;
+    return reinterpret_cast<int>(node);
 }
 
 // @ 0x00e823a0
-extern "C" int FUN_00e823a0_00e823a0(int param_1, int* param_2) throw(...)
+extern "C" void* FUN_00e823a0_00e823a0(void* handleAddress, void* retainedHandle) throw(...)
 {
-    *param_2 = param_1;
-    (*(int*)(param_1 + 0xc))++;
-    if (*(int*)(param_1 + 8) == 0)
-        SP::LoadResource((int*)param_1);
-    void* resource = *(void**)(param_1 + 8);
-    int value;
+    SP::cResourceHandle* handle = static_cast<SP::cResourceHandle*>(handleAddress);
+    *static_cast<void**>(retainedHandle) = handleAddress;
+    ++handle->referenceCount;
+    if (handle->pResource.mpObject == 0)
+        SP::LoadResource(handle);
+    EA::ResourceMan::Resource* resource = handle->pResource.mpObject;
+    cCellResourceObject* object;
     if (resource != 0)
-        value = ((int(__thiscall*)(void*,int))(*(void***)resource)[3])(resource, 0x2269ed1);
+        object = static_cast<cCellResourceObject*>(resource->AsInterface(
+            static_cast<EA::COM::InterfaceId>(0x2269ed1)));
     else
-        value = (int)resource;
-    return *(int*)(value + 0x14);
+        object = 0;
+    return object->mpData;
 }
 
 // @ 0x00e82420

@@ -7,6 +7,7 @@
 #include "rw/audio/core/System.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/Thread/Mutex.h"
+namespace s0112be40 { unsigned int audio_cmd_releaseVoices(void *); }
 namespace EA { namespace Thread { struct MutexParameters; } }
 namespace EA { namespace Thread {
 struct Mutex_s0092_15c0 {  // defined in UTFSpore_Win32/eathread_mutex.cpp
@@ -243,7 +244,6 @@ struct InitData
 extern System* g_audioSystem;   // @ 0x16e61a8
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-u32 audio_cmd_releaseVoices(void* cmd);  // 0x0112c5a0 (stays in the slice: not this object's)
 
 // @ 0x0112c690
 void System::updateVoices()
@@ -332,7 +332,7 @@ void System::shutdown()
     {
         u8* slot = (u8*)mpCmdBuffer + m_b4;
         m_b4 += 8;
-        *(void**)slot = (void*)&audio_cmd_releaseVoices;
+        *(void**)slot = (void*)&s0112be40::audio_cmd_releaseVoices;
         *(void**)(slot + 4) = this;
     }
     Unlock();

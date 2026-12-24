@@ -42,3 +42,4 @@
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?Fn8de1b0@@YAHH@Z  008de1b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?lookupFlags@SortedTable@@QAEHPAHPAI0@Z  008d47b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?lookup400@SortedTable@@QAEHPAHPAI@Z  008d4850  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?DoInsertValue@Vector16_8d4400@@QAEXPAUElem16_8d4400@@ABU2@@Z  008d4400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

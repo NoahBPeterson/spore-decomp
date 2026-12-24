@@ -59,6 +59,17 @@ extern T g_015829b8, g_015829f4, g_01582a30, g_01582a6c, g_01582aa8,
 #include "SP/LoadSaveHelp.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "Simulator/Serialization.h"
+#include "EA/Hash/HashString.h"
+class tHeldStim;
+bool AddAlphaFade(tHeldStim *, float);
+class tHeldStim;
+bool AddHeldObject(tHeldStim *);
+class tLoudnessStim;
+bool AddLoudness(tLoudnessStim *);
+class tLoudnessStim;
+bool RemoveLoudness(tLoudnessStim *);
+class tLoudnessStim;
+bool UpdateLoudness(tLoudnessStim *, float);
 struct StrBuf;
 struct Reader;
 struct WorldMap;
@@ -96,7 +107,6 @@ float g_positiveHalfPi = 0.0f;                             // 0x015a307c
 #pragma warning(disable: 4100)
 
 // FNV1_String8 (0x00932e80) and the atexit helper used by the lifted initializers.
-extern "C" int __cdecl FUN_00932e80(...);                      // 0x00932e80
 extern "C" int __cdecl FUN_011e07ef(...);                      // 0x011e07ef
 
 // Dynamic-initializer globals: named settings registered with FNV1_String8.
@@ -141,11 +151,6 @@ extern Attribute g_scenarioTerrainAttributes[4];           // 0x015a3a60
 
 // Stimulus callbacks and the stimulus objects they belong to.
 namespace SP {
-bool AddLoudness(void* stimulus);        // 0x00d85370
-bool RemoveLoudness(void* stimulus);     // 0x00d853b0
-bool UpdateLoudness(void* stimulus);     // 0x00d85400
-bool AddHeldObject(void* stimulus);      // 0x00d85480
-bool AddAlphaFade(void* stimulus);       // 0x00d854f0
 }
 
 // The four stimulus globals keep their public type cStimulus; the method at 0x00bc9e30 is
@@ -163,13 +168,13 @@ cStimulus g_heardSirenSongStimulus;               // 0x0169f178
 cStimulus g_wasMotherStimulus;                    // 0x0169f1bc
 
 // @ 0x01362760
-void FUN_01362760() { g_0169d578 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_01362760() { g_0169d578 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x01362780
-void FUN_01362780() { g_0169d57c = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_01362780() { g_0169d57c = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 // @ 0x01362940
-void FUN_01362940() { g_0169d5dc = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_01362940() { g_0169d5dc = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x01362960
-void FUN_01362960() { g_0169d5e0 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_01362960() { g_0169d5e0 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 
 // @ 0x01363fe0
 void FUN_01363fe0()
@@ -190,36 +195,36 @@ void FUN_01364240()
 }
 
 // @ 0x01364a00
-void FUN_01364a00() { g_0169e2dc = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_01364a00() { g_0169e2dc = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x01364a20
-void FUN_01364a20() { g_0169e2e0 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_01364a20() { g_0169e2e0 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 
 // @ 0x013674d0
 void init_169f0f0()
 {
     typedef void (__cdecl* ActionFn)(void*);
-    ((State44*)&g_loudnessStimulus)->SetupAction(kStimulusMaxRange, (unsigned int)SP::AddLoudness,
-                                   (ActionFn)SP::RemoveLoudness, (unsigned int)SP::UpdateLoudness,
+    ((State44*)&g_loudnessStimulus)->SetupAction(kStimulusMaxRange, (unsigned int)AddLoudness,
+                                   (ActionFn)RemoveLoudness, (unsigned int)UpdateLoudness,
                                    (unsigned int)"Loudness");
-    ((State44*)&g_heardRagingRoarStimulus)->SetupAction(kStimulusMaxRange, 0, (ActionFn)SP::AddHeldObject,
+    ((State44*)&g_heardRagingRoarStimulus)->SetupAction(kStimulusMaxRange, 0, (ActionFn)AddHeldObject,
                                           0, (unsigned int)"HeardRagingRoar");
-    ((State44*)&g_heardSirenSongStimulus)->SetupAction(kStimulusMaxRange, 0, (ActionFn)SP::AddHeldObject,
-                                         (unsigned int)SP::AddAlphaFade, (unsigned int)"HeardSirenSong");
+    ((State44*)&g_heardSirenSongStimulus)->SetupAction(kStimulusMaxRange, 0, (ActionFn)AddHeldObject,
+                                         (unsigned int)AddAlphaFade, (unsigned int)"HeardSirenSong");
     ((State44*)&g_wasMotherStimulus)->SetupAction(kStimulusMaxRange, 0, 0, 0, (unsigned int)"WasMother");
     atexit(&FUN_013c5790);
 }
 
 // @ 0x0136bb60
-void FUN_0136bb60() { g_016a0ca0 = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0136bb60() { g_016a0ca0 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0136bb80
-void FUN_0136bb80() { g_016a0ca4 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0136bb80() { g_016a0ca4 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 
 // @ 0x0136c330
 extern "C" void __cdecl FUN_0136c330(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0147d6e0), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_0147d6e0)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016a0e80 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a2ff8));
     *(int*)g_016a0e84 = (int)(t1004);
@@ -235,7 +240,7 @@ extern "C" void __cdecl FUN_0136c630(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0147d7f8), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_0147d7f8)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016a0f10 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a2ff8));
     *(int*)g_016a0f14 = (int)(t1004);
@@ -251,7 +256,7 @@ extern "C" void __cdecl FUN_0136c990(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0147d900), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_0147d900)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016a0fb0 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a2ff8));
     *(int*)g_016a0fb4 = (int)(t1004);
@@ -267,7 +272,7 @@ extern "C" void __cdecl FUN_0136c9e0(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0147d91c), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_0147d91c)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016a0fc0 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a2ff8));
     *(int*)g_016a0fc4 = (int)(t1004);
@@ -283,7 +288,7 @@ extern "C" void __cdecl FUN_0136ce20(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_0147da50), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_0147da50)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_016a1080 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_015a2ff8));
     *(int*)g_016a1084 = (int)(t1004);
@@ -305,30 +310,16 @@ void init_15a3078()
 // Rows name their own callback instance: retail's per-type instances are folded by the linker (ICF) and only
 // the offset getter is shared, so only it is kept in a register.
 void Row0_00c2e4e0();
-void Row0_00692fb0();
 void Row1_00b1fbf0();
-void Row2_00572810();
-void Row2_00572840();
 void Row2_00b1fbf0();
-void Row3_00572810();
-void Row3_00572840();
-void Row3_00693090();
-void Row3_00694f00();
 void Row3_00b1fbf0();
-void Row3_00675ca0();
-void Row4_00572810();
-void Row4_00572840();
-void Row4_00693090();
-void Row4_00694f00();
 void Row4_00b1fbf0();
-void Row4_00675ca0();
 void Row5_00c2e4e0();
-void Row5_00692fb0();
 
 // @ 0x0136d9c0
-void FUN_0136d9c0() { g_016a13fc = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0136d9c0() { g_016a13fc = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0136d9e0
-void FUN_0136d9e0() { g_016a1400 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0136d9e0() { g_016a1400 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 
 // @ 0x0136da30
 void init_15a38b8()
@@ -343,7 +334,7 @@ void init_15a38b8()
     a.mpFn24   = (void*)&FUN_00de6840;
     a.mpFn28   = (void*)&FUN_00de4c80;
     a.mpFn2c   = (void*)&Row0_00c2e4e0;
-    a.mpFn30   = (void*)&Row0_00692fb0;
+    a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00d011e0;
     a.mpFn38   = (void*)&FUN_00de70a0;
     a.mLocation = 0x254;
@@ -368,8 +359,8 @@ void init_15a38b8()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&Row2_00572810;
-    a.mpFn28   = (void*)&Row2_00572840;
+    a.mpFn24   = (void*)&Simulator::ReadInt32;
+    a.mpFn28   = (void*)&WriteUint32Value;
     a.mpFn2c   = (void*)&ParseLong;
     a.mpFn30   = (void*)&FormatUInt32;
     a.mpFn34   = (void*)&Row2_00b1fbf0;
@@ -382,12 +373,12 @@ void init_15a38b8()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&Row3_00572810;
-    a.mpFn28   = (void*)&Row3_00572840;
-    a.mpFn2c   = (void*)&Row3_00693090;
-    a.mpFn30   = (void*)&Row3_00694f00;
+    a.mpFn24   = (void*)&Simulator::ReadInt32;
+    a.mpFn28   = (void*)&WriteUint32Value;
+    a.mpFn2c   = (void*)&ParseULong;
+    a.mpFn30   = (void*)&FormatInt32;
     a.mpFn34   = (void*)&Row3_00b1fbf0;
-    a.mpFn38   = (void*)&Row3_00675ca0;
+    a.mpFn38   = (void*)&Simulator::ToXmlUint32;
     a.mLocation = 0x1f8;
     g_spaceGameDataAttributes[3] = a;
 
@@ -396,12 +387,12 @@ void init_15a38b8()
     a.mZero18  = 0;
     a.mZero1c  = 0;
     a.mpFn20   = (void*)&Info_AddOffset;
-    a.mpFn24   = (void*)&Row4_00572810;
-    a.mpFn28   = (void*)&Row4_00572840;
-    a.mpFn2c   = (void*)&Row4_00693090;
-    a.mpFn30   = (void*)&Row4_00694f00;
+    a.mpFn24   = (void*)&Simulator::ReadInt32;
+    a.mpFn28   = (void*)&WriteUint32Value;
+    a.mpFn2c   = (void*)&ParseULong;
+    a.mpFn30   = (void*)&FormatInt32;
     a.mpFn34   = (void*)&Row4_00b1fbf0;
-    a.mpFn38   = (void*)&Row4_00675ca0;
+    a.mpFn38   = (void*)&Simulator::ToXmlUint32;
     a.mLocation = 0x1fc;
     g_spaceGameDataAttributes[4] = a;
 
@@ -413,7 +404,7 @@ void init_15a38b8()
     a.mpFn24   = (void*)&FUN_00de4d10;
     a.mpFn28   = (void*)&FUN_00de4d50;
     a.mpFn2c   = (void*)&Row5_00c2e4e0;
-    a.mpFn30   = (void*)&Row5_00692fb0;
+    a.mpFn30   = (void*)&ClearBuffer;
     a.mpFn34   = (void*)&FUN_00de46a0;
     a.mpFn38   = (void*)&Simulator::ToXmlObjectPtr;
     a.mLocation = 0x3c;
@@ -485,9 +476,9 @@ void init_15a3a60()
 }
 
 // @ 0x0136e530
-void FUN_0136e530() { g_016a15ec = FUN_00932e80("editor_sym_snap", 0x811c9dc5, 1); }
+void FUN_0136e530() { g_016a15ec = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x0136e550
-void FUN_0136e550() { g_016a15f0 = FUN_00932e80("editor_sym_unsnap", 0x811c9dc5, 1); }
+void FUN_0136e550() { g_016a15f0 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
 
 // globals this file uses, with the values the game starts with
 T g_015829b8;  // 0x015829b8

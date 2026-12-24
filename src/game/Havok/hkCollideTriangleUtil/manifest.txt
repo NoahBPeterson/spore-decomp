@@ -1,0 +1,2 @@
+../src/game/Havok/hkCollideTriangleUtil.cpp  ?closestPointLineSeg@hkCollideTriangleUtil_s0110_5630@@SAHABVhkVector4@@00AAUClosestPointLineSegResult@1@@Z  01105c30  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/hkCollideTriangleUtil.cpp  ?setupPointTriangleDistanceCache@hkCollideTriangleUtil_s0110_5630@@SAXPBVhkVector4@@AAUPointTriangleDistanceCache@1@@Z  01105e90  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

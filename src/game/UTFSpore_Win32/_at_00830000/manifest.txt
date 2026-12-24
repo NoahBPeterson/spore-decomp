@@ -12,7 +12,7 @@
 ../src/game/UTFSpore_Win32/_at_00830000.cpp  ?Dtor@TextZoomName@@QAEXXZ  00834160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00830000.cpp  ?FUN_00834560@@YA_NPAX0H@Z  00834560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00830000.cpp  ?SetActive@TextZoomName@@QAEXD@Z  00834660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00830000.cpp  ?StartFade@ZoomText@port_00834730@@QAEXPAUWindow_s00834730@2@MMI@Z  00834730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00830000.cpp  ?StartFade@ZoomText@port_00834730@@QAEXPAVIRefCount@COM@EA@@MMI@Z  00834730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00830000.cpp  ?Anim2@TextZoomName@@QAEXHMM@Z  008347f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00830000.cpp  ?Tick@TextZoomName@@QAEXD@Z  00834930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00830000.cpp  ?HandleMessage@TextZoomMsg@@QAE_NHPAX@Z  00834990  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

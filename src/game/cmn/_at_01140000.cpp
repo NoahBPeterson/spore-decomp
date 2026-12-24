@@ -12,11 +12,11 @@ extern "C" void* g_16e7c78;   // 0x016e7c78, g_voiceSlots in cmn/sst.cpp; retail
 #include <xmmintrin.h>
 #include <math.h>
 #include "sse_helpers.h"
+#include "rw/audio/core/System.h"
+void GrowScratch(void **, int *, int, int);
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 namespace rw { namespace audio { namespace core {
-struct System {  // defined in cmn/system.cpp
-    void Free(void*, EA::Allocator::ICoreAllocator*);  // 0x0112c850
-}; } } }
+ } } }
 
 // unnamed retail callees and globals (address in the comment)
 extern unsigned char g_16e7c1c;   // 0x16e7c1c
@@ -40,7 +40,7 @@ int   __cdecl Sub_1156800(void);                        // 0x1156800
 void FUN_01140930(int a, int val);
 void SNDPLATFORM_highpass(int a, int val);
 int  F_01140b20(int a, int val);
-float F_01140190(unsigned char* p);
+double F_01140190(unsigned char* p);
 struct SndDecoder {
     char         pad0[0x04];
     unsigned char* src;    // +0x04
@@ -664,30 +664,38 @@ char* F_01140110(char* p, unsigned tag, int n)
     return 0;
 }
 
+extern "C" double g_15bfe78;   // 0x015bfe78, +infinity
+// The SANE 80-bit extended format read as a double (Apple's ConvertFromIeeeExtended).
+#define UnsignedToFloat(u) (((double)((long)(u - 2147483647L - 1))) + 2147483648.0)
+
 // @ 0x01140190
-float F_01140190(unsigned char* p)
+double F_01140190(unsigned char* p)
 {
-    unsigned int hi = (((unsigned)(signed char)p[0] & 0x7f) << 8) | p[1];
-    int mid = (int)(((unsigned)p[2] << 24) | ((unsigned)p[3] << 16) | ((unsigned)p[4] << 8) | p[5]);
-    int lo  = (int)(((unsigned)p[6] << 24) | ((unsigned)p[7] << 16) | ((unsigned)p[8] << 8) | p[9]);
-    double res;
-    if (hi == 0) {
-        if (mid == 0 && lo == 0) {
-            res = 0.0;
-            goto sign;
+    const char* bytes = (const char*)p;
+    double f;
+    int expon = ((bytes[0] & 0x7f) << 8) | (bytes[1] & 0xff);
+    unsigned long hiMant = ((unsigned long)(bytes[2] & 0xff) << 24) | ((unsigned long)(bytes[3] & 0xff) << 16)
+                         | ((unsigned long)(bytes[4] & 0xff) << 8) | ((unsigned long)(bytes[5] & 0xff));
+    unsigned long loMant = ((unsigned long)(bytes[6] & 0xff) << 24) | ((unsigned long)(bytes[7] & 0xff) << 16)
+                         | ((unsigned long)(bytes[8] & 0xff) << 8) | ((unsigned long)(bytes[9] & 0xff));
+
+    do {
+        if (expon == 0) {
+            if (hiMant == 0 && loMant == 0) {
+                f = 0;
+                break;
+            }
+        } else if (expon == 0x7fff) {
+            f = g_15bfe78;
+            break;
         }
-    } else if (hi == 0x7fff) {
-        res = Ad(0x15bfe78);
-        goto sign;
-    }
-    {
-        double a = ldexp((double)(int)((unsigned)mid + 0x80000000u) + 2147483648.0, (int)hi - 0x401e);
-        double b = ldexp((double)(int)((unsigned)lo + 0x80000000u) + 2147483648.0, (int)hi - 0x403e);
-        res = a + b;
-    }
-sign:
-    if (p[0] & 0x80) res = -res;
-    return (float)res;
+        expon -= 16383;
+        f = ldexp(UnsignedToFloat(hiMant), expon -= 31);
+        f += ldexp(UnsignedToFloat(loMant), expon -= 32);
+    } while (false);
+    if (bytes[0] & 0x80)
+        return -f;
+    return f;
 }
 
 // @ 0x01140290
@@ -1311,8 +1319,7 @@ int EALayer3Core_s01149f70::SelectPath(EALayer3Core_s01149f70* self, int param_2
 
 // ---- items of slice s01148d60 begin
 extern void* vtbl_014ce514; // 0x14ce514
-struct System_s01148d60 { void Free(void* p, int flags); }; // 0x112c850
-extern System_s01148d60* g_pSystem_s01148d60; // 0x16e61a8
+extern rw::audio::core::System* g_pSystem_s01148d60; // 0x16e61a8
 struct CMpegBase_s01148d60 {
     void** mpVtbl; char mPad04[0x48 - 4]; void* mpPolySynthHistory;
     static void operator delete(void* p); // 0xf47380
@@ -1333,8 +1340,7 @@ void* CMpegBase_s01148d60::FUN_01148d60(unsigned int flags)
 // ---- items of slice s01148050 begin
 #include <string.h>
 extern "C" void _ReadWriteBarrier(void);
-struct System_s01148050 { void* Alloc(unsigned int size, const char* name, unsigned int align, unsigned int flags); void Free(void*, unsigned); };
-extern System_s01148050* g_pSystem_s01148050; // 0x16e61a8
+extern rw::audio::core::System* g_pSystem_s01148050; // 0x16e61a8
 extern const short g_bitRateTable_s01148050[];          // 0x14ce430
 extern const unsigned short g_sampFreqTable_s01148050[];// 0x14ce43c
 extern float g_16e8280_s01148050[32];                   // 0x16e8280
@@ -2597,7 +2603,6 @@ extern "C" void FUN_011443b0(Layer3Decoder_s011443b0* self, int gr, float xr[2][
 // ---- items of slice s01140b70 begin (stand-ins named by address where the file already has another type)
 extern "C" void _ReadWriteBarrier(void);
 extern "C" void* FUN_01132300(int);                          // 0x1132300
-extern "C" void  __cdecl FUN_01158b10(...);                  // 0x1158b10
 extern "C" void  FUN_01157430(void*);                        // 0x1157430
 extern "C" void  FUN_01157410(void*);                        // 0x1157410
 extern "C" void  FUN_011741b0(void*);                        // 0x11741b0
@@ -2647,13 +2652,7 @@ struct Codec {
     void FUN_01157410();                           // 0x1157410
     void FUN_01157430();                           // 0x1157430
 };
-class System {
-public:
-    unsigned char pad00[0x14];
-    void* Alloc(int size, const char* name, int align, int flags); // 0x112c820
-    void  Free(void* p, int flags);                                // 0x112c850
-};
-extern "C" System* g_system;          // 0x16e61a8
+extern "C" rw::audio::core::System* g_system;          // 0x16e61a8
 struct MethodHolder_s01141740 { void FUN_011e6cd0(int a); }; // 0x11e6cd0
 struct PopNode_s01141200 { PopNode_s01141200* next; PopNode_s01141200* prev; };
 struct PopList_s01141200 { PopNode_s01141200* head; PopNode_s01141200* tail; int count; };
@@ -2685,22 +2684,21 @@ extern "C" int* FUN_01141200(int* list)
 }
 
 // @ 0x01141270
-extern "C" void* FUN_01141270(unsigned int param_1)
+struct SndNode_01141270 { SndNode_01141270* mpNext; int m4; int m8; volatile unsigned int mHandle; };
+struct SndOwner_01141270 { char pad[0x114]; SndNode_01141270* mpHead; };
+extern "C" void* FUN_01141270(unsigned int handle)
 {
-    if ((int)param_1 < 0)
+    if ((int)handle < 0)
         return 0;
-    int o = (int)FUN_01132300(param_1 & 0xff);
+    SndOwner_01141270* o = (SndOwner_01141270*)FUN_01132300(handle & 0xff);
     if (o == 0)
         return 0;
-    int p = *(int*)((char*)o + 0x114);
-    if (p != 0) {
-        while (*(unsigned int*)((char*)p + 0xc) != param_1) {
-            p = *(int*)p;
-            if (p == 0)
-                break;
-        }
+    SndNode_01141270* p;
+    for (p = o->mpHead; p != 0; p = p->mpNext) {
+        if (p->mHandle == handle)
+            break;
     }
-    return (void*)p;
+    return p;
 }
 
 // @ 0x011416b0
@@ -2772,7 +2770,7 @@ extern "C" int FUN_01141780(SndFilter_s01141780* f, int n, int unused, int buf)
                 if (f->b34 == 2) {
                     int c = (unsigned int)dec->w0c + cnt;
                     if (dec->f08 < c)
-                        FUN_01158b10(&dec->f04, &dec->f08, c, 4);
+                        GrowScratch((void **)&dec->f04, &dec->f08, c, 4);
                 }
             } else if (f->b34 < 3) {
                 FUN_011e0744((void*)(buf + base * 4),
@@ -2895,7 +2893,7 @@ extern "C" int __cdecl FUN_01141a90(int a4, Il2cP_s01141a90 p_s)
                     t1019 = (int)(((int)(*(unsigned short*)((char*)(t1017) + 12))) + t34);
                     t1020 = (int)(t1017 + (int)8);
                     if (t1019 > (int)*(int*)((char*)(t1017) + 8)) {
-                        FUN_01158b10((unsigned int)(((int)(t1017 + (int)4))), (unsigned int)(t1020), (unsigned int)(t1019), (unsigned int)((int)4));
+                        GrowScratch((void **)((unsigned int)(((int)(t1017 + (int)4)))), (int *)((unsigned int)(t1020)), (unsigned int)(t1019), (unsigned int)((int)4));
                     }
                 }
                 (*(int*)&v_l8[0]) = (int)(t33);
@@ -3286,12 +3284,12 @@ void cLightFilter_s0114f870::F900(void* param_1, float param_2)
     }
     float t = tanf(param_2 * 3.1415927f);
     float t2 = t * t;
-    float d = 1.0f / ((t * 1.414f + t2) + 1.0f);
-    p[6] = d * t2;
-    p[8] = d * t2;
-    p[7] = (d * t2) * 2.0f;
-    p[4] = ((t2 - 1.0f) * d) * 2.0f;
-    p[5] = ((1.0f - t * 1.414f) + t2) * d;
+    float den = (t * 1.414f + t2) + 1.0f;
+    p[6] = t2 / den;
+    p[7] = 2.0f * t2 / den;
+    p[8] = t2 / den;
+    p[4] = 2.0f * (t2 - 1.0f) / den;
+    p[5] = ((1.0f - t * 1.414f) + t2) / den;
 }
 
 // @ 0x0114ffd0
@@ -3310,14 +3308,14 @@ void cLightFilter_s0114f870::FFD0(float* p, float param_2, float param_3)
     float t = tanf(param_2 * 3.1415927f);
     float t2 = t * t;
     float t14 = t * 1.414f;
-    float d = 1.0f / ((t14 + t2) + 1.0f);
+    float den = (t14 + t2) + 1.0f;
     float f7 = t2 * param_3;
     float f2 = sqrtf(param_3 + param_3) * t;
-    p[2] = ((f2 + f7) + 1.0f) * d;
-    p[3] = ((f7 - 1.0f) * d) * 2.0f;
-    p[4] = ((1.0f - f2) + f7) * d;
-    p[0] = ((t2 - 1.0f) * d) * 2.0f;
-    p[1] = ((1.0f - t14) + t2) * d;
+    p[2] = ((f2 + f7) + 1.0f) / den;
+    p[3] = 2.0f * (f7 - 1.0f) / den;
+    p[4] = ((1.0f - f2) + f7) / den;
+    p[0] = 2.0f * (t2 - 1.0f) / den;
+    p[1] = ((1.0f - t14) + t2) / den;
 }
 // ---- items of slice s0114f870 end
 
@@ -4480,12 +4478,7 @@ namespace rw {
 namespace audio {
 namespace core {
 
-class System_s0114cb60 { public:
-    char** mpObjectTable; // +0x00
-    void* Alloc(u32 size, const char* tag, int flags, int align); // thiscall on the singleton
-    void  Free(void* p, int flags);
-};
-extern System_s0114cb60* g_pSystem_s0114cb60; // DAT_016e61a8
+extern rw::audio::core::System* g_pSystem_s0114cb60; // DAT_016e61a8
 
 class SubMix_s0114cb60 { public:
     char pad0[0x8C];
@@ -4821,7 +4814,7 @@ void* AllPassFilterReset(AllPassFilter* self); // 0x00c2e4e0
 
 class ReverbModel1_s0114cb60 { public:
     char pad0[4];             // +0x00 vtable
-    System_s0114cb60* mpSystem; // +0x04
+    rw::audio::core::System* mpSystem; // +0x04
     char pad8[0x21 - 0x8];
     u8   mbChannelCount;      // +0x21 reverb mode
     char pad22[0x28 - 0x22];

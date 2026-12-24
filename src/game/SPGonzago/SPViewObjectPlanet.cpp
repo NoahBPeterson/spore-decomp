@@ -11,6 +11,7 @@
 #include "SP/cIPropertyManager.h"
 #include "SP/cPropertyList.h"
 #include "SP/SPEditorManipulationUtilities.h"
+#include "EA/Swarm/cIEffectsManager.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cModelInstance;
 struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
@@ -267,21 +268,6 @@ struct RefPtr_s00e9_7bf0
     ~RefPtr_s00e9_7bf0() { if (mp) mp->Release(); }
     void Reset() { cIVisualEffect_s00e9_7bf0* old = mp; if (old) { mp = 0; old->Release(); } }
 };
-struct cEffectsManager
-{
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-    virtual void v10();
-    virtual bool CreateEffect(uint32_t id, int flags, cIVisualEffect_s00e9_7bf0** out);    // +0x2c
-};
 struct cEffectsWorld
 {
 virtual void v0();
@@ -404,7 +390,6 @@ void  __cdecl Matrix3FromQuaternion(Matrix33* out, const float* q);   // 0x0059c
 extern "C" void  __cdecl ScaleMat(cTransform* t, const Matrix33* m) throw(...);        // 0x0073a850 (name guessed)
 extern "C" void  __cdecl CopyPtrs_0042f530(cIVisualEffect_s00e9_7bf0** first, cIVisualEffect_s00e9_7bf0** last, cIVisualEffect_s00e9_7bf0** dest) throw(...);   // 0x0042f530 (name guessed)
 int   __cdecl GetUniverseContext_s00e9_7bf0();                                   // 0x01021080
-cEffectsManager* __cdecl GetEffectsManager();                         // 0x0067ddd0
 struct cAvatarHolder { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
 virtual void v5();
 virtual void v6();
@@ -875,8 +860,8 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
         bool have = mSelectedEffect.mp != 0;
         if (!have)
         {
-            cEffectsManager* em = GetEffectsManager();
-            if (em->CreateEffect(0x69244d69, 0, ((cIVisualEffect_s00e9_7bf0**)((AutoRefCount*)&mSelectedEffect)->AsPPTypeParam())))
+            EA::Swarm::cIEffectsManager* em = SP::EffectsManager();
+            if (em->CreateVisualEffect(0x69244d69, 0, (EA::Swarm::cIVisualEffect **)(((cIVisualEffect_s00e9_7bf0**)((AutoRefCount*)&mSelectedEffect)->AsPPTypeParam()))))
                 mSelectedEffect.mp->Start(0);
             have = mSelectedEffect.mp != 0;
         }

@@ -35,6 +35,9 @@ extern "C" void* __cdecl GetSpaceEconomyTuning() throw(...);               // SP
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+struct cEntryList_s00c87c00;
+struct cWriteStream_s00c87c00;
+void * WriteEntryList(cWriteStream_s00c87c00 &, cEntryList_s00c87c00 &);
 struct FieldVec;
 struct O_00c70110;
 struct Triple_004e19a0;
@@ -273,7 +276,6 @@ struct cEventLog {
 };
 struct cVecElem { u8 pad00[0x1c]; u32 m1c; u32 m20; };
 struct cVec { u8 pad00[0x0c]; cVecElem* mpElems; void resize(u32 n); };  // IntVector
-struct cSimGame { void* FUN_01005180(u32 n); };                     // 0x01005180
 struct cToolSetObj { };                     // 0x00c70110
 struct cObj508 {
 virtual void a00();
@@ -446,7 +448,6 @@ class cSpaceInventoryItem;
 struct RawPtrVec;
 extern "C" bool WriteSingleItem(void* pStream, cSpaceInventoryItem** ppItem) throw(...);  // 0x00c87090
 bool WriteItemList(void* pStream, RawPtrVec* pItems);                // 0x00c875f0
-void FUN_00c87c00();
 void FUN_00c87f80();
 void FUN_00c95780();
 void FUN_00ff3cf0();
@@ -570,6 +571,16 @@ extern "C" void __fastcall FUN_00ff3df0(Inv* ecx_this) throw(...)
     }
 }
 
+// drops the held tool instance, clearing the slot before its Release (+0x08) runs
+inline void ReleaseTool(ToolObj*& tool)
+{
+    if (tool != 0) {
+        ToolObj* const old = tool;
+        tool = 0;
+        ((void(__thiscall*)(void*))(*(void***)old)[0x08 / 4])(old);
+    }
+}
+
 // @ 0x00ff3e80
 void __fastcall FUN_00ff3e80(Inv* ecx_this)
 {
@@ -585,11 +596,8 @@ void __fastcall FUN_00ff3e80(Inv* ecx_this)
     if (ecx_this->m8c != 0) {
         MsgServer* ms = (MsgServer*)SP::MessageServer();
         ((void(__thiscall*)(void*, u32, void*, int))(*(void***)ms)[0x14 / 4])(ms, 0x61dae65, ecx_this->m8c, 0);
-        ToolObj* q = ecx_this->m8c;
-        if (q != 0) {
-            ecx_this->m8c = 0;
-            ((void(__thiscall*)(void*))(*(void***)q)[0x08 / 4])(q);
-        }
+        ToolObj* const q = ecx_this->m8c;
+        ReleaseTool(ecx_this->m8c);
         ((ToolMgr*)SP::ToolManager())->Remove(q);
         q->mb28 = 0;
     }
@@ -846,7 +854,7 @@ void cSPPlayerInventory::FUN_00ff45e0(cFillEntry* entry)
         g_16e0d08->m14 = local;
         ((cEventLog*)SP::EventLog())->PostFeedbackEvent(0x15e1a624, 0x131a9f54, 0, 0, 1, 0);
     }
-    cVec* vec = (cVec*)((cSimGame*)SpaceGameGet())->FUN_01005180(0xf);
+    cVec* vec = (cVec*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->f5180(0xf);
     vec->resize(9);
     vec->mpElems->m1c = (u32)entry->m0;
     vec->mpElems->m20 = 0;
@@ -1315,7 +1323,7 @@ void PropTableInit_99700()
     d.name = "mUnlockableTools"; d.hash = 0x3851188u;
     d.f18 = 0; d.f1c = 0;
     d.f20 = (void*)&Info_AddOffset; d.f24 = (void*)&FUN_00c87f80;
-    d.f28 = (void*)&FUN_00c87c00; d.f2c = (void*)&NoOp;
+    d.f28 = (void*)&WriteEntryList; d.f2c = (void*)&NoOp;
     d.f30 = (void*)&ClearBuffer; d.f34 = (void*)&WriteItemList;
     d.f38 = (void*)&FUN_00c6c390;
     d.offset = 0x4cu;

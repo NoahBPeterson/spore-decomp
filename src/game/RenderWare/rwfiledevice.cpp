@@ -9,6 +9,10 @@ extern "C" char g_14529a8[];
 #include "types.h"
 #include <intrin.h>
 #include <stddef.h>
+char * StringCopy(char *, char const *);
+int StringCompareNoCase(char const *, char const *);
+int StringLength(char const *);
+char * StringFindChar(char const *, char);
 
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -118,11 +122,6 @@ struct RefCountedHead { void Init(); };                      // 0x011ec800
 u32   RefCounted_tag(void);                                  // 0x011ec820
 u32   FUN_011ebd30(void);                                    // drive-letter enumeration
 u32   FUN_011e58f0(void);                                    // global filesys context accessor
-u32   FUN_011e8bd0(void* a, void* b);                        // 0x011e8bd0
-char* FUN_011e8c60(const char* s, int c);                    // 0x011e8c60  strchr
-u32   FUN_011e8c40(const char* s);                           // 0x011e8c40  string length
-void  FUN_011e8b20(char* dst, const char* src);
-void  StringCopy(void* dst, const void* src);                // 0x011e8b20              // 0x011e8b20  StringCopy
 void  StringnCopy(void* dst, const void* src, u32 n);        // 0x011eba20
 void  memset16(void* dst, int n);                            // 0x011ea8f0
 
@@ -142,6 +141,10 @@ struct RequestChain
 	RequestChain() : m_head(0), m_tail(0), m_count(0) {}
 	~RequestChain() throw()
 	{
+		Clear();
+	}
+	__forceinline void Clear()
+	{
 		for (RequestLink* link = m_head; link;)
 		{
 			RequestLink* const next = link->m_next;
@@ -154,6 +157,26 @@ struct RequestChain
 		m_head = 0;
 		m_count = 0;
 	}
+};
+// The allocator's free request: zero-initialised, then the object to free is set.
+struct RwFsFreeRequest_11e5d30 {
+    void* mpObject;
+    u32   mArg1;
+    u32   mArg2;
+    u32   mArg3;
+};
+
+struct RwFsAllocator_11e5d30 {
+    virtual void v00();
+    virtual void v04();
+    virtual void Free(RwFsFreeRequest_11e5d30* request);   // +0x08
+    void FreeObject(void* object)
+    {
+        RwFsFreeRequest_11e5d30 request;
+        memset(&request, 0, sizeof(request));
+        request.mpObject = object;
+        Free(&request);
+    }
 };
 // The object at +0x120: releasing it goes through the third virtual function.
 struct StreamContext { virtual void v00(); virtual void v04(); virtual void Release() throw(); };
@@ -186,6 +209,29 @@ struct StreamSubObject {
     StreamSubObject(void* context, unsigned int flags);
     ~StreamSubObject() throw();
     static void* operator new(unsigned int size) { return StreamImpl_new(size); }
+    static __forceinline void operator delete(void* object)
+    {
+        ((RwFsAllocator_11e5d30*)g_rwFsAllocator)->FreeObject(object);
+    }
+};
+
+// The file system root: the devices it owns hang off the chain at +0.
+struct FileSystemRoot
+{
+    RequestChain m_devices;           // +0x00
+    int          m_0c;
+    void*        m_10;
+    void* volatile m_buffer14;          // +0x14
+    int          m_18;
+    int          m_1c;
+    void* volatile m_buffer20;          // +0x20
+    void*        m_24;
+    __forceinline void Destroy()
+    {
+        m_10 = 0;
+        m_24 = 0;
+        m_devices.Clear();
+    }
 };
 
 struct FileStreamList {
@@ -231,7 +277,7 @@ void ArenaPathHolder::Split(const char* path)
 {
     FUN_011ea8f0(base, baseLen);
     FUN_011ea8f0(pieces, count * 8);
-    FUN_011e8b20(base, path);
+    StringCopy(base, path);
     char* it = base;
     char* hold;
     unsigned i = 0;
@@ -239,7 +285,7 @@ void ArenaPathHolder::Split(const char* path)
         hold = it;
         if (it == 0)
             break;
-        it = FUN_011e8c60(it, ';');
+        it = StringFindChar(it, ';');
         if (it != 0) {
             char c = it[-1];
             *it = 0;
@@ -252,7 +298,7 @@ void ArenaPathHolder::Split(const char* path)
         ++i;
     }
     char* end = (char*)pieces[i - 1].start;
-    end = end + FUN_011e8c40(end);
+    end = end + StringLength(end);
     if (end[-1] == '/' || end[-1] == '\\')
         end[-1] = 0;
 }
@@ -266,67 +312,26 @@ void __stdcall rw_stream_push(void* allocator, void* flags)
 }
 
 // ===========================================================================
-// 0x011e5a10 -- filesys_init: query the allocator for the two path buffers,
-// allocate the 0x130-byte NullFileDriver stream, then enumerate drive roots.
+// 0x011e5a10 -- filesys_init (name kept from the symbol table; retail is the teardown):
+// free the two buffers, unlink and delete every device, then clear the root.
 // ===========================================================================
 // @ 0x011e5a10
 void __fastcall filesys_init(void* self)
 {
-    void* impl = (void*)ld32(self, 0x20);
-    struct { void* p; u32 n; u32 a; u32 b; } req;
-    req.p = impl;
-    req.n = 4;
-    req.a = 0;
-    req.b = 1;
-    u32* alloc = (u32*)g_rwFsAllocator;
-    void* out = 0;
-    ((void(*)(void*, void*, u32))(*(void***)alloc)[1])(&out, &req, 0);
-    st32(self, 0x14, ld32(&out, 0));
-
-    u32 bytes = ld32(self, 0x1c) << 3;
-    struct { u32 n; u32 a; u32 b; u32 c; } req2;
-    req2.n = 4;
-    req2.a = 0;
-    req2.b = 1;
-    req2.c = 0;
-    out = (void*)bytes;
-    ((void(*)(void*, void*, u32))(*(void***)alloc)[1])(&out, &req2, 0);
-    st32(self, 0x20, ld32(&out, 0));
-
-    u32 nDrive = FUN_011ebd30();
-    void* drv = StreamImpl_new(0x130);
-    drv = drv ? (void*)0 : 0;
-    (void)drv;
-    // (the real code constructs a NullFileDriver here; kept as a plain alloc + link)
-    void* node = StreamImpl_new(0x130);
-    void* stream = (void*)g_rwFsStream;
-    void* tail = (void*)ld32(stream, 4);
-    node = (void*)ld32(&node, 0);        // default ctor returns `this`
-    st32(stream, 4, (u32)node);
-    st32(stream, 8, ld32(stream, 8) + 1);
-    if (tail == 0)
-        st32(stream, 0, (u32)node);
-    else
-        st32(tail, 0, (u32)node);
-    st32(self, 0x10, (u32)node);
-
-    for (u32 i = 0; (i32)i < (i32)nDrive; i++) {
-        void* dn = StreamImpl_new(0x130);
-        dn = (void*)ld32(&dn, 0);
-        void* s2 = (void*)g_rwFsStream;
-        void* t2 = (void*)ld32(s2, 4);
-        st32(dn, 0, 0);
-        st32(s2, 4, (u32)dn);
-        st32(s2, 8, ld32(s2, 8) + 1);
-        if (t2 == 0)
-            st32(s2, 0, (u32)dn);
-        else
-            st32(t2, 0, (u32)dn);
+    FileSystemRoot* root = (FileSystemRoot*)self;
+    ((RwFsAllocator_11e5d30*)g_rwFsAllocator)->FreeObject(root->m_buffer20);
+    void* buffer = root->m_buffer14;
+    root->m_buffer20 = 0;
+    ((RwFsAllocator_11e5d30*)g_rwFsAllocator)->FreeObject(buffer);
+    root->m_buffer14 = 0;
+    StreamSubObject* device = (StreamSubObject*)root->m_devices.m_head;
+    while (device)
+    {
+        if (((RequestList*)g_rwFsStream)->unlink(device, 0))
+            delete device;
+        device = (StreamSubObject*)root->m_devices.m_head;
     }
-
-    char cwd[0x200];
-    cwd[0] = 0;
-    ArenaPathHolder_Split(cwd);
+    root->Destroy();
 }
 
 // ===========================================================================
@@ -395,28 +400,6 @@ void __fastcall filesys_reset(void* self)
     cwd[0] = 0;
     ArenaPathHolder_Split(cwd);
 }
-
-// Declarations the functions below use (from _at_011e0000.cpp).
-// The allocator's free request: zero-initialised, then the object to free is set.
-struct RwFsFreeRequest_11e5d30 {
-    void* mpObject;
-    u32   mArg1;
-    u32   mArg2;
-    u32   mArg3;
-};
-
-struct RwFsAllocator_11e5d30 {
-    virtual void v00();
-    virtual void v04();
-    virtual void Free(RwFsFreeRequest_11e5d30* request);   // +0x08
-    void FreeObject(void* object)
-    {
-        RwFsFreeRequest_11e5d30 request;
-        memset(&request, 0, sizeof(request));
-        request.mpObject = object;
-        Free(&request);
-    }
-};
 
 // @ 0x011e5cd0
 void* filesys_create(void* desc)
@@ -599,7 +582,7 @@ extern "C" void* __cdecl FUN_011e5ff0(const char* a4, int a8)
     int t1052;
     int t1053;
     t1002 = (int)a4;
-    t1004 = (int)FUN_011e8c60((const char*)t1002, 58);
+    t1004 = (int)StringFindChar((const char*)t1002, 58);
     t1007 = (int)(t1004);
     if (t1007 != (int)0) {
         t1008 = (int)((int)&v_l16);
@@ -616,7 +599,7 @@ extern "C" void* __cdecl FUN_011e5ff0(const char* a4, int a8)
                 if (t1022 != (int)0) {
                     t1023 = (int)((int)&v_l16);
                     t1024 = (int)(t1022 + (int)4);
-                    t1025 = (int)FUN_011e8bd0((void*)t1024, (void*)t1023);
+                    t1025 = (int)StringCompareNoCase((const char *)((void*)t1024), (const char *)((void*)t1023));
                     if (t1025 == (int)0) {
                         t1032 = (int)(t1021);
                         return (void*)(t1032);

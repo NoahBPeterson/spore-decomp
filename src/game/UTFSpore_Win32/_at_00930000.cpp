@@ -428,10 +428,16 @@ namespace EA {
 namespace EA {
 // @ 0x0093df20
 Variant_s0093_d740* Variant_s0093_d740::SetBool(const unsigned char* p) {
-    VAR_PRELUDE(2, 1)
+    if (mFlags & 4) {
+        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_154eb48)(1, this, 0, 0, 0, 0);
+        if ((mFlags & 2) == 0) { mTypeId = 0; mFlags = 0; }
+    }
+    if ((mFlags & 2) && mTypeId != 2) { Construct(2, 0, p, 1, 1); return this; }
+    unsigned short f = mFlags & 2;
     unsigned char v = *p;
-    mFlags = f; mTypeId = 2;
     *(unsigned char*)&value0 = v;
+    mTypeId = 2;
+    mFlags = f;
     return this;
 }
 }
@@ -1907,11 +1913,16 @@ Variant_s0093_d740* Variant_s0093_d740::SetPtr(const unsigned short* p)
 namespace EA {
 Variant_s0093_d740* Variant_s0093_d740::SetDouble(const double* p)
 {
-    VAR_PRELUDE(0xe, 8)
+    if (mFlags & 4) {
+        ((void(__cdecl*)(int, Variant_s0093_d740*, int, int, int, int))g_154eb48)(1, this, 0, 0, 0, 0);
+        if ((mFlags & 2) == 0) { mTypeId = 0; mFlags = 0; }
+    }
+    if ((mFlags & 2) && mTypeId != 0xe) { Construct(0xe, 0, p, 8, 1); return this; }
+    const unsigned short f = mFlags & 2;
     double v = *p;
+    mTypeId = 0xe;
     mFlags = f;
     *(double*)&value0 = v;
-    mTypeId = 0xe;
     return this;
 }
 }  // namespace EA
@@ -1924,32 +1935,64 @@ HashTableIter HashTable::Find(const void* key)
     return pNode ? HashTableIter(pNode, mpBuckets + n) : HashTableIter(mpBuckets + mnBucketCount);
 }
 
+// eastl::hash_map keyed by an id and a 16-bit part; the nodes of HashTable (above)
+struct ShortKeyValue {
+    unsigned int   mId;         // +0x00
+    unsigned short mPart;       // +0x04
+    unsigned int   mValue;      // +0x08
+};
+struct ShortKeyNode : ShortKeyValue {
+    ShortKeyNode* mpNext;       // +0x0c
+};
+struct ShortKeyInsertResult {   // eastl::pair<iterator, bool>
+    ShortKeyNode*  mpNode;
+    ShortKeyNode** mpBucket;
+    bool           mInserted;
+    ShortKeyInsertResult(ShortKeyNode* pNode, ShortKeyNode** pBucket, bool inserted) : mpNode(pNode), mpBucket(pBucket), mInserted(inserted) {}
+};
+struct ShortKeyTable {
+    unsigned int  mpad00;                // +0x00
+    ShortKeyNode** mpBucketArray;        // +0x04
+    unsigned int  mnBucketCount;         // +0x08
+    unsigned int  mnElementCount;        // +0x0c
+    EA::HashRehashPolicy mRehashPolicy;  // +0x10
+    static unsigned int Hash(const ShortKeyValue& k) { return (unsigned int)k.mPart + k.mId; }
+    static bool Equal(const ShortKeyValue& a, const ShortKeyValue& b) { return a.mId == b.mId && a.mPart == b.mPart; }
+    static ShortKeyNode* AllocateNode(const ShortKeyValue& value)
+    {
+        ShortKeyNode* const pNode = (ShortKeyNode*)operator new[](sizeof(ShortKeyNode), g_13f2150, 0, 0, kEastlAllocFile, 0xd1);
+        if (pNode)
+            *(ShortKeyValue*)pNode = value;
+        pNode->mpNext = 0;
+        return pNode;
+    }
+    ShortKeyInsertResult Insert(const ShortKeyValue& value, HashTrueType);   // 0x0093e470
+};
+
 // @ 0x0093e470
-void HashTable::Insert(HashInsertResult* out, int* key, HashTrueType)
+ShortKeyInsertResult ShortKeyTable::Insert(const ShortKeyValue& value, HashTrueType)
 {
-    unsigned int hash = (unsigned int)key[0] + (unsigned int)*(unsigned short*)((char*)key + 4);
-    unsigned int n = hash % mnBucketCount;
-    int* node = DoFindNode((int*)mpBuckets[n], key);
-    if (node != 0) {
-        out->mpNode = node;
-        out->mInserted = false;
-        out->mpBucket = mpBuckets + n;
-        return;
+    const unsigned int c = Hash(value);
+    unsigned int n = c % mnBucketCount;
+    ShortKeyNode* pNode = mpBucketArray[n];
+    ShortKeyNode** pBucket = mpBucketArray + n;
+    for (; pNode; pNode = pNode->mpNext) {
+        if (Equal(value, *pNode))
+            break;
     }
-    HashRehashResult rehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
-    int* fresh = (int*)operator new[](0x10, g_13f2150, 0, 0, kEastlAllocFile, 0xd1);
-    if (fresh) { fresh[0] = key[0]; fresh[1] = key[1]; fresh[2] = key[2]; }
-    fresh[3] = 0;
-    if (rehash.first) {
-        n = hash % rehash.second;
-        Rehash(rehash.second);
+    if (pNode == 0) {
+        const HashRehashResult rehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+        ShortKeyNode* const pNodeNew = AllocateNode(value);
+        if (rehash.first) {
+            n = c % rehash.second;
+            ((HashTable*)this)->Rehash(rehash.second);
+        }
+        pNodeNew->mpNext = mpBucketArray[n];
+        mpBucketArray[n] = pNodeNew;
+        ++mnElementCount;
+        return ShortKeyInsertResult(pNodeNew, mpBucketArray + n, true);
     }
-    fresh[3] = (int)mpBuckets[n];
-    mpBuckets[n] = (unsigned int)fresh;
-    ++mnElementCount;
-    out->mpNode = fresh;
-    out->mInserted = true;
-    out->mpBucket = mpBuckets + n;
+    return ShortKeyInsertResult(pNode, pBucket, false);
 }
 
 // @ 0x0093e5f0

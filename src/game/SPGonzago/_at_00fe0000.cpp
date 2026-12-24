@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13eb394[];
 extern "C" char g_13eb938[];
+extern "C" char g_1494390[];
 extern "C" char g_14943c0[];
 extern "C" char g_14943d0[];
 extern "C" char g_14948a4[];
@@ -12,6 +13,7 @@ char gBrushVarListTable[0xec];
 
 #include "sse_helpers.h"
 #include "game/types.h"
+#include "eastl/map.h"
 #include "SP/cISerializableObject.h"
 #include "SP/cIObjectDatabaseOStream.h"
 #include "SP/cPropertyList.h"
@@ -205,18 +207,22 @@ struct Vec {                    // eastl vector header
     void*    mCapacity;         // +0x08
     uint32_t mPad0c;            // +0x0c
     uint32_t mPad10;            // +0x10
+    Vec() : mBegin(0), mEnd(0), mCapacity(0) {}
 };
 struct Rbtree {                 // eastl set header
-    uint32_t mField00;          // +0x00
-    void*    mNode;             // +0x04  (self-referential anchor)
-    void*    mNode2;            // +0x08
-    void*    mRoot;             // +0x0c
-    union {
-        uint32_t mSize;         // +0x10
-        uint8_t  mSizeByte;     // +0x10
-    };
-    uint32_t mField14;          // +0x14
-    uint32_t mField18;          // +0x18
+    int  mCompare;                      // +0x00
+    eastl::rbtree_node_base mAnchor;    // +0x04
+    uint32_t mnSize;                    // +0x14
+    uint32_t mAllocator;                // +0x18
+    Rbtree() : mAnchor() { reset(); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
 };
 struct cCachedEventData {
     void*    mpVtbl;            // +0x00
@@ -523,7 +529,7 @@ struct Brush_s00fe_8630 {
     char __thiscall ReadBrush(void* stream);   // 0x00fe8880
     void __thiscall DeriveFields();            // 0x00fe8450
 };
-int f8380(float* value, const Brush_s00fe_8630* p, float p1, float p2);   // 0x00fe8380
+static bool f8380(float* value, const Brush* p, float p1, float p2);   // 0x00fe8380
 struct VarListSerializer {               // 0x00a14 bytes
     char mData[0xa14];
     void __thiscall ctor(void* owner, int id, int tag);   // 0x00692f90
@@ -782,76 +788,18 @@ bool FUN_00fe3b90(tBadgeVec* pBadges)
 
 // @ 0x00fe68a0
 cCachedEventData::cCachedEventData()
+    : mpVtbl((void*)g_1494390)
+    , mHandler(0)
+    , mArg08(0)
+    , mArg0c(0)
+    , mArg10(0)
+    , mArg14(0)
+    , mBioProtectedPlanetCount(0)
+    , mLoyaltyBoostedPlanetCount(0)
 {
-    mpVtbl  = (void*)0x1494390;
-    mHandler = 0;
-    mArg08 = 0;
-    mArg0c = 0;
-    mArg10 = 0;
-    mArg14 = 0;
-
-    mPlayerAllyColonyPlanets.mBegin = 0;
-    mPlayerAllyColonyPlanets.mEnd = 0;
-    mPlayerAllyColonyPlanets.mCapacity = 0;
-
-    mColonizedPlanetList.mBegin = 0;
-    mColonizedPlanetList.mEnd = 0;
-    mColonizedPlanetList.mCapacity = 0;
-
-    mGrobPlanetList.mBegin = 0;
-    mGrobPlanetList.mEnd = 0;
-    mGrobPlanetList.mCapacity = 0;
-
-    mHomeworldStarsList.mBegin = 0;
-    mHomeworldStarsList.mEnd = 0;
-    mHomeworldStarsList.mCapacity = 0;
-
-    mNearbyEmpireStars.mBegin = 0;
-    mNearbyEmpireStars.mEnd = 0;
-    mNearbyEmpireStars.mCapacity = 0;
-
-    mNearbyKnownEmpireStars.mBegin = 0;
-    mNearbyKnownEmpireStars.mEnd = 0;
-    mNearbyKnownEmpireStars.mCapacity = 0;
-
-    mNearbyEmpires.mNode2 = 0;
-    mNearbyEmpires.mRoot = 0;
-    mNearbyEmpires.mSize = 0;
-    mNearbyEmpires.mRoot = 0;
-    mNearbyEmpires.mSizeByte = 0;
-    mNearbyEmpires.mField14 = 0;
-    mNearbyEmpires.mNode = &mNearbyEmpires.mNode;
-    mNearbyEmpires.mNode2 = &mNearbyEmpires.mNode;
-
-    mLocalEmpires.mNode2 = 0;
-    mLocalEmpires.mRoot = 0;
-    mLocalEmpires.mSize = 0;
-    mLocalEmpires.mRoot = 0;
-    mLocalEmpires.mSizeByte = 0;
-    mLocalEmpires.mField14 = 0;
-    mLocalEmpires.mNode = &mLocalEmpires.mNode;
-    mLocalEmpires.mNode2 = &mLocalEmpires.mNode;
-
-    mActiveEmpires.mRoot = 0;
-    mActiveEmpires.mSize = 0;
-    mActiveEmpires.mNode = &mActiveEmpires.mNode;
-    mActiveEmpires.mNode2 = &mActiveEmpires.mNode;
-    mActiveEmpires.mRoot = 0;
-    mActiveEmpires.mSizeByte = 0;
-    mActiveEmpires.mField14 = 0;
-
-    mInactivePlayers.mNode2 = 0;
-    mInactivePlayers.mSize = 0;
-    mInactivePlayers.mField14 = 0;
-    mInactivePlayers.mNode = &mInactivePlayers.mNode;
-    mInactivePlayers.mNode2 = &mInactivePlayers.mNode;
-    mInactivePlayers.mSize = 0;
-    mInactivePlayers.mSizeByte = 0;
-    mInactivePlayers.mField18 = 0;
-
-    ((MC*)this)->f_00d01790(0xa);
-    ((MC*)&mPlayerAllyColonyPlanets)->f_00d01790(0x14);
-    ((MC*)&mHomeworldStarsList)->f_00d01790(0x352);
+    ((MC*)&mColonizedPlanetList)->f_00d01790(10);
+    ((MC*)&mPlayerAllyColonyPlanets)->f_00d01790(20);
+    ((MC*)&mHomeworldStarsList)->f_00d01790(850);
 }
 
 struct MsgSrv_7210 {
@@ -1376,44 +1324,49 @@ char CBr::f7e60(unsigned p2, void** msg)
 }
 
 // @ 0x00fe8260
-float f8260(const Brush* p, float p1, float p2, float p3)
+static NOINLINE float f8260(const Brush* p, float p1, float p2, float p3)
 {
-    float sa = sinf(p1);
-    float ca = cosf(p1);
     float sb = sinf(p2);
     float cb = cosf(p2);
+    float sa = sinf(p1);
+    float ca = cosf(p1);
 
-    float t1 = sqrtf((DAT_01485720 - p->f3c) /
-                     (DAT_01485720 - (p->f3c * cb) * cb)) * p->f24;
+    float t1 = sqrtf((1.0f - p->f3c) /
+                     (1.0f - (p->f3c * cb) * cb)) * p->f24;
+    float t2 = sqrtf((1.0f - p->f3c) /
+                     (1.0f - (p->f3c * ca) * ca)) * p->f24;
     float x1 = t1 * sb;
-    float t2 = sqrtf((DAT_01485720 - p->f3c) /
-                     (DAT_01485720 - (p->f3c * ca) * ca)) * p->f24;
     float x2 = t2 * sa;
+    float y1 = t1 * cb;
+    float y2 = t2 * ca;
 
-    float d = (t2 * ca) * x1 - (t1 * cb) * x2;
+    float d = y2 * x1 - y1 * x2;
 
     float a = ((p->f28 - p->f30) * (ca * sa - cb * sb) +
                (p->f28 + p->f30) * (p1 - p2)) * DAT_013eb8a0;
-    float b = ((x2 - x1) * p->f34 + d) * DAT_01471064;
+    float b = y2 * x1 - y1 * x2 + (x2 - x1) * p->f34;
 
-    return (fabsf(a) - fabsf(d) * DAT_01471064) + fabsf(b) -
+    return (fabsf(a) - fabsf(d) * DAT_01471064) + fabsf(b) * DAT_01471064 -
            (p->f40 / p->f20) * fabsf(p3);
 }
 
 // @ 0x00fe8380
-int f8380(float* value, const Brush* p, float p1, float p2)
+static NOINLINE bool f8380(float* value, const Brush* p, float p1, float p2)
 {
+    float eps = 0.001f;
     for (int i = 0; i < 10; i++) {
-        float delta = (p2 < 0.0f) ? DAT_013ef56c : DAT_013f9428;
+        float delta = eps;
+        if (p2 < 0.0f)
+            delta = DAT_013ef56c;
         float v = *value;
         float f1 = f8260(p, v, p1, p2);
         float f2 = f8260(p, v + delta, p1, p2);
         float step = f1 / ((f2 - f1) / delta);
         *value = v - step;
-        if (fabsf(step) < DAT_013f89bc)
-            return 1;
+        if (fabsf(step) < 1e-05f)
+            return true;
     }
-    return 0;
+    return false;
 }
 
 typedef rw::math::fpu::Vector3Template<float, 0> VectorBase;
@@ -1494,7 +1447,7 @@ float* Brush_f8780(float* out, const float* src, const float* add, Brush_s00fe_8
     diff[1] = src[1] - add[1];
     diff[2] = src[2] - add[2];
     float t = Brush_f8630(self, diff);
-    if (f8380(&t, self, angle, 0)) {
+    if (f8380(&t, (const Brush*)self, angle, 0)) {
         float tmp[3];
         Brush_f86d0(self, t, tmp);
         out[0] = tmp[0] + add[0];
@@ -1548,14 +1501,12 @@ void Brush_f88d0(Brush_s00fe_8630* self, SpVectorV3* out, int count)
     }
 }
 
+inline bool IsGrowthMode(int mode) { if (mode == 1) return true; if (mode == 2) return true; return false; }
 // @ 0x00fe8990
 bool GrowthState::ShouldGrow()
 {
     TriggerMgr* mgr = (TriggerMgr*)GetTriggerMgr();
-    int mode = mgr->mode;
-    if (mode == 1)
-        return true;
-    if (mode == 2)
+    if (IsGrowthMode(mgr->mode))
         return true;
     bool result;
     if (b48 != 0 || b49 != 0) {

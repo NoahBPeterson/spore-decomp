@@ -58,3 +58,8 @@
 ../src/game/Swarm/_at_00a70000.cpp  @FUN_00a7f2e0@16  00a7f2e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7fd60@@YAXPAXPAI@Z  00a7fd60  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?PolarAnglesFromVector@Swarm@EA@@YAXABV?$Vector3Template@M$0A@@fpu@math@rw@@PAM1@Z  00a78fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?AccumulateForce@cRWState@Swarm@EA@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a79300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?cTransform_RotateVector@@YIXPAUcTransform@Swarm@EA@@HPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a7d6b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?cTransform_FixPoint@Swarm@EA@@YIXPAUcTransform@12@HABV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a72bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?cTransform_InverseRotate@@YIXPAUcTransform@Swarm@EA@@HPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a7ca50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?ProjectPoint@@YG_NMPAXPAUVector3_s00a7d8a0@@1PAUcPlane_s00a7e080@@0@Z  00a7e080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

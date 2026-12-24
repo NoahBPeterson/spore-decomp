@@ -1,8 +1,6 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEditors/SPUIAssetBrowser.cpp  ?Fn990@HubD@@QAEXXZ  00644990  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?FindOrInsert@GridVec@@QAEPAUEntry14@@ABUKey12@@@Z  00648ce0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?Launch@@YAXIII@Z  0064bc50  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/SPEditors/SPUIAssetBrowser.cpp  ?Fn_260@Browser@@QAEXXZ  00645260  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  ?HandleMessage@cSPUIAssetBrowser_s0064_acd0@@QAEXPAUMsg@@@Z  0064b6b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetBrowser.cpp  _CloneModelAsset@24  00646370  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPUIAssetBrowser.cpp  ?sub_64c400@@YIXPAUcSPUIAssetBrowserLayout@@HH@Z  0064c400  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPUIAssetBrowser.cpp  ?Update@cSPUIAssetBrowser_s0064_9f60@@QAEXXZ  0064ab20  /O2 /MD /Gy /TP /Isrc/game/include

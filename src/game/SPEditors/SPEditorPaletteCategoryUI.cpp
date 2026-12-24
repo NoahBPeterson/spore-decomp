@@ -2381,7 +2381,8 @@ void cSPPaletteCategoryUI_s005c_3cb0::SetSelectedPack(uint32_t packID)
   const int newIndex = GetChunkIndexForPackID(packID);
   mCurrentPackID = packID;
   if (newIndex >= 0 && newIndex < (int)mPackButtons.size()) {
-    if (mPackButtons.NotEmpty()) {
+    const bool& hasButtons = mPackButtons.size() > 0;
+    if (hasButtons) {
       if (oldIndex != -1)
         mPackButtons[oldIndex]->SetState(4, false);
       mPackButtons[newIndex]->SetState(4, true);

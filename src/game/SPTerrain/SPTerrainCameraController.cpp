@@ -101,16 +101,25 @@ struct Spring1f {
 };
 }
 using SP::Spring1f;
+struct SpringVec3 {
+  float x, y, z;
+  SpringVec3() {}
+  SpringVec3(const SpringVec3& o) : x(o.x), y(o.y), z(o.z) {}
+  bool operator==(const SpringVec3& o) const { return x == o.x && y == o.y && z == o.z; }
+  bool operator!=(const SpringVec3& o) const { return !(*this == o); }
+};
+// A three-float spring: its position history, target and rates.
 struct Spring3f {
-  u8  mb0, mb1;
+  bool mb0, mb1;
   char pad2[2];
   float m4, m8;
-  float m0c, m10, m14;
-  float m18, m1c, m20;
-  float m24, m28, m2c;
-  float m30, m34, m38;
-  float m3c, m40, m44, m48, m4c, m50;
-  void Set(float* v, bool force);
+  SpringVec3 m0c;   // +0x0c
+  SpringVec3 m18;   // +0x18
+  SpringVec3 m24;   // +0x24
+  SpringVec3 m30;   // +0x30 the target
+  SpringVec3 m3c;   // +0x3c
+  SpringVec3 m48;   // +0x48
+  void Set(const SpringVec3& v, bool force);
 };
 // ---- items of slice s00b0f270 end
 
@@ -675,28 +684,26 @@ void SP::Spring1f::Set(const float& v, bool force)
 }
 
 // @ 0x00b0fae0
-void Spring3f::Set(float* v, bool force)
+// Sets the spring's target. With `force` every position jumps there and the rates are zeroed.
+void Spring3f::Set(const SpringVec3& v, bool force)
 {
-  unsigned int* s = (unsigned int*)v;
   if (force) {
-    const float zero = 0.0f;
-    *(unsigned int*)&m30 = s[0]; *(unsigned int*)&m34 = s[1]; *(unsigned int*)&m38 = s[2];
-    *(unsigned int*)&m24 = s[0]; *(unsigned int*)&m28 = s[1]; *(unsigned int*)&m2c = s[2];
-    *(unsigned int*)&m18 = s[0]; *(unsigned int*)&m1c = s[1]; *(unsigned int*)&m20 = s[2];
-    *(unsigned int*)&m0c = s[0]; *(unsigned int*)&m10 = s[1]; *(unsigned int*)&m14 = s[2];
-    m3c = v[0] * zero;
-    m40 = v[1] * zero;
-    m44 = v[2] * zero;
-    *(unsigned int*)&m48 = *(unsigned int*)&m3c;
-    *(unsigned int*)&m4c = *(unsigned int*)&m40;
-    *(unsigned int*)&m50 = *(unsigned int*)&m44;
-    mb0 = 0; mb1 = 0;
-    return;
-  }
-  if (v[0] != m30 || v[1] != m34 || v[2] != m38) {
-    *(unsigned int*)&m0c = *(unsigned int*)&m18; *(unsigned int*)&m10 = *(unsigned int*)&m1c; *(unsigned int*)&m14 = *(unsigned int*)&m20;
-    *(unsigned int*)&m30 = s[0]; *(unsigned int*)&m34 = s[1]; *(unsigned int*)&m38 = s[2];
-    mb0 = 1;
+    m30 = v;
+    m24 = v;
+    m18 = v;
+    m0c = v;
+    const SpringVec3 scaled = v;
+    m3c.x = scaled.x * 0.0f;
+    m3c.y = scaled.y * 0.0f;
+    m3c.z = scaled.z * 0.0f;
+    SpringVec3& last = m48;     // through a reference retail reads each word back before it stores it
+    last = m3c;
+    mb0 = false;
+    mb1 = false;
+  } else if (v != m30) {
+    m0c = m18;
+    m30 = v;
+    mb0 = true;
   }
 }
 

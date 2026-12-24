@@ -2446,3 +2446,6 @@ void cAppStateManagerUpdate(void* self)
 
 // globals this file uses, with the values the game starts with
 char gEmptyStringObj[4];  // 0x013ec47c
+
+// @ 0x01216400 __unwindfunclet$?OnRegister@cTransitionCommand@@QAEXPAX0@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007e1b60)

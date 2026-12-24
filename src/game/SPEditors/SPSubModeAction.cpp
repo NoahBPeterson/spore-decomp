@@ -32,6 +32,7 @@
 #include "SP/Accessor.h"
 #include "SP/EditorAccessors.h"
 #include "SP/cSPUIAssetBrowser.h"
+#include "nSPCreatureAnim/RetailCreatureEffects.h"
 namespace SP { class cAnimatingCreature_s0059_c4c0; }
 namespace SP { class cSPEditorAnimatedCreatureData_s0059_c4c0; }
 namespace nSPCreatureAnim { struct CreatureEffect; }
@@ -49,11 +50,6 @@ namespace SP {
 struct cSPPlayModeUI_s0063_54c0 {  // defined in SPEditors/SPPlayModeUI.cpp
     void SetEnableTakePictureButton(bool);  // 0x00635600
     void SetEnableRecordMovieButton(bool);  // 0x00635680
-}; }
-namespace nSPCreatureAnim {
-struct RetailCreatureInstanceData {  // defined in SPCreatureAnim/creature_spore.cpp
-    void DeleteEffect(nSPCreatureAnim::CreatureEffect*);  // 0x009cb460
-    nSPCreatureAnim::CreatureEffect* FindFirstEffect(unsigned long);  // 0x009cab60
 }; }
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     bool FUN_00a04940(int);  // 0x00a04940

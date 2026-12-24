@@ -358,43 +358,6 @@ struct cResKey
     u32 v2;                    // +0x08
     u32 pad;                   // +0x0c
 };
-struct cEditorLaunch
-{
-    void* mpVtbl;      // +0x00
-    u8    pad04[0x0c];
-    u32   mField0c;    // +0x0c
-    u32   mField10;    // +0x10
-    u32   mField14;    // +0x14
-    u32   mField18;    // +0x18
-    u8    pad1c[0x20 - 0x1c];
-    u8    mField20;    // +0x20
-    u8    pad21[0x34 - 0x21];
-    u8    mField34;    // +0x34
-    u8    mField36;    // +0x36
-    u8    mField37;    // +0x37
-    u8    mField38;    // +0x38
-    u8    mField39;    // +0x39
-    u8    pad3a[0x3c - 0x3a];
-    u8    mField3c;    // +0x3c
-    u8    mField3d;    // +0x3d
-    u8    pad3e[0x60 - 0x3e];
-    f32   mField60;    // +0x60
-    u8    mField64;    // +0x64
-};
-struct cRegMessage
-{
-    void* mpVtbl;      // +0x00
-    u32   mField04;    // +0x04
-    u32   mField08;    // +0x08
-    u32   mField0c;    // +0x0c
-    u32   mField10;    // +0x10
-    u32   mField14;    // +0x14
-    u32   mField18;    // +0x18
-    u8    pad1c[0x30 - 0x1c];
-    u32   mField30;    // +0x30
-    u8    pad34[0x38 - 0x34];
-    u32   mField38;    // +0x38
-};
 struct cString8
 {
     u8*  mpBegin;      // +0x00
@@ -1432,86 +1395,133 @@ u32 FUN_00e84510(u32* param_1)
     return 0;
 }
 
-// @ 0x00e84600
-extern "C" void FUN_00e84600(u8 a1, i32 a2, u8 a3, u32* a4, f32 a5, u8 a6, void* a7, u32 a8, u32 a9) throw(...)
-{
-    u32 payload;
-    if (a1 != 0)
+struct RefCounted_00e84600 {
+    virtual void AddRef();
+    virtual void Release();   // +0x04
+};
+struct RefPtr_00e84600 {
+    RefCounted_00e84600* mp;
+    RefPtr_00e84600& operator=(RefCounted_00e84600* p)
     {
-        cEditorLaunch* d = (cEditorLaunch*)operator new[](0x9c, "App", 0, 0, 0, 0);
-        if (d)
-        {
-            MOPS(d)->FUN_005a9080();
-            Release(d);
+        RefCounted_00e84600* const old = mp;
+        if (p != old) {
+            if (p)
+                p->AddRef();
+            mp = p;
+            if (old)
+                old->Release();
         }
-        if (a3 != 0)
-            d->mField20 = 1;
-        d->mField0c = a2;
-        d->mField10 = a4[0];
-        d->mField14 = a4[1];
-        d->mField18 = a4[2];
-        *(u32*)((u8*)d + 0x90) = 0x1100000;
-        d->mField60 = a5;
-        SP::Editor::Launch((SP::Editor::cEditorLaunchData_s005a_8d20*)d);
-        ((void (__thiscall*)(void*))VT(d)[0x08 / 4])(d);
-        payload = 1000;
+        return *this;
     }
-    else if (a6 == 0)
-    {
-        cEditorLaunch* d = (cEditorLaunch*)operator new[](0x9c, "App", 0, 0, 0, 0);
-        if (d)
-        {
-            MOPS(d)->FUN_005a9080();
-            Release(d);
-        }
-        if (a3 != 0)
-            d->mField20 = 1;
-        d->mField0c = a2;
-        d->mField10 = a4[0];
-        d->mField14 = a4[1];
-        d->mField18 = a4[2];
-        *(u32*)((u8*)d + 0x90) = 0x1100000;
-        void* old = *(void**)((u8*)d + 0x94);
-        if (a7 != old)
-        {
-            if (a7) ((void (__thiscall*)(void*))VT(a7)[0])(a7);
-            *(void**)((u8*)d + 0x94) = a7;
-            if (old) Release(old);
-        }
-        d->mField34 = 0;
-        d->mField36 = 0;
-        d->mField38 = 0;
-        d->mField37 = 0;
-        d->mField39 = 0;
-        d->mField3c = 1;
-        d->mField3d = 0;
-        d->mField64 = 0;
-        d->mField60 = a5;
-        SP::Editor::Launch((SP::Editor::cEditorLaunchData_s005a_8d20*)d);
-        ((void (__thiscall*)(void*))VT(d)[0x08 / 4])(d);
-        payload = a9;
-    }
-    else
-    {
-        payload = a1;
-    }
+};
+struct Key_00e84600 {
+    u32 instance, type, group;
+};
+// SP::Editor::cEditorLaunchData (size 0x9c)
+struct EditorLaunchData_00e84600 {
+    virtual void v0();
+    virtual void AddRef();      // +0x04
+    virtual void Release();     // +0x08
+    u32  pad04[2];
+    u32  mConfig;               // +0x0c
+    Key_00e84600 mModelKey;           // +0x10
+    u32  mCallingAppModeID;     // +0x1c
+    bool mIsFirstTimeInEditor;  // +0x20
+    u32  mValidation[4];        // +0x24
+    bool mCanSwitchEditor;      // +0x34
+    bool mField35;
+    bool mField36;
+    bool mField37;
+    bool mField38;
+    bool mField39;
+    bool pad3a[2];
+    bool mField3c;              // +0x3c
+    bool mField3d;
+    u8   pad3e[0x60 - 0x3e];
+    f32  mField60;              // +0x60
+    bool mField64;              // +0x64
+    u8   pad65[0x90 - 0x65];
+    u32  mCallerID;             // +0x90
+    RefPtr_00e84600 mpField94;        // +0x94
+    u32  mField98;
+    EditorLaunchData_00e84600();      // 0x005a9080
+};
+struct EditorLaunchPtr_00e84600 {
+    EditorLaunchData_00e84600* p;
+    EditorLaunchPtr_00e84600(EditorLaunchData_00e84600* x) : p(x) { if (p) p->AddRef(); }
+    ~EditorLaunchPtr_00e84600() { if (p) p->Release(); }
+    EditorLaunchData_00e84600* operator->() const { return p; }
+    EditorLaunchData_00e84600* get() const { return p; }
+};
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_00e84600 {
+    unsigned int mData[12];
+    MessageData_00e84600() { mData[10] = 0; }
+    void SetUint(int i, unsigned int v) { *(unsigned int*)&mData[i * 2] = v; }
+};
+struct AtomicInt_00e84600 {
+    volatile long mnValue;
+    AtomicInt_00e84600(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00e84600 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00e84600 mnRefCount;   // +0x04
+    MessageInterface_00e84600() : mnRefCount(0) {}
+};
+struct SlotMessage_00e84600 : MessageData_00e84600, MessageInterface_00e84600 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00e84600() : mField38(0) {}
+    virtual void Slot0();
+};
+struct MessageServer_00e84600 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void PostLater(unsigned int id, MessageInterface_00e84600* message, int a, int b);   // +0x18
+};
 
-    void* ms = SP::MessageServer();
-    cRegMessage* rm = (cRegMessage*)operator new[](0x40, "App", 0, 0, 0, 0);
-    if (rm)
-    {
-        rm->mField30 = 0;
-        rm->mpVtbl = (void*)0x13eb90c;
-        _InterlockedExchange((volatile long*)&rm->mField04, 0);
-        rm->mpVtbl = (void*)0x13eb844;
-        rm->mField38 = 0;
+// @ 0x00e84600
+extern "C" void FUN_00e84600(u8 a1, i32 a2, u8 a3, u32* a4, f32 a5, u8 a6, void* a7, u32 a8) throw(...)
+{
+    u32 delay;
+    if (a1) {
+        EditorLaunchPtr_00e84600 data(new ("App", 0, 0, 0, 0) EditorLaunchData_00e84600);
+        if (a3)
+            data->mIsFirstTimeInEditor = true;
+        data->mConfig = a2;
+        data->mModelKey = *(const Key_00e84600*)a4;
+        data->mCallerID = 0x1100000;
+        data->mField60 = a5;
+        SP::Editor::Launch((SP::Editor::cEditorLaunchData_s005a_8d20*)data.get());
+        delay = 1000;
+    } else if (!a6) {
+        EditorLaunchPtr_00e84600 data(new ("App", 0, 0, 0, 0) EditorLaunchData_00e84600);
+        if (a3)
+            data->mIsFirstTimeInEditor = true;
+        data->mConfig = a2;
+        data->mModelKey = *(const Key_00e84600*)a4;
+        data->mCallerID = 0x1100000;
+        data->mpField94 = (RefCounted_00e84600*)a7;
+        data->mCanSwitchEditor = false;
+        data->mField36 = false;
+        data->mField38 = false;
+        data->mField37 = false;
+        data->mField39 = false;
+        data->mField3c = true;
+        data->mField3d = false;
+        data->mField64 = false;
+        data->mField60 = a5;
+        SP::Editor::Launch((SP::Editor::cEditorLaunchData_s005a_8d20*)data.get());
+        delay = a8;
     }
-    rm->mField30 = 0x90a03fdf;
-    rm->mField08 = payload;
-    rm->mField10 = 0;
-    rm->mField18 = 1;
-    ((void (__thiscall*)(void*, u32, void*, u32, u32))VT(ms)[0x18 / 4])(
-        ms, rm->mField30, rm, 0, 0);
+    MessageServer_00e84600* const server = (MessageServer_00e84600*)SP::MessageServer();
+    SlotMessage_00e84600* const message = new ("App", 0, 0, 0, 0) SlotMessage_00e84600;
+    message->mData[10] = 0x90a03fdf;
+    message->SetUint(0, delay);
+    message->SetUint(1, 0);
+    message->SetUint(2, 1);
+    server->PostLater(message->mData[10], message, 0, 0);
 }
 
 // @ 0x00e847f0
@@ -1520,20 +1530,13 @@ cString8* cString8::FUN_00e847f0(u32* src, u32* key)
     mpBegin = 0;
     mpEnd = 0;
     mpCap = 0;
-
-    u8* begin = (u8*)src[0];
-    u8* end = (u8*)src[1];
-    u32 count = (u32)(end - begin);
-
-    FUN_00475ab0(count + 1);
-
+    const u8* e = (const u8*)src[1];
+    const u8* b = (const u8*)src[0];
+    FUN_00475ab0((u32)(e - b) + 1);
     u8* dst = mpBegin;
-    FUN_011e0744(dst, begin, count);
-
-    u8* p = dst + (end - begin);
-    mpEnd = p;
-    *p = 0;
-
+    FUN_011e0744(dst, b, (u32)(e - b));
+    mpEnd = (u8*)(e + (dst - b));
+    *mpEnd = 0;
     mKey0 = key[0];
     mKey1 = key[1];
     return this;

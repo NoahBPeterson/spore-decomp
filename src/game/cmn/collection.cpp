@@ -116,7 +116,6 @@ extern rw::audio::core::System_s0113_88f0* g_pSystem;
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern rw::audio::core::System_s0113_88f0* g_pSystem;
 
-struct System_s01133a80 { void Free(void* p, int flags); };
 
 struct CollNode_s01133a80 { CollNode_s01133a80* pnext; CollNode_s01133a80* pprev; int data; };
 
@@ -139,7 +138,7 @@ void Collection_s01133a80::FreeBlocks()
 {
     CollBlock_s01133a80* b = PopBlock();
     while (b != 0) {
-        ((System_s01133a80*)g_pSystem)->Free(b, 0);
+        ((rw::audio::core::System*)g_pSystem)->Free(b, 0);
         b = PopBlock();
     }
     mFreeHead = 0; mUsedHead = 0; mBlockHead = 0; mBlockTail = 0;

@@ -32,7 +32,6 @@ extern "C" __declspec(dllimport) int __cdecl iswctype(unsigned int c, int type);
 extern "C" void* __cdecl MemSet(void* p, int nVal, unsigned int nSize);        // 0x11e073e
 
 namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(...); } }     // 0x925cb0
-void StackAllocCallback();                                                                  // 0x925bf0
 void StackFreeCallback();                                                                   // 0x925c20
 
 inline EA::Allocator::ContextCoreAllocator::ContextCoreAllocator(
@@ -812,7 +811,7 @@ TokenIOContext::TokenIOContext(EA::Allocator::ICoreAllocator* alloc)
     mStringsA = 0;
     mStringsB = 0;
     mAllocator.mnDefaultBlockSize = 0x800;
-    mAllocator.Init(0, 0, (void*)&StackAllocCallback, (void*)&StackFreeCallback, this);
+    mAllocator.Init(0, 0, (void*)&EA::Allocator::ContextCoreAllocator::allocate2, (void*)&StackFreeCallback, this);
     ClearStrings();
 }
 

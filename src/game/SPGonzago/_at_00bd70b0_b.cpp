@@ -28,24 +28,80 @@ struct Obj {
     void  m00ff03c0(float);
 };
 
-extern "C" void* __cdecl FUN_00bd7400();
+// Placeholder interfaces for the cheat message.
+struct ICheatHandler;
+struct ICheatManager {
+    ICheatHandler* CreateNoun(uint32_t id);
+};
+struct ICheatHandler {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual uint32_t GetType();                             // +0x38
+    virtual void SetTransform(float* p);
+};
+struct IMessageNoun {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual float* GetPosition();                           // +0x2c
+    virtual float* GetOrientation();                        // +0x30
+    virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4();
+    virtual ICheatHandler* QueryInterface(uint32_t id);     // +0xb8
+};
+
+
+// Stand-in for 0x00bd7400 (source in SPCity.cpp): retail passes the object in eax, which cl
+// only does for a static function it can see.
+static __declspec(noinline) void FUN_00bd7400(IMessageNoun* pMessage)
+{
+    ICheatManager* pManager = (ICheatManager*)SP::NounManager();
+    ICheatHandler* pNoun = pManager->CreateNoun(0x2a37e35);
+    float* pPosition = pMessage->GetPosition();
+    float* pOrientation = pMessage->GetOrientation();
+    pNoun->SetTransform(pPosition);
+    pNoun->SetTransform(pOrientation);
+}
 
 void FUN_00bd7640(int, int);
 
-// @ 0x00bd7110 — dispatch a cheat message to the "factory" subsystem.
 
-extern "C" void* __cdecl FUN_00b3d300();
+// Each row is written by an inlined Set: that keeps the sixteen stores in retail's order.
+struct Row4 {
+    float x, y, z, w;
+    void Set(float x_, float y_, float z_, float w_) { x = x_; y = y_; z = z_; w = w_; }
+};
+struct Quat4 { float x, y, z, w; };
+struct Mat4 { Row4 r[4]; };
 
 // @ 0x00bd7270 — quaternion (x,y,z,w) -> row-major 4x4 matrix.
+Mat4* FUN_00bd7270(Mat4* m, const Quat4* q)
+{
+    float x = q->x, y = q->y, z = q->z, w = q->w;
+    float xx = x * x, yy = y * y, zz = z * z;
+    float xy = x * y, xz = x * z, yz = y * z;
+    float wx = w * x, wy = w * y, wz = w * z;
+    m->r[0].Set(1.0f - 2.0f * (yy + zz), 2.0f * (xy + wz), 2.0f * (xz - wy), 0.0f);
+    m->r[1].Set(2.0f * (xy - wz), 1.0f - 2.0f * (xx + zz), 2.0f * (yz + wx), 0.0f);
+    m->r[2].Set(2.0f * (xz + wy), 2.0f * (yz - wx), 1.0f - 2.0f * (xx + yy), 0.0f);
+    m->r[3].Set(0.0f, 0.0f, 0.0f, 1.0f);
+    return m;
+}
 
-extern "C" void* __cdecl FUN_00b3d300();
-
-void* __cdecl FUN_00bd7400();
 
 // @ 0x00bd78e0 — reset the "Cheat Object" scratch string.
 
 struct Sim {
-    void  FUN_00bd75f0(int* p2);
+    void  FUN_00bd75f0(IMessageNoun* pMessage);
     bool  FUN_00bd7760(int p2, int* p3);
     void* FUN_00bd7a10(int p2);
     char  FUN_00bd7ad0(int* p2);
@@ -58,7 +114,9 @@ struct Sim {
 
     // Partial retail prefix used by the upgrade-selection predicate.
     void** mpVtable;
-    uint32_t mUnknown04[(0x758 - 4) / 4];
+    uint32_t mUnknown04[(0x20 - 4) / 4];
+    bool mbCheatsEnabled;                                   // +0x20
+    uint32_t mUnknown24[(0x758 - 0x24) / 4];
     float mUpgradeMeter_758;
     int mSelection_75c;
 };
@@ -66,12 +124,20 @@ typedef char SimUpgradeMeterOffset[(offsetof(Sim, mUpgradeMeter_758) == 0x758) ?
 typedef char SimSelectionOffset[(offsetof(Sim, mSelection_75c) == 0x75c) ? 1 : -1];
 typedef char SimPrefixSize[(sizeof(Sim) == 0x760) ? 1 : -1];
 
-// @ 0x00bd75f0 
+// @ 0x00bd75f0 — if the message noun is a cheat handler, respawn the cheat.
+void Sim::FUN_00bd75f0(IMessageNoun* pMessage)
+{
+    if (mbCheatsEnabled && pMessage != 0) {
+        ICheatHandler* pHandler = pMessage->QueryInterface(0x17f243b);
+        if (pHandler->GetType() == 0x4f396a66 || pHandler->GetType() == 0xee9b2232) {
+            FUN_00bd7400(pMessage);
+        }
+    }
+}
 
 // @ 0x00bd7640 — cheat-message dispatch (position/state commands).
 void __cdecl FUN_00bd7640(int param_1, int param_2);
 
-extern "C" void* __cdecl FUN_00b3d300();
 
 // @ 0x00bd7a80 — this-adjusting thunk (returns this+0xc8, or 0).
 

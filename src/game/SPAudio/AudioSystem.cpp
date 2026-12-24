@@ -3291,6 +3291,17 @@ struct fixed_pool_with_overflow : fixed_pool_base_s00a2_5c40 {
         mnNodeSize = nodeSize;
     }
 };
+
+struct fixed_node_alloc_00a2 : fixed_pool_with_overflow {
+    __forceinline fixed_node_alloc_00a2(void* mem) throw() : fixed_pool_with_overflow(mem, 0x12c0, 0xc, 4) {}
+    __forceinline fixed_node_alloc_00a2(const fixed_node_alloc_00a2& x) throw() : fixed_pool_with_overflow(x.mpHead, 0x12c0, 0xc, 4) {}
+};
+struct list_node_base_00a2 { void* mpNext; void* mpPrev; };
+struct fixed_list_base_00a2 {
+    list_node_base_00a2 mNode;
+    fixed_node_alloc_00a2 mAllocator;
+    __forceinline fixed_list_base_00a2(const fixed_node_alloc_00a2& a) throw() : mNode(), mAllocator(a) { mNode.mpNext = &mNode; mNode.mpPrev = &mNode; }
+};
 void* __cdecl ConvertToString8Impl(void* out, const wchar_t* s, uint len);   // 0x93c440
 bool  __cdecl FUN_00ef6410();                                               // 0xef6410
 void  __cdecl FUN_00a16fd0(uint* node, float f);                            // 0xa16fd0
@@ -6298,15 +6309,15 @@ bool Mgr::PickBest(int a, int b, bool onlyActive, Snd** out)
 // @ 0x00a232a0
 bool Mgr::PickNearest(int a, int b, bool onlyActive, Snd** from, Snd** out)
 {
+    float best = 0.0f;
     Snd* s = *from;
     Snd* found = 0;
-    float best = 0.0f;
     Snd* end = Snd::FromNode(&soundList);
     while (s != end) {
         if ((!onlyActive || !VCALL(SndFlagFn, s, 0x20)(s, -1, 0)) &&
             *(int*)((char*)s + 0x38) == a && *(int*)((char*)s + 0x3c) != b) {
             float d = VCALL(SndFloatFn, s, 0x84)(s);
-            if (best < d) {
+            if (!(best >= d)) {
                 best = d;
                 found = s;
             }
@@ -7012,6 +7023,18 @@ bool Factory::MakeProps(const char* a, Obj_s00a2_4e10** out, int c, int d)
     return ok;
 }
 
+// @ 0x00b5f950
+__declspec(noinline) ARC& ARC::assign(Obj_s00a2_4e10* o)
+{
+    if (o != p) {
+        Obj_s00a2_4e10* const old = p;
+        if (o) o->AddRef();
+        p = o;
+        if (old) old->Release();
+    }
+    return *this;
+}
+
 // @ 0x00a25190
 bool Factory::MakeAudio(const char* a, ARC* out, int c, int id)
 {
@@ -7030,10 +7053,9 @@ bool Factory::MakeAudio(const char* a, ARC* out, int c, int id)
             break;
         }
         }
-        Obj_s00a2_4e10* o = tmp.p;
-        if (o && Create(a, o, c, id)) {
-            o->AddRef();
-            out->p = o;
+        if (tmp.p && Create(a, tmp.p, c, id)) {
+            tmp.p->AddRef();
+            out->p = tmp.p;
             ok = true;
         }
     }
@@ -7905,19 +7927,8 @@ void AudioSystem_s00a2_5c40::Shutdown_268b0()
 // @ 0x00a26990
 void* AudioSystem_s00a2_5c40::InitPool_26990()
 {
-    uchar* base = (uchar*)this;
-    fixed_pool_with_overflow tmp(base + 0x1c, 0x12c0, 0xc, 4);
-    void* mem = tmp.mpHead;
-    *(void**)base = 0;
-    *(void**)(base + 4) = 0;
-    fixed_pool_with_overflow* pool = (fixed_pool_with_overflow*)(base + 8);
-    pool->mpHead = 0;
-    pool->init(mem, 0x12c0, 0xc, 4, 0);
-    pool->mpPoolBegin = mem;
-    pool->mpCapacity = (uchar*)mem + 0x12c0;
-    pool->mnNodeSize = 0xc;
-    *(void**)base = base;
-    *(void**)(base + 4) = base;
+    __assume(this != 0);
+    new (this) fixed_list_base_00a2(fixed_node_alloc_00a2((uchar*)this + 0x1c));
     return this;
 }
 
@@ -10040,33 +10051,70 @@ void SmallStubs::DoInsertValue(ArgElem_a2ac20* pos, const ArgElem_a2ac20* pValue
     }
 }
 
-// @ 0x00a2add0
-void SmallStubs::DestroyBuckets(int param_2, u32 param_3)
-{
-    for (u32 i = 0; i < param_3; i++) {
-        void* puVar4 = *(void**)(param_2 + i * 4);
-        while (puVar4) {
-            void* puVar1 = puVar4;
-            puVar4 = *(void**)((char*)puVar1 + 0x24);
-            RBTreeStub* stub = (RBTreeStub*)((char*)puVar1 + 8);
-            void* puVar3 = *(void**)((char*)puVar1 + 0x14);
-            while (puVar3) {
-                stub->DoNukeSubtree(*(void**)puVar3);
-                void* next = *(void**)((char*)puVar3 + 4);
-                operator delete[](puVar3);
-                puVar3 = next;
-            }
-            if (puVar1 != *(void**)((char*)this + 0x30)) {
-                if (puVar1 < *(void**)((char*)this + 0x24) ||
-                    puVar1 >= *(void**)((char*)this + 0x28)) {
-                    operator delete[](puVar1);
-                } else {
-                    *(void**)puVar1 = *(void**)((char*)this + 0x1c);
-                    *(void**)((char*)this + 0x1c) = puVar1;
-                }
-            }
+// A hash table of maps with a pool of its own: the nodes that hold them, freed bucket by bucket.
+struct TreeNode_a2add0 { TreeNode_a2add0* mpNodeRight; TreeNode_a2add0* mpNodeLeft; };
+struct Tree_a2add0 {
+    uint32_t         mCompare;
+    TreeNode_a2add0  mAnchor;
+    TreeNode_a2add0* mpNodeParent;
+    __forceinline void Nuke(TreeNode_a2add0* node)
+    {
+        while (node) {
+            ((RBTreeStub*)this)->DoNukeSubtree(node->mpNodeRight);
+            TreeNode_a2add0* const left = node->mpNodeLeft;
+            operator delete[](node);
+            node = left;
         }
-        *(void**)(param_2 + i * 4) = 0;
+    }
+    __forceinline ~Tree_a2add0() { Nuke(mpNodeParent); }
+};
+struct HashNode_a2add0 {
+    HashNode_a2add0* mpPoolNext;
+    uint32_t         mKey;
+    Tree_a2add0      mTree;              // +0x08
+    uint32_t         mTreeRest[3];
+    HashNode_a2add0* mpNext;             // +0x24
+};
+struct FixedPool_a2add0 {
+    HashNode_a2add0* mpHead;             // +0x00
+    HashNode_a2add0* mpNextFree;
+    HashNode_a2add0* mpPoolBegin;        // +0x08
+    HashNode_a2add0* mpPoolEnd;          // +0x0c
+    uint32_t         mPad10;
+    HashNode_a2add0* mpBuffer;           // +0x14
+    __forceinline void deallocate(HashNode_a2add0* p)
+    {
+        if (p != mpBuffer) {
+            if (p >= mpPoolBegin && p < mpPoolEnd) {
+                p->mpPoolNext = mpHead;
+                mpHead = p;
+            } else
+                operator delete[](p);
+        }
+    }
+};
+struct HashTable_a2add0 {
+    uint32_t         mPad[7];
+    FixedPool_a2add0 mPool;              // +0x1c
+    __forceinline void DoFreeNode(HashNode_a2add0* node)
+    {
+        node->mTree.~Tree_a2add0();
+        mPool.deallocate(node);
+    }
+    void DoFreeNodes(HashNode_a2add0** buckets, uint32_t count);
+};
+
+// @ 0x00a2add0
+void HashTable_a2add0::DoFreeNodes(HashNode_a2add0** buckets, uint32_t count)
+{
+    for (uint32_t i = 0; i < count; ++i) {
+        HashNode_a2add0* node = buckets[i];
+        while (node) {
+            HashNode_a2add0* const freed = node;
+            node = node->mpNext;
+            DoFreeNode(freed);
+        }
+        buckets[i] = 0;
     }
 }
 // @ 0x00a2ae90
@@ -13700,18 +13748,35 @@ struct SwapTmp_00a32320 {
     SwapTmp_00a32320(uint32_t* src) : tmp(src) {}
 };
 
+// Copy assignment of the 0x400-byte fixed vector whose swap follows: empty it, then insert the other's range.
+struct RangeTag_a32320 {};
+struct SwapVector_a32320 {
+    uint32_t mpBegin;
+    uint32_t mpEnd;
+    uint32_t mStorage[0xfe];
+    SwapVector_a32320(const SwapVector_a32320& other);      // 0x00a310b0
+    ~SwapVector_a32320();                                   // 0x00a26da0
+    void erase(uint32_t first, uint32_t last);              // 0x00a2ae90
+    void assign(uint32_t first, uint32_t last, RangeTag_a32320 tag);   // 0x00a2b2e0
+    __forceinline SwapVector_a32320& operator=(const SwapVector_a32320& other)
+    {
+        if (this != &other) {
+            erase(mpBegin, mpEnd);
+            const uint32_t last = other.mpEnd;
+            const uint32_t first = other.mpBegin;
+            RangeTag_a32320 tag;
+            assign(first, last, tag);
+        }
+        return *this;
+    }
+};
+
 // @ 0x00a32320
-void FUN_00a32320(uint32_t* x, uint32_t* y)
+void FUN_00a32320(SwapVector_a32320& a, SwapVector_a32320& b)
 {
-    SwapTmp_00a32320 w(x);
-    if (x != y) {
-        ((HashDst*)x)->Clear(x[0], x[1]);
-        ((HashDst*)x)->Assign(y[0], y[1], w.pre);
-    }
-    if (y != &w.tmp.t0) {
-        ((HashDst*)y)->Clear(y[0], y[1]);
-        ((HashDst*)y)->Assign(w.tmp.t0, w.tmp.t1, w.pre);
-    }
+    const SwapVector_a32320 temp(a);
+    a = b;
+    b = temp;
 }
 
 // s00a31f20 port of eastl hash_map<uint, fixed_hash_map<uint,float,20,...>>::operator[]
@@ -14095,7 +14160,7 @@ void System_s00a3_2f20::Update(void* ctx, float dt)
             rt::gDeferredCmds.mpGuard = &rt::gDeferredGuard;
             atexit(DeferredListInit);
         }
-        FUN_00a32320((uint32_t*)&rt::gDeferredCmds, (uint32_t*)&rb0);
+        FUN_00a32320(*(SwapVector_a32320*)&rt::gDeferredCmds, *(SwapVector_a32320*)&rb0);
 
         uint32_t* pRec = rt::gDeferredCmds.mpBegin;
         uint32_t* pEnd = rt::gDeferredCmds.mpEnd;
@@ -14254,3 +14319,18 @@ G48 g_g48;  // 0x0166da48
 namespace rt { CmdList gDeferredCmds; }  // 0x0166da90
 namespace rt { uint32_t gDeferredStorage[250]; }  // 0x0166daa8
 extern "C" uint32_t gDeferredGuard = 0;  // 0x0166de90
+
+// @ 0x012188a0 __unwindfunclet$?GetTexture2@Sys_s00a2_90b0@@QAE_NPAUKey12@@PAPAX1@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a29690)
+
+// @ 0x012186c0 __unwindfunclet$?Init@System_s00a2_4e10@@QAE_NXZ$0
+// (the unwind funclet the compiler emits for the function at 0x00a252b0)
+
+// @ 0x01218870 __unwindfunclet$?GetTexture@Sys_s00a2_90b0@@QAE_NPAUKey12@@PAPAX@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a29450)
+
+// @ 0x012189f0 __unwindfunclet$?SendToGroup@System@port_00a2c450@@QAE_NIPAX@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a2c450)
+
+// @ 0x01218a20 __unwindfunclet$?AddGroup@System@port_00a2c590@@QAE_NI@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a2c590)

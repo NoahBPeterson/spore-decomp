@@ -86,8 +86,7 @@ struct ResKey {
 };
 
 struct FeedRow {
-    uint32_t mIdLo;
-    uint32_t mIdHi;
+    union { struct { uint32_t mIdLo; uint32_t mIdHi; }; unsigned __int64 mId; };
     uint32_t mKeyLo;
     uint32_t mKeyHi;
     Str16    mText;
@@ -264,33 +263,37 @@ char __fastcall FUN_00670370(void* self, void* edx, uint32_t lo, uint32_t hi, Fe
     return ret;
 }
 
+struct CtorSprintf_006704f0 {};
+struct Pollinator_006704f0 { void FUN_00610780(void* pFeed); };   // 0x00610780
+struct Str8Sprintf_006704f0 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    Str8Sprintf_006704f0(CtorSprintf_006704f0, const char* pFormat, ...);   // 0x00472f50
+    ~Str8Sprintf_006704f0() { if (mpCapacity - mpBegin > 1 && mpBegin) ((void (__cdecl*)(void*))FUN_00f47380)(mpBegin); }
+};
 // @ 0x006704f0
 void __fastcall FUN_006704f0(void* self, void* edx, unsigned int a, unsigned int b) {
     (void)edx; (void)a;
     Owner* o = (Owner*)self;
     unsigned int st = o->mRow[1].mState;
-    if (st != 1 && st != 2) return;
+    if (st != 2 && st != 1) return;
 
-    unsigned int sel   = (st == 2) ? 1u : 0u;
-    unsigned int idLo  = o->mRow[sel].mIdLo;
-    unsigned int idHi  = o->mRow[sel].mIdHi;
+    unsigned int sel = (st == 2) ? 1u : 0u;
+    const unsigned __int64 id = o->mRow[sel].mId;
 
     if (b == 0x5107b1au && ((void* (__cdecl*)())FUN_0067cb30)() != 0) {
-        for (int i = 0; i < 2; ++i) {
-            FeedRow* r = &o->mRow[i];
-            if (r->mIdLo != idLo || r->mIdHi != idHi) continue;
+        FeedRow* r = o->mRow;
+        for (int i = 0; i < 2; ++i, ++r) {
+            if (r->mId != id) continue;
             void* c3 = o->mpCard[3][i];
             if (c3) ((Fn_v2i)VS(c3, 0x7c))(c3, 1, 1);
             void* c2 = o->mpCard[2][i];
             if (c2) ((Fn_v2i)VS(c2, 0x7c))(c2, 1, 0);
-            if ((r->mIdLo & r->mIdHi) == 0xffffffffu) continue;
-            Str8 s;
-            ((void (__cdecl*)(void*, unsigned int, const char*, unsigned int, unsigned int))FUN_00472f50)
-                (&s, 0u, "tag:spore.com,2006:user/%I64u", idLo, idHi);
-            void* pol = ((void* (__cdecl*)())FUN_0067cb30)();
-            ((PollinatorT*)pol)->FUN_00610460(s.mpBegin);
-            if (((int)(s.mpCapacity - s.mpBegin) > 1) && s.mpBegin != 0)
-                ((void (__cdecl*)(void*))FUN_00f47380)(s.mpBegin);
+            if (r->mId == 0xffffffffffffffffui64) continue;
+            Str8Sprintf_006704f0 s(CtorSprintf_006704f0(), "tag:spore.com,2006:user/%I64u", id);
+            ((Pollinator_006704f0*)((void* (__cdecl*)())FUN_0067cb30)())->FUN_00610780(s.mpBegin);
         }
     }
     o->mRow[1].mState = 0;
@@ -1264,8 +1267,23 @@ struct IPropWriter {
 
 void      __cdecl EA_IO_WriteUint32(void* pStream, const void* pValue, int nCount, int nFlags);
 void      __cdecl EA_IO_ReadInt32(void* pStream, void* pValue, int nCount, int nFlags);
-uint32_t* __cdecl LowerBoundU32(uint32_t* pFirst, uint32_t* pLast, const uint32_t* pValue,
-                                unsigned char bFlag);
+__declspec(noinline) uint32_t* __cdecl LowerBoundU32(uint32_t* pFirst, uint32_t* pLast, const uint32_t* pValue,
+                                unsigned char bFlag)  // 0x00555a20
+{
+    int d = (int)(pLast - pFirst);
+    while (d > 0) {
+        uint32_t* i = pFirst;
+        int d2 = d >> 1;
+        i += d2;
+        if (*i < *pValue) {
+            pFirst = ++i;
+            d -= d2 + 1;
+        } else {
+            d = d2;
+        }
+    }
+    return pFirst;
+}
 struct Elem16;
 Elem16*   __cdecl UninitialisedCopy16(Elem16* pFirst, Elem16* pLast, Elem16* pDest);
 void      __cdecl CopyBackward16(Elem16* pFirst, Elem16* pLast, Elem16* pDest);
@@ -1291,12 +1309,33 @@ struct U32Vec {
     void DoInsertValue(uint32_t* pPos, const uint32_t* pValue);
 };
 
+struct IterPair_00675e80 {
+    uint32_t* first;
+    uint32_t* second;
+    IterPair_00675e80(uint32_t* a, uint32_t* b) : first(a), second(b) {}
+};
 struct SortedU32List {
     char       mPad00[0x24];
     uint32_t*  mpBegin;
     uint32_t*  mpEnd;
     char       mPad2c[0x0c];
     char       mbSorted;
+    uint32_t* end() const { return mpEnd; }
+    IterPair_00675e80 equal_range(const uint32_t& key) const {
+        uint32_t* const it = LowerBoundU32(mpBegin, mpEnd, &key, (unsigned char)mbSorted);
+        if (it == mpEnd || key < *it)
+            return IterPair_00675e80(it, it);
+        return IterPair_00675e80(it, it + 1);
+    }
+    uint32_t* find(const uint32_t& key) const {
+        const IterPair_00675e80 pairIts(equal_range(key));
+        if (pairIts.first != pairIts.second)
+            return pairIts.first;
+        return mpEnd;
+    }
+    bool contains(uint32_t key) const {
+        return find(key) != end();
+    }
 };
 struct SortedListOwner {
     char            mPad00[0x08];
@@ -1326,28 +1365,44 @@ extern char    g_bWriteTypeAttribute;
 bool __cdecl FUN_00675990(IPropWriter* pWriter, const char* pText, const void* pValue,
                           const wchar_t* pType);
 
+struct HNode_00675790 { uint32_t mValue; HNode_00675790* mpNext; };
+struct HIter_00675790 {
+    HNode_00675790* mpNode;
+    HNode_00675790** mpBucket;
+    explicit HIter_00675790(HNode_00675790** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    void IncrementBucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    void Increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    bool operator!=(const HIter_00675790& o) const { return mpNode != o.mpNode; }
+};
 // @ 0x00675790
 void __cdecl FUN_00675790(IPropWriter* pWriter, UIntHashTable* pMap)
 {
-    uint32_t nCount = pMap->mnElementCount;
-    EA_IO_WriteUint32(pWriter->GetWriter()->GetStream(), &nCount, 1, 0);
-
-    uint32_t** ppBuckets = (uint32_t**)pMap->mpBucketArray;
-    uint32_t*  pNode     = ppBuckets[0];
-    uint32_t** ppScan    = ppBuckets;
-    if (pNode == 0) {
-        do { ++ppScan; } while (*ppScan == 0);
-        pNode = (uint32_t*)*ppScan;
-    }
-    uint32_t* pEnd = (uint32_t*)ppBuckets[pMap->mnBucketCount];
-    while (pNode != pEnd) {
-        EA_IO_WriteUint32(pWriter->GetWriter()->GetStream(), pNode, 1, 0);
+    const uint32_t count = pMap->mnElementCount;
+    IPropStream* __restrict pCountWriter = pWriter->GetWriter();
+    uint32_t value = count;
+    void* const pCountStream = pCountWriter->GetStream();
+    EA_IO_WriteUint32(pCountStream, &value, 1, 0);
+    HIter_00675790 it((HNode_00675790**)pMap->mpBucketArray);
+    if (!it.mpNode)
+        it.IncrementBucket();
+    HIter_00675790 end((HNode_00675790**)pMap->mpBucketArray + pMap->mnBucketCount);
+    for (; it != end; it.Increment()) {
+        IPropStream* __restrict pKeyWriter = pWriter->GetWriter();
+        value = it.mpNode->mValue;
+        void* const pKeyStream = pKeyWriter->GetStream();
+        EA_IO_WriteUint32(pKeyStream, &value, 1, 0);
         pWriter->NextEntry();
-        pNode = (uint32_t*)pNode[1];
-        if (pNode == 0) {
-            do { ++ppScan; } while (*ppScan == 0);
-            pNode = (uint32_t*)*ppScan;
-        }
     }
     pWriter->NextEntry();
 }
@@ -1516,34 +1571,10 @@ SubjectA* __fastcall FUN_00675d70(SubjectA* pThis)
     return pThis;
 }
 
-struct IterPair_00675e80 {
-    uint32_t* first;
-    uint32_t* second;
-    IterPair_00675e80(uint32_t* a, uint32_t* b) : first(a), second(b) {}
-};
-
-static inline IterPair_00675e80 EqualRange_00675e80(SortedU32List* pList, uint32_t* pEnd, const uint32_t& nKey)
-{
-    uint32_t* it = LowerBoundU32(pList->mpBegin, pEnd, &nKey, (unsigned char)pList->mbSorted);
-    if (it != pEnd && !(nKey < *it))
-        return IterPair_00675e80(it, it + 1);
-    return IterPair_00675e80(it, it);
-}
-
-static inline uint32_t* Find_00675e80(SortedU32List* pList, uint32_t* pEnd, const uint32_t& nKey)
-{
-    const IterPair_00675e80 pr(EqualRange_00675e80(pList, pEnd, nKey));
-    if (pr.first != pr.second)
-        return pr.first;
-    return pEnd;
-}
-
 // @ 0x00675E80
 bool __fastcall FUN_00675e80(SortedListOwner* pThis, int, uint32_t nKey)
 {
-    SortedU32List* pList = pThis->mpList;
-    uint32_t* pEnd = pList->mpEnd;
-    return Find_00675e80(pList, pEnd, nKey) != pEnd;
+    return pThis->mpList->find(nKey) != pThis->mpList->end();
 }
 
 struct cObjectDatabase_s006755c0 {
@@ -3260,25 +3291,23 @@ int FUN_0067fe30(float* out, float h, float s, float l)
   return (int)out;
 }
 
+inline const float& MinRef_0067ff30(const float& a, const float& b) { return b < a ? b : a; }
+inline const float& MaxRef_0067ff30(const float& a, const float& b) { return a < b ? b : a; }
+inline float Min_0067ff30(float r, float g, float b) { float c[3] = { r, g, b }; return MinRef_0067ff30(MinRef_0067ff30(c[0], c[1]), c[2]); }
+inline float Max_0067ff30(float r, float g, float b) { float c[3] = { r, g, b }; return MaxRef_0067ff30(MaxRef_0067ff30(c[0], c[1]), c[2]); }
 // @ 0x0067ff30
 void FUN_0067ff30(float r, float g, float b, float* ph, float* ps, float* pl)
 {
   if (ph == 0 || ps == 0 || pl == 0) return;
-  float c[3];
-  c[0] = r; c[1] = g; c[2] = b;
-  float* pMin = &c[0];
-  if (c[1] < *pMin) pMin = &c[1];
-  if (c[2] < *pMin) pMin = &c[2];
-  float* pMax = &c[0];
-  if (c[1] > *pMax) pMax = &c[1];
-  if (c[2] > *pMax) pMax = &c[2];
-  float maxv = *pMax;
-  float delta = maxv - *pMin;
+  float minv = Min_0067ff30(r, g, b);
+  float maxv = Max_0067ff30(r, g, b);
+  float delta = maxv - minv;
   if (delta == 0.0f) {
     *ph = 0.0f; *ps = 0.0f; *pl = maxv;
     return;
   }
   float hue = 0.0f;
+  float sat = delta / maxv;
   if (r == maxv)
     hue = ((g - b) / delta) * 60.0f;
   else if (g == maxv)
@@ -3287,6 +3316,6 @@ void FUN_0067ff30(float r, float g, float b, float* ph, float* ps, float* pl)
     hue = ((r - g) / delta) * 60.0f + 240.0f;
   if (hue < 0.0f) hue += 360.0f;
   *ph = hue;
-  *ps = delta / maxv;
+  *ps = sat;
   *pl = maxv;
 }

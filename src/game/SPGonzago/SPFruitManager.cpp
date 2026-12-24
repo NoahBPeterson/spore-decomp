@@ -34,6 +34,7 @@ namespace Simulator { int sTreeFruitCount; }  // live fruit count, shown as the 
 #include "EA/Text/LineLayout.h"
 #include "EA/Text/TextStyle.h"
 #include "EA/Variant.h"
+#include "SP/Accessor.h"
 class cRotList;
 class cSerializeMgr;
 void WriteRotationList(cSerializeMgr*, cRotList const*);  // 0x00b00450
@@ -280,14 +281,6 @@ struct DeviceInfo_s0040_f4a0 {                          // FUN_0067dd40() result
     VS32(a) VS16(b) VS8(c) VS2(d) VS1(e)                 // 59 slots
     virtual void GetKinds(int which, uint32_t* out3);   // slot 59 (0xEC)
 };
-struct Dispatcher {                                     // FUN_0067dcc0() result
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-    virtual void Post(uint32_t id, void* msg, int flag);  // slot 5 (0x14)
-};
 struct SpriteService {                                  // FUN_0068f4d0() result
 virtual void v0();
 virtual void v1();
@@ -323,7 +316,6 @@ virtual void v8();
     virtual bool GetProp(uint32_t id, Prop** out);      // slot 9 (0x24)
 };
 DeviceInfo_s0040_f4a0* GetDeviceInfo();                 // FUN_0067dd40
-Dispatcher* GetDispatcher();                            // FUN_0067dcc0
 SpriteService* GetSpriteService();                      // FUN_0068f4d0
 extern "C" void __cdecl CompressImageToDXT(uint32_t item, int off, int kind, int index, uint32_t msgId, void* msg) throw(...);   // FUN_007b06c0
 extern "C" void __cdecl BakeMain(uint32_t a, void* list, uint32_t msgId, void* msg);   // FUN_007b1710
@@ -506,14 +498,6 @@ virtual void s20();
     virtual void s22();
     virtual void Perform(uint32_t id, int a, int b, int c);     // slot 23 (+0x5c)
 };
-struct INotifier {
-virtual void n0();
-virtual void n1();
-virtual void n2();
-virtual void n3();
-virtual void n4();
-    virtual void Notify(uint32_t id, int a, int b);     // slot 5 (+0x14)
-};
 struct IPropertyEntry;
 struct IPropertyMap {
 virtual void v0();
@@ -589,7 +573,6 @@ inline void InitRef(ResourceRef* r, uint64_t inst, uint32_t type, const IdFlags&
 }
 IEditorRegistry* GetEditorRegistry();   // 0x0067dd40
 IActionSink* GetActionSink();           // 0x0067dd60
-INotifier* GetNotifier();               // 0x0067dcc0
 extern "C" void WriteImageDataAsTexture(EditorSink* base, uint32_t id, IdFlags flags, AtomicRefCounted** out) throw(...);    // 0x007aff00
 uint32_t LookupString(uint32_t hash);     // 0x006b1f90
 extern "C" void SP_RegisterImagesAsTexture(EditorSink* base, ResourceRef* ref, uint32_t str, int flag) throw(...);   // 0x007b10d0
@@ -1279,7 +1262,7 @@ bool Obj::Fn40f820(MsgIn* in)
             return true;
         }
     }
-    GetDispatcher()->Post(0x530781E, msg.p, 0);
+    SP::MessageServer()->MessageSend(0x530781E, msg.p, 0);
     return true;
 }
 
@@ -1293,7 +1276,7 @@ bool Obj::Fn40fc00(MsgIn* in)
         uint32_t kind = m->Arg(1);
         MsgPtr msg((IMsg*)new ("Graphics", 0, 0, 0, 0) MsgOutInl(0x530781E));
         ((MsgOutInl*)msg.p)->args.Set(1, kind);
-        GetDispatcher()->Post(0x530781E, msg.p, 0);
+        SP::MessageServer()->MessageSend(0x530781E, msg.p, 0);
     }
     return true;
 }
@@ -1378,7 +1361,7 @@ bool EditorHandler::HandleMessage(EditorMessage* msg)
     } else if ((code == 0 && (AtomicRefCounted*)hovered == modelObj) ||
                (code == 1 && (AtomicRefCounted*)hovered == object) ||
                (code == 2 && (AtomicRefCounted*)hovered == tool)) {
-        GetNotifier()->Notify(0x52deb9e, 0, 0);
+        SP::MessageServer()->MessageSend(0x52deb9e, 0, 0);
     }
     return true;
 }

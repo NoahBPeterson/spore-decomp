@@ -539,17 +539,22 @@ int XmlParser::Parse(EA::IO::IStream* stream)
     ReInitParser();
     for (;;) {
         void* buf = XML_GetBuffer(mpExpatParser, 0x1000);
-        if (buf == 0)
+        bool bSuccess = buf != 0;
+        int isFinal = 1;
+        if (bSuccess) {
+            int n = static_cast<int>(stream->Read(buf, 0x1000));
+            isFinal = n != 0x1000;
+            bSuccess = n != -1 && XML_ParseBuffer(mpExpatParser, n, isFinal) == 1;
+        }
+        if (!bSuccess) {
+            const wchar_t* uri = mpDocument->mpDocumentURI;
+            rc = ReportError(mpExpatParser, uri);
             break;
-        int n = static_cast<int>(stream->Read(buf, 0x1000));
-        if (n == -1)
+        }
+        if (isFinal == 1)
             break;
-        if (XML_ParseBuffer(mpExpatParser, n, n != 0x1000) != 1)
-            break;
-        if (n != 0x1000)
-            return rc;
     }
-    return ReportError(mpExpatParser, mpDocument->mpDocumentURI);
+    return rc;
 }
 
 }  // namespace DOM

@@ -37,6 +37,7 @@
 #include "EA/Messaging/Server.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/PropertyHelpers.h"
+namespace SP { unsigned __int64 MakeItemId(unsigned int, unsigned int); }
 
 namespace EA {
 namespace Messaging {
@@ -196,15 +197,11 @@ class IWindowManager {
 }
 namespace EA {
 namespace Messaging {
-class IHandler_s005e_e480 {
- public:
-  virtual bool HandleMessage(uint32_t messageID, void* message) = 0;
-};
 }
 }
 namespace EA {
 namespace Messaging {
-class IHandlerRC_s005e_e480 : public IHandler_s005e_e480 {
+class IHandlerRC_s005e_e480 : public EA::Messaging::IHandler {
  public:
   virtual int AddRef() = 0;
   virtual int Release() = 0;
@@ -213,24 +210,15 @@ class IHandlerRC_s005e_e480 : public IHandler_s005e_e480 {
 }
 namespace EA {
 namespace Messaging {
-class IMessageServer {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4)
-  virtual void MessageSend(uint32_t messageID, void* message, IHandler_s005e_e480* handler);  // +0x14
-  PV(6) PV(7) PV(8)
-  virtual void AddHandler(IHandler_s005e_e480* handler, uint32_t messageID);                  // +0x24
-};
 }
 }
 namespace EA {
 namespace Messaging {
-typedef IMessageServer Server_s005e_e480;
+typedef EA::Messaging::Server Server_s005e_e480;
 }
 }
 namespace EA {
 namespace Messaging {
-void RemoveHandler(Server_s005e_e480* server, IHandler_s005e_e480* handler, const uint32_t* ids, uint32_t count,
-                   int priority);  // 0x00571db0
 }
 }
 namespace EA {
@@ -238,7 +226,7 @@ namespace Messaging {
 class AutoHandler_s005e_e480 {
  public:
   AutoHandler_s005e_e480() : mpServer(0), mpHandler(0), mpIdArray(0), mnIdArrayCount(0), mnPriority(0) {}
-  void Init(Server_s005e_e480* pServer, IHandler_s005e_e480* pHandler, const uint32_t* pIdArray, uint32_t nIdArrayCount,
+  void Init(Server_s005e_e480* pServer, EA::Messaging::IHandler* pHandler, const uint32_t* pIdArray, uint32_t nIdArrayCount,
             int nPriority) {
     mpServer = pServer;
     mpHandler = pHandler;
@@ -254,11 +242,11 @@ class AutoHandler_s005e_e480 {
     if (mpServer) {
       Server_s005e_e480* const pServer = mpServer;
       mpServer = 0;
-      RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+      EA::Messaging::RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
     }
   }
   Server_s005e_e480* mpServer;             // +0x0
-  IHandler_s005e_e480* mpHandler;          // +0x4
+  EA::Messaging::IHandler* mpHandler;          // +0x4
   const uint32_t* mpIdArray;    // +0x8
   uint32_t mnIdArrayCount;      // +0xc
   int mnPriority;               // +0x10
@@ -532,14 +520,6 @@ class IWinProc_s005e_f440;
 }
 namespace EA {
 namespace UTFWin {
-class IWindow_s005e_f440 : public COM::IUnknown32_s005e_f440 {
- public:
-  PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16)
-  PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
-  PV(30)
-  virtual void SetFlag(int flag, bool value);       // +0x7c
-  virtual void SetCaption(const wchar_t* caption);  // +0x80
-};
 }
 }
 namespace EA {
@@ -556,7 +536,7 @@ namespace UTFWin {
 class IWinProc_s005e_f440 : public COM::IUnknown32_s005e_f440 {
  public:
   virtual int GetEventFlags();
-  virtual bool DoMessage(IWindow_s005e_f440* window, const Message_s005e_f440& message) = 0;
+  virtual bool DoMessage(EA::UTFWin::IWindow* window, const Message_s005e_f440& message) = 0;
 };
 }
 }
@@ -593,8 +573,6 @@ class Server_s005e_f440 {
 }
 namespace EA {
 namespace Messaging {
-void RemoveHandler(Server_s005e_f440* server, IHandler_s005e_f440* handler, const uint32_t* ids, uint32_t count,
-                   int priority);  // 0x00571db0
 }
 }
 namespace EA {
@@ -612,7 +590,7 @@ struct AutoHandler_s005e_f440 {
     if (mpServer) {
       Server_s005e_f440* const pServer = mpServer;
       mpServer = 0;
-      RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+      EA::Messaging::RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
     }
   }
 };
@@ -620,19 +598,11 @@ struct AutoHandler_s005e_f440 {
 }
 using EA::AutoRefCount_s005e_f440;
 using EA::ResourceMan::Key_s005e_f440;
-using EA::UTFWin::IWindow_s005e_f440;
+using EA::UTFWin::IWindow;
 using EA::UTFWin::IWinProc_s005e_f440;
 using EA::UTFWin::Message_s005e_f440;
-class cSPUILayout_s005e_f440 : public EA::RefCountVTemplate_s005e_f440<int> {
- public:
-  cSPUILayout_s005e_f440();                                                                   // 0x00810000
-  void Init(const Key_s005e_f440& key, bool visible, uint32_t parentID);                      // 0x008120d0
-  void SetParentWin(IWindow_s005e_f440* window, bool visible, uint32_t parentID);             // 0x008121b0
-  IWindow_s005e_f440* FindWindowByID(uint32_t id, bool recursive);                            // 0x008105b0
-  uint32_t pad[4];
-};
-extern "C" void SetWindowAreaToParent_00806bf0(IWindow_s005e_f440* window);  // 0x00806bf0
-extern "C" unsigned char SetWindowImage_00807bb0(IWindow_s005e_f440* window, const Key_s005e_f440* key, int index);  // 0x00807bb0
+extern "C" void SetWindowAreaToParent_00806bf0(EA::UTFWin::IWindow* window);  // 0x00806bf0
+extern "C" unsigned char SetWindowImage_00807bb0(EA::UTFWin::IWindow* window, const Key_s005e_f440* key, int index);  // 0x00807bb0
 extern "C" int __fastcall FUN_005f4f80(char* self, int edx_unused, int a4, int a8, int a12, int a16, int a20, int a24, int a28);  // 0x005f4f80
 namespace SP {
 namespace Editor {
@@ -699,7 +669,6 @@ class cCollectableItems_s005e_f440 {
 };
 }
 namespace SP {
-uint64_t MakeCollectableID(uint32_t groupID, uint32_t instanceID);  // 0x00593980
 }
 namespace SP {
 struct cSPPaletteInfo_s005e_f440 : public EA::RefCountTemplate_s005e_f440<int> {
@@ -712,7 +681,7 @@ struct cSPPaletteInfo_s005e_f440 : public EA::RefCountTemplate_s005e_f440<int> {
 namespace SP {
 class cSPSwatch_s005e_f440 : public IWinProc_s005e_f440 {
  public:
-  void Init(const Key_s005e_f440& key, IWindow_s005e_f440* window, int a, int b, int c, int d, int e);  // 0x005f4f80
+  void Init(const Key_s005e_f440& key, EA::UTFWin::IWindow* window, int a, int b, int c, int d, int e);  // 0x005f4f80
   void SetBackground(uint32_t id);       // 0x005f2270
   void SetShowName(bool show);           // 0x005f2260
   void SetPlannerMode(bool on);          // 0x005f21c0
@@ -743,7 +712,7 @@ class cISPPaletteItemUI_s005e_f440 {
   enum eItemUIInterfaceID { kItemUIUnknown = -1 };
   cISPPaletteItemUI_s005e_f440() : mInterfaceID(kItemUIUnknown) {}
   virtual ~cISPPaletteItemUI_s005e_f440() {}
-  virtual void Init(cSPPaletteItem_s005e_f440* item, IWindow_s005e_f440* window, int a, cSPPaletteInfo_s005e_f440* info) = 0;
+  virtual void Init(cSPPaletteItem_s005e_f440* item, EA::UTFWin::IWindow* window, int a, cSPPaletteInfo_s005e_f440* info) = 0;
   virtual void Shutdown() = 0;
   PV(3) PV(4) PV(5) PV(6)
   virtual void OnRollover() = 0;
@@ -758,17 +727,17 @@ class cSPPaletteItemUI_s005e_f440 : public cISPPaletteItemUI_s005e_f440, public 
  public:
   cSPPaletteItemUI_s005e_f440();   // 0x005c6bf0
   ~cSPPaletteItemUI_s005e_f440();  // 0x005c6c50
-  virtual void Init(cSPPaletteItem_s005e_f440* item, IWindow_s005e_f440* window, int a, cSPPaletteInfo_s005e_f440* info);  // 0x005c6ca0
+  virtual void Init(cSPPaletteItem_s005e_f440* item, EA::UTFWin::IWindow* window, int a, cSPPaletteInfo_s005e_f440* info);  // 0x005c6ca0
   virtual void Shutdown();  // 0x005c6d20 (SP::cSPPaletteItemUI::Shutdown)
   virtual void OnRollover();  // 0x005c6f00 (SP::cSPPaletteItemUI::OnRollover)
   virtual void OffRollover();  // 0x005c6f40
   virtual int AddRef();
   virtual int Release();
   virtual void* Cast(uint32_t typeID) const;
-  virtual bool DoMessage(IWindow_s005e_f440* window, const Message_s005e_f440& message);  // 0x005c6d70
+  virtual bool DoMessage(EA::UTFWin::IWindow* window, const Message_s005e_f440& message);  // 0x005c6d70
 
   bool mIsRolledOver;               // +0x18
-  AutoRefCount_s005e_f440<IWindow_s005e_f440> mWinRoot;   // +0x1c
+  AutoRefCount_s005e_f440<EA::UTFWin::IWindow> mWinRoot;   // +0x1c
 };
 }
 namespace SP {
@@ -785,20 +754,20 @@ class cSPPaletteItemUIPlannerEdit_s005e_f440 : public cSPPaletteItemUI_s005e_f44
  public:
   cSPPaletteItemUIPlannerEdit_s005e_f440();
   ~cSPPaletteItemUIPlannerEdit_s005e_f440();
-  virtual void Init(cSPPaletteItem_s005e_f440* item, IWindow_s005e_f440* window, int a, cSPPaletteInfo_s005e_f440* info);  // 0x005ef850 (SP::cSPPaletteItemUIPlannerEdit::Init)
+  virtual void Init(cSPPaletteItem_s005e_f440* item, EA::UTFWin::IWindow* window, int a, cSPPaletteInfo_s005e_f440* info);  // 0x005ef850 (SP::cSPPaletteItemUIPlannerEdit::Init)
   virtual void OffRollover();
-  virtual bool DoMessage(IWindow_s005e_f440* window, const Message_s005e_f440& message);
+  virtual bool DoMessage(EA::UTFWin::IWindow* window, const Message_s005e_f440& message);
   virtual bool HandleMessage(uint32_t messageID, void* message);
   virtual int AddRef();
   virtual int Release();
   void SetLocked(bool locked);
 
-  AutoRefCount_s005e_f440<IWindow_s005e_f440> mWinSwatch;          // +0x24
-  AutoRefCount_s005e_f440<IWindow_s005e_f440> mWinRoot;            // +0x28
-  AutoRefCount_s005e_f440<IWindow_s005e_f440> mWinIcon;            // +0x2c
-  AutoRefCount_s005e_f440<IWindow_s005e_f440> mWinLockedIcon;      // +0x30
-  AutoRefCount_s005e_f440<IWindow_s005e_f440> mWinEditButton;      // +0x34
-  AutoRefCount_s005e_f440<cSPUILayout_s005e_f440> mLayout;         // +0x38
+  AutoRefCount_s005e_f440<EA::UTFWin::IWindow> mWinSwatch;          // +0x24
+  AutoRefCount_s005e_f440<EA::UTFWin::IWindow> mWinRoot;            // +0x28
+  AutoRefCount_s005e_f440<EA::UTFWin::IWindow> mWinIcon;            // +0x2c
+  AutoRefCount_s005e_f440<EA::UTFWin::IWindow> mWinLockedIcon;      // +0x30
+  AutoRefCount_s005e_f440<EA::UTFWin::IWindow> mWinEditButton;      // +0x34
+  AutoRefCount_s005e_f440<cSPUILayout> mLayout;         // +0x38
   AutoRefCount_s005e_f440<cSPSwatch_s005e_f440> mSwatch;           // +0x3c
   EA::Messaging::AutoHandler_s005e_f440 mAutoMsgHandler;  // +0x40
   Key_s005e_f440 mModelKey;                             // +0x54
@@ -966,7 +935,7 @@ static const uint32_t kPlannerEditMessages[] = {0x53850baf};  // namespace SP
 // The swatch Init definition lives in _at_005f4f80.cpp under its lifted C name;
 // provide the C++ member spelling used by this TU and forward to it.
 namespace SP {
-__declspec(noinline) void cSPSwatch_s005e_f440::Init(const Key_s005e_f440& key, IWindow_s005e_f440* window, int a, int b, int c, int d, int e)
+__declspec(noinline) void cSPSwatch_s005e_f440::Init(const Key_s005e_f440& key, EA::UTFWin::IWindow* window, int a, int b, int c, int d, int e)
 {
   FUN_005f4f80((char*)this, 0, (int)&key, (int)window, a, b, c, d, e);
 }
@@ -1064,7 +1033,7 @@ void cSPPaletteItemUIPlannerEdit_s005e_f440::SetLocked(bool locked)
     if (mWinEditButton)
       mWinEditButton->SetFlag(1, false);
     if (mInfo && mInfo->mCollectableItems) {
-      const uint64_t id = MakeCollectableID(mPaletteItem->mItemKey.mGroup, mPaletteItem->mItemKey.mInstance);
+      const uint64_t id = SP::MakeItemId(mPaletteItem->mItemKey.mGroup, mPaletteItem->mItemKey.mInstance);
       mInfo->mCollectableItems->Lock(id);
     }
   } else {
@@ -1077,7 +1046,7 @@ void cSPPaletteItemUIPlannerEdit_s005e_f440::SetLocked(bool locked)
     if (mWinEditButton)
       mWinEditButton->SetFlag(1, true);
     if (mInfo && mInfo->mCollectableItems) {
-      const uint64_t id = MakeCollectableID(mPaletteItem->mItemKey.mGroup, mPaletteItem->mItemKey.mInstance);
+      const uint64_t id = SP::MakeItemId(mPaletteItem->mItemKey.mGroup, mPaletteItem->mItemKey.mInstance);
       mInfo->mCollectableItems->Unlock(id, 0);
     }
   }
@@ -1128,13 +1097,13 @@ cSPPaletteItemUIPlannerEdit_s005e_f440::~cSPPaletteItemUIPlannerEdit_s005e_f440(
 
 // @ 0x005ef850
 namespace SP {
-void cSPPaletteItemUIPlannerEdit_s005e_f440::Init(cSPPaletteItem_s005e_f440* item, IWindow_s005e_f440* window, int a, cSPPaletteInfo_s005e_f440* info)
+void cSPPaletteItemUIPlannerEdit_s005e_f440::Init(cSPPaletteItem_s005e_f440* item, EA::UTFWin::IWindow* window, int a, cSPPaletteInfo_s005e_f440* info)
 {
   if (!item || !window)
     return;
   mInfo = info;
-  mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout_s005e_f440();
-  mLayout->Init(Key_s005e_f440(0x4e39eb54, 0x510a95b, 0x40464100), true, 0x5b598fa);
+  mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout();
+  mLayout->Init((const EA::ResourceMan::Key &)(Key_s005e_f440(0x4e39eb54, 0x510a95b, 0x40464100)), true, 0x5b598fa);
   mLayout->SetParentWin(window, true, 0x5b598fa);
   mWinRoot = mLayout->FindWindowByID(0xffffffff, true);
   SetWindowAreaToParent_00806bf0(mWinRoot);
@@ -1161,10 +1130,10 @@ void cSPPaletteItemUIPlannerEdit_s005e_f440::Init(cSPPaletteItem_s005e_f440* ite
                                          propList.AsPPTypeParam())) {
     GetPropertyAsUint32(propList, 0x4294750, &mSlotID);
     cString_s005e_f440 caption;
-    IWindow_s005e_f440* captionWin = mLayout->FindWindowByID(0x33854f3f, true);
+    EA::UTFWin::IWindow* captionWin = mLayout->FindWindowByID(0x33854f3f, true);
     if (captionWin && GetPropertyAsText(propList, 0x33854b51, &caption)) {
-      IWindow_s005e_f440& captionWindow = *captionWin;  // a reference: cl forms the slot address before GetText
-      captionWindow.SetCaption(caption.GetText());
+      EA::UTFWin::IWindow& captionWindow = *captionWin;  // a reference: cl forms the slot address before GetText
+      captionWindow.SetText(caption.GetText());
     }
     Key_s005e_f440 imageKey(0, 0, 0);
     mWinIcon = mLayout->FindWindowByID(0xd38561ca, true);
@@ -1199,7 +1168,7 @@ void cSPPaletteItemUIPlannerEdit_s005e_f440::Init(cSPPaletteItem_s005e_f440* ite
     default: break;
   }
   if (buttonID) {
-    if (IWindow_s005e_f440* button = mLayout->FindWindowByID(buttonID, true))
+    if (EA::UTFWin::IWindow* button = mLayout->FindWindowByID(buttonID, true))
       button->SetFlag(1, true);
   }
   SetLocked(true);
@@ -1208,7 +1177,7 @@ void cSPPaletteItemUIPlannerEdit_s005e_f440::Init(cSPPaletteItem_s005e_f440* ite
 
 // @ 0x005efcb0
 namespace SP {
-bool cSPPaletteItemUIPlannerEdit_s005e_f440::DoMessage(IWindow_s005e_f440* window, const Message_s005e_f440& message)
+bool cSPPaletteItemUIPlannerEdit_s005e_f440::DoMessage(EA::UTFWin::IWindow* window, const Message_s005e_f440& message)
 {
   if (message.mEventType == 0x287259f6 && message.mControlID == 0x5384f7b5 && mSwatch) {
     cPlannerEditMessage msg;

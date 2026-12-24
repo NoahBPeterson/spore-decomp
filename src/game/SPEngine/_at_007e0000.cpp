@@ -11,6 +11,7 @@
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPTransform.h"
+#include "SP/cString.h"
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
@@ -739,11 +740,10 @@ void FlagHolder::SetFlag(uint32_t v) {
 struct EOI0_7edc90 { virtual void i0(); };
 struct EOI1_7edc90 { virtual void i1(); };
 struct EOBase_7edc90 : EOI0_7edc90, EOI1_7edc90 { ~EOBase_7edc90() {} };
-struct EOString_7edc90 { char d[0x14]; ~EOString_7edc90(); };   // 0x6b5240
 struct EORef_7edc90 { virtual void v0(); virtual void Release(); };
 struct EffectObjectView_7edc90 : EOBase_7edc90 {
   char pad08[0x30 - 8];
-  EOString_7edc90 cString;
+  SP::cString cString;
   EORef_7edc90* m44;
   ~EffectObjectView_7edc90();
 };
@@ -852,30 +852,38 @@ void EffectObject::Update() {
   }
 }
 
-// @ 0x007EDDE0  constructor
-extern void* gEffectVtable;                 // 0x01414618
-extern void* gEffectModifierVtable;         // 0x01414614
 extern float gEffectExtent[3];              // 0x01639c18
-extern void StringCtor();                   // 0x006b5060
-EffectObject* EffectObject::Init(void* p) {
-  EffectObject* self = this;
-  *(void**)self = &gEffectVtable;
-  *(void**)((char*)self + 4) = &gEffectModifierVtable;
-  self->f08 = 0;
-  self->f1c = 1.0f;
-  self->f0c = (uint32_t)(size_t)p;
-  self->f10 = 0;
-  self->f14 = 0;
-  self->f15 = 1;
-  self->f18 = -1;
-  self->f20 = gEffectExtent[0];
-  self->f24 = gEffectExtent[1];
-  self->f28 = gEffectExtent[2];
-  self->f2c = 0.0f;
-  typedef void(__thiscall * FStr)(void*);
-  ((FStr)&StringCtor)((char*)self + 0x30);
-  self->f44 = 0;
-  return self;
+// The object as its constructor builds it: two interfaces and a reference count in a base whose destructor is
+// 0x00537d60, then the fields, with the string at +0x30 built by 0x006b5060.
+struct __declspec(novtable) EOI0_7edde0 { virtual void i0(); };
+struct EOI1_7edde0 { virtual void i1(); };
+struct EORefCount_7edde0 : EOI1_7edde0 {
+  int mRef;                                 // +0x08
+  EORefCount_7edde0() : mRef(0) {}
+};
+struct __declspec(novtable) EOBase_7edde0 : EOI0_7edde0, EORefCount_7edde0 {
+  ~EOBase_7edde0();                         // 0x00537d60
+};
+struct EffectObjectC_7edde0 : EOBase_7edde0 {
+  uint32_t f0c;
+  uint32_t f10;
+  uint8_t f14;
+  uint8_t f15;
+  int32_t f18;
+  float f1c;
+  float f20;
+  float f24;
+  float f28;
+  float f2c;
+  SP::cString mString;                  // +0x30
+  uint32_t f44;
+  EffectObjectC_7edde0(void* p);
+};
+// @ 0x007EDDE0  constructor
+EffectObjectC_7edde0::EffectObjectC_7edde0(void* p)
+  : f0c((uint32_t)(size_t)p), f10(0), f14(0), f15(1), f18(-1), f1c(1.0f),
+    f20(gEffectExtent[0]), f24(gEffectExtent[1]), f28(gEffectExtent[2]), f2c(0.0f), f44(0)
+{
 }
 
 // @ 0x007EDEB0  transform update
@@ -1539,3 +1547,6 @@ void VolState_s007e_fd10::BuildSlices(float dx, float dy, float dz, SliceVertexV
     sliceD -= mpCamera->mSliceSpacing;
   }
 }
+
+// @ 0x01216fe0 __unwindfunclet$?SetupCommands@Font@@QAEXPAXPAD@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007eccd0)

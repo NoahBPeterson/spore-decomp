@@ -4,6 +4,7 @@
 // `this` = window + 0x20c (the IWindow subobject is at this-0x208).
 #include "types.h"
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 
 inline void* operator new(size_t, void* p) { return p; }
 
@@ -11,13 +12,7 @@ typedef void (__thiscall *VFn0)(void*);
 #define VSLOT(T, obj, off) ((T)(*(void***)(obj))[(off) / 4])
 
 extern void* vtbl_WinScrollbar[];
-extern void* vtbl_WinScrollbar_IWindow[];
-extern void* vtbl_IWinScrollbar_base[];
-extern void* vtbl_IWinScrollbar[];
-extern void* vtbl_Resource_Async[];
 extern void* vtbl_ScrollbarDrawable[];     // 0x01444874
-extern void* vtbl_ScrollbarDrawable_1[];   // 0x0144485c
-extern void* vtbl_ScrollbarDrawable_3[];   // 0x01441a2c
 
 void* GetDefaultAllocator();                                                       // 009512C0
 void* AllocAligned(uint32_t size, uint32_t align, const char* name, void* alloc);  // 009512D0 (cdecl)
@@ -155,21 +150,6 @@ class WinScrollbar : public Window, public IWinScrollbar { public:
     static IWinScrollbar* CreateDefault(int a1, int a2, int a3, int a4);   // 009839B0
 };
 
-struct AsyncBase {
-    void* vt4; int f8; void* vtc;
-    AsyncBase() { vt4 = vtbl_Resource_Async; f8 = 0; vtc = vtbl_Resource_Async; }
-};
-struct ObjHead { void* vt; };
-class ScrollbarDrawable : public ObjHead, public AsyncBase { public:
-    int f[7];
-    ScrollbarDrawable() {               // 009838A0
-        vt = vtbl_ScrollbarDrawable;
-        vt4 = vtbl_ScrollbarDrawable_1;
-        vtc = vtbl_ScrollbarDrawable_3;
-        f[0] = 0; f[1] = 0; f[2] = 0; f[3] = 0; f[4] = 0; f[5] = 0; f[6] = 0;
-    }
-};
-
 // @ 0x983790
 WinScrollbar::WinScrollbar()
     : Window(), IWinScrollbar()
@@ -190,7 +170,6 @@ WinScrollbar::WinScrollbar()
 
 // Standalone constructor view. The primary IDrawable, secondary ISerializable
 // plus reference count, and IScrollbarDrawable subobjects occupy +0, +4, and +0xc.
-// Keep the existing factory scaffold independent until those functions match.
 namespace ScrollbarConstruction {
 class Image;
 class RenderContext;
@@ -230,6 +209,11 @@ class IScrollbarDrawable : public IUnknown32 { public:
     virtual IDrawable* AsIDrawable() = 0;
     virtual void SetComponentImage(unsigned int, const Image*) = 0;
 };
+class ImageRef { public:
+    Image* mpObject;
+    ImageRef() : mpObject(0) {}
+    ImageRef(Image* p) : mpObject(p) {}
+};
 class ScrollbarDrawableView : public CustomDrawable, public IScrollbarDrawable { public:
     virtual int AddRef(); // 0x00980320
     virtual int Release(); // 0x009800e0
@@ -243,28 +227,23 @@ class ScrollbarDrawableView : public CustomDrawable, public IScrollbarDrawable {
     virtual unsigned int GetClassId() const; // 0x009817b0
     virtual IDrawable* AsIDrawable(); // 0x0096ff50 (IScrollbarDrawable receiver)
     virtual void SetComponentImage(unsigned int, const Image*); // 0x00981860 (IScrollbarDrawable receiver)
-    Image* mpImages[7];
+    ImageRef mpImages[7];
     ScrollbarDrawableView();
 };
 typedef char ScrollbarDrawableViewSize[(sizeof(ScrollbarDrawableView) == 0x2c) ? 1 : -1];
 
 // @ 0x009838a0
-ScrollbarDrawableView::ScrollbarDrawableView() {
-    mpImages[0] = 0; mpImages[1] = 0; mpImages[2] = 0; mpImages[3] = 0;
-    mpImages[4] = 0; mpImages[5] = 0; mpImages[6] = 0;
-}
+ScrollbarDrawableView::ScrollbarDrawableView() {}
 } // namespace ScrollbarConstruction
 
 class BasicFactory_ScrollbarDrawable { public:
-    ScrollbarDrawable* CreateInstance(int unused, void* alloc);
+    ScrollbarConstruction::ScrollbarDrawableView* CreateInstance(int unused, void* alloc);
 };
 
 // @ 0x983940
-ScrollbarDrawable* BasicFactory_ScrollbarDrawable::CreateInstance(int unused, void* alloc) {
+ScrollbarConstruction::ScrollbarDrawableView* BasicFactory_ScrollbarDrawable::CreateInstance(int unused, void* alloc) {
     if (alloc == 0) alloc = GetDefaultAllocator();
-    void* mem = AllocAligned(0x2c, 4, "UTFWin/EA::UTFWinControls::ScrollbarDrawable", alloc);
-    if (mem) return new (mem) ScrollbarDrawable();
-    return 0;
+    return new (AllocAligned(0x2c, 4, "UTFWin/EA::UTFWinControls::ScrollbarDrawable", alloc)) ScrollbarConstruction::ScrollbarDrawableView();
 }
 
 // @ 0x9839b0
@@ -829,28 +808,18 @@ int WinSlider::ComputeValueAtCursor(float x, float y) {
     float pos, range;
     int o = orient;
     if (o == 1) {
-        float half = (rect[1][2] - rect[1][0]) * 0.5f;
-        pos = x - half;
-        range = (rect[2][2] - rect[2][0]) - (rect[1][2] - rect[1][0]);
+        pos = x - RectW(rect[1]) * 0.5f;
+        range = RectW(rect[2]) - RectW(rect[1]);
     } else {
-        float half = (rect[1][3] - rect[1][1]) * 0.5f;
-        pos = y - half;
-        range = (rect[2][3] - rect[2][1]) - (rect[1][3] - rect[1][1]);
+        pos = y - RectH(rect[1]) * 0.5f;
+        range = RectH(rect[2]) - RectH(rect[1]);
     }
     if (0.0f > pos) pos = 0.0f;
     if (pos > range) pos = range;
     float frac = pos / range;
-    int r;
-    if (o == 1) {
-        x = (float)(maxV - minV) * frac;
-        __asm { cvtss2si eax, x }
-        __asm { mov r, eax }
-        return minV + r;
-    }
-    x = (float)(maxV - minV) * frac;
-    __asm { cvtss2si eax, x }
-    __asm { mov r, eax }
-    return maxV - r;
+    if (o == 1)
+        return minV + SseRoundToInt((float)(maxV - minV) * frac);
+    return maxV - SseRoundToInt((float)(maxV - minV) * frac);
 }
 
 }}  // namespace

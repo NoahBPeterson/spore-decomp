@@ -612,6 +612,14 @@ extern "C" void* FUN_009d9ce0(void* a, void* b, void* c) throw(...);            
 float* __cdecl Matrix33ToEuler_009cda70(float* out, const float* m);                           // 0x009cda70
 static __declspec(noinline) void BlendStyleWeights(float* dst, int n, const float* a, const float* b, float t);  // 0x009ce430
 void  __cdecl RenormStyleWeights(float* e, int n);                                             // 0x009ce560
+// Stand-in for RenormStyleWeights 0x009ce560 (defined below, built at link time): retail passes the
+// weights in eax and their count in edi, which cl only does for a static function it can see.
+static __declspec(noinline) void FUN_009ce560(float* e, int n)
+{
+    e[0] = 1.0f;
+    for (int i = 1; i < n; ++i)
+        e[0] -= e[i];
+}
 
 namespace nSPCreatureAnim {
 float biasedSigmoid(float value, float inMin, float inMax, float outMin, float outMax, float exponent); // 0x009cdce0
@@ -664,15 +672,23 @@ static __forceinline float EasePhase(float x)
     return static_cast<float>(pow(2.0, static_cast<double>(x)));
 }
 
-static __declspec(noinline) void RotateQuatZ(Vec4f* o, float ang)  // 0x009ce010 helper
+// @ 0x009ce010
+static __declspec(noinline) void RotateQuatZ(Vec4f* q, float angle)
 {
-    float h = ang * 0.5f;
-    float s = sinf(h), c = cosf(h);
-    float x = o->x, y = o->y, z = o->z, w = o->w;
-    o->x = x * c + w * s + y * 0.0f - z * 0.0f;
-    o->y = y * c + w * 0.0f - x * s + z * 0.0f;
-    o->z = z * c + w * 0.0f + x * 0.0f - y * s;
-    o->w = w * c - x * 0.0f - y * 0.0f - z * s;
+    Vec4f rot;
+    rot.x = 0.0f;
+    rot.y = 0.0f;
+    rot.z = sinf(angle * 0.5f);
+    rot.w = cosf(angle * 0.5f);
+    Vec4f r;
+    r.x = q->x * rot.w + q->w * rot.x - q->z * rot.y + q->y * rot.z;
+    r.y = q->y * rot.w + q->z * rot.x + q->w * rot.y - q->x * rot.z;
+    r.z = q->z * rot.w - q->y * rot.x + q->w * rot.z + q->x * rot.y;
+    r.w = q->w * rot.w - q->x * rot.x - q->y * rot.y - q->z * rot.z;
+    q->x = r.x;
+    q->y = r.y;
+    q->z = r.z;
+    q->w = r.w;
 }
 
 static float SignThreshold(float v)
@@ -1861,18 +1877,6 @@ float RetailDynamicsFoot::EvalBendCurves(float t)
     float a = (1.0f - ratio) * ra->v2;
     CurveOut* rb = curve_68->mBendCurve.Eval(&loc1, t);
     return rb->v2 * ratio + a;
-}
-
-// @ 0x009ce010
-void __cdecl RotateFootQuatZ(Vec4f* q, float angle)
-{
-    float s = sinf(angle * 0.5f);
-    float c = cosf(angle * 0.5f);
-    float x = q->x, y = q->y, z = q->z, w = q->w;
-    q->x = x * c + w * 0.0f - z * 0.0f + y * s;
-    q->y = y * c + z * 0.0f + w * 0.0f - x * s;
-    q->z = z * c - y * 0.0f + w * s + x * 0.0f;
-    q->w = w * c - x * 0.0f - y * 0.0f - z * s;
 }
 
 // @ 0x009ce100
@@ -3931,12 +3935,12 @@ void GaitStyleBlender::BuildStops(int n, void* a2, void* a3, void* a4, int32_t* 
         if (*a5 != 0)
             *a5 = *a5 - 1;
         BlendStyleWeights(w, n, static_cast<const float*>(a3), static_cast<const float*>(a2), t);
-        RenormStyleWeights(w, n);
+        FUN_009ce560(w, n);
         uint8_t* base = static_cast<uint8_t*>(a4) + 8;
         BeginGradient(base);
         for (int i = 0; i < n; ++i) {
             float v = w[i];
-            if (1e-6f <= fabsf(v))
+if (!(1e-6f > fabsf(v)))
                 AddStop(v, base + i * 0xb4);
         }
         EndGradient(base);
@@ -7078,22 +7082,53 @@ inline __declspec(noinline) S_s009d_9620& S_s009d_9620::operator=(const S_s009d_
     return *this;
 }
 
+// The gait record as the insertion sorts copy and destroy it.
+struct GaitSortRecord {
+    u32 w0[4];
+    float wf[14];
+    Owner* owner;
+    ItemVec_s009d_9620 items;
+    u32 itemsPad;
+    float w1[22];
+    u32 hw;
+    FloatVec_s009d_9620 idx;
+    float w2[13];
+    GaitSortRecord(const GaitSortRecord& o);                  // 0x009d8720
+    GaitSortRecord& operator=(const GaitSortRecord& o);       // 0x009d9620
+    __forceinline ~GaitSortRecord()
+    {
+        FreeArr(idx.b);
+        Item_s009d_9620* itemsBegin = items.b;
+        Item_s009d_9620* itemsEnd = items.e;
+        _ReadWriteBarrier();
+        if (itemsBegin < itemsEnd) {
+            u32** p = &itemsBegin->v.b;
+            Item_s009d_9620* it = itemsBegin;
+            for (; it < itemsEnd; ++it, p += sizeof(Item_s009d_9620) / sizeof(u32*))
+                FreeArr(*p);
+        }
+        FreeArr(itemsBegin);
+    }
+};
+struct GaitSortLessIdx {
+    bool operator()(GaitSortRecord a, GaitSortRecord b);      // 0x009d7840
+};
+struct GaitSortLessWord {
+    bool operator()(GaitSortRecord a, GaitSortRecord b);      // 0x009d7920
+};
+
 // @ 0x009d9840
-extern "C" void __cdecl InsertionSortIdx(S_s009d_9620* first, S_s009d_9620* last) throw(...)
+extern "C" void __cdecl InsertionSortIdx(GaitSortRecord* first, GaitSortRecord* last, GaitSortLessIdx compare) throw(...)
 {
-    LessIdx_s009d_9620 predI;
     if (first != last) {
-        for (S_s009d_9620* it = first + 1; it != last; ++it) {
-            S_s009d_9620 val(*it);
-            S_s009d_9620* hole = it;
-            while (hole != first) {
-                S_s009d_9620* prev = hole - 1;
-                if (!predI(val, *prev))
-                    break;
-                *hole = *prev;
-                hole = prev;
-            }
-            *hole = val;
+        GaitSortRecord* sorted = first;
+        for (++sorted; sorted != last; ++sorted) {
+            const GaitSortRecord value(*sorted);
+            GaitSortRecord* next = sorted;
+            GaitSortRecord* prev = sorted;
+            for (--prev; next != first && compare(value, *prev); --next, --prev)
+                *next = *prev;
+            *next = value;
         }
     }
 }
@@ -7192,58 +7227,44 @@ struct Anim_s009d_a640 {
 };
 
 // @ 0x009d9970
-extern "C" void __cdecl UnguardedInsertionSortIdx(S_s009d_9620* first, S_s009d_9620* last) throw(...)
+extern "C" void __cdecl UnguardedInsertionSortIdx(GaitSortRecord* first, GaitSortRecord* last, GaitSortLessIdx compare) throw(...)
 {
-    LessIdx_s009d_9620 predI;
-    for (; first != last; ++first) {
-        S_s009d_9620 val(*first);
-        S_s009d_9620* hole = first;
-        for (;;) {
-            S_s009d_9620* prev = hole - 1;
-            if (!predI(val, *prev))
-                break;
-            *hole = *prev;
-            hole = prev;
-        }
-        *hole = val;
+    for (GaitSortRecord* sorted = first; sorted != last; ++sorted) {
+        GaitSortRecord* next = sorted;
+        const GaitSortRecord value(*sorted);
+        GaitSortRecord* prev = sorted;
+        for (--prev; compare(value, *prev); --next, --prev)
+            *next = *prev;
+        *next = value;
     }
 }
 
 // @ 0x009d9a90
-extern "C" void __cdecl InsertionSortWord(S_s009d_9620* first, S_s009d_9620* last) throw(...)
+extern "C" void __cdecl InsertionSortWord(GaitSortRecord* first, GaitSortRecord* last, GaitSortLessWord compare) throw(...)
 {
-    LessWord_s009d_9620 predW;
     if (first != last) {
-        for (S_s009d_9620* it = first + 1; it != last; ++it) {
-            S_s009d_9620 val(*it);
-            S_s009d_9620* hole = it;
-            while (hole != first) {
-                S_s009d_9620* prev = hole - 1;
-                if (!predW(val, *prev))
-                    break;
-                *hole = *prev;
-                hole = prev;
-            }
-            *hole = val;
+        GaitSortRecord* sorted = first;
+        for (++sorted; sorted != last; ++sorted) {
+            const GaitSortRecord value(*sorted);
+            GaitSortRecord* next = sorted;
+            GaitSortRecord* prev = sorted;
+            for (--prev; next != first && compare(value, *prev); --next, --prev)
+                *next = *prev;
+            *next = value;
         }
     }
 }
 
 // @ 0x009d9bc0
-extern "C" void __cdecl UnguardedInsertionSortWord(S_s009d_9620* first, S_s009d_9620* last) throw(...)
+extern "C" void __cdecl UnguardedInsertionSortWord(GaitSortRecord* first, GaitSortRecord* last, GaitSortLessWord compare) throw(...)
 {
-    LessWord_s009d_9620 predW;
-    for (; first != last; ++first) {
-        S_s009d_9620 val(*first);
-        S_s009d_9620* hole = first;
-        for (;;) {
-            S_s009d_9620* prev = hole - 1;
-            if (!predW(val, *prev))
-                break;
-            *hole = *prev;
-            hole = prev;
-        }
-        *hole = val;
+    for (GaitSortRecord* sorted = first; sorted != last; ++sorted) {
+        GaitSortRecord* next = sorted;
+        const GaitSortRecord value(*sorted);
+        GaitSortRecord* prev = sorted;
+        for (--prev; compare(value, *prev); --next, --prev)
+            *next = *prev;
+        *next = value;
     }
 }
 

@@ -93,6 +93,7 @@ class cActionCircle {
     tSlot* mpCapacity;                              // +0x8
     int mAllocator[2];                              // +0xc
     int GetSize() const { return (int)(mpEnd - mpBegin); }
+    tSlot& operator[](int i) { return mpBegin[i]; }
     void Destroy();                                 // 0xafb090
   };
 
@@ -291,29 +292,29 @@ void SP::cActionCircle::RemoveAgent(cGameData* agent) {
   }
 }
 
+struct Vec3_s00af_aec0 {
+    float x, y, z;
+    Vec3_s00af_aec0(const Vec3_s00af_aec0& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00af_aec0& operator=(const Vec3_s00af_aec0& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    Vec3_s00af_aec0& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00af_aec0 operator*(float s) const { return Vec3_s00af_aec0(*this) *= s; }
+};
+static inline Vec3_s00af_aec0 Normalize_s00af_aec0(const Vec3_s00af_aec0& v)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return v * inverse;
+}
+
 // ===========================================================================
 // @ 0xafaec0
 // ===========================================================================
 void SP::cActionCircle::ProjectSlotsOntoPlanet() {
   cPlanetModel* model = SP::PlanetModel();
   if (model) {
-    int n = (int)(mSlots.mpEnd - mSlots.mpBegin);
-    if (0 < n) {
-      for (int i = 0; i < n; i++) {
-        tSlot* s = mSlots.mpBegin + i;
-        float x = s->mPos.mX;
-        float y = s->mPos.mY;
-        float z = s->mPos.mZ;
-        float inv = 1.0f / (float)sqrt((double)((x * x + y * y) + z * z) + g_fEps);
-        cSPVector3 local;
-        local.mX = x * inv;
-        local.mY = y * inv;
-        local.mZ = z * inv;
-        float radius = model->GetRadiusAt(&local) + mAltitude;
-        s->mPos.mX = local.mX * radius;
-        s->mPos.mY = local.mY * radius;
-        s->mPos.mZ = local.mZ * radius;
-      }
+    const int count = mSlots.GetSize();
+    for (int i = 0; i < count; ++i) {
+      const Vec3_s00af_aec0 direction = Normalize_s00af_aec0(*(const Vec3_s00af_aec0*)&mSlots[i].mPos);
+      *(Vec3_s00af_aec0*)&mSlots[i].mPos = direction * (model->GetRadiusAt((const cSPVector3*)&direction) + mAltitude);
     }
   }
 }

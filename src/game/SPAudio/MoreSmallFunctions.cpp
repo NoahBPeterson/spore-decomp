@@ -1,3 +1,4 @@
+namespace EA { namespace Audio { namespace Eapd { bool print_setup(); }}}
 struct VMHash {  // defined in SPAudio/SPAudioVoiceManagerEAPD.cpp
     unsigned int erase(unsigned int const&);  // 0x00a460d0
 };
@@ -112,8 +113,7 @@ extern unsigned int g_01675560;
 extern "C" void FUN_00a53300(unsigned int p0) throw(...) { g_01675560 = p0; }
 
 // @ 0x00a5ec80
-void FUN_00a5ebe0();
-extern "C" void FUN_00a5ec80() throw(...) { FUN_00a5ebe0(); }
+extern "C" void FUN_00a5ec80() throw(...) { EA::Audio::Eapd::print_setup(); }
 
 // @ 0x00a646e0
 extern unsigned int g_015544bc;

@@ -129,26 +129,50 @@ struct ITraceHelperTable {
     virtual void UpdateLogFilters();
 };
 
-struct FixedString512 {
+struct FixedStringRange {
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
-    void* mpAlloc;
-    void* mpPool;
-    char buffer[512];
-    void assign(const char* first, const char* last);   // 0x60a150
 };
 
-struct FixedString2048 {
-    char* mpBegin;
-    char* mpEnd;
-    char* mpCapacity;
+struct FixedStringPool {
     void* mpAlloc;
     void* mpPool;
+    explicit FixedStringPool(void* pool) : mpPool(pool) {}
+};
+
+struct FixedString512 : FixedStringRange, FixedStringPool {
+    char buffer[512];
+    void assign(const char* first, const char* last);   // 0x60a150
+    FixedString512() : FixedStringPool(buffer) {
+        mpBegin = mpEnd = buffer;
+        mpCapacity = mpBegin + 0x200;
+        *mpBegin = 0;
+    }
+    explicit FixedString512(const char* text) : FixedStringPool(buffer) {
+        mpBegin = mpEnd = buffer;
+        mpCapacity = mpBegin + 0x200;
+        *mpBegin = 0;
+        assign(text, text + strlen(text));
+    }
+};
+
+struct FixedString2048 : FixedStringRange, FixedStringPool {
     char buffer[2048];
     void push_back(char c);                              // 0x00924c60
     void reserve(unsigned n);                            // 0x00887090
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    FixedString2048() : FixedStringPool(buffer) {
+        mpBegin = mpEnd = buffer;
+        mpCapacity = mpBegin + 0x800;
+        *mpBegin = 0;
+    }
+    explicit FixedString2048(const char* text) : FixedStringPool(buffer) {
+        mpBegin = mpEnd = buffer;
+        mpCapacity = mpBegin + 0x800;
+        *mpBegin = 0;
+        reinterpret_cast<eastl::String8*>(this)->assignRange(text, text + strlen(text));
+    }
 };
 
 struct VaString {
@@ -280,13 +304,6 @@ struct LogFormatterSimpleDtor : public InlineUnknownBase {
     const char* FormatRecord(const LogRecord& r);
 };
 
-struct StopwatchLayout {
-    unsigned __int64 mnStartTime;
-    unsigned __int64 mnTotalElapsedTime;
-    int mnUnits;
-    float mfStopwatchCyclesToUnitsCoefficient;
-    void Construct(int units, bool start);  // 0x93a560
-};
 
 struct LogFormatterFancy_s0092_34f0 : public InlineUnknownBase {
     virtual void f2() {}
@@ -298,8 +315,7 @@ struct LogFormatterFancy_s0092_34f0 : public InlineUnknownBase {
     FixedString512 mName;
     unsigned short mnFlags;
     int mnFileInfoLevel;
-    int mTimerPad;
-    char mTimer[0x18];
+    EA::Stopwatch mTimer;
     FixedString2048 mLine;
     LogFormatterFancy_s0092_34f0(const char* name);
 };
@@ -796,7 +812,14 @@ bool EA::Trace::ServerTracer::IsFiltered(const EA::Trace::TraceHelper* rec)
     return true;
 }
 
-inline EA::Trace::LogRecord::LogRecord() {}
+inline EA::Trace::LogRecord::LogRecord() : mnRefCount(0) {}
+inline void EA::Trace::LogRecord::SetTraceHelper(const EA::Trace::TraceHelper& helper) { mTraceHelper = const_cast<EA::Trace::TraceHelper*>(&helper); }
+inline void EA::Trace::LogRecord::SetRecordInfo(int recordNumber, const char* levelName, const char* messageText)
+{
+    mRecordNumber = recordNumber;
+    mMessageTextAlias = const_cast<char*>(messageText);
+    mLevelNameAlias = const_cast<char*>(levelName);
+}
 inline EA::Trace::LogRecord::~LogRecord() {}
 
 // @ 0x00923990
@@ -806,15 +829,10 @@ unsigned EA::Trace::ServerTracer::Trace(const EA::Trace::TraceHelper* sender, co
     if (msg != 0) {
         M()->Lock(g_timeoutP);
         if (!mbIsReporting) {
-            EA::Trace::LogRecord rec;
-            int nPrev = mLogRecordCounter;
-            rec.mRecordNumber = nPrev;
             mbIsReporting = true;
-            mLogRecordCounter = nPrev + 1;
-            rec.mTraceHelper = const_cast<EA::Trace::TraceHelper*>(sender);
-            rec.mnRefCount = 0;
-            rec.mMessageTextAlias = const_cast<char*>(msg);
-            rec.mLevelNameAlias = const_cast<char*>(((EA::Trace::Server*)((char*)this - 4))->GetLevelName(sender->mLevel));
+            EA::Trace::LogRecord rec;
+            rec.SetTraceHelper(*sender);
+            rec.SetRecordInfo(mLogRecordCounter++, ((EA::Trace::Server*)((char*)this - 4))->GetLevelName(sender->mLevel), msg);
             EA::Trace::ILogReporter** p = mpReportersBegin;
             EA::Trace::ILogReporter** end = mpReportersEnd;
             for (; p != end; ++p) {
@@ -1198,21 +1216,10 @@ int EA::Trace::LogReporterOps::SkipFilter4(const EA::Trace::LogRecord* rec)
 
 // @ 0x009243d0
 EA::Trace::LogFormatterSimple_s0092_34f0::LogFormatterSimple_s0092_34f0(const char* name)
+    : mnRefCount(0),
+      mName(name),
+      mLine()
 {
-    EA::Trace::FixedString2048* b = &mName;
-    mnRefCount = 0;
-    b->mpPool = b->buffer;
-    b->mpEnd = b->buffer;
-    b->mpBegin = b->buffer;
-    b->mpCapacity = b->mpBegin + 0x800;
-    b->buffer[0] = 0;
-    ((eastl::String8*)&mName)->assignRange(name, name + strlen(name));
-    EA::Trace::FixedString2048* l = &mLine;
-    l->mpPool = l->buffer;
-    l->mpEnd = l->buffer;
-    l->mpBegin = l->buffer;
-    l->mpCapacity = l->mpBegin + 0x800;
-    l->buffer[0] = 0;
 }
 
 // @ 0x00924450
@@ -1242,24 +1249,13 @@ EA::Trace::ILogFormatter * EA::Trace::LogFormatterSimple::Clone()
 
 // @ 0x009244d0
 EA::Trace::LogFormatterFancy_s0092_34f0::LogFormatterFancy_s0092_34f0(const char* name)
+    : mnRefCount(0),
+      mName(name),
+      mnFlags(0),
+      mnFileInfoLevel(100),
+      mTimer(4, true),
+      mLine()
 {
-    EA::Trace::FixedString512* b = &mName;
-    mnRefCount = 0;
-    b->mpPool = b->buffer;
-    b->mpEnd = b->buffer;
-    b->mpBegin = b->buffer;
-    b->mpCapacity = b->mpBegin + 0x200;
-    b->buffer[0] = 0;
-    ((EA::Trace::FixedString512*)&mName)->assign(name, name + strlen(name));
-    mnFlags = 0;
-    mnFileInfoLevel = 100;
-    ((StopwatchLayout*)&mTimer)->Construct(4, true);
-    EA::Trace::FixedString2048* l = &mLine;
-    l->mpPool = l->buffer;
-    l->mpEnd = l->buffer;
-    l->mpBegin = l->buffer;
-    l->mpCapacity = l->mpBegin + 0x800;
-    l->buffer[0] = 0;
 }
 
 // @ 0x00924570
@@ -1609,3 +1605,6 @@ char const * EA::Trace::LogFormatterFancy::FormatRecord(EA::Trace::LogRecord con
     }
     return text;
 }
+
+// @ 0x0120d2f0 __unwindfunclet$?InitDefaults@ServerDefaults_s697c40@Trace@EA@@QAEXXZ$0
+// (the unwind funclet the compiler emits for the function at 0x00697c40)

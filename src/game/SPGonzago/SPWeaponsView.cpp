@@ -385,7 +385,12 @@ struct cResourceProjectileView : cSpatialObjectView_s00cc_3220 {
 };
 int g_169aab0 = 0;                                // 0x0169aab0
 struct cSpaceDefenseMissileView_s00cc_3220 : cSpatialObjectView_s00cc_3220 {
-    static void* __stdcall MakeView(cSpatialObject* p);   // 0x00cc3570
+};
+class cSpaceDefenseMissileViewFactory {
+public:
+    char  mPad00[0x18];
+    char  mModelParams[4];                           // 0x018  passed on to the view's model setup
+    void* MakeView(cSpatialObject* p);               // 0x00cc3570
 };
 extern char g_1460608[];                             // 0x01460608  cArtilleryProjectileView vtable
 struct cArtilleryProjectileView : cSpatialObjectView_s00cc_3220 {
@@ -866,28 +871,43 @@ cSpatialObjectView* __stdcall MakeDefaultBeamProjectileView(void* pObject)
     return (cSpatialObjectView*)pView;
 }
 
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+struct Zero_00cc3000 { int v; Zero_00cc3000() : v(0) {} };
+struct SpatialEff_00cc3000 { void* Start(void* e, Zero_00cc3000 z, u32 id); };
+struct __declspec(novtable) View_00cc3000 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual void SetObject(void* pObject);
+    char pad04[8];
+    void* mpObject;
+    char pad10[0x24];
+    __forceinline View_00cc3000() { ((cSpatialObjectView_s00cc_3220*)this)->ctor(); *(void**)this = g_1460740; }
+};
+struct Area_00cc3000 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48();
+    virtual int GetTargetID();
+    bool HasStart() { return ((cAoEAreaView*)this)->FUN_00cb5fe0() != 0; }
+};
 // @ 0x00cc3000
 cSpatialObjectView* __stdcall MakeDefaultAoEAreaView(void* pObject)
 {
-    cSpatialObjectView_s00cc_3220* pView = (cSpatialObjectView_s00cc_3220*)
-        operator new[](0x34, "Simulator/cDefaultAoEAreaView", 0, 0, 0, 0);
-    if (pView) {
-        pView->ctor();
-        pView->mpVtbl = g_1460740;
-    } else {
-        pView = nullptr;
+    View_00cc3000* pView = new("Simulator/cDefaultAoEAreaView", 0, 0, 0, 0) View_00cc3000;
+    Area_00cc3000* pArea = pObject ? (Area_00cc3000*)((IRefCounted*)pObject)->Query((const void*)0x4167194) : 0;
+    pView->SetObject(pObject);
+    if (((cAoEAreaView*)pArea)->FUN_00cb5fe0()) {
+        const u32 effect6020 = ((cAoEAreaView*)pArea)->FUN_00cb6020();
+        ((SpatialEff_00cc3000*)pView->mpObject)->Start((void*)effect6020, Zero_00cc3000(), 0x4178e6e);
     }
-    cAoEAreaView* pArea = nullptr;
-    if (pObject != nullptr)
-        pArea = (cAoEAreaView*)((IRefCounted*)pObject)->Query((const void*)0x4167194);
+    const u32 effect6060 = ((cAoEAreaView*)pArea)->FUN_00cb6060();
+    ((SpatialEff_00cc3000*)pView->mpObject)->Start((void*)effect6060, Zero_00cc3000(), 0x4178e6f);
 
-    VT_24_1(pView, pObject);
-    if (pArea->FUN_00cb5fe0())
-        ((Simulator::cSpatialObject*)pView->mpObject)->CreateAndStartEffect((void*)(pArea->FUN_00cb6020()), 0, (void*)(0x4178e6e));
-    ((Simulator::cSpatialObject*)pView->mpObject)->CreateAndStartEffect((void*)(pArea->FUN_00cb6060()), 0, (void*)(0x4178e6f));
-
-    if (VT_4C_0(pArea) != -1) {
-        u8* noun = (u8*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(VT_4C_0(pArea));
+    if (pArea->GetTargetID() != -1) {
+        u8* noun = (u8*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(pArea->GetTargetID());
         if (noun) {
             Vector3 pos;
             pos.x = *(float*)(noun + 0xc4);
@@ -1032,49 +1052,49 @@ void cSpatialObjectView_s00cc_3220::FUN_00cc3490(u32 fbits, u32 p)
     h->v44(4, &fr, 1);
 }
 
+struct EffectFlags { int mValue; EffectFlags() : mValue(0) {} };
+struct EffectOwner { void* CreateAndStartEffect(void* effect, EffectFlags attach, void* id); };   // 0x00c8b130, the flags travel as a one-word class
 // @ 0x00cc3570
-void* __stdcall cSpaceDefenseMissileView_s00cc_3220::MakeView(cSpatialObject* p)
+void* cSpaceDefenseMissileViewFactory::MakeView(cSpatialObject* p)
 {
-    u8* scratch;                                     // retail passes this uninitialised local on (+0x18)
-    cSpaceDefenseMissileView_s00cc_3220* v = (cSpaceDefenseMissileView_s00cc_3220*)
+    cSpaceDefenseMissileView_s00cc_3220* mem = (cSpaceDefenseMissileView_s00cc_3220*)
         operator new[](0x3c, "Simulator/cSpaceDefenseMissileView", 0, 0, 0, 0);
-    if (v) {
-        v->ctor();
-        v->mpVtbl = g_1476804;
-        *(u32*)&v->mInGameMode = 0;
-        v->mField38 = 0;
+    cSpaceDefenseMissileView_s00cc_3220* v;
+    if (mem) {
+        mem->ctor();
+        mem->mpVtbl = g_1476804;
+        mem->mField34 = 0;
+        mem->mField38 = 0;
+        v = mem;
     } else {
         v = 0;
     }
     VT_24_1(v, p);
 
-    cSubObject* sub = 0;
-    if (p)
-        sub = (cSubObject*)VT_0C_1(p, 0x244d3c0);
+    cSubObject* sub = p ? (cSubObject*)VT_0C_1(p, 0x244d3c0) : 0;
     u32 kind = ((cProjectileQuery_s00c9_c2b0*)sub->mpField5e0)->FUN_00c9c2b0();
-    cSpatialObject* obj = (cSpatialObject*)v->mpObject;
-    ((Simulator::cSpatialObject*)obj)->CreateAndStartEffect((void*)(kind), 0, (void*)(0x56bb11a));
-    ((Simulator::cSpatialObject*)obj)->F00(0x56bb11a, 1024.0f);
+    ((EffectOwner*)v->mpObject)->CreateAndStartEffect((void*)kind, EffectFlags(), (void*)0x56bb11a);
+    ((Simulator::cSpatialObject*)v->mpObject)->F00(0x56bb11a, 1024.0f);
 
     void* owner = &sub->mOwnerObj;
-    if (VT_AC_0(owner) != 0) {
-        VT_24_1(v, p);
-        return v;
-    }
-    void* world = SP::GonzagoModelWorld();
-    cModelInstance* model = (cModelInstance*)VT_0C_3(world, 0x2e81370, g_169aab0, 0);
-    if (model)
-        model->mRefCount++;
-    VT_A8_2(owner, model, world);
-    ((void (__thiscall*)(void*, void*, void*, int, u8*))*((void***)*(void**)v + 0x28 / 4))(
-        v, p, world, model->mField90 + 8, scratch + 0x18);
+    if (VT_AC_0(owner) == 0) {
+        void* world = SP::GonzagoModelWorld();
+        cModelInstance* model = (cModelInstance*)VT_0C_3(world, 0x2e81370, g_169aab0, 0);
+        if (model)
+            model->mRefCount++;
+        VT_A8_2(owner, model, world);
+        ((void (__thiscall*)(void*, void*, void*, int, void*))*((void***)*(void**)v + 0x28 / 4))(
+            v, p, world, model->mField90 + 8, mModelParams);
     if (model->mRefCount > 1) {
         model->mRefCount--;
-        return v;
+    } else {
+        void* mgr = model->mpVtbl;
+        ((void (__thiscall*)(void*, void*, u8))*((void***)*(void**)mgr + 0x170 / 4))(
+            mgr, model, (u8)((model->mFlags >> 31) & 1));
     }
-    void* mgr = model->mpVtbl;
-    ((void (__thiscall*)(void*, void*, u32))*((void***)*(void**)mgr + 0x170 / 4))(
-        mgr, model, (model->mFlags >> 31) & 1);
+    } else {
+        VT_24_1(v, p);
+    }
     return v;
 }
 

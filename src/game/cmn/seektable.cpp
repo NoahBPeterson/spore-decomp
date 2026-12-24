@@ -36,7 +36,7 @@ int Unpack0::UnpackInt32(const unsigned char* pSrc, unsigned int* pDst)
 
     if (v0 < 0xc0)
     {
-        magnitude = v0 >> 1;
+        magnitude = pSrc[0] >> 1;
         sign = v0 & 1;
         count = 1;
     }
@@ -51,7 +51,9 @@ int Unpack0::UnpackInt32(const unsigned char* pSrc, unsigned int* pDst)
     {
         int v1 = pSrc[1];
         int v2 = pSrc[2];
-        magnitude = ((((((v0 << 8) | v1) & 0xffff0fff) << 8) | (v2 & 0xff0fffff)) >> 1) + 0x1860;
+        magnitude = ((((v0 << 8) | v1) << 8) | v2) & 0xff0fffff;
+        magnitude >>= 1;
+        magnitude += 0x1860;
         sign = v2 & 1;
         count = 3;
     }
@@ -60,8 +62,9 @@ int Unpack0::UnpackInt32(const unsigned char* pSrc, unsigned int* pDst)
         int v1 = pSrc[1];
         int v2 = pSrc[2];
         int v3 = pSrc[3];
-        magnitude = (((((((v1 << 8) | v2) & 0x3ffff) | ((v0 & 3) << 16)) << 8) |
-                      (v3 & 0x3fffffe)) >> 1) + 0x61860;
+        magnitude = ((((((v0 << 8) | v1) << 8) | v2) << 8) | v3) & 0x3ffffff;
+        magnitude >>= 1;
+        magnitude += 0x61860;
         sign = v3 & 1;
         count = 4;
     }

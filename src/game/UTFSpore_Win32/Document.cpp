@@ -537,21 +537,15 @@ wchar_t* DocumentExt::AppendWStr(const wchar_t* s, int len)
 // @ 0x008e2650
 Der43* DocumentExt::CreateDer43(const wchar_t* a, const wchar_t* b, bool convert)
 {
-    void* y;
-    void* x;
     if (convert) {
-        x = AppendWStr(a, -1);
-        y = AppendWStr(b, -1);
-    } else {
-        x = (void*)a;
-        y = (void*)b;
+        a = AppendWStr(a, -1);
+        b = AppendWStr(b, -1);
     }
-    if (!x || !y)
-        return 0;
-    Der43* p = (Der43*)RawAlloc(&mAllocator, 0x20);
-    if (!p)
-        return 0;
-    return new (p) Der43((void*)this, x, y);
+    if (b && a) {
+        void* p = RawAlloc(&mAllocator, 0x20);
+        return new (p) Der43((void*)this, (void*)a, (void*)b);
+    }
+    return 0;
 }
 
 // @ 0x008e26e0
@@ -559,15 +553,13 @@ void* DocumentExt::CreateNodeA(const wchar_t* s, int len, bool convert)
 {
     if (len == -1)
         len = (int)wcslen(s);
-    void* x = (void*)s;
     if (convert)
-        x = AppendWStr(s, len);
-    if (!x)
-        return 0;
-    DNodeA* p = (DNodeA*)RawAlloc(&mAllocator, 0x20);
-    if (!p)
-        return 0;
-    return new (p) DNodeA((void*)this, x, (void*)len);
+        s = AppendWStr(s, len);
+    if (s) {
+        void* p = RawAlloc(&mAllocator, 0x20);
+        return new (p) DNodeA((void*)this, (void*)s, (void*)len);
+    }
+    return 0;
 }
 
 // @ 0x008e2770
@@ -575,15 +567,13 @@ Der4f* DocumentExt::CreateDer4f(const wchar_t* s, int len, bool convert)
 {
     if (len == -1)
         len = (int)wcslen(s);
-    void* x = (void*)s;
     if (convert)
-        x = AppendWStr(s, len);
-    if (!x)
-        return 0;
-    Der4f* p = (Der4f*)RawAlloc(&mAllocator, 0x20);
-    if (!p)
-        return 0;
-    return new (p) Der4f((void*)this, x, (void*)len);
+        s = AppendWStr(s, len);
+    if (s) {
+        void* p = RawAlloc(&mAllocator, 0x20);
+        return new (p) Der4f((void*)this, (void*)s, (void*)len);
+    }
+    return 0;
 }
 
 // @ 0x008e2800
@@ -1217,7 +1207,6 @@ void Document::GetStylesheets(EA::XHTML::DOM::Element* elem)
 
 // @ 0x008e37e0
 struct C_008e2f30_s008e37e0 { void FUN_008e2f30(unsigned int, unsigned int, unsigned int, unsigned int); };  // 0x008e2f30
-struct C_008e3660_s008e37e0 { void FUN_008e3660(unsigned int); };  // 0x008e3660
 struct C_008e4480_s008e37e0 { int  FUN_008e4480(unsigned int, unsigned int); };  // 0x008e4480
 struct C_00e25bd0_s008e37e0 { void FUN_00e25bd0(unsigned int, unsigned int); };  // 0x00e25bd0
 
@@ -1256,7 +1245,7 @@ extern "C" int __fastcall FUN_008e37e0(char* self, int edx_unused)
             t1023 = (int)((C_008e4480_s008e37e0*)(t1019))->FUN_008e4480((unsigned int)((int)STR_head_1436e7c), (unsigned int)((int)0));
             if (t1023 != (int)0) {
                 t1024 = (int)(t1002);
-                ((C_008e3660_s008e37e0*)(t1024))->FUN_008e3660((unsigned int)(t1023));
+                ((EA::XHTML::DOM::Document*)(t1024))->GetStylesheets((EA::XHTML::DOM::Element *)((unsigned int)(t1023)));
             }
         }
         *(unsigned char*)((char*)(t1002) + 44) = (unsigned char)((int)0);

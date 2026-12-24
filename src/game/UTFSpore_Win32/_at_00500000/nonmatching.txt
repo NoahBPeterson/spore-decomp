@@ -27,7 +27,6 @@
 00509850  0  other: moved from match/slices/s00508fd0/s00508fd0.cpp
 00509ec0  0  migrate: byte-exact in match/slices/s00509ec0/s00509ec0.cpp, not yet in src/game: stand-in frame struct
 0050a730  0  migrate: byte-exact in match/slices/s00509f50/s00509f50.cpp, not yet in src/game: stand-in FaceHelper
-0050a880  58  component-wise vector abs (x87 fabs): complete behaviour; /Od temporary order differs
 0050bc80  0  migrate: byte-exact in match/slices/s0050bc80/s0050bc80_lifted.cpp, not yet in src/game: stand-in swap object
 0050bd10  0  migrate: byte-exact in match/slices/s0050bd10/s0050bd10.cpp, not yet in src/game: stand-in SpanTracker
 0050bd90  421  complete; mesh triangle-query wrapper (hidden `this` in ecx); /Od frame and hidden-this ABI differ

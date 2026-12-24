@@ -69,19 +69,21 @@ class cStarManager : public SP::cGonzagoSubsystem /* +0x0 */, public EA::Messagi
   };
   // sizeof(tGenerationPreferences) expected 0x48 (unverified)
 
-  // dev size 0x14 -> retail size 0x14 (re-laid from the PDB, unverified in retail)
+  // dev size 0x14 -> retail size 0x1c (re-laid from the PDB, unverified in retail)
   struct tStarSearchCriteria {
    public:
-    tStarSearchCriteria();                                                 // dev only
+    tStarSearchCriteria() : miscFilters(0), minRadius(-1.0f), maxRadius(-1.0f), maxTravelDistance(-1.0f), numJumps(0) {} // 0x00ba6880 (retail also inlines it)
 
    public:  // data (retail offsets)
-    unsigned char acceptableStarTypes[0x4] /* eastl::bitset<13>: no hand template for eastl::bitset */; // 0x000 relaid
-    unsigned char acceptableSolarTech[0x4] /* eastl::bitset<6>: no hand template for eastl::bitset */; // 0x004 relaid
-    unsigned char miscFilters[0x4] /* eastl::bitset<2>: no hand template for eastl::bitset */; // 0x008 relaid
+    unsigned int acceptableStarTypes;                            // 0x000 exact:01011120
+    unsigned int acceptableSolarTech;                            // 0x004 exact:01011120
+    unsigned int miscFilters;                                    // 0x008 exact:01011120
     float minRadius;                                             // 0x00c relaid
     float maxRadius;                                             // 0x010 relaid
+    float maxTravelDistance;                                     // 0x014 exact:01011120
+    unsigned int numJumps;                                       // 0x018 exact:01011120
   };
-  // sizeof(tStarSearchCriteria) expected 0x14 (unverified)
+  // sizeof(tStarSearchCriteria) expected 0x1c (unverified)
 
   // vtable retail address unknown ((retail vtable not located)): 4 retail slots, 4 dev slots
   virtual ~cStarManager();                                               // slot 0, (no retail slot), dtor body dev only

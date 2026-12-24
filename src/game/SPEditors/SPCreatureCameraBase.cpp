@@ -732,21 +732,16 @@ void SP::cCreatureCameraBase::RotateLeftRight(float f)
 #include <math.h>
 void SP::cCreatureCameraBase::NormalizeTheta()
 {
-    float t = mCameraData.desiredPlayerTheta;
-    float c = mCameraData.currentPlayerTheta;
-    if (fabsf(t - c) < 1.52587890625e-05f) {
-        if (kHalfTurn < c && kHalfTurn < t) {
-            c = c - kHalfTurn;
-            mCameraData.desiredPlayerTheta = t - kHalfTurn;
-            mCameraData.currentPlayerTheta = c;
-            return;
-        }
-        if (c < -kHalfTurn && t < -kHalfTurn) {
-            c = c + kHalfTurn;
-            mCameraData.desiredPlayerTheta = t + kHalfTurn;
-            mCameraData.currentPlayerTheta = c;
-        }
+  SP::cCreatureCameraBase::tCameraData* __restrict camera = &mCameraData;
+  if (fabsf(camera->desiredPlayerTheta - camera->currentPlayerTheta) < 1.52587890625e-05f) {
+    if (camera->currentPlayerTheta > kHalfTurn && camera->desiredPlayerTheta > kHalfTurn) {
+      camera->currentPlayerTheta -= kHalfTurn;
+      camera->desiredPlayerTheta -= kHalfTurn;
+    } else if (camera->currentPlayerTheta < -kHalfTurn && camera->desiredPlayerTheta < -kHalfTurn) {
+      camera->currentPlayerTheta += kHalfTurn;
+      camera->desiredPlayerTheta += kHalfTurn;
     }
+  }
 }
 
 // @ 0x00625350
@@ -980,26 +975,24 @@ void cCreatureCameraBase_s0062_4fb0::UpdateVelocity()
 // @ 0x00625e70
 void SP::cCreatureCameraBase::AimTowardsTarget(bool unused)
 {
-  float facing[3];
-  float up[3];
-  float tmp[4];
-  facing[0] = mCameraData.desiredLookAt.x - mCameraData.newPlatformPosition.x;
-  facing[2] = mCameraData.desiredLookAt.z - mCameraData.newPlatformPosition.z;
-  facing[1] = mCameraData.desiredLookAt.y - mCameraData.newPlatformPosition.y;
-  up[0] = gUpX;
-  up[1] = gUpY;
-  up[2] = gUpZ;
-  float inv = 1.0f / sqrt(facing[0] * facing[0] + facing[2] * facing[2] + facing[1] * facing[1]);
-  facing[0] = inv * facing[0];
-  facing[1] = inv * facing[1];
-  facing[2] = inv * facing[2];
-  const unsigned int* q = (const unsigned int*)QuaternionFromFacingAndUp_0069b600(tmp, facing, up);
-  unsigned int* dst = (unsigned int*)&mCameraData.newPlatformOrientation;
-  dst[0] = q[0];
-  dst[1] = q[1];
-  dst[2] = q[2];
-  dst[3] = q[3];
-  (void)unused;
+  cSPVector3 facing;
+  facing.x = mCameraData.desiredLookAt.x - mCameraData.newPlatformPosition.x;
+  facing.y = mCameraData.desiredLookAt.y - mCameraData.newPlatformPosition.y;
+  facing.z = mCameraData.desiredLookAt.z - mCameraData.newPlatformPosition.z;
+  cSPVector3 up;
+  up.x = kAvatarUp.x;
+  up.y = kAvatarUp.y;
+  up.z = kAvatarUp.z;
+  float lengthSquared = facing.y * facing.y;
+  lengthSquared += facing.z * facing.z;
+  lengthSquared += facing.x * facing.x;
+  float inverseLength = 1.0f / sqrt(lengthSquared);
+  facing.x *= inverseLength;
+  facing.y *= inverseLength;
+  facing.z *= inverseLength;
+  Quaternion rotation;
+  Quaternion& newOrientation = mCameraData.newPlatformOrientation;
+  newOrientation = *QuaternionFromFacingAndUp_0069b600(&rotation, &facing, &up);
 }
 
 // @ 0x00625f70
@@ -1267,32 +1260,25 @@ void cCreatureCameraBase_s0062_6db0::GetCurrentCameraPosition(float* out)
 }
 
 // @ 0x00626ee0
-void cCreatureCameraBase_s0062_6db0::UpdateCamera_StandardControl(float dt)
+void SP::cCreatureCameraBase::UpdateCamera_StandardControl(float dt)
 {
-  currentPlayerTheta = dt;                 // +0x98 (mCameraData.dt)
-  ((SP::cCreatureCameraBase*)this)->UpdateDesiredLookAt();
-  float x = desiredLookAtV.x, y = desiredLookAtV.y, z = desiredLookAtV.z;
-  desiredLookAt(this).x = x;
-  desiredLookAt(this).y = y;
-  desiredLookAt(this).z = z;
-  desiredPositionTmp(this).x = x - gOffX;
-  desiredPositionTmp(this).y = y - gOffY;
-  desiredPositionTmp(this).z = z - gOffZ;
-  ((cCreatureCameraBase*)this)->InterpolateCameraPose();
-  UpdateVelocity();
-  float px = desiredPositionTmp(this).x, py = desiredPositionTmp(this).y, pz = desiredPositionTmp(this).z;
-  {
-    cVec3& npp = *(cVec3*)((char*)this + 0xfc);
-    npp.x = px; platformPosition(this).x = px;
-    npp.y = py; platformPosition(this).y = py;
-    npp.z = pz; platformPosition(this).z = pz;
-  }
-  cVec3 v = newPlatformVelSource(this);
-  platformVelocity(this).x = v.x;
-  platformVelocity(this).y = v.y;
-  platformVelocity(this).z = v.z;
-  ((SP::cCreatureCameraBase*)this)->AimTowardsTarget(false);
-  platformOrientation(this) = newPlatformOrientation(this);
+  mCameraData.dt = dt;
+  UpdateDesiredLookAt();
+  mCameraData.desiredLookAt = mCameraData.avatarPosition;
+  cSPVector3 position(mCameraData.desiredLookAt);
+  position.x -= kAvatarCameraOffset.x;
+  position.y -= kAvatarCameraOffset.y;
+  position.z -= kAvatarCameraOffset.z;
+  mCameraData.desiredPosition.x = position.x;
+  mCameraData.desiredPosition.y = position.y;
+  mCameraData.desiredPosition.z = position.z;
+  ((::cCreatureCameraBase*)this)->InterpolateCameraPose();
+  ((SP::cCreatureCameraBase_s0062_4fb0*)this)->UpdateVelocity();
+  mCameraData.newPlatformPosition = mCameraData.desiredPosition;
+  mCameraData.platformPosition = mCameraData.newPlatformPosition;
+  mCameraData.platformVelocity = mCameraData.newPlatformVelocity;
+  AimTowardsTarget(false);
+  mCameraData.platformOrientation = mCameraData.newPlatformOrientation;
 }
 
 // @ 0x00627000

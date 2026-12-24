@@ -103,14 +103,6 @@ extern void  __cdecl FUN_0112dae0(int, int, int);         // 0x0112dae0 PlugInDe
 
 static Sys* sys_of(int p) { return (Sys*)*(int*)(p + 4); }
 
-static int Cvtss2si(float f)
-{
-	int r;
-	__asm { cvtss2si eax, f }
-	__asm { mov r, eax }
-	return r;
-}
-
 // ---------------------------------------------------------------------------
 // The current sample block, or 0 when the queue is empty; steps on to the next one.
 static __forceinline int* NextBlock(int player)
@@ -318,27 +310,54 @@ void __fastcall FUN_01136ec0(int param_1)
 		sys_of(param_1)->RemoveTimer((void*)(param_1 + 0x24));
 }
 
+// VuMeter decoder state as FUN_01136ee0 reads it
+struct VuSystem_1136ee0
+{
+	char  pad00[0xc0];
+	float mSampleRate;                  // +0xc0
+};
+struct VuLevel_1136ee0
+{
+	float mValue;
+	float mHold;
+};
+struct VuMeter_1136ee0
+{
+	char             pad00[4];
+	VuSystem_1136ee0* mpSystem;         // +0x04
+	char             pad08[0x40 - 8];
+	VuLevel_1136ee0  mLevels[12];       // +0x40
+	char             padA0[0x148 - 0xa0];
+	short            mWindowSize;       // +0x148
+	char             pad14a[2];
+	char             mbSkipClear;       // +0x14c
+};
+
 // ---------------------------------------------------------------------------
 // @ 0x01136ee0
 // ---------------------------------------------------------------------------
 void __cdecl FUN_01136ee0(int param_1)
 {
-	if (*(int16_t*)(param_1 + 0x148) == 0)
+	VuMeter_1136ee0* self = (VuMeter_1136ee0*)param_1;
+	if (self->mWindowSize == 0)
+		self->mWindowSize = (short)SseRoundToInt(self->mpSystem->mSampleRate * 0.01f);
+	if (self->mbSkipClear)
 	{
-		// Rounded sample rate. Stored as two bytes so the value never needs a
-		// 32-bit scratch register: retail leaves edx untouched and so do we.
-		unsigned v = (unsigned)Cvtss2si(*(float*)(*(int*)(param_1 + 4) + 0xc0) * 0.01f);
-		char* d = (char*)(param_1 + 0x148);
-		d[0] = (char)v;
-		d[1] = (char)(v >> 8);
-	}
-	if (*(char*)(param_1 + 0x14c) != 0)
-	{
-		*(uint8_t*)(param_1 + 0x14c) = 0;
+		self->mbSkipClear = 0;
 		return;
 	}
-	for (int off = 0x40; off <= 0x98; off += 8)
-		*(float*)(param_1 + off) = 0.0f;
+	self->mLevels[0].mValue = 0.0f;
+	self->mLevels[1].mValue = 0.0f;
+	self->mLevels[2].mValue = 0.0f;
+	self->mLevels[3].mValue = 0.0f;
+	self->mLevels[4].mValue = 0.0f;
+	self->mLevels[5].mValue = 0.0f;
+	self->mLevels[6].mValue = 0.0f;
+	self->mLevels[7].mValue = 0.0f;
+	self->mLevels[8].mValue = 0.0f;
+	self->mLevels[9].mValue = 0.0f;
+	self->mLevels[10].mValue = 0.0f;
+	self->mLevels[11].mValue = 0.0f;
 }
 
 // ---------------------------------------------------------------------------

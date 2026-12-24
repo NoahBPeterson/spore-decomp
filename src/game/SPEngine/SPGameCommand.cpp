@@ -2262,17 +2262,10 @@ bool CommandServerImpl::UnregisterCommand(uint32 id)
 }
 
 // eastl::map<uint32, Variant>::operator[]: the entry it inserts is a pair built from the key and an empty variant.
-struct VarValue_0068bf20 : VariantView {
-    void Assign(const VarValue_0068bf20* src);          // 0x00542b80
-    void Destruct(int b);                               // 0x0093db80
-    VarValue_0068bf20() { mFlags = 0; mTypeId = 0; }
-    VarValue_0068bf20(const VarValue_0068bf20& x) { mFlags = 0; mTypeId = 0; Assign(&x); }
-    ~VarValue_0068bf20() { if (mFlags & 4) Destruct(0); }
-};
 struct VarPair_0068bf20 {
     uint32            first;
-    VarValue_0068bf20 second;
-    VarPair_0068bf20(const uint32& k, const VarValue_0068bf20& v) : first(k), second(v) {}
+    EA::Variant second;
+    VarPair_0068bf20(const uint32& k, const EA::Variant& v) : first(k), second(v) {}
 };
 struct VarIter_0068bf20 {
     RbNode* mpNode;
@@ -2305,7 +2298,7 @@ __declspec(noinline) VariantView* VarMap::GetPos(uint32* key)
     }
     VarIter_0068bf20 it(y);
     if (it.mpNode == &mAnchor || *key < *(uint32*)((char*)it.mpNode + 0x10))
-        ((VarTree_0068bf20*)this)->insertAt(it, VarPair_0068bf20(*key, VarValue_0068bf20()));
+        ((VarTree_0068bf20*)this)->insertAt(it, VarPair_0068bf20(*key, EA::Variant()));
     return (VariantView*)((char*)it.mpNode + 0x14);
 }
 

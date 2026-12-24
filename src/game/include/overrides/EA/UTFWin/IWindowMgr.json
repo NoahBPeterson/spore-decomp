@@ -1,0 +1,118 @@
+{
+  "EA::UTFWin::IWindowMgr": {
+    "extra_methods": [
+      {
+        "decl": "virtual void Shutdown() = 0"
+      },
+      {
+        "decl": "virtual EA::UTFWin::IWindow * GetMainWindow() = 0"
+      },
+      {
+        "decl": "virtual bool SetMainWindow(EA::UTFWin::IWindow *, bool) = 0"
+      },
+      {
+        "decl": "virtual void SetViewportSize(float, float) = 0"
+      },
+      {
+        "decl": "virtual bool SendMsg(EA::UTFWin::IWindow *, EA::UTFWin::IWindow *, EA::UTFWin::Message const &, bool) = 0"
+      },
+      {
+        "decl": "virtual bool SendModifiedMsg(EA::UTFWin::IWindow *, EA::UTFWin::IWindow *, EA::UTFWin::Message const &) = 0"
+      },
+      {
+        "decl": "virtual void PostMsg(EA::UTFWin::IWindow *, EA::UTFWin::IWindow *, EA::UTFWin::Message const &) = 0"
+      },
+      {
+        "decl": "virtual void PostAPC(void (__cdecl *)(EA::COM::IUnknown32 *, EA::UTFWin::IWindowMgr *), EA::COM::IUnknown32 *) = 0"
+      },
+      {
+        "decl": "virtual void SetMsgDebugHook(EA::UTFWin::IMsgDebugHook *) = 0"
+      },
+      {
+        "decl": "virtual void ProcessMessages() = 0"
+      },
+      {
+        "decl": "virtual void UpdateVisuals() = 0"
+      },
+      {
+        "decl": "virtual void Plot(EA::RectT<float> const &) = 0"
+      },
+      {
+        "decl": "virtual void PlotBarrier() = 0"
+      },
+      {
+        "decl": "virtual void ProcessInputMessage(EA::UTFWin::Message const &) = 0"
+      },
+      {
+        "decl": "virtual void SetCanvasCallback(EA::UTFWin::ICanvasCallback *) = 0"
+      },
+      {
+        "decl": "virtual void slot_15_GetCursorLocation() = 0"
+      },
+      {
+        "decl": "virtual void slot_16_SetCursorLocation() = 0"
+      },
+      {
+        "decl": "virtual void slot_17_GetWindowFromPoint() = 0"
+      },
+      {
+        "decl": "virtual EA::UTFWin::IWindow * GetFocus(int) = 0"
+      },
+      {
+        "decl": "virtual bool SetFocus(int, EA::UTFWin::IWindow *) = 0"
+      },
+      {
+        "decl": "virtual unsigned int GetFocusFlags(EA::UTFWin::IWindow *) const = 0"
+      },
+      {
+        "decl": "virtual EA::UTFWin::IWindow * GetCaptureTarget(int) = 0"
+      },
+      {
+        "decl": "virtual void SetCaptureTarget(int, EA::UTFWin::IWindow *) = 0"
+      },
+      {
+        "decl": "virtual void ReleaseCapture(int, EA::UTFWin::IWindow *) = 0"
+      },
+      {
+        "decl": "virtual void SetDebugFlag(unsigned int, bool) = 0"
+      },
+      {
+        "decl": "virtual bool GetDebugFlag(unsigned int) = 0"
+      },
+      {
+        "decl": "virtual void DebugDumpAllWindows() = 0"
+      },
+      {
+        "decl": "virtual void DebugDumpDisplayList() = 0"
+      },
+      {
+        "decl": "virtual void DebugForceDisplayListRebuild() = 0"
+      },
+      {
+        "decl": "virtual bool BeginModal(EA::UTFWin::IWindow *, EA::UTFWin::IModalWindowCallback *) = 0"
+      },
+      {
+        "decl": "virtual bool EndModal(EA::UTFWin::IWindow *, unsigned int) = 0"
+      },
+      {
+        "decl": "virtual bool DoModal(EA::UTFWin::IWindow *, EA::UTFWin::IModalWindowCallback *) = 0"
+      },
+      {
+        "decl": "virtual bool IsModal(EA::UTFWin::IWindow *) = 0"
+      },
+      {
+        "decl": "virtual EA::UTFWin::IWindow * GetModalWindow() = 0"
+      },
+      {
+        "decl": "virtual EA::Text::Typesetter & GetTypesetter() = 0"
+      },
+      {
+        "decl": "virtual bool ColorLocalized() = 0"
+      },
+      {
+        "decl": "virtual void SetColorLocalized(bool) = 0"
+      }
+    ],
+    "evidence": "the dev PDB record has a vfptr and no methods; the 37 slots are EA::UTFWin::WindowMgr's (WindowMgr.h). Matched callers use +0x04 GetMainWindow (retail 0x00957f50, Spui/SPUIHelpers.cpp) and +0x80 IsModal (Spui/SPUIPopupMenu.cpp)."
+  }
+}

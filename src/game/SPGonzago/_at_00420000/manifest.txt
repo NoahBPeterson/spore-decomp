@@ -163,8 +163,8 @@
 ../src/game/SPGonzago/_at_00420000.cpp  ?UninitializedCopyCounted@mig_s0042e860@@YAPAPAUCountedPtr_s0042e860@1@PAPAU21@PAU21@11@Z  0042e860  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?UninitializedFillCounted@mig_s0042e860@@YAXPAUCountedPtr_s0042e860@1@I0@Z  0042e910  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?DestroyElem32Range@mig_s0042e860@@YAPAUElem32_s0042e860@1@PAU21@00@Z  0042e9a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?ForwardStringRecs3@mig_s0042e860@@YAPAUStringRec_s0042e860@1@PAU21@U21@11@Z  0042ea00  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?ForwardStringRecs3b@mig_s0042e860@@YAPAUStringRec_s0042e860@1@PAU21@U21@11@Z  0042ea50  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?ForwardStringRecs3@mig_s0042e860@@YAPAUEditorSlotDequeIterator@@PAU2@U2@11@Z  0042ea00  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?ForwardStringRecs3b@mig_s0042e860@@YAPAUEditorSlotDequeIterator@@PAU2@U2@11@Z  0042ea50  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?CopyAssignAtomic@mig_s0042e860@@YAPAUAtomicPtr_s0042e860@1@PAU21@00@Z  0042eaa0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?CopyAssignAtomicBackward@mig_s0042e860@@YAPAUAtomicPtr_s0042e860@1@PAU21@00@Z  0042eb20  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?FUN_0042eba0@D_s0042eba0@mig_s0042eba0@@QAEHHHH@Z  0042eba0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
@@ -182,3 +182,4 @@
 ../src/game/SPGonzago/_at_00420000.cpp  ??0UIntVectorBase_s0042f160@mig_s0042f160@@QAE@IABUAlloc_s0042f160@1@@Z  0042f2e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?DequeCopy@mig_s0042f160@@YA?AUDequeIter_s0042f160@1@U21@00@Z  0042f490  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?DequeCopyBackward@mig_s0042f160@@YA?AUDequeIter_s0042f160@1@U21@00@Z  0042f4e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?DoInsertValue@FieldSetHashTable@@QAE?AUInsertResult@@PBUHashNode_s0042_0c70@@ABUTrueTag@@@Z  00420c70  /Od /Ob1 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

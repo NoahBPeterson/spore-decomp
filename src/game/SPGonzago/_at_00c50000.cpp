@@ -46,6 +46,7 @@ struct C_004548d0_s00c5ad40 { void FUN_004548d0(unsigned int); };  // 0x004548d0
 #include "SP/GonzagoSystems.h"
 #include "SP/cTerrainEditor.h"
 #include "SP/cPlayerViews.h"
+#include "SP/cSPUIEventLog.h"
 struct MissionWideString;
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
@@ -74,9 +75,6 @@ struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
 }; }
 struct PlanetCls {  // defined in SPGonzago/SPPlanet.cpp
     void FUN_00c74690(void*, char, char);  // 0x00c74690
-};
-struct cSPUIEventLog_s00dd_6a70 {  // defined in SPGonzago/SPUIEventLog.cpp
-    bool ModifyEventText(unsigned int, wchar_t const*);  // 0x00dd6df0
 };
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream*, int*, unsigned int, int); } }  // 0x0093a780
@@ -266,13 +264,6 @@ struct cPropertyList_s00c5_62b0 : VPad<9, IEmpty> {
 };
 }
 namespace SP {
-class cSPUIEventLog {
-public:
-    void     RemoveEvent(uint32_t eventID, int32_t mode);                             // 0x00dd6d10
-    uint32_t PostFeedbackEvent(uint32_t a, uint32_t b, int32_t c, int32_t d, int32_t e,
-                               int32_t f);                                            // 0x00dd8640
-    void     EventDoNotAddToHistory(uint32_t eventID, int32_t mode);                  // 0x00dd67d0
-};
 }
 namespace SP {
 }
@@ -766,7 +757,7 @@ void cSPMissionHappinessEvent_s00c5_62b0::OnCompleteMission()
     WString text;
     ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x25594ea8), (int)(&text));
     uint32_t eventID = SP::EventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
-    ((cSPUIEventLog_s00dd_6a70*)SP::EventLog())->ModifyEventText(eventID, text.mpBegin);
+    ((::SP::cSPUIEventLog*)SP::EventLog())->ModifyEventText(eventID, text.mpBegin);
 
     cPlanet_s00c5_62b0* pPlanet = (cPlanet_s00c5_62b0*)((SP::cSPMission*)this)->GetTargetPlanet();
     pPlanet->mPendingEventCount--;

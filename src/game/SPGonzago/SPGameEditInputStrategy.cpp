@@ -420,20 +420,58 @@ struct cVec3i {
     int y;                              // 0x04
     int z;                              // 0x08
 };
+int  __cdecl StringCompare(const void* b1, const void* e1,
+                           const void* b2, const void* e2);                    // 0x00576970
 struct cWString {
     void* mpBegin;                      // 0x00
     void* mpEnd;                        // 0x04
     void* mpCap;                        // 0x08
     void* mpField0c;                    // 0x0c
+    bool operator<(const cWString& x) const { return StringCompare(mpBegin, mpEnd, x.mpBegin, x.mpEnd) < 0; }
 };
-struct cConvertArg {
-    void* mpValue;                      // 0x00
-    void* mpTag04;                      // 0x04
-    void* mpScratch08;                  // 0x08
+struct cSpeciesKey {
+    u32 mInstance;                      // 0x00
+    u32 mType;                          // 0x04
+    u32 mGroup;                         // 0x08
+    cSpeciesKey(u32 instance, u32 type, u32 group) : mInstance(instance), mType(type), mGroup(group) {}
+};
+struct cStringSource {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0C();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1C();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2C();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3C();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4C();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual void Slot5C();
+    virtual void Slot60();
+    virtual void Slot64();
+    virtual void Slot68();
+    virtual void Slot6C();
+    virtual void Slot70();
+    virtual void Slot74();
+    virtual void Slot78();
+    virtual void GetString(const cSpeciesKey* key, cWString* out);   // +0x7c
 };
 struct cStrCmp {
-    void*    mpField00;                 // 0x00
-    void*    mpConv04;                  // 0x04
+    u32            mGroup;              // 0x00
+    cStringSource* mpSource;            // 0x04
     cWString mStr08;                    // 0x08
     cWString mStr18;                    // 0x18
 
@@ -3080,41 +3118,62 @@ u32 SP::cGameEditInputStrategy_s00d1_5440::FUN_00d15af0(void* p, u8 flag, u32 a3
     return 0;
 }
 
+// the level-editor tuning set, read through the property manager
+struct TuningProperty_s00d1_5b30 {                      // SP::Property holding an array of uint32 pairs
+    u32* mpData;                                        // +0x00
+    u32  mPad04;
+    u32  mnCount;                                       // +0x08
+    u32  mPad0c;
+    u16  mFlags;                                        // +0x10
+    u16  mType;                                         // +0x12
+    bool IsArray() const { return (mFlags & 0x30) != 0; }
+    u32 GetCount() const { return IsArray() ? mnCount : (mType != 0); }
+    const u32* GetData() const { return IsArray() ? mpData : mType ? (const u32*)this : 0; }
+};
+struct TuningPropertyList_s00d1_5b30 {
+    virtual void AddRef(); virtual void Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual const TuningProperty_s00d1_5b30* GetPropertyObject(u32 id);   // +0x28
+};
+struct TuningPropertyManager_s00d1_5b30 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual bool GetPropertyList(u32 id, TuningPropertyList_s00d1_5b30** ppList);   // +0x30
+};
+struct TuningPropertyListRef_s00d1_5b30 {               // AutoRefCount<PropertyList>
+    TuningPropertyList_s00d1_5b30* mpObject;
+    TuningPropertyListRef_s00d1_5b30() : mpObject(0) {}
+    ~TuningPropertyListRef_s00d1_5b30() { if (mpObject) mpObject->Release(); }
+    TuningPropertyList_s00d1_5b30** AsPPTypeParam()
+    {
+        if (mpObject) {
+            TuningPropertyList_s00d1_5b30* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+        return &mpObject;
+    }
+    TuningPropertyList_s00d1_5b30* operator->() const { return mpObject; }
+};
+
 // @ 0x00d15b30
 u32 __cdecl GetGameplayMarkerClassId(u32 classId)
 {
-    void* prop = 0;
-    Obj* pm = SP_PropertyManager();
-    (void)pm;
-
-    u32 h = EA::Hash::FNV1_String16(kLevelEditorTuningSetName, 0x811c9dc5, 1);
-
-    if (((Fn_b_pui)VTSLOT(pm, 0x30))(pm, h, &prop)) {
-        Obj* table = (Obj*)((Fn_p_pi)VTSLOT(prop, 0x28))(prop, 0x69623444);
-
-        void* base;
-        u32 count;
-        if ((*(u32*)((char*)table + 0x10) & 0x30) != 0) {
-            base = *(void**)table;
-            count = *(u32*)((char*)table + 0x08);
-        } else {
-            count = (u32)(*(u16*)((char*)table + 0x12) != 0);
-            base = (*(u16*)((char*)table + 0x12) != 0) ? (void*)table : (void*)0;
-        }
-
+    TuningPropertyListRef_s00d1_5b30 tuning;
+    TuningPropertyManager_s00d1_5b30* manager = (TuningPropertyManager_s00d1_5b30*)SP_PropertyManager();
+    TuningPropertyList_s00d1_5b30** ppTuning = tuning.AsPPTypeParam();
+    const u32 tuningSetId = EA::Hash::FNV1_String16(kLevelEditorTuningSetName, 0x811c9dc5, 1);
+    if (manager->GetPropertyList(tuningSetId, ppTuning)) {
+        const TuningProperty_s00d1_5b30* property = tuning->GetPropertyObject(0x69623444);
+        const u32 count = property->GetCount();
+        const u32* pairs = property->GetData();
         for (u32 i = 0; i < count; i += 2) {
-            void* key = *(void**)((char*)base + i * 4);
-            u32 val = *(u32*)((char*)base + i * 4 + 4);
-            if ((void*)classId == key) {
-                if (prop != 0)
-                    ((Fn_v_p)VTSLOT(prop, 4))(prop);
-                return val;
-            }
+            const u32 markerClass = pairs[i + 1];
+            if (classId == pairs[i])
+                return markerClass;
         }
     }
-
-    if (prop != 0)
-        ((Fn_v_p)VTSLOT(prop, 4))(prop);
     return 0;
 }
 
@@ -3673,35 +3732,14 @@ char FUN_00d16620(uint32_t markerType, int* out)
     return false;
 }
 
-// Closest attempt. `p += 0x18` is retail's `add esi, 0x18`. The two stack
-// stores `mov [esp+0x10], eax` and `mov [esp+0x14], edx` are still swapped.
-
 // @ 0x00d16760
 bool cStrCmp::operator()(u32 a, u32 b)
 {
-    char* p = (char*)this;
-    cWString* strA = (cWString*)(p + 8);
-    cConvertArg argA = { (void*)a, (void*)0x00b1b104, *(void**)p };
-    cConvertArg argB = { (void*)b, (void*)0x00b1b104, *(void**)p };
-    VT_7C_2(*(void**)(p + 4), &argA, strA);
-    void* conv = *(void**)(p + 4);
-    p += 0x18;
-    VT_7C_2(conv, &argB, (cWString*)p);
-    return StringCompare(strA->mpBegin, strA->mpEnd,
-                         ((cWString*)p)->mpBegin, ((cWString*)p)->mpEnd) < 0;
-    {
-    cWString& strA = mStr08;
-    cWString& strB = mStr18;
-    cConvertArg argA = { (void*)a, (void*)0x00b1b104, mpField00 };
-    cConvertArg argB = { (void*)b, (void*)0x00b1b104, mpField00 };
-    VT_7C_2(mpConv04, &argA, &strA);
-    VT_7C_2(mpConv04, &argB, &strB);
-    // NOTE (0x00d16760, not yet byte-exact): cl keeps &strB in ebx instead of `add esi,0x18; push esi`;
-    // the copy at match/slices/s00d160c0/s00d160c0.cpp cannot be edited from this session (only this file
-    // is writable), so the nonmatching.txt note for s00d160c0 still needs: "cl spills the second string
-    // address to ebx (+7 bytes); named refs, pointer locals and _ReadWriteBarrier were all tried".
-    return StringCompare(strA.mpBegin, strA.mpEnd, strB.mpBegin, strB.mpEnd) < 0;
-    }
+    cSpeciesKey keyA(a, 0x00b1b104, mGroup);
+    cSpeciesKey keyB(b, 0x00b1b104, mGroup);
+    mpSource->GetString(&keyA, &mStr08);
+    mpSource->GetString(&keyB, &mStr18);
+    return mStr08 < mStr18;
 }
 
 // @ 0x00d167e0

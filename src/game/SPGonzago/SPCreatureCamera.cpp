@@ -102,7 +102,7 @@ struct tCamCtrl {
     char  pad_260[0x298 - 0x260];
     unsigned char m298;        // +0x298
 
-    float10 FUN_00d20620(float p);                       // 0x00d20620
+    float FUN_00d20620(float p);                       // 0x00d20620
     float10 FUN_00d20700(float a, float b);              // 0x00d20700 (ret 8)
     void   FUN_00d20880(const Vector3& a, const tVec4& b); // 0x00d20880
     void   FUN_00d20910(float f);                       // 0x00d20910
@@ -603,7 +603,6 @@ public:
 #pragma warning(disable: 4100 4189 4244 4311 4312 4244)
 typedef unsigned int   u32;
 struct CalleeSet {
-    void  FUN_00d38840();                            // 0x00d38840
     void  FUN_00d247f0();                            // 0x00d247f0
     void  FUN_00d21d90();                            // 0x00d21d90
     void  FUN_00d21b10(float a, float b, float c);   // 0x00d21b10
@@ -833,6 +832,16 @@ void FUN_008d2f30(int a, int b);               // 0x008d2f30 cdecl
 struct CanvasObj { char SetVisibility(bool v); };                       // 0x008013d0 thiscall, ret 4 (bool arg)
 struct CursorLayout { char IsThing(int v); char SetEnabled(bool v); };  // 0x00801950/80 thiscall, ret 4 (1 dword arg)
 struct Cam {
+    char  mUnknown00[0x17c];
+    float mZoom;               // +0x17c
+    char  mUnknown180[0x188 - 0x180];
+    float mDistance;           // +0x188
+    char  mUnknown18c[0x1ec - 0x18c];
+    int   mCameraMode;         // +0x1ec
+    char  mUnknown1f0[0x200 - 0x1f0];
+    float mWheelSpeed;         // +0x200
+    char  mUnknown204[0x210 - 0x204];
+    float mMinDistance;        // +0x210
     unsigned char Init(int a);
     void Deactivate();
     void SetCameraUI(char on);
@@ -1405,35 +1414,31 @@ unsigned char Cam::OnMouseUp(int a, float b, float c, int d)
 unsigned char Cam::OnMouseWheel(int a, float b, float c, int d)
 {
     ((InputState*)((char*)this + 0x2bc))->OnMouseWheel(a, b, c, d);
-    float f = 1.0f - (float)a * *(float*)((char*)this + 0x200);
-    if (*(int*)((char*)this + 0x1ec) == 2) {
-        float v = f * *(float*)((char*)this + 0x188);
-        float lo = *(float*)((char*)this + 0x210);
-        v = (v > lo) ? v : lo;                   // maxss v, lo  (returns lo when v <= lo, incl. -0.0 vs 0.0)
-        v = (v < 1500.0f) ? v : 1500.0f;         // minss v, 1500 (returns 1500 when v >= 1500 / v is NaN)
-        *(float*)((char*)this + 0x188) = v;
+    if (mCameraMode == 2) {
+        mDistance = SseClamp(mDistance * (1.0f - a * mWheelSpeed), mMinDistance, 1500.0f);
     } else {
-        *(float*)((char*)this + 0x17c) = f * *(float*)((char*)this + 0x17c);
+        mZoom *= 1.0f - a * mWheelSpeed;
     }
     return 0;
 }
 
+extern float g_1582854;  // 0x01582854
+extern float g_1582860;  // 0x01582860
 // @ 0x00d20620
-float10 tCamCtrl::FUN_00d20620(float p)
+float tCamCtrl::FUN_00d20620(float p)
 {
-    float lo = m210;
-    if (p < lo)
-        return *(float*)0x01582854;
-    float hi = m214;
-    if (hi < p)
-        return *(float*)0x01582860;
-    if (p <= lo)
-        p = lo;
-    if (hi <= p)
-        p = hi;
-    float t = (p - lo) / (hi - lo);
-    float r = (((3.0f - t * 2.0f) * t) * t) * (*(float*)0x01582860 - *(float*)0x01582854)
-              + *(float*)0x01582854;
+    float r;
+    if (p < m210) {
+        r = g_1582854;
+    } else if (p > m214) {
+        r = g_1582860;
+    } else {
+        float lo = m210;
+        float hi = m214;
+    float t = (SseClamp(p, lo, hi) - lo) / (hi - lo);
+    float u = (3.0f - t * 2.0f) * t * t;
+r = (g_1582860 - g_1582854) * u + g_1582854;
+    }
     return r;
 }
 
@@ -2097,31 +2102,29 @@ void cCreatureCamera_s00d2_2f30::FUN_00d23320()
 // @ 0x00d23840
 void cCreatureCamera_s00d2_2f30::FUN_00d23840()
 {
-    f32* pa = (m164 != 0) ? &m168 : &m13c;
-    f32 vx = pa[0];
-    f32 vy = pa[1];
-    f32 vz = pa[2];
-
-    f32 tmp[3];
-    f32* pf = FUN_0059aed0_s00d2_2f30(tmp, &gCameraForwardAxis, &m154);
-
-    f32 f = sqrt(((f64)m114 - (f64)m13c) * ((f64)m114 - (f64)m13c)
-               + ((f64)m118 - (f64)m140) * ((f64)m118 - (f64)m140)
-               + ((f64)m11c - (f64)m144) * ((f64)m11c - (f64)m144));
-
-    vx = pf[0] * f + vx;
-    vy = pf[1] * f + vy;
-    vz = pf[2] * f + vz;
-
-    f32 val = f;
+    const f32* anchor = (m164 != 0) ? &m168 : &m13c;
+    Vector3 position;
+    position.x = anchor[0];
+    position.y = anchor[1];
+    position.z = anchor[2];
+    Vector3 rotated;
+    const cSPVector3 forward(*FUN_0059aed0(&rotated, &gCameraForwardAxis, (const Quaternion*)&m154));
+    f32 dx = m114 - m13c;
+    f32 dy = m118 - m140;
+    f32 dz = m11c - m144;
+    f32 distance = sqrtf(dx * dx + dy * dy + dz * dz);
+    position.x += forward.x * distance;
+    position.y += forward.y * distance;
+    position.z += forward.z * distance;
     if (m044 > _HK_REAL_ZERO) {
         // cache the desired position and the orientation frame
-        *(SP_Vector3 *)&m1ac = *(SP_Vector3 *)&m114;
-        *(SP_Vector4 *)&m1b8 = *(SP_Vector4 *)&m154;
+        *(Vector3*)&m1ac = *(const Vector3*)&m114;
+        *(tVec4*)&m1b8 = *(const tVec4*)&m154;
+        ((cCreatureCamera*)this)->FUN_00d21bc0(0.0f, 0.0f, distance);
     } else {
-        val = FUN_00d20880(&vx, &m154);
+        ((tCamCtrl*)this)->FUN_00d20880(position, *(const tVec4*)&m154);
+        ((cCreatureCamera*)this)->FUN_00d21bc0(0.0f, 0.0f, distance);
     }
-    FUN_00d21bc0(0.0f, 0.0f, val);
 }
 
 // @ 0x00d247f0
@@ -2616,7 +2619,10 @@ extern const float g_1582810;       // 0x01582810  rotate-about-axis scale
 extern "C" char g_13eb90c[];        // 0x013eb90c  RefBaseA22 vtable
 extern "C" char g_13eb844[];        // 0x013eb844  MessageBasicRC<5> vtable
 extern "C" char g_147a338[];        // 0x0147a338  19-entry registration table
-extern u32 g_169deb0, g_169deb4, g_169deb8;  // 0x0169deb0/4/8  reference position
+// the reference position's x, y, z
+extern u32 g_169deb0;                // 0x0169deb0
+extern u32 g_169deb4;                // 0x0169deb4
+extern u32 g_169deb8;                // 0x0169deb8
 void* FUN_0067dcc0();               // 0x0067dcc0  SP::MessageServer
 void* FUN_00883860();               // 0x00883860  EA::Messaging::GetServer
 void* FUN_00d2e340();               // 0x00d2e340
@@ -2737,7 +2743,7 @@ void cCamView::FUN_00d26bb0()
 {
     if (mB304 != 0)
         return;
-    SELF(this)->FUN_00d38840();
+    CreatureModeStrategy_Instance();
     SELF(this)->FUN_00d247f0();
     ((MgrE_s00d26790*)FUN_00b3d300())->FUN_00b1fdb0();
     SELF(this)->FUN_00d21d90();

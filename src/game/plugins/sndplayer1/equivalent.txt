@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/plugins/sndplayer1.cpp  ?StreamPool_GetInstance@core@audio@rw@@YAPAVStreamPool_s0112_dca0@123@I@Z  0112df80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

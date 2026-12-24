@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00fe8f70 1571 complete; stack slot layout and float temp order differ; flags /O2 /MD /Gy /TP /arch:SSE2 /fp:fast
-00fea2a0 353 other: rewritten to retail's call order (helpers 0xb3d890/0xfe8d80/0xfe8db0/0xfe8df0/0xfe8f20 named by address, the 0xfe8db0 out slot is a real local, allocation through 0xf473a0 with the retail strings); behaviour follows retail, the stack frame/temps differ
 00fea510 629 cEmpireGrowthSim::OnTick: flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest WEAK (400 valid, 3.5% cov); size 779 vs 808, timer/threshold and star-pass bodies reduced
 00feab10 244 other: rewritten from retail: each string is built as "data "+line (eastl::string via 0x455d60 appends), the rule is expanded by 0xfe8b90 (mode, rule) and not a free function; the compiler adds an EH frame and folds 5+1 into 6
 00feacd0 613 other: rewritten from retail: members are written one by one (no whole-Vec stores), reserve is 0x4e0880, the old property list is released through slot 1, the three rule lists are filled and cleared in turn; loop counters volatile to keep retail's counted loops

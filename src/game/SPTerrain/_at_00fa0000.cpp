@@ -18,6 +18,7 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 #include <intrin.h>
 #include <float.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "rw/graphics/CompiledState.h"
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 namespace rw { namespace graphics { class Raster; } }
@@ -131,6 +132,7 @@ public:
     VertexBuffer_s00fa_e800* m_vertexBuffer[1];  // +0x24
 
     void SetVertexBuffer(unsigned int index, VertexBuffer_s00fa_e800* vb); // 0x011f9670
+    void SetVertexRange(unsigned int mn, unsigned int range) { m_minVertex = mn; m_vertexRange = range; }
     void SetIndexBuffer(IndexBuffer_s00fa_e800* ib);                       // 0x011f96e0
     void SetNumIndices(unsigned int n);                         // 0x011f96b0
     void D3D9RecalculatePrimCount();                            // 0x011f9710
@@ -300,11 +302,6 @@ int g_lastFace = -1;                          // 0x015b1538
 int g_lastKey = -1;                           // 0x015b153c
 namespace rw {
 namespace graphics {
-class CompiledState_s00fa_f4e0
-{
-public:
-    void Dispatch();                                    // 0x011ee580
-};
 }
 }
 namespace rw {
@@ -312,15 +309,15 @@ namespace graphics {
 class RasterState
 {
 public:
-    void Assign(CompiledState_s00fa_f4e0* state, int index, int value);   // 0x00fc27e0
-    CompiledState_s00fa_f4e0* mpState;     // +0x00
+    void Assign(rw::graphics::CompiledState* state, int index, int value);   // 0x00fc27e0
+    rw::graphics::CompiledState* mpState;     // +0x00
     int            mIndex;      // +0x04
     int            mValue;      // +0x08
     int            mCached;     // +0x0c
 };
 }
 }
-using rw::graphics::CompiledState_s00fa_f4e0;
+using rw::graphics::CompiledState;
 using rw::graphics::RasterState;
 struct cRibbonFaceVertex           // 0x14
 {
@@ -531,10 +528,7 @@ void SP::cTerrainMeshListHolder::Destroy()
 void __stdcall SP::SetupTerrainMesh(VertexBuffer_s00fa_e800* vb, IndexBuffer_s00fa_e800* ib, unsigned int start, unsigned int numIndices)
 {
     SP::gTerrainAtmosphereMesh->SetIndexBuffer(ib);
-    Mesh_s00fa_e800* mesh = SP::gTerrainAtmosphereMesh;
-    unsigned int numVertices = vb->m_numVertices;
-    mesh->m_minVertex = 0;
-    mesh->m_vertexRange = numVertices;
+    SP::gTerrainAtmosphereMesh->SetVertexRange(0, vb->m_numVertices);
     SP::gTerrainAtmosphereMesh->SetVertexBuffer(0, vb);
     SP::gTerrainAtmosphereMesh->SetVertexBuffer(1, (VertexBuffer_s00fa_e800*)SP::gTerrainDeviceC);
     SP::gTerrainAtmosphereMesh->SetNumIndices(numIndices);
@@ -610,25 +604,33 @@ void* SP::ShiftTerrainRecords(void* srcBegin, void* srcEnd, void* dstEnd)
     return dstEnd;
 }
 
+namespace SP {
+struct QuadPoint_faf140 {
+    float x;
+    float y;
+    __forceinline QuadPoint_faf140() {}
+    __forceinline QuadPoint_faf140(float px, float py) : x(px), y(py) {}
+};
+__forceinline QuadPoint_faf140 operator+(const QuadPoint_faf140& a, const QuadPoint_faf140& b) { return QuadPoint_faf140(a.x + b.x, a.y + b.y); }
+__forceinline QuadPoint_faf140 operator*(const QuadPoint_faf140& a, float s) { return QuadPoint_faf140(a.x * s, a.y * s); }
+}
 // @ 0x00faf140
 void SP::cTerrainSphereQuad_s00fa_e800::MarkVerticesDirty(int face, const float* box)
 {
     if (face != mFace)
         return;
 
-    float cx = (mFaceMin.x + mFaceMax.x) * 0.5f;
-    float cy = (mFaceMin.y + mFaceMax.y) * 0.5f;
-
-    if (cx > box[0]) {
-        if (cy > box[1] && mChildren[0])
+    const QuadPoint_faf140 c = (*(const QuadPoint_faf140*)&mFaceMin + *(const QuadPoint_faf140*)&mFaceMax) * 0.5f;
+    if (c.x > box[0]) {
+        if (c.y > box[1] && mChildren[0])
             mChildren[0]->MarkVerticesDirty(face, box);
-        if (box[3] >= cy && mChildren[2])
+        if (box[3] >= c.y && mChildren[2])
             mChildren[2]->MarkVerticesDirty(face, box);
     }
-    if (box[2] >= cx) {
-        if (cy > box[1] && mChildren[1])
+    if (box[2] >= c.x) {
+        if (c.y > box[1] && mChildren[1])
             mChildren[1]->MarkVerticesDirty(face, box);
-        if (box[3] >= cy && mChildren[3])
+        if (box[3] >= c.y && mChildren[3])
             mChildren[3]->MarkVerticesDirty(face, box);
     }
     mDirtyVertices = true;
@@ -687,6 +689,16 @@ bool SP::cTerrainSphereQuad_s00fa_e800::BuildAtmosphereVertices()
     return true;
 }
 
+namespace SP {
+struct QuadPoint_faf400 {
+    float x;
+    float y;
+    __forceinline QuadPoint_faf400() {}
+    __forceinline QuadPoint_faf400(float px, float py) : x(px), y(py) {}
+};
+__forceinline QuadPoint_faf400 operator+(const QuadPoint_faf400& a, const QuadPoint_faf400& b) { return QuadPoint_faf400(a.x + b.x, a.y + b.y); }
+__forceinline QuadPoint_faf400 operator*(const QuadPoint_faf400& a, float s) { return QuadPoint_faf400(a.x * s, a.y * s); }
+}
 // @ 0x00faf400
 void SP::cTerrainSphereQuad_s00fa_e800::MarkIndicesDirty(int face, const float* box)
 {
@@ -695,19 +707,18 @@ void SP::cTerrainSphereQuad_s00fa_e800::MarkIndicesDirty(int face, const float* 
     if (mAtmoSkip != 0)
         return;
 
-    float cx = (mFaceMin.x + mFaceMax.x) * 0.5f;
-    float cy = (mFaceMin.y + mFaceMax.y) * 0.5f;
+    const QuadPoint_faf400 c = (*(const QuadPoint_faf400*)&mFaceMin + *(const QuadPoint_faf400*)&mFaceMax) * 0.5f;
 
-    if (cx > box[0]) {
-        if (cy > box[1] && mChildren[0])
+    if (c.x > box[0]) {
+        if (c.y > box[1] && mChildren[0])
             mChildren[0]->MarkIndicesDirty(face, box);
-        if (box[3] >= cy && mChildren[2])
+        if (box[3] >= c.y && mChildren[2])
             mChildren[2]->MarkIndicesDirty(face, box);
     }
-    if (box[2] >= cx) {
-        if (cy > box[1] && mChildren[1])
+    if (box[2] >= c.x) {
+        if (c.y > box[1] && mChildren[1])
             mChildren[1]->MarkIndicesDirty(face, box);
-        if (box[3] >= cy && mChildren[3])
+        if (box[3] >= c.y && mChildren[3])
             mChildren[3]->MarkIndicesDirty(face, box);
     }
     mDirtyIndices = true;
@@ -726,7 +737,7 @@ void cTerrainSphereQuad::FUN_00faf4e0(int key, RasterState* states, int flag)
     int entry = *(int*)((char*)table + 0x5c + key * 4);
     if (entry == 0)
         return;
-    CompiledState_s00fa_f4e0* pState = *(CompiledState_s00fa_f4e0**)(entry + 4);
+    rw::graphics::CompiledState* pState = *(rw::graphics::CompiledState**)(entry + 4);
     if (pState == 0)
         return;
 

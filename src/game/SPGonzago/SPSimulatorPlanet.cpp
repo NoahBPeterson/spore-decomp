@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <new>
 #include "SP/cCity.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlayer.h"
@@ -2745,30 +2746,30 @@ void cSPSimPlanetHighLOD_s00ff_5d20::FUN_00ff6520(void* obj, f32 x)
     mp1b0->FUN_00ebdc20(p, x);
 }
 
-// @ 0x00ff6570
-void __cdecl FUN_00ff6570(int* a, int lo, int n, int i, int v)
+// eastl::promote_heap
+static inline void promote_heap_00ff6570(int* first, int topPosition, int position, int value)
 {
-    int j = i * 2 + 2;
-    int c;
-    while (j < n) {
-        if (a[j] < a[j - 1])
-            --j;
-        a[i] = a[j];
-        i = j;
-        j = j * 2 + 2;
+    for (int parentPosition = (position - 1) >> 1; (position > topPosition) && (*(first + parentPosition) < value); parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
     }
-    if (j == n) {
-        a[i] = a[j - 1];
-        i = j - 1;
+    *(first + position) = value;
+}
+// @ 0x00ff6570
+void __cdecl FUN_00ff6570(int* first, int topPosition, int heapSize, int position, int value)
+{
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (*(first + childPosition) < *(first + (childPosition - 1)))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
     }
-    for (int p = (i - 1) >> 1; i > lo; p = (p - 1) >> 1) {
-        c = a[p];
-        if (c >= v)
-            break;
-        a[i] = c;
-        i = p;
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
     }
-    a[i] = v;
+    promote_heap_00ff6570(first, topPosition, position, value);
 }
 
 // @ 0x00ff65f0
@@ -3378,33 +3379,34 @@ void cSPSimPlanetHighLOD_s00ff8300::RemovePortalEffect(uint32_t key)
     }
 }
 
+
+struct FixedNodeAlloc00ff {
+    void* mpHead;
+    void* mpReserved;
+    void* mpNext;
+    void* mpCapacity;
+    unsigned mnNodeSize;
+    void Setup(void* mem) throw() {
+        mpHead = 0;
+        ((::FixedPool*)this)->init((unsigned char*)mem, 0xf0, 0x18, 4, 0);
+        mpNext = mem;
+        mpCapacity = (char*)mem + 0xf0;
+        mnNodeSize = 0x18;
+    }
+    __forceinline FixedNodeAlloc00ff(void* mem) throw() { Setup(mem); }
+    __forceinline FixedNodeAlloc00ff(const FixedNodeAlloc00ff& x) throw() { Setup(x.mpHead); }
+};
+struct ListNodeBase00ff { void* mpNext; void* mpPrev; };
+struct FixedListBase00ff {
+    ListNodeBase00ff mNode;
+    FixedNodeAlloc00ff mAllocator;
+    __forceinline FixedListBase00ff(const FixedNodeAlloc00ff& a) throw() : mNode(), mAllocator(a) { mNode.mpNext = &mNode; mNode.mpPrev = &mNode; }
+};
 // @ 0x00ff8460
 PooledRegion* PooledRegion::FUN_00ff8460()
 {
-    struct RegionPool : FixedPoolBase {
-        void* first;
-        void* last;
-        unsigned count;
-    } tmp;
-    unsigned char* nodes = (unsigned char*)mNodes;
-    tmp.mpHead = 0;
-    ((::FixedPool*)&tmp)->init(nodes, 0xf0, 0x18, 4, 0);
-    void* head = tmp.mpHead;
-    tmp.first = nodes;
-    tmp.last = nodes + 0xf0;
-    tmp.count = 0x18;
-
-    mPrev = 0;
-    mNext = 0;
-    RegionPool* pool = (RegionPool*)&mPool;
-    pool->mpHead = 0;
-    ((::FixedPool*)pool)->init((unsigned char*)head, 0xf0, 0x18, 4, 0);
-    pool->first = head;
-    pool->last = (char*)head + 0xf0;
-    pool->count = 0x18;
-
-    mPrev = this;
-    mNext = this;
+    __assume(this != 0);
+    new (this) FixedListBase00ff(FixedNodeAlloc00ff(mNodes));
     return this;
 }
 
@@ -4682,22 +4684,39 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::BlowUpCity(void* city, int param3)
 
 // @ 0x00ffaa90
 namespace SP {
+struct CityVector_s00ff_aa90 {                        // the vector inside the noun manager's game data list
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    int    mAllocator;
+};
+struct CityIterator_s00ff_aa90 { void** mpCurrent; };
+typedef void (__cdecl* UninitCopy_s00ff_aa90)(void*, CityIterator_s00ff_aa90, CityIterator_s00ff_aa90, void**, void*);
 void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffaa90(int param)
 {
-    cGameNounManager_s00ff_a2c0* nm = GetNounMgrA2();
-    GdVector* gv = nm->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, (void*)0x18c43e8);
-    int cnt = (int)(((char*)gv->m08 - (char*)gv->m04) >> 2);
-    TempC tmp;
-    ((::V_00b93c60*)&tmp)->init(cnt, (int)(&gv->m10));
-    void* end = 0;
-    FUN_00829110(&end, gv->m04, gv->m08, tmp.mPtr, (void*)param);
-    int n = (int)(((char*)end - (char*)tmp.mPtr) >> 2);
-    for (int i = 0; i < n; i++)
-        BlowUpCity(((void**)tmp.mPtr)[i], param);
-    for (void** p = (void**)tmp.mPtr; (char*)p < (char*)end; p++)
-        if (*p) ((RefObj_s00ff_a2c0*)*p)->Release();
-    if (tmp.mPtr && ((int*)tmp.mPtr)[-1] != 0)
-        operator delete[](tmp.mPtr);
+    cGameNounManager_s00ff_a2c0* nounManager = GetNounMgrA2();
+    GdVector* data = nounManager->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, (void*)0x18c43e8);
+    CityVector_s00ff_aa90& cities = *(CityVector_s00ff_aa90*)&data->m04;
+    const unsigned int size = (unsigned int)(cities.mpEnd - cities.mpBegin);
+    struct LocalVector : TempC {
+        uint32_t mRest[4];
+    } local;
+    ((::V_00b93c60*)&local)->init(size, (int)&cities.mAllocator);
+
+    void** copyEnd;
+    CityIterator_s00ff_aa90 last = { cities.mpEnd };
+    CityIterator_s00ff_aa90 first = { cities.mpBegin };
+    void** begin = (void**)local.mPtr;
+    ((UninitCopy_s00ff_aa90)(void (*)(void**, void*, void*, void*, void*))&FUN_00829110)(&copyEnd, first, last, begin, (void*)param);
+    const int count = (int)(copyEnd - begin);
+    for (int i = 0; i < count; ++i)
+        BlowUpCity(begin[i], param);
+    for (void** p = begin; p < copyEnd; ++p) {
+        if (*p != 0)
+            ((RefObj_s00ff_a2c0*)*p)->Release();
+    }
+    if (begin != 0 && ((int*)begin)[-1] != 0)
+        operator delete[](begin);
 }
 }  // namespace SP
 
@@ -4793,9 +4812,22 @@ void cSPSimPlanetHighLOD_s00ff_a2c0::FUN_00ffabc0()
 }
 }  // namespace SP
 
+extern char g_018c43e8[];
+namespace SP {
+struct EntityRange_s00ffaf20 {
+    Entity** mpBegin;
+    Entity** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Entity*& operator[](int i) { return mpBegin[i]; }
+};
+static __forceinline const float& Max_s00ffaf20(const float& a, const float& b)
+{
+    return a < b ? b : a;
+}
+}
 // @ 0x00ffaf20
 namespace SP {
-void __stdcall FUN_00ffaf20(int param_1)
+void __stdcall FUN_00ffaf20(uint32_t param_1)
 {
     PlanetRecord* pr = GetActivePlanetRecord();
     if (((SimCivObject_c7_s00b8_dab0*)pr)->GetRecordType() != 5) return;
@@ -4807,18 +4839,17 @@ void __stdcall FUN_00ffaf20(int param_1)
         if (!FUN_0102adf0((Obj4c*)(GetActivePlanet()))) bVar2 = true;
     }
     cGameNounManager_s00ff_a2c0* nm = GetNounMgrA2();
-    GdVector* gv = nm->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, (void*)0x18c43e8);
-    int cnt = (int)(((char*)gv->m08 - (char*)gv->m04) >> 2);
+    GdVector* gv = nm->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, g_018c43e8);
+    EntityRange_s00ffaf20* v = (EntityRange_s00ffaf20*)&gv->m04;
+    int cnt = v->size();
     for (int i = 0; i < cnt; i++) {
-        Entity* e = ((Entity**)gv->m04)[i];
+        Entity* e = (*v)[i];
         int id = e->m74c;
         if (!bVar2 || id == -1) continue;
-        float f = (float)(uint32_t)param_1;
-        float a = e->m748 - f * gF_15b60d8;
-        float r;
-        if (0.0f <= a) r = a; else r = 0.0f;
+        float r = e->m748 - (float)param_1 * gF_15b60d8;
+        r = Max_s00ffaf20(r, 0.0f);
         if (r == 0.0f) id = -1;
-        FUN_00bd7d10(id, r);
+        ((::Sim*)e)->FUN_00bd7d10(id, r);
     }
 }
 }  // namespace SP

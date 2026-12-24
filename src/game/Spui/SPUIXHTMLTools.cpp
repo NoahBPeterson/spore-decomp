@@ -200,12 +200,27 @@ extern "C" __declspec(dllimport) wchar_t* __cdecl wcsrchr_s0083_56e0(const wchar
 extern "C" __declspec(dllimport) char* __cdecl strstr_s0083_56e0(const char*, const char*);
 void __cdecl ConvertToString8(String8* out, const wchar_t* s, int len); // 0x93c440
 struct MapNode { uint32_t mValue; char* mKey; MapNode* mpNext; };
-struct MapIterator { MapNode* mpNode; MapNode** mpBucket; };
+struct MapIterator {
+    MapNode* mpNode; MapNode** mpBucket;
+    MapIterator(MapNode* node, MapNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    explicit MapIterator(MapNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    void IncrementBucket() {
+        ++mpBucket;
+        while (*mpBucket == 0) ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    void Increment() {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0) mpNode = *++mpBucket;
+    }
+};
+inline bool operator!=(const MapIterator& a, const MapIterator& b) { return a.mpNode != b.mpNode; }
 struct ExtMap {
     uint32_t   mUnk0;         // +0x0
     MapNode**  mpBuckets;     // +0x4
     uint32_t   mBucketCount;  // +0x8
-    void Begin(MapIterator* it); // 0x594410
+    MapIterator begin();
+    MapIterator end() { return MapIterator(mpBuckets[mBucketCount], mpBuckets + mBucketCount); }
 };
 struct ResFinder {
     uint32_t mPad[3];         // +0x0
@@ -409,32 +424,29 @@ void BoolVec::ReserveBuffer(uint32_t n)
     }
 }
 
+// @ 0x00594410
+__declspec(noinline) MapIterator ExtMap::begin()
+{
+    MapIterator i(mpBuckets);
+    if (!i.mpNode)
+        i.IncrementBucket();
+    return i;
+}
+
 // @ 0x00836740
 uint32_t ResFinder::FindByExt(wchar_t* name)
 {
     wchar_t* dot = wcsrchr_s0083_56e0(name, L'.');
     if (dot && wcslen(dot) > 1) {
-        MapIterator it;
         String8 ext;
         ConvertToString8(&ext, dot + 1, -1);
-        ExtMap* map = &mMap;
-        map->Begin(&it);
-        MapNode* node = it.mpNode;
-        if (node != map->mpBuckets[map->mBucketCount]) {
-            MapNode** bucket = it.mpBucket;
-            do {
-                if (strstr_s0083_56e0(node->mKey, ext.mpBegin)) {
-                    uint32_t v = node->mValue;
-                    if ((int)(ext.mpCapacity - ext.mpBegin) > 1 && ext.mpBegin)
-                        operator delete[](ext.mpBegin);
-                    return v;
-                }
-                node = node->mpNext;
-                while (node == 0) {
-                    ++bucket;
-                    node = *bucket;
-                }
-            } while (node != map->mpBuckets[map->mBucketCount]);
+        for (MapIterator it = mMap.begin(); it != mMap.end(); it.Increment()) {
+            if (strstr_s0083_56e0(it.mpNode->mKey, ext.mpBegin)) {
+                uint32_t v = it.mpNode->mValue;
+                if ((int)(ext.mpCapacity - ext.mpBegin) > 1 && ext.mpBegin)
+                    operator delete[](ext.mpBegin);
+                return v;
+            }
         }
         if ((int)(ext.mpCapacity - ext.mpBegin) > 1 && ext.mpBegin)
             operator delete[](ext.mpBegin);

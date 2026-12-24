@@ -47,6 +47,9 @@
 #include "cSPVerbIconRollover.h"
 #include <xmmintrin.h>
 #include "EA/AutoRefCount.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/Accessor.h"
+#include "Spui/SPUIHelpers.h"
 using EA::AutoRefCount;
 using SP::cPropertyList;
 using SP::cString;
@@ -949,13 +952,6 @@ class wstring_s005e_5d40 {
 };
 }
 namespace SP {
-class cString_s005e_5d40 {
- public:
-  cString_s005e_5d40();
-  ~cString_s005e_5d40();
-  const wchar_t* c_str() const;  // 0x006b5240 (SP::cString::c_str)
-  uint32_t mData[5];
-};
 }
 namespace SP {
 class cPropertyList_s005e_5d40 {
@@ -1137,28 +1133,7 @@ extern "C" ITextControl* FUN_005994b0(IWindow_s005e_d750* window) throw(...);   
 struct ResourceKey_s005e_d750 {
     uint32_t instance, type, group;
 };
-class PropertyList {
- public:
-    virtual void v00();
-    virtual int Release();   // +0x4
-};
-class IPropManager {
- public:
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v0a();
-    virtual bool GetPropertyList(uint32_t instance, uint32_t group, PropertyList** ppOut);  // +0x2c
-};
 namespace SP {
-IPropManager* PropertyManager_s005e_d750();   // 0x0067de30
 }
 namespace SP {
 class cString_s005e_d750 {   // retail size 0x14
@@ -1171,7 +1146,7 @@ class cString_s005e_d750 {   // retail size 0x14
 }
 // GetPropertyAsText is declared globally with C linkage (0x006a1360).
 namespace SP {
-bool GetPropertyAsKeyInstance(PropertyList* list, uint32_t id, uint32_t* out);  // 0x006a12a0
+bool GetPropertyAsKeyInstance(SP::cPropertyList* list, uint32_t id, uint32_t* out);  // 0x006a12a0
 }
 extern "C" bool TryGetUIntProperty(void* list, uint32_t id, int* out) throw(...);   // 0x00410370
 struct ImageInfo {
@@ -1190,7 +1165,6 @@ namespace SPUIHelpers {
 extern "C" ImageInfo* GetImageFromLayout_008061c0(cSPUILayout_s005e_d750* layout, uint32_t imageKey) throw(...);       // 0x008061c0
 }
 namespace SPUIHelpers {
-void SetDrawableImage(IWindow_s005e_d750* window, ImageInfo* image, int index);         // 0x008068d0
 }
 namespace SPUIHelpers {
 extern "C" void AutoSizeWindowForText_00806e40(IWindow_s005e_d750* window, bool width, bool height) throw(...);        // 0x00806e40
@@ -1240,17 +1214,17 @@ struct AbilityProviderPtr {
     }
 };
 struct PropertyListPtr {
-    PropertyList* mpObject;
+    SP::cPropertyList* mpObject;
     PropertyListPtr() : mpObject(0) {}
     ~PropertyListPtr()
     {
         if (mpObject)
             mpObject->Release();
     }
-    PropertyList** AsPPTypeParam()
+    SP::cPropertyList** AsPPTypeParam()
     {
         if (mpObject) {
-            PropertyList* p = mpObject;
+            SP::cPropertyList* p = mpObject;
             mpObject = 0;
             p->Release();
         }
@@ -1605,7 +1579,7 @@ namespace SP {
 eastl::wstring_s005e_5d40 cSPEditorVerbIconData_s005e_5d40::GetIconDescription()
 {
   if (mpPropList->HasProperty(0x3249a320)) {
-    cString_s005e_5d40 text;
+    SP::cString text;
     GetPropertyAsText(mpPropList, 0x3249a320, &text);
     eastl::wstring_s005e_5d40 result(text.c_str());
     return result;
@@ -1672,7 +1646,7 @@ namespace SP {
 void cSPPaletteItemRollover_s005e_d750::Show(const ResourceKey_s005e_d750& key, IAbilityProvider* abilities, IItemStatusProvider* statusProvider, wchar_t currencySymbol, bool locked, bool queryStatus)
 {
     PropertyListPtr propList;
-    PropertyManager_s005e_d750()->GetPropertyList(key.instance, key.group, propList.AsPPTypeParam());
+    SP::PropertyManager()->GetPropertyList(key.instance, key.group, propList.AsPPTypeParam());
     if (!propList.mpObject)
         return;
     if (!mWinRoot || !mWinBackgroundNoFunds || !mWinBackgroundLocked || !mWinBackgroundStandard ||
@@ -1707,7 +1681,7 @@ void cSPPaletteItemRollover_s005e_d750::Show(const ResourceKey_s005e_d750& key, 
             image = SPUIHelpers::GetImageFromId(iconId);
         if (image) {
             mWinIcon->SetFlag(kWinFlagVisible, true);
-            SPUIHelpers::SetDrawableImage(mWinIcon, image, -1);
+            SetWindowDrawableImage((UIWindowInterface *)mWinIcon, image, -1);
             if (mWinName)
                 mWinName->SetLayoutLocation(mWinIcon->GetRealArea().x2 + 4.0f, mWinName->GetRealArea().y1);
         } else if (mWinIcon) {
@@ -1762,7 +1736,7 @@ void cSPPaletteItemRollover_s005e_d750::Show(const ResourceKey_s005e_d750& key, 
             ImageInfo* image = SPUIHelpers::GetImageFromLayout_008061c0(&mLayout, status.mImageKey);
             if (image) {
                 mWinErrorIcon->SetLayoutSize((float)image->mWidth, (float)image->mHeight);
-                SPUIHelpers::SetDrawableImage(mWinErrorIcon, image, -1);
+                SetWindowDrawableImage((UIWindowInterface *)mWinErrorIcon, image, -1);
                 left = mWinErrorIcon->GetRealArea().x1;
                 right = mWinErrorIcon->GetRealArea().x2 + 5.0f;
             } else {

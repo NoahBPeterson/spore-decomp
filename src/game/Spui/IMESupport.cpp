@@ -540,85 +540,116 @@ bool IMEProxyS::ShutdownProxy()
     return true;
 }
 
+// The interfaces the proxy talks to, by slot.
+struct Window_007f42e0 {
+    virtual void s00(); virtual void s04(); virtual void s08();
+    virtual void* Cast(unsigned int type);   // +0x0c
+    virtual void* GetWindow();                 // +0x10
+};
+struct WindowManager_007f42e0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44();
+    virtual Window_007f42e0* GetFocus(int user);   // +0x48
+};
+struct InputServer_007f42e0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18();
+    virtual bool IsShown();          // +0x1c
+    virtual void Show(bool show);   // +0x20
+};
+struct LocaleManager_007f42e0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void* GetLocale();   // +0x14
+};
+struct TextStyle_007f42e0 {
+    virtual void s00();
+    virtual void Release();              // +0x04
+    virtual void t00(); virtual void t04(); virtual void t08(); virtual void t0c(); virtual void t10(); virtual void t14(); virtual void t18(); virtual void t1c(); virtual void t20(); virtual void t24(); virtual void t28(); virtual void t2c(); virtual void t30(); virtual void t34(); virtual void t38(); virtual void t3c();
+    virtual bool HasFlag(int flag);   // +0x48
+};
+struct TextStylePtr_007f42e0 {
+    TextStyle_007f42e0* mp;
+    __declspec(noalias) TextStylePtr_007f42e0(void* p);   // 0x00572660
+};
+// The position query (size 0x28): the payload base is constructed first and laid out after the interface.
+struct QueryData_007f42e0 {
+    unsigned int mData[8];
+    QueryData_007f42e0(unsigned int id) { mData[6] = id; }
+};
+struct AtomicInt_007f42e0 {
+    volatile long mnValue;
+    AtomicInt_007f42e0(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_007f42e0 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_007f42e0 mnRefCount;   // +0x04
+    MessageInterface_007f42e0() : mnRefCount(0) {}
+};
+struct PositionQuery_007f42e0 : QueryData_007f42e0, MessageInterface_007f42e0 {
+    PositionQuery_007f42e0(unsigned int id) : QueryData_007f42e0(id) {  }
+    virtual void Slot0();
+};
+struct MessageServer_007f42e0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void Post(unsigned int id, MessageInterface_007f42e0* message, int flags);   // +0x14
+};
 // @ 0x007f42e0
 bool IMEProxyS::Update()
 {
     if ((++mnTickCount & 3) != 0)
         return true;
-    if (mpWinMgr == 0)
-        return true;
-    if (mpIMEServer == 0)
+    if (mpWinMgr == 0 || mpIMEServer == 0)
         return true;
 
-    void* focus = ((FPRI)VTOBJ(mpWinMgr)[0x48 / 4])(mpWinMgr, 0);
-    uint8_t localFlag = 0;
-    bool isTextInputFocused = false;
+    Window_007f42e0* const focus = ((WindowManager_007f42e0*)mpWinMgr)->GetFocus(0);
+    bool focused = false;
     if (mpWinLastFocus != focus) {
-        if (((FPC0)VTOBJ(mpIMEServer)[0x1c / 4])(mpIMEServer) != 0) {
-            bool show = false;
-            void* comp = mpWinComposition;
-            if (comp) {
-                void* q = (char*)comp + 0x20c;
-                void* r = ((FPR0)VTOBJ(q)[0x10 / 4])(q);
-                if (r != focus)
-                    show = true;
+        if (((InputServer_007f42e0*)mpIMEServer)->IsShown()) {
+            bool hide = false;
+            if (mpWinComposition) {
+                if (((Window_007f42e0*)((char*)mpWinComposition + 0x20c))->GetWindow() != focus)
+                    hide = true;
             }
-            if (!show) {
-                void* cand = mpWinCandidateList;
-                if (cand && (char*)cand + 4 != focus)
-                    show = true;
+            if (!hide) {
+                if (mpWinCandidateList && (char*)mpWinCandidateList + 4 != (char*)focus)
+                    hide = true;
             }
-            if (show)
-                ((FVI)VTOBJ(mpIMEServer)[0x20 / 4])(mpIMEServer, 0);
+            if (hide)
+                ((InputServer_007f42e0*)mpIMEServer)->Show(false);
         }
-        localFlag = 0;
-        void* mgr = StatusDisplay();
-        void* key = ((FPR0)VTOBJ(mgr)[0x14 / 4])(mgr);
-        if (FUN_006ab760(key, g_ja_jp)) {
-            RefHolder h;
-            h.Init(FUN_005febd0((VObj*)focus));
-            if (h.mp) {
-                localFlag = (uint8_t)((FPCI)VTOBJ(h.mp)[0x48 / 4])(h.mp, 0x80);
-                ((FV0)VTOBJ(h.mp)[4 / 4])(h.mp);
+        bool noKeyboard = false;
+        if (FUN_006ab760(((LocaleManager_007f42e0*)StatusDisplay())->GetLocale(), g_ja_jp)) {
+            TextStylePtr_007f42e0 style(FUN_005febd0((VObj*)focus));
+            if (style.mp) {
+                noKeyboard = style.mp->HasFlag(0x80);
+                style.mp->Release();
             }
         }
-        if (mpWinLastFocus != focus && ((FPC0)VTOBJ(mpIMEServer)[0x1c / 4])(mpIMEServer) == 0) {
-            if (((FPRI)VTOBJ(focus)[0xc / 4])(focus, (int)0xcf428691) != 0) {
-                ((FVI)VTOBJ(mpIMEServer)[0x20 / 4])(mpIMEServer, localFlag == 0);
-                isTextInputFocused = true;
-            }
+        if (mpWinLastFocus != focus && !((InputServer_007f42e0*)mpIMEServer)->IsShown() && focus->Cast(0xcf428691)) {
+            ((InputServer_007f42e0*)mpIMEServer)->Show(noKeyboard == false);
+            focused = true;
         }
         mpWinLastFocus = focus;
-        if (isTextInputFocused || mbNonTextEditCompositionEnabled)
-            isTextInputFocused = true;
-        bool bNonText = mbNonTextEditCompositionEnabled;
+        focused = focused || mbNonTextEditCompositionEnabled;
         mPtX = 0x7fffffff;
         mPtY = 0x7fffffff;
-        if (!bNonText && focus != 0) {
-            if (((FPRI)VTOBJ(focus)[0xc / 4])(focus, (int)0xcf428691) != 0 ||
-                ((FPRI)VTOBJ(mpWinLastFocus)[0xc / 4])(mpWinLastFocus, (int)0x1382be3e) != 0 ||
-                ((FPRI)VTOBJ(mpWinLastFocus)[0xc / 4])(mpWinLastFocus, (int)0x9fedbcdb) != 0)
-                isTextInputFocused = (localFlag == 0);
+        if (!mbNonTextEditCompositionEnabled && focus) {
+            if (focus->Cast(0xcf428691) || ((Window_007f42e0*)mpWinLastFocus)->Cast(0x1382be3e) || ((Window_007f42e0*)mpWinLastFocus)->Cast(0x9fedbcdb))
+                focused = (noKeyboard == false);
         }
-        if (!isTextInputFocused) {
-            ProxyQueryMsg msg;
-            msg.arg = 0xbe10a20;
-            msg.vt = &g_vt_13eb90c;
-            _InterlockedExchange(&msg.rc, 0);
-            msg.a = 2;
-            msg.b = 2;
-            msg.vt = &g_vt_1452a38;
-            msg.handled = 0;
-            ((void(__thiscall*)(void*, int, ProxyQueryMsg*, int))VTOBJ(mpMessageServer)[0x14 / 4])(
-                mpMessageServer, (int)0xbe10a20, &msg, 0);
-            if (msg.handled != 0) {
-                mPtX = (int)msg.a;
-                mPtY = (int)msg.b;
-                if (localFlag == 0)
-                    return true;
+        if (!focused) {
+            PositionQuery_007f42e0 query(0xbe10a20);
+            query.mData[2] = 2;
+            query.mData[4] = 2;
+            query.mData[0] = 0;
+            ((MessageServer_007f42e0*)mpMessageServer)->Post(0xbe10a20, &query, 0);
+            if (query.mData[0]) {
+                focused = (noKeyboard == false);
+                mPtX = (int)query.mData[2];
+                mPtY = (int)query.mData[4];
             }
-            if (((FPC0)VTOBJ(mpIMEServer)[0x1c / 4])(mpIMEServer))
-                ((FVI)VTOBJ(mpIMEServer)[0x20 / 4])(mpIMEServer, 0);
+            if (!focused && ((InputServer_007f42e0*)mpIMEServer)->IsShown())
+                ((InputServer_007f42e0*)mpIMEServer)->Show(false);
         }
     }
     return true;

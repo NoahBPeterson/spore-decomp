@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00802050 -  regalloc: 2026-12-19: rebuilt with the eastl map insert; best attempt still has 41 differing lines, from registers assigned differently.

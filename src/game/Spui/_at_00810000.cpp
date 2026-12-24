@@ -38,6 +38,7 @@ extern "C" char g_164d858[];
 #include "EA/Text/Typesetter.h"
 #include <wchar.h>
 #include "SP/Accessor.h"
+#include "EA/ArgScript/cArguments.h"
 struct S_005725a0 {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
     void f();  // 0x005725a0
 };
@@ -273,13 +274,6 @@ struct AutoRefPair {
 };
 namespace EA {
 namespace ArgScript {
-class cArguments_s0081_24a0 { public:
-    void    MainArguments(int);                                  // 0x00838320
-    int     NumArguments();                                      // 0x00837f30
-    char**  OptionArguments(const char* name, int* pNum, int a, int b); // 0x00838130
-    char**  OptionArguments(const char* name, int a);            // 0x00838330
-    bool    HasFlag(const char* name);                           // 0x008380b0
-};
 }
 }
 namespace EA {
@@ -304,7 +298,7 @@ virtual void v11();
 };
 }
 }
-using EA::ArgScript::cArguments_s0081_24a0;
+using EA::ArgScript::cArguments;
 using EA::ArgScript::cCommandBase_s0081_24a0;
 struct LayoutMap {
     char pad0[0x0c];
@@ -337,7 +331,7 @@ struct LayoutMapTree_s0081_24a0 {
 };
 class cSPUILayoutCheat_s0081_24a0 : public CmdBaseCtor { public:
     LayoutMapTree_s0081_24a0 mLayouts;          // +0x10 (eastl::map)
-    virtual void Execute(cArguments_s0081_24a0* args);  // 0x008124a0 (cSPUILayoutCheat::Execute)
+    virtual void Execute(EA::ArgScript::cArguments* args);  // 0x008124a0 (cSPUILayoutCheat::Execute)
 };
 // ---- items of slice s008124a0 end
 

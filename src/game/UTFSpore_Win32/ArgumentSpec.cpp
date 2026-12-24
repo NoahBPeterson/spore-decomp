@@ -1077,7 +1077,7 @@ void cArgumentSpec::AddArgDocs(eastl::string8* out, const ArgInfoVec& args, tHel
     int nDependents = 0;
     if (style == 2)
         out->append("<i>", "<i>" + 3);
-    for (int i = 0; i < (int)(args.mpEnd - args.mpBegin); ++i) {
+    for (unsigned int i = 0; i < (unsigned int)(args.mpEnd - args.mpBegin); ++i) {
         const cArgInfo* a = &args.mpBegin[i];
         if (i != 0)
             out->append(" ", " " + 1);
@@ -1089,8 +1089,8 @@ void cArgumentSpec::AddArgDocs(eastl::string8* out, const ArgInfoVec& args, tHel
             out->append("&lt;", "&lt;" + 4);
         else
             out->append("<", "<" + 1);
-        if (a->mName.mpBegin != a->mName.mpEnd)
-            SprintfAppend(out, "%s:", a->mName.mpBegin);
+        if (!a->mName.empty())
+            SprintfAppend(out, "%s:", a->mName.c_str());
         NameFromArgType(a->mType, out);
         if (style == 2)
             out->append("&gt;", "&gt;" + 4);
@@ -1099,10 +1099,8 @@ void cArgumentSpec::AddArgDocs(eastl::string8* out, const ArgInfoVec& args, tHel
         if (a->mType & EA::ArgScript::kTypeRepeatLastFlag)
             out->append(" ...", " ..." + 4);
     }
-    while (nDependents > 0) {
+    for (int i = 0; i < nDependents; ++i)
         out->append("]", "]" + 1);
-        --nDependents;
-    }
     if (style == 2)
         out->append("</i>", "</i>" + 4);
     out->append(g_newline_1401b70, g_newline_1401b70 + 1);

@@ -9,6 +9,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+void AddUnique(int *, unsigned int *, int);
 
 // ---- items of slice s009afda0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace nSPCreatureAnim {
@@ -93,7 +94,6 @@ struct Elem_s009b1d80 {
     uint8_t pad218[0x468 - 0x218];
 };
 
-extern "C" void FUN_009b0320(int* arr, uint32_t* count, int value);
 extern "C" void FUN_009b05b0(void* elem, int* out, uint32_t* count);
 
 static __inline void push_unique(int* arr, uint32_t* count, int value)
@@ -131,8 +131,8 @@ void FUN_009b1d80(int* param_1, uint32_t* param_2, Mgr_s009b1d80* param_3, Elem_
                 if (e->flags154 & 8) break;
                 b = a; a = i; i = e->f1fc; c++;
             } while (i >= 0);
-            if (c >= 3) FUN_009b0320(out, count, b);
-            else FUN_009b0320(out, count, a);
+            if (c >= 3) AddUnique(out, count, b);
+            else AddUnique(out, count, a);
         }
         return;
     }
@@ -152,7 +152,7 @@ void FUN_009b1d80(int* param_1, uint32_t* param_2, Mgr_s009b1d80* param_3, Elem_
                 i = e->f1fc; c++;
             } while (i >= 0);
             if (c % 2 == 0) a = b;
-            FUN_009b0320(out, count, a);
+            AddUnique(out, count, a);
         }
         return;
     }
@@ -167,7 +167,7 @@ void FUN_009b1d80(int* param_1, uint32_t* param_2, Mgr_s009b1d80* param_3, Elem_
                 if (e->flags154 & 8) break;
                 a = i; i = e->f1fc;
             } while (i >= 0);
-            FUN_009b0320(out, count, a);
+            AddUnique(out, count, a);
         }
         return;
     }
@@ -181,7 +181,7 @@ void FUN_009b1d80(int* param_1, uint32_t* param_2, Mgr_s009b1d80* param_3, Elem_
                 if (e->flags154 & 8) break;
                 i = e->f1fc;
             } while (i >= 0);
-            FUN_009b0320(out, count, i);
+            AddUnique(out, count, i);
         }
         return;
     }
@@ -218,7 +218,7 @@ void FUN_009b1d80(int* param_1, uint32_t* param_2, Mgr_s009b1d80* param_3, Elem_
         if (p != 0 && p->f210 == elem->f210) {
             t = p;
         } else if (((Arr_s009b1d80*)((char*)elem + 0x150))->FUN_009b30e0(param_5->handle)) {
-            FUN_009b0320(out, count, elem->f1f8);
+            AddUnique(out, count, elem->f1f8);
         }
         int i = t->f204;
         int end = t->f20c + i;

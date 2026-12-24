@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-0060c510 168 HTTPMultipartRelatedPostBodyStream ctor: complete; identical apart from list/string base registers (edi/ebp swapped) and push order
 0060c9c0 145 AddFormDataVideo: complete; same register rotation as AddFormData (edi/ebp/ebx), success block layout otherwise matches

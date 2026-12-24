@@ -33,6 +33,9 @@
 #include "SP/cSPEditorSpeciesManager.h"
 #include "SP/cSPGameDataUFO.h"
 #include <intrin.h>
+#include "EA/AutoRefCount.h"
+#include "SP/cGonzagoSubsystem.h"
+#include "EA/Messaging/AutoHandler.h"
 #include "EA/COM/IUnknown32.h"
 #include "SP/cPlayer.h"
 #include "SP/cCivData.h"
@@ -48,6 +51,14 @@ using SP::cSPGameDataUFO;
 #include "SP/DirtyState.h"
 #include "SP/cTerrainEditor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Messaging/Server.h"
+#include "Simulator/Serialization.h"
+#include "SP/GameNounManagerHelpers.h"
+#include "SP/EditorAccessors.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 using SP::cTerrainEditor;
 struct DirtyStateKey;
@@ -305,7 +316,6 @@ struct cVarListSerializer_s0104_bcc0 {
     bool Serialize(cOutStream* s);                               // 0x00692900
 };
 void* __cdecl GetUniverseContext();                           // 0x01021080
-void* __cdecl EA_Messaging_GetServer();                       // 0x00883860
 bool  __cdecl IsHostileToAll(void* p);                        // 0x0102c600
 void* __cdecl FUN_00b67740(void* p);                          // 0x00b67740
 bool  __fastcall FUN_00bfc480(void* self);                    // 0x00bfc480
@@ -1098,7 +1108,6 @@ struct cVec14 {
 
 // ---- items of slice s01050bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int   __cdecl FUN_0102aec0(void* pTool, float* pA, float* pB);            // 0x0102aec0  IsNearbyObject
-extern "C" void* __cdecl FUN_01021300(void);                 // 0x01021300  cSPLivingUniverse::GetPlayerEmpire
 extern "C" void* __cdecl FUN_01021080(void);                 // 0x01021080  cSPLivingUniverse::GetUniverseContext
 extern "C" void* __cdecl FUN_01021260(void);                 // 0x01021260  GetActivePlanet
 extern "C" int   __cdecl FUN_004eb930(const void* a, const void* b);                 // 0x004eb930
@@ -1286,16 +1295,6 @@ virtual void v24();
 virtual void v28();
     virtual bool CreateVisualEffect(uint32_t instanceID, uint32_t groupID, IVisualEffect** dst); // +0x2c
 };
-struct IMessageManager {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-    virtual void PostMSG(uint32_t messageID, void* pData, void* p2, int p3);  // +0x18
-};
-IMessageManager* MessageManager();          // 0x0067dcc0
 struct cSpatialObjectI {   // cSpatialObject vtable view
 virtual void v00();
 virtual void v04();
@@ -1433,7 +1432,6 @@ struct cSpeciesManager {
     cPlantProfile* GetPlantProfile(const ResourceKey& key);   // 0x004df440
     cPlantProfile* GetProfile(const ResourceKey& key);        // 0x004df550
 };
-cSpeciesManager* SpeciesManager();          // 0x00401090
 struct cSpeciesPool {
     cPlantProfile* Pick(uint32_t id);                       // 0x00ac10a0
 };
@@ -1631,7 +1629,6 @@ extern "C" void FUN_00ac8750() throw(...);
 extern "C" void FUN_00ac8780() throw(...);
 extern "C" void FUN_00ac88f0() throw(...);
 void FUN_00ae3310();
-void FUN_00ae3470();
 extern "C" void FUN_00b6f550() throw(...);
 extern "C" void FUN_00bca7e0() throw(...);
 extern "C" void FUN_00bca960() throw(...);
@@ -1720,7 +1717,7 @@ void SP::cSPEditorVerbIconTray_s0104_bcc0::Register()
     void* self;
     if (this != 0) self = (void*)&mSelfObj1c;
     else self = 0;
-    cMessagingServer* server = (cMessagingServer*)EA_Messaging_GetServer();
+    cMessagingServer* server = (cMessagingServer*)EA::Messaging::GetServer();
     mpServer = server;
     mpSelf = self;
     mpEvents = gVerbEventIDs;
@@ -1804,11 +1801,13 @@ SP::cSPSpaceToolData_s0104_bcc0::cSPSpaceToolData_s0104_bcc0()
     mRechargeTimer.ctorRaw();
     mAutoFireTimer.ctorRaw();
     mChargeTimer.ctorRaw();
-    mEffect108 = 0;
-    mEffect10c = 0;
-    mEffect110 = 0;
-    mEffect114 = 0;
-    mEffect118 = 0;
+    // Two arrays of references, four entries and one, each constructed empty by its own loop.
+    cToolRef** effects = &mEffect108;
+    for (int k = 0; k < 4; k++)
+        effects[k] = 0;
+    cToolRef** extra = &mEffect118;
+    for (int j = 0; j < 1; j++)
+        extra[j] = 0;
     mField11c = -1;
     mField120 = 0;
     mField124 = 0;
@@ -1936,41 +1935,29 @@ SP::cSPSpaceToolData_s0104_bcc0::~cSPSpaceToolData_s0104_bcc0()
     baseDtorRaw();
 }
 
+inline cToolRef* CastEffect(cToolRef* p, void* id) { if (p != 0) return (cToolRef*)p->ActivateVfx(id); return 0; }
+inline bool operator==(const cItemID& a, const cItemID& b) { return a.instanceID == b.instanceID && a.typeID == b.typeID && a.groupID == b.groupID; }
 // @ 0x0104ca20
 bool SP::cSPSpaceToolData_s0104_bcc0::func48h()
 {
     bool result = false;
-    if (gShieldItemID.instanceID == mItemID.instanceID &&
-        gShieldItemID.typeID == mItemID.typeID &&
-        gShieldItemID.groupID == mItemID.groupID) {
-        if (mEffect114 != 0)
-            return FUN_00bfc480(mEffect114->ActivateVfx(&DAT_013f94d4));
-        return FUN_00bfc480(0);
+    if (gShieldItemID == mItemID) {
+        return FUN_00bfc480(CastEffect(mEffect114, &DAT_013f94d4));
     }
-    if (gCloakItemID.instanceID == mItemID.instanceID &&
-        gCloakItemID.typeID == mItemID.typeID &&
-        gCloakItemID.groupID == mItemID.groupID) {
-        if (mEffect114 != 0)
-            return ((cToolRef*)mEffect114->ActivateVfx((void*)0xb033b403))->OnActivate(1);
-        return ((cToolRef*)0)->OnActivate(1);
+    else if (gCloakItemID == mItemID) {
+        return CastEffect(mEffect114, (void*)0xb033b403)->OnActivate(1);
     }
-    if (gRallyCallItemID.instanceID == mItemID.instanceID &&
-        gRallyCallItemID.typeID == mItemID.typeID &&
-        gRallyCallItemID.groupID == mItemID.groupID) {
+    else if (gRallyCallItemID == mItemID) {
         if (mIsInUse.IsRunning()) {
             i32 t = (i32)(mField1c0 * 1000.0f);
             if (t < 0) t = -1;
-            u64 e = mIsInUse.GetElapsedTime();
-            if (e < (u64)(long long)t) return true;
+            if (mIsInUse.GetElapsedTime() < (u64)(long long)t) return true;
         }
-        result = false;
-        return result;
+        return false;
     }
-    if (gSoothingSongItemID.instanceID == mItemID.instanceID &&
-        gSoothingSongItemID.typeID == mItemID.typeID &&
-        gSoothingSongItemID.groupID == mItemID.groupID) {
+    else if (gSoothingSongItemID == mItemID) {
         cTerrainEditor* te = (cTerrainEditor*)SP::NounManager();
-        return ((::cPlayer*)te->GetCurrentTerrainSphere())->IsSoothingSongActive();
+        result = ((::cPlayer*)te->GetCurrentTerrainSphere())->IsSoothingSongActive();
     }
     return result;
 }
@@ -2961,7 +2948,6 @@ struct il2c_vc0_s0104_f250 {
     virtual void s2();
     virtual void s3(int);
 };
-extern "C" int __cdecl FUN_00921580(unsigned int);
 struct C_0104ef30_s0104_f250 { void FUN_0104ef30(unsigned int); };
 extern "C" int __fastcall FUN_0104f250(char* self, int edx_unused)
 {
@@ -2982,7 +2968,7 @@ extern "C" int __fastcall FUN_0104f250(char* self, int edx_unused)
         do {
             t1007 = (int)(*(int*)((char*)(t1004) + 16));
             ((il2c_vc0_s0104_f250*)(t1007))->s3((int)((int)1));
-            t1015 = (int)FUN_00921580((unsigned int)(t1004));
+            t1015 = (int)RBTreeIncrement((RBNode *)((unsigned int)(t1004)));
             t1004 = (int)(t1015);
         } while (t1004 != t1006);
     }
@@ -3072,42 +3058,68 @@ void __fastcall FUN_0104f2a0(CToolManager* pThis)
     }
 }
 
-// @ 0x0104f740
-void __fastcall FUN_0104f740(CToolManager* pThis)
+inline EA::Messaging::AutoHandler::~AutoHandler()
 {
-    pThis->mvfn00 = (void*)0x149ade0;
-    pThis->mvfn04 = (void*)0x149add8;
-    pThis->mvfn1c = (void*)0x149add0;
-
-    if (pThis->mpHandlerServer != 0)
+    if (mpServer != 0)
     {
-        EA::Messaging::Server* pServer = pThis->mpHandlerServer;
-        EA::Messaging::IHandler* pHandler = pThis->mpHandler;
-        const unsigned int* pIds = pThis->mpHandlerIds;
-        unsigned int count = pThis->mHandlerIdCount;
-        int priority = pThis->mHandlerPriority;
-        pThis->mpHandlerServer = 0;
-        EA::Messaging::RemoveHandler(pServer, pHandler, pIds, count, priority);
+        EA::Messaging::Server* pServer = mpServer;
+        mpServer = 0;
+        EA::Messaging::RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
     }
+}
 
-    SP::cString* pStr = pThis->mStrings + 26;
-    for (int i = 0; i < 26; ++i)
+struct cIToolManagerListener
+{
+    virtual ~cIToolManagerListener() {}
+};
+
+struct cToolPropertyMap
+{
+    char     mAllocator;
+    void**   mpBucketArray;
+    unsigned int mnBucketCount;
+    unsigned int mnElementCount;
+
+    void DoFreeNodes(void** pBucketArray, unsigned int nBucketCount);   // 0x00961d60
+
+    ~cToolPropertyMap()
     {
-        --pStr;
-        pStr->~cString();
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        if (mnBucketCount > 1)
+            operator delete[](mpBucketArray);
     }
+};
 
-    ((void(__thiscall*)(void*, void*))FUN_0104ef30)(
-        (char*)pThis + 0x58, pThis->mEffectAnchor.mpNodeParent);
+struct cToolEffectMap
+{
+    char mCompare;
+    eastl::rbtree_node_base mAnchor;
+    unsigned int mnSize;
 
-    ((void(__thiscall*)(void*, void*, uint32_t))(void (__cdecl*)())&FUN_00961d60)(
-        &pThis->mu38, pThis->mpBuckets, pThis->mBucketCount);
-    pThis->mu44 = 0;
-    if (pThis->mBucketCount > 1)
-        operator delete[](pThis->mpBuckets);
+    void DoNukeSubtree(eastl::rbtree_node_base* pNode);                  // 0x0104ef30
 
-    pThis->mvfn1c = (void*)0x13eb394;
-    ((void(__thiscall*)(void*))FUN_00b5b9a0)(pThis);
+    ~cToolEffectMap() { DoNukeSubtree(mAnchor.mpNodeParent); }
+};
+
+class cSPToolManagerImpl : public SP::cGonzagoSubsystem, public cIToolManagerListener
+{
+public:
+    virtual ~cSPToolManagerImpl();
+
+    void*            mTools[3];          // +0x20
+    float            mPosition[3];       // +0x2c
+    cToolPropertyMap mPropertyMap;       // +0x38
+    float            mTimes[4];          // +0x48
+    cToolEffectMap   mEffects;           // +0x58
+    char             mPad_070[4];
+    SP::cString      mStrings[26];       // +0x74
+    EA::Messaging::AutoHandler mHandler; // +0x27c
+};
+
+// @ 0x0104f740
+cSPToolManagerImpl::~cSPToolManagerImpl()
+{
 }
 
 // @ 0x0104f850
@@ -3215,8 +3227,6 @@ struct il2c_vc4_s0104_fa90 { virtual void s0(); virtual int s1(); };
 extern "C" unsigned char g_01654c05[];
 struct C_00a1ad60_s0104_fa90 { int FUN_00a1ad60(); };
 extern "C" int __stdcall FUN_00b3d390(unsigned int);
-extern "C" int __cdecl FUN_00b5b800(...);
-struct C_00bc3170_s0104_fa90 { void FUN_00bc3170(); };
 struct C_00ff4540_s0104_fa90 { void FUN_00ff4540(unsigned int); };
 extern "C" int __cdecl FUN_00ffbe50_s0104_fa90(...);
 extern "C" int __cdecl FUN_01002bd0_s0104_fa90(...);
@@ -3301,8 +3311,8 @@ extern "C" bool __stdcall FUN_0104fa90(int a4)
         }
         t1048 = (int)(t1001 + (int)200);
         *(unsigned char*)((char*)(t1001) + 128) = (unsigned char)((int)0);
-        ((C_00bc3170_s0104_fa90*)(t1048))->FUN_00bc3170();
-        t1052 = (int)FUN_00b5b800();
+        ((SP::cSPTimer*)(t1048))->Reset();
+        t1052 = (int)SP::GetCurrentGameMode();
         if (t1052 == (int)g_01654c05) {
             t1055 = (int)FUN_00ffbe50_s0104_fa90();
             t1058 = (int)(t1055);
@@ -3683,22 +3693,26 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
   return bStarted;
 }
 
+class cIToolStrategyRef
+{
+public:
+    virtual int  AddRef();
+    virtual int  Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void OnToolUpdate(void* pTool, int a2);
+};
 // @ 0x010504a0
 char cSPToolManager_s0105_0070::UseToolUpdate(cSPToolManager_s0105_0070* self, int a2, int a3, int a4)
 {
-  void* pStrategy;
-  if (self->m178) {
-    pStrategy = ((CStrategyMap*)SP::ToolManager())->Find((uint)self->m178);
-    if (!pStrategy)
-      pStrategy = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9);
-  } else {
-    pStrategy = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9);
-  }
-  if (pStrategy)
-    ((void(__thiscall*)(void*))VT(pStrategy, 0))(pStrategy);
-
-  void* p30 = self->m30;
+  cIToolStrategyRef* pRaw = 0;
+  if (self->m178)
+    pRaw = (cIToolStrategyRef*)((CStrategyMap*)SP::ToolManager())->Find((uint)self->m178);
+  if (!pRaw)
+    pRaw = (cIToolStrategyRef*)((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9);
+  EA::AutoRefCount<cIToolStrategyRef> pStrategy(pRaw);
   char flag = 0;
+  void* p30 = self->m30;
   if (p30) {
     void* prop;
     if (((bool(__thiscall*)(void*, uint, void**))VT(p30, 0x24))(p30, 0x341eb76, &prop)
@@ -3706,12 +3720,10 @@ char cSPToolManager_s0105_0070::UseToolUpdate(cSPToolManager_s0105_0070* self, i
         && *((cProperty*)prop)->GetBool() != 0
         && self->m13c != 0) {
       UseToolStop(self);
-      if (pStrategy)
-        ((void(__thiscall*)(void*))VT(pStrategy, 4))(pStrategy);
       return 0;
     }
   }
-  ((void(__thiscall*)(void*, void*, void*))VT(pStrategy, 0x28))(pStrategy, self, (void*)a2);
+  pStrategy->OnToolUpdate(self, a2);
   DoChargeEffects(self);
   int f = (int)(self->m1d4 * 1000.0f);
   uint64 el = ((SP::cSPTimer*)&self->mTimerC8)->GetElapsedTime();
@@ -3721,13 +3733,13 @@ char cSPToolManager_s0105_0070::UseToolUpdate(cSPToolManager_s0105_0070* self, i
       g = -1;
     cSPTimer_s0105_0070& t = self->mTimerA8;
     if (!((SP::cSPTimer*)&t)->IsRunning() || (g >= 0 && ((SP::cSPTimer*)&t)->GetElapsedTime() >= (uint64)(int64)g)) {
-      flag = UseToolStart(self, (int)self->m114, a2, a3, a4, (int)self->m118, 1);
+      int x118 = (int)self->m118;
+      int x114 = (int)self->m114;
+      flag = UseToolStart(self, x114, a2, a3, a4, x118, 1);
       if (!flag)
         UseToolStop(self);
     }
   }
-  if (pStrategy)
-    ((void(__thiscall*)(void*))VT(pStrategy, 4))(pStrategy);
   return flag;
 }
 
@@ -3878,7 +3890,7 @@ float __fastcall FUN_01050a60(cSPToolManager_s0105_0070* self)
 // @ 0x01050bb0
 uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* pTool, float* pPos, uint32_t p3)
 {
-    void* pEmpire = FUN_01021300();
+    void* pEmpire = SP::GetPlayerEmpire();
     if (pEmpire == 0) return 0;
     cSpaceGame* pInv = (cSpaceGame*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
 
@@ -4015,7 +4027,7 @@ uint8_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolUpdate(cSPToolData* p
     if (pTool->m080 == 0 && ((tHost*)((char*)pTool + 0xc8))->FUN_00feba90() == 0)
         return result;
 
-    void* pEmpire = FUN_01021300();
+    void* pEmpire = SP::GetPlayerEmpire();
     if (pEmpire == 0) return result;
 
     if (((tHost*)pTool)->FUN_0104cb70() != 0) {
@@ -4232,7 +4244,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         PlantProfileArray smallPlants(level, 0);
         PlantProfileArray mediumPlants(level, 0);
         PlantProfileArray largePlants(level, 0);
-        cSpeciesManager* species = SpeciesManager();
+        cSpeciesManager* species = (cSpeciesManager *)SP::GetSpeciesManagerInstance();
         species->GetMatchingPlantProfiles(smallPlants, level, 0x37148141);
         species->GetMatchingPlantProfiles(mediumPlants, level, 0xb8669ec9);
         species->GetMatchingPlantProfiles(largePlants, level, 0xbcd73e89);
@@ -4281,7 +4293,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     case 0x06117665:
     {
         if (GameModeState()->IsInEditor()) {
-            MessageManager()->PostMSG(0x06117665, 0, 0, 0);
+            SP::MessageServer()->MessagePost(0x06117665, 0, 0, 0);
             return true;
         }
         AppModeSpace()->SetMode(0);
@@ -4441,13 +4453,13 @@ void FUN_013ac650()
     g_015b8850 = PropDesc("mCurrentAmmoCount", 0x0385030du, 124, (fp)(void (__cdecl*)())&Info_AddOffset,
         (fp)(void (__cdecl*)())&Simulator::ReadInt32, (fp)(void (__cdecl*)())&WriteUint32Value, (fp)(void (__cdecl*)())&ParseLong, (fp)(void (__cdecl*)())&FormatUInt32, (fp)(void (__cdecl*)())&SP::AlwaysTrue, (fp)(void (__cdecl*)())&Simulator::ToXmlInt32);
     g_015b888c = PropDesc("mRechargeTimer", 0x0385031du, 136, (fp)(void (__cdecl*)())&Info_AddOffset,
-        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+        (fp)&Simulator::ReadTimer, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b88c8 = PropDesc("mAutoFireTimer", 0x03850360u, 168, (fp)(void (__cdecl*)())&Info_AddOffset,
-        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+        (fp)&Simulator::ReadTimer, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b8904 = PropDesc("mChargeTimer", 0x03850362u, 200, (fp)(void (__cdecl*)())&Info_AddOffset,
-        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+        (fp)&Simulator::ReadTimer, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b8940 = PropDesc("mMissCheckTimer", 0x03850364u, 232, (fp)(void (__cdecl*)())&Info_AddOffset,
-        (fp)&FUN_00ae3470, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
+        (fp)&Simulator::ReadTimer, (fp)(void (__cdecl*)())&Simulator::WriteTimer, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00ae3310, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b897c = PropDesc("mpToolOwner", 0x03850690u, 276, (fp)(void (__cdecl*)())&Info_AddOffset,
         (fp)&FUN_00bdc650, (fp)&FUN_00bdd350, (fp)&NoOp, (fp)(void (__cdecl*)())&ClearBuffer, (fp)&FUN_00b6f550, (fp)(void (__cdecl*)())&Simulator::ToXmlObjectPtr);
     g_015b89b8 = PropDesc("mpToolTarget", 0x038506b6u, 280, (fp)(void (__cdecl*)())&Info_AddOffset,

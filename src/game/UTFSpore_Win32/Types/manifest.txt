@@ -5,3 +5,4 @@
 ../src/game/UTFSpore_Win32/Types.cpp  ?RotateX@Mat4@@QAEXM@Z  0095eb00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Types.cpp  ?RotateY@Mat4@@QAEXM@Z  0095ec30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Types.cpp  ?RotateZ@Mat4@@QAEXM@Z  0095ed60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Types.cpp  ?FUN_0095e040@@YAMPBM@Z  0095e040  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

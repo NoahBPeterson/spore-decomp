@@ -253,33 +253,25 @@ bool StreamBuffer::SetPosition(int distance, int type)
 {
     bool ok = false;
     if (mpStream != 0) {
-        int base = distance;
-        int newPos;
         if (type == 1)
-            newPos = base + mnPositionExternal;
+            distance += mnPositionExternal;
         else if (type == 2)
-            newPos = base + GetSize();
-        else
-            newPos = base;
-
-        if (mnReadBufferUsed == 0 || newPos < 0) {
-            if (newPos != (size_type)mnPositionExternal) {
+            distance += GetSize();
+        if (mnReadBufferUsed != 0 && distance >= 0) {
+            mnPositionExternal = distance;
+            ok = true;
+        } else {
+            if (distance != (size_type)mnPositionExternal) {
                 FlushWriteBuffer();
-                if (mpStream->SetPosition(newPos, 0)) {
-                    mnPositionInternal = newPos;
-                    mnPositionExternal = newPos;
+            if (mpStream->SetPosition(distance, 0))
                     ok = true;
-                } else {
-                    newPos = mpStream->GetPosition(0);
-                    mnPositionInternal = newPos;
-                    mnPositionExternal = newPos;
-                }
+                else
+                    distance = mpStream->GetPosition(0);
+                mnPositionInternal = distance;
+                mnPositionExternal = distance;
             } else {
                 ok = true;
             }
-        } else {
-            mnPositionExternal = newPos;
-            ok = true;
         }
     }
     return ok;
@@ -426,20 +418,19 @@ bool StreamBuffer::SetStream(IStream_s0093_a9d0* pStream)
         }
         if (pStream != 0) {
             pStream->AddRef();
-            if (pStream->GetAccessFlags() == 0) {
-                result = false;
-            } else {
+            if (pStream->GetAccessFlags() != 0) {
                 size_type pos = pStream->GetPosition(0);
                 mnPositionExternal = pos;
                 mnPositionInternal = pos;
+            } else {
+                result = false;
             }
         }
         if (mpStream != 0)
             mpStream->Release();
         mpStream = pStream;
-        return result;
     }
-    return true;
+    return result;
 }
 }}  // namespace EA::IO
 

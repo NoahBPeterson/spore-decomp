@@ -93,3 +93,8 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ??0cSimpleRotationRing@@QAE@XZ  00c65c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Fn63cb0@Kin@@QAEXXZ  00c63cb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?OnEvent@cMorphHandle_s00c6_5940@@QAE_NPAX@Z  00c65e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ??0SimOrnament@@QAE@XZ  00c6f7f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Fn642e0@Kin@@QAEXXZ  00c642e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Fn64460@PathObj@@QAEXPAX@Z  00c64460  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Fn68190@PathObj_s00c6_7560__g7@@QAEXPAX@Z  00c68190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c6f660@@YIPAXPAX0@Z  00c6f660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

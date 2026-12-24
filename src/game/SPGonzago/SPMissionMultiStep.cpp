@@ -80,7 +80,7 @@ struct SubMissionV {
     virtual u8 IsDone();  // slot 62 (+0xf8)
     virtual void v63(); virtual void v64(); virtual void v65(); virtual void v66(); virtual void v67(); virtual void v68();
     virtual void Step114();  // slot 69 (+0x114)
-    virtual void Step118();  // slot 70 (+0x118)
+    virtual bool GetTagString(int nTag, MissionWideString* pOut);  // slot 70 (+0x118)
     virtual void v71(); virtual void v72();
     virtual void Step124();  // slot 73 (+0x124)
     virtual void v74(); virtual void v75(); virtual void v76(); virtual void v77(); virtual void v78(); virtual void v79();
@@ -115,7 +115,7 @@ struct cMissionMultiStep {
     u8    FUN_00c5a130();
     u8    FUN_00c5a520(u32 a);
     void  FUN_00c59eb0();
-    void  FUN_00c59e70();
+    bool  GetTagString(int nTag, MissionWideString* pOut);  // 0x00c59e70
     void  FUN_00c5a4e0(int arg);
     void  FUN_00c5a180(u32 idx, void* out);
     void  FUN_00c5a260(void* out);
@@ -197,7 +197,7 @@ public:
 
     cMissionMultiStep_s00c5_a580();
     void UpdateActiveStep();                // 0x00c5a580
-    void CompleteStep();                    // 0x00c5a610
+    bool GetStepKey(void* pKey);           // 0x00c5a610
     void OnAccept();                        // 0x00c5a790
     void DestroyStepLists();                // 0x00c5a7d0
     bool Init();                            // 0x00c5a990
@@ -280,10 +280,9 @@ void cMissionMultiStep::FUN_00c59e20()
 }
 
 // @ 0x00c59e70
-void cMissionMultiStep::FUN_00c59e70()
+bool cMissionMultiStep::GetTagString(int nTag, MissionWideString* pOut)
 {
-    void* m = GetCurrSubMission();
-    (*(void(__thiscall**)(void*))((char*)vtbl(m) + 0x118))(m);
+    return SUBV(GetCurrSubMission())->GetTagString(nTag, pOut);
 }
 
 // @ 0x00c59eb0
@@ -570,14 +569,14 @@ struct SubMissionV_00c5a610 {
     virtual void v54(); virtual void v55(); virtual void v56(); virtual void v57();
     virtual void v58(); virtual void v59(); virtual void v5a(); virtual void v5b();
     virtual void v5c(); virtual void v5d(); virtual void v5e();
-    virtual void OnDeactivate17c(); // slot 95 (+0x17c)
+    virtual bool GetStepKey(void* pKey); // slot 95 (+0x17c), 0x00c4bda0 in cSPMission
 };
 
 // @ 0x00c5a610
-void cMissionMultiStep_s00c5_a580::CompleteStep()
+bool cMissionMultiStep_s00c5_a580::GetStepKey(void* pKey)
 {
     SubMissionV_00c5a610* pStep = (SubMissionV_00c5a610*)((cMissionMultiStep*)this)->GetCurrSubMission();
-    pStep->OnDeactivate17c();
+    return pStep->GetStepKey(pKey);
 }
 
 // @ 0x00c5a790

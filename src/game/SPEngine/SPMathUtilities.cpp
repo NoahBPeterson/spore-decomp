@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include <math.h>
 #include "SP/MathUtilities.h"
+#include "cSPQuaternion.h"
+#include "cSPVector3.h"
+#include "sse_helpers.h"
 #include <string.h>
 
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
@@ -120,14 +123,127 @@ static inline RwVector3 Normalized(const RwVector3& v)
   r.z = v.z * inv;
   return r;
 }
-static inline RwVector3 Cross(const RwVector3& a, const RwVector3& b)
+static __forceinline cSPVector3 Cross(const RwVector3& a, const RwVector3& b)
 {
-  RwVector3 r;
-  r.x = a.y * b.z - a.z * b.y;
-  r.y = a.z * b.x - a.x * b.z;
-  r.z = a.x * b.y - a.y * b.x;
+  return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+extern const float kPi;           // 0x0140837c
+extern const float kTwoPi;        // 0x0152de2c
+extern const float kSPTwoPi;      // 0x016017a8
+extern const cSPVector3 kSPZero3; // 0x01601620
+
+static __forceinline cSPVector3 operator-(const RwVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+static __forceinline cSPVector3 operator-(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 operator+(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 operator*(const RwVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline void operator*=(RwVector3& v, float s)
+{
+  for (int i = 0; i < 3; ++i) v[i] *= s;
+}
+static __forceinline void operator+=(RwVector3& a, const RwVector3& b)
+{
+  a.x += b.x;
+  a.y += b.y;
+  a.z += b.z;
+}
+static __forceinline void operator-=(RwVector3& a, const RwVector3& b)
+{
+  a.x -= b.x;
+  a.y -= b.y;
+  a.z -= b.z;
+}
+static __forceinline float Dot(const RwVector3& a, const RwVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline float LengthSquared(const RwVector3& v) { return Dot(v, v); }
+static __forceinline float Length(const RwVector3& v) { return (float)sqrt(LengthSquared(v)); }
+// The same value as LengthSquared. Passing a copy, or adding z first, changes the order cl emits the additions in:
+// 0x00698b30 compiles to the first, 0x00699800 to the second.
+static __forceinline float LengthSquaredByValue(const RwVector3 v) { return Dot(v, v); }
+static __forceinline float DotZFirst(const RwVector3& a, const RwVector3& b) { return a.z * b.z + (a.x * b.x + a.y * b.y); }
+static __forceinline float LengthSquaredZFirst(const RwVector3& v) { return DotZFirst(v, v); }
+static __forceinline float LengthZFirst(const cSPVector3 v) { return (float)sqrt(DotZFirst(v, v)); }
+static __forceinline cSPVector3 NormalizeZFirst(const RwVector3& v) { return v * (1.0f / LengthZFirst(v)); }
+// The same product again, summed one term at a time; the name gives the order of the terms.
+static __forceinline float DotYZX(const RwVector3& a, const RwVector3& b)
+{
+  float sum = a.y * b.y;
+  sum += a.z * b.z;
+  sum += a.x * b.x;
+  return sum;
+}
+static __forceinline float DotZXY(const RwVector3& a, const RwVector3& b)
+{
+  float sum = a.z * b.z;
+  sum += a.x * b.x;
+  sum += a.y * b.y;
+  return sum;
+}
+static __forceinline float DotXZY(const RwVector3& a, const RwVector3& b)
+{
+  float sum = a.x * b.x;
+  sum += a.z * b.z;
+  sum += a.y * b.y;
+  return sum;
+}
+static __forceinline float DotYZXByValue(const cSPVector3 a, const cSPVector3 b)
+{
+  float sum = a.y * b.y;
+  sum += a.z * b.z;
+  sum += a.x * b.x;
+  return sum;
+}
+static __forceinline float DotXZYByValue(const cSPVector3 a, const cSPVector3 b)
+{
+  float sum = a.x * b.x;
+  sum += a.z * b.z;
+  sum += a.y * b.y;
+  return sum;
+}
+static __forceinline float DotZYXByValue(const cSPVector3 a, const cSPVector3 b)
+{
+  float sum = a.z * b.z;
+  sum += a.y * b.y;
+  sum += a.x * b.x;
+  return sum;
+}
+static __forceinline float DotXFirst(const RwVector3& a, const RwVector3& b) { return a.x * b.x + (a.y * b.y + a.z * b.z); }
+static __forceinline float LengthXZY(const RwVector3& v) { return (float)sqrt(DotXZYByValue(v, v)); }
+static __forceinline float LengthZYX(const RwVector3& v) { return (float)sqrt(DotZYXByValue(v, v)); }
+template <class T> static __forceinline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+template <class T> static __forceinline const T& Max(const T& a, const T& b) { return a < b ? b : a; }
+static __forceinline cSPVector3 Normalize(const RwVector3& v)
+{
+  const float scale = 1.0f / Length(v);
+  cSPVector3 r;
+  r.x = v.x * scale;
+  r.y = v.y * scale;
+  r.z = v.z * scale;
   return r;
 }
+// v / |v|, safe for a zero vector: the epsilon goes under the square root here and after it in NormalizeInPlace.
+static __forceinline cSPVector3 NormalizeSafe(const RwVector3& v) { return v * (1.0f / (float)sqrt(LengthSquared(v) + 1e-8f)); }
+static __forceinline void NormalizeInPlace(RwVector3& v) { v *= 1.0f / (Length(v) + 1e-8f); }
+// The same product as Cross, written as a loop over the components; cl keeps a temporary for it in the frame.
+static __forceinline cSPVector3 CrossLoop(const RwVector3& a, const RwVector3& b)
+{
+  cSPVector3 r;
+  for (int i = 0; i < 3; ++i) {
+    const int j = (i + 1) % 3;
+    const int k = (i + 2) % 3;
+    r[i] = a[j] * b[k] - a[k] * b[j];
+  }
+  return r;
+}
+static __forceinline bool IsEqual(const RwVector3& a, const RwVector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+static __forceinline float AcosClamped(float x) { return acosf(SseClamp(x, -1.0f, 1.0f)); }
+// Writes a returned vector to the hidden return buffer.
+static __forceinline RwVector3* ReturnVector(RwVector3* out, const RwVector3& v)
+{
+  out->x = v.x;
+  out->y = v.y;
+  out->z = v.z;
+  return out;
+}
+
 struct Vec2f {
   float x, y;
   Vec2f() {}
@@ -141,50 +257,28 @@ static __forceinline Vec2f operator*(const Vec2f& a, float k) { return Vec2f(a.x
 // rw::math::fpu::QuaternionFromMatrix33<float, 0> (SPGonzago/SPCastingManager.cpp)
 RwQuaternion* QuaternionFromMatrix33(RwQuaternion* out, const RwMatrix33* m, float epsilon);  // 0x00472b80
 
+// Defined here, not in the class: a body in the shared header moves the symbol numbers c2force rows name.
+inline cSPQuaternion::cSPQuaternion(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
+
 // @ 0x00698180
 namespace SP {
-RwQuaternion* QuaternionFromDirections(RwQuaternion* out, const RwVector3& from, const RwVector3& to)
+cSPQuaternion QuaternionFromDirections(const RwVector3& from, const RwVector3& to)
 {
-  float a0 = from.x;
-  float a1 = from.y;
-  float a2 = from.z;
-  double inv = 1.0 / sqrt(((double)a0 * a0 + (double)a1 * a1) + (double)a2 * a2);
-  float invf = (float)inv;
-  float p = a0 * invf;
-  double lx = (double)a1 * inv;
-  double nx = (double)a2 * inv;
-  float l = (float)lx;
-  float n = (float)nx;
-  float binv = (float)(1.0 / sqrt(((double)to.x * to.x + (double)to.y * to.y) + (double)to.z * to.z));
-  float q = to.x * binv + p;
-  float m = to.y * binv + l;
-  float o = to.z * binv + n;
-  float dot = (q * q + o * o) + m * m;
-  if (dot > 1e-4f) {
-    float s = (float)(1.0 / sqrt((double)dot));
-    float ms = m * s;
-    float os = o * s;
-    float qs = q * s;
-    out->x = os * l - ms * n;
-    out->y = n * qs - os * p;
-    out->z = ms * p - l * qs;
-    out->w = (ms * l + os * n) + qs * p;
-    return out;
+  const cSPVector3 fromNormalized = cSPVector3(Normalize(from));
+  cSPVector3 halfway = fromNormalized + Normalize(to);
+  const float halfwayLen2 = DotXZY(halfway, halfway);
+  if (halfwayLen2 > 1e-4f) {
+    halfway *= 1.0f / (float)sqrt(halfwayLen2);
+    const cSPVector3 axis(CrossLoop(fromNormalized, halfway));
+    return cSPQuaternion(axis.x, axis.y, axis.z, DotYZX(fromNormalized, halfway));
   }
-  if (fabs((double)p) > fabs(lx)) {
-    float s = (float)(1.0 / sqrt((double)p * (double)p + nx * nx));
-    out->y = 0.0f;
-    out->x = -(n * s);
-    out->z = p * s;
-    out->w = 0.0f;
-    return out;
+  // Opposite directions: half a turn around any axis orthogonal to `from`.
+  if (fabsf(fromNormalized.x) > fabsf(fromNormalized.y)) {
+    const cSPVector3 v = Normalize(cSPVector3(fromNormalized.x, 0.0f, fromNormalized.z));
+    return cSPQuaternion(-v.z, 0.0f, v.x, 0.0f);
   }
-  float s = (float)(1.0 / sqrt(lx * lx + nx * nx));
-  out->x = 0.0f;
-  out->y = -(n * s);
-  out->z = l * s;
-  out->w = 0.0f;
-  return out;
+  const cSPVector3 v = NormalizeZFirst(cSPVector3(0.0f, fromNormalized.y, fromNormalized.z));
+  return cSPQuaternion(0.0f, -v.z, v.y, 0.0f);
 }
 }  // namespace SP
 
@@ -192,38 +286,19 @@ RwQuaternion* QuaternionFromDirections(RwQuaternion* out, const RwVector3& from,
 namespace SP {
 void PositionToCanonicalOrientation(const RwVector3& position, RwMatrix33* out)
 {
-  float s = 1.0f / sqrtf(position.x * position.x + position.y * position.y + position.z * position.z + 1e-8f);
-  float x = position.x * s;
-  float y = position.y * s;
-  float z = position.z * s;
-  out->zAxis.x = x;
-  out->zAxis.y = y;
-  out->zAxis.z = z;
-  float v0, v1, v2, v3, v4, v5;
-  if (!(fabsf(z) < 0.999)) {
-    float k = 1.0f / sqrtf(x * x + z * z + 1e-8f);
-    v0 = k * z;
-    v1 = k * -0.0f;
-    v2 = -x * k;
-    v3 = v2 * y - v1 * z;
-    v4 = v0 * z - v2 * x;
-    v5 = v1 * x - v0 * y;
+  const cSPVector3 zDash = NormalizeSafe(position);
+  out->zAxis = cSPVector3(zDash);
+  if (fabsf(zDash.z) < 0.999) {
+    // -(zDash x unit z)
+    const cSPVector3 xDash = NormalizeSafe(-cSPVector3(zDash.y, -zDash.x, 0.0f));
+    out->xAxis = xDash;
+    out->yAxis = Cross(zDash, xDash);
   } else {
-    float k = 1.0f / sqrtf(x * x + y * y + 1e-8f);
-    v0 = -y * k;
-    v1 = x * k;
-    v2 = k * -0.0f;
-    v3 = v2 * y - v1 * z;
-    v4 = v0 * z - v2 * x;
-    v5 = v1 * x - v0 * y;
+    // -(zDash x unit y)
+    const cSPVector3 xDash = NormalizeSafe(-cSPVector3(-zDash.z, 0.0f, zDash.x));
+    out->xAxis = xDash;
+    out->yAxis = Cross(zDash, xDash);
   }
-  out->xAxis.x = v0;
-  out->xAxis.y = v1;
-  out->xAxis.z = v2;
-  out->yAxis.x = v3;
-  out->yAxis.y = v4;
-  out->yAxis.z = v5;
-  (void)*(volatile unsigned int*)&out->yAxis.z;
 }
 }  // namespace SP
 
@@ -255,57 +330,15 @@ __declspec(noinline) RwVector3* FindOrthoVector(RwVector3* out, const RwVector3&
 namespace SP {
 void OrthonormalizeMatrix(RwMatrix33& m)
 {
-  double inv = 1.0 / (sqrt((double)m.yAxis.x * m.yAxis.x + (double)m.yAxis.y * m.yAxis.y + (double)m.yAxis.z * m.yAxis.z) + 1e-8);
-  volatile float t3 = (float)((double)m.yAxis.x * inv);
-  volatile float t4 = (float)((double)m.yAxis.y * inv);
-  volatile float t5 = (float)((double)m.yAxis.z * inv);
-  m.yAxis.x = t3;
-  m.yAxis.y = t4;
-  m.yAxis.z = t5;
-  volatile float p1 = m.yAxis.z * m.zAxis.z;
-  volatile float p2 = m.yAxis.y * m.zAxis.y;
-  volatile float p3 = m.yAxis.x * m.zAxis.x;
-  volatile float s12 = p1 + p2;
-  volatile float d = s12 + p3;
-  volatile float q3 = m.yAxis.x * d;
-  volatile float q4 = m.yAxis.y * d;
-  volatile float q5 = m.yAxis.z * d;
-  m.zAxis.x = m.zAxis.x - q3;
-  m.zAxis.y = m.zAxis.y - q4;
-  m.zAxis.z = m.zAxis.z - q5;
-  double inv2 = 1.0 / (sqrt((double)m.zAxis.x * m.zAxis.x + (double)m.zAxis.y * m.zAxis.y + (double)m.zAxis.z * m.zAxis.z) + 1e-8);
-  m.zAxis.x = (float)((double)m.zAxis.x * inv2);
-  m.zAxis.y = (float)((double)m.zAxis.y * inv2);
-  m.zAxis.z = (float)((double)m.zAxis.z * inv2);
-  volatile float u0 = m.zAxis.z * m.yAxis.y;
-  volatile float v0 = m.zAxis.y * m.yAxis.z;
-  m.xAxis.x = u0 - v0;
-  volatile float u1 = m.zAxis.x * m.yAxis.z;
-  volatile float v1 = m.yAxis.x * m.zAxis.z;
-  m.xAxis.y = u1 - v1;
-  volatile float u2 = m.yAxis.x * m.zAxis.y;
-  volatile float v2 = m.zAxis.x * m.yAxis.y;
-  m.xAxis.z = u2 - v2;
-  volatile float s0 = m.xAxis.x * m.xAxis.x;
-  volatile float s1 = m.xAxis.y * m.xAxis.y;
-  volatile float s2 = m.xAxis.z * m.xAxis.z;
-  volatile float t01 = s0 + s1;
-  volatile float len = t01 + s2;
-  if (len < 0.95f) {
-    RwVector3 tmp;
-    RwVector3* r = FindOrthoVector(&tmp, m.yAxis);
-    m.zAxis.x = r->x;
-    m.zAxis.y = r->y;
-    m.zAxis.z = r->z;
-    volatile float w0 = m.zAxis.z * m.yAxis.y;
-    volatile float w1 = m.zAxis.y * m.yAxis.z;
-    m.xAxis.x = w0 - w1;
-    volatile float w2 = m.zAxis.x * m.yAxis.z;
-    volatile float w3 = m.yAxis.x * m.zAxis.z;
-    m.xAxis.y = w2 - w3;
-    volatile float w4 = m.yAxis.x * m.zAxis.y;
-    volatile float w5 = m.zAxis.x * m.yAxis.y;
-    m.xAxis.z = w4 - w5;
+  NormalizeInPlace(m.yAxis);
+  m.zAxis -= m.yAxis * Dot(m.yAxis, m.zAxis);
+  NormalizeInPlace(m.zAxis);
+  m.xAxis = Cross(m.yAxis, m.zAxis);
+  if (LengthSquared(m.xAxis) < 0.95f) {
+    // yAxis and zAxis were (nearly) parallel
+    cSPVector3 ortho;
+    m.zAxis = *FindOrthoVector(&ortho, m.yAxis);
+    m.xAxis = Cross(m.yAxis, m.zAxis);
   }
 }
 }  // namespace SP
@@ -314,34 +347,31 @@ void OrthonormalizeMatrix(RwMatrix33& m)
 namespace SP {
 bool RayIntersectsBox(const RwVector3& origin, const RwVector3& dir, const cSPBoundingBox& bounds, float* outT)
 {
-  const float* box = &bounds.mMin.x;  // {min.x, min.y, min.z, max.x, max.y, max.z}, indexed by the ray's sign
+  const RwVector3* corners = &bounds.mMin;
   float invX = 1.0f / dir.x;
   float invY = 1.0f / dir.y;
-  unsigned int nx = (dir.x < 0.0f);
-  unsigned int ny = (dir.y < 0.0f);
-  float ox = origin.x;
-  float oy = origin.y;
-  float t1 = (box[nx * 3 + 0] - ox) * invX;
-  float t2 = (box[3 - nx * 3] - ox) * invX;
-  float t3 = (box[4 - ny * 3] - oy) * invY;
-  float t4 = (box[ny * 3 + 1] - oy) * invY;
+  int nx = (dir.x < 0.0f);
+  int ny = (dir.y < 0.0f);
+  float t1 = (corners[nx].x - origin.x) * invX;
+  float t2 = (corners[1 - nx].x - origin.x) * invX;
+  float t4 = (corners[ny].y - origin.y) * invY;
+  float t3 = (corners[1 - ny].y - origin.y) * invY;
   if (t1 > t3 || t4 > t2) return false;
   if (t1 < t4) t1 = t4;
   if (t3 < t2) t2 = t3;
-  unsigned int nz = (dir.z < 0.0f);
+  int nz = (dir.z < 0.0f);
   float invZ = 1.0f / dir.z;
-  float oz = origin.z;
-  float t5 = (box[5 - nz * 3] - oz) * invZ;
-  float t6 = (box[nz * 3 + 2] - oz) * invZ;
+  float t6 = (corners[nz].z - origin.z) * invZ;
+  float t5 = (corners[1 - nz].z - origin.z) * invZ;
   if (t1 > t5 || t6 > t2) return false;
   if (t1 < t6) t1 = t6;
   if (t5 < t2) t2 = t5;
   if (0.0f > t2) return false;
   if (outT) {
-    if (t1 < 0.0f)
-      *outT = 0.0f;
-    else
+    if (t1 >= 0.0f)
       *outT = t1;
+    else
+      *outT = 0.0f;
   }
   return true;
 }
@@ -352,31 +382,36 @@ bool RayIntersectsBox(const RwVector3& origin, const RwVector3& dir, const cSPBo
 namespace SP {
 bool LineIntersectsBox(const RwVector3& start, const RwVector3& end, const cSPBoundingBox& bounds, float* outT)
 {
-  const float* box = &bounds.mMin.x;  // {min.x, min.y, min.z, max.x, max.y, max.z}, indexed by the segment's sign
+  const RwVector3* corners = &bounds.mMin;
   float dx = end.x - start.x;
   float dy = end.y - start.y;
   float dz = end.z - start.z;
   float invX = 1.0f / dx;
   float invY = 1.0f / dy;
-  unsigned int nx = (dx < 0.0f);
-  unsigned int ny = (dy < 0.0f);
+  int nx = (dx < 0.0f);
+  int ny = (dy < 0.0f);
   _ReadWriteBarrier();
-  float t1 = (box[nx * 3 + 0] - start.x) * invX;
-  float t2 = (box[3 - nx * 3] - start.x) * invX;
-  float t3 = (box[4 - ny * 3] - start.y) * invY;
-  float t4 = (box[ny * 3 + 1] - start.y) * invY;
+  float t1 = (corners[nx].x - start.x) * invX;
+  float t2 = (corners[1 - nx].x - start.x) * invX;
+  float t4 = (corners[ny].y - start.y) * invY;
+  float t3 = (corners[1 - ny].y - start.y) * invY;
   if (t1 > t3 || t4 > t2) return false;
   if (t1 < t4) t1 = t4;
   if (t3 < t2) t2 = t3;
-  unsigned int nz = (dz < 0.0f);
+  int nz = (dz < 0.0f);
   float invZ = 1.0f / dz;
-  float t5 = (box[5 - nz * 3] - start.z) * invZ;
-  float t6 = (box[nz * 3 + 2] - start.z) * invZ;
+  float t6 = (corners[nz].z - start.z) * invZ;
+  float t5 = (corners[1 - nz].z - start.z) * invZ;
   if (t1 > t5 || t6 > t2) return false;
   if (t1 < t6) t1 = t6;
   if (t5 < t2) t2 = t5;
   if (0.0f > t2 || t1 >= 1.0f) return false;
-  if (outT) *outT = (t1 < 0.0f) ? 0.0f : t1;
+  if (outT) {
+    if (t1 >= 0.0f)
+      *outT = t1;
+    else
+      *outT = 0.0f;
+  }
   return true;
 }
 }  // namespace SP
@@ -385,10 +420,13 @@ bool LineIntersectsBox(const RwVector3& start, const RwVector3& end, const cSPBo
 namespace SP {
 float DistanceToLine(const RwVector3& point, const RwVector3& lineStart, const RwVector3& lineEnd)
 {
-  (void)point;
-  (void)lineStart;
-  (void)lineEnd;
-  return 0.0f;
+  const cSPVector3 line = lineEnd - lineStart;
+  const cSPVector3 offset = point - lineStart;
+  const float dot = Dot(offset, line);
+  if (dot <= 0.0f) return Length(offset);
+  const float lengthSquared = LengthSquaredByValue(line);
+  if (dot >= lengthSquared) return Length(point - lineEnd);
+  return Length(point - (lineStart + line * (dot / lengthSquared)));
 }
 }  // namespace SP
 
@@ -403,28 +441,100 @@ float DistanceToLine(const RwVector3& point, const RwVector3& lineStart, const R
 
 // @ 0x00698e00
 namespace SP {
-RwVector3* ClosestPointOnLine(RwVector3* out, const RwVector3& point, const RwVector3& lineStart, const RwVector3& lineEnd)
+cSPVector3 ClosestPointOnLine(const RwVector3& point, const RwVector3& lineStart, const RwVector3& lineEnd)
 {
-  (void)point; (void)lineStart; (void)lineEnd;
-  return out;
+  const cSPVector3 line = lineEnd - lineStart;
+  const float length = LengthZFirst(line);
+  if (length <= 1e-6f) return lineStart;
+  cSPVector3 v;
+  v = cSPVector3(cSPVector3(NormalizeZFirst(line)));
+  const float t = Dot(point - lineStart, v);
+  if (t < 0.0f) return lineStart;
+  if (t > length) return lineEnd;
+  v *= t;
+  v += lineStart;
+  return v;
 }
 }  // namespace SP
 
 // @ 0x00698fa0
 namespace SP {
-bool RayIntersectsCylinder(const RwVector3& origin, const RwVector3& dir, const RwVector3& base, const RwVector3& axis,
-                           float radius, float height, float* outNear, float* outFar)
+// Ray (point, dir) against the cylinder of the given radius around the segment of length `height` that starts at `base`
+// and runs along `axis`. `in` / `out` receive the parameters along the ray where it enters and leaves.
+bool RayIntersectsCylinder(const RwVector3& point, const RwVector3& dir, const RwVector3& base, const RwVector3& axis,
+                           float radius, float height, float* in, float* out)
 {
-  (void)origin; (void)dir; (void)base; (void)axis; (void)radius; (void)height; (void)outNear; (void)outFar;
-  return false;
+  const float kSPSmallFloat = 1.0f / 65536.0f;
+  bool hit = false;
+  cSPVector3 toPoint = cSPVector3(point - base);
+  cSPVector3 n(cSPVector3(Cross(dir, axis)));
+  const float sinAngle = LengthZYX(n);
+  float inLocal, outLocal;
+  if (sinAngle < kSPSmallFloat) {
+    // The ray is parallel to the axis.
+    const float t = DotXFirst(axis, toPoint);
+    toPoint = cSPVector3(cSPVector3(toPoint - axis * t));
+    if (LengthZYX(toPoint) <= radius) {
+      if (DotZXY(axis, dir) > 0.0f) {
+        inLocal = -t;
+        outLocal = height - t;
+      } else {
+        inLocal = t - height;
+        outLocal = t;
+      }
+      if (inLocal >= 0.0f || outLocal >= 0.0f) hit = true;
+    }
+  } else {
+    n = cSPVector3(cSPVector3(n * (1.0f / sinAngle)));
+    const float d = fabsf(DotYZXByValue(toPoint, n));
+    if (d <= radius) {
+      const float t = -(Dot(Cross(toPoint, axis), n) / sinAngle);
+      cSPVector3 O = Cross(n, axis);
+      O = cSPVector3(cSPVector3(O * (1.0f / LengthXZY(O))));
+      const float s = fabsf((float)sqrt(radius * radius - d * d) / DotXFirst(O, dir));
+      inLocal = t - s;
+      outLocal = t + s;
+      const float pointHeight = DotXFirst(toPoint, axis);
+      const float cosAngle = DotXFirst(axis, dir);
+      if (fabsf(cosAngle) < kSPSmallFloat) {
+        if (pointHeight >= 0.0f && height >= pointHeight)
+          hit = true;
+        else
+          return false;
+      } else {
+        // Clip to the planes of the two caps.
+        if (cosAngle > 0.0f) {
+          inLocal = Max(inLocal, -pointHeight / cosAngle);
+          outLocal = Min(outLocal, (height - pointHeight) / cosAngle);
+        } else {
+          inLocal = Max(inLocal, (height - pointHeight) / cosAngle);
+          outLocal = Min(outLocal, -pointHeight / cosAngle);
+        }
+        if (!(outLocal >= inLocal)) return false;
+        if (inLocal >= 0.0f || outLocal >= 0.0f)
+          hit = true;
+        else
+          return false;
+      }
+    }
+  }
+  if (hit) {
+    if (in) *in = inLocal;
+    if (out) *out = outLocal;
+  }
+  return hit;
 }
 }  // namespace SP
 
 // @ 0x006994a0
 namespace SP {
-float AngleBetweenNormalizedVectors(const RwVector3& a, const RwVector3& b, const RwVector3& up)
+float AngleBetweenNormalizedVectors(const RwVector3& a, const RwVector3& b, const RwVector3& planeNormal)
 {
-  (void)a; (void)b; (void)up;
+  if (!IsEqual(a, b)) {
+    const cSPVector3 cross = cSPVector3(CrossLoop(a, b));
+    if (Dot(planeNormal, cross) > 0.0f) return AcosClamped(Dot(a, b));
+    return kSPTwoPi - AcosClamped(Dot(a, b));
+  }
   return 0.0f;
 }
 }  // namespace SP
@@ -452,10 +562,22 @@ RwVector3* MoveTowardsVectorByAmount(RwVector3* out, const RwVector3& from, cons
 
 // @ 0x00699730
 namespace SP {
+// wraps an angle into (-2pi, pi)
+static __forceinline float WrapAngle(float angle)
+{
+  const float r = fmodf(angle, kTwoPi);
+  if (r >= kPi) return r - kTwoPi;
+  return r;
+}
+
+
 float DifferenceBetweenAnglesRad(float a, float b)
 {
-  (void)a; (void)b;
-  return 0.0f;
+  const float na = WrapAngle(a);
+  const float nb = WrapAngle(b);
+  const float lo = Min(na, nb);
+  const float hi = Max(na, nb);
+  return Min(hi - lo, kSPTwoPi - hi + lo);
 }
 }  // namespace SP
 
@@ -463,8 +585,19 @@ float DifferenceBetweenAnglesRad(float a, float b)
 namespace SP {
 RwVector3* TangentToSphere(RwVector3* out, const RwVector3& center, float radius, const RwVector3& point, const RwVector3& direction)
 {
-  (void)center; (void)radius; (void)point; (void)direction;
-  return out;
+  const cSPVector3 toPoint = point - center;
+  const float r2 = radius * radius;
+  const float distanceSquared = LengthSquaredZFirst(toPoint);
+  if (r2 >= distanceSquared) return ReturnVector(out, kSPZero3);
+  const float inv = 1.0f / distanceSquared;
+  const float t = Dot(direction, toPoint) * inv;
+  const cSPVector3 perp = direction - toPoint * t;
+  const cSPVector3 base = toPoint * (r2 * inv);
+  const float t2_num = r2 - LengthSquared(base);
+  if (t2_num < 0.0f) return ReturnVector(out, kSPZero3);
+  const float t2_den = LengthSquared(perp);
+  if (t2_den < 1e-6) return ReturnVector(out, kSPZero3);
+  return ReturnVector(out, center + (perp * (float)sqrt(t2_num / t2_den) + base));
 }
 }  // namespace SP
 
@@ -813,9 +946,6 @@ extern "C" RwQuaternion* QuaternionFromFacingAndUp_0069b600(RwQuaternion* out, c
 
 // ---- items of slice s0069a9a0 (angle helpers) begin
 float SignedAngleBetween(const RwVector3* a, const RwVector3* b, const RwVector3* axis);  // 0x006994a0
-float AngleDistance(float a, float b);                                                   // 0x00699730
-extern const float kPi;                                                                 // 0x0140837c
-extern const float kTwoPi;                                                              // 0x0152de2c
 
 // Declarations the functions below use (from _at_00690000.cpp).
 // Stand-in for the 2D vector used by SegmentClosestPoint2D (nonmatching; see nonmatching.txt).
@@ -853,29 +983,21 @@ void SegmentClosestPoint2D(Vec2f_s0069b650* out, const Vec2f_s0069b650* p, const
 }
 
 // @ 0x0069b760
-static __forceinline void NormalizeTo(RwVector3* o, const RwVector3* v)
-{
-  float inv = (float)(1.0 / sqrt((double)v->x * v->x + (double)v->y * v->y + (double)v->z * v->z));
-  o->x = v->x * inv;
-  o->y = v->y * inv;
-  o->z = v->z * inv;
-}
 float SignedAngleNormalized(const RwVector3* a, const RwVector3* b, const RwVector3* axis)
 {
-  RwVector3 nb, na;
-  NormalizeTo(&nb, b);
-  NormalizeTo(&na, a);
+  const cSPVector3 nb(Normalized(*b));
+  const cSPVector3 na(Normalized(*a));
   return SignedAngleBetween(&na, &nb, axis);
 }
 
 // @ 0x0069b840
 float AngleStepToward(float a, float b, float c)
 {
-  if (AngleDistance(a, b) <= c) return b;
+  if (SP::DifferenceBetweenAnglesRad(a, b) <= c) return b;
   float up = a + c;
   float down = a - c;
-  float du = AngleDistance(up, b);
-  float dd = AngleDistance(down, b);
+  float du = SP::DifferenceBetweenAnglesRad(up, b);
+  float dd = SP::DifferenceBetweenAnglesRad(down, b);
   double t = fmod((du < dd) ? (double)up : (double)down, (double)kTwoPi);
   float x = (float)t;
   return (t >= kPi) ? (x - kTwoPi) : x;

@@ -6,6 +6,8 @@
 #include "types.h"
 #include <string.h>
 #include <stddef.h>
+struct LpcVoice;
+void __stdcall LpcInit(unsigned char const *, LpcVoice *, int);
 
 // ---------------------------------------------------------------- declarations
 typedef unsigned char  u8;
@@ -103,7 +105,6 @@ static __forceinline unsigned ReadBits(LpcVoice* v, int n)
     return r;
 }
 
-extern "C" void __stdcall FUN_01175170(const unsigned char* pData, void* pStream, int mode);
 extern "C" void __cdecl FUN_011741c0(LpcVoice* v, int sparse, float* out, int stride);
 
 #define LPC_TAP(k, j) a[((k) + (j)) % 12] * v->hist[k]
@@ -1068,7 +1069,7 @@ int VoiceStream::StartPacket(const unsigned char* pData, int nTotal, int nBytes)
         mSyncPending = (*pData == 0xee);
         pData++;
     }
-    FUN_01175170(pData, this, mCodecMode);
+    LpcInit(pData, (LpcVoice *)this, mCodecMode);
     return 0;
 }
 

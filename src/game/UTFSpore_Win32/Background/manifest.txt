@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/Background.cpp  ?Fn8e61b0@@YAXPAPAUIRenderer2D@@URectF@@PAXPAU2@@Z  008e61b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

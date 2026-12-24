@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-010eb820 0 havok-equivalent
 010ebc80 0 havok-equivalent

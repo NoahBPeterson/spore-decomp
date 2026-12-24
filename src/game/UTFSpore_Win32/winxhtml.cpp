@@ -818,63 +818,70 @@ void WinXHTMLRetail::SetScrollPosition(const float* pos)
     }
 }
 
+#include "EA/COM/AutoRefCount.h"
+template <typename T>
+struct OwningAutoRefCount_00993520 : public EA::COM::AutoRefCount<T> {
+    ~OwningAutoRefCount_00993520() { if (this->mpObject) this->mpObject->Release(); }
+    OwningAutoRefCount_00993520& operator=(T* q) { EA::COM::AutoRefCount<T>::operator=(q); return *this; }
+};
+struct XHTMLScrollbarSlot2 {
+    OwningAutoRefCount_00993520<EA::UTFWinControls::IWinScrollbar> mScrollbar;
+    OwningAutoRefCount_00993520<EA::UTFWinControls::IScrollbarDrawable> mDrawable;
+    EA::UTFWinExtras::WinXHTML::tScrollbarEnabled mEnabled;
+    float mPreferredWidth;
+    float mPreferredHeight;
+};
+
 // @ 0x00993520
 void EA::UTFWinExtras::WinXHTML::CreateScrollbar(EA::UTFWinExtras::WinXHTML::tScrollbar which)
 {
     WinXHTMLRetail* state = RetailView(this);
-    XHTMLScrollbarSlot& slot = state->mScrollbars[which];
-
-    if (slot.mEnabled == kScrollbarNever) {
-        EA::UTFWinControls::IWinScrollbar* sb = slot.mScrollbar;
-        if (!sb)
+    XHTMLScrollbarSlot2* sb = &reinterpret_cast<XHTMLScrollbarSlot2*>(state->mScrollbars)[which];
+    if (sb->mEnabled == kScrollbarNever) {
+        if (sb->mScrollbar.mpObject == 0)
             return;
-        state->AsWindowIface()->ChildDelete(AsWindow(sb->AsIWindow()));
-        EA::UTFWinControls::IWinScrollbar* old = slot.mScrollbar;
-        if (!old)
-            return;
-        slot.mScrollbar = 0;
-        old->Release();
+        WindowIface& w = *state->AsWindowIface();
+        w.ChildDelete(static_cast<WindowIface*>(static_cast<void*>(sb->mScrollbar->AsIWindow())));
+        sb->mScrollbar = 0;
         return;
     }
-
-    if (!slot.mScrollbar) {
-        EA::UTFWinControls::IWinScrollbar* sb =
-            new (AllocAligned(sizeof(RetailWinScrollbar), 8, "UTFWin/WinXHTML/Scrollbar", GetDefaultAllocator_009512c0())) RetailWinScrollbar();
-        EA::UTFWinControls::IWinScrollbar* old = slot.mScrollbar;
-        if (sb != old) {
-            if (sb)
-                sb->AddRef();
-            slot.mScrollbar = sb;
-            if (old)
-                old->Release();
-        }
-        AsWindow(slot.mScrollbar->AsIWindow())->SetFlag(0x200, true);
-        AsWindow(slot.mScrollbar->AsIWindow())->SetFlag(0x40, true);
-        slot.mScrollbar->SetOrientation(which == kScrollbarVertical ? 2 : 1);
-        state->AsWindowIface()->ChildAdd(AsWindow(slot.mScrollbar->AsIWindow()));
+    EA::UTFWinControls::IWinScrollbar* sbPtr = sb->mScrollbar.mpObject;
+    if (sbPtr == 0) {
+        void* mem = AllocAligned(sizeof(RetailWinScrollbar), 8, "UTFWin/WinXHTML/Scrollbar", GetDefaultAllocator_009512c0());
+        RetailWinScrollbar* r = mem ? new (mem) RetailWinScrollbar() : 0;
+        sb->mScrollbar = r;
+        static_cast<WindowIface*>(static_cast<void*>(sb->mScrollbar->AsIWindow()))->SetFlag(0x200, true);
+        static_cast<WindowIface*>(static_cast<void*>(sb->mScrollbar->AsIWindow()))->SetFlag(0x40, true);
+        if (which == kScrollbarVertical)
+            sb->mScrollbar->SetOrientation(2);
+        else
+            sb->mScrollbar->SetOrientation(1);
+        WindowIface& w2 = *state->AsWindowIface();
+        w2.ChildAdd(static_cast<WindowIface*>(static_cast<void*>(sb->mScrollbar->AsIWindow())));
+        sbPtr = sb->mScrollbar.mpObject;
     }
-
-    if (slot.mScrollbar) {
-        if (!slot.mDrawable) {
-            EA::UTFWin::IDrawable* d =
-                new (AllocAligned(sizeof(RetailScrollbarDrawable), 4, "UTFWin/WinXHTML/ScrollbarDrawable", GetDefaultAllocator_009512c0())) RetailScrollbarDrawable();
-            slot.mScrollbar->SetDrawable(d);
+    if (sbPtr != 0) {
+        if (sb->mDrawable.mpObject != 0) {
+            _ReadWriteBarrier();
+            EA::UTFWin::IDrawable* d = static_cast<EA::UTFWin::IDrawable*>(
+                sb->mDrawable ? sb->mDrawable->AsInterface(ToIID(kIDrawableIID)) : 0);
+            sbPtr->SetDrawable(d);
         } else {
-            EA::UTFWin::IDrawable* d = slot.mDrawable ? static_cast<EA::UTFWin::IDrawable*>(slot.mDrawable->AsInterface(ToIID(kIDrawableIID))) : 0;
-            slot.mScrollbar->SetDrawable(d);
+            void* mem = AllocAligned(sizeof(RetailScrollbarDrawable), 4, "UTFWin/WinXHTML/ScrollbarDrawable", GetDefaultAllocator_009512c0());
+            EA::UTFWin::IDrawable* d = mem ? new (mem) RetailScrollbarDrawable() : 0;
+            sb->mScrollbar->SetDrawable(d);
         }
     }
-
     float sz = g_kScrollbarSize;
-    slot.mPreferredWidth = sz;
-    slot.mPreferredHeight = sz;
+    sb->mPreferredWidth = sz;
+    sb->mPreferredHeight = sz;
     UTFWinMsg msg;
     msg.mType = 0x16;
     msg.mArg0 = 0;
-    msg.mArg3Ptr = &slot.mPreferredWidth;
+    msg.mArg3Ptr = &sb->mPreferredWidth;
     if (state->AsWindowIface()->GetManager() != 0) {
-        WindowMgrIface* mgr = static_cast<WindowMgrIface*>(state->AsWindowIface()->GetManager());
-        mgr->SendMsg(AsWindow(slot.mScrollbar->AsIWindow()), AsWindow(slot.mScrollbar->AsIWindow()), &msg, 0);
+        EA::UTFWinControls::IWinScrollbar* s = sb->mScrollbar.mpObject;
+        static_cast<WindowMgrIface*>(state->AsWindowIface()->GetManager())->SendMsg(static_cast<WindowIface*>(static_cast<void*>(s->AsIWindow())), static_cast<WindowIface*>(static_cast<void*>(s->AsIWindow())), &msg, 0);
     }
 }
 

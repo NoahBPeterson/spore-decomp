@@ -38,6 +38,9 @@ extern "C" char g_1667bae[];
 #include "SP/GonzagoAccessor.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include "EA/Messaging/Server.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 // Reinterpret one object pointer as another without a cast at the use site (the real accessors return their own class).
 template <class To, class From> static inline To RenCastPtr(From p) { union { From a; To b; } u; u.a = p; return u.b; }
@@ -339,10 +342,6 @@ class cSPUIGlobalUI {
 };
 }
 namespace SP {
-class cUIHints {
- public:
-    int   SetFlag(int a, int b);                             // 0x0067c420
-};
 }
 namespace SP {
 class cDatabasePackedFile {
@@ -708,15 +707,6 @@ public:
 };
 
 // ---- message dispatch used by SendSlotMessage (slice s00dd30d0) ----
-class cMsgServer_s00dd_30d0 {
-public:
-    virtual void v00();                                          // +0x00
-    virtual void v04();                                          // +0x04
-    virtual void v08();                                          // +0x08
-    virtual void v0c();                                          // +0x0c
-    virtual void v10();                                          // +0x10
-    virtual void vf14(unsigned int id, const void* msg, int flags);   // +0x14
-};
 
 class IMessageRC_s00dd_30d0 {
 public:
@@ -743,7 +733,6 @@ public:
     void Destruct();                                         // 0x00421cf0
 };
 
-cMsgServer_s00dd_30d0* GetMessagingServer();                 // 0x00883860
 
 class ITracerBase {
 public:
@@ -1015,7 +1004,6 @@ struct CommTarget {
 struct Simulator {
 };
 Simulator* GetUFOSimulator_s00dd_3ed0();                               // 0x00ffbe50
-SP::cGameNounManager* GetNounManager();                         // 0x00b3d300
 void FUN_00cd7d10();                                        // 0x00cd7d10
 void FUN_00d3d420();                                        // 0x00d3d420
 void FUN_00b1e500();                                        // 0x00b1e500
@@ -1782,44 +1770,45 @@ void cSPUICommScreen::FUN_00dd2a10()
 }
 }  // namespace SP
 
+struct Rect_00dd2ad0 {
+    float x1, y1, x2, y2;
+    Rect_00dd2ad0(const Rect_00dd2ad0& o) : x1(o.x1), y1(o.y1), x2(o.x2), y2(o.y2) {}
+    float Width() const { return x2 - x1; }
+    void SetWidth(float w) { x2 = w + x1; }
+};
 // @ 0x00dd2ad0
 namespace SP {
 void cSPUICommScreen::SetSpeakerText(void* text)
 {
-    IWin* edi = 0;
-    if (mpComm_28 != 0) edi = (IWin*)mpComm_28->pv03(0xf15f4bd);
+    IWin* c = mpComm_28;
+    IWin* edi = c ? (IWin*)c->pv03(0xf15f4bd) : 0;
 
     mpComm_28->pv32(text);
 
     {
-        float* a = (float*)mTextScroll_20->pv13();
-        float ax = a[0];
-        float az = a[2];
-        float* b = (float*)mpComm_28->pv13();
-        float v[4];
-        v[0] = b[0]; v[1] = b[1]; v[2] = b[2]; v[3] = b[3];
-        v[2] = (az - ax) + v[0];
-        mpComm_28->pv24(v);
+        Rect_00dd2ad0 t = (*(const Rect_00dd2ad0*)mTextScroll_20->pv13());
+        Rect_00dd2ad0 r = (*(const Rect_00dd2ad0*)mpComm_28->pv13());
+        r.SetWidth(t.Width());
+        mpComm_28->pv24(&r);
     }
     mpComm_28->pv25(0.0f, 0.0f);
     edi->pv07(1);
     FUN_00807690(mpObj1c, 1);
 
     {
-        float* a = (float*)mTextScroll_20->pv13();
-        float ax = a[0];
-        float az = a[2];
-        float* b = (float*)mpComm_28->pv13();
-        float v[4];
-        v[0] = b[0]; v[1] = b[1]; v[2] = b[2]; v[3] = b[3];
-        v[2] = (az - ax) + v[0];
-        mpComm_28->pv24(v);
+        Rect_00dd2ad0 t = (*(const Rect_00dd2ad0*)mTextScroll_20->pv13());
+        Rect_00dd2ad0 r = (*(const Rect_00dd2ad0*)mpComm_28->pv13());
+        r.SetWidth(t.Width());
+        mpComm_28->pv24(&r);
     }
     mpComm_28->pv25(0.0f, 0.0f);
     edi->pv07(1);
     FUN_00807690(mpObj1c, 1);
+
 }
-}  // namespace SP
+}
+
+  // namespace SP
 
 namespace SP {
 struct IWin_00dd2c60 {
@@ -1921,7 +1910,7 @@ void cSPUICommScreen::Show()
 {
     if (mbShown_40 != 0) return;
 
-    ((cUIHints*)FUN_0067cac0())->SetFlag(0, 1);
+    ((cUIHints*)FUN_0067cac0())->SetEnabled(0, 1);
     EA::UTFWin::IWindow* commWindow = mLayout_0c->FindWindowByID(0x1c3bb0c, true);
     if (commWindow == 0) return;
 
@@ -2223,36 +2212,72 @@ __forceinline void cSPUICommScreen_s00dd_30d0::SendSlotMessage(unsigned int id, 
     msg.mData[0].mValue = (unsigned int)value;
     msg.mRCFlags = 0;
     msg.mData[1].mValue = 0xffffffff;
-    GetMessagingServer()->vf14(msg.mId, &msg, 0);
+    EA::Messaging::GetServer()->MessageSend(msg.mId, &msg, 0);
     msg.Destruct();
 }
+
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_00dd3a00 {
+    unsigned int mData[12];
+    MessageData_00dd3a00() { mData[10] = 0; }
+};
+struct AtomicInt_00dd3a00 {
+    volatile long mnValue;
+    AtomicInt_00dd3a00(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00dd3a00 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00dd3a00 mnRefCount;   // +0x04
+    MessageInterface_00dd3a00() : mnRefCount(0) {}
+};
+struct SlotMessage_00dd3a00 : MessageData_00dd3a00, MessageInterface_00dd3a00 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00dd3a00() : mField38(0) {}
+    ~SlotMessage_00dd3a00();   // 0x00421cf0
+    virtual void Slot0();
+};
+struct MessageServer_00dd3a00 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void Post(unsigned int id, MessageInterface_00dd3a00* message, int flags);   // +0x14
+};
+struct Window_00dd3a00 {
+    virtual void s00(); virtual void s04(); virtual void s08();
+    virtual void* Cast(unsigned int type);   // +0x0c
+};
 
 // @ 0x00dd3a00
 void cSPUICommScreen_s00dd_30d0::SetSourceAndTarget(cUIWindow* source, cCity* target)
 {
-    cCity* src = 0;
-    cCity* other = 0;
-    if (source != 0) {
-        src   = (cCity*)source->FUN_000c(0x901f1362);
-        other = (cCity*)source->FUN_000c(0xee9b2232);
-    }
-
+    cCity* const civilization = source ? (cCity*)((Window_00dd3a00*)source)->Cast(0x901f1362) : 0;
+    cCity* const city = source ? (cCity*)((Window_00dd3a00*)source)->Cast(0xee9b2232) : 0;
     mpLayout->FindWindowByID(0x4501222, 1);
 
-    if (src != 0) {
-        SetCivilizationInfo(src);
-        SendSlotMessage(0x58b8f28, src);
-    } else if (other != 0) {
-        SetCityInfoForWindow(other);
-        SendSlotMessage(0x58b8189, other);
+    if (civilization) {
+        SetCivilizationInfo(civilization);
+        SlotMessage_00dd3a00 message;
+        message.mData[10] = 0x58b8f28;
+        message.mData[0] = (unsigned int)civilization;
+        message.mData[2] = 0xffffffff;
+        ((MessageServer_00dd3a00*)EA::Messaging::GetServer())->Post(message.mData[10], &message, 0);
+    } else if (city) {
+        SetCityInfoForWindow(city);
+        SlotMessage_00dd3a00 message;
+        message.mData[10] = 0x58b8189;
+        message.mData[0] = (unsigned int)city;
+        message.mData[2] = 0xffffffff;
+        ((MessageServer_00dd3a00*)EA::Messaging::GetServer())->Post(message.mData[10], &message, 0);
     }
 
-    cCity* dst = target;
-    if (dst == 0) return;
-    if (other != 0 && dst == other) return;
-    if (src != 0 && dst->GetCivilization() == src) return;
-
-    SendSlotMessage(0x58b817b, dst);
+    if (target && (!city || target != city) && (!civilization || target->GetCivilization() != civilization)) {
+        SlotMessage_00dd3a00 message;
+        message.mData[10] = 0x58b817b;
+        message.mData[0] = (unsigned int)target;
+        message.mData[2] = 0xffffffff;
+        ((MessageServer_00dd3a00*)EA::Messaging::GetServer())->Post(message.mData[10], &message, 0);
+    }
 }
 
 // @ 0x00dd3b60
@@ -2697,7 +2722,7 @@ bool cSPUICommScreen_s00dd_3ed0::GetResponseText(void* pTarget, uint32_t* pOutTe
     if (pInv->mF540 != SubFloat(&pInv->mpSubVtbl))
         return true;
 
-    GameDataVector* v = (GameDataVector*)GetNounManager()->GetGameDataVector(
+    GameDataVector* v = (GameDataVector*)SP::NounManager()->GetGameDataVector(
         (SP::cGameNounManager::tGameDataVector* (__cdecl*)())FUN_00cd7d10, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))FUN_00d3d420, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))FUN_00ad48b0,
         (bool (__cdecl*)(SP::cGameData*, unsigned int))FUN_00b1e500, 0x018ebadc);
     int count = (int)(v->mpEnd - v->mpBegin);

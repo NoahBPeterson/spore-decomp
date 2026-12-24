@@ -422,15 +422,22 @@ void __thiscall FrameMapVector::DoInsertValue(FrameMapEntry* pos, FrameMapEntry*
 // @ 0x00996cc0
 __thiscall cXHTMLFrameSet::cXHTMLFrameSet(FrameFactoryFn frameFactory)
 {
-    *(void* volatile*)&mVftable2 = (void*)0x13ec458;
+    *(void* volatile*)&mVftable2 = g_vftableSerializableBase;
     mRefCount = 0;
-    mVftable = (void*)0x14467bc;
-    mVftable2 = (void*)0x14467ac;
-    mFrameMap.mpBegin = 0;
-    mFrameMap.mpEnd = 0;
-    mFrameMap.mpCapacity = 0;
-    mJobQueue.Zero();
-    mJobQueue.DoInit(0);
+    mVftable = g_vftableFrameSet;
+    mVftable2 = g_vftableFrameSetSer;
+    FrameMapVector& m = mFrameMap;
+    m.mpBegin = 0;
+    m.mpEnd = 0;
+    m.mpCapacity = 0;
+    JobDeque& q = mJobQueue;
+    q.mpPtrArray = 0;
+    q.mnPtrArraySize = 0;
+    JobDequeIter& b = q.mItBegin;
+    b.mpCurrent = 0; b.mpBegin = 0; b.mpEnd = 0; b.mpCurrentArrayPtr = 0;
+    JobDequeIter& e = q.mItEnd;
+    e.mpCurrent = 0; e.mpBegin = 0; e.mpEnd = 0; e.mpCurrentArrayPtr = 0;
+    q.DoInit(0);
     mpFrameFactory = frameFactory;
     mLoadingDefaultCursor = 0x1003;
     mLoadingLinkCursor = 0x1003;
@@ -723,33 +730,47 @@ bool cXHTMLFrameSet::HandleLocationChange(EA::UTFWin::IWindow* window, const wch
     return true;
 }
 
+struct FormUrl_009978b0 : FixedWString96 {
+    __forceinline FormUrl_009978b0()
+    {
+        mpBegin = mpEnd = mpPoolBegin = mBuffer;
+        mpCapacity = mBuffer + 96;
+        mBuffer[0] = 0;
+    }
+    __forceinline ~FormUrl_009978b0()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    int length() const { return (int)(mpEnd - mpBegin); }
+};
+struct FormQuery_009978b0 : WString {
+    __forceinline FormQuery_009978b0(const wchar_t* p)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        ((cWString*)this)->RangeInitialize(p);
+    }
+    __forceinline ~FormQuery_009978b0()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
 // @ 0x009978b0
 bool cXHTMLFrameSet::HandleFormSubmit(EA::UTFWin::IWindow* p, EA::XHTML::DOM::Form* form)
 {
-    FixedWString96 fs;
-    fs.mpBegin = fs.mBuffer;
-    fs.mpEnd = fs.mBuffer;
-    fs.mpCapacity = fs.mBuffer + 96;
-    fs.mpPoolBegin = fs.mBuffer;
-    fs.mBuffer[0] = 0;
-    bool result = false;
+    FormUrl_009978b0 action;
     FormOps* formOps = (FormOps*)form;
-    if (formOps != 0 && formOps->GetFormActionURI(&fs) && (fs.mpEnd - fs.mpBegin) != 0) {
-        WString s;
-        s.mpBegin = 0;
-        s.mpEnd = 0;
-        s.mpCapacity = 0;
-        ((cWString*)&s)->RangeInitialize(fs.mpBegin);
-        ((UrlString_s0059_9bb0*)&s)->AppendString(L"?");
-        formOps->GatherFormData(FormParamCallback, &s);
-        HandleLocationChange(p, s.mpBegin, 0, 0);
-        if ((s.mpCapacity - s.mpBegin) > 1 && s.mpBegin)
-            operator delete[](s.mpBegin);
-        result = true;
+    if (formOps != 0 && formOps->GetFormActionURI(&action) && (unsigned int)(action.mpEnd - action.mpBegin) > 0) {
+        FormQuery_009978b0 query(action.mpBegin);
+        ((UrlString_s0059_9bb0*)&query)->AppendString(L"?");
+        formOps->GatherFormData(FormParamCallback, &query);
+        HandleLocationChange(p, query.mpBegin, 0, 0);
+        return true;
     }
-    if ((fs.mpCapacity - fs.mpBegin) > 1 && fs.mpBegin && fs.mpBegin != fs.mpPoolBegin)
-        operator delete[](fs.mpBegin);
-    return result;
+    return false;
 }
 
 // @ 0x009979f0

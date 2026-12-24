@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00708100  -  stub: placeholder body (ours 5 bytes, retail 563 bytes); needs real source. Was noted as complete: cLightingConfig memberwise copy ctor (emitted for ForceCopy): complete; 565 bytes vs 563, 259 diff; the residual is mov al/dl vs movzx eax,byte register widening plus Vec4 init/UninitCopyVec4 arg-register scheduling. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-. difftest UNSUPPORTED (5 unresolved help

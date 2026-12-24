@@ -37,7 +37,6 @@ using SP::cSolarSystem;
 #include "SP/SlotMessage.h"
 #include "SP/cObstacleManager.h"
 #include "SP/cSPUIEventLog.h"
-struct cSPUIEventLog { cFeedbackEvent* GetEventInstanceID(uint32_t, uint32_t); };  // global; retail symbol ?GetEventInstanceID@cSPUIEventLog@@
 #include "SP/cCivilization.h"
 #include "SP/cTerrainEditor.h"
 #include "SP/cVarListSerializer.h"
@@ -991,7 +990,6 @@ public:
 // ---- items of slice s00bf1ba0 end
 
 // ---- items of slice s0100a7c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float g_13ec5b4 = 1000.0f;     // 0x013ec5b4
 extern float         g_1495390;     // 0x01495390
 float g_16dc100 = 0.0f;     // 0x016dc100
 float g_16dc104 = 0.0f;     // 0x016dc104
@@ -6044,7 +6042,7 @@ void SP::cSPSimulatorSpaceGame_s0100_9df0::UpdateUFOEvents(u32 nDeltaTime)
                 } else if (0.0f >= pInventory->mValue540) {
                     cMessageServer* pMessages = GetMessageServer();
 
-                    if (((::cSPUIEventLog*)pMessages)->GetEventInstanceID(0x9d507ccb, 0) == 0)
+                    if (((SP::cSPUIEventLog*)pMessages)->GetEventInstanceID(0x9d507ccb, 0) == 0)
                         pMessages->Post(0x9d507ccb, 0x131a9f54u, 0, 0, 1, 0);
                 }
             }
@@ -6182,7 +6180,7 @@ bool CSporeSim::AddMission(Str3 str, int32_t a4, int32_t a5, int32_t a6)
 
     void* tool = ((void*)((::TerrainMgr*)SP::GameModeManager())->Fn2());
     bool  got  = false;
-    void* prop = 0;
+    void* prop;
     if (tool != 0)
         got = vcallProp(tool, 0x24, 0x80acc889, &prop);
 
@@ -6191,7 +6189,7 @@ bool CSporeSim::AddMission(Str3 str, int32_t a4, int32_t a5, int32_t a6)
         value = *((EA::Variant*)prop)->GetFloat();
     else
         value = elem.f14;
-    elem.f14 = value * g_13ec5b4;
+    elem.f14 = value * 1000.0f;
 
     MissionVec* v = (MissionVec*)((char*)this + 0xc8);
     if (v->mpEnd < v->mpCapacity) {

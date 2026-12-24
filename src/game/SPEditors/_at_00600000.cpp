@@ -24,6 +24,9 @@
 #include "EA/Internet/HTTPHeaders.h"
 #include "eastl/allocator.h"
 #include "EA/AutoRefCount.h"
+#include "SP/cDirectPropertyList.h"
+#include "EA/UTFWin/AllocAligned.h"
+bool EnsureDirectoryExists(wchar_t const *);
 using EA::AutoRefCount;
 
 // unnamed retail callees and globals (address in the comment)
@@ -396,7 +399,6 @@ inline size_t wstrlen(const wchar_t* p) {
 }
 inline WStr& operator+=(WStr& s, const wchar_t* p) { return s.append(p, p + wstrlen(p)); }
 extern "C" bool GetDirString(unsigned key, WStr& path, int flags);   // 0x688830
-bool CreateFolder(const wchar_t* path);                            // 0x932ae0
 // ---- items of slice s00605870 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -586,7 +588,6 @@ namespace SPUIHelpers {
 void EndModal(UTFWin::IWindow* pWindow, uint32_t result, int);          // 0x00809c50
 }
 extern "C" void AutoSizeWindowForText_00806e40(UTFWin::IWindow* pWindow, int, int);    // 0x00806e40
-void* AllocUIObject(unsigned size, unsigned align, const char* pName, void* pHeap);  // 0x009512d0
 extern "C" void* GetDefaultAllocator_009512c0();                                     // 0x009512c0
 IRefCounted* gpMessageHandle = 0;  // 0x015f3f80
 namespace UI {
@@ -788,18 +789,8 @@ class AtomicInt_s0060_b730 { public:
 };
 }
 }
-class IMessageServer_s0060_b730 {
- public:
-  PV(0) PV(1) PV(2) PV(3) PV(4)
-  virtual void MessageSend(uint32_t messageID, void* pData, void* pListener);  // +0x14
-  virtual void MessagePost(uint32_t messageID, void* pData, int, int);  // +0x18
-  PV(7) PV(8)
-  virtual void AddListener(IMessageListener* pListener, uint32_t messageID);   // +0x24
-  PV(10)
-  virtual void RemoveListener(IMessageListener* pListener, uint32_t messageID, int priority);  // +0x2c
-};
 namespace SP {
-IMessageServer_s0060_b730* MessageServer_s0060_b730();           // 0x0067dcc0
+EA::Messaging::Server* MessageServer_s0060_b730();           // 0x0067dcc0
 }
 class cSPUILayout_s0060_b730 {
  public:
@@ -1031,7 +1022,7 @@ bool GetArchiveFolder(WStr& path)
     path.replace(path.size() - 1, 1, kSlash);
   else if (path.back() != L'/')
     path += kSlash;
-  if (CreateFolder(path.c_str())) return true;
+  if (EnsureDirectoryExists(path.c_str())) return true;
   return false;
 }
 
@@ -1097,11 +1088,7 @@ struct cSaveArea_s006068c0 {
   ISaveAreaInterface_s006068c0 mInterface;                           // +0x4
 };
 cSaveArea_s006068c0* GetSaveArea_s006068c0(const void* id);          // 0x6b1f90
-class cDirectPropertyList_s006068c0 {
- public:
-  int GetIntProperty(uint32_t id);                                   // 0x6a2660
-};
-extern cDirectPropertyList_s006068c0* sAppProperties_s006068c0;     // 0x15fd918
+extern SP::cDirectPropertyList* sAppProperties_s006068c0;     // 0x15fd918
 }  // namespace SP
 // ---- items of slice s006068c0 end
 
@@ -1404,7 +1391,7 @@ void DBCheck::Show()
 {
   if (ObjectTemplateDB_0067cb40() && !ObjectTemplateDB_0067cb40()->IsBusy()) {
     if (!mpDialog.mpObject) {
-      void* const pMem = AllocUIObject(0x28, 4, "UI/cDBCheckDialog", GetDefaultAllocator_009512c0());
+      void* const pMem = AllocAligned(0x28, 4, "UI/cDBCheckDialog", (EA::Allocator::ICoreAllocator *)GetDefaultAllocator_009512c0());
       mpDialog.Assign(pMem ? (IRefCounted*)new (pMem) cDBCheckDialog() : 0);
       ((cDBCheckDialog*)mpDialog.mpObject)->Init();
     }
@@ -1568,10 +1555,10 @@ InsertDisc::InsertDisc()
 namespace UI {
 bool InsertDisc::Shutdown()
 {
-  IMessageServer_s0060_b730* const pServer = SP::MessageServer_s0060_b730();
+  EA::Messaging::Server* const pServer = SP::MessageServer_s0060_b730();
   if (pServer) {
-    pServer->RemoveListener((IMessageListener*)(IPaintSystemD*)this, 0x49a32cb, -9999);
-    pServer->RemoveListener((IMessageListener*)(IPaintSystemD*)this, 0x238de9c, -9999);
+    pServer->RemoveHandler((EA::Messaging::IHandler *)((IMessageListener*)(IPaintSystemD*)this), 0x49a32cb, -9999);
+    pServer->RemoveHandler((EA::Messaging::IHandler *)((IMessageListener*)(IPaintSystemD*)this), 0x238de9c, -9999);
   }
   mpDialog.reset();
   return true;
@@ -1611,7 +1598,7 @@ bool cInsertDiscDialog_s0060_b730::HandleUIMessage(void*, void* pMessage)
   if (pMsg->mType == 0x287259f6) {
     if (pMsg->mpSource->GetControlID() == 0x7f869a8) {
       if (gpInsertDiscHandle) gpInsertDiscHandle->Query(0x7201461);
-      IMessageServer_s0060_b730* const pServer = SP::MessageServer_s0060_b730();
+      EA::Messaging::Server* const pServer = SP::MessageServer_s0060_b730();
       pServer->MessagePost(0x153c326, 0, 0, 0);
       UTFWin::IWindow* const pWindow = mLayout.FindWindowByID(0x7f86a40, 1);
       if (pWindow) {
@@ -1646,8 +1633,8 @@ bool InsertDisc::HandleMessage(uint32_t messageID, void* pData)
 {
   if (messageID == 0x49a32cb) {
     Show();
-    IMessageServer_s0060_b730* const pServer = SP::MessageServer_s0060_b730();
-    if (pServer) pServer->RemoveListener((IMessageListener*)(IPaintSystemD*)this, 0x49a32cb, -9999);
+    EA::Messaging::Server* const pServer = SP::MessageServer_s0060_b730();
+    if (pServer) pServer->RemoveHandler((EA::Messaging::IHandler *)((IMessageListener*)(IPaintSystemD*)this), 0x49a32cb, -9999);
     return true;
   }
   if (messageID == 0x238de9c) {
@@ -1686,7 +1673,7 @@ struct SlotMessage_0060bae0 : MessageData_0060bae0, MessageInterface_0060bae0 {
 namespace UI {
 void InsertDisc::Show()
 {
-  IMessageServer_s0060_b730* const pServer = SP::MessageServer_s0060_b730();
+  EA::Messaging::Server* const pServer = SP::MessageServer_s0060_b730();
   SlotMessage_0060bae0 msg;
   int nResult = 3;
   const int nState = GetDiscState(0);
@@ -1701,7 +1688,7 @@ void InsertDisc::Show()
     msg.mData[0] = 1;
     pServer->MessageSend(0x275a9c8c, &msg, 0);
     if (!mpDialog.mpObject) {
-      void* const pMem = AllocUIObject(0x24, 4, "UI/cInsertDiscDialog", GetDefaultAllocator_009512c0());
+      void* const pMem = AllocAligned(0x24, 4, "UI/cInsertDiscDialog", (EA::Allocator::ICoreAllocator *)GetDefaultAllocator_009512c0());
       mpDialog.Assign(pMem ? (IRefCounted*)new (pMem) cInsertDiscDialog_s0060_b730() : 0);
       ((cInsertDiscDialog_s0060_b730*)mpDialog.mpObject)->Init();
     }
@@ -1713,7 +1700,7 @@ void InsertDisc::Show()
       msg.mData[0] = 1;
       pServer->MessageSend(0x634297ad, &msg, 0);
       if (!mpDialog.mpObject) {
-        void* const pMem = AllocUIObject(0x24, 4, "UI/cInsertDiscDialog", GetDefaultAllocator_009512c0());
+        void* const pMem = AllocAligned(0x24, 4, "UI/cInsertDiscDialog", (EA::Allocator::ICoreAllocator *)GetDefaultAllocator_009512c0());
         mpDialog.Assign(pMem ? (IRefCounted*)new (pMem) cInsertDiscDialog_s0060_b730() : 0);
         ((cInsertDiscDialog_s0060_b730*)mpDialog.mpObject)->Init();
       }

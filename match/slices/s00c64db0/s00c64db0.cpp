@@ -44,36 +44,75 @@ static inline void Rotate(const Mat3_* m, Vec3_& v)
     v.z = z * m->m[8] + y * m->m[5] + x * m->m[2];
 }
 
+// The handle's transform (+0x118) and the vector it works on. The rotation takes its vector by value.
+struct Vec3_s00c6_4db0 {
+    float x, y, z;
+    Vec3_s00c6_4db0() {}
+    Vec3_s00c6_4db0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00c6_4db0(const Vec3_s00c6_4db0& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3_s00c6_4db0& operator=(const Vec3_s00c6_4db0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    Vec3_s00c6_4db0 operator+(const Vec3_s00c6_4db0& v) const { return Vec3_s00c6_4db0(x + v.x, y + v.y, z + v.z); }
+    Vec3_s00c6_4db0 operator*(float s) const { return Vec3_s00c6_4db0(x * s, y * s, z * s); }
+};
+static inline Vec3_s00c6_4db0 operator*(const float& s, const Vec3_s00c6_4db0& v) { return Vec3_s00c6_4db0(s * v.x, s * v.y, s * v.z); }
+struct Mat3_s00c6_4db0 {
+    Vec3_s00c6_4db0 xAxis, yAxis, zAxis;
+    Vec3_s00c6_4db0 Transform(Vec3_s00c6_4db0 v) const
+    {
+        return Vec3_s00c6_4db0(zAxis.x * v.z + yAxis.x * v.y + xAxis.x * v.x,
+                               zAxis.y * v.z + yAxis.y * v.y + xAxis.y * v.x,
+                               zAxis.z * v.z + yAxis.z * v.y + xAxis.z * v.x);
+    }
+};
+struct Transform_s00c6_4db0 {
+    unsigned short mFlags, mCount;       // +0x00
+    Vec3_s00c6_4db0 mTranslation;        // +0x04
+    float mScale;                        // +0x10
+    Mat3_s00c6_4db0 mRotation;           // +0x14
+    Vec3_s00c6_4db0 TransformPoint(Vec3_s00c6_4db0 p) const
+    {
+        if (mFlags & 2)
+            p = mRotation.Transform(p);
+        return mTranslation + mScale * p;
+    }
+    void Rotate(Vec3_s00c6_4db0& v) const
+    {
+        if (mFlags & 2)
+            v = mRotation.Transform(v);
+    }
+};
+struct Handle_s00c6_4db0 {
+    char pad0[0x34];
+    cOutSub mOut;                        // +0x34
+    char pad38[0x118 - 0x38];
+    Transform_s00c6_4db0 mTransform;     // +0x118
+    Vec3_s00c6_4db0 mOrigin;             // +0x150
+    Vec3_s00c6_4db0 mDirection;          // +0x15c
+    Vec3_s00c6_4db0 mUp;                 // +0x168
+    char pad174[0x17c - 0x174];
+    float mLength;                       // +0x17c
+};
+
 // @ 0x00c64db0 ?UpdatePosition@cArrowMorphHandle@@QAEXXZ
 void cArrowMorphHandle::UpdatePosition()
 {
-    float s = MF(float, 0x17c);
-    Vec3_ p;
-    p.x = MF(float, 0x150) + MF(float, 0x15c) * s;
-    p.y = MF(float, 0x154) + MF(float, 0x160) * s;
-    p.z = MF(float, 0x158) + MF(float, 0x164) * s;
-    if (MF(char, 0x118) & 2)
-        Rotate((const Mat3_*)((char*)this + 0x12c), p);
-    float k = MF(float, 0x128);
-    Vec3_ out;
-    out.x = MF(float, 0x11c) + k * p.x;
-    out.y = MF(float, 0x120) + k * p.y;
-    out.z = MF(float, 0x124) + k * p.z;
-    SUB()->SetPosition(&out);
+    Handle_s00c6_4db0* self = (Handle_s00c6_4db0*)this;
+    const Vec3_s00c6_4db0 tip = self->mOrigin + self->mDirection * self->mLength;
+    const Vec3_s00c6_4db0 position = self->mTransform.TransformPoint(tip);
+    self->mOut.SetPosition((const Vec3_*)&position);
 }
 
 // @ 0x00c64f00 ?UpdateOrientation@cArrowMorphHandle@@QAEXXZ
 void cArrowMorphHandle::UpdateOrientation()
 {
-    Vec3_ facing = { MF(float, 0x15c), MF(float, 0x160), MF(float, 0x164) };
-    Vec3_ up = { MF(float, 0x168), MF(float, 0x16c), MF(float, 0x170) };
-    if (MF(char, 0x118) & 2) {
-        Rotate((const Mat3_*)((char*)this + 0x12c), facing);
-        Rotate((const Mat3_*)((char*)this + 0x12c), up);
-    }
-    Quat_ q;
-    QuaternionFromFacingAndUp(&q, &facing, &up);
-    SUB()->SetOrientation(&q);
+    Handle_s00c6_4db0* self = (Handle_s00c6_4db0*)this;
+    Vec3_s00c6_4db0 facing = self->mDirection;
+    Vec3_s00c6_4db0 up = self->mUp;
+    self->mTransform.Rotate(facing);
+    self->mTransform.Rotate(up);
+    Quat_ orientation;
+    QuaternionFromFacingAndUp(&orientation, (const Vec3_*)&facing, (const Vec3_*)&up);
+    self->mOut.SetOrientation(&orientation);
 }
 
 // @ 0x00c65780 ?Refresh@cArrowMorphHandle@@QAEXPAUcTargetObject@@@Z

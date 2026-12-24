@@ -1,7 +1,6 @@
 # va  diff-bytes  reason  (complete behaviourally-equivalent source, not byte-exact)
                cl allocates the key/index registers differently. equiv=UNSUPPORTED (unresolved refcount /
                id-lookup references).
-00f21cd0   92  eastl::multimap::equal_range: identical lower_bound/upper_bound tree walk; cl picks a
                different callee-saved register set (ebp vs ebx) and a shorter prologue. equiv=PASS
                (381 valid inputs, 100% instruction coverage).
 00f21850 - regalloc: (2026-12-15 W4) tried typed interfaces (PropertyManager vtable +0x2c GetPropertyList(id, group, ptr&), PropertyList +0x24 GetProperty(id, Property*&), an intrusive_ptr local with an inline Release dtor plus reset()): same 529 B and fewer diff lines (230 vs 336), and the release-on-return tail calls (`jmp edx`) come out as in retail. Left: retail keeps the list pointer as one web in ebp (reloaded after every call, tested and passed as this from ebp) with params p6/p3/p2 in ebx/esi/edi, where ours uses ecx per use and p3/p6/p2 in ebx/ebp/esi. An explicit `o = list.mp` local is copy-propagated away. The flag sweep (/GS-, /EHsc, without /fp:fast) gave no hit.

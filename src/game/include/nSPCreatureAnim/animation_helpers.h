@@ -12,6 +12,9 @@ namespace nSPCreatureAnim {
 // Rotates v by the unit quaternion q (v + 2 * (q.xyz x (q.xyz x v + q.w * v))).   // 0x0099c1a0
 cSPVector3 QuatRotate(const cSPQuaternion& q, const cSPVector3& v);
 
+// Rotates v by the inverse of the unit quaternion q.   // 0x0099c310
+cSPVector3 QuatRotateInverse(const cSPQuaternion& q, const cSPVector3& v);
+
 // Divides the goal's position by its weight and normalizes its rotation, leaving both weights at 1.   // 0x0099ce40
 void __fastcall Unitize(goal_pos_rot* goal);
 

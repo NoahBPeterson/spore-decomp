@@ -8,3 +8,6 @@
 ../src/game/UTFSpore_Win32/pfrread.cpp  ?TransformPoint@@YAXPAUPFRClass@@HHPAH1@Z  008b1e60  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/pfrread.cpp  ?ProcessExtraHints@@YAXPAUPFROutline@@PAUPFRClass@@PAPAE@Z  008b3390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/pfrread.cpp  ?SkipExtraStreamItems@@YAXPAUInputStream@@@Z  008b1160  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/pfrread.cpp  ?SetupTrans@@YAXPAUPFRClass@@HHHH@Z  008b1db0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/pfrread.cpp  ?BSearchCTbl@@YAEPAUPFRClass@@GPAF@Z  008b1c70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/pfrread.cpp  ?FindCoordIndex@@YAFPAUT2KPointSet@@FF@Z  008b10a0  /O2 /MD /Gy /TP /Isrc/game/include

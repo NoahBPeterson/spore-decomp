@@ -1,1 +1,0 @@
-005c3cb0  116  SetSelectedPack: orig materialises the size()>0 test as seta al / test al,al / je (3 bytes longer); every later branch shifts [equiv: WEAK]

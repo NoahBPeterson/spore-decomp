@@ -6,3 +6,4 @@ slices/s00be2070/s00be2070.cpp  ?FUN_00be2390@C2X@@QAEXPAURef60X@@@Z  00be2390  
 slices/s00be2070/s00be2070.cpp  ?FUN_00be2070@C2X@@QAEXPAXUBoolArgX@@@Z  00be2070  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s00be2070/s00be2070.cpp  ?FUN_00be2110@C2X@@QAEXXZ  00be2110  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast
 slices/s00be2070/s00be2070.cpp  ?F2ee0@Vec80X@@QAEXPAUElem80X@@I0@Z  00be2ee0  /O2 /MD /Gy /TP /arch:SSE /GS-
+slices/s00be2070/s00be2070.cpp  ?FUN_00be2c00X@@YAXPAUC2cObj@@PAUTrioVecX@@@Z  00be2c00  /O2 /MD /Gy /TP /arch:SSE /GS-

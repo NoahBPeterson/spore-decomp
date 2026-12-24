@@ -16,6 +16,7 @@
 #include "Spui/SPUIHelpers.h"
 #include "cSPUILayout.h"
 #include "sse_helpers.h"
+#include "EA/Hash/HashString.h"
 float CeilToFloat(float);  // 0x0083ce70
 
 struct Rect4 {
@@ -25,7 +26,6 @@ struct Rect4 {
 };
 Rect4* GetWinRect(Rect4* out, void* win);  // 0x00805fe0
 Rect4* GetMainWindowArea(Rect4* out);      // 0x00805ea0
-void BeginModal(void*, int, int);          // 0x008099a0
 extern float g_164dd7c;                    // 0x0164dd7c
 
 using EA::LimitStopwatch;
@@ -974,7 +974,6 @@ struct PopupMenu_s81b990 : PMBase0_s81c030, PMWin_s81c030 {
   void CreateChildren();        // 0x0081c030
   void DisplayMenuItems(bool);  // 0x0081c370
 };
-extern void EndModal(void*, int, int);   // 0x00809c50
 
 static inline void AssignRef(void*& slot, void* np) {
   IRefCounted* old = (IRefCounted*)slot;
@@ -1177,7 +1176,7 @@ bool PopupMenu_s81b990::OnKeyDown(int a, int b, int c) {
     if (((bool (__thiscall*)(void*, void*))VTSLOT81(mgr, 0x80))(mgr, w)) {
       Reset();
       HideMenuItems(false, true);
-      EndModal(self, 0, 0);
+      SPUIHelpers::EndModal((EA::UTFWin::IWindow *)self, 0, 0);
       void* p = ((void* (__thiscall*)(void*))VTSLOT81(self, 0x10))(self);
       if (p != 0) {
         void* q = ((void* (__thiscall*)(void*, int))VTSLOT81(p, 0xc))(p, 0x4c058d5);
@@ -1463,7 +1462,7 @@ void PopupMenu_s81b990::DisplayMenuItems(bool recurse) {
   if (!((bool (__thiscall*)(void*, void*))VTSLOT81(mgr, 0x80))(mgr, self)) {
     void* q = ((void* (__thiscall*)(void*))VTSLOT81(self, 0x10))(self);
     if (!IsPopupMenuWin(q))
-      BeginModal(self, 0, 0);
+      SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)self, 0, 0);
   }
   ShowMsg_s81c370 msg;
   msg.id = 0x685a2b9;
@@ -1681,7 +1680,6 @@ extern "C" unsigned char g_0164dd80[];
 extern "C" unsigned char g_0164dd84[];
 extern "C" unsigned char g_0164dd88[];
 extern "C" unsigned char g_0164dd8c[];
-extern "C" int __cdecl FUN_00932e80(...);
 extern "C" int __cdecl FUN_011e07ef(...);
 
 // @ 0x012fc210
@@ -1689,7 +1687,7 @@ extern "C" void __cdecl FUN_012fc210(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01419848), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_01419848)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_0164dd84 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_01546030));
     *(int*)g_0164dd88 = (int)(t1004);
@@ -1712,7 +1710,7 @@ extern "C" void __cdecl FUN_012fc260(void)
 {
     int t1003;
     int t1004;
-    t1003 = (int)FUN_00932e80((unsigned int)((int)g_01419868), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
+    t1003 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)((int)g_01419868)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
     *(int*)g_0164dd94 = (int)(t1003);
     t1004 = (int)((int)(*(int*)g_01546030));
     *(int*)g_0164dd98 = (int)(t1004);

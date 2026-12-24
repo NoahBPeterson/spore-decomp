@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <intrin.h>
+double ReadDouble(char const *);
 
 // Self-contained stand-ins for the EAText/EASTL types the BmpFont functions
 // below use.  The vendored EAWebKit headers are not part of the src/game build,
@@ -204,9 +205,50 @@ struct RCharNode_s00886000 {
     GlyphId_s00886000 glyph;
 };
 bool IsCharZeroWidth_s00886000(uint16_t c);
+struct GlyphNodeBase_s00886000 {
+    GlyphNodeBase_s00886000* mpNodeRight;
+    GlyphNodeBase_s00886000* mpNodeLeft;
+    GlyphNodeBase_s00886000* mpNodeParent;
+    char mColor;
+};
+struct GlyphNode_s00886000 : public GlyphNodeBase_s00886000 {
+    uint16_t mnKey;
+    GlyphId_s00886000 mnValue;
+};
+struct GlyphIter_s00886000 {
+    GlyphNode_s00886000* mpNode;
+    explicit GlyphIter_s00886000(GlyphNodeBase_s00886000* n) : mpNode((GlyphNode_s00886000*)n) {}
+    bool operator!=(const GlyphIter_s00886000& o) const { return mpNode != o.mpNode; }
+};
+struct GlyphMap_s00886000 {
+    char mCompare;
+    GlyphNodeBase_s00886000 mAnchor;
+    uint32_t mnSize;
+    GlyphIter_s00886000 end() { return GlyphIter_s00886000(&mAnchor); }
+    GlyphIter_s00886000 find(const uint16_t& key)
+    {
+        GlyphNode_s00886000* pCurrent = (GlyphNode_s00886000*)mAnchor.mpNodeParent;
+        GlyphNode_s00886000* pRangeEnd = (GlyphNode_s00886000*)&mAnchor;
+        while (pCurrent)
+        {
+            if (!(pCurrent->mnKey < key))
+            {
+                pRangeEnd = pCurrent;
+                pCurrent = (GlyphNode_s00886000*)pCurrent->mpNodeLeft;
+            }
+            else
+                pCurrent = (GlyphNode_s00886000*)pCurrent->mpNodeRight;
+        }
+        if ((pRangeEnd != &mAnchor) && !(key < pRangeEnd->mnKey))
+            return GlyphIter_s00886000(pRangeEnd);
+        return GlyphIter_s00886000((GlyphNode_s00886000*)&mAnchor);
+    }
+};
 struct RBmpFont_s00886000 {
-    char mPad[0x1bc];
-    RCharNode_s00886000 mEndNode;
+    char mPad[0x14];
+    GlyphId_s00886000 mReplacementGlyph;
+    char mPad2[0x1a2];
+    GlyphMap_s00886000 mGlyphMap;
     bool IsCharSupported(uint16_t c, unsigned script);
     int GetGlyphIds(const uint16_t* chars, uint32_t n, GlyphId_s00886000* out, bool useRepl, int stride);
 };
@@ -648,7 +690,6 @@ namespace RT2 {
 using namespace EA::Text;
 
 char* Stristr(const char* s1, const char* s2);                // 0x0092cc00
-double Atof(const char* p);                                   // 0x00692700
 inline double AtofInline(const char* p, char** pEnd) { return strtod(p, pEnd); }
 
 typedef eastl::hash_map_s00886ad0<GlyphId, GlyphMetrics, eastl::hash<uint32_t>, eastl::equal_to_s00887530<GlyphId>,
@@ -748,32 +789,33 @@ int RBmpFont_s00886000::GetGlyphIds(const uint16_t* pCharArray, uint32_t nCharAr
                                     GlyphId_s00886000* pGlyphIdArray, bool bUseReplacementGlyph,
                                     int nGlyphIdStride)
 {
-    const uint16_t* pChar    = pCharArray;
-    const uint16_t* pCharEnd = pCharArray + nCharArrayCount;
-    GlyphId_s00886000* pGlyphId = pGlyphIdArray;
-    while (pChar < pCharEnd) {
-        RCharNode_s00886000* pEnd = &RF(RCharNode_s00886000, 0x1bc);
-        RCharNode_s00886000* pCurrent = RF(RCharNode_s00886000*, 0x1c4);
-        RCharNode_s00886000* pRangeEnd = pEnd;
-        while (pCurrent) {
-            if (!(pCurrent->key < *pChar)) {
-                pRangeEnd = pCurrent;
-                pCurrent = pCurrent->mpLeft;
-            } else
-                pCurrent = pCurrent->mpRight;
+    const uint16_t* it = pCharArray;
+    const uint16_t* last = pCharArray + nCharArrayCount;
+    char* pos = (char*)pGlyphIdArray;
+    for (; it < last; ++it)
+    {
+        GlyphIter_s00886000 found = mGlyphMap.find(*it);
+        if (found != mGlyphMap.end())
+        {
+            *(GlyphId_s00886000*)pos = found.mpNode->mnValue;
         }
-        if (pRangeEnd == pEnd || *pChar < pRangeEnd->key)
-            pRangeEnd = pEnd;
-        if (pRangeEnd != &RF(RCharNode_s00886000, 0x1bc))
-            *pGlyphId = pRangeEnd->glyph;
-        else if (IsCharZeroWidth_s00886000(*pChar))
-            *pGlyphId = kGlyphIdZeroWidth_s00886000;
-        else if (bUseReplacementGlyph)
-            *pGlyphId = RF(GlyphId_s00886000, 0x14);
-        pGlyphId = (GlyphId_s00886000*)((char*)pGlyphId + nGlyphIdStride);
-        pChar++;
+        else
+        {
+            uint16_t ch = *it;
+            unsigned c = ch;
+            bool special = false;
+            if ((c & ~0x7f) == 0x2000)
+                special = (c - 0x200b) <= 4u || (c - 0x202a) <= 4u || (c - 0x2060) <= 3u || ch == 0x2028;
+            if (!special)
+                special = ch == 0xad || ch == 0x34f || ch == 0xfeff;
+            if (special)
+                *(GlyphId_s00886000*)pos = 0xfffe;
+            else if (bUseReplacementGlyph)
+                *(GlyphId_s00886000*)pos = mReplacementGlyph;
+        }
+        pos += nGlyphIdStride;
     }
-    return pGlyphId - pGlyphIdArray;
+    return (int)((GlyphId_s00886000*)pos - pGlyphIdArray);
 }
 
 // @ 0x00886100
@@ -1152,31 +1194,31 @@ bool RBmpFont::ReadBmpFontInfo(EA::IO::IStream* pStream)
                 }
             }
             else if(_stricmp(sBuffer8.c_str(), "HAdvanceXMax") == 0)
-                mFontMetrics.mfHAdvanceXMax = (float)Atof(pData8);
+                mFontMetrics.mfHAdvanceXMax = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "VAdvanceYMax") == 0)
-                mFontMetrics.mfVAdvanceYMax = (float)Atof(pData8);
+                mFontMetrics.mfVAdvanceYMax = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "Ascent") == 0)
-                mFontMetrics.mfAscent = (float)Atof(pData8);
+                mFontMetrics.mfAscent = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "Descent") == 0)
-                mFontMetrics.mfDescent = (float)Atof(pData8);
+                mFontMetrics.mfDescent = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "Leading") == 0)
-                mFontMetrics.mfLeading = (float)Atof(pData8);
+                mFontMetrics.mfLeading = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "Baseline") == 0)
-                mFontMetrics.mfBaseline = (float)Atof(pData8);
+                mFontMetrics.mfBaseline = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "LineHeight") == 0)
-                mFontMetrics.mfLineHeight = (float)Atof(pData8);
+                mFontMetrics.mfLineHeight = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "XHeight") == 0)
-                mFontMetrics.mfXHeight = (float)Atof(pData8);
+                mFontMetrics.mfXHeight = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "CapsHeight") == 0)
-                mFontMetrics.mfCapsHeight = (float)Atof(pData8);
+                mFontMetrics.mfCapsHeight = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "UnderlinePosition") == 0)
-                mFontMetrics.mfUnderlinePosition = (float)Atof(pData8);
+                mFontMetrics.mfUnderlinePosition = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "UnderlineThickness") == 0)
-                mFontMetrics.mfUnderlineThickness = (float)Atof(pData8);
+                mFontMetrics.mfUnderlineThickness = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "StrikethroughPosition") == 0)
-                mFontMetrics.mfLinethroughPosition = (float)Atof(pData8);
+                mFontMetrics.mfLinethroughPosition = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "StrikethroughThickness") == 0)
-                mFontMetrics.mfLinethroughThickness = (float)Atof(pData8);
+                mFontMetrics.mfLinethroughThickness = (float)ReadDouble(pData8);
             else if(_stricmp(sBuffer8.c_str(), "GlyphMetricsMap") == 0)
             {
                 bool bShouldReadAnotherLine;

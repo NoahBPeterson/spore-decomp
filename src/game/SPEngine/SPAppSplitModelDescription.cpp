@@ -699,7 +699,6 @@ struct il2c_vc0_007e07f0 {
     virtual void s32(); virtual void s33(); virtual void s34(); virtual int s35(int);
 };
 struct C_00454cb0_007e07f0 { void FUN_00454cb0(unsigned int, unsigned int); };
-struct C_00838020_007e07f0 { int FUN_00838020(unsigned int, unsigned int, unsigned int); };
 struct C_00a6f090_007e07f0 { void FUN_00a6f090(unsigned int, unsigned int, unsigned int); };
 
 // @ 0x007e07f0
@@ -721,7 +720,7 @@ extern "C" void __fastcall FUN_007e07f0(char* self, int edx_unused, int a4)
     t1003 = (int)((int)&a4);
     t1005 = (int)((int)(self));
     t1006 = (int)((int)(a4));
-    t1009 = (int)((C_00838020_007e07f0*)(t1006))->FUN_00838020((unsigned int)(t1003), (unsigned int)((int)1), (unsigned int)((int)3));
+    t1009 = (int)((EA::ArgScript::cArguments*)(t1006))->MainArguments((int *)((unsigned int)(t1003)), (unsigned int)((int)1), (unsigned int)((int)3));
     t1010 = (int)(t1009);
     t1011 = (int)(*(int*)((char*)(t1010)));
     t1012 = (int)(t1011);
@@ -924,3 +923,6 @@ void cSplitModelKernelEffectCommand::Execute(EA::ArgScript::cArguments& args)
     }
     RetailParser(mParser)->StartBlock(this);
 }
+
+// @ 0x012162a0 __unwindfunclet$?OnRegister@cSplitModelKernelEffectCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007dfed0)

@@ -3097,6 +3097,7 @@ extern "C" void __fastcall FUN_00ac6e80(char* self, int edx_unused, int a4, int 
 }
 
 // ---- support for the citizen/order helpers (from slice s00ac7ab0) ----
+#include "sse_helpers.h"
 extern "C" char g_1459fc0[];
 extern "C" char g_1459fc8[];
 extern "C" char g_167a3d0[];
@@ -3107,7 +3108,8 @@ extern "C" void  FUN_00693890_s7ab0(void*, int);                      // 0x69389
 extern "C" void  FUN_00692e50_s7ab0(void*, int);                      // 0x692e50
 extern "C" void* operator_new6_s7ab0(int, const char*, int, int, int, int); // 0xf473a0
 extern "C" void  operator_delete_s7ab0(void* p);                      // 0xf47380
-extern "C" void* SP_NounManager_s7ab0(int id);                        // 0xb3d300
+extern "C" const float g_1459fbc;                                      // 0x1459fbc: 1.5258789e-05f
+extern "C" void* __stdcall SP_NounManager_s7ab0(int id);                        // 0xb3d300
 extern "C" void* SP_cGameNounManager_CreateNoun_s7ab0(void*, void*);  // 0xb20c60
 extern "C" void* SP_BehaviorManager_s7ab0();                          // 0xb3d260
 extern "C" void  LoadArithmeticaFile_s7ab0(int, int, void*);          // 0x7f2240
@@ -3118,7 +3120,6 @@ extern "C" float FUN_00cee380_s7ab0(void* self);                      // 0xcee38
 extern "C" void* FUN_00cee330_s7ab0(void* self);                      // 0xcee330
 extern "C" void  FUN_00cee820_s7ab0(void* self, void* p);             // 0xcee820
 extern "C" void  FUN_00c35b20_s7ab0(void* self, int a, float b);      // 0xc35b20
-extern "C" int   __stdcall FUN_00ac7790_s7ab0(int*, float, int);      // 0xac7790 (ret 0xc)
 extern "C" void  FUN_00ac79e0_s7ab0(int*, void*);                     // 0xac79e0
 extern "C" void  SP_cGonzagoSubsystem_dtor_s7ab0(void* p);            // 0xb5b9a0
 struct COrder {
@@ -3130,8 +3131,8 @@ struct COrder {
     virtual void  d2c(); virtual void d30(); virtual void d34(); virtual void d38();
     virtual float d3c();
     virtual float d40();
-    COrder* vecBegin;                          // +0x04
-    COrder* vecEnd;                            // +0x08
+    COrder** vecBegin;                         // +0x04
+    COrder** vecEnd;                           // +0x08
     char    pad0[0x1c - 0x0c];
     int     field1c;                           // +0x1c
     char    pad1[0x128 - 0x20];
@@ -3140,6 +3141,7 @@ struct COrder {
     int     m130;                              // +0x130
     float   m134;                              // +0x134
     int   FUN_00ac7ab0(float amount, COrder* order, int kind);
+    int   FUN_00ac7790(COrder* order, float amount, int kind);   // 0x00ac7790 (ret 0xc)
     void  Cleanup(COrder* order, void* noun);   // 0x00ac79e0
     float FUN_00ac7d10(float amount, int list, int node);
     void  FUN_00ac7eb0(COrder* order, COrder* target);
@@ -3186,44 +3188,49 @@ struct GonzagoSub {
     void* scalarDtor(unsigned char flags);
 };
 
+static __forceinline const float& MinOf(const float& a, const float& b)
+{
+    return (b < a) ? b : a;
+}
+
 // @ 0x00ac7ab0
 int COrder::FUN_00ac7ab0(float amount, COrder* order, int kind)
 {
     int result = 0;
     if (amount == 0.0f) {
-        return FUN_00ac7790_s7ab0((int*)order, 0.0f, kind);
+        return FUN_00ac7790(order, 0.0f, kind);
     }
     float f0 = ((CThisThunk*)order)->FUN_00cee380();
     float fmax = order->d40();
     if (fmax < f0 + amount) amount = fmax - f0;
-    COrder* end;
-    if (this->field1c == 0) end = 0;
-    else end = (COrder*)(this->field1c + 0x34);
+
+    COrder* end = this->field1c ? (COrder*)(this->field1c + 0x34) : 0;
+
     if (order != end) {
-        COrder* p = order->vecBegin;
-        COrder* q = order->vecEnd;
+        COrder** p = order->vecBegin;
+        COrder** q = order->vecEnd;
         for (; p != q; ++p) {
-            int node = *(int*)p;
-            float was = *(float*)(node + 0x134);
+            COrder* node = *p;
+            float was = node->m134;
             float cur = order->d3c();
             cur -= was;
-            if (*(int*)(node + 0x12c) == kind && cur > 1.5258789e-05f) {
-                float take = (cur <= amount) ? cur : amount;
-                ((CTimeNode*)node)->FUN_00c35b40(take + was);
+            if (node->m12c == kind && cur > g_1459fbc) {
+                const float& take = MinOf(cur, amount);
+                ((CTimeNode*)node)->FUN_00c35b40(take + node->m134);
                 amount -= take;
-                result = node;
+                result = (int)node;
             }
         }
     }
-    if (amount > 1.5258789e-05f) {
+    if (amount > g_1459fbc) {
         float unit = order->d3c();
-        int n = (int)(amount / unit);
-        if (amount / unit < (float)n) n--;
-        int i = n;
+        float ratio = amount / unit;
+        int n = SseFloorToInt(ratio);
         if (n > 0) {
+            int i = n;
             do {
                 float u = order->d3c();
-                if (((CThisThunk*)order)->FUN_00cee370() < order->field1c) {
+                if (order->field1c > ((CThisThunk*)order)->FUN_00cee370()) {
                     void* mgr = SP_NounManager_s7ab0(0x18c431c);
                     int obj = (int)((CThisThunk*)mgr)->CreateNoun();
                     ((CThisThunk*)obj)->FUN_00c35b20(kind, u);
@@ -3237,16 +3244,17 @@ int COrder::FUN_00ac7ab0(float amount, COrder* order, int kind)
         }
         float unit2 = order->d3c();
         amount -= unit2 * n;
-        if (amount > 1.5258789e-05f) {
-            if (((CThisThunk*)order)->FUN_00cee370() < order->field1c) {
+        if (amount > g_1459fbc) {
+            if (order->field1c > ((CThisThunk*)order)->FUN_00cee370()) {
                 void* mgr = SP_NounManager_s7ab0(0x18c431c);
                 int obj = (int)((CThisThunk*)mgr)->CreateNoun();
                 ((CThisThunk*)obj)->FUN_00c35b20(kind, amount);
                 ((CThisThunk*)order)->FUN_00cee820((void*)obj);
                 order->d08(obj);
-                return obj;
+                result = obj;
+            } else {
+                result = 0;
             }
-            result = 0;
         }
     }
     return result;
@@ -3256,22 +3264,24 @@ int COrder::FUN_00ac7ab0(float amount, COrder* order, int kind)
 float COrder::FUN_00ac7d10(float amount, int list, int node)
 {
     float done = 0.0f;
-    if (node != 0) {
-        float cap = *(float*)(node + 0x134);
-        if (amount < cap) {
-            ((CTimeNode*)node)->FUN_00c35b40(cap - amount);
-            return amount;
+    if (node == 0) {
+        if (list != 0 && amount > 0.0f) {
+            do {
+                if (((CThisThunk*)list)->FUN_00cee330() == 0)
+                    break;
+                void* n = ((CThisThunk*)list)->FUN_00cee330();
+                done = FUN_00ac7d10(amount - done, 0, (int)n) + done;
+            } while (amount > done);
         }
-        FUN_00ac79e0_s7ab0((int*)node, *(void**)(node + 0x128));
-        return cap;
-    }
-    if (list != 0 && amount > 0.0f) {
-        for (;;) {
-            if (((CThisThunk*)list)->FUN_00cee330() == 0) break;
-            void* n = ((CThisThunk*)list)->FUN_00cee330();
-            float r = FUN_00ac7d10(amount - done, 0, (int)n) + done;
-            done = r;
-            if (amount <= r) return r;
+    } else {
+        COrder* n = (COrder*)node;
+        float cap = n->m134;
+        if (amount >= cap) {
+            done = cap;
+            Cleanup(n, n->m128);
+        } else {
+            done = amount;
+            ((CTimeNode*)node)->FUN_00c35b40(cap - amount);
         }
     }
     return done;
@@ -4081,28 +4091,69 @@ struct cPathCtx_s6b90 {
 };
 void do_assign_6da0_s6b90(cSPTransform_s6b90* first, cSPTransform_s6b90* last, cSPTransform_s6b90* dst); // 0xac6da0
 
+class cIGonzagoSubsystem_s6b90 {
+ public:
+    virtual void InitGonzagoSubsystem();
+};
+class cRefCountTemplate_s6b90 {
+ public:
+    virtual ~cRefCountTemplate_s6b90();
+    int mRefCount;                            // +0x04
+};
+class cGonzagoSubsystem_s6b90 : public cIGonzagoSubsystem_s6b90, public cRefCountTemplate_s6b90 {
+ public:
+    cGonzagoSubsystem_s6b90();                // 0x00b5b960
+    int mPreModeTransitionState;              // +0x0c
+    int mPostModeTransitionState;             // +0x10
+    int mCurrentTransition;                   // +0x14
+    int mCurrentTransitionPhase;              // +0x18
+};
+class cIDrawLayer_s6b90 {                     // vtable 0x013f1ab0
+ public:
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual ~cIDrawLayer_s6b90();
+    virtual void DrawLayer(int flags, int layerIndex, void* viewer, void* renderInfo) = 0;
+};
+template <typename T> struct Vector_s6b90 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    Vector_s6b90() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct Vector3_s6b90 {
+    float x, y, z;
+    Vector3_s6b90() {}
+    Vector3_s6b90(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+};
+class cGroundLayer : public cGonzagoSubsystem_s6b90, public cIDrawLayer_s6b90 {
+ public:
+    cGroundLayer();                           // 0x00ac6b90
+    virtual ~cGroundLayer();
+    virtual void InitGonzagoSubsystem();
+    virtual int AddRef();
+    virtual int Release();
+    virtual void DrawLayer(int flags, int layerIndex, void* viewer, void* renderInfo);
+    bool mbVisible;                           // +0x20
+    void* mpModel;                            // +0x24
+    float mFadeOutEnd;                        // +0x28
+    float mFadeOutStart;                      // +0x2c
+    float mFadeInStart;                       // +0x30
+    float mFadeInEnd;                         // +0x34
+    Vector3_s6b90 mViewPosition;              // +0x38
+    Vector_s6b90<cSPTransform_s6b90> mTransforms;   // +0x44
+};
+
 // @ 0x00ac6b90
-cGroundLayer_s6b90* __fastcall cGroundLayer_ctor_s6b90(cGroundLayer_s6b90* p)
+cGroundLayer::cGroundLayer()
+    : mbVisible(true),
+      mpModel(0),
+      mFadeOutEnd(150.0f),
+      mFadeOutStart(100.0f),
+      mFadeInStart(0.0f),
+      mFadeInEnd(0.0f),
+      mViewPosition(0.0f, 0.0f, 0.0f)
 {
-    cGonzagoSubsystem_ctor_5b5b960(p);
-    float v1 = kf_14763b8;
-    p->vt1c = VT_13f1ab0;
-    p->f28 = v1;
-    p->f2c = kf_13ec4d0;
-    p->vt0 = VT_1459f50;
-    p->vt4 = VT_1459f4c;
-    p->vt1c = VT_1459f3c;
-    p->flag20 = 1;
-    p->ptr24 = 0;
-    p->f30 = 0.0f;
-    p->f34 = 0.0f;
-    p->vec.mpBegin = 0;
-    p->vec.mpEnd = 0;
-    p->vec.mpCapacity = 0;
-    p->f38 = 0.0f;
-    p->f3c = 0.0f;
-    p->f40 = 0.0f;
-    return p;
 }
 
 // @ 0x00ac7680
@@ -5526,13 +5577,18 @@ void __stdcall FUN_00aca820(int* p, int* end)
     }
 }
 
-struct EmptyTag_aca970 { int x; EmptyTag_aca970() {} };
-struct RetPtr_aca970 {
-    int* p;
-    RetPtr_aca970(int* q) : p(q) {}
-    RetPtr_aca970(const RetPtr_aca970& o) : p(o.p) {}
+struct EmptyTag_aca970 { EmptyTag_aca970() {} };
+template <typename T> struct CopyRes_aca970 {
+    T* p;
+    CopyRes_aca970() {}
+    explicit CopyRes_aca970(T* q) : p(q) {}
 };
-RetPtr_aca970 __cdecl FUN_00829110(void* first, void* last, void* dest, int tag);
+CopyRes_aca970<int> __cdecl FUN_00829110(CopyRes_aca970<const int> first, CopyRes_aca970<const int> last, CopyRes_aca970<int> dest, EmptyTag_aca970 tag);
+static __forceinline int* CopyPtr_aca970(const int* first, const int* last, int* dest)
+{
+    const CopyRes_aca970<int> r = FUN_00829110(CopyRes_aca970<const int>(first), CopyRes_aca970<const int>(last), CopyRes_aca970<int>(dest), EmptyTag_aca970());
+    return r.p;
+}
 
 // @ 0x00aca970
 int* VecCopyStub::FUN_00aca970(int* src)
@@ -5542,42 +5598,62 @@ int* VecCopyStub::FUN_00aca970(int* src)
     if (o) ((void (__thiscall*)(void*))vc(o, 0))(o);
     VecObj* v = &mVec;
     v->FUN_00b93c60((src[2] - src[1]) >> 2, src + 4);
-    EmptyTag_aca970 tag;
-    int t = *(volatile int*)&tag.x;
-    void* dest = *(void* volatile*)&v->mpBegin;
-    void* last = *(void* volatile*)(src + 2);
-    void* first = *(void* volatile*)(src + 1);
-    RetPtr_aca970 r = FUN_00829110(first, last, dest, t);
-    v->mpEnd = r.p;
+    const VecCopyStub& x = *(const VecCopyStub*)src;
+    v->mpEnd = CopyPtr_aca970(x.mVec.mpBegin, x.mVec.mpEnd, v->mpBegin);
     return (int*)this;
 }
 
-// @ 0x00acaab0
-extern "C" int* FUN_00acaab0(int* p, int* end, int* out) throw(...)
+// one tribe and the objects that belong to it
+struct TribeMember {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct TribeMemberRef {
+    TribeMember* mpObject;
+    TribeMemberRef(const TribeMemberRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+};
+struct TribeMemberIter {
+    TribeMember** mpCurrent;
+    TribeMemberIter(TribeMember** p) : mpCurrent(p) {}
+};
+struct TribeMemberTag { TribeMemberTag() {} };
+TribeMemberIter __cdecl FUN_00829110(TribeMemberIter first, TribeMemberIter last, TribeMemberIter dest, TribeMemberTag tag);
+inline TribeMember** AllocateMembers(unsigned int count)
 {
-    if (p != end) {
-        int* cur = out;
-        do {
-            if (cur) {
-                void* o = (void*)*p;
-                *cur = (int)o;
-                if (o) ((void (__thiscall*)(void*))vc(o, 0))(o);
-                int n = (p[2] - p[1]) >> 2;
-                int mem = 0;
-                if (n) mem = (int)operator new[](n * 4, "Simulator", 0, 0,
-                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-                cur[1] = mem;
-                cur[2] = mem;
-                cur[3] = mem + n * 4;
-                int* r = 0;
-                FUN_00829110(&r, (void*)p[1], (void*)p[2], (void*)mem, (void*)end);
-                cur[2] = (int)r;
-            }
-            p += 6; cur += 6;
-        } while (p != end);
-        return cur;
+    if (count)
+        return (TribeMember**)operator new[](count * sizeof(TribeMember*), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    return 0;
+}
+struct TribeMemberVectorBase {
+    TribeMember** mpBegin;          // +0x00
+    TribeMember** mpEnd;            // +0x04
+    TribeMember** mpCapacity;       // +0x08
+    int mAllocator[2];              // +0x0c
+    TribeMemberVectorBase(unsigned int count)
+    {
+        mpBegin = AllocateMembers(count);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + count;
     }
-    return out;
+};
+struct TribeMemberVector : TribeMemberVectorBase {
+    TribeMemberVector(const TribeMemberVector& x) : TribeMemberVectorBase(x.mpEnd - x.mpBegin)
+    {
+        TribeMemberIter end = FUN_00829110(TribeMemberIter(x.mpBegin), TribeMemberIter(x.mpEnd), TribeMemberIter(mpBegin), TribeMemberTag());
+        mpEnd = end.mpCurrent;
+    }
+};
+struct TribeEntry {
+    TribeMemberRef mTribe;          // +0x00
+    TribeMemberVector mMembers;     // +0x04
+};
+// @ 0x00acaab0
+extern "C" TribeEntry* FUN_00acaab0(TribeEntry* first, TribeEntry* last, TribeEntry* dest) throw(...)
+{
+    for (; first != last; ++first, ++dest)
+        new (dest) TribeEntry(*first);
+    return dest;
 }
 
 // @ 0x00acab70

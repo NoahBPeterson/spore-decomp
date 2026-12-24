@@ -31,6 +31,9 @@ using eastl::rbtree_node_base;
 #include "hkMonitorStreamAnalyzer.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+struct PriorityEntry;
+int FindLowestPriority(PriorityEntry *, PriorityEntry *, unsigned int);
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 using SP::cEditorResource;
 struct T12;
@@ -203,7 +206,6 @@ virtual void m21();
 };
 struct Vec { };
 void* GetMgr401010();                                            // 0x00401010
-void* GetManager67dcd0();                                        // 0x0067dcd0
 bool GetPropertyAsKeyArray(void* holder, int key, int* count, void** array); // 0x006a0ae0
 void* operator new(uint32_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 struct Iface {
@@ -414,26 +416,22 @@ static __forceinline void SetBit(uint32_t* p, uint32_t i, bool v)
 // ---- items of slice s004eb270 end
 
 // ---- items of slice s004ebe20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct PropertyList {
-    virtual int AddRef();                  // +0
-    virtual int Release();                 // +4
-};
 struct PropertyListPtr {                   // EA intrusive_ptr<PropertyList>
-    PropertyList* mpObject;
+    SP::cPropertyList* mpObject;
     PropertyListPtr() : mpObject(0) {}
-    explicit PropertyListPtr(PropertyList* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    explicit PropertyListPtr(SP::cPropertyList* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     ~PropertyListPtr() { if (mpObject) mpObject->Release(); }
     PropertyListPtr& Reset();              // 0x0041d870 (out of line)
     PropertyListPtr& ResetInline()
     {
         if (mpObject) {
-            PropertyList* const pTemp = mpObject;
+            SP::cPropertyList* const pTemp = mpObject;
             mpObject = 0;
             pTemp->Release();
         }
         return *this;
     }
-    PropertyList* get() const { return mpObject; }
+    SP::cPropertyList* get() const { return mpObject; }
     PropertyListPtr& Out() { return Reset(); }
 };
 struct cPropManager {
@@ -490,7 +488,7 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-bool GetPropertyAsIntArray(PropertyList* p, uint32_t id, uint32_t* count, int** out);  // 0x006a07d0
+bool GetPropertyAsIntArray(SP::cPropertyList* p, uint32_t id, uint32_t* count, int** out);  // 0x006a07d0
 }
 namespace SP {
 }
@@ -654,12 +652,6 @@ struct PropListRef_s004e_e9b0 {
     ~PropListRef_s004e_e9b0() { if (mp) mp->Release(); }
     PropListRef_s004e_e9b0* operator&();       // 0x0041d870 (releases old, returns this)
 };
-struct PropertyManager_s004e_e9b0 {
-    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
-    virtual void v10();
-    virtual void GetPropertyList(uint32_t type, uint32_t group, PropListRef_s004e_e9b0* out);   // +0x2c
-};
 struct EntryOwner {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
@@ -710,7 +702,6 @@ struct ValidityBits_s004e_e9b0 {               // bitset<128>
 EntryOwner* FUN_00401010();                                         // 0x00401010
 PropertyList_s004e_e9b0* FUN_004ee930(int idx, Model* model);                   // 0x004ee930
 void GetBoolProperty(PropertyList_s004e_e9b0* pl, uint32_t id, bool& dst);      // 0x00407190
-PropertyManager_s004e_e9b0* PropertyManager_Get();                              // 0x0067de30 (SP::PropertyManager)
 // ---- items of slice s004ee9b0 end
 
 // ---- items of slice s004ef880 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1326,7 +1317,6 @@ struct KeyPred {
 };
 ResourceManager* ResourceManager_Get();            // 0x0067dcd0
 int FindKeyIndex(Elem16_s004f_56f0* b, Elem16_s004f_56f0* e, Obj k);     // 0x004f68f0
-int FindIdIndex(Elem16_s004f_56f0* b, Elem16_s004f_56f0* e, uint32_t v); // 0x004f69e0
 inline void GetBoolInline(PropertyList_s004f_56f0* pl, uint32_t id, bool& dst)
 {
     if (pl) {
@@ -1535,158 +1525,133 @@ inline bool operator==(const PriorityEntry& e, const GroupTypeKey& k) { return (
 // ---- items of slice s004f6630 end
 
 // ---- items of slice s004e88a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float    g_015da588; // 0x015da588
-extern float    g_015da58c; // 0x015da58c
-extern float    g_015da590; // 0x015da590
-struct Matrix33 {
-    float m[9];
-    void Assign(const void* src); // 0x0041cb40
+struct LimbVectorData {
+    float x, y, z;
+    LimbVectorData() {}
+    // @ 0x004098a0
+    LimbVectorData(const LimbVectorData& v) { x = v.x; y = v.y; z = v.z; }
+    float& operator[](int i) { return (&x)[i]; }
 };
-inline RwVector3 Row3(const Matrix33& m, int row)
-{
-    RwVector3 v;
-    v.x = m.m[row * 3 + 0];
-    v.y = m.m[row * 3 + 1];
-    v.z = m.m[row * 3 + 2];
-    return v;
-}
-struct RefVtbl {
-    void (__thiscall* mAddRef)(void* self);              // +0x00
-    void (__thiscall* mRelease)(void* self);             // +0x04
-    void (__thiscall* mSlot08)(void* self);              // +0x08
-    void (__thiscall* mGetBasis)(void* self, void* out); // +0x0c
+struct LimbVectorValue : LimbVectorData {       // what the vector operators return
+    LimbVectorValue(float px, float py, float pz) { x = px; y = py; z = pz; }
 };
-struct RefObj {
-    RefVtbl* mVtbl; // +0x00
+struct LimbVector : LimbVectorData {
+    LimbVector() {}
+    LimbVector(const LimbVectorData& v) { x = v.x; y = v.y; z = v.z; }
+    LimbVector(const LimbVector& v) : LimbVectorData(v) {}
+    LimbVector& operator=(const LimbVectorData& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
-struct BuildVtbl {
-    void* mSlots[0x114 / 4];                                                   // +0x00..+0x110
-    char (__thiscall* mBuild)(void* self, void* a, int b, void** out, char c); // +0x114
+struct LimbMatrixData {
+    LimbVectorData xAxis, yAxis, zAxis;
+};
+struct LimbMatrixValue : LimbMatrixData {       // what the matrix operators return
+    LimbMatrixValue() {}
+};
+struct LimbMatrix : LimbMatrixData {
+    LimbMatrix() {}
+    LimbMatrix& operator=(const LimbMatrixData& m) { LimbMatrixData::operator=(m); return *this; }
+};
+struct LimbTransform {                          // cSPTransform, 0x38 bytes
+    uint16_t       mFlags;                      // +0x00
+    uint16_t       mModificationCount;          // +0x02
+    LimbVectorData mTranslation;                // +0x04
+    float          mScale;                      // +0x10
+    LimbMatrixData mRotation;                   // +0x14
+};
+struct LimbTriangle {                           // the surface triangle a limb sits on
+    virtual void AddRef();                      // +0x00
+    virtual void Release();                     // +0x04
+    virtual void v08();
+    virtual void GetVertices(LimbVector* out);  // +0x0c
+};
+struct LimbTrianglePtr {
+    LimbTriangle* mpObject;
+    LimbTriangle* get() const { LimbTriangle* p = mpObject; return p; }
+    LimbTriangle* operator->() const { return mpObject; }
+    LimbTrianglePtr& operator=(LimbTriangle* p)
+    {
+        if (p != mpObject) {
+            LimbTriangle* old = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
 };
 struct RenderObj {
-    BuildVtbl* mVtbl;      // +0x00
-    uint32_t   mPad04[3];  // +0x04
-    void*      mp10;       // +0x10
-    uint32_t   mPad14;     // +0x14
-    void*      mp18;       // +0x18
-    uint32_t   mPad1c[11]; // +0x1c
-    RwVector3    mVec48;     // +0x48
-    uint32_t   mPad54[97]; // +0x54
-    float      mf1d8;      // +0x1d8
-};
-extern Matrix33 g_015da458; // 0x015da458
-float*    FUN_0041db10(float* out, float* a, float* b);                         // 0x0041db10  (out = a - b)
-extern "C" float*    Unchecked_idl0(float* out, const float* v, const float* m) throw(...);          // 0x0041daf0
-Matrix33* MulMatrixMatrix(Matrix33* out, const Matrix33* a, const Matrix33* b); // 0x0041de20
-float*    FUN_00453880(float* out, float* a, float* b);                         // 0x00453880
-void      __fastcall Vector3_CopyCtor(void* self, int, const void* src);        // 0x004098a0
-RwVector3   FUN_00499b40(RwVector3 a, RwVector3 b, RwVector3 c, RwVector3 p);             // 0x00499b40
-Matrix33* FUN_00499f10(Matrix33* out, RwVector3 a, RwVector3 b, RwVector3 c);         // 0x00499f10
-void*     __fastcall FUN_004363d0(void* self, int, void* arg);                  // 0x004363d0
-float*    MulVectorScalar(float* out, const float* v, const float* s);          // 0x0041dca0
-float*    AddVectors(float* out, const float* a, const float* b);               // 0x0041dc10
-struct RWXform {
-    RenderObj* mp00;   // +0x00  (render object)
-    void*      mp04;   // +0x04  (refcounted object)
-    RwVector3    mVec08; // +0x08
-    float                 mVec14[3]; // +0x14
-    Matrix33   mMat20; // +0x20
-    int        mInt44; // +0x44
-    char       mChar48;// +0x48
+    void*         mpVtbl;       // +0x00
+    uint32_t      mPad04[3];    // +0x04
+    void*         mp10;         // +0x10
+    uint32_t      mPad14;       // +0x14
+    void*         mp18;         // +0x18
+    uint32_t      mPad1c[11];   // +0x1c
+    LimbVector    mVec48;       // +0x48
+    uint32_t      mPad54[97];   // +0x54
+    float         mf1d8;        // +0x1d8
 
-    float* Coef(int i) { return &mVec14[i]; }
+    void* GetMeshInstance() const { void* instance = mp10; return instance; }
+    void* GetWorld() const { void* world = mp18; return world; }
+    const LimbVector& GetPosition() const { return mVec48; }
+    float GetScale() const { float scale = mf1d8; return scale; }
+    LimbTransform GetTransform();                                                           // 0x004363d0
+};
+extern LimbMatrix g_015da458; // 0x015da458
+extern LimbVector g_15da588;  // 0x015da588
+inline const LimbMatrix& IdentityMatrix() { return g_015da458; }
+inline const LimbVector& ZeroVector() { return g_15da588; }
+LimbVectorValue operator-(const LimbVectorData& a, const LimbVectorData& b);                // 0x0041db10
+LimbVectorValue operator+(const LimbVectorData& a, const LimbVectorData& b);                // 0x0041dc10
+LimbVectorValue operator*(const LimbVectorData& v, const float& s);                         // 0x0041dca0
+LimbVectorValue operator/(const LimbVectorData& v, const float& s);                         // 0x00453880
+LimbVectorValue operator*(const LimbVectorData& v, const LimbMatrixData& m);                // 0x0041daf0
+LimbMatrixValue operator*(const LimbMatrixData& a, const LimbMatrixData& b);                // 0x0041de20
+LimbMatrixValue Transpose(const LimbMatrixData& m);                                         // 0x0041ded0
+LimbVector BarycentricWeights(LimbVector a, LimbVector b, LimbVector c, LimbVector p);      // 0x00499b40
+LimbMatrix TriangleOrientation(LimbVector a, LimbVector b, LimbVector c);                   // 0x00499f10
+void TransformVertices(const LimbTransform& transform, LimbVector* vertices);               // 0x0049ef80
+struct RWXform {
+    RenderObj*      mp00;    // +0x00  (render object)
+    LimbTrianglePtr mp04;    // +0x04
+    LimbVector      mVec08;  // +0x08  (offset from the triangle, in its frame)
+    LimbVector      mVec14;  // +0x14  (barycentric weights)
+    LimbMatrix      mMat20;  // +0x20
+    int             mInt44;  // +0x44
+    char            mChar48; // +0x48
+
     RWXform();                                                                              // @ 0x004e8f70
-    void Build(RenderObj* a0, void* a1, float fx, float fy, float fz, void* a5, void* a6);  // @ 0x004e9050
+    void Build(RenderObj* block, LimbTriangle* triangle, LimbVector position, LimbVector* skinPoint, LimbMatrix* rotation);  // @ 0x004e9050
     char Attach(RenderObj* a0, int a1, char a2);                                            // @ 0x004e9500
-    void GetPlacement(RwVector3* outPos, Matrix33* outMat);                        // @ 0x004e95e0
+    void GetPlacement(LimbVector& outPos, LimbMatrix& outMat);                              // @ 0x004e95e0
 };
 // ---- items of slice s004e88a0 end
 
 // @ 0x004e9050
-void RWXform::Build(RenderObj* a0, void* a1, float fx, float fy, float fz, void* a5, void* a6)
+void RWXform::Build(RenderObj* block, LimbTriangle* triangle, LimbVector position, LimbVector* skinPoint, LimbMatrix* rotation)
 {
-    Matrix33 local_78;   // the basis matrix; its three rows are the retail local_78/6c/60
-    Matrix33 local_b0, local_cc, local_54;
-    Matrix33 local_fc, local_120, local_148, local_154, local_160, local_16c, local_178;
-    float    local_124;
-    RwVector3  local_30;
-    Matrix33            local_24;
-    RwVector3  vf;
-
-    mp00 = a0;
-    if (a1 != mp04) {
-        void* old = mp04;
-        if (a1 != 0)
-            ((RefObj*)a1)->mVtbl->mAddRef(a1);
-        mp04 = a1;
-        if (old != 0)
-            ((RefObj*)old)->mVtbl->mRelease(old);
-    }
-    {
-        // retail walks a dead 3-entry table at 0xc stride.
-        int n = 3;
-        char* p = (char*)&local_78;
-        for (;;) {
-            --n;
-            if (n < 0)
-                break;
-            p += 0xc;
-        }
-    }
-    ((RefObj*)mp04)->mVtbl->mGetBasis(mp04, &local_78);
-
-    void* tracker = FUN_004363d0(a0, 0, &local_b0);
-    FUN_49ef80((cSomeTracker*)tracker, (cSPVector3_s0049_ecf0*)&local_78.m[0]);
-
-    vf.x = fx;
-    vf.y = fy;
-    vf.z = fz;
-    RwVector3 r0 = Row3(local_78, 0);
-    RwVector3 r1 = Row3(local_78, 1);
-    RwVector3 r2 = Row3(local_78, 2);
-    RwVector3 basis = FUN_00499b40(r0, r1, r2, vf);
-    mVec14[0] = basis.x;
-    mVec14[1] = basis.y;
-    mVec14[2] = basis.z;
-
-    RwVector3 copy78;
-    Vector3_CopyCtor(&copy78, 0, &local_78);
-    FUN_00499f10(&local_54, copy78, r1, r2);
-
-    if (a6 != 0) {
-        Matrix33* conv = (Matrix33*)Matrix3_Transposed((Mat3Target*)&local_fc, (Matrix3 const*)&local_54);
-        Matrix33* prod = MulMatrixMatrix(&local_120, (const Matrix33*)a6, conv);
-        mMat20 = *prod;
+    mp00 = block;
+    mp04 = triangle;
+    LimbVector vertices[3];
+    mp04->GetVertices(vertices);
+    TransformVertices(block->GetTransform(), vertices);
+    mVec14 = BarycentricWeights(vertices[0], vertices[1], vertices[2], position);
+    LimbMatrix triangleBasis = TriangleOrientation(vertices[0], vertices[1], vertices[2]);
+    if (rotation) {
+        mMat20 = *rotation * Transpose(triangleBasis);
     } else {
-        mMat20 = g_015da458;
+        mMat20 = IdentityMatrix();
     }
-
-    if (a5 != 0) {
-        local_124 = mp00->mf1d8;
-        Matrix3_Transposed((Mat3Target*)&local_148, (Matrix3 const*)&local_54);
-        FUN_0041db10(&local_154.m[0], (float*)a5, (float*)&vf);
-        Unchecked_idl0(&local_160.m[0], &local_154.m[0], &local_148.m[0]);
-        FUN_00453880(&local_16c.m[0], &local_160.m[0], &local_124);
-        mVec08.x = local_16c.m[0];
-        mVec08.y = local_16c.m[1];
-        mVec08.z = local_16c.m[2];
+    if (skinPoint) {
+        mVec08 = (*skinPoint - position) * Transpose(triangleBasis) / mp00->GetScale();
     } else {
-        mVec08.x = g_015da588;
-        mVec08.y = g_015da58c;
-        mVec08.z = g_015da590;
+        mVec08 = ZeroVector();
     }
-
-    GetPlacement(&local_30, &local_24);
-    FUN_0041db10(&local_178.m[0], &local_30.x, &a0->mVec48.x);
-    local_30.x = local_178.m[0];
-    local_30.y = local_178.m[1];
-    local_30.z = local_178.m[2];
+    LimbVector point;
+    LimbMatrix orientation;
+    GetPlacement(point, orientation);
+    point = point - block->GetPosition();
 }
 
-struct RefCounted_4e9500 {
-    virtual void slot00();
-    virtual int Release();                                   // +0x04
-};
 struct Builder_4e9500 {
     virtual void slot00();
     virtual void slot04();
@@ -1757,20 +1722,20 @@ struct Builder_4e9500 {
     virtual void slot108();
     virtual void slot10c();
     virtual void slot110();
-    virtual bool Build(void* a, int b, void** out, unsigned char c);   // +0x114
+    virtual bool Build(void* a, int b, LimbTriangle** out, unsigned char c);   // +0x114
 };
 inline void* BuilderOf_4e9500(RenderObj* o) { return o->mp18; }
 inline Builder_4e9500* TypedBuilderOf_4e9500(RenderObj* o) { return (Builder_4e9500*)BuilderOf_4e9500(o); }
 inline void* SourceOf_4e9500(RenderObj* o) { return o->mp10; }
 
-inline void** ResetSlot_4e9500(void** slot)
+inline LimbTriangle** ResetSlot_4e9500(LimbTrianglePtr& slot)
 {
-    if (*slot != 0) {
-        RefCounted_4e9500* old = (RefCounted_4e9500*)*slot;
-        *slot = 0;
+    if (slot.mpObject != 0) {
+        LimbTriangle* old = slot.mpObject;
+        slot.mpObject = 0;
         old->Release();
     }
-    return slot;
+    return &slot.mpObject;
 }
 
 // @ 0x004e9500
@@ -1778,7 +1743,7 @@ char RWXform::Attach(RenderObj* a0, int a1, char a2)
 {
     mp00 = a0;
     if (mp00 != 0 && SourceOf_4e9500(mp00) != 0 && BuilderOf_4e9500(mp00) != 0) {
-        bool r = TypedBuilderOf_4e9500(mp00)->Build(SourceOf_4e9500(mp00), a1, ResetSlot_4e9500(&mp04), a2);
+        bool r = TypedBuilderOf_4e9500(mp00)->Build(SourceOf_4e9500(mp00), a1, ResetSlot_4e9500(mp04), a2);
         if (r) {
             mInt44 = a1;
             mChar48 = a2;
@@ -1790,43 +1755,20 @@ char RWXform::Attach(RenderObj* a0, int a1, char a2)
 }
 
 // @ 0x004e95e0
-void RWXform::GetPlacement(RwVector3* outPos, Matrix33* outMat)
+void RWXform::GetPlacement(LimbVector& outPos, LimbMatrix& outMat)
 {
-    if (mp00 == 0 || mp04 == 0)
-        return;
-    float scale = mp00->mf1d8;
-    Matrix33 basis;
-    ((RefObj*)mp04)->mVtbl->mGetBasis(mp04, &basis);
-    float xf[14];                    // cSPTransform, 0x38 bytes
-    void* tracker = FUN_004363d0(mp00, 0, xf);
-    FUN_49ef80((cSomeTracker*)tracker, (cSPVector3_s0049_ecf0*)&basis.m[0]);
-
-    float* c0 = &basis.m[0];
-    float* c1 = &basis.m[3];
-    float* c2 = &basis.m[6];
-    float t2[3], t1[3], t0[3], s0[3], s1[3];
-    MulVectorScalar(t2, c2, Coef(2));
-    MulVectorScalar(t1, c1, Coef(1));
-    MulVectorScalar(t0, c0, Coef(0));
-    float* partial = AddVectors(s0, t0, t1);
-    float* sum = AddVectors(s1, partial, t2);
-    float q[3];
-    q[0] = sum[0];
-    q[1] = sum[1];
-    q[2] = sum[2];
-
-    Matrix33 orient;
-    FUN_00499f10(&orient, Row3(basis, 0), Row3(basis, 1), Row3(basis, 2));
-    Matrix33 product;
-    *outMat = *MulMatrixMatrix(&product, &mMat20, &orient);
-
-    float scaled[3], result[3];
-    float rotated[3];
-    MulVectorScalar(scaled, Unchecked_idl0(rotated, &mVec08.x, &orient.m[0]), &scale);
-    float* r = AddVectors(result, q, scaled);
-    outPos->x = r[0];
-    outPos->y = r[1];
-    outPos->z = r[2];
+    if (mp00 && mp04.get()) {
+        void* blockWorld = mp00->GetWorld();
+        void* meshInstance = mp00->GetMeshInstance();
+        float scale = mp00->GetScale();
+        LimbVector vertices[3];
+        mp04->GetVertices(vertices);
+        TransformVertices(mp00->GetTransform(), vertices);
+        LimbVector point = vertices[0] * mVec14[0] + vertices[1] * mVec14[1] + vertices[2] * mVec14[2];
+        LimbMatrix triangleBasis = TriangleOrientation(vertices[0], vertices[1], vertices[2]);
+        outMat = mMat20 * triangleBasis;
+        outPos = point + mVec08 * triangleBasis * scale;
+    }
 }
 
 // @ 0x004e9950
@@ -1845,7 +1787,7 @@ void Collect9950(DeclareParam param, Vec* out)
     if (!SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)holder, 0x22e8410, (EA::ResourceMan::Key*)&param)) {
         ((::TripleVector_004e19a0*)out)->push_back((*(Triple_004e19a0 const*)&(param)));
     } else {
-        ResourceMgr* rm = (ResourceMgr*)GetManager67dcd0();
+        ResourceMgr* rm = (ResourceMgr*)SP::ResourceManager();
         void* ref = 0;
         if (ref)
             ((Iface*)ref)->Release();
@@ -2987,8 +2929,8 @@ bool TestBounds(Model* model, ValidityBits_s004e_e9b0* flags)
     LimbVec* pv = &model->mLimbs;
     uint32_t type = model->modelType;
     PropListRef_s004e_e9b0 cfg;
-    PropertyManager_s004e_e9b0* pm = PropertyManager_Get();
-    pm->GetPropertyList(SP::Editor::GetConfigFromModelType(type), gEditorConfigGroup, &cfg);
+    SP::cIPropertyManager* pm = SP::PropertyManager();
+    pm->GetPropertyList(SP::Editor::GetConfigFromModelType(type), gEditorConfigGroup, (SP::cPropertyList **)&cfg);
     if (!cfg.mp) {
         if (flags) flags->set(8, true);
         return false;
@@ -3858,13 +3800,12 @@ struct Handle3c50 {
     ~Handle3c50() { if (mp) mp->Release(); }
     void Reset() { if (mp) { RefObj_3c50* t = mp; mp = 0; t->Release(); } }
 };
-ResMgr3c50* GetManager3c50();   // 0x0067dcd0
 extern "C" bool FUN_004f3d60(Bits128 a, Bits128 b) throw(...);
 // @ 0x004f3c50
 // Resolves the resource named by `a` and reports whether the 128-bit mask has no bit in common with the model's own mask.
 bool FUN_004f3c50(int a, Bits128 mask)
 {
-    ResMgr3c50* man = GetManager3c50();
+    ResMgr3c50* man = (ResMgr3c50 *)SP::ResourceManager();
     Handle3c50 handle;
     if (!(man != 0 && (handle.Reset(), man->Find(a, &handle.mp, 0, 0, 0, 0))))
         return false;
@@ -4051,7 +3992,7 @@ extern "C" bool FUN_004f5720(Model_s004f_56f0* model, UIntVec* out) throw(...)
         uint32_t type = model->modelType;
         PropListRef_s004f_56f0 config;
         if (model) {
-            if (((PropertyManager_s004f_56f0*)PropertyManager_Get())->GetPropertyListV(
+            if (((PropertyManager_s004f_56f0*)SP::PropertyManager())->GetPropertyListV(
                     SP::Editor::GetConfigFromModelType(H::ModelType(model)), gEditorConfigGroup, H::OutCfg(config))) {
                 uint32_t partsKey = 0, paintKey = 0;
                 bool useSlots = false;
@@ -4080,7 +4021,7 @@ extern "C" bool FUN_004f5720(Model_s004f_56f0* model, UIntVec* out) throw(...)
                 if (useSlots) {
                     for (int s = 0; s < 3; s++) {
                         if (model->slots[s] != 0) {
-                            uint32_t idx = FindIdIndex(paintVec->begin(), paintVec->end(), IdBox(H::GetSlot(model, s)).v);
+                            uint32_t idx = FindLowestPriority((PriorityEntry *)paintVec->begin(), (PriorityEntry *)paintVec->end(), IdBox(H::GetSlot(model, s)).v);
                             if (idx != -1) {
                                 if (FindU32(out->begin(), out->end(), idx) == out->end()) {
                                     out->push_back(idx);
@@ -4097,7 +4038,7 @@ extern "C" bool FUN_004f5720(Model_s004f_56f0* model, UIntVec* out) throw(...)
                     for (; j < limbCount; j++) {
                         pLimb = &limbs2->mpBegin[j];
                         for (int m = 0; m < pLimb->nIds; m++) {
-                            uint32_t idx = FindIdIndex(paintVec->begin(), paintVec->end(), IdBox(H::GetId(pLimb, m)).v);
+                            uint32_t idx = FindLowestPriority((PriorityEntry *)paintVec->begin(), (PriorityEntry *)paintVec->end(), IdBox(H::GetId(pLimb, m)).v);
                             if (idx != -1) {
                                 if (FindU32(out->begin(), out->end(), idx) == out->end()) {
                                     out->push_back(idx);
@@ -4166,7 +4107,7 @@ bool GetListOfUnknownPartsAndPaints(const Key* modelKey, KeyVec* parts, KeyVec* 
             uint32_t type = model->modelType;
             PropListRef_s004f_56f0 config;
             if (model) {
-                if (((PropertyManager_s004f_56f0*)PropertyManager_Get())->GetPropertyListV(
+                if (((PropertyManager_s004f_56f0*)SP::PropertyManager())->GetPropertyListV(
                         SP::Editor::GetConfigFromModelType(H::ModelType(model)), gEditorConfigGroup, H::OutCfg(config))) {
                     uint32_t partsKey = 0, paintKey = 0;
                     bool useSlots = false;

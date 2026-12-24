@@ -36,3 +36,7 @@
 ../src/game/SPEngine/_at_00670000.cpp  ?PackColor_67ac80@mig_0067a590@@YAIIIII@Z  0067ac80  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  _FUN_0067cf20  0067cf20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?update@cUIHintsD@mig_0067a590@@QAEXPBUVisibleHintD@2@M@Z  0067ad00  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_00675e80@mig_006755c0@@YI_NPAUSortedListOwner@1@HI@Z  00675e80  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_00675790@mig_006755c0@@YAXPAUIPropWriter@1@PAUUIntHashTable@1@@Z  00675790  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_006704f0@mig_0066f9f0@@YIXPAX0II@Z  006704f0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_0067ff30@@YAXMMMPAM00@Z  0067ff30  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEngine/SPStringManager.cpp  ?GetString@StringTable@SP@@QAEPBGI@Z  006b7320  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include

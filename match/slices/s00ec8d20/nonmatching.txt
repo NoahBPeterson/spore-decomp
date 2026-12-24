@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00ec8ed0   70  complete vector resize; signed cap and __thiscall grow/erase callees; equiv: PASS (not byte-exact: tmp-buffer init and loop scheduling)
 00ec92b0  433  complete behavior-dialog builder (layout lookup, window property calls, id label loop); equiv: UNSUPPORTED (unresolved refs ??2@YAPAXI@Z, ?cSPUILayout_FindWindowByID). flags /O2 /MD /Gy /EHsc /TP

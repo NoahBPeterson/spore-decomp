@@ -5,6 +5,7 @@
 #define GAME_HKTHREADMEMORY_H
 
 class hkMemory;
+
 class hkThreadMemory {
 public:
     void* mpVtbl;          // +0x00
@@ -23,6 +24,9 @@ public:
     int mClassMax[0x11];   // +0xc0..+0x103 (largest size per class)
     signed char mClassForSize[0x204]; // +0x104..+0x307
     int mExtra[0x40];                  // +0x308..
+
+    static unsigned long s_threadMemoryTls;   // 0x016E4174: TLS slot of the calling thread's instance
+    static hkThreadMemory& getInstance();     // inline in retail; define it where used
 
     hkThreadMemory(hkMemory* memory, int stackSize);   // 0x0107d7e0
     void releaseCachedMemory();          // 0x0107d740

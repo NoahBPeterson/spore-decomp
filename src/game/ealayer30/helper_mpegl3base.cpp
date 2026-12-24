@@ -14,6 +14,9 @@ extern "C" const float    g_imdct36Win[];      // 0x014cb7d0 IMDCT36 windows / t
 #include <intrin.h>
 #include "rw/audio/core/System.h"
 #include <malloc.h>     // _alloca
+void OnePole(float *, int, float const *, float *);
+void ResampleFir(float *, int, float const *, float *);
+int FindStream(int);
 
 // ---- items of slice s01145d10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" const float    g_imdct12Coef[];     // 0x014cbab0 IMDCT12 constants
@@ -429,13 +432,11 @@ namespace Snd {
 extern "C" void Clear8(void* state) throw(...);                                        // 0x01173100
 }
 namespace Snd {
-void FUN_01173130(void* state, int count, float* out0, float* out1);   // 0x01173130
 }
 namespace Snd {
 void FUN_01173460(void* state, int mode);                              // 0x01173460
 }
 namespace Snd {
-void FUN_01173730(void* state, int count, float* out0, float* out1);   // 0x01173730
 }
 namespace Snd {
 int  FUN_01173770(int count, float* dst, float* src, int* num, int* frac, int hi, int lo); // 0x01173770
@@ -1388,7 +1389,7 @@ int FUN_01168520(Resampler* self, int count, float* out0, float* out1)
         if (count <= 0)
             return count;
     }
-    FUN_01173130(&self->step, count, out0, out1);
+    ResampleFir((float *)&self->step, count, out0, out1);
     return count;
 }
 }  // namespace Snd
@@ -1427,7 +1428,7 @@ int FUN_011685f0(Resampler* self, int count, float* out0, float* out1)
         if (result <= 0)
             return result;
     }
-    FUN_01173730(&self->step, count, out0, out1);
+    OnePole((float *)&self->step, count, out0, out1);
     return count;
 }
 }  // namespace Snd
@@ -1924,7 +1925,6 @@ extern "C" int   F_0113f780(int bus, int ch, int* out, int* count); // 0x113f780
 extern "C" int   F_01140a00(int ch);                     // 0x1140a00  resolve channel
 extern "C" int   F_01140a20(int ch);                     // 0x1140a20  channel index
 extern "C" void* FUN_011402c0(int size);                 // 0x11402c0  operator new(size, tag)
-extern "C" int   FUN_01158b90(int ch);                   // 0x1158b90  per-channel alloc size
 extern "C" void  FUN_011741b0(void* p);                  // 0x11741b0  operator delete
 extern "C" void  FUN_0116bda0(void);                     // 0x116bda0  reader tell (entry point)
 extern "C" void  FUN_0116bec0(void);                     // 0x116bec0  reader tell (reverse variant)
@@ -2194,7 +2194,7 @@ void Reader_Close_116b6a0(Reader* r)
 void Reader_Init_116b6c0(Reader* r, Patch* p)
 {
     r->pfnRead  = &Reader_Pull_116b4b0;
-    r->f24      = FUN_01158b90(F_01140a00(p->f18));
+    r->f24      = FindStream(F_01140a00(p->f18));
     r->f38      = (u8)F_01140a20(p->f18);
     r->f1c      = 0;
     *(short*)&r->f2c = 0;
@@ -2392,7 +2392,7 @@ void Reader_Init_116bb20(Reader* r, Patch* p)
 {
     r->pfnRead  = &Reader_Pull_116b9d0;
     r->pfnClose = &Reader_Close_116bb00;
-    r->f30      = FUN_01158b90(F_01140a00(p->f18));
+    r->f30      = FindStream(F_01140a00(p->f18));
     r->f38      = (u8)F_01140a20(p->f18);
     r->f2c      = p->f20;
     r->f20      = 0;
@@ -2588,7 +2588,7 @@ int Reader_Pull_116bf40(Reader* r, int n, int format, int* buf)
 void Reader_Init_116c010(Reader* r, Patch* p)
 {
     r->pfnRead = &Reader_Pull_116bf40;
-    r->f28     = FUN_01158b90(F_01140a00(p->f18));
+    r->f28     = FindStream(F_01140a00(p->f18));
     *(u8*)&r->f30 = (u8)F_01140a20(p->f18);
     r->f1c     = 0;
     r->f20     = -1;

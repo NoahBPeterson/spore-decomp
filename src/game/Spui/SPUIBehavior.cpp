@@ -25,6 +25,13 @@
 #include "cSPUIWinProc.h"
 #include "SPUIBehavior/cMessage.h"
 #include "SP/SlotMessage.h"
+#include "EA/UTFWin/AllocAligned.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
+int Strlen16(wchar_t const *);
+struct BehaviorMsg;
+BehaviorMsg * InitBehaviorMessage(BehaviorMsg *, unsigned int);
+void f_7fc330(void *);
 struct Obj0059a180 {  // defined in SPEditors/MoreSmallFunctions.cpp
     Obj0059a180* init();  // 0x0059a180
 };
@@ -993,10 +1000,8 @@ void* gBehaviorEventGlobal = 0;
 
 extern "C" BehaviorGlobalSingleton* FUN_007f93e0() throw(...);             // 0x007f93e0
 extern "C" unsigned int FUN_00883870(unsigned int p) throw(...);             // 0x00883870 (EA::Messaging::SetServer)
-void InitBehaviorWorld(IWorldHost* host);                          // 0x007fc330
 void ShutdownBehaviorWorld(IWorldHost* host);                      // 0x007fb7b0
 IRefHost* ResolveRefHost(void* arg);                               // 0x011b7240
-int WideStringLength(const wchar_t* s);                            // 0x00571e00
 void WideStringAssign(EventStateString* s, const wchar_t* b, const wchar_t* e);
 void WideStringFreeBuffer(EventStateString* s);
 void* WideStringCopyCtor(EventStateString* dst, EventStateString* src);
@@ -2302,11 +2307,9 @@ void* BehaviorMsg::Ctor()
   return this;
 }
 
-void* f_883860();                                      // 0x00883860
 void  f_883870(void* p);                               // 0x00883870
 void* f_6abeb0(unsigned int size);                     // 0x006abeb0
 void* f_9512c0();                                      // 0x009512c0
-void* f_9512d0(int a, int b, const char* c, void* d);  // 0x009512d0
 void* f_7fb700(void* p);                               // 0x007fb700
 extern unsigned char g_164b1f0;                        // 0x0164b1f0
 extern void* g_164b410;                                // 0x0164b410
@@ -2320,7 +2323,7 @@ void* operator new(unsigned int size, const char* name, int a, int b, int c, int
 void f_7fc330(void* param_1)
 {
   void* k; void* right; void* p1; void* len; void* chunk; void* cap; void* p30;
-  if (f_883860() == 0) {
+  if (EA::Messaging::GetServer() == 0) {
     chunk = f_6abeb0(0xc8);
     p30 = chunk ? ((Srv7fc330*)chunk)->Server() : 0;
     ((void (__thiscall*)(void*))((void**)*(void***)p30)[1])(p30);
@@ -2328,7 +2331,7 @@ void f_7fc330(void* param_1)
     f_883870(p30);
     g_164b1f0 = 1;
     cap = ((void* (__thiscall*)(void*))((void**)*(void***)param_1)[1])(param_1);
-    len = f_9512d0(0x18, 4, "PluginProc", f_9512c0());
+    len = AllocAligned(0x18, 4, "PluginProc", (EA::Allocator::ICoreAllocator *)f_9512c0());
     if (len) {
       ((C_7fba80*)len)->Ctor();
       *(void**)((char*)len + 0x0) = (void*)ppv_a;
@@ -2357,7 +2360,7 @@ bool WinProcHandlerSubobject::OnMessage(int msg, void* arg)
     case 0x11:
       mpHost = ResolveRefHost(arg);
       if (sBehaviorRefCount++ == 0)
-        InitBehaviorWorld(mpHost->GetHost());
+        f_7fc330(mpHost->GetHost());
       break;
     case 0x12:
       if (--sBehaviorRefCount == 0 && mpHost)
@@ -2391,8 +2394,6 @@ struct il2c_vc1_s007fc690 { virtual void s0(); virtual void s1(int, int); };
 struct C_0056e2d0_s007fc690 { void FUN_0056e2d0(unsigned int); };
 struct C_00423650_s007fc690 { void FUN_00423650(unsigned int, unsigned int); };
 struct C_004237d0_s007fc690 { int FUN_004237d0(); };
-extern "C" int __cdecl FUN_00571e00(...);
-extern "C" int __cdecl FUN_007fa4c0(...);
 struct C_007fbce0_s007fc690 { void FUN_007fbce0(); };
 struct C_007fc2a0_s007fc690 { void FUN_007fc2a0(); };
 struct D_007fc690 { bool FUN_007fc690(int a4); };
@@ -2418,9 +2419,9 @@ bool D_007fc690::FUN_007fc690(int a4)
   int dead_8_28[3];
   int v_l112;
   ((C_0056e2d0_s007fc690*)(int)&v_l20)->FUN_0056e2d0((unsigned int)((int)this + 80));
-  ((C_00423650_s007fc690*)((int)this + 80))->FUN_00423650((unsigned int)a4, (unsigned int)(int)(a4 + (int)((int)FUN_00571e00((unsigned int)a4) << 1)));
+  ((C_00423650_s007fc690*)((int)this + 80))->FUN_00423650((unsigned int)a4, (unsigned int)(int)(a4 + (int)((int)Strlen16((const wchar_t *)((unsigned int)a4)) << 1)));
   ((C_007fc2a0_s007fc690*)(int)&v_l92)->FUN_007fc2a0();
-  v_l96_a = (int)(int)FUN_007fa4c0((unsigned int)(int)&v_l92, (unsigned int)38760187);
+  v_l96_a = (int)(int)InitBehaviorMessage((BehaviorMsg *)((unsigned int)(int)&v_l92), (unsigned int)38760187);
   v_l112 = (int)(int)*(int*)((char*)(int)this + 80);
   v_l76_c = v_l112;
   v_l68 = v_l20;
@@ -2463,7 +2464,7 @@ bool D_007fc790::FUN_007fc790(int a4)
   v_l84_i = (int)(int)*(int*)((char*)(int)this + 76);
   *(int*)((char*)(int)this + 76) = a4;
   ((C_007fc2a0_s007fc690*)(int)&v_l76)->FUN_007fc2a0();
-  v_l80_d = (int)(int)FUN_007fa4c0((unsigned int)(int)&v_l76, (unsigned int)38760186);
+  v_l80_d = (int)(int)InitBehaviorMessage((BehaviorMsg *)((unsigned int)(int)&v_l76), (unsigned int)38760186);
   v_l60 = (int)(int)*(int*)((char*)(int)this + 76);
   v_l52_f = v_l84_i;
   v_l88 = 0;
@@ -2482,7 +2483,7 @@ int SetEventStateString(EventActivateSubobject* self, const wchar_t* text)
 {
   EventStateString prev;
   WideStringCopyCtor(&prev, &self->mStateString);
-  const wchar_t* end = text + WideStringLength(text);
+  const wchar_t* end = text + Strlen16(text);
   WideStringAssign(&self->mStateString, text, end);
   BehaviorMsg msg;
   msg.Ctor();

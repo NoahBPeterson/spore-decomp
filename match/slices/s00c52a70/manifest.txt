@@ -1,0 +1,1 @@
+slices/s00c52a70/s00c52a70.cpp  ?IsFetchItemInInventory@cSPMissionFetch@@QAE_NXZ  00c52a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

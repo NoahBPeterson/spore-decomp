@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/ealayer30/_at_01155670.cpp  ?GetProfiler@System_s011549c0@@QAEPAXXZ  01155670  /O2 /MD /Gy /TP /arch:SSE

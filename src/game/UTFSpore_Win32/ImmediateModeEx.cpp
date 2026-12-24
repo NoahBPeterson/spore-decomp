@@ -4,6 +4,12 @@
 
 #include "game/types.h"
 #include "rw/graphics/BuildState.h"
+struct BuildState_s011f9b10;
+struct ResourceMem;
+BuildState_s011f9b10 * BuildStateInitialize(ResourceMem *, unsigned int, unsigned int);
+int * f011f9a90(unsigned int *, int);
+struct State_s011eec00;
+unsigned int * CompiledState_D3D9GetResourceDescriptor(void *, State_s011eec00 const *, State_s011eec00 const *);
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl FUN_011f5010(int*, int, int, int, int, int);  // 0x11f5010
@@ -16,7 +22,6 @@ struct IBuf {
     IBuf* Lock(unsigned mode, int* out);    // 0x011f4f20 (ret 8)
     void  Unlock(int* out);                 // 0x011f4fd0 (ret 4)
 };
-extern "C" void* __cdecl FUN_011f9a90(int* a, int b);              // 0x011f9a90
 extern "C" void  __cdecl FUN_011f9e50(void* out, unsigned p, int b); // 0x011f9e50
 void* g_pfnFree = 0;              // 0x016f4aec
 extern char  g_texParams;            // 0x015d07b0
@@ -80,9 +85,7 @@ struct BuildState {
     void FUN_011f9c10(int a, int b);                                   // 0x011f9c10
     void Release();                                                    // 0x011f9b10
 };
-extern "C" BuildState* __cdecl FUN_011f9eb0(int* a, unsigned p, int b); // 0x011f9eb0
 extern "C" void* __cdecl FUN_011ef6f0(int* a, BuildState* bs);     // 0x011ef6f0
-extern "C" void  __cdecl D3D9GetResourceDescriptor(void*, BuildState*, BuildState*); // 0x011eec00
 extern "C" void __cdecl  FUN_011f51d0(int*, int, int, int, int, int);  // GetResourceDescriptor 0x11f51d0
 // ---- items of slice s00962ff0 end
 
@@ -195,7 +198,7 @@ bool BlobObj::InitWithTag(void* p2, int p3)
         stateAlloc[1] = 0;
         stateAlloc[2] = 0;
         stateAlloc[3] = 0;
-        sampler = FUN_011f9a90(stateAlloc, 1);
+        sampler = f011f9a90((unsigned int *)stateAlloc, 1);
     }
     *(void**)(self + 0x20) = sampler;
 
@@ -209,7 +212,7 @@ bool BlobObj::InitWithTag(void* p2, int p3)
         stateAlloc[1] = 0;
         stateAlloc[2] = 0;
         stateAlloc[3] = 0;
-        bs = FUN_011f9eb0(stateAlloc, (unsigned)p2, 1);
+        bs = (BuildState *)(BuildStateInitialize((ResourceMem *)stateAlloc, (unsigned)p2, 1));
     }
 
     for (int i = 0; i < 2; ++i) {
@@ -253,7 +256,7 @@ bool BlobObj::InitWithTag(void* p2, int p3)
         bs->D3D9SetShaderData(p3, &p2, 1, 1, 4, 3);
     }
     bs->FUN_011f9c10(4, 1);
-    D3D9GetResourceDescriptor(localDesc, bs, bs);
+    CompiledState_D3D9GetResourceDescriptor(localDesc, (const State_s011eec00 *)bs, (const State_s011eec00 *)bs);
 
     void* compiled = ((void* (__cdecl*)(int, int))g_pfnIndexBuffer)(localDesc[0], localDesc[1]);
     if (compiled == 0) {

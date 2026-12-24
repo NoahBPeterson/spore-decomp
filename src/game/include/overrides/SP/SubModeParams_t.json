@@ -1,0 +1,22 @@
+{
+  "SP::SubModeParams_t": {
+    "retype": [
+      {
+        "name": "envInclude",
+        "type": "struct:eastl::bitset<64>",
+        "size": 8
+      },
+      {
+        "name": "shadowInclude",
+        "type": "struct:eastl::bitset<64>",
+        "size": 8
+      },
+      {
+        "name": "renderInclude",
+        "type": "struct:eastl::bitset<64>",
+        "size": 8
+      }
+    ],
+    "evidence": "retail widens the three render-group sets from eastl::bitset<32> to eastl::bitset<64> (as in SP::cMWModel): PostSnapShotSetup 0x0062a550 (byte-exact) bounds each group index by 64, sets the bit in word index >> 5 of the sets at +0x04, +0x0c and +0x14 and ORs both words of two of them; SPSubModeBase 0x0063b270 reads playMode at +0x24, so mUI is at +0x1c and the size is 0x28"
+  }
+}

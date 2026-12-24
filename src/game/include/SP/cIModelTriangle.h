@@ -7,6 +7,8 @@
 
 namespace SP {
 
+struct cModelVertexData;
+
 // dev size 0x4 -> retail size 0x4 (re-laid from the PDB, unverified in retail)
 #pragma pack(push, 4)
 class cIModelTriangle {
@@ -16,9 +18,9 @@ class cIModelTriangle {
     kDataSize = 36,
   };
   // vtable retail address unknown ((retail vtable not located)): 5 retail slots, 5 dev slots
-  virtual void slot_0();                                                 // slot 0, (no retail slot), UNNAMED
-  virtual void slot_1();                                                 // slot 1, (no retail slot), UNNAMED
-  virtual void slot_2();                                                 // slot 2, (no retail slot), UNNAMED
+  virtual int AddRef();                                                  // slot 0, (no retail slot)
+  virtual int Release();                                                 // slot 1, (no retail slot)
+  virtual bool GetVertices(SP::cModelVertexData *);                      // slot 2, (no retail slot), the name is ours
   virtual void slot_3();                                                 // slot 3, (no retail slot), UNNAMED
   virtual ~cIModelTriangle();                                            // slot 4, (no retail slot), dtor body dev only
 

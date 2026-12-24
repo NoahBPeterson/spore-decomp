@@ -20,3 +20,6 @@
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00bab8a0@StarTree_s00ba_b8a0@@QAEXPAPAXPBX@Z  00bab8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00babd30@@YAXPAUSortTriple_s00ba_bd30@@0HP6ADPBU1@1@Z@Z  00babd30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00bac7d0@Manager_s00ba_be70@@QAEPAXXZ  00bac7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?Destroy@cSPUIGlobalUICiv_s00e0_43c0@@QAEPAU1@XZ  00e04f10  /O2 /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?ReadHomeMap@@YAXPAUSavedObjectReader@@PAUObjectMap@@@Z  00bab080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?ReadEmpireMap@@YAXPAUSavedObjectReader@@PAUObjectMap@@@Z  00bab200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

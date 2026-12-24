@@ -3,12 +3,13 @@
 // each function keeps its '// @ 0xVA' marker.
 
 // addresses retail relocates here, named so the build relocates them too
+#include "EA/Hash/HashString.h"
+#include "EA/Allocator/GlobalOperators.h"
 extern "C" void FUN_006fafe0();
 extern "C" void FUN_006fb040();
 extern "C" void FUN_006fe7f0();
 extern "C" void FUN_006fe830();
 extern "C" void FUN_00928ad0();
-extern "C" void FUN_00f47410();
 extern "C" void FUN_013bf2f0();
 extern "C" void FUN_013bf360();
 extern "C" void FUN_013bf410();
@@ -27,7 +28,6 @@ extern "C" char g_162f0e8[];
 typedef unsigned int uint;
 
 // ---- runtime helpers (declared, resolved at link time) ----------------------
-unsigned int __cdecl FNV1_String8(const char* s, unsigned int basis, int flags); // 0x00932e80
 
 // lib_crt array/stack-allocator constructors and atexit.
 extern "C" void __stdcall lib_crt_ctor_array(void* base, unsigned int n, int sz,
@@ -59,18 +59,18 @@ extern uint DAT_01618ff8, DAT_01618ffc, DAT_01619000, DAT_01619004;
 // @ 0x012d1c80
 void __cdecl Particles_RegisterTechniques()
 {
-    DAT_01618f88 = FNV1_String8("Particles_Decal", 0x811c9dc5, 1);
-    DAT_01618f8c = FNV1_String8("Particles_DecalInvertDepth", 0x811c9dc5, 1);
-    DAT_01618f90 = FNV1_String8("Particles_DecalIgnoreDepth", 0x811c9dc5, 1);
-    DAT_01618f94 = FNV1_String8("Particles_DepthDecal", 0x811c9dc5, 1);
-    DAT_01618f98 = FNV1_String8("Particles_Additive", 0x811c9dc5, 1);
-    DAT_01618f9c = FNV1_String8("Particles_AdditiveInvertDepth", 0x811c9dc5, 1);
-    DAT_01618fa0 = FNV1_String8("Particles_AdditiveIgnoreDepth", 0x811c9dc5, 1);
-    DAT_01618fa4 = FNV1_String8("Particles_Modulate", 0x811c9dc5, 1);
-    DAT_01618fa8 = FNV1_String8("Particles_NormalMap", 0x811c9dc5, 1);
-    DAT_01618fac = FNV1_String8("Particles_DepthNormalMap", 0x811c9dc5, 1);
-    DAT_01618fb0 = FNV1_String8("Particles_AlphaTestDissolve", 0x811c9dc5, 1);
-    DAT_01618fb4 = FNV1_String8("Particles_Decal", 0x811c9dc5, 1);
+    DAT_01618f88 = EA::Hash::FNV1_String8("Particles_Decal", 0x811c9dc5, 1);
+    DAT_01618f8c = EA::Hash::FNV1_String8("Particles_DecalInvertDepth", 0x811c9dc5, 1);
+    DAT_01618f90 = EA::Hash::FNV1_String8("Particles_DecalIgnoreDepth", 0x811c9dc5, 1);
+    DAT_01618f94 = EA::Hash::FNV1_String8("Particles_DepthDecal", 0x811c9dc5, 1);
+    DAT_01618f98 = EA::Hash::FNV1_String8("Particles_Additive", 0x811c9dc5, 1);
+    DAT_01618f9c = EA::Hash::FNV1_String8("Particles_AdditiveInvertDepth", 0x811c9dc5, 1);
+    DAT_01618fa0 = EA::Hash::FNV1_String8("Particles_AdditiveIgnoreDepth", 0x811c9dc5, 1);
+    DAT_01618fa4 = EA::Hash::FNV1_String8("Particles_Modulate", 0x811c9dc5, 1);
+    DAT_01618fa8 = EA::Hash::FNV1_String8("Particles_NormalMap", 0x811c9dc5, 1);
+    DAT_01618fac = EA::Hash::FNV1_String8("Particles_DepthNormalMap", 0x811c9dc5, 1);
+    DAT_01618fb0 = EA::Hash::FNV1_String8("Particles_AlphaTestDissolve", 0x811c9dc5, 1);
+    DAT_01618fb4 = EA::Hash::FNV1_String8("Particles_Decal", 0x811c9dc5, 1);
     DAT_01618fb8 = 0;
     DAT_01618fbc = 0;
     DAT_01618fc0 = 0;
@@ -80,17 +80,17 @@ void __cdecl Particles_RegisterTechniques()
 // @ 0x012d1db0
 void __cdecl ParticlesLightFog_RegisterTechniques()
 {
-    DAT_01618fc8 = FNV1_String8("ParticlesLightFog_Decal", 0x811c9dc5, 1);
-    DAT_01618fcc = FNV1_String8("ParticlesLightFog_DecalInvertDepth", 0x811c9dc5, 1);
-    DAT_01618fd0 = FNV1_String8("ParticlesLightFog_DecalIgnoreDepth", 0x811c9dc5, 1);
-    DAT_01618fd4 = FNV1_String8("ParticlesLightFog_DepthDecal", 0x811c9dc5, 1);
-    DAT_01618fd8 = FNV1_String8("Particles_Additive", 0x811c9dc5, 1);
-    DAT_01618fdc = FNV1_String8("Particles_AdditiveInvertDepth", 0x811c9dc5, 1);
-    DAT_01618fe0 = FNV1_String8("Particles_AdditiveIgnoreDepth", 0x811c9dc5, 1);
-    DAT_01618fe4 = FNV1_String8("Particles_Modulate", 0x811c9dc5, 1);
-    DAT_01618fe8 = FNV1_String8("Particles_NormalMap", 0x811c9dc5, 1);
-    DAT_01618fec = FNV1_String8("Particles_DepthNormalMap", 0x811c9dc5, 1);
-    uint h = FNV1_String8("Particles_AlphaTestDissolve", 0x811c9dc5, 1);
+    DAT_01618fc8 = EA::Hash::FNV1_String8("ParticlesLightFog_Decal", 0x811c9dc5, 1);
+    DAT_01618fcc = EA::Hash::FNV1_String8("ParticlesLightFog_DecalInvertDepth", 0x811c9dc5, 1);
+    DAT_01618fd0 = EA::Hash::FNV1_String8("ParticlesLightFog_DecalIgnoreDepth", 0x811c9dc5, 1);
+    DAT_01618fd4 = EA::Hash::FNV1_String8("ParticlesLightFog_DepthDecal", 0x811c9dc5, 1);
+    DAT_01618fd8 = EA::Hash::FNV1_String8("Particles_Additive", 0x811c9dc5, 1);
+    DAT_01618fdc = EA::Hash::FNV1_String8("Particles_AdditiveInvertDepth", 0x811c9dc5, 1);
+    DAT_01618fe0 = EA::Hash::FNV1_String8("Particles_AdditiveIgnoreDepth", 0x811c9dc5, 1);
+    DAT_01618fe4 = EA::Hash::FNV1_String8("Particles_Modulate", 0x811c9dc5, 1);
+    DAT_01618fe8 = EA::Hash::FNV1_String8("Particles_NormalMap", 0x811c9dc5, 1);
+    DAT_01618fec = EA::Hash::FNV1_String8("Particles_DepthNormalMap", 0x811c9dc5, 1);
+    uint h = EA::Hash::FNV1_String8("Particles_AlphaTestDissolve", 0x811c9dc5, 1);
     DAT_01618ff0 = h;
     DAT_01618ff4 = 0;
     DAT_01618ff8 = 0;
@@ -112,7 +112,7 @@ void __cdecl PixelFrag_Init()
 void __cdecl PoolAllocPS_Init()
 {
     ((StackAllocator*)g_161fda4)->ctor((void*)0, 0xffffffff,
-                                        (void*)FUN_00928ad0, (void*)FUN_00f47410,
+                                        (void*)FUN_00928ad0, (void*)f_47410,
                                         (void*)g_140bbcc);
     lib_crt_atexit((void (__cdecl*)())FUN_013bf2f0);
 }
@@ -130,7 +130,7 @@ void __cdecl VertexFrag_Init()
 void __cdecl PoolAlloc_Init()
 {
     ((StackAllocator*)g_1628b98)->ctor((void*)0, 0xffffffff,
-                                        (void*)FUN_00928ad0, (void*)FUN_00f47410,
+                                        (void*)FUN_00928ad0, (void*)f_47410,
                                         (void*)g_140c35c);
     lib_crt_atexit((void (__cdecl*)())FUN_013bf410);
 }

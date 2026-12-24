@@ -7,6 +7,8 @@
 #include "eastl/string.h"
 #include <new>
 #include "EA/Messaging/IHandler.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 struct V_00999fb0 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
     void FUN_00999fb0(unsigned int);  // 0x00999fb0
 };
@@ -34,7 +36,6 @@ extern "C" BOOL __stdcall ImmNotifyIME(HIMC, DWORD, DWORD, DWORD);
 extern "C" LONG __stdcall ImmGetCompositionStringW(HIMC, DWORD, LPVOID, DWORD);
 void  DoInsertValue(void* dst, const void* src, unsigned n);   // 0x011e0744 (memcpy-ish)
 void  VecFill(unsigned n, const void* value);                  // 0x0068e8a0
-void* EA_Messaging_GetServer();                                // 0x00883860
 extern wchar_t gEmptyString16[];   // 0x01667bac
 // eastl::basic_string<wchar_t>: mpBegin/mpEnd/mpCapacity/mAllocator at +0/+4/+8/+c come from the header.
 // resize(unsigned) (0x00429520) is the real class's method, so resize() calls resolve to
@@ -382,7 +383,7 @@ bool IMEServer::EnsureInitialized()
     if (!mbInitialized) {
         mbInitialized = true;
         if (mpMessageServer == 0)
-            mpMessageServer = EA_Messaging_GetServer();
+            mpMessageServer = EA::Messaging::GetServer();
         if (mbEnabled) {
             mbEnabled = false;
             v05(1);

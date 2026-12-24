@@ -24,7 +24,7 @@ struct cCellList {  // defined in SPEngine/_at_00700000.cpp
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m4a0(int*, int*);  // 0x006ec4a0
 };
-void operator delete[](void*);  // 0x00f47380
+void operator delete[](void*) throw();  // 0x00f47380
 struct FloatVector {  // defined in SPBake/_at_004b0000.cpp
     void DoInsertValues(float*, unsigned int, float const*);  // 0x004b0a10
 };
@@ -1042,24 +1042,42 @@ MorphBlendModel* __cdecl CreateCPUBlendModel(void* param)
     return (MorphBlendModel*)model;
 }
 
+// The channel block as its destructor sees it: three 0x14-byte vectors and an int vector, each of which frees its own
+// storage (the allocation carries a non-zero word just before it when there is something to free).
+struct MorphVecD_00759420 {
+  int* begin;
+  int* end;
+  int* cap;
+  int a, b;
+  ~MorphVecD_00759420() { if (begin && begin[-1] != 0) operator delete[](begin); }
+};
+struct MorphIntVecD_00759420 {
+  int* mBegin;
+  int* mEnd;
+  int* mCap;
+  void clear(int n);                               // 0x004cd3c0
+  ~MorphIntVecD_00759420() { if (mBegin && mBegin[-1] != 0) operator delete[](mBegin); }
+};
+struct MorphChannelsD_00759420 {
+  MorphVecD_00759420 a;
+  MorphVecD_00759420 b;
+  MorphVecD_00759420 c;
+  MorphIntVecD_00759420 d;
+  ~MorphChannelsD_00759420();
+};
+
 // @ 0x00759420
-void __fastcall DestroyMorphChannelArrays(MorphChannels* self)
+MorphChannelsD_00759420::~MorphChannelsD_00759420()
 {
-  if (self->a.begin != self->a.end) {
-    TeardownLightArrays((int)(self->a.end - self->a.begin), (void**)self->a.begin);
-    ((V_00758ee0*)&self->a)->FUN_00758ee0(0);
-    ((V_00758ee0*)&self->c)->FUN_00758ee0(0);
-    ((V_00758ee0*)&self->b)->FUN_00758ee0(0);
-    self->d.clear(0);
+  int* last = a.end;
+  int* first = a.begin;
+  if (first != last) {
+    TeardownLightArrays((int)(last - first), (void**)first);
+    ((V_00758ee0*)&a)->FUN_00758ee0(0);
+    ((V_00758ee0*)&c)->FUN_00758ee0(0);
+    ((V_00758ee0*)&b)->FUN_00758ee0(0);
+    d.clear(0);
   }
-  if (self->d.mBegin && ((int*)self->d.mBegin)[-1] != 0)
-    operator delete[](self->d.mBegin);
-  if (self->c.begin && ((int*)self->c.begin)[-1] != 0)
-    operator delete[](self->c.begin);
-  if (self->b.begin && ((int*)self->b.begin)[-1] != 0)
-    operator delete[](self->b.begin);
-  if (self->a.begin && ((int*)self->a.begin)[-1] != 0)
-    operator delete[](self->a.begin);
 }
 
 // ---- EASTL vector<Elem14> / vector<Elem50> instantiations (moved from slices/s00759540) ----

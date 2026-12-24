@@ -11,6 +11,7 @@
 #include <string.h>
 #include <emmintrin.h>
 #include <math.h>
+void ** CopyRefPtrRange(void **, void **, void **);
 struct BitState;
 int DecodeBit(BitState*, int);  // 0x00fcef00
 struct BitCache;
@@ -692,7 +693,6 @@ uint8_t FUN_00fc8330(uint32_t* p);                  // 0x00fc8330
 // ---- items of slice s00fc7430 end
 
 // ---- items of slice s00fc1660 begin (lifted byte-exact form)
-extern "C" int __cdecl FUN_006f43e0(...); // 0x006f43e0
 struct C_0070f520_s00fc1660 { int FUN_0070f520(unsigned int, unsigned int); }; // 0x0070f520
 // ---- items of slice s00fc1660 end
 
@@ -742,7 +742,7 @@ extern "C" void __fastcall FUN_00fc1660(char* self, int edx_unused)
     *(int*)((char*)((int)(self)) + 20) = (int)(t1004);
     t1008 = (int)(*(int*)((char*)(t1007)));
     t1009 = (int)(*(int*)((char*)(t1007) + 4));
-    t1010 = (int)FUN_006f43e0((unsigned int)(t1009), (unsigned int)(t1009), (unsigned int)(t1008));
+    t1010 = (int)CopyRefPtrRange((void **)((unsigned int)(t1009)), (void **)((unsigned int)(t1009)), (void **)((unsigned int)(t1008)));
     t1013 = (int)(*(int*)((char*)(t1007) + 4));
     t1014 = (int)(t1007);
     ((C_0070f520_s00fc1660*)(t1014))->FUN_0070f520((unsigned int)(t1010), (unsigned int)(t1013));
@@ -1155,40 +1155,45 @@ extern "C" void FUN_00fcd9e0(int self)
         ((void (*)(int, int, int))p[5])(p[7], n, p[6]);
 }
 
+// VP6-style bool decode of one equiprobable bit.
+static __forceinline u32 DecodeHalfBit(BitState* s)
+{
+    u32 range = s->range;
+    u32 value = s->value;
+    int bits = s->bits;
+    u32 split = (range + 1) >> 1;
+    u32 bigSplit = split << 24;
+    u32 bit;
+    if (value >= bigSplit) {
+        range = (range - split) << 1;
+        value = (value - bigSplit) << 1;
+        bit = 1;
+    } else {
+        range = split << 1;
+        value = value << 1;
+        bit = 0;
+    }
+    if (--bits == 0) {
+        bits = 8;
+        value |= s->buf[s->pos];
+        s->pos++;
+    }
+    s->bits = bits;
+    s->value = value;
+    s->range = range;
+    return bit;
+}
+
 // @ 0x00fcefe0
 u32 ReadBits(BitState* s, int count)
 {
-    count--;
     u32 out = 0;
-    if (count < 0)
-        return 0;
-    do {
-        u32 range = s->range;
-        u32 value = s->value;
-        int bits = s->bits;
-        u32 half = (range + 1) >> 1;
-        u32 bit;
-        if (value >= (half << 24)) {
-            range -= half;
-            value -= half << 24;
-            bit = 1;
-        } else {
-            range = half;
-            bit = 0;
-        }
-        range += range;
-        value += value;
-        if (--bits == 0) {
-            value |= s->buf[s->pos];
-            s->pos++;
-            bits = 8;
-        }
-        s->bits = bits;
-        out |= bit << count;
-        s->range = range;
-        s->value = value;
-        count--;
-    } while (count >= 0);
+    int i = count - 1;
+    // Taking the address (no code) makes i a memory-homed local, as retail has it.
+    int* pi = &i;
+    (void)pi;
+    for (; i >= 0; i--)
+        out |= DecodeHalfBit(s) << i;
     return out;
 }
 
@@ -1226,30 +1231,30 @@ int DecodeBit(BitState* s, int prob)
 // @ 0x00fcef80
 extern "C" int DecodeBitProb(BitState* s) throw(...)
 {
-    u32 range = s->range;
     u32 value = s->value;
-    int bits = s->bits;
-    u32 half = (range + 1) >> 1;
-    int high;
-    if (value >= (half << 24)) {
-        value -= half << 24;
-        range -= half;
-        high = 1;
+    int count = s->bits;
+    u32 range = s->range;
+    u32 split = (range + 1) >> 1;
+    u32 bigsplit = split << 24;
+    int bit;
+    if (value >= bigsplit) {
+        range = (range - split) << 1;
+        value = (value - bigsplit) << 1;
+        bit = 1;
     } else {
-        range = half;
-        high = 0;
+        range = split << 1;
+        value = value << 1;
+        bit = 0;
     }
-    range += range;
-    value += value;
-    if (--bits == 0) {
+    if (--count == 0) {
+        count = 8;
         value |= s->buf[s->pos];
         s->pos++;
-        bits = 8;
     }
     s->range = range;
-    s->bits = bits;
+    s->bits = count;
     s->value = value;
-    return high;
+    return bit;
 }
 
 // @ 0x00fcf080

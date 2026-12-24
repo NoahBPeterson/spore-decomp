@@ -31,6 +31,7 @@ extern "C" unsigned g_timeout_143dffc;  // 0x0143dffc
 #include <time.h>
 #include <new>
 #include <intrin.h>
+namespace FixedHash { unsigned int GetPrevBucketCount(unsigned int); }
 struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
     void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
 };
@@ -38,7 +39,6 @@ void operator delete[](void*);  // 0x00f47380
 void __cdecl operator delete(void* p);  // 0x00f47380
 void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-int FUN_00921340(unsigned int);  // 0x00921340
 
 // ---- items of slice s009245b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -810,7 +810,7 @@ TraceHashtable_s0092_5770* TraceHashtable_s0092_5770::Init(unsigned a1, unsigned
         pool.mBufEnd = nodes;
         pool.mNodeSize = 0xc;
         pool.mAlloc = mNodes;
-        unsigned nb = FUN_00921340(0x40);
+        unsigned nb = FixedHash::GetPrevBucketCount(0x40);
         // &(&a1)[1] is a2's address again; spelled this way the compiler re-forms it as retail does
         Init7(nb, a1, a2, (&a1)[1], a2, a2, &pool);
     }

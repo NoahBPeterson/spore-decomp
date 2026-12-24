@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s00a75000/s00a75000.cpp  ?NormalizeVec@MapInfo_s00a7_5d00@Swarm@EA@@QAE?AUVec3_s00a7_5d00@23@I@Z  00a75d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

@@ -19,3 +19,4 @@ slices/s00bd8140/s00bd8140.cpp  ?FUN_00bd8b10@@YIHPAUcCity@@PAX@Z  00bd8b10  /O2
 slices/s00bd8140/s00bd8140.cpp  ?FUN_00bd8b80@@YIHPAUcCity@@PAX@Z  00bd8b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd8140/s00bd8140.cpp  ?FUN_00bd8f30@@YIDPAUcCity@@PAX@Z  00bd8f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd8140/s00bd8140.cpp  ?FUN_00bd8fe0@@YIXPAUcCity@@PAX11@Z  00bd8fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00bd8140/s00bd8140.cpp  ?FUN_00bd8750@@YA?AUVec3_s00bd_8750@@ABU1@@Z  00bd8750  /O2 /MD /Gy /TP /arch:SSE /fp:fast

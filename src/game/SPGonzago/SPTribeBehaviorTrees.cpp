@@ -1640,9 +1640,9 @@ struct C580Ref
     virtual void r00();
     virtual void r04();
 };
-struct C580Obj
+struct C580Obj : C580Ref
 {
-    char    pad00[0x120];
+    char    pad04[0x11c];
     C580Ref* mp120;              // +0x120
 };
 struct C580
@@ -2712,7 +2712,6 @@ struct cSocialData {
 class cSocialActionHost {
 public:
     bool CheckSocialTarget(cSocialTarget* pTarget);
-    bool ResolveTarget(cActionState* pState);
     void ReleaseTarget(cActionState* pState);
     int Start(cActionState* pState);
     int Update(cActionState* pState);
@@ -6572,11 +6571,9 @@ void S::FUN_00d9d100(void* creature, int target)
   if (slot == -1) return;
   void* slotObj = ((void* (__thiscall*)(void*, int))FUN_00af9ff0)((void*)(t + 0x178), slot);
   ((void (__thiscall*)(void*, void*))FUN_00afa030)(slotObj, creature);
-  float nf[3];
-  nf[0] = -*(float*)(t + 0x1c);
-  nf[1] = -*(float*)(t + 0x20);
-  nf[2] = -*(float*)(t + 0x24);
-  ((void (__thiscall*)(void*, int, void*, void*, float, float))FUN_00c1c5c0)(creature, 2, (void*)((char*)slotObj + 0xc), nf, 2.0f, 1.0f);
+  cSPVector3 facing(*(float*)(t + 0x1c), *(float*)(t + 0x20), *(float*)(t + 0x24));
+  cSPVector3 away(-facing.x, -facing.y, -facing.z);
+  ((void (__thiscall*)(void*, int, void*, void*, float, float))FUN_00c1c5c0)(creature, 2, (void*)((char*)slotObj + 0xc), &away, 1.0f, 2.0f);
   void* r = ((void* (__thiscall*)(void*))FUN_00c41ec0)((char*)creature + 0xc0);
   *(unsigned*)((char*)r + 0x70) |= 2;
 }
@@ -8565,29 +8562,23 @@ F10 __cdecl FUN_00da9600(void* p)
 }
 
 // @ 0x00da9800
-F10 __cdecl FUN_00da9800(void* p)
+float __cdecl FUN_00da9800(cSPCreatureCitizen* c)
 {
-  F10 fValue = (F10)FUN_00c0b9c0(p);
-  if (fValue < (F10)1.5258789e-05f) return 0.0f;
-  fValue = (F10)FUN_00bfc490((char*)p + 0x5a8);
-  if (fValue * (F10)100.0f >= (F10)*(float*)0x01687a14) return 0.0f;
-
-  int pOwnerAddr = (int)FUN_00c22f50(p);
-  float* pOwnerPos = ((TFV)(*(void***)(pOwnerAddr + 0x120))[0x2c / 4])((void*)(pOwnerAddr + 0x120));
-  float* pSelfPos = ((TFV)(*(void***)((char*)p + 0xc0))[0x2c / 4])((char*)p + 0xc0);
-  float fSelfX = *pSelfPos;
-  float fOwnerX = *pOwnerPos;
-  float fSelfY = pSelfPos[1];
-  float fOwnerY = pOwnerPos[1];
-  float fSelfZ = pSelfPos[2];
-  float fOwnerZ = pOwnerPos[2];
-  int* pOwner = (int*)FUN_00c22f50(p);
-  F10 fRadius = (F10)((TFF)(*(void***)pOwner)[0x60 / 4])((void*)pOwner);
-  if (((fSelfZ - fOwnerZ) * (fSelfZ - fOwnerZ) + (fSelfX - fOwnerX) * (fSelfX - fOwnerX)) +
-      (fSelfY - fOwnerY) * (fSelfY - fOwnerY) < fRadius * fRadius) {
-    return 1.0f;
-  }
-  return 0.0f;
+    cSPCreatureCitizen* citizen = c;
+    if (((SP::cSPCreatureBase*)citizen)->GetHunger() < g_f147c21c)
+        return 0.0f;
+    if (!(((SP::cCombatant*)&citizen->mCombat)->GetHealthPointPercent() * g_13ec4d0 < g_f1687a14))
+        return 0.0f;
+    const cSPVector3& home = ((SP::cSpatialObject*)&citizen->GetTribe()->mCombat)->GetPosition();
+    const cSPVector3& pos = ((SP::cSpatialObject*)&citizen->mSubC0)->GetPosition();
+    cSPVector3 d;
+    d.x = pos.x - home.x;
+    d.y = pos.y - home.y;
+    d.z = pos.z - home.z;
+    float radius = citizen->GetTribe()->v60();
+    if ((d.z * d.z + d.x * d.x) + d.y * d.y < radius * radius)
+        return 1.0f;
+    return 0.0f;
 }
 
 // @ 0x00da9900
@@ -8797,52 +8788,82 @@ F10 __cdecl FUN_00da9ca0(int* p)
 }
 
 // @ 0x00da9db0
-F10 __cdecl FUN_00da9db0(int* p, double dTime, u32 nFlags, u32, u32, int in20)
+// SP::TRIBE_STEAL_BABY_Activate
+#pragma pack(push, 1)
+struct DeciderState_da9db0 {                                  // nSPBehaviorTree::decider_state, packed as retail has it
+    nSPBehaviorTree::decider* Current;                        // +0x00
+    unsigned int              CurrentIdx;                     // +0x04
+    bool                      CurrentDelegated;               // +0x08
+    unsigned int              PreviousActiveIdx;              // +0x09
+    unsigned int              ActiveIdx;                      // +0x0d
+    unsigned int              RunIdx;                         // +0x11
+    char                      mShuffle[0x18];                 // +0x15
+    unsigned int              Depth;                          // +0x2d
+};
+#pragma pack(pop)
+struct BehaviorTreeData_da9db0 {                              // SP::cBehaviorTreeData, retail's larger stimuli block
+    nSPBehaviorTree::decider*             mpBehaviorTree;     // +0x000
+    char                                  mPad004[4];
+    StimuliMgr                            mStimuli;           // +0x008
+    u64                                   mStimulusFlags;     // +0x1c8
+    nSPBehaviorTree::behavior_tree_memory mMemory;            // +0x1d0
+};
+struct Citizen_da9db0 : Crt {
+    char                      mPad004[0xb4c - sizeof(Crt)];
+    BehaviorTreeData_da9db0*  mpBehaviorData;                 // +0xb4c
+};
+struct SpatialList_da9db0 {
+    SP::cSpatialObject** mpBegin;
+    SP::cSpatialObject** mpEnd;
+};
+
+float __cdecl FUN_00da9db0(cSPCreatureCitizen* c, double time, u32 flags, u32 flagsHigh, void* stimuli, void* result,
+                           const DeciderState_da9db0* state)
 {
-  char bIsActive = (*(char(__thiscall**)(void*))(*(void***)p[0x30] + 0x48 / 4))((void*)p[0x30]);
-  if ((bIsActive == 0) && ((nFlags & 0x300) != 0)) return 0.0f;
-  if (*(int*)(in20 + 0xd) == -1) return 0.0f;
-  u32 nNextIndex = *(int*)(in20 + 0x2d) + 1;
-  if (nNextIndex >= 6) return 0.0f;
+    PosObj* loco = (PosObj*)&c->mSubC0;
+    if (!loco->v48() && (flags & 0x300) != 0)
+        return 0.0f;
 
-  int pTree = p[0x2d3];
-  int nScratch = nNextIndex * 0xac;
-  double dLastTime = *(double*)(nScratch + 0x1f0 + pTree);
-  char bFlag58 = (*(char(__thiscall**)(void*))(*(void***)p[0x30] + 0x58 / 4))((void*)p[0x30]);
-  if (bFlag58 != 0 &&
-      !(*(int*)(nScratch + 0x1e0 + pTree) == *(int*)(p[0x2d3] + 0x1d0) && 10.0 < dTime - dLastTime)) {
-    return 0.0f;
-  }
+    if (state->ActiveIdx != 0xffffffff) {
+        const unsigned int depth = state->Depth + 1;
+        if (depth < 6) {
+            Citizen_da9db0* self = (Citizen_da9db0*)c;
+            const nSPBehaviorTree::decider_memory_block& block = self->mpBehaviorData->mMemory.Blocks[depth];
+            double elapsed = time - block.StartTime;
+            if (((SP::cSpatialObject*)loco)->GetIsPlayerOwned() &&
+                !(block.DeciderID == self->mpBehaviorData->mMemory.CurrentDeciderID && elapsed > 10.0))
+                return 0.0f;
 
-  FUN_00b3d2c0();
-  int iVarBase = ((TFI)(*(void***)p)[0x4c / 4])((void*)p);
-  int* ppEnd = (int*)FUN_00c420d0();
-  int* ppCur = (int*)*ppEnd;
-  ppEnd = (int*)ppEnd[1];
-  if (ppCur != ppEnd) {
-    do {
-      int* pCitizen;
-      if ((void*)*ppCur != 0 &&
-          (pCitizen = (int*)((TFVU)(*(void***)(void*)*ppCur)[0xb8 / 4])((void*)*ppCur, 0x4f176642),
-           pCitizen != 0) &&
-          ((nScratch = ((TFI)(*(void***)pCitizen)[0x4c / 4])((void*)pCitizen), nScratch == iVarBase) ||
-           (nScratch = FUN_00d00a70((void*)iVarBase, (void*)nScratch, 1), 2 < nScratch))) {
-        int iVar4b = (int)FUN_00bc96a0((void*)(pCitizen[0x2d3] + 8), 0, 0x80);
-        if (iVar4b != 0) {
-          void* pStimBlock = FUN_00d999d0((void*)iVar4b);
-          int* piVar7b = (int*)FUN_00d994c0(pStimBlock);
-          if (piVar7b == 0 ||
-              ((TFI)(*(void***)piVar7b)[0x4c / 4])((void*)piVar7b) != iVarBase) {
-            FUN_00bc97f0(0, 0x80, *(void**)(iVar4b + 8), *(void**)(iVar4b + 0x2c));
-            break;
-          }
+            RelBook* relations = (RelBook*)FUN_00b3d2c0();
+            const int empire = self->v4c();
+            SpatialList_da9db0* nearby = (SpatialList_da9db0*)loco->FUN_00c420d0();
+            SP::cSpatialObject** it = nearby->mpBegin;
+            SP::cSpatialObject** end = nearby->mpEnd;
+            if (it == end)
+                return 0.0f;
+            do {
+                if (*it != 0) {
+                    Citizen_da9db0* other = (Citizen_da9db0*)(*it)->AsInterface(EA::COM::InterfaceId(0x4f176642));
+                    if (other != 0) {
+                        int otherEmpire = other->v4c();
+                        if (otherEmpire == empire || relations->GetRelLevel(empire, otherEmpire, 1) >= 3) {
+                            AnimPlayRes_s00da_a530* stimulus = other->mpBehaviorData->mStimuli.Play(0, 0x80);
+                            if (stimulus != 0) {
+                                Crt* target = (Crt*)FireTarget((cSPCreatureBase*)FUN_00d999d0((void*)stimulus));
+                                if (target == 0 || target->v4c() != empire) {
+                                    self->mpBehaviorData->mStimuli.PlayWith(
+                                        0, 0x80, stimulus->mF08.f,
+                                        ((nSPBehaviorTree::behavior_stimuli::stimulus*)stimulus)->Interface.get());
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            } while (++it != end);
         }
-      }
-      ppCur = ppCur + 1;
-      if (ppCur == ppEnd) return 0.0f;
-    } while (1);
-  }
-  return 0.0f;
+    }
+    return 0.0f;
 }
 
 // @ 0x00da9f40
@@ -9835,26 +9856,23 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, void
     return true;
 }
 
+template <typename T> static inline void ReleaseRef(T*& pRef)
+{
+    T* const pOld = pRef;
+    if (pOld)
+    {
+        pRef = 0;
+        pOld->r04();
+    }
+}
+
 // @ 0x00dac580
 void C580::FUN_00dac580()
 {
-    C580Obj* o = mp14;
-    if (o != 0)
-    {
-        C580Ref* p = o->mp120;
-        if (p == m04 && p != 0)
-        {
-            o->mp120 = 0;
-            p->r04();
-        }
-    }
-
-    C580Obj* o2 = mp14;
-    if (o2 != 0)
-    {
-        mp14 = 0;
-        ((C580Ref*)o2)->r04();
-    }
+    C580Obj* const o = mp14;
+    if (o && o->mp120 == m04)
+        ReleaseRef(o->mp120);
+    ReleaseRef(mp14);
 }
 
 // @ 0x00dac5d0
@@ -12157,6 +12175,7 @@ bool EatState_s00db_0e30::FUN_00db0e30(char probe)
     return mHolder14.mp != 0;
 }
 
+static inline void ResetRef(IRef_s00db_0e30*& ref) { IRef_s00db_0e30* old = ref; if (old) { ref = 0; old->Release(); } }
 // @ 0x00db1030
 char EatState_s00db_0e30::FUN_00db1030()
 {
@@ -12164,23 +12183,13 @@ char EatState_s00db_0e30::FUN_00db1030()
     if (st->mSpot != -1) {
         ((SpotOwner_s00db_0e30*)st->mHolder18.mp)->FindSpot(0xd, st->mSpot);
         st->mSpot = -1;
-        _ReadWriteBarrier();
-        IRef_s00db_0e30* h = st->mHolder18.mp;
-        if (h != 0) {
-            st->mHolder18.mp = 0;
-            h->Release();
-        }
+        ResetRef(st->mHolder18.mp);
     }
 
     Target_s00db_0e30* tgt = (Target_s00db_0e30*)st->mHolder14.mp;
-    if (tgt != 0) {
-        IRef_s00db_0e30* o = tgt->mpOwner;
-        if (o == st->mOwner && o != 0) {
-            tgt->mpOwner = 0;
-            o->Release();
-        }
-    }
-    ReleaseSlot_s00db_0e30(&st->mHolder14);
+    if (tgt && tgt->mpOwner == st->mOwner)
+        ResetRef(tgt->mpOwner);
+    ResetRef(st->mHolder14.mp);
 
     if (st->FUN_00db0e30(1)) {
         st->mPhase = 1;
@@ -12623,65 +12632,85 @@ struct IdlePlayResult {
     int  mAnimB;                                                 // +0x18
 };
 
-// @ 0x00db2060
-char FUN_00db2060(void *pCreature, TaskCtx *pCtx)
-{
-    void *pAnimMgr = ((CreatureAnimView *)pCreature)->mpAnimOwner + 8;
-    IdlePlayResult *pPlay = (IdlePlayResult *)PlayIdleAnimation(pAnimMgr, 0x10000, 0);
-    if (pPlay == 0)
-        return 0;
+extern const float g_13ec4b4;                                    // 0x013ec4b4  0.9
+// SP::tNavigationGoal with the fields of its default constructor; the path buffer goes with it.
+struct DefaultMoveGoal_db2060 {
+    SP::tNavigationWaypoint* mpPathBegin;                        // +0x00
+    SP::tNavigationWaypoint* mpPathEnd;                          // +0x04
+    SP::tNavigationWaypoint* mpPathCapacity;                     // +0x08
+    u32         mPathAllocator[2];                               // +0x0c
+    float       mDestinationX;                                   // +0x14
+    float       mDestinationY;                                   // +0x18
+    float       mDestinationZ;                                   // +0x1c
+    float       mStopDistance;                                   // +0x20
+    u32         mWaypointType;                                   // +0x24
+    float       mTriangle[9];                                    // +0x28
+    u8          mWaypointFlags;                                  // +0x4c
+    float       mFacingX;                                        // +0x50
+    float       mFacingY;                                        // +0x54
+    float       mFacingZ;                                        // +0x58
+    u32         mMovementMode;                                   // +0x5c
+    float       mAcceptableStopDistance;                         // +0x60
+    float       mStopFacing;                                     // +0x64
+    float       mCachedDistanceToGoal;                           // +0x68
+    float       mNoProgressTime;                                 // +0x6c
+    u32         mMovementFlags;                                  // +0x70
 
-    char isVariantA = (pPlay->mKind == 1);
-    pCtx->mFlag1c = isVariantA;
-    u32 animA = pPlay->mAnimA;
-    pCtx->mState = animA;
-    pCtx->mState = pPlay->mAnimB;
-
-    u32 chosen;
-    if (isVariantA != 0) {
-        InterruptAnimation(pCreature, animA, 0xffffffff, 0);
-        chosen = pPlay->mAnimB;
-    } else {
-        chosen = 0x2481e14;
+    DefaultMoveGoal_db2060()
+    {
+        mpPathBegin = 0;
+        mpPathEnd = 0;
+        mpPathCapacity = 0;
+        mDestinationX = k169f3b8;
+        mDestinationY = k169f3bc;
+        mDestinationZ = k169f3c0;
+        mStopDistance = g_1485720;
+        mWaypointType = 0;
+        mWaypointFlags = 0;
+        mFacingX = 0.0f;
+        mFacingY = 0.0f;
+        mFacingZ = 0.0f;
+        mMovementMode = 0;
+        mAcceptableStopDistance = kTwo;
+        mStopFacing = g_13ec4b4;
+        mCachedDistanceToGoal = g_147c218;
+        mNoProgressTime = 0.0f;
+        mMovementFlags = 0;
     }
-    PlayAnimation(pCreature, chosen, 1, 0xffffffff);
+    ~DefaultMoveGoal_db2060()
+    {
+        if (mpPathBegin != 0 && ((int*)mpPathBegin)[-1] != 0)
+            operator delete[](mpPathBegin);
+    }
+};
+struct Locomotive_db2060 : SP::cSpatialObject {                  // the locomotive part as far as its goal slot goes
+    virtual void vc4(), vc8(), vcc(), vd0(), vd4(), vd8();
+    virtual void SetNavigationGoal(const DefaultMoveGoal_db2060& goal);  // +0xdc
+};
+struct IdleAnimState_db2060 {
+    u32  mStartAnim;                                             // +0x00
+    u32  mLoopAnim;                                              // +0x04
+    bool mbHasStartAnim;                                         // +0x08
+};
 
-    char buf[0x74];
-    *(float *)(buf + 0x54) = *(float *)0x0169f3b8;
-    *(float *)(buf + 0x58) = *(float *)0x0169f3bc;
-    *(float *)(buf + 0x5c) = *(float *)0x0169f3c0;
-    *(float *)(buf + 0x60) = 1.0f;
-    *(float *)(buf + 0x24) = *(float *)0x0169f414;
-    *(float *)(buf + 0x28) = *(float *)0x0169f418;
-    *(float *)(buf + 0x2c) = *(float *)0x0169f41c;
-    *(float *)(buf + 0x30) = *(float *)0x0169f420;
-    *(float *)(buf + 0x34) = *(float *)0x0169f424;
-    *(float *)(buf + 0x38) = *(float *)0x0169f428;
-    *(float *)(buf + 0x10) = *(float *)0x1470f1c;
-    *(float *)(buf + 0x6c) = *(float *)0x13ec4b4;
-    *(float *)(buf + 0x40) = *(float *)0x0169f42c;
-    *(float *)(buf + 0x44) = *(float *)0x0169f430;
-    *(float *)(buf + 0x48) = *(float *)0x0169f434;
-    *(u32 *)(buf + 0x0c) = 0;
-    *(u32 *)(buf + 0x14) = 0;
-    *(u32 *)(buf + 0x18) = 0;
-    *(u32 *)(buf + 0x34) = 0;
-    buf[0x5c] = 0;
-    *(float *)(buf + 0x60) = 0.0f;
-    *(float *)(buf + 0x64) = 0.0f;
-    *(float *)(buf + 0x68) = 0.0f;
-    *(u32 *)(buf + 0x6c) = 0;
-    *(float *)(buf + 0x78) = *(float *)0x147c218;
-    *(float *)(buf + 0x7c) = 0.0f;
-    *(u32 *)(buf + 0x80) = 0;
-
-    void *pSys = VS((char *)pCreature + 0xc0, 0xdc);
-    ((F1p)pSys)((char *)pCreature + 0xc0, buf);
-
-    void *pArr = *(void **)(buf + 0x0c);
-    if (pArr != 0 && *(int *)((char *)pArr - 4) != 0)
-        operator delete[](pArr);
-    return 1;
+// @ 0x00db2060
+bool FUN_00db2060(cSPCreatureCitizen* c, double time, u32 flags, u32 flagsHigh, IdleAnimState_db2060* state)
+{
+    AnimPlayRes_s00da_a530* stimulus = ((StimuliMgr*)&c->mpBTree->mStimuli)->Play(0, 0x10000);
+    if (stimulus != 0) {
+        state->mbHasStartAnim = stimulus->mF0c.u == 1;
+        state->mStartAnim = stimulus->mF14.u;
+        state->mLoopAnim = stimulus->mF18.u;
+        if (state->mbHasStartAnim) {
+            c->InterruptAnimation(state->mStartAnim, -1, 0);
+            c->PlayAnimation(state->mLoopAnim, 1, -1);
+        } else {
+            c->PlayAnimation(0x2481e14, 1, -1);
+        }
+        ((Locomotive_db2060*)&c->mSubC0)->SetNavigationGoal(DefaultMoveGoal_db2060());
+        return true;
+    }
+    return false;
 }
 
 struct TaskOwnerView {
@@ -13170,8 +13199,7 @@ char FUN_00db2f10(void *pObj, u32 a2, u32 a3, u32 a4, u32 a5, TaskCtx *pCtx)
     pCtx->mpRefA = 0;
     pCtx->mpRefB = 0;
 
-    int result = ((F1i_r)VS(pObj, 0xb4))(pObj, key);
-    return result ? 1 : 0;
+    return ((CC*)pObj)->base.Slot45(pCtx->mState) != 0 ? 1 : 0;
 }
 
 // @ 0x00db2fa0
@@ -13708,55 +13736,59 @@ bool cSocialActionHost::CheckSocialTarget(cSocialTarget* pTarget)
     return false;
 }
 
-// @ 0x00db4050
-bool cSocialActionHost::ResolveTarget(cActionState* pState)
-{
-    if (pState != nullptr) {
-        pState->mnLoopCount = 0;
-        pState->mnEffectId = 0;
-        *(uint32_t*)((uint8_t*)pState + 0x18) = 0;
-        *(uint32_t*)((uint8_t*)pState + 0x1c) = 0;
-    }
-
-    cGameNounManager* pNouns = (cGameNounManager*)GetSocialQueryManager();
-    if (pNouns == nullptr || *(uint32_t*)pNouns != 0x16)
-        return false;
-
-    int16_t nKind = *(int16_t*)((uint8_t*)pNouns + 0x4b);
-    uint32_t* pKey;
-    if (nKind == 10 || nKind == 0x10) {
-        if ((*(uint8_t*)((uint8_t*)pNouns + 0x49) & 0x30) == 0)
-            pKey = (uint32_t*)(nKind != 0 ? ((uint8_t*)pNouns + 0x39) : 0);
-        else
-            pKey = *(uint32_t**)((uint8_t*)pNouns + 0x39);
-    } else {
-        pKey = (uint32_t*)&gEmptySocialTarget[0];
-    }
-
-    uint32_t nKey = *pKey;
-    pState->mpTarget = (void*)(intptr_t)nKey;
-    pState->mnState = 0;
-    pState->mnAnimation = 0;
-    *(uint8_t*)((uint8_t*)pState + 0x14) = 0;
-
-    void* pObject = mpTarget;
-    (void)pObject;
-    void* pFound = nullptr;
-    (void)pFound;
-    return pState->mnLoopCount != 0;
-}
-
 struct SocialTargetRef {             // refcounted target: slot 0 is the deleting destructor
     virtual void Destroy(uint32_t flags);
     int mnRefCount;                   // +0x04
 };
 
-struct cSocialTargetState {
-    uint8_t mPad00[0x0c];                       // 0x00
-    SocialTargetRef* mpTarget;                  // 0x0c
-    uint8_t mPad10[0x04];                       // 0x10
-    void* mpBlock;                              // 0x14 (array block, element count stored just before it)
+struct SocialTargetRefPtr {          // counted reference to a social target
+    SocialTargetRefPtr() : mpObject(0) {}
+    SocialTargetRefPtr& operator=(SocialTargetRef* pTarget);   // 0x00572680
+    SocialTargetRef* mpObject;
 };
+
+struct cSocialTargetState {
+    cSocialTargetState();
+    uint32_t mnTargetKey;                       // 0x00
+    int mnPhase;                                // 0x04
+    int mnAnimation;                            // 0x08
+    SocialTargetRefPtr mpTarget;                // 0x0c
+    bool mbPlaced;                              // 0x10
+    void* mpBlock;                              // 0x14 (array block, element count stored just before it)
+    void* mpBlockEnd;                           // 0x18
+    void* mpBlockCapacity;                      // 0x1c
+};
+inline cSocialTargetState::cSocialTargetState() : mpBlock(0), mpBlockEnd(0), mpBlockCapacity(0) {}
+
+// @ 0x00db4050
+bool ResolveSocialTargetState(CC* pHost, uint32_t, uint32_t, uint32_t, uint32_t, cSocialTargetState* pState)
+{
+    new (pState) cSocialTargetState;
+
+    void* pOrder = (*(OrderSource**)((char*)pHost + 0xb4c))->GetOrder();
+    if (pOrder == 0 || *(int*)pOrder != 0x16)
+        return false;
+
+    // the order's third user-data Variant (+0x39) is the key
+    const EA::Variant& userData = *(const EA::Variant*)((char*)pOrder + 0x39);
+    const uint16_t typeId = userData.mTypeId;
+    const void* pKey;
+    if (typeId == 0xa || typeId == 0x10) {
+        if (userData.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+            pKey = userData.mPointer.mpData;
+        else
+            pKey = typeId ? &userData : 0;
+    } else {
+        pKey = &SP::g_15d1164;
+    }
+
+    pState->mnTargetKey = *(const uint32_t*)pKey;
+    pState->mnPhase = 0;
+    pState->mnAnimation = 0;
+    pState->mbPlaced = false;
+    pState->mpTarget = (SocialTargetRef*)pHost->base.Slot45(pState->mnTargetKey);
+    return pState->mpTarget.mpObject != 0;
+}
 
 // @ 0x00db40f0
 void ReleaseSocialTargetState(void*, void*, void*, void*, void*, cSocialTargetState* pState)
@@ -13771,7 +13803,7 @@ void ReleaseSocialTargetState(void*, void*, void*, void*, void*, cSocialTargetSt
             operator delete[](pBlock);
     }
 
-    SocialTargetRef* pTarget = pState->mpTarget;
+    SocialTargetRef* pTarget = pState->mpTarget.mpObject;
     if (pTarget == nullptr)
         return;
     int nRefs = pTarget->mnRefCount;

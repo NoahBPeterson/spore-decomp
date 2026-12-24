@@ -104,7 +104,9 @@ extern cRandom gMathRandom;                      // 0x01601760
 class cSPUIMeterBaseA {
 public:
     virtual void V00();                                 // +0x00
-    PV8                                                 // 0x04 .. 0x20
+    PV4 PV2                                             // 0x04 .. 0x18
+    virtual void Show();                                // +0x1c (the loyalty meter's is 0x00e07950)
+    virtual void Hide();                                // +0x20 (the loyalty meter's is 0x00e07990)
     ~cSPUIMeterBaseA() {}
 };
 class cSPUIMeterBaseB {
@@ -162,8 +164,8 @@ public:
 class cWindowManager {
 public:
     virtual void W00();                          // +0x00
-    PV16 PV8 PV4 PV2 PV2 PV8 PV4 PV2 PV PV16 PV8 PV4 PV2 PV2      // 0x04 .. 0x80
-    virtual bool IsModalOpen();                  // +0x84
+    PV16 PV16                                    // 0x04 .. 0x80
+    virtual int IsModalOpen();                   // +0x84 (retail tests all of eax)
 };
 cMissionPanel* __cdecl MissionPanel();   // 0x00b3d3f0
 class cTriggerManager {
@@ -171,7 +173,6 @@ public:
     bool IsBlocking();                           // 0x00ac80f0
 };
 cTriggerManager* __cdecl GetTriggerMgr();        // 0x00b3d4d0
-uint32_t __cdecl GetCurrentGameModeId();         // 0x00b5b800
 class cSPUILoyaltyMeter : public cSPUIMeter {
 public:
     cSPUILoyaltyMeter* AsInterface(uint32_t nIID);              // 0x00e066a0
@@ -661,7 +662,8 @@ void cSPUIMeter::UpdateFromSource()
     if (!pSource->GetRange(m_bRangeType, afRange))
         return;
 
-    IWindow* pWindow = (IWindow*)mLayout->FindWindowByID(m_nRootID, true);
+    ::cSPUILayout* pLayout = mLayout;
+    IWindow* pWindow = (IWindow*)pLayout->FindWindowByID(m_nRootID, true);
     if (pWindow == nullptr)
         return;
 
@@ -722,27 +724,32 @@ cSPUILoyaltyMeter::~cSPUILoyaltyMeter()
 void cSPUILoyaltyMeter::Update(int32_t nDelta, void* pMessage)
 {
     if (((cCivMessage*)pMessage)->m_nType == 0xc && m_nStart >= m_nNext) {
-        ILink* pLink = m_pLinkA != nullptr ? m_pLinkA : m_pLinkB;
+        ILink* pLink;
+        if (m_pLinkA != nullptr) {
+            _ReadWriteBarrier();
+            pLink = m_pLinkA;
+        } else
+            pLink = m_pLinkB;
         if (pLink != nullptr) {
             cLinkObject* pObject = (cLinkObject*)pLink->GetObject(kMeterObjectKey);
             if (pObject != nullptr) {
-                bool bShow = pObject->IsAvailable()
+                bool bBlocked = pObject->IsAvailable()
                     || CommManager()->IsActive()
                     || MissionPanel()->ShouldShow(0)
                     || ((cWindowManager*)SP::WindowManager())->IsModalOpen()
                     || GetTriggerMgr()->IsBlocking()
-                    || GetCurrentGameModeId() == kModeCivA;
-                if (!bShow) {
-                    bShow = GetCurrentGameModeId() == kModeCivB
+                    || SP::GetCurrentGameMode() == kModeCivA;
+                if (!bBlocked) {
+                    bBlocked = SP::GetCurrentGameMode() == kModeCivB
                         && cCivModeStrategy::Get() != nullptr
                         && cCivModeStrategy::Get()->GetState() != nullptr
                         && cCivModeStrategy::Get()->GetState()->m_pCity != nullptr
                         && cCivModeStrategy::Get()->GetState()->m_pCity->IsCityBlocked();
                 }
-                if (bShow)
-                    OnLayoutChanged();
+                if (!bBlocked)
+                    Show();
                 else
-                    OnValueChanged();
+                    Hide();
             }
         }
     }

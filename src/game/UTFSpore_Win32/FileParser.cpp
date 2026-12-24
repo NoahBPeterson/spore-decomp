@@ -11,6 +11,8 @@ extern "C" void _ReadWriteBarrier(void);
 #include "EA/ArgScript/cIParser.h"
 #include "eastl/allocator.h"
 #include "eastl/string.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 struct FPWatcherObj_s0092_f5d0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     void SetOwner(int, int);  // 0x0092f5d0
 };
@@ -21,7 +23,6 @@ void* __cdecl FPStrCopy(void* dst, const void* src, unsigned n); // 0x011e0744
 extern "C" void* __cdecl memset(void*, int, unsigned);
 extern "C" unsigned __int64 __rdtsc(void);
 extern char gEmptyString[]; // 0x01667bac
-extern "C" void* __cdecl Messaging_GetServer();
 void __cdecl operator delete[](void*) throw();
 
 typedef unsigned int   uint32;
@@ -119,7 +120,7 @@ struct FileWatcher {
     ThreadRef      m_thread;       // +0x220
     HANDLE         m_hFile;        // +0x224
     OVERLAPPED_    m_ov;           // +0x228
-    bool           m_bRunning;     // +0x23c
+    volatile bool  m_bRunning;     // +0x23c
 
     FileWatcher* Construct();                                    // 0x0092f960
     bool         SetFlags(uint32_t f);                           // 0x0092fa90
@@ -359,7 +360,7 @@ bool FileParserRegistration::Init()
 {
     if (!initialized) {
         initialized = true;
-        FileParserMessageServer* server = (FileParserMessageServer*)Messaging_GetServer();
+        FileParserMessageServer* server = (FileParserMessageServer*)EA::Messaging::GetServer();
         if (server)
             server->RegisterHandler(this, 0x6f41f272);
         return true;
@@ -512,7 +513,7 @@ bool __fastcall FileParser_ParseFiles(cFileParser* self)
             t->mnStartTime = 0;
             t->mnTotalElapsedTime = 0;
         }
-        EA::Messaging::Server* server = (EA::Messaging::Server*)Messaging_GetServer();
+        EA::Messaging::Server* server = (EA::Messaging::Server*)EA::Messaging::GetServer();
         if (server) {
             ParseFilesMessage msg;
             msg.mpParser = self->mParser.mp;
@@ -1359,17 +1360,18 @@ void FileWatcher::Worker(uint32_t bWatchSubtree)
 void FileWatcher::Watch(uint32_t mode, const unsigned short* path)
 {
     uint32_t share = m_shareMode;
+    bool once = (share >> 1) & 1;
     m_hChange = FindFirstChangeNotificationW(path, share & 1, mode);
     if (m_hChange == (HANDLE)-1) return;
-    uint32_t recurse = (share >> 1) & 1;
-    while (m_bRunning && WaitForMultipleObjects(2, &m_hChange, 0, 0xffffffff) == 0) {
+    while (m_bRunning) {
+        DWORD r = WaitForMultipleObjects(2, &m_hChange, 0, 0xffffffff);
+        if (!m_bRunning || r != 0) break;
         if (m_callback) {
             ((void(__cdecl*)(FileWatcher*, const unsigned short*, int, uint32_t, void*))m_callback)
                 (this, m_path, 0, m_flags, m_callbackData);
         }
-        if (recurse != 0) break;
+        if (once) break;
         if (!FindNextChangeNotification(m_hChange)) break;
-        if (!m_bRunning) break;
     }
     FindCloseChangeNotification(m_hChange);
 }
@@ -1507,3 +1509,6 @@ FileWatcher* FileWatcher::DestroyScalar(unsigned char flags)
     if (flags & 1) operator delete(this);
     return this;
 }
+
+// @ 0x01217570 __unwindfunclet$?FileParser_AddFilePath@@YIXPAHHPADH@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00840420)

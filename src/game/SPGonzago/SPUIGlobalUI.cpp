@@ -9,6 +9,7 @@ extern "C" char g_147f16c[];
 extern "C" char g_147f17c[];
 extern "C" char g_147f198[];
 
+#include <math.h>
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/SPUISpaceFuncs.h"
 #include "EA/Stopwatch.h"
@@ -16,6 +17,7 @@ extern "C" char g_147f198[];
 #include "SP/GameMode.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "EA/Messaging/Server.h"
 #include "SP/cString.h"
 #include "cSPUILayoutManager.h"
 #include "cSPUILayout.h"
@@ -29,6 +31,8 @@ extern "C" char g_147f198[];
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/cUIHints.h"
 #include "SP/cGameTimeManager.h"
+#include "Spui/SPUIHelpers.h"
+namespace SP { void * TribeModeStrategy(); }
 extern "C" unsigned char FUN_00e09540();  // 0x00e09540
 extern "C" unsigned char FUN_00dd1230();  // 0x00dd1230
 struct S_005725a0 {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
@@ -82,11 +86,9 @@ char FUN_00e00ac0_impl();  // 0x00e00ac0
 class cEffectsManager;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" void  __cdecl SPUIHelpers_BeginModal(void* window, int a, int b); // 0x8099a0
 extern "C" void* __cdecl SP_GetUniverseContext();                // 0x1021080
 extern "C" void* __cdecl SP_GetActivePlanet();                   // 0x1021260
 extern "C" void* __cdecl CivModeStrategy() throw(...);                // 0xcf74c0
-extern "C" void* __cdecl TribeModeStrategy() throw(...);         // 0xcd40b0
 extern "C" void* __cdecl SpaceGameGet() throw(...);                      // 0x1002bd0
 extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                         // 0x9512c0
 extern "C" void* __cdecl FUN_00835cc0(void*);                    // 0x835cc0 tooltip ctor
@@ -423,7 +425,6 @@ void*     FUN_0080fee0();                              // 0x0080fee0  MultiHeapO
 void*     FUN_0067cac0();                              // 0x0067cac0  (returns cUIHints*)
 void*     FUN_0067cae0();                              // 0x0067cae0
 extern "C" void*     CivModeStrategy() throw(...);                              // 0x00cf74c0  cCivModeStrategy::Get
-extern "C" void*     TribeModeStrategy() throw(...);                              // 0x00cd40b0  cTribeModeStrategy::Instance
 extern "C" void*     SpaceGameGet() throw(...);                              // 0x01002bd0  SpaceGameGet
 extern "C" void* __stdcall OnlineSystem(int a) throw(...);                   // 0x0067de90
 void* __stdcall FUN_00b3d3e0(int a, int b, int c, int d, int e, int f); // 0x00b3d3e0 EventLog
@@ -519,7 +520,7 @@ public:
     void  FUN_00e02900();
     void  FUN_00e02950();
     void  FUN_00e02a20();
-    char  FUN_00e02af0();
+    bool  FUN_00e02af0();
     void  FUN_00e02e10();
     void  FUN_00e02e80();
     char  FUN_00e02f00(int a, void* msg);
@@ -601,6 +602,12 @@ struct BanVec {
     BanEntry* __thiscall EraseLast(BanEntry* pos);                    // 0x00e03c30
     BanEntry* __thiscall Insert(BanEntry* pos, const BanEntry& val);  // 0x00e03ca0
     void      __thiscall DestroyRange(BanEntry* first, BanEntry* last); // 0x00e02c60
+    void push_back(const BanEntry& value) {
+        if (mpEnd < mpCap)
+            ::new ((void*)mpEnd++) BanEntry(value);
+        else
+            Insert(mpEnd, value);
+    }
 };
 struct BanTranslator {
     void*    mpVtbl;     // +0x00
@@ -735,7 +742,7 @@ float g_16a18d8;
 void* sWinProcInstance;
 void* g_15a4878;
 int g_15a4848, g_15a483c;
-struct OptObj { void* Ctor(); void Dtor(); void* DelDtor(unsigned int flags); void Reset(); };
+struct OptObj { void Dtor(); void* DelDtor(unsigned int flags); void Reset(); };
 struct OptLayout {
     uint8_t pad00[0x14];
     void*   mWin14;      // +0x14
@@ -785,10 +792,6 @@ struct SPUILayout {
 };
 struct RefObj1 { virtual void v0(); virtual void Release(); };                 // Release = vtable+4
 struct RefObj2 { virtual void v0(); virtual void v1(); virtual void Release(); }; // Release = vtable+8
-struct CStringObj {
-    void FUN_006b5770(uint32_t tableId, uint32_t instanceId, const wchar_t* fallback);
-    void FUN_006b5240();
-};                                    // cString ctor/dtor
 struct DirectPropListObj { void FUN_006a17e0(unsigned int key, int value); };   // SetBoolProperty (thiscall)
 struct GameTimeMgrObj { void FUN_00b32280(void* arg); };                        // TogglePauseGate (thiscall)
 struct GUIRootObj {
@@ -826,7 +829,7 @@ bool IsGameModeAllowed()
         (SP::GetCurrentGameMode() != SP::kSpaceMode ||
          FUN_01021080_s00e0_0760() == 1 || FUN_01021080_s00e0_0760() == 2) &&
         (SP::GetCurrentGameMode() != SP::kTribeMode ||
-         !((TC*)TribeModeStrategy())->F_00cd44a0()) &&
+         !((TC*)SP::TribeModeStrategy())->F_00cd44a0()) &&
         (SP::GetCurrentGameMode() != 0x1654c10 ||
          ((GlobalState*)g_16c7aa4)->mFieldCC == 1);
     if (allowed)
@@ -947,10 +950,11 @@ void NetObj::FUN_00e00db0(float dt)
     }
     float delta = t - f20;
     f20 = t;
-    f1c = f1c - g_16a18d8 * delta * 0.5f;
+    float& angle = f1c;
+    angle -= g_16a18d8 * delta * 0.5f;
     SetWindowRotation((UIWindowInterface*)p30, (F4 const*)&f10);
     if (f20 > f24) {
-        if (cos(f1c) > 0.98f) {
+        if (cosf(f1c) > 0.98f) {
             mbActive = 0;
             ((VFnVV)VSLOT(p2c, 0x104))(p2c, this);
         }
@@ -967,26 +971,40 @@ char NetObj::FUN_00e00e90(uint32_t msg, void* arg)
     return 0;
 }
 
+// The global options object (sizeof 0x58): two interface bases, the window references and the two tooltip texts.
+struct OptionsHandlerBase {
+    void* mpHandlerVtable;
+    OptionsHandlerBase() { mpHandlerVtable = g_13ec458; }
+};
+struct OptionsRefCountBase {
+    int mRefCount;
+    OptionsRefCountBase() : mRefCount(0) {}
+};
+struct OptionsUnknownBase {
+    void* mpVtable;
+};
+struct OptionsBase : public OptionsUnknownBase, public OptionsHandlerBase, public OptionsRefCountBase {
+    OptionsBase() { mpVtable = g_147f17c; mpHandlerVtable = g_147f16c; }
+};
+struct OptionsWindows : public OptionsBase {
+    int mField0c;                               // +0x0c (not set here)
+    EA::AutoRefCount<RefObj2> mpLayout;         // +0x10
+    EA::AutoRefCount<RefObj1> mpWin14;          // +0x14
+    EA::AutoRefCount<RefObj1> mpWin18;          // +0x18
+    EA::AutoRefCount<RefObj1> mpWin1c;          // +0x1c
+    EA::AutoRefCount<RefObj1> mpWin20;          // +0x20
+    EA::AutoRefCount<RefObj1> mpWin24;          // +0x24
+    SP::cString mSaveOnPlanetText;              // +0x28
+    EA::AutoRefCount<RefObj1> mpWin3c;          // +0x3c
+    SP::cString mSaveInTutorialText;            // +0x40
+    EA::AutoRefCount<RefObj1> mpWin54;          // +0x54
+    OptionsWindows();
+};
 // @ 0x00e00ec0
-void* OptObj::Ctor()
+OptionsWindows::OptionsWindows()
+    : mSaveOnPlanetText(0x2db6dad3, 0x657c8d4, L"Must leave planet to save"),
+      mSaveInTutorialText(0xb7b7acea, 0x6722c20, L"Can not save during tutorial")
 {
-    void* self = this;
-    *(void**)((char*)self + 4) = (void*)g_13ec458;
-    *(void**)((char*)self + 8) = 0;
-    _ReadWriteBarrier();
-    *(void**)self = (void*)g_147f17c;
-    *(void**)((char*)self + 4) = (void*)g_147f16c;
-    *(void**)((char*)self + 0x10) = 0;
-    *(void**)((char*)self + 0x14) = 0;
-    *(void**)((char*)self + 0x18) = 0;
-    *(void**)((char*)self + 0x1c) = 0;
-    *(void**)((char*)self + 0x20) = 0;
-    *(void**)((char*)self + 0x24) = 0;
-    ((CStringObj*)((char*)self + 0x28))->FUN_006b5770(0x2db6dad3, 0x657c8d4, L"Must leave planet to save");
-    *(void**)((char*)self + 0x3c) = 0;
-    ((CStringObj*)((char*)self + 0x40))->FUN_006b5770(0xb7b7acea, 0x6722c20, L"Can not save during tutorial");
-    *(void**)((char*)self + 0x54) = 0;
-    return self;
 }
 
 // @ 0x00e00f40
@@ -998,10 +1016,10 @@ void OptObj::Dtor()
     _ReadWriteBarrier();
     void* p54 = *(void**)((char*)self + 0x54);
     if (p54 != 0) ((RefObj1*)p54)->Release();
-    ((CStringObj*)((char*)self + 0x40))->FUN_006b5240();
+    ((SP::cString*)((char*)self + 0x40))->~cString();
     void* p3c = *(void**)((char*)self + 0x3c);
     if (p3c != 0) ((RefObj1*)p3c)->Release();
-    ((CStringObj*)((char*)self + 0x28))->FUN_006b5240();
+    ((SP::cString*)((char*)self + 0x28))->~cString();
     void* p24 = *(void**)((char*)self + 0x24);
     if (p24 != 0) ((RefObj1*)p24)->Release();
     void* p20 = *(void**)((char*)self + 0x20);
@@ -1088,39 +1106,55 @@ struct StopwatchObj {
     float    mfCyclesToUnitsCoefficient;        // +0x14
 };
 
-// @ 0x00e010c0
-void* WinObj::Ctor(void* arg)
-{
-    void* self = this;
-    *(void**)((char*)self + 4) = (void*)0x13eb384;
-    *(void**)((char*)self + 8) = (void*)0x13ec458;
-    *(void**)((char*)self + 0xc) = 0;
-    *(void**)self = (void*)0x147f1c8;
-    *(void**)((char*)self + 4) = (void*)0x147f1b8;
-    *(void**)((char*)self + 8) = (void*)0x147f1a8;
-    *(void**)((char*)self + 0x10) = 0;
-    *(void**)((char*)self + 0x14) = 0;
-    *(void**)((char*)self + 0x18) = 0;
-    *(void**)((char*)self + 0x1c) = 0;
-    *(void**)((char*)self + 0x20) = 0;
-    *(void**)((char*)self + 0x24) = 0;
-    ((StopwatchObj*)((char*)self + 0x28))->FUN_0093a560(0, 0);
-    ((StopwatchObj*)((char*)self + 0x40))->FUN_0093a560(0, 0);
-    *(void**)((char*)self + 0x58) = 0;
-    *(void**)((char*)self + 0x5c) = arg;
-    g_15a487c = self;
-    ((StopwatchObj*)((char*)self + 0x28))->FUN_0093a1a0(4);
-    ((StopwatchObj*)((char*)self + 0x40))->FUN_0093a1a0(4);
-    void* ms = SP_MessageServer();
-    *(void**)((char*)self + 0x10) = ms;
-    *(void**)((char*)self + 0x14) = (char*)self + 4;
-    *(void**)((char*)self + 0x18) = (void*)0x147f1a4;
-    *(void**)((char*)self + 0x1c) = (void*)1;
-    *(void**)((char*)self + 0x20) = 0;
-    if (ms != 0) {
-        (*(void(__thiscall**)(void*, void*, uint32_t))(*(void**)((char*)ms + 0x24)))(ms, (char*)self + 4, 0x685d440);
+struct OptionsProcRoot {
+    virtual void Unknown00();
+};
+struct OptionsProcListener {
+    virtual void Unknown00();
+};
+struct OptionsProcCounted {
+    virtual void Unknown00();
+    int mRefCount;
+    OptionsProcCounted() : mRefCount(0) {}
+};
+struct OptionsProcHandler {
+    EA::Messaging::Server* mpServer;
+    EA::Messaging::IHandler* mpHandler;
+    const unsigned int* mpIdArray;
+    unsigned int mnIdArrayCount;
+    int mnPriority;
+    OptionsProcHandler() : mpServer(0), mpHandler(0), mpIdArray(0), mnIdArrayCount(0), mnPriority(0) {}
+    void AddHandler(EA::Messaging::Server* pServer, EA::Messaging::IHandler* pHandler, const unsigned int* pIdArray, unsigned int nIdArrayCount, int nPriority = 0)
+    {
+        mpServer = pServer;
+        mpHandler = pHandler;
+        mpIdArray = pIdArray;
+        mnIdArrayCount = nIdArrayCount;
+        mnPriority = nPriority;
+        if (mpServer && mpHandler) {
+            pServer->AddHandler(pHandler, *pIdArray);
+        }
     }
-    return self;
+};
+struct OptionsProc : OptionsProcRoot, OptionsProcListener, OptionsProcCounted {
+    OptionsProcHandler mMessageHandler;
+    void* mpUnknown24;
+    EA::Stopwatch mStopwatch28;
+    EA::Stopwatch mStopwatch40;
+    void* mpUnknown58;
+    void* mpOwner;
+    OptionsProc(void* pOwner);
+};
+static const unsigned int sOptionsProcMessages[1] = { 0x685d440 };   // 0x0147f1a4
+
+// @ 0x00e010c0
+OptionsProc::OptionsProc(void* pOwner)
+    : mpUnknown24(0), mStopwatch28(0, false), mStopwatch40(0, false), mpUnknown58(0), mpOwner(pOwner)
+{
+    g_15a487c = this;
+    mStopwatch28.SetUnits(4);
+    mStopwatch40.SetUnits(4);
+    mMessageHandler.AddHandler(SP::MessageServer(), (EA::Messaging::IHandler*)(OptionsProcListener*)this, sOptionsProcMessages, 1);
 }
 
 // @ 0x00e011a0
@@ -1241,29 +1275,24 @@ char FUN_00e01390_impl()
     }
     void* wm = SP::WindowManager();
     if (((VFnP)VSLOT(wm, 0x84))(wm) != 0) return 0;
-    if (FUN_00e00c40_impl()) return 0;
-    if (SP::GetCurrentGameMode() == SP::kCivMode) {
-        if (((uint8_t*)CivModeStrategy())[0x148] != 0) return 0;
-    }
-    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
-        if (((TC*)TribeModeStrategy())->F_00cd44a0()) return 0;
-    }
-    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-        if (((TC*)FUN_010666a0())->F_01065e20()) return 0;
-    }
-    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-        if (((uint8_t*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe())[0xa0] != 0) return 0;
-    }
+    if (FUN_00e00c40_impl()
+        || (SP::GetCurrentGameMode() == SP::kCivMode && ((uint8_t*)CivModeStrategy())[0x148] != 0)
+        || (SP::GetCurrentGameMode() == SP::kTribeMode && ((TC*)SP::TribeModeStrategy())->F_00cd44a0())
+        || (SP::GetCurrentGameMode() == SP::kSpaceMode && ((TC*)FUN_010666a0())->F_01065e20())
+        || (SP::GetCurrentGameMode() == SP::kSpaceMode && ((uint8_t*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe())[0xa0] != 0))
+        return 0;
     if (SP::GetCurrentGameMode() == 0x1654c10) {
         if (*(int*)((char*)g_16c7aa4 + 0xcc) == 2) {
             int v = *(int*)((char*)*(void**)((char*)g_16c7aa4 + 0x78) + 0x90);
             if (v == 6 || v == 5) return 0;
         }
     }
-    if (*(int*)((char*)g_16c7aa4 + 0xcc) != 1) return 1;
-    char r = ((TC*)*(void**)((char*)g_16c7aa4 + 0x10))->F_00ed9e60(1);
-    if (r) return 1;
-    return 0;
+    if (*(int*)((char*)g_16c7aa4 + 0xcc) == 1) {
+        TC* panel = (TC*)*(void**)((char*)g_16c7aa4 + 0x10);
+        if (!panel->F_00ed9e60(1))
+            return 0;
+    }
+    return 1;
 }
 
 // @ 0x00e014a0
@@ -1271,7 +1300,7 @@ char FUN_00e014a0_impl()
 {
     char bl = (FUN_00e01390_impl() || FUN_00e00ac0_impl()) ? 1 : 0;
     if (!(SP::GetCurrentGameMode() == SP::kCivMode && ((uint8_t*)CivModeStrategy())[0x148] != 0)
-        && !(SP::GetCurrentGameMode() == SP::kTribeMode && ((TC*)TribeModeStrategy())->F_00cd44a0())
+        && !(SP::GetCurrentGameMode() == SP::kTribeMode && ((TC*)SP::TribeModeStrategy())->F_00cd44a0())
         && !(SP::GetCurrentGameMode() == SP::kSpaceMode && ((TC*)FUN_010666a0())->F_01065e20())
         && !(SP::GetCurrentGameMode() == SP::kSpaceMode && ((uint8_t*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe())[0xa0] != 0))
         return bl;
@@ -1479,7 +1508,7 @@ void cSPUIGlobalOptions::Enable(char on)
     uint32_t mode = (uint32_t)SP::GetCurrentGameMode();
     if (on) {
         if (mode != (uint32_t)kModeC00)
-            SPUIHelpers_BeginModal(mWin14, 0, 0);
+            SPUIHelpers::BeginModal((EA::UTFWin::IWindow *)mWin14, 0, 0);
 
         if (cEffectsManager* effects = (cEffectsManager*)SP::EffectsManager()) {
             if (cEffectsHandler* old = mEffectsHandler) {
@@ -1725,7 +1754,7 @@ extern "C" void ShowContextSensitiveSporeGuide(void* /*arg*/) throw(...)
         }
         if (!toBig &&
             SP::GetCurrentGameMode() == SP::kTribeMode &&
-            ((cTribeStrategy*)TribeModeStrategy())->TerrainNotHasKey()) {
+            ((cTribeStrategy*)SP::TribeModeStrategy())->TerrainNotHasKey()) {
             toBig = true;
         }
         if (!toBig) {
@@ -1759,7 +1788,7 @@ extern "C" void ShowContextSensitiveSporeGuide(void* /*arg*/) throw(...)
                 launchAlways = true;
                 break;
             case (uint32_t)kModeC02: {
-                void* r = ((cVtblObj*)TribeModeStrategy())->v070();
+                void* r = ((cVtblObj*)SP::TribeModeStrategy())->v070();
                 if (((cEffectRef*)((EffectSlots*)r)->mField5c)->IsActive()) {
                     cVtblObj* pm = (cVtblObj*)SP::PropertyManager();
                     void* param = ((AutoRefCount*)&keyed)->AsPPTypeParam();
@@ -1867,7 +1896,7 @@ void UIThing::FUN_00e02580(unsigned char enable)
     if (SP::GetCurrentGameMode() == SP::kCivMode &&
         *(char*)((char*)CivModeStrategy() + 0x148) == 1)
         bVar1 = 1;
-    else if (SP::GetCurrentGameMode() == SP::kTribeMode && FUN_00cd44a0(TribeModeStrategy()) == 1)
+    else if (SP::GetCurrentGameMode() == SP::kTribeMode && FUN_00cd44a0(SP::TribeModeStrategy()) == 1)
         bVar1 = 1;
     else if (SP::GetCurrentGameMode() == SP::kSpaceMode &&
              FUN_01065e20(FUN_010666a0()) == 1)
@@ -2019,19 +2048,18 @@ void UIThing::FUN_00e02a20()
 }
 
 // @ 0x00e02af0
-char UIThing::FUN_00e02af0()
+bool UIThing::FUN_00e02af0()
 {
-    GlobalOptions* piVar4 = 0;
-    ObjB* piVar2 = 0;
-    if (m08 != 0) {
-        piVar2 = (ObjB*)((cSPUILayout*)m08)->FindWindowByID(0xffffffff, 1);
-        if (piVar2 != 0) {
+    ObjB* piVar2 = m08 != 0 ? (ObjB*)((cSPUILayout*)m08)->FindWindowByID(0xffffffff, 1) : 0;
+    if (piVar2 != 0) {
             void* pv = operator new[](0x60, gRootWinProcName, 0, 0, 0, 0);
-            void* obj = 0;
-            if (pv != 0)
-                obj = ((WinObj*)pv)->Ctor(this);
+            void* obj = pv != 0 ? new (pv) OptionsProc(this) : 0;
             ((VF1)(*(void***)piVar2)[0x104 / 4])(piVar2, (int)obj);
-            bool hasOptionsWindow = m08 != 0 && ((cSPUILayout*)m08)->FindWindowByID(0x10ed874, 1) != 0;
+            GlobalOptions* piVar4 = 0;
+            void* pExisting = 0;
+            if (m08 != 0)
+                pExisting = ((cSPUILayout*)m08)->FindWindowByID(0x10ed874, 1);
+            bool hasOptionsWindow = pExisting != 0;
             if (!hasOptionsWindow) {
                 void* g = operator new[](0x58, gGlobalOptionsName, 0, 0, 0, 0);
                 if (g != 0)
@@ -2050,19 +2078,16 @@ char UIThing::FUN_00e02af0()
                     ((VF1)(*(void***)q)[0x104 / 4])(q, (int)obj);
             }
         }
-    }
     ((cUIHints*)FUN_0067cac0())->AddCondition(&g15a4ae0);
     {
         void* r = operator new[](0x30, g_simulatorName_13f09b4, 0, 0, 0, 0);
-        void* gp;
-        if (r == 0)
-            gp = 0;
+        if (r != 0)
+            g169e3e8 = FUN_00d486f0(r);
         else
-            gp = FUN_00d486f0(r);
-        g169e3e8 = gp;
+            g169e3e8 = 0;
         void* q2 = StatusDisplay();
         void* q3 = ((VFP)(*(void***)q2)[0x20 / 4])(q2);
-        ((VF1)(*(void***)q3)[0x1c / 4])(q3, (int)gp);
+        ((VF1)(*(void***)q3)[0x1c / 4])(q3, (int)g169e3e8);
     }
     return piVar2 != 0;
 }
@@ -2281,7 +2306,7 @@ char UIThing::FUN_00e02f00(int a, void* msg)
                 *(char*)((char*)CivModeStrategy() + 0x148) != 0)
                 return 0;
             if (SP::GetCurrentGameMode() == SP::kTribeMode &&
-                FUN_00cd44a0(TribeModeStrategy()) != 0)
+                FUN_00cd44a0(SP::TribeModeStrategy()) != 0)
                 return 0;
             if (SP::GetCurrentGameMode() == SP::kSpaceMode &&
                 FUN_01065e20(FUN_010666a0()) != 0)
@@ -2530,10 +2555,8 @@ struct il2c_vc6_s00e03740 {
 };
 
 extern "C" unsigned char g_0169e3e8[];
-extern "C" void __cdecl FUN_00571db0(...);
 struct C_0067ca40_s00e03740 { void FUN_0067ca40(); };
 extern "C" int __cdecl FUN_0067de40(...);
-struct C_00811ad0_s00e03740 { void FUN_00811ad0(unsigned int); };
 struct C_00e02e10_s00e03740 { void FUN_00e02e10(); };
 
 // @ 0x00e03740
@@ -2572,7 +2595,7 @@ extern "C" bool __fastcall FUN_00e03740(char* self, int edx_unused)
     t1003 = (int)(*(int*)((char*)(t1002) + 8));
     t1005 = (int)((int)0);
     if (t1003 != t1005) {
-        ((C_00811ad0_s00e03740*)(t1003))->FUN_00811ad0((unsigned int)((int)1));
+        ((cSPUILayout*)(t1003))->Shutdown((unsigned int)((int)1));
         t1009 = (int)(*(int*)((char*)(t1002) + 8));
         if (t1009 != t1005) {
             *(int*)((char*)(t1002) + 8) = (int)(t1005);
@@ -2597,7 +2620,7 @@ extern "C" bool __fastcall FUN_00e03740(char* self, int edx_unused)
         t1034 = (int)(*(int*)((char*)(t1002) + 92));
         t1035 = (int)(*(int*)((char*)(t1002) + 88));
         *(int*)((char*)(t1002) + 84) = (int)(t1005);
-        FUN_00571db0((unsigned int)(t1031), (unsigned int)(t1035), (unsigned int)(t1034), (unsigned int)(t1033), (unsigned int)(t1032));
+        EA::Messaging::RemoveHandler((EA::Messaging::Server *)((unsigned int)(t1031)), (EA::Messaging::IHandler *)((unsigned int)(t1035)), (const unsigned int *)((unsigned int)(t1034)), (unsigned int)(t1033), (unsigned int)(t1032));
     }
     t1041 = (int)FUN_0067cac0();
     t1042 = (int)(t1041);
@@ -2688,37 +2711,35 @@ void BanContent::Dtor()
     ((S_005725a0*)&this->mTokens)->f();
 }
 
+extern bool gGlobalOptionsPaused;
 // @ 0x00e039d0
 bool cSPUIGlobalOptions_s00e0_33d0::HandleMessage(int arg, UIMessage* msg)
 {
     (void)arg;
-    if (msg->miType == 1) {
-        if (msg->miFlag == 0) {
-            if (msg->miSub == 0x1b) {
-                if (g_bPaused_s00e0_33d0 == 0) {
-                    if (FUN_00e09540() == 0 && FUN_00dd1230() == 0) {
-                        ((UIThing*)this)->FUN_00e02e80();
-                        return true;
-                    }
-                    on_ban_content_button();
+    switch (msg->miType) {
+    case 1:
+        if (msg->miFlag == 0 && msg->miSub == 0x1b) {
+            if (!gGlobalOptionsPaused) {
+                if (!FUN_00e09540() && !FUN_00dd1230()) {
+                    ((UIThing*)this)->FUN_00e02e80();
+                    return true;
                 }
-                return true;
+                on_ban_content_button();
             }
-            if (msg->miSub == 0x48 || msg->miSub == 0xbf) {
-                FUN_00e02200();
-                return true;
-            }
+            return true;
         }
-        if (msg->miFlag == 1 && msg->miSub == 0xbf) {
+        if ((msg->miFlag == 0 && (msg->miSub == 0x48 || msg->miSub == 0xbf)) || (msg->miFlag == 1 && msg->miSub == 0xbf)) {
             FUN_00e02200();
             return true;
         }
-    } else if (msg->miType == 0x287259f6) {
+        break;
+    case 0x287259f6:
         if (msg->miId == 0x10ed852 || msg->miId == 0x595e0a8) {
             ((UIThing*)this)->FUN_00e02e80();
             if (SP::GetCurrentGameMode() != SP::kCellMode)
                 return true;
         }
+        break;
     }
     return false;
 }
@@ -2921,14 +2942,7 @@ void BanContent::AddRow(int id, const wchar_t* name, const wchar_t* text)
     tmp.mText.mpBegin = 0; tmp.mText.mpEnd = 0; tmp.mText.mpCap = 0;
     ((cWString*)&tmp.mText)->RangeInitialize(text);
 
-    BanEntry* end = this->mTokens.mList.mpEnd;
-    BanVec* list = &this->mTokens.mList;
-    if (end < list->mpCap) {
-        list->mpEnd = end + 1;
-        ::new ((void*)end) BanEntry(tmp);
-    } else {
-        list->Insert(end, tmp);
-    }
+    this->mTokens.mList.push_back(tmp);
 
     if ((int)((unsigned)((char*)tmp.mText.mpCap - (char*)tmp.mText.mpBegin) & 0xfffffffe) > 2 &&
         tmp.mText.mpBegin != 0)

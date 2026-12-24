@@ -504,63 +504,80 @@ struct __declspec(novtable) cShadowWorldObj : cShadowWorldBase0, cShadowWorldBas
 };
 // ---- end hand-written stub views
 
+extern "C" long _InterlockedIncrement(volatile long* Addend);
+extern "C" long _InterlockedDecrement(volatile long* Addend);
+#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
+inline long AtomicAdd_007806a0(volatile long* p, long n) { return _InterlockedExchangeAdd(p, n); }
+struct RefCount_007806a0 {
+    volatile long mn;
+    long Add(long n) { return _InterlockedExchangeAdd(&mn, n); }
+    long Get() { return _InterlockedExchangeAdd(&mn, 0); }
+    long Inc() { return _InterlockedIncrement(&mn); }
+    long Dec() { return _InterlockedDecrement(&mn); }
+};
+// A raster reference: releasing it drops the count at +8 without destroying the raster.
+struct RasterRef_007806a0 {
+    Raster* mp;
+    void Reset()
+    {
+        Raster* const p = mp;
+        if (p) {
+            mp = 0;
+            volatile long* rc = (volatile long*)((char*)p + 8);
+            _InterlockedDecrement(rc);
+            if (_InterlockedExchangeAdd(rc, 0) < 1)
+                _InterlockedIncrement(rc);
+            else
+                _InterlockedExchangeAdd(rc, 0);
+        }
+    }
+    operator Raster*() const { return mp; }
+};
+struct RenderShadow_007806a0 {
+    virtual void s00();
+    virtual void Release();   // +0x04
+};
+struct Renderer_007806a0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44();
+    virtual void s48(); virtual void s4c();
+    virtual void RemoveLayer(int id);   // +0x50
+};
+struct Textures_007806a0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void Free(RectID id);   // +0x14
+};
+
 // @ 0x007806a0
 void cShadowWorld::Cleanup()
 {
     if (mUnkD) {
         FUN_00777ae0(0x223, 0, 0);
-        if (mRenderShadow) {
-            void* g = Renderer_0067dd50();
-            ((void(__thiscall*)(void*, int))((void**)(*(void**)g))[20])(g, mUnk220);
-        }
+        if (mRenderShadow)
+            ((Renderer_007806a0*)Renderer_0067dd50())->RemoveLayer(mUnk220);
     }
-    if (mRenderShadow) {
-        void* p = mRenderShadow;
+    RenderShadow_007806a0* const shadow = (RenderShadow_007806a0*)mRenderShadow;
+    if (shadow) {
         mRenderShadow = 0;
-        ((void(__thiscall*)(void*))((void**)(*(void**)p))[1])(p);
+        shadow->Release();
     }
-    void* g2 = GraphicsSystem_0067dda0();
+    Textures_007806a0* const textures = (Textures_007806a0*)GraphicsSystem_0067dda0();
     if (mShadowDB) {
         FUN_00761110(mShadowDB);
         mShadowDB = 0;
     }
-    Raster** sm = mShadowMaps;
-    RectID*  sr = mShadowMapRectIDs;
-    Raster** bm = mShadowBasisMaps[0];
-    RectID*  br = mShadowBasisMapRectIDs[0];
     for (int i = 0; i < 2; ++i) {
-        if (*sm) {
-            if (*sm) {
-                Raster* p = *sm;
-                *sm = 0;
-                volatile long* rc = (volatile long*)((char*)p + 8);
-                _InterlockedExchangeAdd(rc, -1);
-                if (_InterlockedExchangeAdd(rc, 0) < 1)
-                    _InterlockedExchangeAdd(rc, 1);
-                else
-                    _InterlockedExchangeAdd(rc, 0);
-            }
-            ((void(__thiscall*)(void*, int, int))((void**)(*(void**)g2))[5])(g2, sr->a, sr->b);
+        if (mShadowMaps[i]) {
+            ((RasterRef_007806a0*)mShadowMaps)[i].Reset();
+            textures->Free(mShadowMapRectIDs[i]);
         }
-        for (int j = 4; j != 0; --j) {
-            if (*bm) {
-                if (*bm) {
-                    Raster* p = *bm;
-                    *bm = 0;
-                    volatile long* rc = (volatile long*)((char*)p + 8);
-                    _InterlockedExchangeAdd(rc, -1);
-                    if (_InterlockedExchangeAdd(rc, 0) < 1)
-                        _InterlockedExchangeAdd(rc, 1);
-                    else
-                        _InterlockedExchangeAdd(rc, 0);
-                }
-                ((void(__thiscall*)(void*, int, int))((void**)(*(void**)g2))[5])(g2, br->a, br->b);
+        for (int j = 0; j < 4; ++j) {
+            if (mShadowBasisMaps[i][j]) {
+                ((RasterRef_007806a0*)mShadowBasisMaps[0])[i * 4 + j].Reset();
+                textures->Free(mShadowBasisMapRectIDs[i][j]);
             }
-            ++bm;
-            ++br;
         }
-        ++sm;
-        ++sr;
     }
 }
 

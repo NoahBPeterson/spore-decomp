@@ -1011,6 +1011,32 @@ ButtonDrawablePod* BasicFactory_ButtonDrawableRadio::CreateInstance(uint32_t, vo
     return p;
 }
 
+static inline void SetRect(RectT<float>& rect, float left, float top, float right, float bottom)
+{
+    rect.mLeft = left;
+    rect.mTop = top;
+    rect.mRight = right;
+    rect.mBottom = bottom;
+}
+static inline void InitDropShadow(EA::UTFWin::cDropShadowDescriptor& shadow)
+{
+    shadow.mSize = 0;
+    shadow.mStrength = 2;
+    shadow.mQuality = 3;
+    shadow.mSizeX = 0.0f;
+    shadow.mSizeY = 0.0f;
+    shadow.mOffsetX = 0.0f;
+    shadow.mOffsetY = 0.0f;
+    shadow.mColor = 0;
+    shadow.SetStrength(2);
+}
+static inline void SetBorder(float* border, float value)
+{
+    border[0] = value;
+    border[1] = value;
+    border[2] = value;
+    border[3] = value;
+}
 // @ 0x00966f90
 WinButton* WinButton::Construct()
 {
@@ -1025,36 +1051,14 @@ WinButton* WinButton::Construct()
     mButtonFlags = kBtnFlagDefault;
     mGroupId = 0;
     mCurrentCaptionColor = 0;
-    mDrawableRect.mLeft = 0.0f;
-    mDrawableRect.mTop = 0.0f;
-    mDrawableRect.mRight = 1.0f;
-    mDrawableRect.mBottom = 1.0f;
-    mCaptionRect.mLeft = 0.0f;
-    mCaptionRect.mTop = 0.0f;
-    mCaptionRect.mRight = 1.0f;
-    mCaptionRect.mBottom = 1.0f;
-    mCaptionBorder[0] = 1.0f;
-    mCaptionBorder[1] = 1.0f;
-    mCaptionBorder[2] = 1.0f;
-    mCaptionBorder[3] = 1.0f;
+    SetRect(mDrawableRect, 0.0f, 0.0f, 1.0f, 1.0f);
+    SetRect(mCaptionRect, 0.0f, 0.0f, 1.0f, 1.0f);
+    SetBorder(mCaptionBorder, 1.0f);
     mCaptionOffset[0] = 1.0f;
     mCaptionOffset[1] = 1.0f;
-    Typesetter* ts = &mTypesetter;
-    __assume(ts != 0);
-    new (ts) Typesetter(0);
-    LineLayout* ll = &mLineLayout;
-    __assume(ll != 0);
-    new (ll) LineLayout(0);
-    EA::UTFWin::cDropShadowDescriptor* ds = &mDropShadow;
-    ds->mSize = 0;
-    ds->mStrength = 2;
-    ds->mQuality = 3;
-    ds->mSizeX = 0.0f;
-    ds->mSizeY = 0.0f;
-    ds->mOffsetX = 0.0f;
-    ds->mOffsetY = 0.0f;
-    ds->mColor = 0;
-    ds->SetStrength(2);
+    mTypesetter.Typesetter::Typesetter(0);
+    mLineLayout.LineLayout::LineLayout(0);
+    InitDropShadow(mDropShadow);
     for (unsigned int i = 0; i < kBtnCaptionColorCount; ++i)
         mCaptionColors[i] = 0;
     mState |= (mFlags >> 1) & 1;

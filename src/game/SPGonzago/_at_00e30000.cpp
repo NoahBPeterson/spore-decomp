@@ -328,14 +328,48 @@ struct HT {
     void  insert(HashIter* out, const HashValue* v, int flag);  // 0x00e2ff50
     void* find_or_add(void* key);                // 0x00e30b60
 };
-struct MgrA {
-    void** vt0;      // +0x00
-    void** vt1;      // +0x04
-    char   pad0[0x1c - 0x08];
-    void** vt2;      // +0x1c
-    char   pad1[0x24 - 0x20];
-    char   sub24[0x2c]; // +0x24 .. +0x50
-    void*  p50;         // +0x50
+struct SubsystemA_00e30c60 { virtual void a0(); };
+struct SubsystemB_00e30c60 { virtual void b0(); };
+struct Subsystem_00e30c60 : SubsystemA_00e30c60, SubsystemB_00e30c60 {   // cGonzagoSubsystem, 0x1c bytes
+    int mData[5];
+    Subsystem_00e30c60();   // 0x00b5b960
+};
+struct CardHandler_00e30c60 { virtual void h0(); };   // vtable 0x013eb384
+struct CardDequeIterator_00e30c60 {
+    cSPUIAssetDiscoveryCard**  mpCurrent;
+    cSPUIAssetDiscoveryCard**  mpBegin;
+    cSPUIAssetDiscoveryCard**  mpEnd;
+    cSPUIAssetDiscoveryCard*** mpCurrentArrayPtr;
+    CardDequeIterator_00e30c60() : mpCurrent(0), mpBegin(0), mpEnd(0), mpCurrentArrayPtr(0) {}
+};
+struct CardDeque_00e30c60 {                       // eastl::deque of cards, 64 per block
+    cSPUIAssetDiscoveryCard*** mpPtrArray;
+    uint32_t                   mnPtrArraySize;
+    CardDequeIterator_00e30c60 mItBegin;
+    CardDequeIterator_00e30c60 mItEnd;
+    uint32_t                   mAllocator;
+    CardDeque_00e30c60() : mpPtrArray(0), mnPtrArraySize(0) { DoInit(0); }
+    void DoInit(uint32_t n);   // 0x00ca09f0
+};
+struct MgrA : Subsystem_00e30c60, CardHandler_00e30c60 {   // the asset discovery manager
+    uint32_t                 mPad20;            // +0x20
+    CardDeque_00e30c60       mCards;            // +0x24
+    cSPUIAssetDiscoveryCard* mpCurrentCard;     // +0x50
+    int                      mnPaused;          // +0x54
+    int                      mnAnimationState;  // +0x58
+    cSPUIAnimator_s00e2_f6e0* mpAnimator;       // +0x5c
+    uint64_t                 mnElapsed;         // +0x60
+    float                    mTimeStart;        // +0x68
+    float                    mTimeScaleBack;    // +0x6c
+    float                    mTimeRotate;       // +0x70
+    float                    mTimeStop;         // +0x74
+    uint64_t                 mTimeStopMS;       // +0x78
+    uint64_t                 mTimeStartMS;      // +0x80
+    uint64_t                 mTimeScaleBackMS;  // +0x88
+    uint64_t                 mTimeRotateMS;     // +0x90
+    uint64_t                 mTimeMS;           // +0x98
+    float                    mFinalScale;       // +0xa0
+    MgrA();                                     // 0x00e30c60
     MgrA* scalar_dtor(int flag);
 };
 struct AutoRefCount {
@@ -886,7 +920,8 @@ struct cAssetSwatchWidget {
     IWindow_s00e3_4290*          mpParent;                             // +0x14
     char              mPad18[0x0c];
     void*             mpAsset;                              // +0x24
-    char              mPad28[0x08];
+    struct Asset_00e34a00* mpAssetObject;                   // +0x28
+    char              mPad2c[0x04];
     cSPSwatchView*    mpView;                               // +0x30
     ViewRecord        mRecordKey;                           // +0x34 record triple
     uint32_t          m40;                                  // +0x40
@@ -895,7 +930,7 @@ struct cAssetSwatchWidget {
     void InitLayout();                                      // 0x00e34470
     void LoadLayout();                                      // 0x00e34020
     void CreateSwatch();                                    // 0x00e34af0
-    bool HandleMessage();                                   // 0x00e34a00
+    bool HandleMessage(void* window, const struct UIMessage_00e34a00* message);   // 0x00e34a00
     void HandleMessage2();                                  // 0x00e34bd0
 };
 void __fastcall LoadLayoutOfWidget(cAssetSwatchWidget* pThis);   // 0x00e34020
@@ -1572,48 +1607,23 @@ void Vec1c::push_back_default()
 }
 
 // @ 0x00e30c60
-MgrA* __fastcall MgrA_ctor(MgrA* self)
+MgrA::MgrA()
+: mpCurrentCard(0),
+      mnPaused(0),
+      mnAnimationState(0),
+      mpAnimator(0),
+      mnElapsed(0),
+      mTimeStart(0.0f),
+      mTimeScaleBack(0.0f),
+      mTimeRotate(0.0f),
+      mTimeStop(0.0f),
+      mTimeStopMS(0),
+      mTimeStartMS(0),
+      mTimeScaleBackMS(0),
+      mTimeRotateMS(0),
+      mTimeMS(0),
+      mFinalScale(0.0f)
 {
-    ((TC*)self)->f_b5b960();
-    *(void* volatile*)((char*)self + 0x1c) = &g_vt_paint;
-    char* ecx = (char*)self + 0x24;
-    uint32_t z = 0;
-    *(void* volatile*)((char*)self + 0) = &g_vt_gon0;
-    *(void* volatile*)((char*)self + 4) = &g_vt_gon1;
-    *(void* volatile*)((char*)self + 0x1c) = &g_vt_gon2;
-    *(uint32_t*)(ecx + 0x00) = z;
-    *(uint32_t*)(ecx + 0x04) = z;
-    *(uint32_t*)(ecx + 0x08) = z;
-    *(uint32_t*)(ecx + 0x0c) = z;
-    *(uint32_t*)(ecx + 0x10) = z;
-    *(uint32_t*)(ecx + 0x14) = z;
-    *(uint32_t*)(ecx + 0x18) = z;
-    *(uint32_t*)(ecx + 0x1c) = z;
-    *(uint32_t*)(ecx + 0x20) = z;
-    *(uint32_t*)(ecx + 0x24) = z;
-    ((TC*)ecx)->f_ca09f0(0);
-    *(uint32_t*)((char*)self + 0x50) = z;
-    *(uint32_t*)((char*)self + 0x54) = z;
-    *(uint32_t*)((char*)self + 0x58) = z;
-    *(uint32_t*)((char*)self + 0x5c) = z;
-    *(uint32_t*)((char*)self + 0x60) = z;
-    *(uint32_t*)((char*)self + 0x64) = z;
-    *(uint32_t*)((char*)self + 0x78) = z;
-    *(uint32_t*)((char*)self + 0x7c) = z;
-    *(uint32_t*)((char*)self + 0x80) = z;
-    *(uint32_t*)((char*)self + 0x84) = z;
-    *(uint32_t*)((char*)self + 0x88) = z;
-    *(uint32_t*)((char*)self + 0x8c) = z;
-    *(uint32_t*)((char*)self + 0x90) = z;
-    *(uint32_t*)((char*)self + 0x94) = z;
-    *(uint32_t*)((char*)self + 0x98) = z;
-    *(uint32_t*)((char*)self + 0x9c) = z;
-    *(float volatile*)((char*)self + 0x68) = 0.0f;
-    *(float volatile*)((char*)self + 0x6c) = 0.0f;
-    *(float volatile*)((char*)self + 0x70) = 0.0f;
-    *(float volatile*)((char*)self + 0x74) = 0.0f;
-    *(float volatile*)((char*)self + 0xa0) = 0.0f;
-    return self;
 }
 
 // @ 0x00e30d20
@@ -2001,10 +2011,79 @@ void cSPSwatchView::InitSwatch(const ViewRecord& key, const ViewRecord& outer, u
     }
 }
 
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_00e34a00 {
+    unsigned int mData[12];
+    MessageData_00e34a00() { mData[10] = 0; }
+};
+struct AtomicInt_00e34a00 {
+    volatile long mnValue;
+    AtomicInt_00e34a00(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00e34a00 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00e34a00 mnRefCount;   // +0x04
+    MessageInterface_00e34a00() : mnRefCount(0) {}
+};
+struct SlotMessage_00e34a00 : MessageData_00e34a00, MessageInterface_00e34a00 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00e34a00() : mField38(0) {}
+    ~SlotMessage_00e34a00();   // 0x00421cf0
+    virtual void Slot0();
+};
+struct MessageServer_00e34a00 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void Post(unsigned int id, MessageInterface_00e34a00* message, int flags);   // +0x14
+};
+struct UIMessage_00e34a00 {
+    uint32_t pad00[2];
+    uint32_t mType;            // +0x08
+    uint32_t mSource;          // +0x0c
+    uint32_t pad10;
+    uint32_t mValue;           // +0x14
+};
+struct StarRecordRef_00e34a00 { void* GetCommContext(); };   // 0x00ce6950
+struct SpaceObject_00e34a00 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c(); virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74(); virtual void s78(); virtual void s7c(); virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c(); virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c(); virtual void sa0(); virtual void sa4(); virtual void sa8(); virtual void sac(); virtual void sb0(); virtual void sb4();
+    virtual StarRecordRef_00e34a00* GetStarRecordRef();   // +0xb8
+};
+struct CastBase_00e34a00 {
+    virtual void s00(); virtual void s04(); virtual void s08();
+    virtual SpaceObject_00e34a00* Cast(uint32_t type);   // +0x0c
+};
+struct AssetBase_00e34a00 { virtual void s00(); uint32_t pad04[3]; };
+struct Asset_00e34a00 : AssetBase_00e34a00, CastBase_00e34a00 {};   // the castable base is at +0x10
+MessageServer_00e34a00* GetMessageServer_00e34a00();   // 0x0067dcc0
+
 // @ 0x00e34a00
-bool cAssetSwatchWidget::HandleMessage()
+bool cAssetSwatchWidget::HandleMessage(void*, const UIMessage_00e34a00* message)
 {
-    return mpAsset != 0;
+    switch (message->mType) {
+    case 0x17:
+        if (message->mSource != 0x74174c59)
+            break;
+        GetMessageServer_00e34a00()->Post(0x14ac4938, 0, 0);
+        return true;
+    case 0x18:
+        if (message->mSource == 0x626c7e8) {
+            Asset_00e34a00* const asset = mpAssetObject;
+            if (asset) {
+                SpaceObject_00e34a00* const object = asset->Cast(0x5b6b834);
+                if (object) {
+                    SlotMessage_00e34a00 notification;
+                    notification.mData[0] = (unsigned int)object->GetStarRecordRef()->GetCommContext();
+                    notification.mData[2] = message->mValue;
+                    GetMessageServer_00e34a00()->Post(0x68996fb, &notification, 0);
+                    return true;
+                }
+            }
+        }
+        break;
+    }
+    return false;
 }
 
 // @ 0x00e34af0

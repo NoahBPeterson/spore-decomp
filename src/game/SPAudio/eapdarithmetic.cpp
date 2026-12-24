@@ -1,3 +1,4 @@
+#include "EA/Audio/Eapd/t_symbol.h"
 // src/game/SPAudio/eapdarithmetic.cpp -- migrated from slice(s) s00a56460, s00a569c0 by tools/migrate/rewrite.py
 // Object file: SPAudio/eapdarithmetic.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -24,10 +25,6 @@ struct t_class;
 namespace EA {
 namespace Audio {
 namespace Eapd {
-struct t_symbol {
-    uint32_t    mHash;    // +0
-    const char* mpName;   // +4
-};
 // gensym returns its symbol by value through a hidden pointer (non-POD).
 struct t_symret : t_symbol {
     t_symret() {}
@@ -62,18 +59,6 @@ namespace Audio {
 namespace Eapd {
 t_class*  class_new(t_symbol name, void* newmethod, void* freemethod, int size,
                     int flags, int arg1, int arg2);                                      // 0xa48ea0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 }
 }
 }
@@ -926,12 +911,6 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 t_class* spClipClass = 0;     // 0x1675578
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
 }
 }
 }

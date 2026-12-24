@@ -110,15 +110,19 @@ struct cMatrix3POD {
     void Assign(const cMatrix3POD& src) throw(); // 0x0041cb40
 };
 
+struct TransformVec3_s0073_e410 {
+    float x, y, z;
+    TransformVec3_s0073_e410(const TransformVec3_s0073_e410& o) : x(o.x), y(o.y), z(o.z) {}
+};
 struct cSPTransform_s0073_e410 {
     uint16_t mFlags;
     uint16_t mModificationCount;
-    float tx, ty, tz;
+    TransformVec3_s0073_e410 mTranslation;
     float mScale;
     cMatrix3POD mRotation;
     cSPTransform_s0073_e410(const cSPTransform_s0073_e410& o)
         : mFlags(o.mFlags), mModificationCount(o.mModificationCount),
-          tx(o.tx), ty(o.ty), tz(o.tz), mScale(o.mScale), mRotation(o.mRotation) {}
+          mTranslation(o.mTranslation), mScale(o.mScale), mRotation(o.mRotation) {}
     cSPTransform_s0073_e410& operator=(const cSPTransform_s0073_e410& o); // 0x00537dc0
     void Invert();                                    // 0x0040efa0
     __declspec(noalias) void BackTransformPoint(void* p); // 0x004ff6d0
@@ -399,7 +403,7 @@ struct cRefPairVector {
     cRefPair* mpBegin;
     cRefPair* mpEnd;
     cRefPair* mpCapacity;
-    cRefPair* insert(cRefPair* pos, const cRefPair* v);
+    __declspec(noinline) cRefPair* insert(cRefPair* pos, const cRefPair* v); // 0x00741aa0
     __declspec(noinline) void DoInsertValue(cRefPair* pos, const cRefPair* v); // 0x007418f0
 };
 
@@ -409,7 +413,7 @@ struct cRefPairMap {
     cRefPairAR* mpCap;
     uint32_t mAlloc[2];
     uint8_t mFlag;
-    cRefPairAR* insert(cRefPairAR* pos, const cRefPairAR* v);    // 0x00741aa0
+    cRefPairAR* insert(cRefPairAR* pos, const cRefPairAR* v) { return (cRefPairAR*)((cRefPairVector*)this)->insert((cRefPair*)pos, (const cRefPair*)v); }
     cRefPairAR* MapInsert(cRefPairAR* pos, cRefPairAR* value);   // 0x00742ca0
     cRefPtr* GetOrAdd(const int* key);                           // 0x00742f60
 };
@@ -1473,28 +1477,22 @@ struct CtrlHolder {
     void SetController(CtrlObj* p);
 };
 
-struct cPartTransformBase {
+struct RCObjPtr {
+    RCObj* mpObject;
+    RCObjPtr(RCObj* p) : mpObject(p) { if (mpObject) mpObject->mnRefCount++; }
+    RCObjPtr(const RCObjPtr& o) : mpObject(o.mpObject) { if (mpObject) mpObject->mnRefCount++; }
+};
+struct PartTransformState {
     int mField0;
     union { int mField4; struct { char a, b; } mFlagBytes; };
+    PartTransformState() { mField0 = 0; mFlagBytes.a = 0; mFlagBytes.b = 0; }
+    PartTransformState(const PartTransformState& o) { mField0 = o.mField0; mField4 = o.mField4; }
+};
+struct cPartTransformBase : PartTransformState {
     int mField8;
-    RCObj* mpObject;
-    cPartTransformBase(int a1, RCObj* obj) {
-        mField8 = a1;
-        mField0 = 0;
-        mFlagBytes.a = 0;
-        mFlagBytes.b = 0;
-        mpObject = obj;
-        if (mpObject)
-            mpObject->mnRefCount++;
-    }
-    cPartTransformBase(const cPartTransformBase& o) {
-        mField0 = o.mField0;
-        mField4 = o.mField4;
-        mField8 = o.mField8;
-        mpObject = o.mpObject;
-        if (mpObject)
-            mpObject->mnRefCount++;
-    }
+    RCObjPtr mpObject;
+    cPartTransformBase(int a1, RCObj* obj) : mField8(a1), mpObject(obj) {}
+    cPartTransformBase(const cPartTransformBase& o) : PartTransformState(o), mField8(o.mField8), mpObject(o.mpObject) {}
 };
 
 struct PartTransform : cPartTransformBase {
@@ -2954,7 +2952,7 @@ bool SP::cModelInstanceRetail::RayCast(const cVec3* p0, const cVec3* p1, cSPTran
         needXform = false;
         { float a = xf->mRotation.m[6], b = xf->mRotation.m[7], c = xf->mRotation.m[8];
           mat.r2.x = a * scale; mat.r2.y = b * scale; mat.r2.z = c * scale; }
-        *(cVec3POD*)&mat.t.x = *(const cVec3POD*)&xf->tx;
+        *(cVec3POD*)&mat.t.x = *(const cVec3POD*)&xf->mTranslation;
     }
     cPickContext* cache = g_pRayCastCtx;
     if (cache == 0) {
@@ -3013,7 +3011,7 @@ bool SP::cModelInstanceRetail::RayCast(const cVec3* p0, const cVec3* p1, cSPTran
                 }
             }
             int e0=0,e1=0,e2=0,e3=0;
-            const cVec3* tr = (const cVec3*)&xf->tx;
+            const cVec3* tr = (const cVec3*)&xf->mTranslation;
             float s = xf->mScale;
             float y, z;
             if (((size_t)outPos & 0x400) != 0) {
@@ -4199,6 +4197,23 @@ void cLoadQueue::StallUntilLoaded(cUIntVector* out)
     }
 }
 
+// cRefPair::operator= (retail's copy is 0x0042f8b0, matched elsewhere). This body, LowerBoundB41ea0's below and the visible
+// insert matter to cRefPairMap::GetOrAdd: cl sees that the address of the new pair does not escape.
+__declspec(noinline) cRefPair& cRefPair::operator=(const cRefPair& other)
+{
+    value = other.value;
+    cRefCounted* const next = other.p;
+    cRefCounted* const old = p;
+    if (next != old) {
+        if (next)
+            RcAddRef(next);
+        p = next;
+        if (old)
+            RcRelease(old);
+    }
+    return *this;
+}
+
 // @ 0x007418f0
 void cRefPairVector::DoInsertValue(cRefPair* pos, const cRefPair* v)
 {
@@ -4309,6 +4324,22 @@ void SP::cModelInstanceRetail::ConstructFromModelInfo(void* srcVoid)
         LoadExportedBoneTable((cSrcModel*)src->p13c);
 }
 
+// eastl::lower_bound over the pairs (retail's copy is 0x00b41ea0, matched elsewhere); visible for GetOrAdd, see operator= above.
+__declspec(noinline) cRefPairAR* __cdecl LowerBoundB41ea0(cRefPairAR* first, cRefPairAR* last, const cRefPairAR* v, uint8_t)
+{
+    int count = (int)(last - first);
+    while (count > 0) {
+        const int half = count >> 1;
+        if (first[half].value < v->value) {
+            first += half + 1;
+            count += -1 - half;
+        } else {
+            count = half;
+        }
+    }
+    return first;
+}
+
 // @ 0x00742ca0
 __declspec(noinline) cRefPairAR* cRefPairMap::MapInsert(cRefPairAR* pos, cRefPairAR* value)
 {
@@ -4385,13 +4416,11 @@ void SP::cModelAnimData::ConstructFromGameModelResource(char* srcPtr)
 // @ 0x00742f60
 cRefPtr* cRefPairMap::GetOrAdd(const int* key)
 {
-    cRefPairAR* end = mpEnd;
-    cRefPairAR* r = LowerBound42dd00(mpBegin, end, key, mFlag);
-    if (r == end || *key < r->value) {
-        cRefPtr def;
-        cRefPairAR tmp(*key, def);
-        r = MapInsert(r, &tmp);
-    }
+    cRefPairAR* const begin = mpBegin;
+    cRefPairAR* const end = mpEnd;
+    cRefPairAR* r = LowerBound42dd00(begin, end, key, mFlag);
+    if (r == end || *key < r->value)
+        r = MapInsert(r, &cRefPairAR(*key, cRefPtr()));
     return &r->second;
 }
 
@@ -5319,3 +5348,9 @@ extern "C" int ScaleMat(const Mat43In* src, Mat44Out* dst) throw(...)
     dst->tz = src->tz;
     return tz;
 }
+
+// @ 0x012119b0 __unwindfunclet$?CreateBinding@cModelInstanceRetail@SP@@QAE_NIPAPAUcIRefCount@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007407d0)
+
+// @ 0x01211b60 __unwindfunclet$?UpdatePickMesh@cModelInstanceRetail@SP@@QAE_NPAM@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007434b0)

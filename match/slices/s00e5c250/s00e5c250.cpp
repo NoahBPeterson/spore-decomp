@@ -56,10 +56,37 @@ extern "C" void __cdecl EA_IO_WriteUint32(void* stream, void* val, int n, int b)
 extern "C" void  __cdecl FUN_00e82cf0(int a, int b, int c);
 extern "C" void* __cdecl FUN_0067de90();   // 0x67de90 (returns the telemetry object)
 namespace SP {
-class cTelemetryItem { public: void SetDataSize(int n); };                      // 0x7eb820
+class cTelemetryItem { public: void SetDataSize(int n); char pad0[0xc]; int* mpData; };  // 0x7eb820; data at +0xc
 class cTelemetry { public: cTelemetryItem* AddStat(unsigned int a, unsigned int b); };  // 0x7ec160
 }
-extern "C" void  __cdecl FUN_00e394f0(uint32_t a, void* b, void* c, void* d, void* e);
+// A resource key as the message helper takes it; the empty key is all zero.
+struct MessageKey {
+    uint32_t mInstance, mType, mGroup;
+    MessageKey() : mInstance(0), mType(0), mGroup(0) {}
+};
+extern "C" void  __cdecl FUN_00e394f0(uint32_t id, const MessageKey* sender, const MessageKey* subject, const MessageKey* third, const MessageKey* fourth);
+// The player's part of the cell game, and the game object itself.
+struct CellPlayer {
+    char       pad00[0x10];
+    MessageKey mKey;             // +0x10
+    int        mLevel;           // +0x1c
+    char       pad20[0x74 - 0x20];
+    int        mTime;            // +0x74
+};
+struct CellGame {
+    char              pad0000[0x1c];
+    CellLookup_s00e5c250 mCells; // +0x1c
+    char              pad001d[0x5168 - 0x1d];
+    bool              mQuiet;    // +0x5168
+    char              pad5169[0x5190 - 0x5169];
+    CellPlayer*       mpPlayer;  // +0x5190
+};
+static inline CellGame* Game() { return (CellGame*)gCellGame_16b3c04; }
+struct CellCreature {
+    char       pad000[0xfc];
+    MessageKey mKey;             // +0xfc
+    int*       mpSpecies;        // +0x108
+};
 extern "C" float __cdecl FUN_00e511e0(int a, int b);
 extern "C" void* __cdecl FUN_00e4ce40(void* out);
 extern "C" void  __cdecl SP_GetRandomDirection3(float* out);   // 0xb7e560
@@ -383,21 +410,23 @@ void* FUN_00e5c860(void* first, void* last, void* dest) {
 }
 
 // @ 0x00e5c8e0
-void FUN_00e5c8e0(int id) {
-  if (*(char*)((char*)gCellGame_16b3c04 + 0x5168) != 0 || id == 0) return;
-  FUN_00e82cf0(0xd456d958, 1, 1);
-  char* e = (char*)((CellLookup_s00e5c250*)((char*)gCellGame_16b3c04 + 0x1c))->FUN_00b72210(id);
-  SP::cTelemetryItem* item = ((SP::cTelemetry*)FUN_0067de90())->AddStat(0, 0);
-  int r = (int)item;
-  item->SetDataSize(4);
-  void* dst = *(void**)(r + 0xc);
-  *(uint32_t*)dst = *(uint32_t*)(*(int*)((char*)gCellGame_16b3c04 + 0x5190) + 0x74);
-  *(uint32_t*)((char*)dst + 4) = *(uint32_t*)(*(int*)((char*)gCellGame_16b3c04 + 0x5190) + 0x1c);
-  *(uint32_t*)((char*)dst + 0xc) = **(uint32_t**)(e + 0x108);
-  int local[6] = {0,0,0,0,0,0};
-  FUN_00e394f0(0xaf4f16bc, (void*)(*(int*)((char*)gCellGame_16b3c04 + 0x5190) + 0x10),
-               e + 0xfc, &local[0], &local[4]);
+static __declspec(noinline) void ReportNewCreature(int id)
+{
+    if (Game()->mQuiet || id == 0)
+        return;
+    FUN_00e82cf0(0xd456d958, 1, 1);
+    CellLookup_s00e5c250& cells = Game()->mCells;
+    CellCreature* creature = (CellCreature*)cells.FUN_00b72210(id);
+    SP::cTelemetryItem* item = ((SP::cTelemetry*)FUN_0067de90())->AddStat(0, 0);
+    item->SetDataSize(4);
+    item->mpData[0] = Game()->mpPlayer->mTime;
+    item->mpData[1] = Game()->mpPlayer->mLevel;
+    item->mpData[3] = *creature->mpSpecies;
+    FUN_00e394f0(0xaf4f16bc, &Game()->mpPlayer->mKey, &creature->mKey, &MessageKey(), &MessageKey());
 }
+
+// Its callers have the id in a register, which is where cl then passes it.
+void ReportNewCreatureOf(int id) { ReportNewCreature(id); }
 
 // @ 0x00e5c9d0
 int FUN_00e5c9d0() {
@@ -430,16 +459,23 @@ void* __fastcall FUN_00e5cac0(void* self, int, int) {
   return self;
 }
 
+// A random unit direction in the XY plane, written over the caller's vector.
+struct PlaneDirection {
+    float x, y, z;
+    PlaneDirection(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+};
+
 // @ 0x00e5cae0
-float* FUN_00e5cae0(float* v) {
-  SP_GetRandomDirection3(v);
-  float x = v[0], y = v[1];
-  float s = 1.0f / sqrtf(x * x + y * y + gK_13ec4b8);
-  v[0] = x * s;
-  v[1] = y * s;
-  v[2] = s * 0.0f;
-  return v;
+static __declspec(noinline) PlaneDirection* FUN_00e5cae0(PlaneDirection* v) {
+    SP_GetRandomDirection3(&v->x);
+    float x = v->x, y = v->y;
+    float s = 1.0f / sqrtf(x * x + y * y + gK_13ec4b8);
+    *v = PlaneDirection(x * s, y * s, s * 0.0f);
+    return v;
 }
+
+// Its callers have the vector in a register, which is where cl then passes it.
+PlaneDirection* RandomPlaneDirection(PlaneDirection* v) { return FUN_00e5cae0(v); }
 
 // @ 0x00e5cb60
 // 404-byte fluid ray/AABB cast driver.
@@ -500,22 +536,6 @@ int FUN_00e5cb60(float* m, int* outp, void* p, void* boxRaw, int dir,
       FUN_00e5cb60((float*)child, outp, p, boxRaw, dir, level, target + 1);
   }
   return 0;
-}
-
-// @ 0x00e5cd00
-bool FUN_00e5cd00(char* e) {
-  float x = *(float*)(e + 0x4c);
-  float y = *(float*)(e + 0x50);
-  float z = *(float*)(e + 0x54);
-  float r = (*(float*)(e + 0x58) * gK_13f94f4) * gK_1470f1c;
-  float d = 0.0f;
-  if (x < gBox_16b3c88) d = (x - gBox_16b3c88) * (x - gBox_16b3c88);
-  else if (x > gBox_16b3c94) d = (x - gBox_16b3c94) * (x - gBox_16b3c94);
-  if (y < gBox_16b3c8c) d += (y - gBox_16b3c8c) * (y - gBox_16b3c8c);
-  else if (y > gBox_16b3c98) d += (y - gBox_16b3c98) * (y - gBox_16b3c98);
-  if (z < gBox_16b3c90) d += (z - gBox_16b3c90) * (z - gBox_16b3c90);
-  else if (z > gBox_16b3c9c) d += (z - gBox_16b3c9c) * (z - gBox_16b3c9c);
-  return d > r * r;
 }
 
 struct CellPoint { float x, y, z; };

@@ -1252,11 +1252,19 @@ public:
 };
 }
 
-// @ 0x00c56bd0
 namespace SP {
+// eastl::string16::empty and operator=, inlined
+static inline bool IsEmpty(const WString& s) { return s.mpBegin == s.mpEnd; }
+static inline void AssignText(WString& to, const WString& from)
+{
+    if (&from != &to)
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&to)->assign(from.mpBegin, from.mpEnd);
+}
+
+// @ 0x00c56bd0
 void cSPMissionTradeRoute::GetUIShortDescription(WString* pOut)
 {
-    if (mUIShortDescription.mpBegin == mUIShortDescription.mpEnd) {
+    if (IsEmpty(mUIShortDescription)) {
         if (!IsUIShortDescriptionReady()) {
             if (!mbItemsPickedUp)
                 ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0xaad9c0b3), (int)(pOut));
@@ -1265,12 +1273,9 @@ void cSPMissionTradeRoute::GetUIShortDescription(WString* pOut)
         } else {
             ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x4e1f8fa8), (int)(pOut));
         }
-        if (pOut != &mUIShortDescription)
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&mUIShortDescription)->assign(pOut->mpBegin, pOut->mpEnd);
+        AssignText(mUIShortDescription, *pOut);
     } else {
-        WString* pCache = &mUIShortDescription;
-        if (pCache != pOut)
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)pOut)->assign(pCache->mpBegin, pCache->mpEnd);
+        AssignText(*pOut, mUIShortDescription);
     }
 }
 }  // namespace SP

@@ -369,29 +369,40 @@ unsigned int __cdecl CellMaskHash(unsigned int cellID)
              kMortonTable[mid & 0x1f]) * 2) | kMortonTable[cellID & 0x1f];
 }
 
+static inline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
 // @ 0x00700c80
 bool __cdecl SegmentIntersectsSphere(const cSPVector3& p0, const cSPVector3& p1, const cSPVector3& center, float radius, float* outT)
 {
-    float dx = p1.x - p0.x;
-    float dy = p1.y - p0.y;
-    float dz = p1.z - p0.z;
-    float ex = p0.x - center.x;
-    float ey = p0.y - center.y;
-    float ez = p0.z - center.z;
-    float len2 = dx * dx + dy * dy + dz * dz;
-    float dot = dx * ex + dy * ey + dz * ez;
-    float elen = ex * ex + ey * ey + ez * ez;
-    float disc = dot * dot - (elen - radius * radius) * len2;
-    if (0.0f > disc) return false;
-    float root = sqrtf(disc);
-    float t1 = -dot - root;
-    if (0.0f > root - dot) return false;
-    if (t1 > len2) return false;
-    if (outT != 0) {
-        if (!(t1 <= 0.0f)) *outT = t1 / len2;
-        else               *outT = 0.0f;
+    cSPVector3 offset;
+    offset.x = p0.x - center.x;
+    offset.y = p0.y - center.y;
+    offset.z = p0.z - center.z;
+    cSPVector3 direction;
+    direction.x = p1.x - p0.x;
+    direction.y = p1.y - p0.y;
+    direction.z = p1.z - p0.z;
+    const float a = Dot(direction, direction);
+    const float b = Dot(direction, offset);
+    float c = offset.x * offset.x;
+    c += offset.z * offset.z;
+    c += offset.y * offset.y;
+    c -= radius * radius;
+    const float discriminant = b * b - c * a;
+    if (!(discriminant < 0.0f)) {
+        const double root = sqrt(discriminant);
+        const float t = (float)(-b - root);
+        if (!(root - b < 0.0) && !(t > a)) {
+            if (outT) {
+                if (t <= 0.0f)
+                    *outT = 0.0f;
+                else
+                    *outT = t / a;
+            }
+            return true;
+        }
     }
-    return true;
+    return false;
 }
 
 // @ 0x00700da0
@@ -1560,8 +1571,10 @@ SP::cHierGrid::cHierGrid()
     mGrids.mpBegin = 0;
     mGrids.mpEnd = 0;
     mGrids.mpCapacity = 0;
-    mOutOfGridObjects.mNode.mpNext = &mOutOfGridObjects.mNode;
-    mOutOfGridObjects.mNode.mpPrev = &mOutOfGridObjects.mNode;
+    eastl::ListNodeBase* const node = &mOutOfGridObjects.mNode;
+    *node = eastl::ListNodeBase();
+    node->mpNext = node;
+    node->mpPrev = node;
     mQueryListIt = 0;
     mQueryListEnd = 0;
     mCellStack.mpBegin = 0;

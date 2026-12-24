@@ -1216,39 +1216,27 @@ void RetailWindowMgr::InvalidateWindowCachedTransforms(RetailWindow* win)
 char RetailWindowMgr::CallTargetWithMessage(RetailWindow* win, WindowMsg* msg, SendEventNode* event,
                                             char outbound, uint32_t mask)
 {
+    ListNode* end = &win->mWinProcListHead;
     char handled = 0;
-    win->ISerializableIface::AddRef();
+    win->AddRef();
     win->mInvalidationSpinCount++;
-    ListNode* it = event->mNextProc;
-    for (;;) {
-        if (it == &win->mWinProcListHead) {
-            win->mInvalidationSpinCount--;
-            if (win->mInvalidationSpinCount == 0) ((WindowLayout*)win)->RemoveAllProcs();
-            if (outbound == 0 && handled == 0) {
-                handled = win->DoMessage(msg);
-            }
-            win->ISerializableIface::Release();
-            return handled;
-        }
-        WinProcNode* procNode = static_cast<WinProcNode*>(it);
-        WinProcIface* proc = procNode->mpProc;
-        if (proc) proc->AddRef();
+    for (ListNode* it = event->mNextProc; it != end; it = event->mNextProc) {
+        EA::AutoRefCount<WinProcIface> proc(static_cast<WinProcNode*>(it)->mpProc);
         uint32_t procMask = static_cast<WinProcNode*>(event->mNextProc)->mMask;
-        event->mNextProc = event->mNextProc->mpNext;
-        if (((mask & procMask) != 0) && (proc->HandleMessage(win, msg) != 0)) {
+        // Retail re-reads the cursor here instead of reusing the pointer the mask came from.
+        event->mNextProc = (*const_cast<ListNode* volatile*>(&event->mNextProc))->mpNext;
+        if ((mask & procMask) != 0 && proc->HandleMessage(win, msg) != 0) {
             handled = 1;
-            if (proc) proc->Release();
-            win->mInvalidationSpinCount--;
-            if (win->mInvalidationSpinCount == 0) ((WindowLayout*)win)->RemoveAllProcs();
-            if (outbound == 0 && handled == 0) {
-                handled = win->DoMessage(msg);
-            }
-            win->ISerializableIface::Release();
-            return handled;
+            break;
         }
-        if (proc) proc->Release();
-        it = event->mNextProc;
     }
+    win->mInvalidationSpinCount--;
+    if (win->mInvalidationSpinCount == 0) ((WindowLayout*)win)->RemoveAllProcs();
+    if (outbound == 0 && handled == 0) {
+        handled = win->DoMessage(msg);
+    }
+    win->Release();
+    return handled;
 }
 
 // @ 0x009589f0

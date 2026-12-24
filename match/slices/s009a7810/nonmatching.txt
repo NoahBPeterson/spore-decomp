@@ -1,2 +1,1 @@
 009a7f10 487 complete nSPCreatureAnim::HandleAnimationEvents; iterates animation event entries, masks against a 64-bit (1<<param3[3]) flag, dispatches to HandleEvents; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv WEAK (181 valid, 19.1% coverage: most inputs fault-read on the event arrays); not byte-exact
-009a8170 57 complete FUN_009a8170; bit-combine/select helper (acc |= -(bit&mask) & ((a-1&a)^a)); used by ConvertEvent_v9_v10; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv PASS 400/400; not byte-exact (register allocation: bit/temp swap ebx/esi)

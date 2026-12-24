@@ -34,6 +34,7 @@ typedef nSPSkinner::cExportHelper::export_joint export_joint;
 #include "SP/cSPEditorPhysicsWorld.h"
 #include "cSPBoundingBox.h"
 #include "cSPColorRGB.h"
+#include "SP/EditorUtils/ExportContainers.h"
 struct IObj;
 void* FUN_004c0500(IObj*);  // 0x004c0500
 bool FUN_004bf430(int*, int);  // 0x004bf430
@@ -941,7 +942,6 @@ void VecBase::Resize1d8(unsigned int n)
 
 // Declarations the functions below use (from _at_004a0000.cpp).
 // ---- items of slice s004afdd0 begin (lifted, byte-exact) ----
-extern "C" int __cdecl FUN_0042dee0(...);
 
 struct C_004afd00 { void FUN_004afd00(unsigned int); };
 
@@ -998,7 +998,7 @@ void D_004afdd0::FUN_004afdd0(int a4)
         ((C_004b0180*)(int)this)->FUN_004b0180((unsigned int)(int)&fb.v_l24);
         ((C_004b0140*)(int)&fb.v_l24)->FUN_004b0140();
     } else {
-        fb.v_l32 = (int)(int)(a4 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(a4 * 472), (unsigned int)4, (unsigned int)0) : 0);
+        fb.v_l32 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void *)((unsigned int)((int)this + 12)), (unsigned int)(a4 * 472), (unsigned int)4, (unsigned int)0) : 0);
         FUN_004b03f0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l32);
         fb.v_l652 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 472);
         fb.v_l648 = (int)(int)*(int*)(char*)(int)this;
@@ -1437,9 +1437,10 @@ __forceinline bool il2c_cc_ne(int a, int b) { return a != b; }
 
 // Declarations the functions below use (from _at_004b0000.cpp).
 namespace eastl {
+struct S24Half { Vector3 v; };         // copied through its own inlined constructor
 struct S24 {                                   // two Vector3, assigned second-half first
-    Vector3 a;
-    Vector3 b;
+    S24Half a;
+    S24Half b;
     S24& operator=(const S24& o) { b = o.b; a = o.a; return *this; }
 };
 }
@@ -1507,13 +1508,41 @@ template <int N> inline void ScratchSlots() { uint32_t s[N]; }
 }
 
 namespace eastl {
+// uninitialized_move of the old tail: copy it over (0x00512000), then destroy the source range.
+template <class T>
+inline T* uninitialized_move_commit_impl(T* first, T* last, T* dest)
+{
+    for (; first != last; ++first, ++dest)
+        ;
+    return dest;
+}
+template <class T>
+inline T* uninitialized_move_commit(T* first, T* last, T* dest)
+{
+    const bool bIsTrivial = false;
+    return uninitialized_move_commit_impl(first, last, dest);
+}
+template <class T>
+inline T* uninitialized_move_begin(T* first, T* last, T* dest)
+{
+    const bool bIsTrivial = false;
+    return uninitialized_move_start(first, last, dest);
+}
+template <class T>
+inline T* uninitialized_move_tail(T* first, T* last, T* dest)
+{
+    T* const result = uninitialized_move_begin(first, last, dest);
+    ScratchSlots<1>();
+    uninitialized_move_commit(first, last, dest);
+    return result;
+}
+
 // @ 0x004b1800
 template <> void vector_s004b_11f0<S24>::DoInsertValues(S24* position, uint32_t n, const S24& value)
 {
     if (n <= (uint32_t)(mpCapacity - mpEnd)) {
         if (n > 0) {
             const S24 temp(value);
-            ScratchSlots<1>();
             const uint32_t nExtra = (uint32_t)(mpEnd - position);
             S24* const pEnd = mpEnd;
             if (n < nExtra) {
@@ -1525,6 +1554,7 @@ template <> void vector_s004b_11f0<S24>::DoInsertValues(S24* position, uint32_t 
                 uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
                 mpEnd += n - nExtra;
                 uninitialized_copy_ool(position, pEnd, mpEnd);
+                ScratchSlots<12>();
                 mpEnd += nExtra;
                 fill(position, pEnd, temp);
             }
@@ -1535,9 +1565,9 @@ template <> void vector_s004b_11f0<S24>::DoInsertValues(S24* position, uint32_t 
         const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
         S24* const pNewData = DoAllocate(nNewSize);
         S24* pNewEnd = uninitialized_move(mpBegin, position, pNewData);
+        ScratchSlots<8>();
         uninitialized_fill_n_ptr(pNewEnd, n, value);
-        pNewEnd = uninitialized_move_start(position, mpEnd, pNewEnd + n);
-        destruct(position, mpEnd);
+        pNewEnd = uninitialized_move_tail(position, mpEnd, pNewEnd + n);
         DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;

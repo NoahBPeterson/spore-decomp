@@ -310,6 +310,7 @@ float* FUN_006c3780(float* outA, float* outB, const float* base, const float* di
 
 // ---- items of slice s006bfda0 begin (migrated; header-class stand-ins renamed _s<va>) ----
 #include "EA/IO/PositionType.h"
+#include "EA/IO/FileStream.h"
 
 namespace EA {
 namespace IO { class IStream; }
@@ -1012,44 +1013,86 @@ PFRecordRead_s006c0220::PFRecordRead_s006c0220(int src, u32* key, DatabasePacked
     }
 }
 
-// @ 0x006c0b20
-PFRecordRead_s006c0220* PFRecordRead_s006c0220::InitFromInfo(u32* info, u32* key, DatabasePackedFile_s006c0220* parent)
-{
-    vtbl0 = (void*)g_13effa8;
-    _InterlockedExchange((volatile long*)&mnRefCount, 0);
-    vtbl0 = (void*)g_140a2e0;
-    mPFRecordType = 0x6492fe4;
-    mKeyInstance = key[0];
-    mKeyType = key[1];
-    mKeyGroup = key[2];
-    mpParent = parent;
-    mnAccessFlags = 1;
-    stream.vtbl = (void*)g_13f3a68;
-    vtbl0 = (void*)g_140a2b4;
-    stream.vtbl = (void*)g_140a278;
-    stream.mpReadBuffer = 0;
-    stream.mnBufferOffset = -1;
-    stream.mStreamMemory.Init("ResourceMan/PFRecordRead");
-    stream.mnChunkOffsetLo = info[0];
-    stream.mnChunkOffsetHi = info[1];
-    stream.mnCompressedSize = info[2];
-    stream.mnSizeDecompressed = info[3];
-    stream.mnCompressionInfo = info[4];
-    stream.field44 = info[5];
-    stream.mnPosition = 0;
-    stream.mnSize = 0;
-    stream.mStreamFlags = 0;
-    _InterlockedExchange((volatile long*)&stream.mnOpenCount, 1);
-    ((void(__thiscall*)(void*))(*(void***)&stream.mStreamMemory)[4 / 4])(&stream.mStreamMemory);
-    if (stream.mnCompressionType == 0) {
-        stream.mnSize = stream.mnCompressedSize;
-        if (stream.mnCompressedSize > 0x200)
-            return this;
-    } else {
-        stream.mnSize = stream.mnSizeDecompressed;
+// PFRecordRead as its constructor builds it: a reference-counted record base (destructor 0x006abf10), an IStream
+// base at +0x20 (destructor 0x005cbc90) and the memory stream member at +0x2c (0x0093bd50 / 0x0093bde0).
+struct RecAtomic_006c0b20 {
+    volatile long mValue;
+    RecAtomic_006c0b20(long n) { _InterlockedExchange(&mValue, n); }
+};
+struct RecRefCount_006c0b20 {
+    virtual void v0();
+    RecAtomic_006c0b20 mnRefCount;  // +0x04
+    RecRefCount_006c0b20() : mnRefCount(0) {}
+};
+struct RecBase_006c0b20 : RecRefCount_006c0b20 {
+    u32   mPFRecordType;       // +0x08
+    u32   mKeyInstance;        // +0x0c
+    u32   mKeyType;            // +0x10
+    u32   mKeyGroup;           // +0x14
+    DatabasePackedFile_s006c0220* mpParent; // +0x18
+    int   mnAccessFlags;       // +0x1c
+    RecBase_006c0b20(u32 type, const u32* key, DatabasePackedFile_s006c0220* parent, int access)
+        : mPFRecordType(type), mKeyInstance(key[0]), mKeyType(key[1]), mKeyGroup(key[2]), mpParent(parent), mnAccessFlags(access)
+    {
     }
-    stream.mStreamFlags = 1;
-    return this;
+    ~RecBase_006c0b20();       // 0x006abf10
+};
+struct RecIStream_006c0b20 {
+    virtual void s0();
+    RecIStream_006c0b20() {}
+    ~RecIStream_006c0b20();    // 0x005cbc90
+};
+struct RecMemoryStream_006c0b20 {
+    virtual void m0();
+    virtual void m1();         // +0x04
+    char mData[0x20];
+    RecMemoryStream_006c0b20(const char* name);   // 0x0093bd50
+    ~RecMemoryStream_006c0b20();                  // 0x0093bde0
+};
+struct PFRecordReadC_006c0b20 : RecBase_006c0b20, RecIStream_006c0b20 {
+    void* mpReadBuffer;        // +0x24
+    int   mnBufferOffset;      // +0x28
+    RecMemoryStream_006c0b20 mStreamMemory; // +0x2c
+    u32   mnChunkOffsetLo;     // +0x50
+    u32   mnChunkOffsetHi;     // +0x54
+    u32   mnCompressedSize;    // +0x58
+    u32   mnSizeDecompressed;  // +0x5c
+    union {
+        u32   mnCompressionInfo; // +0x60
+        u16   mnCompressionType; // +0x60
+    };
+    u32   field44;             // +0x64
+    struct PosSize { u32 pos; u32 size; PosSize() : pos(0), size(0) {} } mPos;
+    u8    mStreamFlags;        // +0x70
+    RecAtomic_006c0b20 mnOpenCount; // +0x74
+    PFRecordReadC_006c0b20(u32* info, u32* key, DatabasePackedFile_s006c0220* parent);
+};
+
+// @ 0x006c0b20
+PFRecordReadC_006c0b20::PFRecordReadC_006c0b20(u32* info, u32* key, DatabasePackedFile_s006c0220* parent)
+    : RecBase_006c0b20(0x6492fe4, key, parent, 1),
+      mpReadBuffer(0),
+      mnBufferOffset(-1),
+      mStreamMemory("ResourceMan/PFRecordRead"),
+      mnChunkOffsetLo(info[0]),
+      mnChunkOffsetHi(info[1]),
+      mnCompressedSize(info[2]),
+      mnSizeDecompressed(info[3]),
+      mnCompressionInfo(info[4]),
+      field44(info[5]),
+      mPos(),
+      mStreamFlags(0),
+      mnOpenCount(1)
+{
+    mStreamMemory.m1();
+    if (mnCompressionType != 0) {
+        mPos.size = mnSizeDecompressed;
+    } else {
+        mPos.size = mnCompressedSize;
+        if (mnCompressedSize > 0x200)
+            return;
+    }
+    mStreamFlags = 1;
 }
 
 // @ 0x006c0c40
@@ -1148,11 +1191,10 @@ struct PFRWBaseA_6c0ed0 {
 };
 struct PFRWBaseB_6c0ed0 { virtual void b0(); ~PFRWBaseB_6c0ed0() {} };
 struct PFRWMem_6c0ed0 { char d[0x24]; ~PFRWMem_6c0ed0(); };     // 0x93bde0
-struct PFRWFile_6c0ed0 { char d[0x22c]; ~PFRWFile_6c0ed0(); };  // 0x931e70
 struct PFRWClose_6c0ed0 { void Close(); };                     // 0x8dcbf0
 struct PFRecordWriteDtorView_6c0ed0 : PFRWBaseA_6c0ed0, PFRWBaseB_6c0ed0 {
     PFRWMem_6c0ed0  mem;         // +0x24
-    PFRWFile_6c0ed0 file;        // +0x48
+    EA::IO::FileStream file;        // +0x48
     ~PFRecordWriteDtorView_6c0ed0();
 };
 
@@ -1188,31 +1230,52 @@ struct Holder4x8_s006c0fb0 {
 };
 // ---- items of slice s006c0db0 (types) end
 
+// PFRecordWrite as its constructor builds it, on the bases of the PFRecordRead constructor above: the memory stream
+// at +0x24 and the file stream at +0x48 (0x00931da0 / 0x00931e70).
+struct RecWMemoryStream_006c0db0 {
+    virtual void m0();
+    virtual void m1();         // +0x04
+    char mData[0x20];
+    RecWMemoryStream_006c0db0(const char* name);  // 0x0093bd50
+    ~RecWMemoryStream_006c0db0();                 // 0x0093bde0
+    void SetResize(int mode, float factor);       // 0x0093bb40
+    bool SetData(const void* p, u32 size, int a, int b, void* alloc); // 0x0093be30
+};
+struct RecFileStream_006c0db0 {
+    virtual void f0();
+    virtual void f1();         // +0x04
+    char mData[0x228];
+    RecFileStream_006c0db0(int flags);            // 0x00931da0
+    ~RecFileStream_006c0db0();                    // 0x00931e70
+};
+struct RecParent_006c0db0 {
+    virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
+    virtual void p10(); virtual void p14(); virtual void p18(); virtual void p1c();
+    virtual void p20(); virtual void p24(); virtual void p28(); virtual void p2c();
+    virtual void p30(); virtual void p34(); virtual void p38(); virtual void p3c();
+    virtual void p40(); virtual void p44();
+    virtual void* GetAllocator();                 // +0x48
+};
+struct PFRecordWriteC_006c0db0 : RecBase_006c0b20, RecIStream_006c0b20 {
+    RecWMemoryStream_006c0db0 mStreamMemory;      // +0x24
+    RecFileStream_006c0db0 mFileStream;           // +0x48
+    u8    mbTriedCreate;                          // +0x274
+    RecAtomic_006c0b20 mnOpenCount;               // +0x278
+    PFRecordWriteC_006c0db0(const void* data, u32 size, int flags, u32* key, DatabasePackedFile_s006c0220* parent);
+};
+
 // @ 0x006c0db0  PFRecordWrite constructor from an in-memory blob
-void* PFRecordWrite_s006c0db0::Ctor(u32 a, u32 b, u32 c, u32* key, void* parent_)
+PFRecordWriteC_006c0db0::PFRecordWriteC_006c0db0(const void* data, u32 size, int flags, u32* key, DatabasePackedFile_s006c0220* parent)
+    : RecBase_006c0b20(0x6492fe5, key, parent, 3),
+      mStreamMemory("ResourceMan/PFRecordWrite"),
+      mFileStream(0),
+      mbTriedCreate(0),
+      mnOpenCount(1)
 {
-    vtbl0 = (void*)0x13effa8;
-    refcount = 0;
-    vtbl0 = (void*)0x140a2e0;
-    type = 0x6492fe5;
-    keyInst = key[0];
-    keyType = key[1];
-    keyGroup = key[2];
-    parent = parent_;
-    access = 3;
-    vtbl20 = (void*)0x13f3a68;
-    vtbl0 = (void*)0x140a364;
-    vtbl20 = (void*)0x140a328;
-    sub_93bd50_t(mem, 0, "ResourceMan/PFRecordWrite");
-    sub_931da0_t(file, 0, 0);
-    triedCreate = 0;
-    openCount = 1;
-    ((void(__thiscall*)(void*))(*(void***)mem)[4 / 4])(mem);
-    ((void(__thiscall*)(void*))(*(void***)file)[4 / 4])(file);
-    sub_93bb40_t(mem, 0, 1, 1.0f);
-    void* alloc = ((void*(__thiscall*)(void*))(*(void***)parent)[0x48 / 4])(parent);
-    sub_93be30_t(mem, 0, (const void*)a, b, c, 1, alloc);
-    return this;
+    mStreamMemory.m1();
+    mFileStream.f1();
+    mStreamMemory.SetResize(1, 1.0f);
+    mStreamMemory.SetData(data, size, flags, 1, ((RecParent_006c0db0*)mpParent)->GetAllocator());
 }
 
 // @ 0x006c0ed0  PFRecordWrite destructor
@@ -2020,12 +2083,12 @@ template bool Project<Cylinder<AxisX>, ShortBones2, FloatWeights<2> >(
     Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
     const Stream*);
 
-// @ 0x006c5c60
+// @ 0x006c5c60 ??$Project@U?$Cylinder@UAxisX@VertexProjection@@@VertexProjection@@U?$Bones4@G@2@U?$FloatWeights@$01@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisX@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
 template bool Project<Cylinder<AxisX>, ShortBones4, FloatWeights<2> >(
     Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
     const Stream*);
 
-// @ 0x006c5fb0
+// @ 0x006c5fb0 ??$Project@U?$Cylinder@UAxisX@VertexProjection@@@VertexProjection@@U?$Bones4@E@2@U?$FloatWeights@$02@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisX@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
 template bool Project<Cylinder<AxisX>, ByteBones4, FloatWeights<3> >(
     Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
     const Stream*);
@@ -2035,7 +2098,7 @@ template bool Project<Cylinder<AxisX>, ShortBones2, FloatWeights<3> >(
     Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
     const Stream*);
 
-// @ 0x006c6630
+// @ 0x006c6630 ??$Project@U?$Cylinder@UAxisX@VertexProjection@@@VertexProjection@@U?$Bones4@G@2@U?$FloatWeights@$02@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisX@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
 template bool Project<Cylinder<AxisX>, ShortBones4, FloatWeights<3> >(
     Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Cylinder<AxisX>*, const TextureInfo*, int, int,
     const Stream*);

@@ -1,0 +1,5 @@
+# 0x0106b860: c2's choices that make cl 15.00 build retail's bytes from SPUISpace.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FUN_0106b860@@YAHPAX@Z count ebp
+reg ?FUN_0106b860@@YAHPAX@Z empty edi
+order ?FUN_0106b860@@YAHPAX@Z 1 1 < 6 < 3 < 5 < 7

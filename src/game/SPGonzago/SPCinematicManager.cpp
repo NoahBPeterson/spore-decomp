@@ -38,6 +38,11 @@
 #include "EA/Messaging/HandlerHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/StrWriter.h"
+#include "Spui/SPUIHelpers.h"
+#include "SP/MathUtilities.h"
+float AngleStepToward(float, float, float);
+int Sprintf8(char *, char const *, ...);
+void WriteFloatArray(int, char const *, float const *, unsigned int);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct WString;
 struct R0045d750 {  // defined in SPBake/SmallFunctions.cpp
@@ -1926,11 +1931,10 @@ struct Rect_s00599040 {
     Rect_s00599040(const Rect_s00599040& r) : left(r.left), top(r.top), right(r.right), bottom(r.bottom) {}
 };
 struct ResourceKey_s00599040 { unsigned instanceID, typeID, groupID; };
-struct cSPUILayout_s00599040 { void* FindWindowByID(int id, int b); };   // 0x008105b0
 struct cSpaceInventory_s00599040 {
     char pad0[0xc];
-    cSPUILayout_s00599040 mLayout;                    // +0xc
-    char pad10[0x78 - 0x0c - sizeof(cSPUILayout_s00599040)];
+    cSPUILayout mLayout;                    // +0xc
+    char pad10[0x78 - 0x0c - sizeof(cSPUILayout)];
     Rect_s00599040 mArea;                             // +0x78
     Rect_s00599040 mTitleArea;                        // +0x88
     Rect_s00599040 mDescriptionArea;                  // +0x98
@@ -2065,8 +2069,9 @@ extern "C" char g_13f69b8[];   // 0x013f69b8
 extern "C" char g_13f69b4[];   // 0x013f69b4
 extern float g_01485720;       // 0x01485720  1.0f  (_HK_REAL_ONE)
 extern float g_015e6a6c[];     // 0x015e6a6c  fixed reference point
-extern float g_015e6c58;       // 0x015e6c58  default pitch limit
-extern float g_015e6c30;       // 0x015e6c30  default pitch limit
+extern float g_150f2c4;        // 0x0150f2c4  pi/2
+static float g_015e6c58 = -g_150f2c4;   // 0x015e6c58  lowest pitch, -pi/2
+static float g_015e6c30 = g_150f2c4;   // 0x015e6c30  highest pitch, pi/2
 extern float g_01473c70;       // 0x01473c70  10.0f  (default zoom)
 extern float g_013f69a4;       // 0x013f69a4  5.0f
 extern float g_013f69a8;       // 0x013f69a8  25.0f
@@ -2109,7 +2114,7 @@ struct cTransform_s005a2600 {
     uint16_t mModificationCount;
     float mOffset[3];
     float mScale;
-    float mRotation[9];
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;
     void PreRotateX(float angle);   // 0x005a2d90
     void PreRotateY(float angle);   // 0x004099b0
 };
@@ -2118,13 +2123,61 @@ struct TerrainViewer_s005a2600 {
     void ProjectPoint(float* out, const float* point);   // 0x007c4180
     void GetViewport(int* out);                          // 0x007c4010
 };
-struct cTerrainUI_s005a2600 {
-    void* mVtbl0;                                          // +0x00
-    void* mVtbl1;                                          // +0x04
-    void* mVtbl2;                                          // +0x08
-    void* mUnk0c;                                          // +0x0c
-    cPropertyList_s005a2600* mConfig;                      // +0x10
-    char pad14[0xe8 + 4 - 0x14];
+struct cTerrainPoint {
+    float x, y, z;
+    cTerrainPoint() {}
+    cTerrainPoint(const cTerrainPoint& p) : x(p.x), y(p.y), z(p.z) {}
+    cTerrainPoint& operator=(const cTerrainPoint& p) { x = p.x; y = p.y; z = p.z; return *this; }
+};
+extern cTerrainPoint g_15e6a6c;   // 0x015e6a6c
+struct cTerrainCameraState {
+    float mPitch, mYaw, mZoom, mPosX, mPosY;
+};
+class ITerrainInputHandler {
+public:
+    virtual ~ITerrainInputHandler() {}
+};
+class ITerrainRefCounted {
+public:
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+class cTerrainRefCount {
+public:
+    cTerrainRefCount() : mRefCount(0) {}
+    virtual ~cTerrainRefCount() {}
+    int mRefCount;
+};
+struct cTerrainConfigRef {
+    cPropertyList_s005a2600* mpObject;
+    cTerrainConfigRef(cPropertyList_s005a2600* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    operator cPropertyList_s005a2600*() const { return mpObject; }
+    cPropertyList_s005a2600* operator->() const { return mpObject; }
+};
+struct cTerrainUI_s005a2600 : ITerrainInputHandler, ITerrainRefCounted, cTerrainRefCount {
+    virtual int AddRef();
+    virtual int Release();
+    cTerrainConfigRef mConfig;                             // +0x10
+    float mSpeedX, mSpeedY, mSpeedZoom;                    // +0x14
+    float mDeltaX, mDeltaY;                                // +0x20
+    float mTargetZoom;                                     // +0x28
+    bool mbMoving;                                         // +0x2c
+    cTerrainCameraState mCurrent;                          // +0x30
+    cTerrainCameraState mTarget;                           // +0x44
+    float mMinZoom, mMaxZoom;                              // +0x58
+    float mMinPitch, mMaxPitch;                            // +0x60
+    float mNearClip, mFarClip;                             // +0x68
+    float mFieldOfView;                                    // +0x70
+    cTerrainPoint mEye;                                    // +0x74
+    cTerrainPoint mLookAt;                                 // +0x80
+    float mScale;                                          // +0x8c
+    bool mb90;                                             // +0x90
+    float m94, m98;                                        // +0x94
+    bool mbConfigured;                                     // +0x9c
+    char pad9d[3];
+    cLocalInputState_s005a2600 mInput;                     // +0xa0
+    char pade0[0xe8 - 0xa0 - sizeof(cLocalInputState_s005a2600)];
+    void* mViewer;                                         // +0xe8
     __declspec(noinline) void FUN_005a2b30(char flag);       // 0x005a2b30
     void ZoomBy(float factor);                              // 0x005a2200
     bool OnMouseDown(int a, float x, float y, int b);       // 0x005a2f20
@@ -2156,70 +2209,42 @@ struct cTerrainUI_s005a2600 {
 
 // @ 0x005a3220
 cTerrainUI_s005a2600::cTerrainUI_s005a2600(cPropertyList_s005a2600* config)
+    : mConfig(config)
 {
-    *(void**)((char*)this + 4) = (void*)g_13eb384;
-    *(void**)((char*)this + 8) = (void*)g_13ef094;
-    *(void**)((char*)this + 0xc) = (void*)0;
-    *(void**)((char*)this + 0) = (void*)g_13f69c8;
-    *(void**)((char*)this + 4) = (void*)g_13f69b8;
-    *(void**)((char*)this + 8) = (void*)g_13f69b4;
-    *(cPropertyList_s005a2600**)((char*)this + 0x10) = config;
-    if (config)
-        ((void(__thiscall*)(void*))(*(void***)config)[0 / 4])(config);
-    float zero = 0.0f;
-    float one = g_01485720;
-    float c;
-    c = g_01473c70;
-    *(float*)((char*)this + 0x38) = c;
-    c = g_013f69a4;
-    *(float*)((char*)this + 0x58) = c;
-    c = g_013f69a8;
-    *(float*)((char*)this + 0x5c) = c;
-    c = g_015e6c58;
-    *(float*)((char*)this + 0x60) = c;
-    c = g_015e6c30;
-    *(float*)((char*)this + 0x64) = c;
-    c = g_013eb1bc;
-    *(float*)((char*)this + 0x68) = c;
-    *(float*)((char*)this + 0x6c) = c;
-    c = one;
-    *(float*)((char*)this + 0x14) = c;
-    *(float*)((char*)this + 0x18) = c;
-    *(float*)((char*)this + 0x1c) = c;
-    c = zero;
-    *(float*)((char*)this + 0x20) = c;
-    *(float*)((char*)this + 0x24) = c;
-    c = one;
-    *(float*)((char*)this + 0x28) = c;
-    *(char*)((char*)this + 0x2c) = 0;
-    c = zero;
-    *(float*)((char*)this + 0x30) = c;
-    *(float*)((char*)this + 0x34) = c;
-    *(float*)((char*)this + 0x3c) = c;
-    *(float*)((char*)this + 0x40) = c;
-    *(float*)((char*)this + 0x44) = c;
-    *(float*)((char*)this + 0x48) = c;
-    *(float*)((char*)this + 0x4c) = c;
-    *(float*)((char*)this + 0x50) = c;
-    *(float*)((char*)this + 0x54) = c;
-    c = g_013f6964;
-    *(float*)((char*)this + 0x70) = c;
-    *(float*)((char*)this + 0x74) = g_015e6a6c[0];
-    *(float*)((char*)this + 0x78) = g_015e6a6c[1];
-    *(float*)((char*)this + 0x7c) = g_015e6a6c[2];
-    *(float*)((char*)this + 0x80) = g_015e6a6c[0];
-    *(float*)((char*)this + 0x84) = g_015e6a6c[1];
-    *(float*)((char*)this + 0x88) = g_015e6a6c[2];
-    c = one;
-    *(float*)((char*)this + 0x8c) = c;
-    *(char*)((char*)this + 0x90) = 0;
-    c = zero;
-    *(float*)((char*)this + 0x94) = c;
-    *(float*)((char*)this + 0x98) = c;
-    *(char*)((char*)this + 0x9c) = 0;
-    ((cLocalInputState_s005a2600*)((char*)this + 0xa0))->Init();
-    *(void**)((char*)this + 0xe8) = (void*)0;
-    if (*(cPropertyList_s005a2600**)((char*)this + 0x10))
+    mSpeedX = 1.0f;
+    mSpeedY = 1.0f;
+    mSpeedZoom = 1.0f;
+    mDeltaX = 0.0f;
+    mDeltaY = 0.0f;
+    mTargetZoom = 1.0f;
+    mbMoving = false;
+    mCurrent.mPitch = 0.0f;
+    mCurrent.mYaw = 0.0f;
+    mCurrent.mZoom = 10.0f;
+    mCurrent.mPosX = 0.0f;
+    mCurrent.mPosY = 0.0f;
+    mTarget.mPitch = 0.0f;
+    mTarget.mYaw = 0.0f;
+    mTarget.mZoom = 0.0f;
+    mTarget.mPosX = 0.0f;
+    mTarget.mPosY = 0.0f;
+    mMinZoom = 5.0f;
+    mMaxZoom = 25.0f;
+    mMinPitch = g_015e6c58;
+    mMaxPitch = g_015e6c30;
+    mNearClip = -1.0f;
+    mFarClip = -1.0f;
+    mFieldOfView = 57.29578f;
+    mEye = g_15e6a6c;
+    mLookAt = g_15e6a6c;
+    mScale = 1.0f;
+    mb90 = false;
+    m94 = 0.0f;
+    m98 = 0.0f;
+    mbConfigured = false;
+    mInput.Init();
+    mViewer = 0;
+    if (mConfig)
         ConfigUpdated();
 }
 
@@ -2315,29 +2340,25 @@ void cTerrainUI_s005a2600::Command(int cmd, float x, float y)
     }
 }
 
+// A cSPVector3 by value, with the operators the original inlines into the row rotations.
+struct RowVector3 : rw::math::fpu::Vector3Template<float, 0> {
+    RowVector3(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    RowVector3(const rw::math::fpu::Vector3Template<float, 0>& v) { x = v.x; y = v.y; z = v.z; }
+};
+inline RowVector3 operator*(const float& s, const RowVector3& v) { return RowVector3(s * v.x, s * v.y, s * v.z); }
+inline RowVector3 operator+(const RowVector3& a, const RowVector3& b) { return RowVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
 // @ 0x005a2d90
 void EA::Swarm::cTransform_s005a2600::PreRotateX(float angle)
 {
-    float a1 = mRotation[4];
-    float a2 = mRotation[5];
-    float a0 = mRotation[3];
-    float b0 = mRotation[6];
-    float b1 = mRotation[7];
-    float b2 = mRotation[8];
-    float s = (float)sinf(angle);
-    float c = (float)cosf(angle);
-    mRotation[3] = a0 * c + b0 * s;
-    mRotation[4] = a1 * c + b1 * s;
-    mRotation[5] = a2 * c + b2 * s;
-    s = -s;
+    const float s = sinf(angle);
+    const float c = cosf(angle);
+    const RowVector3 yAxis = mRotation.yAxis;
+    const RowVector3 zAxis = mRotation.zAxis;
+    mRotation.yAxis = c * yAxis + s * zAxis;
+    mRotation.zAxis = -s * yAxis + c * zAxis;
     mFlags |= 2;
     mModificationCount++;
-    mRotation[6] = a0 * s + b0 * c;
-    union FI { float f; int i; } u1, u2;
-    u1.f = a1 * s + b1 * c;
-    u2.f = a2 * s + b2 * c;
-    *(int*)((char*)this + 0x30) = u1.i;
-    *(int*)((char*)this + 0x34) = u2.i;
 }
 
 // @ 0x005a2600
@@ -2380,13 +2401,13 @@ void cTerrainUI_s005a2600::ConfigUpdated()
 
     if (mConfig != 0) {
         void* rec;
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x1102b20, &rec)
+        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig.mpObject)[0x24 / 4])(mConfig.mpObject, 0x1102b20, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 0xd)
             *(float*)((char*)this + 0x68) = *Property_GetFloat(rec);
     }
     if (mConfig != 0) {
         void* rec;
-        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig)[0x24 / 4])(mConfig, 0x1102b2f, &rec)
+        if (((bool(__thiscall*)(void*, unsigned, void**))(*(void***)mConfig.mpObject)[0x24 / 4])(mConfig.mpObject, 0x1102b2f, &rec)
             && *(unsigned short*)((char*)rec + 0x12) == 0xd)
             *(float*)((char*)this + 0x6c) = *Property_GetFloat(rec);
     }
@@ -2433,7 +2454,7 @@ void cTerrainUI_s005a2600::UpdateTransform(EA::Swarm::cTransform_s005a2600* t)
     ax *= s;
     ay *= s;
     az *= s;
-    float* m = tr->mRotation;
+    float* m = &tr->mRotation.xAxis.x;
     tr->mOffset[0] += m[6] * az + m[3] * ay + m[0] * ax;
     tr->mOffset[1] += m[7] * az + m[4] * ay + m[1] * ax;
     tr->mOffset[2] += m[8] * az + m[5] * ay + m[2] * ax;
@@ -2830,7 +2851,6 @@ void WriteNameArray(int out, const char* name, const int* data, unsigned int cou
 // ---- s0045c350 top-level writer -------------------------------------------
 void WriteInvBindPose(int out, const char* name, const void* mats, unsigned int count);
 
-void WriteWeightArray(int out, const char* name, const void* data, unsigned int count);
 
 void WriteJointNodes(int out, const void* names, const void* parents, const void* xforms, unsigned int count);
 
@@ -2950,7 +2970,7 @@ bool cColladaExporter::Write(int out)
     WriterStr(out, "\n        </p>\n      </triangles>\n    </mesh>\n  </geometry>\n</library_geometries>\n\n<library_controllers>\n  <controller id=\"skin\" name=\"skin\">\n    <skin source=\"#mesh\">\n");
     WriteNameArray(out, "jointnames", (const int*)mJointNames.data(), mInvBindPoses.size());
     WriteInvBindPose(out, "invbindpose", mInvBindPoses.data(), mInvBindPoses.size());
-    WriteWeightArray(out, "weights", mBoneWeights.data(), mBoneWeights.size() * 4);
+    WriteFloatArray(out, "weights", (const float *)mBoneWeights.data(), mBoneWeights.size() * 4);
     WriterStr(out, "      <joints>\n        <input semantic=\"JOINT\" source=\"#jointnames\"/>\n        <input semantic=\"INV_BIND_MATRIX\" source=\"#invbindpose\"/>\n      </joints>\n");
     WriterFmt(out, "      <vertex_weights count=\"%d\">\n", mPositions.size());
     WriterStr(out, "        <input semantic=\"JOINT\" source=\"#jointnames\" offset=\"0\"/>\n        <input semantic=\"WEIGHT\" source=\"#weights\" offset=\"1\"/>\n        <vcount>\n          ");
@@ -3034,7 +3054,6 @@ extern "C" bool __cdecl FUN_0045cd90(int a4, int a8, int a12)
 }
 
 // Declarations the functions below use (from _at_00450000.cpp).
-extern "C" int Sprintf8(char* buf, const char* fmt, ...);
 
 // @ 0x0045ce20
 void FormatDate(char* out, DateTime_s0045c350* t)
@@ -3317,7 +3336,6 @@ struct InventoryImageRef_s00599040 {
 };
 void* FUN_008061c0(void* layout, int id);                                    // 0x008061c0
 char FUN_00806230(void* key, void** out, int a, int width, int height);       // 0x00806230
-char FUN_008068d0(void* window, void* image, int a);                          // 0x008068d0
 
 struct IWindow_s00599040;
 struct IWindowComponent_s00599040 {
@@ -3344,23 +3362,18 @@ struct Property_s00599040 {
     float* GetFloat();
     unsigned* GetUInt();
 };
-struct cPropertyList_s00599040 {
-    virtual void AddRef();
-    virtual void Release();
-    virtual bool GetProperty(unsigned id, Property_s00599040** out);
-};
 struct cPropertyManager_s00599040 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28();
     virtual bool GetPropertyList(unsigned instanceID, unsigned groupID,
-                                 EA::AutoRefCount_s00599c40<cPropertyList_s00599040>& out);   // +0x2c
+                                 EA::AutoRefCount_s00599c40<SP::cPropertyList>& out);   // +0x2c
 };
 cPropertyManager_s00599040* PropertyManager_s00599040();                     // 0x0067de30
-bool GetPropertyAsText_s00599040(cPropertyList_s00599040* list, unsigned id, cString_s00599040& out);          // 0x006a1360
+bool GetPropertyAsText_s00599040(SP::cPropertyList* list, unsigned id, cString_s00599040& out);          // 0x006a1360
 struct cString_s00599c40;
-bool GetPropertyAsText_s00599040(cPropertyList_s00599040* list, unsigned id, cString_s00599c40& out);          // 0x006a1360
-bool GetPropertyAsKey_s00599040(cPropertyList_s00599040* list, unsigned id, ResourceKey_s00599040* out);       // 0x006a1250
+bool GetPropertyAsText_s00599040(SP::cPropertyList* list, unsigned id, cString_s00599c40& out);          // 0x006a1360
+bool GetPropertyAsKey_s00599040(SP::cPropertyList* list, unsigned id, ResourceKey_s00599040* out);       // 0x006a1250
 
 // @ 0x00599730
 void cSpaceInventory_s00599040::FUN_00599730(void* window, void* keyPtr)
@@ -3373,7 +3386,7 @@ void cSpaceInventory_s00599040::FUN_00599730(void* window, void* keyPtr)
         int width = SseRoundToInt(area->right - area->left);
         FUN_00806230(key, (void**)image.Out(), 0, width, height);
     }
-    FUN_008068d0(window, image.image, 0);
+    SetWindowDrawableImage((UIWindowInterface *)window, image.image, 0);
 }
 
 // @ 0x005997f0
@@ -3382,7 +3395,7 @@ void cSpaceInventory_s00599040::FUN_005997f0(int a, int b, int c, int d, int e)
     void* root = mLayout.FindWindowByID(0, 1);
     Rect_s00599040 area = mArea;
     float height = mDescriptionArea.bottom - mDescriptionArea.top;
-    EA::AutoRefCount_s00599c40<cPropertyList_s00599040> props;
+    EA::AutoRefCount_s00599c40<SP::cPropertyList> props;
     if (root)
         ((void(__thiscall*)(void*, const Rect_s00599040*))(*(void***)root)[0x6c / 4])(root, &mArea);
 
@@ -3532,9 +3545,9 @@ struct cSPEditorVerbIcon_s00599c40 {
 };
 extern const wchar_t kVerbTitleSeparator[];                          // 0x013f639c
 namespace SP {
-bool GetPropertyAsText(cPropertyList_s00599040* list, uint32_t id, SP::cString& out);                  // 0x006a1360
-bool GetPropertyAsKey(cPropertyList_s00599040* list, uint32_t id, ResourceKey_s00599040* out);          // 0x006a1250
-bool GetPropertyAsKeyInstance(cPropertyList_s00599040* list, uint32_t id, unsigned* out);               // 0x006a12a0
+bool GetPropertyAsText(SP::cPropertyList* list, uint32_t id, SP::cString& out);                  // 0x006a1360
+bool GetPropertyAsKey(SP::cPropertyList* list, uint32_t id, ResourceKey_s00599040* out);          // 0x006a1250
+bool GetPropertyAsKeyInstance(SP::cPropertyList* list, uint32_t id, unsigned* out);               // 0x006a12a0
 }
 
 // @ 0x00599c40
@@ -3542,7 +3555,7 @@ void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
 {
     cSPUILayout_s00599c40b* layout = &mLayout;
     IWindow_s00599c40* rootWindow = layout->FindWindowByID(0, true);
-    EA::AutoRefCount_s00599c40<cPropertyList_s00599040> verbProps;
+    EA::AutoRefCount_s00599c40<SP::cPropertyList> verbProps;
     SP::cString name;
     Rect_s00599040 area = mArea;
     if (rootWindow)
@@ -3555,7 +3568,7 @@ void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
     if (((cPropertyManager_s00599040*)SP::PropertyManager())->GetPropertyList(verbID, 0xf865c777, verbProps = 0))
         SP::GetPropertyAsText(verbProps, 0x54d95160, name);
 
-    EA::AutoRefCount_s00599c40<cPropertyList_s00599040> props;
+    EA::AutoRefCount_s00599c40<SP::cPropertyList> props;
     if (((cPropertyManager_s00599040*)SP::PropertyManager())->GetPropertyList(propertyID, 0x449505af, props = 0)) {
         IWindow_s00599c40* iconWindow = layout->FindWindowByID(0x677f65f, true);
         if (iconWindow) {
@@ -3647,8 +3660,6 @@ extern float kClampLo_13eb960;   // 0x013eb960  0.01f
 extern float kOne_1485720;       // 0x01485720  1.0f
 extern float kHalfPi_150f2c4;    // 0x0150f2c4  1.5707964f
 extern float kSmooth_13f6a34;    // 0x013f6a34  0.37f
-extern "C" float WrapAngle(float base, float value);                // 0x00699730
-extern "C" float SP_AngleClamp(float cur, float base, float delta); // 0x0069b840
 
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
@@ -3922,8 +3933,8 @@ void cEditorCameraController_s005a33c0::Update(int nDeltaTime, App::cViewer_s005
     float pr = Abs_s005a33c0(mPitch) / kHalfPi_150f2c4;
     float pitchOffset = (0.1f - pr * 0.5f) * mEditorScale;
     mZoom = (mTargetCameraZoom - z) * rate + z;
-    mPitch = SP_AngleClamp(mPitch, mInitialPitch, WrapAngle(mInitialPitch, mPitch) * rate);
-    mHeading = SP_AngleClamp(mHeading, mInitialHeading, WrapAngle(mInitialHeading, mHeading) * rate);
+    mPitch = AngleStepToward(mPitch, mInitialPitch, SP::DifferenceBetweenAnglesRad(mInitialPitch, mPitch) * rate);
+    mHeading = AngleStepToward(mHeading, mInitialHeading, SP::DifferenceBetweenAnglesRad(mInitialHeading, mHeading) * rate);
     mOffsetX = (mTargetOffsetX - mOffsetX) * rate + mOffsetX;
     mOffsetY = ((mTargetOffsetY + pitchOffset) - mOffsetY) * rate + mOffsetY;
     float d[3];
