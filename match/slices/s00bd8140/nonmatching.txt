@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00bd8bd0  273  visit-effect update: named field stores and callee set agree, but the original's per-element float copies use different scheduling and the loop bodies are laid out differently (369 vs 386 B)
 00bd8d70  374  combat-carrier pickup scan: callee set and field reads agree, but the original's block layout and register allocation in the two nested scans differ (401 vs 436 B)

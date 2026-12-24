@@ -490,6 +490,7 @@ struct cSPTimer
     u8 pad04[0x20 - 0x04];
     char IsRunning();                                   // 0x00feba90
     __forceinline long long GetElapsedTime() { return ((const SP::cSPTimer*)this)->GetElapsedTime(); }                         // 0x00bc3190 (edx:eax)
+    __forceinline void Restart() { ((SP::cSPTimer*)this)->Restart(); }
 };
 struct IObj
 {
@@ -781,7 +782,8 @@ virtual void v3c();
     int   ThreeWay();                                   // 0x00bd8aa0
     int   ThreeWayB();                                  // 0x00bd8b10
     int   WealthAmount();                               // 0x00bd8b80
-    void  TickThings();                                 // 0x00bd8bd0
+    void  UpdateVisitEffects();                         // 0x00bd8bd0
+    bool  FUN_00c004c0(int which);                      // 0x00c004c0
     void  GetAmount(float* out, int* n);                // 0x00bd85c0
     char  AnyTwo();                                     // 0x00bd8f30
     char  AnyThree();                                   // 0x00bd8f60
@@ -7337,60 +7339,39 @@ int __fastcall FUN_00bd8b80(cCity* ecx_this, void* edx)
 }
 
 // @ 0x00bd8bd0
-void __fastcall FUN_00bd8bd0(cCity* ecx_this, void* edx)
+void cCity::UpdateVisitEffects()
 {
-    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode)
         return;
+
+    if (b698) {
+        if ((unsigned long long)mTimer6a0.GetElapsedTime() > 60000 || FUN_00c004c0(0) || FUN_00c004c0(1)) {
+            b698 = 0;
+            mTimer6a0.Restart();
+        }
+    } else if ((unsigned long long)mTimer6a0.GetElapsedTime() > 10000 && !FUN_00c004c0(0) && !FUN_00c004c0(1)) {
+        int chance = SseTruncToInt(f304 - g_13f1cac);
+        if (f304 == g_13ec4d0)
+            chance += 10;
+        if ((int)RandomOf(&g_1601760).RandomUint32Uniform(200) < chance)
+            ::FUN_00bd7d90((char*)this);
+        else
+            mTimer6a0.Restart();
     }
-    if (ecx_this->b698 != 0) {
-        long long t = ecx_this->mTimer6a0.GetElapsedTime();
-        u32 hi = (u32)((unsigned long long)t >> 32);
-        u32 lo = (u32)t;
-        if (hi != 0 || lo > 60000) {
-            ecx_this->b698 = 0;
-            ((SP::cSPTimer*)&ecx_this->mTimer6a0)->Restart();
-        } else if (FUN_00c004c0(ecx_this, 0, 0) == 0 && FUN_00c004c0(ecx_this, 0, 1) != 0) {
-            ecx_this->b698 = 0;
-            ((SP::cSPTimer*)&ecx_this->mTimer6a0)->Restart();
+
+    cSPTimer& timer = mTimer6c8;
+    if (b6c0) {
+        if ((unsigned long long)timer.GetElapsedTime() > 60000) {
+            b6c0 = 0;
+            timer.Restart();
         }
-    } else {
-        long long t = ecx_this->mTimer6a0.GetElapsedTime();
-        u32 hi = (u32)((unsigned long long)t >> 32);
-        u32 lo = (u32)t;
-        if ((hi != 0 || lo > 10000) &&
-            FUN_00c004c0(ecx_this, 0, 0) == 0 && FUN_00c004c0(ecx_this, 0, 1) == 0) {
-            int thresh = (int)(ecx_this->f304 - g_13f1cac);
-            if (ecx_this->f304 == g_13ec4d0) {
-                thresh += 10;
-            }
-            u32 r = RandomOf(&g_1601760).RandomUint32Uniform(200);
-            if ((int)r < thresh) {
-                FUN_00bd7d90(ecx_this, 0);
-            } else {
-                ((SP::cSPTimer*)&ecx_this->mTimer6a0)->Restart();
-            }
-        }
-    }
-    if (ecx_this->b6c0 != 0) {
-        long long t = ecx_this->mTimer6c8.GetElapsedTime();
-        u32 hi = (u32)((unsigned long long)t >> 32);
-        u32 lo = (u32)t;
-        if (hi != 0 || lo > 60000) {
-            ecx_this->b6c0 = 0;
-            ((SP::cSPTimer*)&ecx_this->mTimer6c8)->Restart();
-        }
-    } else {
-        long long t = ecx_this->mTimer6c8.GetElapsedTime();
-        u32 hi = (u32)((unsigned long long)t >> 32);
-        u32 lo = (u32)t;
-        if (hi != 0 || lo > 5000) {
-            int thresh = (int)(g_13f1cac - ecx_this->f304);
-            u32 r = RandomOf(&g_1601760).RandomUint32Uniform(200);
-            if ((int)r < thresh) {
-                ecx_this->b6c0 = 1;
-                ((SP::cSPTimer*)&ecx_this->mTimer6c8)->Restart();
-            }
-        }
+    } else if ((unsigned long long)timer.GetElapsedTime() > 5000) {
+        int chance = SseTruncToInt(g_13f1cac - f304);
+        if ((int)RandomOf(&g_1601760).RandomUint32Uniform(200) < chance) {
+            b6c0 = 1;
+            timer.Restart();
+        } else
+            timer.Restart();
     }
 }
 

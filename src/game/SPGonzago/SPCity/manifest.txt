@@ -166,3 +166,4 @@
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00be5130@S00be4c00@@YIIPAUcRaidBeh@1@PAXI@Z  00be5130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7900@@YIXPAH@Z  00bd7900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7400@@YAXPAVcSpatialObject@SP@@@Z  00bd7400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?UpdateVisitEffects@cCity@@QAEXXZ  00bd8bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
