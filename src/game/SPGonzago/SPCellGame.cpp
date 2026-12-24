@@ -1318,7 +1318,7 @@ struct cCellGameFields {              // typed view used so the compiler forms &
 struct RandomLCG : EA::Random::RandomLinearCongruential {};   // 0x01601760
 extern RandomLCG gRandomLCG;          // 0x01601760
 struct ResourceKey { uint32 instanceID, typeID, groupID; };
-inline int* GetCellResource(const ResourceKey& key) { return (int*)FUN_00e679e0((const CellKey&)key); }
+int* GetCellResource(ResourceKey key);                       // 0x00e679e0
 int  GetScaleDifferenceWithPlayer(void* cell);               // 0x00e57340
 namespace SP { int  sGetSizeRatio(void* cell, void* other); }                  // 0x00e573e0
 float* FUN_00e5fc90(void* out, void* cell, int a, int b);    // 0x00e5fc90
@@ -1396,7 +1396,7 @@ struct CellInfo {
     int mField1284;   // 0x1284
     int mField1288;   // 0x1288
 };
-inline CellInfo* FindCellInfo(const CellKey& key) { return (CellInfo*)FUN_00e679e0(key); }
+CellInfo* FindCellInfo(CellKey key);   // 0x00e679e0
 struct EffectObj {
     void FUN_00e4f100(int id, float v, int a, int b);   // 0x00e4f100
     float FUN_00e4f040(int r);                          // 0x00e4f040
