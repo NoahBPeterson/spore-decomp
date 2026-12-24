@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00535880  15   block ParseLine: one extra unused dword per AutoRefCount assignment in the original; W10: frames are the same size (0x70); only the first branch's inlined operator= slots sit 4 lower in
 0083cb70  0  other: restored from match/slices/s0083c900/s0083c900.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-

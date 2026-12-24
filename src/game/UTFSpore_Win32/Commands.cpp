@@ -15,6 +15,8 @@
 #include "EA/ArgScript/cError.h"
 #include "EA/ArgScript/cOptionsSpec.h"
 #include "EA/AutoRefCount.h"
+#include "cSPVector3.h"
+#include "nSPSkinner/cPaintVarEvalList.h"
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace ArgScript { inline cICommand::cICommand() {} } }
 
@@ -92,7 +94,8 @@ struct AppPropsFields {
 // ---- support for the flood-effect command functions moved from slice s00534cf0 ----
 // Stand-in names carry a slice address so they never collide with a class a header defines.
 inline void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
-{ return operator new[](size, name, flags, debugFlags, file, line); }
+{ uint32_t unused;  // one dead slot: the inlined wrapper's retail /Od frame
+  return operator new[](size, name, flags, debugFlags, file, line); }
 
 
 namespace EA { namespace ArgScript {
@@ -138,8 +141,11 @@ struct cSPSkinPaintFloodDescription_s535880 {
         delete this;
         return 0;
     }
-    struct EvalList { char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc; };
-    EvalList mEvalList;                               // +0x08
+    nSPSkinner::cPaintVarEvalList mEvalList;          // +0x08
+    bool mHairFaceCamera;                             // +0x44
+    cSPVector3 mUserColorHSV;                         // +0x48
+    int mUserColorIndex;                              // +0x54
+    char mBlendModes[3];                              // +0x58
     cSPSkinPaintFloodDescription_s535880();
     cSPSkinPaintFloodDescription_s535880(const cSPSkinPaintFloodDescription_s535880& x);
 };
@@ -175,7 +181,7 @@ void cSPSkinPaintFloodEffectBlockCommand_s535880::ParseLine(const EA::ArgScript:
     const char* const* argv = args.MainArguments(&numArgs, 1, 3);
     if (numArgs > 1) {
         cSPSkinPaintFloodDescription_s535880* parent =
-            mState->GetInheritedDescription(argv, numArgs, 0x27);
+            (cSPSkinPaintFloodDescription_s535880*)mState->GetInheritedDescription((int)argv, numArgs, (void*)0x27);
         mpDesc = new("Skinner", 0, 0, 0, 0) cSPSkinPaintFloodDescription_s535880(*parent);
     } else
         mpDesc = new("Skinner", 0, 0, 0, 0) cSPSkinPaintFloodDescription_s535880();
