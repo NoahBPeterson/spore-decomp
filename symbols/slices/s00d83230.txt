@@ -1,7 +1,7 @@
 00a75010 FindStuffState::IsFinished
 00b3d350 SP::PlanetModel
 00b81630 PlanetModelResult::GetPoint
-00bc96a0 AgentManager::OrderQueue::Play
+00bc96a0 ?Find@Stimuli@@QAEPAXII@Z  # the name src/game defines; was: AgentManager::OrderQueue::Play
 00bc97f0 AgentManager::OrderQueue::PlayEx
 00bc98f0 AgentManager::OrderQueue::ClearAll
 00bc9b10 FindStuffState::CurrentId

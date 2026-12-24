@@ -18,7 +18,7 @@
 00e00f40 ?Dtor@OptObj@@QAEXXZ  # OptObj::Dtor migrated from s00e00760 (verbatim, slice spelling)
 00e00fe0 ?Reset@OptObj@@QAEXXZ  # OptObj::Reset migrated from s00e00760 (verbatim, slice spelling)
 00e01090 ?DelDtor@OptObj@@QAEPAXI@Z  # OptObj::DelDtor migrated from s00e00760 (verbatim, slice spelling)
-00e010c0 ?Ctor@WinObj@@QAEPAXPAX@Z  # WinObj::Ctor migrated from s00e00760 (verbatim, slice spelling)
+00e010c0 ??0OptionsProc@@QAE@PAX@Z  # the name src/game defines; was: ?Ctor@WinObj@@QAEPAXPAX@Z
 00e011a0 ?Dtor@WinObj@@QAEXXZ  # WinObj::Dtor migrated from s00e00760 (verbatim, slice spelling)
 00e01250 ?FUN_1250@GlobalUI@@QAEXPAX@Z  # GlobalUI::FUN_1250 migrated from s00e00760 (verbatim, slice spelling)
 00e01270 ?FUN_00e01270_impl@@YAXXZ  # FUN_00e01270_impl migrated from s00e00760 (verbatim, slice spelling)
