@@ -500,25 +500,30 @@ bool cProcObj::FUN_00e4d120(void* p2, void** out, int p4, int p5)
 }
 
 // @ 0x00e4d1d0
+// Splits a layer box (min, max) into its four XY quadrants, written as four (min, max) pairs.
+typedef rw::math::fpu::Vector3Template<float, 0> LayerVec3;
+static inline void SetVec3(LayerVec3& v, const float& x, const float& y, const float& z) { v.x = x; v.y = y; v.z = z; }
+static inline LayerVec3 MakeVec3(const float& x, const float& y, const float& z) { LayerVec3 v; SetVec3(v, x, y, z); return v; }
 NOINLINE void FUN_00e4d1d0(float* in, float* out)
 {
-    int* iout = (int*)out;
-    int* iin = (int*)in;
-    float f1 = in[3], f5 = in[4], f6 = in[5], f2 = in[2], f4 = in[0], f3 = in[1];
-    iout[0] = iin[0]; iout[1] = iin[1]; iout[2] = iin[2];
-    f4 = (f1 + f4) * 0.5f;
-    f5 = (f5 + f3) * 0.5f;
-    out[6] = f4;
-    f6 = (f6 + f2) * 0.5f;
-    out[3] = f4; out[4] = f5; out[5] = f6;
-    iout[7] = iin[1]; iout[8] = 0;
-    f1 = in[3];
-    out[10] = f5; out[9] = f1; iout[0xb] = 0;
-    f1 = in[0];
-    out[0xd] = f5; out[0xc] = f1; iout[0xe] = 0; out[0xf] = f4;
-    f1 = in[4];
-    out[0x12] = f4; out[0x10] = f1; out[0x13] = f5; out[0x14] = f6; iout[0x11] = 0;
-    iout[0x15] = iin[3]; iout[0x16] = iin[4]; iout[0x17] = iin[5];
+    const LayerVec3* src = (const LayerVec3*)in;       // min, max
+    LayerVec3* box = (LayerVec3*)out;                  // quadrant boxes, min then max
+    float cx = (src[1].x + src[0].x) * 0.5f;
+    float cy = (src[1].y + src[0].y) * 0.5f;
+    float cz = (src[1].z + src[0].z) * 0.5f;
+    box[0] = src[0];
+    LayerVec3 c = MakeVec3(cx, cy, cz);
+    out[6] = cx;                                       // box[2].x, stored ahead of box[1]
+    box[1] = c;
+    box[2].y = src[0].y;
+    box[2].z = 0.0f;
+    SetVec3(box[3], src[1].x, c.y, 0.0f);
+    SetVec3(box[4], src[0].x, c.y, 0.0f);
+    box[5].x = c.x;
+    box[5].y = src[1].y;
+    box[6] = c;
+    box[5].z = 0.0f;
+    box[7] = src[1];
 }
 
 // @ 0x00e4d2b0

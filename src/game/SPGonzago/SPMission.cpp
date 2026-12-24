@@ -2605,39 +2605,45 @@ void cSPMission_s00c4_7a10::FUN_00c48790(MissionWideString* out)
     out->assign(text, text + WcsLen(text));
 }
 
+// The text builder singleton (0x00aed4d0) and the argument pack it makes for a mission string.
+struct cMissionTextArgs {
+    u32 mData[5];
+};
+struct IMissionTextBuilder {
+    PV(0) PV(1) PV(2)
+    virtual void Format(void* context, u32 key, const cMissionTextArgs& args, SP::cString* dst);      // +0x0c
+    PV(4) PV(5) PV(6) PV(7) PV(8)
+    virtual cMissionTextArgs MakeArgs(SP::cEmpire* owner, void* player, void* starRecord, void* mission); // +0x24
+};
+
 // @ 0x00c487d0
-void cSPMission_s00c4_7a10::GetText(MissionWideString* out, int32_t textStyle)
+void SP::cSPMission::GetText(u32 key, eastl::basic_string<wchar_t, eastl::allocator>* out) const
 {
-    void* context = pv41();
+    cSPMission_s00c4_7a10* self = (cSPMission_s00c4_7a10*)this;
+    void* context = self->pv41();
     void* savedContext = g_pTokenTranslator->mField18;
+    g_pTokenTranslator->mField18 = self;
     void* savedOwner = g_pTokenTranslator->mField48;
-    g_pTokenTranslator->mField18 = this;
     g_pTokenTranslator->mField48 = context;
 
     void* activePlanet = SP::GetActivePlanet();
     void* starRecord = activePlanet != 0 ? ((cPlanet_s00c4_7a10*)activePlanet)->mField13C : 0;
-    FUN_00c452a0();
-    void* empire = GetOwnerEmpire();
+    self->FUN_00c452a0();
+    SP::cEmpire* owner = GetOwnerEmpire();
 
-    cString_s006b_47a0 text;
-    text.Construct();
+    SP::cString text;
 
-    void* mission = mField17C;
-    if (mission == 0) {
-        mission = this;
-    }
-    cTextFormatter* formatterA = (cTextFormatter*)FUN_00aed4d0();
-    cTextFormatter* formatterB = (cTextFormatter*)FUN_00aed4d0();
-    void* game = FUN_01021300_s00c4_7a10();
-    void* formatted = formatterA->v9(&text, mission, starRecord, game, empire, out);
-    formatterB->v3(formatted, out, (void*)(intptr_t)textStyle, game);
+    const SP::cSPMission* mission = mpParentMission ? (SP::cSPMission*)mpParentMission : this;
+    ((IMissionTextBuilder*)FUN_00aed4d0())->Format(
+        context, key,
+        ((IMissionTextBuilder*)FUN_00aed4d0())->MakeArgs(owner, SP::GetPlayerEmpire(), starRecord, (void*)mission),
+        &text);
 
-    const wchar_t* str = ((SP::cString*)&text)->c_str();
+    const wchar_t* str = text.c_str();
     out->assign(str, str + WcsLen(str));
 
     g_pTokenTranslator->mField18 = savedContext;
     g_pTokenTranslator->mField48 = savedOwner;
-    text.Destruct();
 }
 
 // @ 0x00c48900

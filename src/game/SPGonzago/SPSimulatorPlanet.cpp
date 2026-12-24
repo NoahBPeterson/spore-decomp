@@ -3821,6 +3821,8 @@ void FUN_01041d50_s00ff9390(cGameNoun_s00ff9390*, void*);         // 0x01041d50
 void FUN_01041f00_s00ff9390(cGameNoun_s00ff9390*, void*);         // 0x01041f00
 void FUN_00ce8f70_s00ff9390(cGameNoun_s00ff9390*, void*);         // 0x00ce8f70
 
+void FUN_00ae5ea0();                                           // 0x00ae5ea0
+
 // @ 0x00ff9390
 void FUN_00ff9390()
 {
@@ -3841,9 +3843,9 @@ void FUN_00ff9390()
     for (uint32_t i = 0; i < tribeCount; i++)
         FUN_01041f00_s00ff9390((*tribes)[i], ctx);
 
-    PtrVector_s00ff9390<cGameNoun_s00ff9390*>* others = &nouns->GetGameDataVector(GameData_b21080, GameData_d3d420,
-                                                               GameData_b236c0, GameData_b1e500,
-                                                               0x18c816a)->mData;
+    nouns = NounManager_s00ff9390();
+    PtrVector_s00ff9390<cGameNoun_s00ff9390*>* others = &nouns->GetGameDataVector(
+        GameData_cd7d10, GameData_d3d420, FUN_00ae5ea0, GameData_b1e500, 0x403df5c)->mData;
     uint32_t count = (uint32_t)(others->mpEnd - others->mpBegin);
     cGameNoun_s00ff9390** temp;
     if (count != 0) {
@@ -3854,8 +3856,8 @@ void FUN_00ff9390()
     }
 
     cGameNoun_s00ff9390** end = others->mpEnd;
-    cGameNoun_s00ff9390** dst = temp;
     cGameNoun_s00ff9390** src = others->mpBegin;
+    cGameNoun_s00ff9390** dst = temp;
     while (src != end) {
         if (dst != 0) {
             cGameNoun_s00ff9390* noun = *src;

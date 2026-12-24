@@ -1517,6 +1517,19 @@ struct cChannelDesc {
     int* mpData;
     uint16_t mMaskIdx;
     uint16_t mStride;
+
+    // Follows this channel's index remap, if it has one.
+    int Remap(int index) const {
+        if (mpData != 0)
+            return *(unsigned*)((char*)mpData + mStride * index) & kChannelMaskTable[mMaskIdx];
+        return index;
+    }
+};
+
+// One entry of a record's channel list: a keyed element and the frame record that goes with it.
+struct cChannelRef {
+    int16_t mElement;
+    int16_t mFrame;
 };
 
 struct cKeyedElement {
@@ -1537,12 +1550,10 @@ struct cChannelRecord {
     cChannelDesc mHead;
     int mPad0c;
     int mPad10;
-    int16_t* mpList;
-    int16_t* mpListEnd;
-    char mPad1c[0x44 - 0x1c];
-    cFrameRecord* mpFrames;
-    cFrameRecord* mpFramesEnd;
-    char mPad4c[0x8c - 0x4c];
+    eastl::vector<cChannelRef> mList;
+    char mPad1c[0x44 - 0x14 - sizeof(eastl::vector<cChannelRef>)];
+    eastl::vector<cFrameRecord> mFrames;
+    char mPad4c[0x8c - 0x44 - sizeof(eastl::vector<cFrameRecord>)];
 };
 
 struct cModelDoc {
@@ -2232,32 +2243,22 @@ void cModelAnimData::Notify(cNotifyOther* other)
 // @ 0x0073bf20
 bool cModelSet::SampleA(float* out, int a, int b, int c, int d)
 {
-    if (b < 0 || mCount <= b)
+    if (b < 0 || b >= mCount)
         return false;
-    b = b + mBase;
+    b += mBase;
     cChannelRecord* rec = &mpDoc->mpRecs[mIdx];
-    int n = (int)(rec->mpListEnd - rec->mpList) / 2;
-    if (0 < n) {
-        cKeyedElement* elems = mpDoc->mpElems;
-        int16_t* p = rec->mpList;
-        int i = 0;
-        do {
-            cKeyedElement* e = &elems[*p];
-            if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
-                cChannelDesc* v = &e->mVal;
-                if (rec->mHead.mpData != 0)
-                    b = *(unsigned*)((char*)rec->mHead.mpData + rec->mHead.mStride * b) & kChannelMaskTable[rec->mHead.mMaskIdx];
-                if (rec->mpFrames != rec->mpFramesEnd) {
-                    cFrameRecord* f = &rec->mpFrames[p[1]];
-                    if (f->mHead.mpData != 0)
-                        b = *(unsigned*)((char*)f->mHead.mpData + f->mHead.mStride * b) & kChannelMaskTable[f->mHead.mMaskIdx];
-                }
-                *out = *(float*)((char*)v->mpData + v->mStride * b);
-                return true;
-            }
-            ++i;
-            p += 2;
-        } while (i < n);
+    int n = rec->mList.size();
+    for (int i = 0; i < n; ++i) {
+        int element = rec->mList[i].mElement;
+        cKeyedElement* e = &mpDoc->mpElems[element];
+        if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
+            cChannelDesc* v = &mpDoc->mpElems[element].mVal;
+            b = rec->mHead.Remap(b);
+            if (!rec->mFrames.empty())
+                b = rec->mFrames[rec->mList[i].mFrame].mHead.Remap(b);
+            *out = *(float*)((char*)v->mpData + v->mStride * b);
+            return true;
+        }
     }
     return false;
 }
@@ -2265,36 +2266,22 @@ bool cModelSet::SampleA(float* out, int a, int b, int c, int d)
 // @ 0x0073c040
 bool cModelSet::Sample4(int* out, int a, int b, int c, int d)
 {
-    if (b < 0 || mCount <= b)
+    if (b < 0 || b >= mCount)
         return false;
-    b = b + mBase;
+    b += mBase;
     cChannelRecord* rec = &mpDoc->mpRecs[mIdx];
-    int n = (int)(rec->mpListEnd - rec->mpList) / 2;
-    if (0 < n) {
-        cKeyedElement* elems = mpDoc->mpElems;
-        int16_t* p = rec->mpList;
-        int i = 0;
-        do {
-            cKeyedElement* e = &elems[*p];
-            if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
-                cChannelDesc* v = &e->mVal;
-                if (rec->mHead.mpData != 0)
-                    b = *(unsigned*)((char*)rec->mHead.mpData + rec->mHead.mStride * b) & kChannelMaskTable[rec->mHead.mMaskIdx];
-                if (rec->mpFrames != rec->mpFramesEnd) {
-                    cFrameRecord* f = &rec->mpFrames[p[1]];
-                    if (f->mHead.mpData != 0)
-                        b = *(unsigned*)((char*)f->mHead.mpData + f->mHead.mStride * b) & kChannelMaskTable[f->mHead.mMaskIdx];
-                }
-                int* w = (int*)((char*)v->mpData + v->mStride * b);
-                out[0] = w[0];
-                out[1] = w[1];
-                out[2] = w[2];
-                out[3] = w[3];
-                return true;
-            }
-            ++i;
-            p += 2;
-        } while (i < n);
+    int n = rec->mList.size();
+    for (int i = 0; i < n; ++i) {
+        int element = rec->mList[i].mElement;
+        cKeyedElement* e = &mpDoc->mpElems[element];
+        if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
+            cChannelDesc* v = &mpDoc->mpElems[element].mVal;
+            b = rec->mHead.Remap(b);
+            if (!rec->mFrames.empty())
+                b = rec->mFrames[rec->mList[i].mFrame].mHead.Remap(b);
+            memcpy(out, (char*)v->mpData + v->mStride * b, 4 * sizeof(*out));
+            return true;
+        }
     }
     return false;
 }
@@ -2302,34 +2289,22 @@ bool cModelSet::Sample4(int* out, int a, int b, int c, int d)
 // @ 0x0073c170
 bool cModelSet::Sample2(int* out, int a, int b, int c, int d)
 {
-    if (b < 0 || mCount <= b)
+    if (b < 0 || b >= mCount)
         return false;
-    b = b + mBase;
+    b += mBase;
     cChannelRecord* rec = &mpDoc->mpRecs[mIdx];
-    int n = (int)(rec->mpListEnd - rec->mpList) / 2;
-    if (0 < n) {
-        cKeyedElement* elems = mpDoc->mpElems;
-        int16_t* p = rec->mpList;
-        int i = 0;
-        do {
-            cKeyedElement* e = &elems[*p];
-            if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
-                cChannelDesc* v = &e->mVal;
-                if (rec->mHead.mpData != 0)
-                    b = *(unsigned*)((char*)rec->mHead.mpData + rec->mHead.mStride * b) & kChannelMaskTable[rec->mHead.mMaskIdx];
-                if (rec->mpFrames != rec->mpFramesEnd) {
-                    cFrameRecord* f = &rec->mpFrames[p[1]];
-                    if (f->mHead.mpData != 0)
-                        b = *(unsigned*)((char*)f->mHead.mpData + f->mHead.mStride * b) & kChannelMaskTable[f->mHead.mMaskIdx];
-                }
-                int* w = (int*)((char*)v->mpData + v->mStride * b);
-                out[0] = w[0];
-                out[1] = w[1];
-                return true;
-            }
-            ++i;
-            p += 2;
-        } while (i < n);
+    int n = rec->mList.size();
+    for (int i = 0; i < n; ++i) {
+        int element = rec->mList[i].mElement;
+        cKeyedElement* e = &mpDoc->mpElems[element];
+        if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
+            cChannelDesc* v = &mpDoc->mpElems[element].mVal;
+            b = rec->mHead.Remap(b);
+            if (!rec->mFrames.empty())
+                b = rec->mFrames[rec->mList[i].mFrame].mHead.Remap(b);
+            memcpy(out, (char*)v->mpData + v->mStride * b, 2 * sizeof(*out));
+            return true;
+        }
     }
     return false;
 }
@@ -2337,35 +2312,22 @@ bool cModelSet::Sample2(int* out, int a, int b, int c, int d)
 // @ 0x0073c290
 bool cModelSet::Sample3(int* out, int a, int b, int c, int d)
 {
-    if (b < 0 || mCount <= b)
+    if (b < 0 || b >= mCount)
         return false;
-    b = b + mBase;
+    b += mBase;
     cChannelRecord* rec = &mpDoc->mpRecs[mIdx];
-    int n = (int)(rec->mpListEnd - rec->mpList) / 2;
-    if (0 < n) {
-        cKeyedElement* elems = mpDoc->mpElems;
-        int16_t* p = rec->mpList;
-        int i = 0;
-        do {
-            cKeyedElement* e = &elems[*p];
-            if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
-                cChannelDesc* v = &e->mVal;
-                if (rec->mHead.mpData != 0)
-                    b = *(unsigned*)((char*)rec->mHead.mpData + rec->mHead.mStride * b) & kChannelMaskTable[rec->mHead.mMaskIdx];
-                if (rec->mpFrames != rec->mpFramesEnd) {
-                    cFrameRecord* f = &rec->mpFrames[p[1]];
-                    if (f->mHead.mpData != 0)
-                        b = *(unsigned*)((char*)f->mHead.mpData + f->mHead.mStride * b) & kChannelMaskTable[f->mHead.mMaskIdx];
-                }
-                int* w = (int*)((char*)v->mpData + v->mStride * b);
-                out[0] = w[0];
-                out[1] = w[1];
-                out[2] = w[2];
-                return true;
-            }
-            ++i;
-            p += 2;
-        } while (i < n);
+    int n = rec->mList.size();
+    for (int i = 0; i < n; ++i) {
+        int element = rec->mList[i].mElement;
+        cKeyedElement* e = &mpDoc->mpElems[element];
+        if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
+            cChannelDesc* v = &mpDoc->mpElems[element].mVal;
+            b = rec->mHead.Remap(b);
+            if (!rec->mFrames.empty())
+                b = rec->mFrames[rec->mList[i].mFrame].mHead.Remap(b);
+            memcpy(out, (char*)v->mpData + v->mStride * b, 3 * sizeof(*out));
+            return true;
+        }
     }
     return false;
 }
@@ -4575,6 +4537,7 @@ bool SP::cModelInstanceRetail::UpdatePickMesh(float* out)
 }
 
 #include "eastl/memory.h"
+#include "eastl/vector.h"
 
 // @ 0x0073f400
 template cSkinBinding* eastl::copy_backward_impl::do_copy<cSkinBinding>(cSkinBinding*, cSkinBinding*, cSkinBinding*);
@@ -4724,32 +4687,22 @@ void BuildBoneMatrices_s73bb40(SP::cModelAnimData* self, void* statev)
 // @ 0x0073bdf0 — raw dword sample: same keyed lookup as SampleA but writes the masked dword.
 bool cModelSet::SampleU(uint32_t* out, int a, int b, int c, int d)
 {
-    if (b < 0 || mCount <= b)
+    if (b < 0 || b >= mCount)
         return false;
-    b = b + mBase;
+    b += mBase;
     cChannelRecord* rec = &mpDoc->mpRecs[mIdx];
-    int n = (int)((char*)rec->mpListEnd - (char*)rec->mpList) / 2;
-    if (0 < n) {
-        cKeyedElement* elems = mpDoc->mpElems;
-        int16_t* p = rec->mpList;
-        int i = 0;
-        do {
-            cKeyedElement* e = &elems[*p];
-            if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
-                cChannelDesc* v = &e->mVal;
-                if (rec->mHead.mpData != 0)
-                    b = *(unsigned*)((char*)rec->mHead.mpData + rec->mHead.mStride * b) & kChannelMaskTable[rec->mHead.mMaskIdx];
-                if (rec->mpFrames != rec->mpFramesEnd) {
-                    cFrameRecord* f = &rec->mpFrames[p[1]];
-                    if (f->mHead.mpData != 0)
-                        b = *(unsigned*)((char*)f->mHead.mpData + f->mHead.mStride * b) & kChannelMaskTable[f->mHead.mMaskIdx];
-                }
-                *out = *(uint32_t*)((char*)v->mpData + v->mStride * b);
-                return true;
-            }
-            ++i;
-            p += 2;
-        } while (i < n);
+    int n = rec->mList.size();
+    for (int i = 0; i < n; ++i) {
+        int element = rec->mList[i].mElement;
+        cKeyedElement* e = &mpDoc->mpElems[element];
+        if ((c == 0 || e->mKey0 == c) && (d == -1 || e->mKey1 == d) && e->mKey2 == a) {
+            cChannelDesc* v = &mpDoc->mpElems[element].mVal;
+            b = rec->mHead.Remap(b);
+            if (!rec->mFrames.empty())
+                b = rec->mFrames[rec->mList[i].mFrame].mHead.Remap(b);
+            *out = *(uint32_t*)((char*)v->mpData + v->mStride * b);
+            return true;
+        }
     }
     return false;
 }

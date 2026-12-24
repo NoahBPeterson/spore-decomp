@@ -18,7 +18,6 @@
 00f87b60 34 cTerrainMap<float>::GetRelativeIndex: complete; register scheduling differs (equiv PASS, 352 valid, 100% coverage) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00f87ea0 372 cTerrainMap<float>::DownSampleMap: complete; size 386 vs 491, register scheduling differs (equiv WEAK, 319 valid, 14.9% coverage) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00f88090 531 FaceTangentBasis: complete; face>5 is UB (original reads uninitialised locals) matched with a volatile xyz[3]; size/regs differ (equiv PASS, 100% coverage) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00f884a0 214 IntersectRaySphere: complete; register allocation/size differ (equiv PASS, 400 valid, 100% coverage) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00f8e6c0 1504 complete (ray vs terrain shell, march+bisect; min/max via reference select as orig); 1956 vs 1962 B, 5 vs 5 calls; equiv PASS; p=n*t+o computed in x87 here vs SSE+spill in orig, stack slot layout differs; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00f8fe60 4492 complete (6-face cube-map edge/corner blend + border copy-back); 5648 vs 6759 B: x87/SSE scheduling of the inline Direction4c unpack, frame/loop-pointer layout differ
 00f918d0 2039 complete; SmoothEdges, 2133 B vs 2147 B; local spill order differs; flags /O2 /MD /Gy /EHsc /TP /GS-

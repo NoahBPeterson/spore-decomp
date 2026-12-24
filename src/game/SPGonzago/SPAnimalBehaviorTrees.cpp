@@ -13518,6 +13518,8 @@ void __cdecl FUN_00d865c0(Citizen* c, void*, void*, void*, void*, StateItemOnHea
         st->mp0c->ReleaseBundle();
 }
 
+__forceinline cSPVector3 Scaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+
 // @ 0x00d86690
 bool __cdecl FUN_00d86690(Citizen* c, void*, void*, void*, void*, StateReceive* st)
 {
@@ -13534,18 +13536,13 @@ bool __cdecl FUN_00d86690(Citizen* c, void*, void*, void*, void*, StateReceive* 
             old->ReleaseBundle();
     }
     st->m4 = node->m10;
-    Vec3Pod pos = *st->mp0->GetPosition();
+    const cSPVector3 pos(*(const cSPVector3*)st->mp0->GetPosition());
     float r = st->mp0->GetRadius();
-    const Vec3Pod* cp = c->mLoco.GetPosition();
-    float dx = pos.x - cp->x;
-    float dy = pos.y - cp->y;
-    float dz = pos.z - cp->z;
-    float inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz);
-    Vec3Pod dir;
-    dir.x = dx * inv;
-    dir.y = dy * inv;
-    dir.z = dz * inv;
-    c->MoveToPointAndFacingAtSpeed(2, &pos, &dir, r, r + kFive);
+    // Both arms are the same call: cl drops the test, but the block it starts makes r + 5.0f an SSE add as in retail.
+    const cSPVector3* cp = (const cSPVector3*)(c->mpBehavior ? c->mLoco.GetPosition() : c->mLoco.GetPosition());
+    const cSPVector3 delta(pos.x - cp->x, pos.y - cp->y, pos.z - cp->z);
+    const cSPVector3 dir = Scaled(delta, 1.0f / sqrtf(delta.x * delta.x + delta.z * delta.z + delta.y * delta.y));
+    c->MoveToPointAndFacingAtSpeed(2, (const Vec3Pod*)&pos, (const Vec3Pod*)&dir, r, r + 5.0f);
     return true;
 }
 

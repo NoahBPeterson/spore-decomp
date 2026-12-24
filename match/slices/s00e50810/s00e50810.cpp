@@ -196,29 +196,26 @@ bool __cdecl FUN_00e509d0(int a, char* obj) {
 }
 
 // @ 0x00e50a10
-bool FUN_00e50a10(float* a, float* b, float c, float d, float e) {
-  float* p = a;
-  float x = *a;
-  if (x != c || *b != 0.0f) {
+// Slides *value toward target: accelerates or brakes *velocity by speed*dt, and
+// snaps to the target once one step would reach it.
+bool FUN_00e50a10(float* value, float* velocity, float target, float speed, float dt) {
+  float x = *value;
+  if (x != target || *velocity != 0.0f) {
     float sign = 1.0f;
-    if (x > c) sign = -1.0f;
-    float diff = (c - x) * sign;
-    float bv = *b;
-    if (bv * e <= diff) {
-      float step = (sign * d) * e;
-      if (diff < ((bv < 0 ? -bv : bv) / d * bv) * sign) {
-        bv = bv - step;
-        *b = bv;
-        *p = bv * e + *p;
-        return 0;
+    if (x > target) sign = -1.0f;
+    float diff = (target - x) * sign;
+    if (*velocity * dt > diff) {
+      *value = target;
+      *velocity = 0.0f;
+    } else {
+      if (diff < fabsf(*velocity) / speed * *velocity * sign) {
+        *velocity -= sign * speed * dt;
+      } else {
+        *velocity += sign * speed * dt;
       }
-      bv = step + bv;
-      *b = bv;
-      *p = bv * e + *p;
+      *value += *velocity * dt;
       return 0;
     }
-    *p = c;
-    *b = 0.0f;
   }
   return 1;
 }

@@ -131,3 +131,4 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ??0Blob110@@QAE@ABU0@@Z  00fa9840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?ReleaseBackgroundModels@cTerrainSphere_s00fa_6480@@QAEXXZ  00fa6f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9bb50@cTS142@@QAEXXZ  00f9bb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?Register@TerrainSphereReg@@QAEXPAURegObj@@@Z  00f9fef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

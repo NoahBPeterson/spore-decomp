@@ -5986,12 +5986,22 @@ template <> void cTerrainMap<cSPVector3>::CopyMap(const cTerrainMap<cSPVector3>&
     }
 }
 
+static inline float RayDot(const cSPVector3& l, const cSPVector3& r) { return l.x * r.x + l.y * r.y + l.z * r.z; }
+// named floats first: constructing straight from p[0..2] gives a different operand order from retail
+static inline cSPVector3 LoadVector3(const float* p)
+{
+    float x = p[0], y = p[1], z = p[2];
+    return cSPVector3(x, y, z);
+}
+
 // @ 0x00f884a0
 bool __cdecl IntersectRaySphere(const float* orig, const float* dir, float radius, float* t0, float* t1)
 {
-    float a = dir[0] * dir[0] + dir[2] * dir[2] + dir[1] * dir[1];
-    float c = orig[0] * orig[0] + orig[2] * orig[2] + orig[1] * orig[1];
-    float b = dir[0] * orig[0] + dir[2] * orig[2] + dir[1] * orig[1];
+    cSPVector3 o = LoadVector3(orig);
+    cSPVector3 d = LoadVector3(dir);
+    float a = RayDot(d, d);
+    float b = RayDot(d, o);
+    float c = RayDot(o, o);
     float disc = b * b - a * (c - radius * radius);
     if (disc < 0.0f)
         return false;

@@ -410,31 +410,38 @@ bool __cdecl HelperFC20(FC20A* a, FC20B* b, int** c)
     return result;
 }
 
+#include "rw/math/fpu/VectorTemplates.h"
+
+struct RuntimeBonePose {                                      // 0x30 bytes
+    __m128 mRotation;                                         // +0x00
+    rw::math::fpu::Vector3Template<float, 0> mTranslation;    // +0x10
+    rw::math::fpu::Vector3Template<float, 0> mScale;          // +0x1c
+};
+struct RuntimeBoneState {                                     // 0xb0 bytes
+    char mbDirty;                                             // +0x00
+    char mPad01[0x8f];
+    rw::math::fpu::Vector3Template<float, 0> mScale;          // +0x90
+    char mPad9c[0x14];
+};
 // @ 0x0076fc90
-extern "C" void __cdecl HelperFC90(int a1, int a2, int a3, int count, int a5, int a6, int a7) throw(...)
+extern "C" void __cdecl HelperFC90(int a1, int a2, int a3, int count,
+                                   RuntimeBonePose* pose, RuntimeBoneState* state, int a7) throw(...)
 {
     A_1630b68 = a1; A_1630b6c = a3; A_1630b70 = count; A_1630b74 = a2;
-    A_1630b7c = a5; A_1630b80 = a6; A_1630b78 = a7;
+    A_1630b7c = (int)pose; A_1630b80 = (int)state; A_1630b78 = a7;
     if (count <= 0)
         return;
-    float m[13];
-    m[0] = m[1] = m[2] = 0.0f;
-    m[3] = m[4] = m[5] = m[6] = m[7] = m[8] = 1.0f;
-    m[9] = m[10] = m[11] = 0.0f;
-    m[12] = 1.0f;
-    for (int i = count; i != 0; --i) {
-        float* elem = (float*)((char*)a5 + 0x1c);
-        elem[-7] = m[9]; elem[-6] = m[10]; elem[-5] = m[11]; elem[-4] = m[12];
-        elem[-3] = m[0]; elem[-2] = m[1]; elem[-1] = m[2];
-        elem[0] = m[3]; elem[1] = m[4]; elem[2] = m[5];
-        char* obj = (char*)a6;
-        AllocB0((int)obj, 0, 0xb0);
-        *(float*)(obj + 0x90) = m[5];
-        *(float*)(obj + 0x94) = m[6];
-        *(float*)(obj + 0x98) = m[7];
-        *obj = 0;
-        a5 += 0x30;
-        a6 += 0xb0;
+    __m128 rotation = _mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f);
+    rw::math::fpu::Vector3Template<float, 0> translation = { 0.0f, 0.0f, 0.0f };
+    rw::math::fpu::Vector3Template<float, 0> scale = { 1.0f, 1.0f, 1.0f };
+    rw::math::fpu::Vector3Template<float, 0> stateScale = { 1.0f, 1.0f, 1.0f };
+    for (int i = 0; i < count; ++i) {
+        pose[i].mRotation = rotation;
+        pose[i].mTranslation = translation;
+        pose[i].mScale = scale;
+        memset(&state[i], 0, sizeof(RuntimeBoneState));
+        state[i].mbDirty = 0;
+        state[i].mScale = stateScale;
     }
 }
 

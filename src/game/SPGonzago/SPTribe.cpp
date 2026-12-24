@@ -3137,8 +3137,6 @@ static const int kQuickSortLimit = 28;
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);   // memcpy thunk
 extern "C" void* __cdecl FUN_011e073e(void* dst, int c, unsigned n);              // memset thunk
 bool gTribeArchetypesLoaded = false;                               // 0x01695371
-float kRegionScale = 2.0f;   // 0x01470f1c
-float kRegionBias = 0.25f;    // 0x01473c2c
 struct Property {
     void*    mpData;      // +0x00 (array data, or the inline value itself)
     uint32_t pad04[3];
@@ -3289,6 +3287,15 @@ struct RegionSlot {
     SlotPair& Lo() { return *(SlotPair*)&mpBegin; }     // +0x08 .. +0x14
     SlotPair& Hi() { return *(SlotPair*)&mpEnd; }       // +0x18 .. +0x24
 
+    // eastl::deque size: 64 entries per whole bucket plus the partly used first and last ones
+    int Size() const
+    {
+        int buckets = (int)(m24 - (uint32_t)mpBuckets) >> 2;
+        int last = mpEnd - mpValueBase;
+        int first = mpBucketEnd - mpBegin;
+        return ((buckets << 6) + last + first) - 0x40;
+    }
+
     void Update(const SlotPair* out, SlotPairPod value);   // 0x00c95660
     void Insert(void** value);                          // 0x00c92bd0
 };
@@ -3298,7 +3305,8 @@ struct TribeMap {             // cTribe+0x4e4
     uint32_t  m08;            // +0x08
     uint32_t  m0c;            // +0x0c
 
-    RegionSlot* Find(const uint32_t* key);              // 0x00c96950
+    __declspec(noalias) RegionSlot* Find(const uint32_t* key);   // 0x00c96950
+    RegionSlot* Get(uint32_t key) { return Find(&key); }
     void FreeNodes(uint32_t buckets, uint32_t bucketCount);   // 0x00c95930
     void clear()
     {
@@ -3416,9 +3424,8 @@ struct cTribeCommunity7220 : public cTribeModeObject7220, public cTribeHandler72
 struct cTribeTarget7220 { virtual void TargetSlot0(); char mData[0x14]; ~cTribeTarget7220(); };   // 0x00ac0520
 struct cTribeBundle7220 { virtual void BundleSlot0(); char mData[0x20]; ~cTribeBundle7220(); };   // 0x00cee7a0
 struct cTribeColors7220 { virtual void ColorsSlot0(); char mData[0x2c]; ~cTribeColors7220(); };   // 0x00b6edf0
-struct cTribeRandCtx { float Next(uint32_t salt); };      // 0x00ce6a40
-extern cTribeRandCtx gTribeRandCtx;                       // 0x01581208
-struct cPlanetModel_s00c9_7220 { Vec3* DirectionToSurfacePosition(Vec3* out, const Vec3* in); };   // 0x00b815a0
+extern "C" cReserveParams gReserveParams;                 // 0x01581208
+struct cPlanetModel_s00c9_7220 { cSPVector3 DirectionToSurfacePosition(const cSPVector3& direction); };   // 0x00b815a0
 cPlanetModel_s00c9_7220* PlanetModel_s00c9_7220();                              // 0x00b3d350
 struct cTribe_s00c9_7220 : public cTribeCommunity7220,       // +0x00
                            public cTribeSub120,              // +0x120 (cSpatialObject)
@@ -3475,11 +3482,11 @@ struct cTribe_s00c9_7220 : public cTribeCommunity7220,       // +0x00
 
     ~cTribe_s00c9_7220();                                         // 0x00c97de0
 
-    // Frame query for a region: returns the region origin in a and its extent in b.
-    void Frame(uint32_t key, Vec3* a, Vec3* b);           // 0x00c905c0
+    // Frame query for a region: returns where its line of members starts and the direction the line runs in.
+    void Frame(uint32_t key, cSPVector3* origin, cSPVector3* direction);   // 0x00c905c0
 
-    Vec3*    RandomRegionPoint(Vec3* out, uint32_t key, int);     // 0x00c979e0
-    Vec3*    RandomRegionPointAt(int unused, Vec3* out, uint32_t key);   // 0x00c97b10
+    cSPVector3 RandomRegionPoint(uint32_t key, int);              // 0x00c979e0  next free place in the line
+    cSPVector3 RandomRegionPointAt(uint32_t key, int member);     // 0x00c97b10  place of a member already in it
     int      FindRegionIndex(uint32_t key, int unused);           // 0x00c97c40
     int      InsertRegionValue(uint32_t key, void* obj);          // 0x00c97ca0
     void     UpdateRegionSlot(uint32_t key, uint32_t* extra);     // 0x00c97d40
@@ -8551,82 +8558,6 @@ bool LoadTribeArchetypeData()
     return loadedAny;
 }
 
-// @ 0x00c979e0
-Vec3* cTribe_s00c9_7220::RandomRegionPoint(Vec3* out, uint32_t key, int)
-{
-    RegionSlot* slot = this->map4e4.Find(&key);
-
-    Vec3 a, b;
-    Frame(key, &a, &b);
-
-    if (slot->mpBegin == slot->mpEnd) {
-        out->x = a.x;
-        out->y = a.y;
-        out->z = a.z;
-        return out;
-    }
-
-    int d0 = (int)(slot->m24 - (uint32_t)slot->mpBuckets) >> 2;
-    int d1 = (int)((uint32_t)slot->mpEnd - (uint32_t)slot->mpValueBase) >> 2;
-    int d2 = (int)((uint32_t)slot->mpBucketEnd - (uint32_t)slot->mpBegin) >> 2;
-    int n = ((d0 << 6) + d1 + d2) - 0x40;
-
-    float r = gTribeRandCtx.Next(this->m18cc);
-    float s = (float)n * (r * kRegionScale + kRegionBias);
-
-    Vec3 t;
-    t.x = b.x * s + a.x;
-    t.y = b.y * s + a.y;
-    t.z = b.z * s + a.z;
-    PlanetModel_s00c9_7220()->DirectionToSurfacePosition(out, &t);
-    return out;
-}
-
-// @ 0x00c97b10
-Vec3* cTribe_s00c9_7220::RandomRegionPointAt(int, Vec3* out, uint32_t key)
-{
-    Vec3 a, b;
-    Frame(key, &a, &b);
-
-    RegionSlot* slot = this->map4e4.Find(&key);
-
-    uint32_t* it = slot->mpBegin;
-    uint32_t* end = slot->mpEnd;
-    uint32_t* bucketEnd = slot->mpBucketEnd;
-    uint32_t** buckets = slot->mpBuckets;
-    int idx = 0;
-    if (it != end) {
-        do {
-            if (*it == key)
-                break;
-            ++it;
-            if (it == bucketEnd) {
-                it = buckets[1];
-                ++buckets;
-                bucketEnd = it + 0x40;
-            }
-            ++idx;
-        } while (it != end);
-    }
-
-    if (idx == 0) {
-        out->x = a.x;
-        out->y = a.y;
-        out->z = a.z;
-        return out;
-    }
-
-    float r = gTribeRandCtx.Next(this->m18cc);
-    float s = (2.0f * r + kRegionBias) * (float)idx;
-
-    Vec3 t;
-    t.x = b.x * s + a.x;
-    t.y = b.y * s + a.y;
-    t.z = b.z * s + a.z;
-    PlanetModel_s00c9_7220()->DirectionToSurfacePosition(out, &t);
-    return out;
-}
-
 // deque<uint32_t> iterator (EASTL DequeIterator: current, bucket begin, bucket end, bucket pointer)
 struct RegionDequeIter_s00c9_7c40
 {
@@ -8644,6 +8575,65 @@ struct RegionDequeIter_s00c9_7c40
         }
     }
 };
+static inline cSPVector3 operator*(const cSPVector3& v, float scale)
+{
+    return cSPVector3(v.x * scale, v.y * scale, v.z * scale);
+}
+static inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+
+// Distance between neighbours in a region's line: a body's width plus a small gap.
+static inline float RegionSpacing(uint32_t profile)
+{
+    float radius = gReserveParams.GetRadius((void*)profile);
+    return radius * 2.0f + 0.25f;
+}
+
+// @ 0x00c979e0
+cSPVector3 cTribe_s00c9_7220::RandomRegionPoint(uint32_t key, int)
+{
+    RegionSlot* slot = this->map4e4.Get(key);
+
+    cSPVector3 origin, direction;
+    Frame(key, &origin, &direction);
+
+    if (slot->mpBegin == slot->mpEnd)
+        return origin;
+
+    float distance = RegionSpacing(this->m18cc) * slot->Size();
+    return PlanetModel_s00c9_7220()->DirectionToSurfacePosition(origin + direction * distance);
+}
+
+// @ 0x00c97b10
+cSPVector3 cTribe_s00c9_7220::RandomRegionPointAt(uint32_t key, int member)
+{
+    cSPVector3 origin, direction;
+    Frame(key, &origin, &direction);
+
+    RegionSlot* slot = this->map4e4.Get(key);
+
+    RegionDequeIter_s00c9_7c40 it;
+    it.mpCurrent = slot->mpBegin;
+    it.mpEnd = slot->mpBucketEnd;
+    it.mpCurrentArrayPtr = slot->mpBuckets;
+    uint32_t* end = slot->mpEnd;
+    int index = 0;
+    while (it.mpCurrent != end) {
+        if ((uint32_t)member == *it.mpCurrent)
+            break;
+        it.Increment();
+        ++index;
+    }
+
+    if (index == 0)
+        return origin;
+
+    float distance = RegionSpacing(this->m18cc) * index;
+    return PlanetModel_s00c9_7220()->DirectionToSurfacePosition(origin + direction * distance);
+}
+
 // @ 0x00c97c40
 int cTribe_s00c9_7220::FindRegionIndex(uint32_t key, int key2)
 {
@@ -9045,7 +9035,7 @@ bool __thiscall cTribe_s00c9_9140::SetupTotemPole()
             position += AsSpatial()->GetPosition();
         } else {
             TribeHut* hut = mpHut368;
-            position = hut->AsSpatial()->GetPosition() + hut->AsSpatial()->GetFacing() * 20.0f;
+            position = (const RwVector3&)hut->AsSpatial()->GetPosition() + (const RwVector3&)hut->AsSpatial()->GetFacing() * 20.0f;
         }
 
         mpTotem19D0 = (TribeTool*)NounManager_s00c9_9140()->CreateNoun(0x55cf865);
@@ -9431,7 +9421,7 @@ cTribe_s00c9_9140* __cdecl CreatePlayerTribe(const cSPVector3& position, int num
     if (tribe->GetHut()) {
         TribeHut* hut = tribe->GetHut();
         const float distance = hut->AsSpatial()->SpatialSlot29() + 3.0f;
-        const cSPVector3 entrance = hut->AsSpatial()->GetPosition() + hut->AsSpatial()->GetFacing() * distance;
+        const cSPVector3 entrance = (const RwVector3&)hut->AsSpatial()->GetPosition() + (const RwVector3&)hut->AsSpatial()->GetFacing() * distance;
         ReservationGrid& grid = tribe->mRGrid558;
         grid.RemoveReservedByID(grid.GetReservedList(), kHutReservation);
         grid.AddReserved(grid.GetReservedList(), (const Vec3*)&entrance, g_147b9f0, kHutReservation);

@@ -32,3 +32,4 @@
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?QuadFree@s00fb7720@@YIXPAH@Z  00fb7720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?UninitializedCopy200@s00fb2ac0@@YA?AU?$GenericIterator_s00fb_2ac0@UE200@s00fb2ac0@@@1@U?$GenericIterator_s00fb_2ac0@$$CBUE200@s00fb2ac0@@@1@0U21@@Z  00fb2ac0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?insert@Vec200@s00fb2ac0@@QAEXPAUE200@2@IPBU32@@Z  00fb39b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fb0000.cpp  ?UpdateBoundsAndDraw@cTerrainSphereQuad_s00fb0100@s00fb0100@@QAEXH@Z  00fb0bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

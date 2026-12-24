@@ -966,36 +966,28 @@ void __stdcall FUN_00c7e530(int a, int b, int p, int d, int* e)
     }
 }
 
+// The cell next to (x, y) on the given face of the 4x4 cube grid, wrapping across face edges.
+static inline CubeCell* GetWrappedCell(CubeCell* cells, int face, int x, int y)
+{
+    WrapCubeFace_00684ca0(4, &face, &x, &y, 0, 0);
+    return &cells[x + (y + face * 4) * 4];
+}
+
 // @ 0x00c7e5d0
 void CS::FUN_00c7e5d0(int a2, int a3, int a4, int a5, void* cb, int a7, int a8)
 {
-    (void)a7; (void)a8;
-    int i1 = a3, i2 = a4, i3 = a5;
+    CubeCell* neighbours[4];
+    neighbours[0] = GetWrappedCell(h.mCells, a3, a4 + 1, a5);
+    neighbours[1] = GetWrappedCell(h.mCells, a3, a4 - 1, a5);
+    neighbours[2] = GetWrappedCell(h.mCells, a3, a4, a5 + 1);
+    neighbours[3] = GetWrappedCell(h.mCells, a3, a4, a5 - 1);
 
-    int local_2c = i2 + 1;
-    int p4 = i1, p5 = i3;
-    WrapCubeFace_00684ca0(4, &p4, &local_2c, &p5, 0, 0);
-    CubeCell* local_10 = &h.mCells[local_2c + (p5 + p4 * 4) * 4];
-
-    int p3 = i2 - 1; p4 = i1; p5 = i3;
-    WrapCubeFace_00684ca0(4, &p4, &p3, &p5, 0, 0);
-    CubeCell* local_c = &h.mCells[p3 + (p5 + p4 * 4) * 4];
-
-    p5 = i3 + 1; p3 = i2; p4 = i1;
-    WrapCubeFace_00684ca0(4, &p4, &p3, &p5, 0, 0);
-    CubeCell* local_8 = &h.mCells[p3 + (p5 + p4 * 4) * 4];
-
-    p5 = i3 - 1; p3 = i2; p4 = i1;
-    WrapCubeFace_00684ca0(4, &p4, &p3, &p5, 0, 0);
-    CubeCell* local_4 = &h.mCells[p3 + (p5 + p4 * 4) * 4];
-
-    (void)local_10; (void)local_c; (void)local_8; (void)local_4;
-
+    CubeCell* cell = &h.mCells[a4 + (a5 + a3 * 4) * 4];
     int coord[3];
-    coord[0] = i2; coord[1] = i3; coord[2] = i1;
-    float local_1c[3];
-    float* res = FUN_00684c50_00(local_1c, 4, coord);
-    ((void(__thiscall*)(void*, int, void*))cb)((char*)this + a7, a2, (void*)res);
+    coord[0] = a4; coord[1] = a5; coord[2] = a3;
+    float position[3];
+    ((void(__thiscall*)(void*, int, float*, CubeCell*, CubeCell**, int))cb)(
+        (char*)this + a7, a2, FUN_00684c50_00(position, 4, coord), cell, neighbours, a8);
 }
 
 // @ 0x00c7e780

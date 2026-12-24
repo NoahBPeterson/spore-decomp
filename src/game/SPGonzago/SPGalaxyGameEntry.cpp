@@ -9679,48 +9679,43 @@ bool cInterfaceState::IsIdle()
     return *(uint8_t*)((uint8_t*)&mnTimer) == 0;
 }
 
+// True when the window with this id exists and has bit 2 of its state set.
+static inline bool IsSelected_00de0910(uint32_t id)
+{
+    bool bSelected = false;
+    EA::UTFWin::IWindow* pWnd = (EA::UTFWin::IWindow*)((tHost*)kGUI_PanelIDs->m184)->FindWindowByID(id);
+    if (pWnd != 0)
+        bSelected = ((uint32_t)pWnd->GetState() >> 2) & 1;
+    return bSelected;
+}
+
 // @ 0x00de0910
 uint32_t __thiscall cGalaxyGameEntryImpl::FUN_00de0910(uint32_t key)
 {
+    // Declared in the order retail stores them (group 3 before group 2).
     uint32_t g1[3] = { 0x7d433fad, 0x8f963dcb, 0x441cd3e6 };
-    uint32_t g2[3] = { 0xf670aa43, 0x2a5147a9, 0x1a4e0708 };
     uint32_t g3[3] = { 0x9ad7d4aa, 0x1f2a25b6, 0x449c040f };
+    uint32_t g2[3] = { 0xf670aa43, 0x2a5147a9, 0x1a4e0708 };
     uint32_t* pSel = 0;
 
-    void* pWnd = ((tHost*)kGUI_PanelIDs->m184)->FindWindowByID(0x614c680);
-    if (pWnd != 0) {
-        uint32_t u = ((uint32_t(__thiscall*)(void*))VFN(pWnd, 0x2c))(pWnd);
-        if (((u >> 2) & 1) != 0)
-            pSel = g1;
-    }
-    pWnd = ((tHost*)kGUI_PanelIDs->m184)->FindWindowByID(0x614c681);
-    if (pWnd != 0) {
-        uint32_t u = ((uint32_t(__thiscall*)(void*))VFN(pWnd, 0x2c))(pWnd);
-        if (((u >> 2) & 1) != 0)
-            pSel = g2;
-    }
-    pWnd = ((tHost*)kGUI_PanelIDs->m184)->FindWindowByID(0x614c682);
-    if (pWnd == 0) {
-        if (pSel == 0)
-            return 0;
-    } else {
-        uint32_t u = ((uint32_t(__thiscall*)(void*))VFN(pWnd, 0x2c))(pWnd);
-        if (((u >> 2) & 1) == 0) {
-            if (pSel == 0)
-                return 0;
-        } else {
-            pSel = g3;
+    if (IsSelected_00de0910(0x614c680))
+        pSel = g1;
+    if (IsSelected_00de0910(0x614c681))
+        pSel = g2;
+    if (IsSelected_00de0910(0x614c682))
+        pSel = g3;
+
+    if (pSel != 0) {
+        switch (m38) {
+        case 0x1628565e:
+            return pSel[0];
+        case 0x1628565f:
+            return pSel[1];
+        case 0x16285660:
+            return pSel[2];
         }
     }
-
-    uint32_t v = m38;
-    if (v == 0x1628565e)
-        return pSel[0];
-    if (v == 0x1628565f)
-        return pSel[1];
-    if (v != 0x16285660)
-        return 0;
-    return pSel[2];
+    return 0;
 }
 
 // @ 0x00de0a30
