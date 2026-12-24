@@ -351,7 +351,7 @@ struct cSpatialObject {
     virtual void Vdc(void* out);                                   // +0xdc
     PV(38)
     virtual void Ve4(const Vector3& v, float f);                   // +0xe4
-    virtual void Ve8(const Vector3* p);                            // +0xe8
+    virtual void MoveWithinRange(const Vector3& pos, float minRange, float maxRange); // +0xe8
     virtual void Vec();                                            // +0xec
 };
 struct cGameData {
@@ -400,6 +400,8 @@ struct cVehicleBase {
     virtual uint32_t GetPoliticalID();                             // +0x4c
     uint32_t dpad04[(0x34 - 4) / 4];
     cSpatialObject mLoco;                                          // +0x34
+
+    cSpatialObject* GetLocomotive() { return &mLoco; }
 };
 struct cMoverLike {
     uint32_t pad00[(0x7c) / 4];
@@ -424,7 +426,9 @@ struct cVehicle : cVehicleBase {
 
     const Vector3& GetPosition();                                  // 0x00c9e880 -> +0xb80
     bool CanOccupyTerrain(int data);                               // 0x00c9e960
-    Info* FUN_00ca71d0();                                          // 0x00ca71d0
+    Info* FUN_00ca71d0();                                          // 0x00ca71d0 (SP::cVehicle::GetFrontOrder)
+    void FUN_00ca7250(const char* msg);                            // 0x00ca7250 (SP::cVehicle::SetBTEndInfo)
+    void FUN_00c9fb40(Vector3 pos, float minRange, float maxRange); // 0x00c9fb40 (SP::cVehicle::SetPositionCriteria)
     void FUN_00caa900();                                           // 0x00caa900
     void FUN_00ca03a0(void* p);                                    // 0x00ca03a0
     void FUN_00ca33b0(void* p);                                    // 0x00ca33b0
@@ -7286,56 +7290,37 @@ void __thiscall cVehicleTree::TradeWithCityOrder_Tick()
 }
 }  // namespace SP
 
-// @ 0x00dcce90
-extern "C" void* FUN_00bc96a0();   // 0x00bc96a0 PlayIdleAnimation
-namespace SP {
-struct Out_s00dcce90 {
-    uint32_t mf0;      // +0x00
-    float    mf4;      // +0x04
-    float    mf8;      // +0x08
-    uint32_t mf0c;     // +0x0c
+struct OfferToBuyState_s00dcce90 {
+    uint32_t mState;                                               // +0x00
+    float    mf4;                                                  // +0x04
+    float    mf8;                                                  // +0x08
+    uint32_t mStimulusParam;                                       // +0x0c first payload word of the 0x800 stimulus
 };
-bool __cdecl FUN_00dcce90(BehaviorObj* self, Out_s00dcce90* out)
+// @ 0x00dcce90
+bool OfferToBuyCityOrder_Activate(cVehicle* self, int, int, int, int, OfferToBuyState_s00dcce90* st)
 {
-    if (out != 0) {
-        out->mf0 = 0;
-        out->mf4 = 0.0f;
-        out->mf8 = 0.0f;
+    if (st != 0) {
+        st->mState = 0;
+        st->mf4 = 0.0f;
+        st->mf8 = 0.0f;
     }
-    Brain* brain = self->GetBrain();
-    void* m = 0;
-    if (brain->mpObj0)
-        m = ((void* (__thiscall*)(void*, uint32_t))(*(void***)brain->mpObj0)[0x0c / 4])(
-            brain->mpObj0, 0x403df5f);
-    if (m) {
-        int mine = ((int (__thiscall*)(BehaviorObj*))(*(void***)self)[0x4c / 4])(self);
-        int theirs = ((int (__thiscall*)(void*))(*(void***)m)[0x4c / 4])(m);
-        if (theirs != mine) {
-            if (((int (__thiscall*)(void*))(*(void***)m)[0x4c / 4])(m) != -1) {
-                const Vector3* p = ((const Vector3* (__thiscall*)(void*, float, float))
-                    (*(void***)((char*)m + 0x34))[0x2c / 4])((char*)m + 0x34, DAT_01473c70, DAT_013eecd8);
-                ((::cSpatialObject*)((char*)self + 0x34))->Ve8(p);
-                ::cSpatialObject* sp2 = (::cSpatialObject*)((char*)self + 0x34);
-                const Vector3* p2 = ((const Vector3* (__thiscall*)(void*, float, float))
-                    (*(void***)((char*)m + 0x34))[0x2c / 4])((char*)m + 0x34, DAT_01473c70, DAT_013eecd8);
-                ((void (__thiscall*)(BehaviorObj*, Vector3))(void*)FUN_00c9fb40)(self, *p2);
-                void* r = ((void* (__thiscall*)(void*, int, int))FUN_00bc96a0)(
-                    (char*)self->mpObjAf0 + 8, 0x800, 0);
-                uint32_t v0c = *((uint32_t*)r + 3);
-                if (out != 0) {
-                    out->mf0c = v0c;
-                    out->mf0 = 0;
-                }
-                ((void (__cdecl*)(BehaviorObj*))FUN_00dcc610)(self);
-                return true;
-            }
+    cGameDataObj* order = self->FUN_00ca71d0()->mpObject;
+    if (order) {
+        cVehicleBase* mineral = (cVehicleBase*)order->Cast(0x403df5f);
+        if (mineral && mineral->GetPoliticalID() != self->GetPoliticalID() && mineral->GetPoliticalID() != -1) {
+            self->GetLocomotive()->MoveWithinRange(mineral->mLoco.GetPosition(), DAT_01473c70, DAT_013eecd8);
+            self->FUN_00c9fb40(mineral->mLoco.GetPosition(), DAT_01473c70, DAT_013eecd8);
+            Stimulus* stim = (Stimulus*)((Stimuli*)(self->mAf0 + 8))->Find(0x800, 0);
+            st->mStimulusParam = stim->pad0c[0];
+            st->mState = 0;
+            FUN_00dcc610((BehaviorObj*)self);
+            return true;
         }
     }
-    ((void (__thiscall*)(BehaviorObj*, const char*))FUN_00ca7250)(self, "(35) BC: bad mineral");
-    ((void (__thiscall*)(BehaviorObj*))FUN_00caa900)(self);
+    self->FUN_00ca7250("(35) BC: bad mineral");
+    self->FUN_00caa900();
     return false;
 }
-}  // namespace SP
 
 // ---- items of slice s00dccdf0 begin (from match/slices/s00dccdf0/s00dccdf0.cpp)
 extern "C" char g_147c86c[];   // 0x0147c86c  "(30) TR: bad foreign city"

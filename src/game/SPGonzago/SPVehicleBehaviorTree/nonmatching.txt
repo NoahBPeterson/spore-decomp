@@ -22,7 +22,6 @@
 00dcc0a0 216 vehicle movement/wander state machine abbreviated; 245 vs 543 bytes flags: /O2 /MD /Gy /TP /arch:SSE
 00dcc300  0  other: restored from match/slices/s00dcb8e0/s00dcb8e0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00dcc350 106 feedback-event set/vector logic abbreviated; 113 vs 225 bytes flags: /O2 /MD /Gy /TP /arch:SSE
-00dcce90 308 regalloc: whole body reproduced (68/74 instructions alike); retail keeps `out` in a register the whole call (ebx) while cl reloads [esp+0x18]/[esp+0x28] after each call at the store to out+0xc (our `out->mf0c = ret[3]`), so the tail store/test/branch layout differs. Tried: Out* local aliases, duplicate leading store, guarded/no-guard tail stores, o-> reads. c2force: no directive for the parameter load. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00dcd930 274 complete (388 vs 389 bytes); register allocation (self/info/other/ct held in ebp/ebx/edi/esi vs original edi/ebp/esi/ebx) and the second-cast null-check/else-if layout differ; equiv: UNSUPPORTED (0/400 inputs valid: _decode_pointer import); flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00dcdac0 1365 complete (98 vs 94 calls, 2157 vs 2085 bytes); register allocation (eax/edx for vcall temps), loop-variable homes and stack slots differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- ; equiv: UNSUPPORTED (0/400 inputs valid: _decode_pointer import, read faults)
 00dce4d0  0  other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
