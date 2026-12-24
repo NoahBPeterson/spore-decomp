@@ -1196,7 +1196,6 @@ struct CityDataStub {
 };
 struct cSPVector3 GetCulturalTargetPosition(int, const struct cSPVector3&);  // 0x00bda200
 int* __cdecl SP_Matrix3FromQuaternion(void* out, void* q); // 0x0059c190 ret 8
-void  __cdecl FUN_00a047d0(void* self, int a);         // 0x00a047d0 ret 4
 struct MissionMgrStub {
     u8 DoMissionsPreventHostility(void* pPlanet, void* pKey);   // 0x00fedea0 ret 8
 };
@@ -1235,7 +1234,9 @@ struct CivStub {
     int  FUN_00bef950();                               // 0x00bef950 ret 0
     void* FUN_00bf1780(int a);                         // 0x00bf1780 ret 4
     void** vt;                                         // +0x00
-    char pad04[0x298 - 0x04];
+    char pad04[0xc4 - 0x04];
+    float mColor[3];                                   // +0xc4 red, green, blue
+    char padd0[0x298 - 0xd0];
     int  m298;                                         // +0x298
 };
 struct PlanetObjStub {
@@ -1248,6 +1249,58 @@ struct SimUniverseStub {
     void FUN_01014a80(int a, int b);                   // 0x01014a80 AdjustAwareness ret 8
 };
 struct RefObj3 {
+};
+struct CreatureOrientation {
+    float x, y, z, w;
+    CreatureOrientation() {}
+    CreatureOrientation(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+};
+struct CreatureColor {
+    float r, g, b, a;
+    CreatureColor() {}
+    CreatureColor(float ar, float ag, float ab, float aa) : r(ar), g(ag), b(ab), a(aa) {}
+};
+// SP::cAnimatingCreature in retail's layout, as far as the city's ambient creature uses it
+struct cCityCreature {
+    virtual void v00();
+    virtual int PlayAnimation(u32 animation, int blend);               // slot 1 (+0x04)
+    virtual int LoadAnimation(u32 animation, int blend);               // slot 2 (+0x08)
+    virtual void SetAnimationLooping(int handle, int looping);          // slot 3 (+0x0c)
+    virtual void v10();
+    virtual void v14();
+    virtual void StartAnimation(int handle);                            // slot 6 (+0x18)
+    virtual void v1c();
+    virtual void v20();
+    virtual void SetAnimationSpeed(int handle, float speed);            // slot 9 (+0x24)
+
+    cSPVector3 mPosition;                              // +0x04
+    CreatureOrientation mOrientation;                  // +0x10
+    char mPad20[0x3c - 0x20];
+    float mScale;                                      // +0x3c
+    char mPad40[0x74 - 0x40];
+    CreatureColor mColor;                              // +0x74
+
+    __forceinline int AddRef() { return ((S_00a02c30*)this)->f(); }
+    __forceinline int Release() { return ((cAnimatingCreature_s00a0_4d20*)this)->Release(); }
+    __forceinline void SetTurnRate(int rate) { ((cAnimatingCreature_s00a0_4c80*)this)->SetTurnRate(rate); }
+    void FUN_00a047d0(u8 a);                           // 0x00a047d0
+    __forceinline void SetColor(const CreatureColor& color) { mColor.r = color.r; mColor.g = color.g; mColor.b = color.b; mColor.a = 1.0f; }
+    static __forceinline CreatureColor Opaque(const float* rgb) { return CreatureColor(rgb[0], rgb[1], rgb[2], 1.0f); }
+};
+struct cCityCreatureWorld {
+    virtual void w0(); virtual void w1(); virtual void w2(); virtual void w3(); virtual void w4();
+    virtual void w5(); virtual void w6(); virtual void w7(); virtual void w8(); virtual void w9();
+    virtual void w10(); virtual void w11();
+    virtual cCityCreature* CreateCreature(const int* modelKey, int kind, const rw::math::fpu::Vector3Template<float, 0>* position, void* const* orientation, int a);   // slot 12 (+0x30)
+};
+struct cCityCreatureView {
+    virtual void w0(); virtual void w1(); virtual void w2(); virtual void w3(); virtual void w4();
+    virtual void w5(); virtual void w6(); virtual void w7(); virtual void w8(); virtual void w9();
+    virtual void w10(); virtual void w11(); virtual void w12(); virtual void w13(); virtual void w14();
+    virtual void w15(); virtual void w16(); virtual void w17(); virtual void w18(); virtual void w19();
+    virtual void w20(); virtual void w21(); virtual void w22(); virtual void w23(); virtual void w24();
+    virtual void w25(); virtual void w26(); virtual void w27(); virtual void w28();
+    virtual cCityCreatureWorld* GetCreatureWorld();                 // slot 29 (+0x74)
 };
 struct CStub {
     void** vt;                                         // +0x00
@@ -1290,7 +1343,7 @@ struct CStub {
     int   m644;                                        // +0x644
     u8    m648;                                        // +0x648
     char pad649[0x764 - 0x649];
-    void* m764;                                        // +0x764 cAnimatingCreature
+    EA::AutoRefCount<cCityCreature> mCityCreature;     // +0x764
     char pad768[0x790 - 0x768];
     SP::cSPTimer m790;                                 // +0x790
     int   m7b0;                                        // +0x7b0 effect id
@@ -1306,7 +1359,7 @@ struct CStub {
     float FUN_00bdba80();                              // 0x00bdba80
     void  FUN_00bdbaa0();                              // 0x00bdbaa0
     void  FUN_00bdbbb0();                              // 0x00bdbbb0
-    void  FUN_00bdbc20(int* flag);                     // 0x00bdbc20 ret 4
+    void  FUN_00bdbc20(int* modelKey);                     // 0x00bdbc20 ret 4
     void  FUN_00bdbe50();                              // 0x00bdbe50
     void  FUN_00bdbf10();                              // 0x00bdbf10
     void  FUN_00bdc050();                              // 0x00bdc050
@@ -9302,58 +9355,37 @@ void CStub::FUN_00bdbbb0()
 }
 
 // @ 0x00bdbc20
-void CStub::FUN_00bdbc20(int* flag)
+void CStub::FUN_00bdbc20(int* modelKey)
 {
-    if (m764 != 0) {
+    if (mCityCreature) {
         ((cCity_s00bd_91e0*)this)->ClearCreature();
         return;
     }
     m790.Restart();
-    void* sp = FUN_00b3d240();
-    void* a = (**(void*(__thiscall**)(void*))(vpt(sp) + 0x74))(sp);
-    if (*flag == 0)
-        flag = (int*)(m590->FUN_00bef950() + 0x504);
-    void* cr = (**(void*(__thiscall**)(void*, int*, int, void*, void*, int))(vpt(a) + 0x30))
-        (a, flag, 2, &gOriginPosition, &g_156e16c, 1);
-    void* old = m764;
-    if (cr != old) {
-        if (cr)
-            ((S_00a02c30*)cr)->f();
-        m764 = cr;
-        if (old)
-            ((cAnimatingCreature_s00a0_4d20*)old)->Release();
-    }
-    if (m764 != 0) {
-        ((cAnimatingCreature_s00a0_4c80*)m764)->SetTurnRate(6);
-        void* c = m764;
-        void* p1 = (**(void*(__thiscall**)(void*))(vpt(m320) + 0x2c))((char*)m320 + 0x34);
-        *(float*)((char*)c + 4) = ((float*)p1)[0];
-        *(float*)((char*)c + 8) = ((float*)p1)[1];
-        *(float*)((char*)c + 0xc) = ((float*)p1)[2];
-        void* q = (**(void*(__thiscall**)(void*))(vpt(m320) + 0x30))((char*)m320 + 0x34);
-        float* qf = (float*)q;
-        c = m764;
-        *(float*)((char*)c + 0x10) = qf[1];
-        *(float*)((char*)c + 0x14) = -qf[0];
-        *(float*)((char*)c + 0x18) = qf[3];
-        *(float*)((char*)c + 0x1c) = -qf[2];
-        *(float*)((char*)m764 + 0x3c) = 60.0f;
-        float* civ = (float*)((char*)m590 + 0xc4);
-        void* cc = m764;
-        *(float*)((char*)cc + 0x74) = civ[0];
-        *(float*)((char*)cc + 0x78) = civ[1];
-        *(float*)((char*)cc + 0x7c) = civ[2];
-        *(float*)((char*)cc + 0x80) = 1.0f;
-        int e1 = (**(int(__thiscall**)(void*, int, int))(vpt(m764) + 8))(m764, 0x8bff672a, 0);
-        m7b0 = e1;
-        (**(void(__thiscall**)(void*, int, int))(vpt(m764) + 0xc))(m764, e1, 1);
-        (**(void(__thiscall**)(void*, int))(vpt(m764) + 0x18))(m764, e1);
-        int e2 = (**(int(__thiscall**)(void*, int, int))(vpt(m764) + 4))(m764, 0x8ff6177c, 0);
-        (**(void(__thiscall**)(void*, int, int))(vpt(m764) + 0x24))(m764, e2, *(int*)&kEmitScale);
-        int e3 = (**(int(__thiscall**)(void*, int, int))(vpt(m764) + 4))(m764, 0x64be2be, 0);
-        m7b4 = e3;
-        FUN_00a047d0(m764, 1);
-    }
+
+    cCityCreatureWorld* world = ((cCityCreatureView*)SP::GameViewManager())->GetCreatureWorld();
+    if (*modelKey == 0)
+        modelKey = (int*)(m590->FUN_00bef950() + 0x504);
+    mCityCreature = world->CreateCreature(modelKey, 2, &gOriginPosition, &g_156e16c, 1);
+    if (!mCityCreature)
+        return;
+
+    mCityCreature->SetTurnRate(6);
+    mCityCreature->mPosition = ((SP::cBuilding*)m320)->GetPosition();
+    const cSPQuaternion& hallOrientation = ((SP::cBuilding*)m320)->GetOrientation();
+    CreatureOrientation hall(hallOrientation.x, hallOrientation.y, hallOrientation.z, hallOrientation.w);
+    mCityCreature->mOrientation = CreatureOrientation(hall.y, -hall.x, hall.w, -hall.z);
+    mCityCreature->mScale = 60.0f;
+    cCityCreature* __restrict creature = mCityCreature;
+    creature->SetColor(cCityCreature::Opaque(m590->mColor));
+    int loopHandle = creature->LoadAnimation(0x8bff672a, 0);
+    m7b0 = loopHandle;
+    mCityCreature->SetAnimationLooping(loopHandle, 1);
+    mCityCreature->StartAnimation(loopHandle);
+    int poseHandle = mCityCreature->PlayAnimation(0x8ff6177c, 0);
+    mCityCreature->SetAnimationSpeed(poseHandle, kEmitScale);
+    m7b4 = mCityCreature->PlayAnimation(0x64be2be, 0);
+    mCityCreature->FUN_00a047d0(1);
 }
 
 // Declarations the functions below use (from _at_00bd0000.cpp).
