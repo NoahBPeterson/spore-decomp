@@ -98,3 +98,6 @@ extern const unsigned int kTimeoutImmediate = 0;  // 0x014093b0
 namespace SP {
 extern const unsigned short gEmptyString[] = { 0 };  // 0x01409be8
 }
+extern const float kDefPosX = 0.0f;  // 0x0162e88c
+extern const float kDefPosY = 0.0f;  // 0x0162e890
+extern const float kDefPosZ = 0.0f;  // 0x0162e894
