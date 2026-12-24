@@ -15039,6 +15039,9 @@ float __cdecl FUN_00db65a0(void* citizen_, void* a2, void* a3, u32 nFlags, char*
     return 0.0f;
 }
 
+// The map is built by the hash table's defined constructor function.
+__forceinline cEntityInfoMap::cEntityInfoMap(const cEntityKeyHash& hash, const cEntityKeyEqual& equal) { ((SP::HashTable_s00db5c20*)this)->FUN_00db5c20((void*)&hash, (void*)&equal); }  // 0x00db5c20
+
 // @ 0x00db6c50
 cGroupMovement_s00db_6e60::cGroupMovement_s00db_6e60()
     : mGoal(*(const Vector3_s00db_6e60*)g_169f3b8), mGoalDirection(*(const Vector3_s00db_6e60*)g_169f3b8), mf1ac(0.0f), mf1b0(0.25f), mf1b4(1.0f),
