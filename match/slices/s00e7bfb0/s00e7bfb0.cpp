@@ -7,6 +7,8 @@
 // list and are modelled by cMarker.
 #include "types.h"
 #include "SP/cMarker.h"
+#include "SP/cCellGlobals.h"
+#include "SP/cCellInteraction.h"
 using SP::cMarker;
 typedef uint32_t uint32;
 typedef uint16_t uint16;
@@ -23,7 +25,7 @@ struct Vec3 { float x, y, z; };
 extern char* gspCellGame;     // 0x016b3c04
 extern char* gspCellGfx;      // 0x016b3c08
 extern char* gspCellUI;       // 0x016b3c0c
-extern char* g_16b3c10;       // 0x016b3c10
+extern int   g_16b3c10;       // 0x016b3c10
 extern float g_13ec5b4;       // 0x013ec5b4  1000.0f
 extern float g_14908cc;       // 0x014908cc
 extern float g_13f9428;       // 0x013f9428
@@ -156,19 +158,42 @@ void  FUN_00e6b370(cSPCell* p);                                                /
 void  FUN_00e5ac10(cSPCell* p, float dt);                                      // 0x00e5ac10
 void  FUN_00e5ae80(cSPCell* p, float dt);                                      // 0x00e5ae80
 void  FUN_00e53660(int a, int b);                                              // 0x00e53660
-void  FUN_00e50450(int a);                                                     // 0x00e50450
+void  FUN_00e50450(uint32 id, void* owner);                                    // 0x00e50450
+extern void* g_15a842c;       // 0x015a842c
 void  FUN_00e56a10();                                                          // 0x00e56a10
-void* ConfigManager();                                                         // 0x0067dd30
-void* FUN_00e4fca0();                                                          // 0x00e4fca0
-void* FUN_00e56870();                                                          // 0x00e56870
-void  FUN_00e7ba30(float a);                                                   // 0x00e7ba30
-void* GetTriggerMgr();                                                         // 0x00b3d4d0
-void  Sim_goStop(void* mgr);                                                   // 0x00ad7dc0
-void* LayerCatalog_ApplyA(void* out);                                          // 0x00e4ce40
+struct ConfigMgr {
+    virtual void slot00(); virtual void slot04(); virtual void slot08(); virtual void slot0c();
+    virtual void slot10(); virtual void slot14(); virtual void slot18(); virtual void slot1c();
+    virtual void slot20(); virtual void slot24(); virtual void slot28(); virtual void slot2c();
+    virtual uint32 Query(uint32 id);                                           // +0x30
+};
+ConfigMgr* ConfigManager();                                                    // 0x0067dd30
+int   FUN_00e4fca0();                                                          // 0x00e4fca0
+SP::cCellInteraction* FUN_00e56870();                                          // 0x00e56870
+int   FUN_00e7ba30(void* self, float dt);                                      // 0x00e7ba30
+struct TriggerMgr { void GoStop(); };                                          // 0x00ad7dc0
+TriggerMgr* GetTriggerMgr();                                                   // 0x00b3d4d0
+struct CinematicObject {
+    virtual void slot00();
+    virtual void Release();                                                    // +0x04
+    virtual void slot08();
+    virtual void Stop(int how);                                                // +0x0c
+};
+struct ResourceGuard {                                                         // the guard the resource getters fill
+    void* mpResource;
+    ResourceGuard();                                                           // 0x00743b50
+    ~ResourceGuard();                                                          // 0x00e82130
+};
+const SP::cCellGlobals* FUN_00e4ce40(ResourceGuard* guard);                    // 0x00e4ce40
+static __forceinline int TutorialMethod()                                      // 0x00e4fca0, inlined
+{
+    ResourceGuard guard;
+    return FUN_00e4ce40(&guard)->tutorialMethod;
+}
 void  FUN_00e7c6c0(cGridBlock* p, int a);                                      // 0x00e7c6c0
 bool  FUN_00e5cde0(cSPCell* p);                                                // 0x00e5cde0
 bool  FUN_00e78c00(cSPCell* p, void* def);                                     // 0x00e78c00
-uint32 FNV1_String8(const char* s, uint32 hash, int a, int b);                 // 0x00932e80
+uint32 FNV1_String8(const char* s, uint32 hash, int a);                        // 0x00932e80
 
 struct cListA { int pad0[2]; int count; void* base; };   // +8 count, +0xc base, stride 0x4c
 struct cListB { int count; void* base; };                // +0 count, +4 base, stride 0xc
@@ -447,51 +472,37 @@ void FUN_00e7cb90()
         sCinematicGoldy_Start();
 }
 
+static __forceinline cObjectPool* InteractionPool()
+{
+    return (cObjectPool*)(gspCellGame + 0x54);
+}
+
 // ---------------------------------------------------------------- 0x00e7cbb0
 // @ 0x00e7cbb0
-void FUN_00e7cbb0(char a1, char a2, int* obj)
+// Ends the cinematic object of an interaction and moves the tutorial on.
+void FUN_00e7cbb0(char a1, char a2, CinematicObject* obj)
 {
-    GetTriggerMgr();
-    Sim_goStop(0);
-    if (a1) {
-        (*(void(__thiscall**)(int*, int))(*(int*)obj + 0xc))(obj, 1);
-    }
-    (*(void(__thiscall**)(int*))(*(int*)obj + 4))(obj);
-    if (a2 != 1) {
-        char local[0x18];
-        ((TempScratch*)local)->Clear();
-        int* lv = (int*)LayerCatalog_ApplyA(local);
-        int v = lv[0xdc / 4];
-        ((TempScratch*)local)->Release();
-        if (v != 1) {
-            char local2[0x18];
-            ((TempScratch*)local2)->Clear();
-            int* lv2 = (int*)LayerCatalog_ApplyA(local2);
-            int v2 = lv2[0xdc / 4];
-            ((TempScratch*)local2)->Release();
-            if (v2 != 2) {
-                if (FUN_00e4fca0() != 0)
-                    return;
-                int h = (int)((cObjectPool*)(gspCellGame + 0x54))->GetSafe((int)g_16b3c10);
-                if (!a1) return;
-                if (h == 0) h = (int)FUN_00e56870();
-                FUN_00e7ba30(*(float*)(h + 0x1c) - 4.0f);
-                return;
-            }
-        }
+    GetTriggerMgr()->GoStop();
+    if (a1)
+        obj->Stop(1);
+    obj->Release();
+    if (a2 == 1)
+        return;
+    if (TutorialMethod() == 1 || TutorialMethod() == 2) {
         if (a1) {
             FUN_00e53660(2, 1);
             *(uint8*)(gspCellUI + 0x938) = 1;
-            uint32 h1 = FNV1_String8("CAllout_CLG_Opening", 0x811c9dc5, 1, 0);
-            FUN_00e50450((int)h1);
-            uint32 h2 = FNV1_String8("CAllout_CLG_ProgressBar", 0x811c9dc5, 1, 0);
-            FUN_00e50450((int)h2);
-            return;
+            FUN_00e50450(FNV1_String8("CAllout_CLG_Opening", 0x811c9dc5, 1), 0);
+            FUN_00e50450(FNV1_String8("CAllout_CLG_ProgressBar", 0x811c9dc5, 1), &g_15a842c);
+        } else if (ConfigManager()->Query(0x4ea96cb) > 0) {
+            FUN_00e56a10();
         }
-        {
-            void* cm = ConfigManager();
-            if ((*(int(__thiscall**)(void*, int))(*(int*)cm + 0x30))(cm, 0x4ea96cb) != 0)
-                FUN_00e56a10();
+    } else if (FUN_00e4fca0() == 0) {
+        SP::cCellInteraction* interaction = (SP::cCellInteraction*)InteractionPool()->GetSafe(g_16b3c10);
+        if (a1) {
+            if (interaction == 0)
+                interaction = FUN_00e56870();
+            FUN_00e7ba30(interaction, interaction->endTimer - 4.0f);
         }
     }
 }
