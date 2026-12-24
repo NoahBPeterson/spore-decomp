@@ -79,3 +79,4 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d5b8d0@Viz_s00d5_b0c0@@QAEXXZ  00d5b8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d5c470@cCityVisualizer@@QAEDPAX0@Z  00d5c470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00acd2d0@VO@@QAEXPAUCStage@@@Z  00acd2d0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d59170@CityVis@@QAEPAXPAX@Z  00d59170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

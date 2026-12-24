@@ -604,13 +604,18 @@ struct PtrVec14 {
     uint32_t m0C;                               // +0x0c
     uint32_t m10;                               // +0x10
 };
-struct Rec1C {
-    uint32_t m00;                               // +0x00
-    uint8_t  m04;                               // +0x04
-    uint8_t  pad05[3];                          // +0x05..+0x07
-    int*     mp08;                              // +0x08
-    int*     mp0C;                              // +0x0c
-    uint8_t  pad10[0x0c];                       // +0x10..+0x1b
+struct Rec1C {                                  // cCityVisualizer::tVignetteInfo
+    uint32_t mId;                               // +0x00
+    bool     mbCaptureEvent;                    // +0x04
+    bool     mbProtestEvent;                    // +0x05
+    bool     mbSpecialVignette;                 // +0x06
+    PtrVec14 mActors;                           // +0x08
+};
+struct VignetteVector {
+    Rec1C*   mpBegin;                           // +0x00
+    Rec1C*   mpEnd;                             // +0x04
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    Rec1C&   operator[](uint32_t i) { return mpBegin[i]; }
 };
 struct CityCircle {
     uint8_t  pad00[0x50];
@@ -630,6 +635,7 @@ struct CityVis {
     void FUN_00d60f00(void* city);              // 0x00d60f00
     void FUN_00d57a60(void* v);                 // 0x00d57a60
     void FUN_00d61880();                        // 0x00d61880
+    void* FUN_00d59170(void* creature);         // 0x00d59170
     uint8_t   pad00[0x10];                      // +0x00
     GonzagoTimer mTimer;                        // +0x10 (cGonzagoTimer)
     ActionCircle mCircle30;                     // +0x30
@@ -652,8 +658,7 @@ struct CityVis {
     uint8_t   padAE4[0x0c];                     // +0xae4..+0xaef
     CityVisCity* mpCityAF0;                     // +0xaf0
     uint8_t   padAF4[0xc8];                     // +0xaf4..+0xbbb
-    void**    mpVecBBC;                         // +0xbbc
-    void**    mpVecBC0;                         // +0xbc0
+    VignetteVector mVignetteInstances;          // +0xbbc
 };
 struct Creature {
     uint8_t   pad00[0x58];
@@ -7428,26 +7433,27 @@ void CityVis::FUN_00d590b0(int eventKind, Vector3* center, float radius)
 }
 
 // @ 0x00d59170
-int __fastcall FUN_00d59170(CityVis* self, void* edx, int id)
+// Returns the creature if it takes part in a capture vignette, else null.
+void* CityVis::FUN_00d59170(void* creature)
 {
-    (void)edx;
-    uint n = (uint)((int)((char*)self->mpVecBC0 - (char*)self->mpVecBBC) / 0x1c);
-    if (n != 0) {
-        Rec1C* rec = (Rec1C*)self->mpVecBBC;
-        uint i = 0;
-        do {
-            if (rec->m04 == 1 && rec->mp08 != rec->mp0C) {
-                int* p = rec->mp08;
-                int* e = rec->mp0C;
-                while (p != e) {
-                    if (*p == id)
-                        return id;
-                    ++p;
+    VignetteVector* __restrict vignettes = &mVignetteInstances;
+    uint i = 0;
+    uint count = mVignetteInstances.size();
+    for (; i < count; ++i) {
+        Rec1C& vignette = (*vignettes)[i];
+        if (vignette.mbCaptureEvent == true) {
+            PtrVec14* actors = &vignette.mActors;
+            if (actors) {
+                void** it = actors->mpBegin;
+                if (it != actors->mpEnd) {
+                    _ReadWriteBarrier();                  // retail reads the end again for the search
+                    while (it != actors->mpEnd && *it != creature)
+                        ++it;
+                    if (it != actors->mpEnd)
+                        return creature;
                 }
             }
-            ++i;
-            rec = (Rec1C*)((char*)rec + 0x1c);
-        } while (i < n);
+        }
     }
     return 0;
 }
@@ -7589,12 +7595,12 @@ void __stdcall FUN_00d595d0(void* begin, void* end)
     Rec1C* r = (Rec1C*)begin;
     Rec1C* last = (Rec1C*)end;
     for (; r < last; ++r) {
-        int** p = (int**)r->mp08;
-        int** e = (int**)r->mp0C;
+        int** p = (int**)r->mActors.mpBegin;
+        int** e = (int**)r->mActors.mpEnd;
         for (; p < e; ++p)
             if (*p)
                 ((IObj*)*p)->Slot4();
-        void* buf = r->mp08;
+        void* buf = r->mActors.mpBegin;
         if (buf && ((uint32_t*)buf)[-1] != 0)
             operator delete[](buf);
     }
@@ -7690,12 +7696,12 @@ void* FUN_00d598d0(void* begin, void* end, void* out)
     Rec1C* last = (Rec1C*)end;
     char* cur = (char*)out;
     for (;;) {
-        int** p = (int**)r->mp08;
-        int** e = (int**)r->mp0C;
+        int** p = (int**)r->mActors.mpBegin;
+        int** e = (int**)r->mActors.mpEnd;
         for (; p < e; ++p)
             if (*p)
                 ((IObj*)*p)->Slot4();
-        void* buf = r->mp08;
+        void* buf = r->mActors.mpBegin;
         if (buf && ((uint32_t*)buf)[-1] != 0)
             operator delete[](buf);
         ++r;
