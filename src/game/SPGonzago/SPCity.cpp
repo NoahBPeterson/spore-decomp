@@ -11441,7 +11441,6 @@ void* CreatureHost::RemoveById(uint32_t id)
     return result;
 }
 
-// @ 0x00bdfb00
 struct CandidateVec {
     cGameData** mpBegin;                                    // +0x00
     cGameData** mpEnd;                                      // +0x04
@@ -11449,63 +11448,70 @@ struct CandidateVec {
 
     void DoInsertValue(cGameData** pPos, cGameData* const* pValue);   // 0x00cd0550 ret 8
 };
+// eastl::fixed_vector<cGameData*, 14>
+struct CandidateFixedVec : CandidateVec {
+    uint32_t mOverflowAllocator;                            // +0x0c
+    cGameData** mpPoolBegin;                                // +0x10
+    uint32_t mPad14;                                        // +0x14
+    cGameData* mBuffer[14];                                 // +0x18
+
+    __forceinline CandidateFixedVec()
+    {
+        mpBegin = mpEnd = mpPoolBegin = mBuffer;
+        mpCap = mBuffer + 14;
+    }
+    __forceinline ~CandidateFixedVec()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline bool empty() const { return mpBegin == mpEnd; }
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    __forceinline void push_back(cGameData* const& value)
+    {
+        if (mpEnd < mpCap)
+            ::new (mpEnd++) cGameData*(value);
+        else
+            DoInsertValue(mpEnd, &value);
+    }
+};
+struct CandidateSlotLinks {
+    char mPad000[0x274];
+    uint8_t mLinked[14][14];                                // +0x274
+};
+static inline float InverseLength(const Vector3& v) { return 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + kSqrtEpsilon_s00bd_a190); }
+static inline cSPVector3 Times(float s, const Vector3& v) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+// @ 0x00bdfb00
 bool __fastcall DamageCombatantsInRadius(CStub* self, void* edx, cNoun* entity, cQuat* outTransform)
 {
-    cGameData* slotBuf[14];
-    CandidateVec candidates;
-    candidates.mpBegin = slotBuf;
-    candidates.mpEnd = slotBuf;
-    candidates.mpCap = slotBuf + 14;
+    CandidateFixedVec candidates;
 
-    bool bResult = false;
     int slot = ((SP::cActionCircle_s00af_ab70*)&self->m3ec)->FindSlotByAgent((SP::cGameData*)entity);
-    if (slot != -1) {
-        for (uint32_t i = 0; i < 0xe; ++i) {
-            if (i == (uint32_t)slot || ((char*)self->m324)[slot * 0xe + 0x274 + i] == 0)
-                continue;
-            cLayoutSlot* pSlot = self->m3ec.FUN_00af9ff0(i);
-            if (!pSlot)
-                continue;
-            cGameData* pObject = pSlot->GetObject();
-            if (!pObject)
-                continue;
-            cGameData* q = pObject->Cast(0xe9cb8ba);
-            if (!q)
-                continue;
-            if (candidates.mpEnd < candidates.mpCap) {
-                if (candidates.mpEnd)
-                    *candidates.mpEnd = q;
-                ++candidates.mpEnd;
-            } else {
-                candidates.DoInsertValue(candidates.mpEnd, &q);
-            }
-        }
+    if (slot == -1)
+        return false;
+
+    for (uint32_t i = 0; i < 14; ++i) {
+        if (i == (uint32_t)slot || !((CandidateSlotLinks*)self->m324)->mLinked[slot][i])
+            continue;
+        cLayoutSlot* pSlot = self->m3ec.FUN_00af9ff0(i);
+        if (!pSlot)
+            continue;
+        cGameData* pObject = pSlot->GetObject();
+        if (!pObject)
+            continue;
+        cGameData* pCombatant = pObject->Cast(0xe9cb8ba);
+        if (pCombatant)
+            candidates.push_back(pCombatant);
     }
-    if (slot != -1 && candidates.mpBegin != candidates.mpEnd) {
-        Vector3* pEntityPosition = entity->mSpatial.GetPosition();
-        Vector3 base;
-        base.x = pEntityPosition->x;
-        base.y = pEntityPosition->y;
-        base.z = pEntityPosition->z;
-        uint32_t n = (uint32_t)(candidates.mpEnd - candidates.mpBegin);
-        uint32_t idx = RandomOf(&g_1601760_s00be_6310).RandomUint32Uniform(n);
-        cNoun* pChosen = (cNoun*)candidates.mpBegin[idx];
-        Vector3* q = pChosen->mSpatial.GetPosition();
-        float dx = q->x - base.x;
-        float dy = q->y - base.y;
-        float dz = q->z - base.z;
-        float inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz + kZeroEpsilon);
-        Vector3 dir;
-        dir.x = inv * dx;
-        dir.y = dy * inv;
-        dir.z = dz * inv;
-        cQuat scratch;
-        *outTransform = *PlanetModel_s00be_30e0()->BuildSurfaceOrientation2(&scratch, &base, &dir);
-        bResult = true;
-    }
-    if (candidates.mpBegin != 0 && candidates.mpBegin != slotBuf)
-        operator delete[](candidates.mpBegin);
-    return bResult;
+    if (candidates.empty())
+        return false;
+
+    cSPVector3 position = *entity->mSpatial.GetPosition();
+    cNoun* pChosen = (cNoun*)candidates.mpBegin[RandomOf(&g_1601760_s00be_6310).RandomUint32Uniform(candidates.size())];
+    Vector3 offset = Difference_bd94a0(*pChosen->mSpatial.GetPosition(), position);
+    cSPVector3 direction(Times(InverseLength(offset), offset));
+    *(rw::math::fpu::QuaternionTemplate<float, 0>*)outTransform = SP::PlanetModel()->BuildSurfaceOrientation(position, direction);
+    return true;
 }
 
 // @ 0x00bdfd30
