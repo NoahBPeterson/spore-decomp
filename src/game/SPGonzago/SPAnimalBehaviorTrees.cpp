@@ -4457,7 +4457,7 @@ struct IntVec {                          // eastl::fixed_vector<uint32_t, 16>
             operator delete[](mpBegin);
     }
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    void push_back(const uint32_t& nValue);   // 0x00422380
+    void PushByte(const uint32_t& nValue);    // 0x00422380
 };
 struct Stock {
     void** mpBegin;
@@ -17271,7 +17271,7 @@ float __cdecl FUN_00d8f560(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 flags, B
         const WorldEvent& event = events.mpBegin[i];
         if ((event.mnTimeOfDay == 0 || event.mnTimeOfDay == nTimeOfDay) && event.mnMinMembers <= nMembers &&
             (event.mnAgeMask == 0 || (nAgeMask & event.mnAgeMask) != 0))
-            candidates.push_back(i);
+            candidates.PushByte(i);
     }
     if (candidates.mpBegin != candidates.mpEnd) {
         uint32_t nChosen = candidates.mpBegin[SP::sMathRandom.RandomUint32Uniform(candidates.size())];
